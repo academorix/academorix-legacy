@@ -15,6 +15,53 @@
 export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: schema.json
+export type Booking = {
+  picker: BookingPicker;
+  nextTitle: string;
+  next: Array<string>;
+  trialPrompt: string;
+  trial: LinkRef;
+  formTitle: string;
+  consentName: string;
+  privacy: string;
+  privacyLink: LinkRef;
+  flag: string;
+  done: Done;
+  failed: Failed;
+};
+
+export type CardLabels = {
+  showBack: string;
+  showFront: string;
+  hint: string;
+  hintTouch?: string;
+  pickTitle: string;
+  pickBody?: string;
+  ladderTitle: string;
+  ladderBody?: string;
+  tierRules: TierRules;
+  against: string;
+  ratingsAgainst: string;
+  personalBests: string;
+  bestTimes: string;
+  level: string;
+  skillsFor: string;
+  of: string;
+  pb: string;
+  srRating: string;
+  srTimes: string;
+  srLevel: string;
+};
+
+export type Carousel = {
+  label: string;
+  previous: string;
+  next: string;
+  pause: string;
+  play: string;
+  count?: string;
+};
+
 export type Defaults = {
   athletes: number;
   adminHours: number;
@@ -29,16 +76,20 @@ export type Assumptions = {
   currency: "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD";
 };
 
-export type Toast = {
-  app: string;
-  title: string;
-  body: string;
+export type Terms = {
+  event: string;
+  events: string;
+  training: string;
+  venue: string;
+  score: string;
+  mvp: string;
+  squad: string;
+  position: string;
 };
 
-export type Blocked = {
+export type Note = {
   title: string;
-  detail: string;
-  alerted: string;
+  body: string;
 };
 
 export type Session = {
@@ -49,20 +100,6 @@ export type Session = {
   required: number;
 };
 
-export type CaseLog = {
-  reference: string;
-  status: string;
-  access: Array<string>;
-};
-
-export type Alert = {
-  kind: string;
-  title: string;
-  body: string;
-  time: string;
-  action: string;
-};
-
 export type Pickup = {
   childName: string;
   by: string;
@@ -70,15 +107,143 @@ export type Pickup = {
   method: string;
 };
 
+export type Map = {
+  label: string;
+  arcLabel: string;
+  home: MapHome;
+  storedLabel: string;
+  card?: MapCard;
+  places: Array<{
+    key: string;
+    kind: "stored" | "ai" | "sub" | "future" | "demo";
+    name: string;
+    short: string;
+    role?: string;
+    chip?: string;
+    where: string;
+    points?: Array<string>;
+    foot?: string;
+    listWhere?: string;
+    listPoints?: Array<string>;
+    happens?: string;
+    providerRegion?: string;
+    facts?: Array<string>;
+    _type: "trustPlace";
+    _key: string;
+  }>;
+  legend: MapLegend;
+  hint: string;
+  pause: string;
+  play: string;
+  listTitle: string;
+  more?: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    lead: string;
+    text: string;
+    _type: "trustMoreLine";
+    _key: string;
+  }>;
+  link?: LinkRef;
+};
+
+export type StatusLabels = {
+  planned: string;
+  inPreparation: string;
+};
+
 export type Checklist = {
   heading: string;
   items: Array<string>;
+  note?: string;
+  link?: LinkRef;
 };
 
 export type TrialBand = {
   title: string;
   body: string;
   cta: LinkRef;
+};
+
+export type Land = {
+  rows: Array<{
+    key: "athletes" | "branches" | "academies" | "staff" | "aiCredits" | "storage" | "cardFee";
+    label: string;
+    _type: "pricingPlanRow";
+    _key: string;
+  }>;
+  supportLabel: string;
+  support: Array<{
+    id: string;
+    text: string;
+    _type: "pricingPlanSupport";
+    _key: string;
+  }>;
+  appsLabel: string;
+  perMonth: string;
+  from: string;
+  yearlyLine: string;
+  monthlyLine: string;
+  contractLine: string;
+  headNote?: string;
+  currency?: Currency;
+  phoneRows?: Array<string>;
 };
 
 export type Athletes = {
@@ -103,6 +268,144 @@ export type OverLimit = {
   cta: LinkRef;
 };
 
+export type PricingEstimatorLand = {
+  staff: Staff;
+  fewer: string;
+  more: string;
+  billingLabel: string;
+  bestFit: string;
+  perMonth: string;
+  planLine: string;
+  planOnly: string;
+  perAthlete: string;
+  cardFee: string;
+  nextPlan: string;
+  trial: LinkRef;
+  addOns?: AddOns;
+  initialAddOns?: Array<string>;
+  extraAthletes?: string;
+  vat?: string;
+  vatValue?: string;
+  total?: string;
+};
+
+export type PriceGroup = {
+  title: string;
+  monthly: string;
+  yearly: string;
+  term: string;
+  agreed: string;
+  termMonthly: string;
+  termMonths: string;
+  caption: string;
+  statuses?: Array<{
+    feature: string;
+    status?: "shipped" | "beta" | "coming";
+    _type: "pricingCompareStatus";
+    _key: string;
+  }>;
+  groupNotes?: Array<{
+    module: string;
+    note?: string;
+    _type: "pricingCompareGroupNote";
+    _key: string;
+  }>;
+  checkCells?: Array<string>;
+  dashCells?: Array<string>;
+  phoneHint?: string;
+};
+
+export type PricingAddOnsLand = {
+  items: Array<{
+    id: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    status?: "shipped" | "beta" | "coming";
+    facts?: Array<{
+      label: string;
+      value: string;
+      _type: "pricingAddOnFact";
+      _key: string;
+    }>;
+    featured?: boolean;
+    price?: string;
+    summary?: string;
+    slug?: string;
+    moment?: Moment;
+    _type: "pricingAddOnLand";
+    _key: string;
+  }>;
+  more?: string;
+  how?: How;
+  link?: LinkRef;
+  href?: string;
+  label?: string;
+};
+
+export type Card = {
+  id: string;
+  from: string;
+  perMonth: string;
+  note: string;
+  link?: LinkRef;
+};
+
 export type Company = {
   heading: string;
   paragraphs: Array<string>;
@@ -119,6 +422,13 @@ export type Regions = {
   body: string;
   places: Array<string>;
   languages: Array<string>;
+  details?: Array<{
+    label: string;
+    value: string;
+    flag?: "AE" | "SA";
+    _type: "aboutRegionDetail";
+    _key: string;
+  }>;
 };
 
 export type Contact = {
@@ -130,6 +440,12763 @@ export type Contact = {
     _type: "aboutContact";
     _key: string;
   }>;
+  link?: LinkRef;
+};
+
+export type Labels = {
+  list: string;
+  previous: string;
+  next: string;
+  usedBy: string;
+};
+
+export type Scene = {
+  alt: string;
+  caption?: string;
+  railLabel: string;
+  console: SceneConsole;
+  kiosk: Kiosk;
+  phone: ScenePhone;
+};
+
+export type HomeThreadLabels = {
+  list: string;
+  previous: string;
+  next: string;
+  count: string;
+  previousStop: string;
+  nextStop: string;
+};
+
+export type HomeSportCardsCardLabels = {
+  turn: string;
+  bestTimes: string;
+  level: string;
+  belt: string;
+  bests: string;
+  next: string;
+  sessions: string;
+  approved: string;
+  srRating: string;
+  srPlain: string;
+  srBack: string;
+};
+
+export type HomeSportCardsLabels = {
+  shelf: string;
+  previous: string;
+  next: string;
+  pickCard: string;
+  hint: string;
+  hintTouch: string;
+  showBack: string;
+  showFront: string;
+  pause: string;
+  play: string;
+  pauseShort: string;
+  playShort: string;
+};
+
+export type HomeLanguagesLabels = {
+  console: string;
+  phones: string;
+  switch: string;
+  proofs: string;
+};
+
+export type Demo = {
+  latin: string;
+  eastern: string;
+  latinNote: string;
+  easternNote: string;
+  amount: string;
+  currencies: Array<string>;
+  ownWord: string;
+};
+
+export type Words = {
+  timetable: string;
+  branches: string;
+  seeTimetable: string;
+  thisWeek: string;
+  sport: string;
+  directions: string;
+  poweredBy: string;
+  bookSlot: string;
+};
+
+export type HomeSafetyPickup = {
+  childName: string;
+  by: string;
+  time: string;
+  method: string;
+};
+
+export type Keys = {
+  stored: string;
+  ai: string;
+};
+
+export type HomePricingLabels = {
+  athletes: string;
+  staff: string;
+  aiCredits: string;
+  perMonth: string;
+  from: string;
+  mostPopular: string;
+  unlimited: string;
+};
+
+export type Lead = {
+  role: string;
+  surface?: string;
+  name: string;
+  photo?: string;
+  avatar?: string;
+  points?: Array<string>;
+  line?: string;
+  href: string;
+  linkLabel?: string;
+  shot?: ProductShot;
+};
+
+export type Second = {
+  anchor: string;
+  stripTitle: string;
+  stripLine: string;
+  icon:
+    | "calendar"
+    | "desk"
+    | "personPlus"
+    | "shield"
+    | "badge"
+    | "card"
+    | "file"
+    | "comment"
+    | "globe"
+    | "megaphone"
+    | "chart"
+    | "star"
+    | "display"
+    | "phone"
+    | "ai"
+    | "pin"
+    | "organization"
+    | "plug"
+    | "tag"
+    | "upload"
+    | "lock"
+    | "grid"
+    | "eye";
+  eyebrow: string;
+  status?: "coming" | "addOn" | "beta";
+  title: string;
+  titleMark?: string;
+  lede: string;
+  cta: LinkRef;
+  link?: LinkRef;
+  items: Array<{
+    text: string;
+    status?: "coming" | "addOn" | "beta";
+    plan?: string;
+    _type: "capabilityItem";
+    _key: string;
+  }>;
+};
+
+export type HomeCapabilitiesLabels = {
+  coming: string;
+  addOn: string;
+  beta: string;
+};
+
+export type Picker = {
+  title: string;
+  label?: string;
+  athletesLabel: string;
+  athletes: PickerAthletes;
+  branches: PickerBranches;
+  staff: PickerStaff;
+  plansLabel: string;
+  fits: string;
+  bill: Bill;
+  addOn?: AddOn;
+};
+
+export type Toast = {
+  title: string;
+  body: string;
+};
+
+export type PricingFoundingCard = {
+  plan: string;
+  chip: string;
+  price: string;
+  perMonth: string;
+  note: string;
+  rows: Array<{
+    label: string;
+    value: string;
+    _type: "pricingFoundingRow";
+    _key: string;
+  }>;
+};
+
+export type Example = {
+  title: string;
+  note?: string;
+  rows: Array<{
+    label: string;
+    value: string;
+    strong?: boolean;
+    _type: "pricingBestPriceRow";
+    _key: string;
+  }>;
+  footer?: string;
+};
+
+export type FoundingHeroCard = {
+  badge: string;
+  perMonth: string;
+  listPrice: string;
+  terms: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    label: string;
+    value: string;
+    _type: "offerTerm";
+    _key: string;
+  }>;
+  placesLeft: string;
+  placesSource: string;
+  apply: LinkRef;
+  note: string;
+};
+
+export type Closed = {
+  chip: string;
+  full: Full;
+  ended: Ended;
+  actions: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+};
+
+export type Bar = {
+  chip: string;
+  text: string;
+  placesLeft: string;
+  link: LinkRef;
+  label: string;
+  dismiss: string;
+};
+
+export type Callout = {
+  chip: string;
+  title: string;
+  body: string;
+  placesLeft: string;
+  link: LinkRef;
+};
+
+export type Form = {
+  title: string;
+  size: string;
+  sportsHint: string;
+  sports: Array<string>;
+  today: string;
+  todayOptions: Array<{
+    id: string;
+    label: string;
+    _type: "foundingTodayOption";
+    _key: string;
+  }>;
+  whyNow: string;
+  whyNowPlaceholder: string;
+  whyNowHint: string;
+  optional: string;
+  consent: string;
+  consentError: string;
+  submit: string;
+  submitNote: string;
+  privacyNote: string;
+  privacy: LinkRef;
+  close: string;
+};
+
+export type Success = {
+  chip: string;
+  reference?: string;
+  title: string;
+  titleMark?: string;
+  body: string;
+  next: Array<string>;
+  link: LinkRef;
+};
+
+export type Wide = {
+  title: string;
+  body: string;
+  icon:
+    | "calendar"
+    | "display"
+    | "personPlus"
+    | "dashboard"
+    | "upload"
+    | "power"
+    | "card"
+    | "book"
+    | "payroll"
+    | "plug"
+    | "tag"
+    | "receipt"
+    | "shieldCheck"
+    | "heart"
+    | "lock"
+    | "eye"
+    | "warning"
+    | "personCheck"
+    | "sealCheck"
+    | "comment"
+    | "shield"
+    | "target"
+    | "board"
+    | "cup"
+    | "video"
+    | "watch"
+    | "phone"
+    | "globe"
+    | "megaphone"
+    | "palette"
+    | "persons"
+    | "pin"
+    | "tree"
+    | "ai"
+    | "apps"
+    | "code"
+    | "database"
+    | "landmark"
+    | "bag";
+  href?: string;
+  chip?: WideChip;
+  items?: Array<{
+    name: string;
+    price: ItemsPlatformShopItemPrice;
+    note?: string;
+    _type: "platformShopItem";
+    _key: string;
+  }>;
+};
+
+export type RunSplitCard = {
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
+    | "sport-other"
+    | "class"
+    | "exam";
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  title: string;
+  status?: "shipped" | "beta" | "coming";
+  body: string;
+  link?: LinkRef;
+};
+
+export type Pain = {
+  label?: string;
+  title?: string;
+  text: string;
+};
+
+export type Provides = {
+  label: string;
+  text: string;
+};
+
+export type Files = {
+  label: string;
+  items: Array<string>;
+};
+
+export type Rail = {
+  region: string;
+  previous: string;
+  next: string;
+};
+
+export type StudioLayersHeroWords = {
+  lifted: string;
+  hidden: string;
+  shown: string;
+};
+
+export type Lift = {
+  title: string;
+  body: string;
+  bodyShort?: string;
+};
+
+export type Art = {
+  width: number;
+  height: number;
+  panel?: "secondary" | "tertiary";
+  photo?: string;
+  layers?: Array<{
+    shot: ProductShot;
+    top?: number;
+    bottom?: number;
+    start?: number;
+    end?: number;
+    width: number;
+    lift?: boolean;
+    bare?: boolean;
+    _type: "roleArtLayer";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type RoleRowArt = {
+  width: number;
+  height: number;
+  panel?: "secondary" | "tertiary";
+  photo?: string;
+  layers?: Array<{
+    shot: ProductShot;
+    top?: number;
+    bottom?: number;
+    start?: number;
+    end?: number;
+    width: number;
+    lift?: boolean;
+    bare?: boolean;
+    _type: "roleArtLayer";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type RoleProcurementChecklist = {
+  heading: string;
+  items: Array<string>;
+  note?: string;
+  link?: LinkRef;
+};
+
+export type Plans = {
+  heading: string;
+  items: Array<{
+    name: string;
+    capacity: string;
+    price: string;
+    term: string;
+    _type: "roleProcurementPlan";
+    _key: string;
+  }>;
+  note?: string;
+  link?: LinkRef;
+};
+
+export type Label = {
+  lead: string;
+  rest?: string;
+};
+
+export type Rollup = {
+  label: string;
+  group: Group;
+  athletesWord: string;
+  academies: Array<{
+    name: string;
+    status: "live" | "setup";
+    statusLabel: string;
+    country: string;
+    place: string;
+    athletes: string;
+    currency: EntRollAcademyCurrency;
+    money?: string;
+    note: string;
+    notePhone?: string;
+    _type: "entRollAcademy";
+    _key: string;
+  }>;
+  caption: string;
+  captionPhone?: string;
+};
+
+export type PhoneScreen = {
+  label: string;
+  status?: "beta";
+  shot: ProductShot;
+};
+
+export type EntTimelineLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type Legend = {
+  with: string;
+  apart: string;
+  label: string;
+};
+
+export type Columns = {
+  step: string;
+  does: string;
+};
+
+export type GoLive = {
+  icon:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  label: string;
+  note: string;
+  check: string;
+  checkPhone?: string;
+  checkAt: number;
+  live: string;
+  liveAt: number;
+};
+
+export type EntLevelLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type EntSecurityLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type LedgerHead = {
+  what: string;
+  where: string;
+};
+
+export type Never = {
+  title: string;
+  note?: string;
+  items: Array<string>;
+};
+
+export type Cert = {
+  title: string;
+  chip: string;
+  paragraphs: Array<string>;
+};
+
+export type EntCasesLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type EntContactLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type Plan = {
+  label: string;
+  rows: Array<{
+    term: string;
+    value: string;
+    _type: "entPlanRow";
+    _key: string;
+  }>;
+};
+
+export type EntContactForm = {
+  organization: string;
+  organizationPlaceholder: string;
+  emailPlaceholder: string;
+  role: string;
+  rolePlaceholder: string;
+  roles: Array<{
+    id: string;
+    label: string;
+    short?: string;
+    _type: "entRole";
+    _key: string;
+  }>;
+  academies: string;
+  academyOptions: Array<{
+    id: string;
+    label: string;
+    short?: string;
+    _type: "entAcademies";
+    _key: string;
+  }>;
+  message: string;
+  optional: string;
+  messagePlaceholder: string;
+  consent: string;
+  submit: string;
+  note: string;
+  successTitle: string;
+  successBody: string;
+  errors: Errors;
+};
+
+export type WorksWith = {
+  label: string;
+  providers?: Array<{
+    key: string;
+    name: string;
+    _type: "sportProvider";
+    _key: string;
+  }>;
+};
+
+export type SportTopicLift = {
+  lead: string;
+  value: string;
+  note?: string;
+};
+
+export type Other = {
+  title: string;
+  body: string;
+  tags?: Array<string>;
+  link: LinkRef;
+};
+
+export type TrustHeroScene = {
+  label: string;
+  readersLabel: string;
+  helpersLabel: string;
+  readers: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    flag?: "US" | "EU" | "SA";
+    title: string;
+    body: string;
+    providers?: Array<string>;
+    _type: "trustSceneCard";
+    _key: string;
+  }>;
+  hub: Hub;
+  helpers: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    flag?: "US" | "EU" | "SA";
+    title: string;
+    body: string;
+    providers?: Array<string>;
+    _type: "trustSceneCard";
+    _key: string;
+  }>;
+};
+
+export type TrustHeroCard = {
+  title: string;
+  body: string;
+  lines: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    text: string;
+    _type: "trustLine";
+    _key: string;
+  }>;
+};
+
+export type SecurityHeroLift = {
+  title: string;
+  body: string;
+};
+
+export type MapCard = {
+  happensLabel: string;
+  providerLabel: string;
+  link: LinkRef;
+  close: string;
+};
+
+export type ResidencyHeroMap = {
+  label: string;
+  pins: Array<{
+    key: string;
+    name: string;
+    body: string;
+    chip?: string;
+    flag?: "AE" | "SA" | "US" | "EU";
+    happens?: string;
+    providerRegion?: string;
+    facts?: Array<string>;
+    _type: "residencyPin";
+    _key: string;
+  }>;
+  card?: MapCard;
+  lift: MapLift;
+  legend: Array<{
+    key?: string;
+    name: string;
+    flag?: "AE" | "SA" | "US" | "EU";
+    chip?: string;
+    body?: string;
+    _type: "residencyLegendLine";
+    _key: string;
+  }>;
+};
+
+export type Flow = {
+  requestLabel: string;
+  request: string;
+  steps: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "trustWallStep";
+    _key: string;
+  }>;
+  outcomes: Array<{
+    title: string;
+    body: string;
+    kind: "own" | "none";
+    _type: "trustWallOutcome";
+    _key: string;
+  }>;
+};
+
+export type Rules = {
+  title: string;
+  items: Array<string>;
+};
+
+export type Check = {
+  title: string;
+  white: string;
+  dark: string;
+  pass: string;
+  fail: string;
+  usesDark: string;
+  usesDarkMark: string;
+  usesWhite: string;
+  usesWhiteMark: string;
+  measuring: string;
+  sample: string;
+};
+
+export type Mock = {
+  site?: Site;
+};
+
+export type WlRemoveTable = {
+  caption: string;
+  corner: string;
+  every: string;
+  with: string;
+  everyCell: string;
+  withCell: string;
+  rows: Array<string>;
+};
+
+export type WlAppsTable = {
+  caption: string;
+  columns: Array<string>;
+  rows: Array<{
+    feature: string;
+    status?: "shipped" | "beta" | "coming";
+    cells: Array<{
+      text: string;
+      kind?: "yes" | "no" | "price";
+      _type: "wlCell";
+      _key: string;
+    }>;
+    _type: "wlRow";
+    _key: string;
+  }>;
+};
+
+export type Mission = {
+  label: string;
+  eyebrow: string;
+  quote: string;
+  people?: Array<{
+    role: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    photo?: string;
+    _type: "companyHeroPerson";
+    _key: string;
+  }>;
+  tags?: Array<string>;
+};
+
+export type Values = {
+  label: string;
+  eyebrow: string;
+  items?: Array<{
+    title: string;
+    body?: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    _type: "companyHeroValue";
+    _key: string;
+  }>;
+};
+
+export type CompanyHeroContact = {
+  form?: ContactForm;
+  place?: Place;
+};
+
+export type Kit = {
+  label: string;
+  title: string;
+  updated: string;
+  grounds?: Array<string>;
+  files?: Array<{
+    label: string;
+    format: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    status?: "shipped" | "beta" | "coming";
+    _type: "companyHeroKitFile";
+    _key: string;
+  }>;
+};
+
+export type Empty = {
+  title: string;
+  body: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  primary: LinkRef;
+  secondary?: LinkRef;
+  note?: string;
+};
+
+export type Dos = {
+  title: string;
+  items: Array<string>;
+};
+
+export type Donts = {
+  title: string;
+  items: Array<string>;
+};
+
+export type Boilerplate = {
+  heading: string;
+  text: string;
+  copy: string;
+  copied: string;
+};
+
+export type PressFactsContact = {
+  heading: string;
+  body: string;
+  email: string;
+};
+
+export type DownloadHubLead = {
+  title: string;
+  fallbackTitle: string;
+  fallbackBody: string;
+  release: string;
+  macNote: string;
+  macSigned: string;
+  whatsNew: LinkRef;
+  others: string;
+};
+
+export type Devices = {
+  anchor: string;
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+};
+
+export type Phone = {
+  title: string;
+  audience: string;
+  requirements: string;
+  free: string;
+  qrCaption: string;
+  qrAlt: string;
+};
+
+export type Web = {
+  title: string;
+  audience: string;
+  body: string;
+  steps: Array<{
+    lead: string;
+    text: string;
+    _type: "downloadWebStep";
+    _key: string;
+  }>;
+  note?: string;
+  cta: LinkRef;
+};
+
+export type DownloadHubArt = {
+  console: ProductShot;
+  phone: ProductShot;
+};
+
+export type DownloadFilesColumns = {
+  file: string;
+  for: string;
+  size?: string;
+  checksum: string;
+  download: string;
+};
+
+export type Kinds = {
+  dmg: string;
+  windowsX64: string;
+  windowsArm: string;
+  appImage: string;
+  deb: string;
+  mac: string;
+  windows: string;
+  linux: string;
+};
+
+export type LibraryKitWords = {
+  resources: string;
+  articles: string;
+  playbooks: string;
+  templates: string;
+  whatsNew: string;
+  article: string;
+  playbook: string;
+  template: string;
+  tasks: string;
+  steps: string;
+  pages: string;
+  onePage: string;
+  formats: Array<string>;
+  allResources: LinkRef;
+  breadcrumb: string;
+};
+
+export type Article = {
+  contents: string;
+  contentsNow: string;
+  progress: string;
+  readingProgress: string;
+  share: string;
+  shareLabel: string;
+  copyLink: string;
+  copied: string;
+  whatsapp: string;
+  x: string;
+  linkedin: string;
+  email: string;
+  filedUnder: string;
+  team: string;
+  authorBio: string;
+  useful: string;
+  usefulBody: string;
+  yes: string;
+  no: string;
+  thanks: string;
+  step: string;
+  checklist: string;
+  useTemplate: string;
+  preview: string;
+};
+
+export type Playbook = {
+  progress: string;
+  stepsDone: string;
+  tasksDone: string;
+  saved: string;
+  reset: string;
+  start: string;
+  continue: string;
+  print: string;
+  printPlaybook: string;
+  done: string;
+  inProgress: string;
+  todo: string;
+  doThis: string;
+  templateForStep: string;
+  getIt: string;
+  ticksNote: string;
+  stepTasks: string;
+  stepsLabel: string;
+  facts?: PlaybookFacts;
+  stepN: string;
+};
+
+export type LibraryKitTemplate = {
+  previewEyebrow: string;
+  previewTitle: string;
+  previewMark?: string;
+  previewBody: string;
+  print: string;
+  insideEyebrow: string;
+  insideTitle: string;
+  howEyebrow: string;
+  useEyebrow: string;
+  moreEyebrow: string;
+  moreTitle: string;
+  moreMark?: string;
+  allTemplates: LinkRef;
+  free: string;
+  pageCaption: string;
+  updated: string;
+  pagesPaper: string;
+  downloadFor: string;
+  files?: TemplateFiles;
+};
+
+export type Changelog = {
+  latest: string;
+  read: string;
+  all: string;
+  filters: string;
+  rss: LinkRef;
+};
+
+export type Featured = {
+  slug: string;
+  pill: string;
+  cta: string;
+  note: string;
+};
+
+export type States = {
+  sending: string;
+  sentTitle: string;
+  alreadyTitle: string;
+  alreadyBody: string;
+  error: string;
+  retry: string;
+};
+
+export type Subscribe = {
+  label: string;
+  placeholder: string;
+  submit: string;
+  fine: string;
+  done: string;
+  invalid: string;
+  states?: States;
+};
+
+export type Sample = {
+  text: string;
+  link?: LinkRef;
+};
+
+export type Overall = {
+  state: "ok" | "warn" | "down";
+  title: string;
+  detail: string;
+  chip: string;
+};
+
+export type Current = {
+  heading: string;
+  incidents?: Array<{
+    title: string;
+    state: "ok" | "warn" | "down";
+    chip: string;
+    updates: Array<{
+      time: string;
+      word: string;
+      text: string;
+      _type: "statusUpdate";
+      _key: string;
+    }>;
+    affected: string;
+    follow?: string;
+    _type: "statusIncidentNow";
+    _key: string;
+  }>;
+};
+
+export type History = {
+  heading: string;
+  legend?: HistoryLegend;
+  from: string;
+  to: string;
+  services: Array<{
+    name: string;
+    detail: string;
+    state: "ok" | "warn" | "down";
+    chip: string;
+    uptime: string;
+    label: string;
+    slow?: Array<number>;
+    down?: Array<number>;
+    _type: "statusService";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type Past = {
+  heading: string;
+  days?: Array<{
+    label: string;
+    incidents?: Array<{
+      title: string;
+      state: "ok" | "warn" | "down";
+      chip: string;
+      updates: Array<{
+        time: string;
+        word: string;
+        text: string;
+        _type: "statusUpdate";
+        _key: string;
+      }>;
+      affected: string;
+      follow?: string;
+      _type: "statusIncidentPast";
+      _key: string;
+    }>;
+    _type: "statusDay";
+    _key: string;
+  }>;
+  earlier?: PastEarlier;
+};
+
+export type Footer = {
+  residency: string;
+  times: string;
+};
+
+export type ModuleSplitCard = {
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
+    | "sport-other"
+    | "class"
+    | "exam";
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  title: string;
+  status?: "shipped" | "beta" | "coming";
+  body: string;
+  link?: LinkRef;
+};
+
+export type Extra = {
+  title: string;
+  status?: "shipped" | "beta" | "coming";
+  body: string;
+  link?: LinkRef;
+  shot?: ProductShot;
+};
+
+export type Prev = {
+  name: string;
+  href: string;
+  brief: string;
+};
+
+export type Next = {
+  name: string;
+  href: string;
+  brief: string;
+};
+
+export type OvsCardsLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type OvsCardsRail = {
+  region: string;
+  previous: string;
+  next: string;
+};
+
+export type OvsPrivacyLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type Worry = {
+  kicker: string;
+  title: string;
+  body: string;
+};
+
+export type OvsPrivacyNever = {
+  title: string;
+  note: string;
+  items: Array<string>;
+  footnote?: string;
+};
+
+export type OvsBuiltLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type Also = {
+  label: string;
+  items: Array<string>;
+};
+
+export type Providers = {
+  label: string;
+  items: Array<string>;
+};
+
+export type OvsCaseLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type OvsStartLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type OvsStartPlan = {
+  title: string;
+  status?: "beta" | "coming";
+  rows: Array<{
+    term: string;
+    value: string;
+    _type: "ovsPlanRow";
+    _key: string;
+  }>;
+};
+
+export type OvsBriefingLabel = {
+  lead: string;
+  rest?: string;
+};
+
+export type OvsBriefingForm = {
+  namePlaceholder: string;
+  emailPlaceholder: string;
+  organization: string;
+  organizationPlaceholder: string;
+  role: string;
+  rolePlaceholder: string;
+  roles: Array<{
+    id: string;
+    label: string;
+    _type: "ovsOption";
+    _key: string;
+  }>;
+  scope: string;
+  scopeOptions: Array<{
+    id: string;
+    label: string;
+    _type: "ovsOption";
+    _key: string;
+  }>;
+  message: string;
+  optional: string;
+  messagePlaceholder: string;
+  consent: string;
+  submit: string;
+  note: string;
+  successTitle: string;
+  successBody: string;
+  errors: OvsBriefingFormErrors;
+};
+
+export type Help = {
+  title: string;
+  body: string;
+  link: LinkRef;
+};
+
+export type IntegrationsDirectoryEmpty = {
+  title: string;
+  body: string;
+  reset: string;
+};
+
+export type IntegrationsNextPrev = {
+  title: string;
+  body: string;
+  href: string;
+};
+
+export type IntegrationsNextNext = {
+  title: string;
+  body: string;
+  href: string;
+};
+
+export type IntegrationHeroScene = {
+  badge: string;
+  shot: ProductShot;
+  record?: Record;
+  log?: SceneLog;
+};
+
+export type Does = {
+  title: string;
+  items: Array<string>;
+};
+
+export type Sync = {
+  title: string;
+  label: string;
+  columns: Array<string>;
+  rows?: Array<{
+    from: string;
+    to: string;
+    when: string;
+    _type: "integrationSyncRow";
+    _key: string;
+  }>;
+};
+
+export type IntegrationBodyNever = {
+  title: string;
+  items: Array<string>;
+};
+
+export type Steps = {
+  title: string;
+  items?: Array<{
+    title: string;
+    body: string;
+    _type: "integrationStep";
+    _key: string;
+  }>;
+};
+
+export type IntegrationBodyFaq = {
+  title: string;
+  items?: Array<{
+    q: string;
+    a: string;
+    _type: "integrationQuestion";
+    _key: string;
+  }>;
+};
+
+export type Side = {
+  label: string;
+  facts?: Array<{
+    label: string;
+    value: string;
+    _type: "integrationFact";
+    _key: string;
+  }>;
+  primary: LinkRef;
+  secondary?: LinkRef;
+};
+
+export type Capsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type Notify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type Subnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type AoPayrollHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoPayrollHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoPayrollHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Stamp = {
+  title: string;
+  people: number;
+  text: string;
+};
+
+export type Run = {
+  id: string;
+  title: string;
+  people: number;
+  peopleWord: string;
+  net: string;
+  bankLine: string;
+  payslip: string;
+};
+
+export type Audit = {
+  title: string;
+  meta: string;
+  fileLabel: string;
+  file: string;
+  reasonLabel: string;
+  reason: string;
+  note: string;
+};
+
+export type AoPayrollLedgerColumns = {
+  person: string;
+  base: string;
+  session: string;
+  deductions: string;
+  net: string;
+  bank: string;
+};
+
+export type Total = {
+  label: string;
+  note: string;
+  deductions: string;
+  net: string;
+  gross: string;
+};
+
+export type AddOnNeedsPlan = {
+  title: string;
+  text: string;
+};
+
+export type AddOnNeedsSteps = {
+  title: string;
+  items: Array<{
+    title: string;
+    text: string;
+    _type: "aoStep";
+    _key: string;
+  }>;
+};
+
+export type Third = {
+  title: string;
+  rows: Array<{
+    what: string;
+    who: string;
+    _type: "aoWho";
+    _key: string;
+  }>;
+};
+
+export type AddOnPricingTable = {
+  caption: string;
+  corner: string;
+  columns: Array<string>;
+  rows: Array<{
+    label: string;
+    cells: Array<{
+      text: string;
+      kind?: "yes" | "no" | "price";
+      _type: "aoPriceCell";
+      _key: string;
+    }>;
+    _type: "aoPriceRow";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type AoDevApiHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoDevApiHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoDevApiHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Window = {
+  tab: string;
+  path: string;
+  send: string;
+  request: Array<{
+    verb?: string;
+    key?: string;
+    text: string;
+    _type: "aoDxLine";
+    _key: string;
+  }>;
+  responseLabel: string;
+  status: string;
+  ms: number;
+  msUnit: string;
+  body: Array<string>;
+  never: string;
+  hookLabel: string;
+  event: string;
+  from: string;
+  fromNote: string;
+  system: string;
+  host: string;
+  answer: string;
+  log: Array<{
+    time: string;
+    event: string;
+    result: string;
+    _type: "aoDxLog";
+    _key: string;
+  }>;
+};
+
+export type AoDevApiKeysKeys = {
+  title: string;
+  create: string;
+  items: Array<{
+    name: string;
+    value: string;
+    state: State;
+    access: string;
+    lastUsed: string;
+    selected?: boolean;
+    _type: "aoDxKey";
+    _key: string;
+  }>;
+  made: Made;
+};
+
+export type Calls = {
+  title: string;
+  chip: string;
+  columns: CallsColumns;
+  rows: Array<{
+    method: string;
+    write?: boolean;
+    path: string;
+    needs: string;
+    key: Key;
+    _type: "aoDxCall";
+    _key: string;
+  }>;
+  setTitle: string;
+  scopes: Array<{
+    area: string;
+    level: number;
+    _type: "aoDxScope";
+    _key: string;
+  }>;
+  notice: string;
+};
+
+export type AoDevApiWebhooksColumns = {
+  event: string;
+  attempts: string;
+  state: string;
+};
+
+export type Log = {
+  title: string;
+  count: string;
+  columns: LogColumns;
+  rows: Array<{
+    time: string;
+    request: string;
+    key: string;
+    answer: AoDxReqAnswer;
+    took: string;
+    _type: "aoDxReq";
+    _key: string;
+  }>;
+};
+
+export type Answer = {
+  title: string;
+  lines: Array<string>;
+  note: string;
+};
+
+export type Meter = {
+  title: string;
+  big: string;
+  text: string;
+  marks: Array<string>;
+  note: string;
+  percent: number;
+};
+
+export type AoLiveHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoLiveHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoLiveHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Player = {
+  status: string;
+  title: string;
+  views: Views;
+  time: string;
+  total: string;
+  chip: string;
+  play: string;
+};
+
+export type AoLiveHeroRail = {
+  title: string;
+  sub: string;
+  messages: Array<{
+    initials: string;
+    name: string;
+    role?: string;
+    text: string;
+    held?: string;
+    _type: "aoLsMessage";
+    _key: string;
+  }>;
+  placeholder: string;
+  reactions: Array<string>;
+};
+
+export type Gate = {
+  title: string;
+  caption: string;
+  rows: Array<{
+    who: string;
+    people?: Array<string>;
+    title: string;
+    sub: string;
+    allowed: boolean;
+    state: string;
+    _type: "aoLsGate";
+    _key: string;
+  }>;
+};
+
+export type Shelf = {
+  region: string;
+  previous: string;
+  next: string;
+};
+
+export type AoAdsHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoAdsHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoAdsHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type AoAdsHeroFlow = {
+  event: string;
+  gate: string;
+  hashed: string;
+  notSent: string;
+  foot: string;
+  lanes: Array<{
+    who: string;
+    yes: boolean;
+    _type: "aoAdLane";
+    _key: string;
+  }>;
+  targets: Array<{
+    name: string;
+    state: string;
+    note: string;
+    _type: "aoAdTarget";
+    _key: string;
+  }>;
+};
+
+export type Sent = {
+  tag: string;
+  title: string;
+  items: Array<{
+    title: string;
+    text: string;
+    code?: string;
+    _type: "aoAdSent";
+    _key: string;
+  }>;
+};
+
+export type AoAdsLeavesNever = {
+  tag: string;
+  title: string;
+  items: Array<{
+    title: string;
+    text: string;
+    _type: "aoAdNever";
+    _key: string;
+  }>;
+};
+
+export type AoAdsLeavesExtra = {
+  title: string;
+  text: string;
+};
+
+export type AoBgHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoBgHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoBgHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type AoBgHeroCard = {
+  title: string;
+  sub: string;
+  initials: string;
+  person: string;
+  role: string;
+  statusLabel: string;
+  referenceLabel: string;
+  front: Front;
+  back: CardBack;
+};
+
+export type AoBgCredentialsColumns = {
+  person: string;
+  check: string;
+  licence: string;
+  firstAid: string;
+};
+
+export type Reminder = {
+  title: string;
+  text: string;
+  action: string;
+};
+
+export type Keeps = {
+  label: string;
+  last4: string;
+  text: string;
+};
+
+export type Stays = {
+  label: string;
+  text: string;
+};
+
+export type Field = {
+  label: string;
+  last4: string;
+  note: string;
+};
+
+export type Who = {
+  title: string;
+  rows: Array<{
+    what: string;
+    who: string;
+    _type: "aoBgWho";
+    _key: string;
+  }>;
+};
+
+export type AoSmsHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoSmsHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoSmsHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Clock = {
+  time: string;
+  date: string;
+};
+
+export type Name = {
+  letters: string;
+  total: number;
+  caption: string;
+  alt: string;
+};
+
+export type AoSmsRequestProviders = {
+  label: string;
+  items: Array<{
+    name: string;
+    note: string;
+    tag?: string;
+    on?: boolean;
+    _type: "aoSmsProvider";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type Track = {
+  title: string;
+  meta: string;
+  status: string;
+  phases: Array<string>;
+  steps: Array<{
+    title: string;
+    text: string;
+    state: "done" | "now" | "todo";
+    _type: "aoSmsStep";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoStoreHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoStoreHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoStoreHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Home = {
+  time: string;
+  own: string;
+  apps: Array<{
+    label: string;
+    icon: string;
+    _type: "aoStoreApp";
+    _key: string;
+  }>;
+  dock: Array<string>;
+};
+
+export type Listing = {
+  preview: string;
+  name: string;
+  by: string;
+  line: string;
+  get: string;
+  facts: Array<{
+    label: string;
+    value: string;
+    _type: "aoStoreFact";
+    _key: string;
+  }>;
+  shots: Array<{
+    title: string;
+    kind: "today" | "fees" | "news";
+    amount?: string;
+    _type: "aoStoreShot";
+    _key: string;
+  }>;
+  text: string;
+};
+
+export type AoVideoHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoVideoHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoVideoHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Hud = {
+  label: string;
+  tag: string;
+  match: string;
+  stats: Array<{
+    label: string;
+    value: string;
+    unit?: string;
+    _type: "aoVideoStat";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type AoVideoCheckCard = {
+  title: string;
+  meta: string;
+  sportsLabel: string;
+  sports: Array<{
+    key: "football" | "basketball";
+    tab: string;
+    _type: "aoVideoSport";
+    _key: string;
+  }>;
+  ruler: Array<{
+    label: string;
+    pct: number;
+    _type: "aoVideoRuler";
+    _key: string;
+  }>;
+  lanes: Array<{
+    label: string;
+    kind: "footage" | "shots" | "sprints" | "press";
+    marks?: Array<{
+      at: string;
+      pct: number;
+      state: "ok" | "wait";
+      selected?: boolean;
+      _type: "aoVideoMark";
+      _key: string;
+    }>;
+    _type: "aoVideoLane";
+    _key: string;
+  }>;
+  legend: CardLegend;
+  selected: Selected;
+  steps: Array<{
+    title: Title;
+    text?: string;
+    found?: string;
+    shirts?: Array<{
+      n: string;
+      state: "on" | "q" | "off";
+      _type: "aoVideoShirt";
+      _key: string;
+    }>;
+    shirtsNote?: string;
+    coach?: Coach;
+    action?: string;
+    card?: AoVideoStepCard;
+    foot?: string;
+    _type: "aoVideoStep";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoSignHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoSignHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoSignHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Doc = {
+  academy: string;
+  kind: string;
+  title: string;
+  body: string;
+  agree: string;
+  signedBy: string;
+  fingerprintLabel: string;
+  fingerprint: string;
+  seal: Seal;
+};
+
+export type AoSignRecordForm = {
+  caption: string;
+  academy: string;
+  deadline: string;
+  status: string;
+  title: string;
+  body: string;
+  agree: string;
+  nameLabel: string;
+  name: string;
+  drawLabel: string;
+  sign: string;
+  decline: string;
+  note: string;
+  alt: string;
+};
+
+export type AoDomainHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoDomainHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoDomainHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Add = {
+  address: string;
+  console: string;
+  website: string;
+  added: string;
+  alt: string;
+};
+
+export type Records = {
+  items: Array<{
+    type: string;
+    name: string;
+    value: string;
+    _type: "aoDomainRecord";
+    _key: string;
+  }>;
+  nameLabel: string;
+  valueLabel: string;
+  copy: string;
+  notFound: string;
+  found: string;
+  alt: string;
+};
+
+export type AoDomainThreadCheck = {
+  address: string;
+  checking: string;
+  verified: string;
+  stages: Array<string>;
+  alt: string;
+};
+
+export type AoDomainThreadCert = {
+  title: string;
+  address: string;
+  issued: string;
+  renews: string;
+  alt: string;
+};
+
+export type Console = {
+  title: string;
+  text: string;
+  address: string;
+  heading: string;
+  rows: Array<{
+    time: string;
+    name: string;
+    tone: "ok" | "warn" | "bad";
+    _type: "aoDomainRow";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type Signup = {
+  title: string;
+  text: string;
+  address: string;
+  heading: string;
+  fields: Array<string>;
+  button: string;
+  alt: string;
+};
+
+export type AoDomainShowsEmail = {
+  title: string;
+  text: string;
+  address: string;
+  from: string;
+  subject: string;
+  time: string;
+  link: string;
+  alt: string;
+};
+
+export type AoWhiteHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoWhiteHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoWhiteHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type SignIn = {
+  line: string;
+  field: string;
+  button: string;
+};
+
+export type Surfaces = {
+  school: string;
+  place: string;
+  invoice: Invoice;
+  signin: Signin;
+  email: SurfacesEmail;
+  widget: Widget;
+  cert: SurfacesCert;
+};
+
+export type Changes = {
+  label: string;
+  title: string;
+  titleMark: string;
+  items: Array<{
+    title: string;
+    text: string;
+    _type: "aoWhiteItem";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type AoWhiteChangesStays = {
+  title: string;
+  titleMark: string;
+  items: Array<{
+    title: string;
+    text: string;
+    _type: "aoWhiteItem";
+    _key: string;
+  }>;
+  why: string;
+  alt: string;
+};
+
+export type AoEmailHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoEmailHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoEmailHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Inbox = {
+  search: string;
+  planned: string;
+  folders: Array<{
+    name: string;
+    count?: string;
+    on?: boolean;
+    _type: "aoMailFolder";
+    _key: string;
+  }>;
+  top: Top;
+  rows: Array<{
+    initials: string;
+    who: string;
+    subject: string;
+    preview: string;
+    time: string;
+    _type: "aoMailRow";
+    _key: string;
+  }>;
+};
+
+export type Mail = {
+  subject: string;
+  planned: string;
+  name: string;
+  to: string;
+  time: string;
+  rows: Array<{
+    label: string;
+    value: string;
+    chip?: string;
+    _type: "aoMailDetail";
+    _key: string;
+  }>;
+  brand: string;
+  heading: string;
+  text: string;
+  groups: Array<{
+    name: string;
+    when: string;
+    tone: "ok" | "warn" | "bad";
+    _type: "aoMailGroup";
+    _key: string;
+  }>;
+  button: string;
+  sent: string;
+  alt: string;
+};
+
+export type Test = {
+  chip: string;
+  title: string;
+  text: string;
+  toLabel: string;
+  to: string;
+  button: string;
+  alt: string;
+};
+
+export type Fallback = {
+  chip: string;
+  title: string;
+  text: string;
+  name: string;
+  address: string;
+  alt: string;
+};
+
+export type AoWaHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoWaHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoWaHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type AoWaHeroPhone = {
+  clock: string;
+  name: string;
+  account: string;
+};
+
+export type Days = {
+  before: string;
+  today: string;
+};
+
+export type Earlier = {
+  text: string;
+  time: string;
+};
+
+export type AoWaTemplatesStates = {
+  draft: string;
+  review: string;
+  approved: string;
+};
+
+export type AoShowcaseHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoShowcaseHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoShowcaseHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Poster = {
+  plate: string;
+  ribbon: string;
+};
+
+export type Source = {
+  title: string;
+  text: string;
+};
+
+export type AoShopHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoShopHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoShopHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Academy = {
+  name: string;
+  area: string;
+  basket: string;
+};
+
+export type Pick = {
+  from: number;
+  to: number;
+};
+
+export type AoShopHeroAdd = {
+  idle: string;
+  done: string;
+};
+
+export type Paid = {
+  title: string;
+  mark: string;
+  text: string;
+};
+
+export type Handout = {
+  title: string;
+  chip: string;
+  meta: string;
+  items: Array<{
+    who: string;
+    what: string;
+    done?: boolean;
+    _type: "aoShopHandoutItem";
+    _key: string;
+  }>;
+  note: string;
+  button: string;
+};
+
+export type Product = {
+  name: string;
+  price: string;
+};
+
+export type Desks = {
+  title: string;
+  items: Array<{
+    name: string;
+    hours: string;
+    chip: string;
+    tone: "ok" | "warn" | "plain";
+    _type: "aoShopDesk";
+    _key: string;
+  }>;
+  flag: string;
+};
+
+export type AoOpsHeroCapsule = {
+  lead: string;
+  leadNote?: string;
+  lines?: Array<string>;
+};
+
+export type AoOpsHeroNotify = {
+  button: string;
+  title: string;
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  doneTitle: string;
+  done: string;
+  invalid: string;
+  retry: string;
+  sending: string;
+  close: string;
+  list:
+    | "addon-own-domain"
+    | "addon-white-label"
+    | "addon-email-sender"
+    | "addon-whatsapp-number"
+    | "addon-sms-sender"
+    | "addon-store-app"
+    | "addon-video-analysis"
+    | "addon-payroll-wps"
+    | "addon-e-signatures"
+    | "addon-developer-api"
+    | "addon-live-streaming"
+    | "addon-ads-connector"
+    | "addon-background-check"
+    | "addon-showcase-studio"
+    | "addon-shop"
+    | "addon-operations"
+    | "releases"
+    | "letter";
+};
+
+export type AoOpsHeroSubnav = {
+  label: string;
+  overview: string;
+  need: string;
+  pricing: string;
+  questions: string;
+};
+
+export type Rota = {
+  title: string;
+  sub: string;
+  placed: Placed;
+  open: Open;
+  staffLabel: string;
+  days: Array<{
+    short: string;
+    date: string;
+    _type: "aoRotaDay";
+    _key: string;
+  }>;
+  staff: Array<{
+    initials: string;
+    name: string;
+    role: string;
+    cells: Array<{
+      kind: "shift" | "off" | "leave";
+      title?: string;
+      time?: string;
+      place?: string;
+      filled?: boolean;
+      _type: "aoRotaCell";
+      _key: string;
+    }>;
+    _type: "aoRotaPerson";
+    _key: string;
+  }>;
+  lane: Lane;
+  openShift: OpenShift;
+  legend: RotaLegend;
+};
+
+export type Tasks = {
+  title: string;
+  sub: string;
+  progress: string;
+  done: number;
+  items: Array<{
+    title: string;
+    meta: string;
+    done?: boolean;
+    time?: string;
+    chip?: string;
+    tone?: "warn" | "bad";
+    _type: "aoOpsTask";
+    _key: string;
+  }>;
+  foot: string;
+};
+
+export type AoOpsDeskKit = {
+  title: string;
+  sub: string;
+  items: Array<{
+    label: string;
+    count: string;
+    min: string;
+    fill: number;
+    word: string;
+    low?: boolean;
+    reorder?: string;
+    _type: "aoOpsKit";
+    _key: string;
+  }>;
+};
+
+export type Signoff = {
+  title: string;
+  sub: string;
+  rows: Array<{
+    title: string;
+    meta: string;
+    actions?: Actions;
+    chip?: string;
+    _type: "aoOpsSignoff";
+    _key: string;
+  }>;
+};
+
+export type BookingPicker = {
+  done: string;
+  clear: string;
+  selected: string;
+  remove: string;
+  close: string;
+  search: string;
+  noMatches: string;
+  clearSearch: string;
+};
+
+export type Done = {
+  chip: string;
+  reference: string;
+  title: string;
+  body: string;
+  primary: LinkRef;
+  more: LinkRef;
+  help: string;
+  helpNoReference: string;
+  ack: Ack;
+};
+
+export type Ack = {
+  from: string;
+  subject: string;
+  to: string;
+  eyebrow: string;
+  title: string;
+  intro: string;
+  reference: string;
+  reply: string;
+  reason: string;
+  alt: string;
+  caption: string;
+};
+
+export type Failed = {
+  kept: string;
+  keptLabels: KeptLabels;
+  edit: string;
+  retry: Retry;
+  offline: Offline;
+  wait: Wait;
+  mail: FailedMail;
+};
+
+export type KeptLabels = {
+  academy: string;
+  sports: string;
+};
+
+export type Retry = {
+  lead: string;
+  body: string;
+  action: string;
+  aside?: string;
+  fine: string;
+};
+
+export type Offline = {
+  lead: string;
+  body: string;
+};
+
+export type Wait = {
+  lead: string;
+  body: string;
+  action: string;
+  fine: string;
+};
+
+export type FailedMail = {
+  lead: string;
+  body: string;
+  action: string;
+  fine: string;
+};
+
+export type PersonaCard = {
+  key: string;
+  sport: string;
+  name: string;
+  photo?: string;
+  avatar: string;
+  group: string;
+  ageGroup?: string;
+  season: string;
+  academy: string;
+  chips?: Array<string>;
+  headline?: string;
+  role?: string;
+  level?: number;
+  values: Array<{
+    key: string;
+    value: number;
+    _type: "holoCardValue";
+    _key: string;
+  }>;
+  improved?: Array<string>;
+  period: string;
+  totals: Array<{
+    value: string;
+    label: string;
+    _type: "holoCardTotal";
+    _key: string;
+  }>;
+  measured?: string;
+  quote: string;
+  approvedBy: ApprovedBy;
+  pickLine?: string;
+};
+
+export type ApprovedBy = {
+  line: string;
+  photo?: string;
+};
+
+export type Person = {
+  name: string;
+  line: string;
+  photo?: string;
+  avatar?: string;
+};
+
+export type TierRules = {
+  bronze: string;
+  silver: string;
+  gold: string;
+  elite: string;
+};
+
+export type MapHome = {
+  label: string;
+  body: string;
+  points: Array<string>;
+};
+
+export type MapLegend = {
+  stored: string;
+  ai: string;
+  sub: string;
+  future: string;
+};
+
+export type Currency = {
+  label: string;
+  trigger: string;
+  groups: Array<{
+    label: string;
+    currencies: Array<string>;
+    _type: "pricingCurrencyGroup";
+    _key: string;
+  }>;
+  names: Array<{
+    currency: "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD";
+    name: string;
+    long?: string;
+    plural: string;
+    country?: string;
+    _type: "pricingCurrencyName";
+    _key: string;
+  }>;
+  geoNote: string;
+  billedNote: string;
+  close: string;
+};
+
+export type Staff = {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  initial: number;
+};
+
+export type AddOns = {
+  label: string;
+  items: Array<{
+    id: string;
+    label: string;
+    prices: Array<{
+      plan: string;
+      price?: PriceTable;
+      included?: boolean;
+      _type: "pricingEstimatorAddOnPrice";
+      _key: string;
+    }>;
+    from?: boolean;
+    _type: "pricingEstimatorAddOn";
+    _key: string;
+  }>;
+  from: string;
+  unavailable: string;
+};
+
+export type Moment = {
+  alt: string;
+  words?: Array<{
+    key: string;
+    text: string;
+    _type: "pricingAddOnMomentWord";
+    _key: string;
+  }>;
+};
+
+export type How = {
+  label: string;
+  aria: string;
+};
+
+export type SceneConsole = {
+  shot: ProductShot;
+  chip: Chip;
+};
+
+export type Chip = {
+  time: string;
+  label: string;
+};
+
+export type Kiosk = {
+  shot: ProductShot;
+  chip: KioskChip;
+};
+
+export type KioskChip = {
+  time: string;
+  label: string;
+};
+
+export type ScenePhone = {
+  shot: ProductShot;
+  chip: PhoneChip;
+  lift?: ProductShot;
+};
+
+export type PhoneChip = {
+  time: string;
+  label: string;
+};
+
+export type HomeSportCardsCardCard = {
+  key: string;
+  sport: string;
+  name: string;
+  photo?: string;
+  character?: string;
+  sub: string;
+  tag: string;
+  figure?: string;
+  level?: number;
+  belt?: string;
+  values: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardValue";
+    _key: string;
+  }>;
+  line?: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardLineValue";
+    _key: string;
+  }>;
+  group: string;
+  academy: string;
+  back: Back;
+};
+
+export type Back = {
+  bests: Array<{
+    label: string;
+    value: string;
+    _type: "playerCardBest";
+    _key: string;
+  }>;
+  next: string;
+  by: string;
+  done: number;
+  of: number;
+};
+
+export type PickerAthletes = {
+  min: number;
+  max: number;
+  step: number;
+  initial: number;
+};
+
+export type PickerBranches = {
+  label: string;
+  value: number;
+};
+
+export type PickerStaff = {
+  label: string;
+  value: number;
+};
+
+export type Bill = {
+  title: string;
+  sub: string;
+  planLine: string;
+  athletesLine: string;
+  total: string;
+  fit: string;
+  over: string;
+};
+
+export type AddOn = {
+  label: string;
+  price: PriceTable;
+};
+
+export type Full = {
+  title: string;
+  titleMark?: string;
+  body: string;
+  invitedTitle: string;
+  invitedBody: string;
+  invitedNote: string;
+};
+
+export type Ended = {
+  title: string;
+  titleMark?: string;
+  body: string;
+};
+
+export type PlatformTileChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type PlatformTileMoment = {
+  kind:
+    | "rows"
+    | "figure"
+    | "flow"
+    | "spark"
+    | "shop"
+    | "code"
+    | "person"
+    | "level"
+    | "board"
+    | "bubble"
+    | "chips"
+    | "site"
+    | "kpis"
+    | "ai"
+    | "tree"
+    | "toggles";
+  rows?: Array<{
+    time?: string;
+    label: string;
+    end: End;
+    _type: "platformMomentRow";
+    _key: string;
+  }>;
+  value?: string;
+  amount?: Amount;
+  unit?: string;
+  percent?: number;
+  chip?: MomentChip;
+  note?: string;
+  steps?: Array<{
+    value: string;
+    label: string;
+    on?: boolean;
+    _type: "platformMomentStep";
+    _key: string;
+  }>;
+  heights?: Array<number>;
+  items?: Array<{
+    name: string;
+    price: PlatformShopItemPrice;
+    note?: string;
+    _type: "platformShopItem";
+    _key: string;
+  }>;
+  digits?: string;
+  name?: string;
+  photo?: string;
+  photoLabel?: string;
+  title?: string;
+  text?: string;
+  chips?: Array<string>;
+  button?: string;
+  kpis?: Array<{
+    label: string;
+    value?: string;
+    amount?: PlatformMomentKpiAmount;
+    _type: "platformMomentKpi";
+    _key: string;
+  }>;
+  root?: string;
+  leaves?: Array<string>;
+  toggles?: Array<{
+    label: string;
+    on?: boolean;
+    _type: "platformMomentToggle";
+    _key: string;
+  }>;
+};
+
+export type End = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type Amount = {
+  minor: number;
+  currency: string;
+};
+
+export type MomentChip = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformShopItemPrice = {
+  minor: number;
+  currency: string;
+};
+
+export type PlatformMomentKpiAmount = {
+  minor: number;
+  currency: string;
+};
+
+export type Summary = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformCardChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type WideChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type ItemsPlatformShopItemPrice = {
+  minor: number;
+  currency: string;
+};
+
+export type Status = {
+  kind: "live" | "coming" | "beta";
+  label: string;
+};
+
+export type Progress = {
+  label?: string;
+  meta?: string;
+  done: number;
+  total: number;
+};
+
+export type StudioBlockProgress = {
+  label?: string;
+  meta?: string;
+  done: number;
+  total: number;
+};
+
+export type JobTourItemArt = {
+  width: number;
+  height: number;
+  panel?: "secondary" | "tertiary";
+  photo?: string;
+  layers?: Array<{
+    shot: ProductShot;
+    top?: number;
+    bottom?: number;
+    start?: number;
+    end?: number;
+    width: number;
+    lift?: boolean;
+    bare?: boolean;
+    _type: "roleArtLayer";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type RoleRuleArt = {
+  width: number;
+  height: number;
+  panel?: "secondary" | "tertiary";
+  photo?: string;
+  layers?: Array<{
+    shot: ProductShot;
+    top?: number;
+    bottom?: number;
+    start?: number;
+    end?: number;
+    width: number;
+    lift?: boolean;
+    bare?: boolean;
+    _type: "roleArtLayer";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type Group = {
+  name: string;
+  meta: string;
+  metaPhone?: string;
+  asOf: string;
+  figures: Array<{
+    value: string;
+    label: string;
+    _type: "entRollFigure";
+    _key: string;
+  }>;
+  own: Own;
+};
+
+export type Own = {
+  currency: string;
+  value: string;
+  text: string;
+  textPhone?: string;
+};
+
+export type EntRollAcademyCurrency = {
+  code: string;
+  kind: "base" | "own" | "none";
+};
+
+export type Provider = {
+  key: string;
+  name: string;
+};
+
+export type Crop = {
+  width?: number;
+  start?: number;
+};
+
+export type Errors = {
+  organization: string;
+  role: string;
+  academies: string;
+  consent: string;
+};
+
+export type Hub = {
+  label: string;
+  title: string;
+  body: string;
+  chips: Array<string>;
+};
+
+export type MapLift = {
+  label: string;
+  title: string;
+  body: string;
+};
+
+export type WlPlaceRowCard = {
+  title: string;
+  status?: "shipped" | "beta" | "coming";
+  body: string;
+};
+
+export type WlPlaceRowLift = {
+  name: string;
+  initial: string;
+  note: string;
+  alt: string;
+};
+
+export type Site = {
+  name: string;
+  initial: string;
+  sharedUrl: string;
+  url: string;
+  nav: Array<string>;
+  action: string;
+  secondary: string;
+  sports: string;
+  title: string;
+  body: string;
+  programmes: Array<{
+    sport: string;
+    title: string;
+    meta: string;
+    price: string;
+    per: string;
+    link: string;
+    _type: "wlProgramme";
+    _key: string;
+  }>;
+  priceNote: string;
+  footer: string;
+  powered: string;
+};
+
+export type ContactForm = {
+  title: string;
+  reply: string;
+  name: string;
+  namePlaceholder?: string;
+  email: string;
+  emailPlaceholder?: string;
+  topic: string;
+  topics?: Array<{
+    id: string;
+    label: string;
+    _type: "contactTopic";
+    _key: string;
+  }>;
+  message: string;
+  messagePlaceholder?: string;
+  submit: string;
+  alternative: string;
+  alternativeEmail: string;
+  successTitle: string;
+  successBody: string;
+  errors?: FormErrors;
+  states?: FormStates;
+};
+
+export type FormErrors = {
+  topic: string;
+  message: string;
+};
+
+export type FormStates = {
+  reference: string;
+  next: LinkRef;
+  errorTitle: string;
+  errorBody: string;
+  retry: string;
+  stuck: string;
+  limitTitle: string;
+  limitBody: string;
+  retryIn: string;
+  sending: string;
+};
+
+export type Place = {
+  title: string;
+  body?: string;
+};
+
+export type Salary = {
+  currency: string;
+  min: number;
+  max: number;
+};
+
+export type Related = {
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  items: Array<string>;
+};
+
+export type Band = {
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  body: string;
+};
+
+export type PlaybookFacts = {
+  time: string;
+  tasks: string;
+  tasksValue: string;
+  templates: string;
+  by: string;
+  updated: string;
+};
+
+export type LibraryPlaybookStepHelp = {
+  label: string;
+  path: string;
+};
+
+export type LibraryPlaybookExtraRelated = {
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  items: Array<string>;
+};
+
+export type LibraryPlaybookExtraBand = {
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  body: string;
+};
+
+export type TemplateFiles = {
+  label: string;
+  word: string;
+  googleDocs: string;
+  pdf: string;
+  meta: string;
+  kb: string;
+  mb: string;
+  googleDocsMeta: string;
+};
+
+export type Inside = {
+  title: string;
+  titleMark?: string;
+  items?: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "libraryTemplatePart";
+    _key: string;
+  }>;
+};
+
+export type LibraryTemplateExtraHow = {
+  title: string;
+  titleMark?: string;
+  steps?: Array<{
+    title: string;
+    body: string;
+    _type: "libraryTemplateHow";
+    _key: string;
+  }>;
+  link?: LinkRef;
+};
+
+export type Use = {
+  title: string;
+  titleMark?: string;
+  body: string;
+  checks?: Array<string>;
+  link: LinkRef;
+  shot: ProductShot;
+};
+
+export type LibraryTemplateExtraBand = {
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  body: string;
+};
+
+export type HistoryLegend = {
+  ok: string;
+  warn: string;
+  down: string;
+};
+
+export type PastEarlier = {
+  label: string;
+  text?: string;
+  link?: LinkRef;
+};
+
+export type OvsBriefingFormErrors = {
+  organization: string;
+  role: string;
+  scope: string;
+  consent: string;
+};
+
+export type Record = {
+  title: string;
+  number: string;
+  lines?: Array<{
+    label: string;
+    amount: string;
+    _type: "integrationRecordLine";
+    _key: string;
+  }>;
+  totalLabel: string;
+  total: string;
+  posted: string;
+  postedWhere: string;
+  label: string;
+};
+
+export type SceneLog = {
+  title: string;
+  label: string;
+  rows?: Array<{
+    record: string;
+    what: string;
+    result: string;
+    tone: "ok" | "warn";
+    _type: "integrationLogRow";
+    _key: string;
+  }>;
+};
+
+export type State = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+};
+
+export type Made = {
+  title: string;
+  name: string;
+  value: string;
+  copy: string;
+  area: string;
+  note: string;
+};
+
+export type CallsColumns = {
+  method: string;
+  endpoint: string;
+  needs: string;
+  key: string;
+};
+
+export type Key = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+};
+
+export type AoDxHookState = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+};
+
+export type LogColumns = {
+  time: string;
+  request: string;
+  answer: string;
+  took: string;
+};
+
+export type AoDxReqAnswer = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+};
+
+export type Views = {
+  count: number;
+  label: string;
+};
+
+export type Front = {
+  status: string;
+  reference: string;
+};
+
+export type CardBack = {
+  status: string;
+  valid: string;
+  reference: string;
+};
+
+export type AoBgRowCheck = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+  note?: string;
+  extra?: string;
+  action?: string;
+};
+
+export type Licence = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+  note?: string;
+  extra?: string;
+  action?: string;
+};
+
+export type FirstAid = {
+  text: string;
+  tone?: "ok" | "warn" | "bad" | "none";
+  note?: string;
+  extra?: string;
+  action?: string;
+};
+
+export type CardLegend = {
+  ok: string;
+  wait: string;
+};
+
+export type Selected = {
+  title: string;
+  football: string;
+  basketball: string;
+};
+
+export type Title = {
+  football: string;
+  basketball: string;
+};
+
+export type Coach = {
+  initials: string;
+  name: string;
+  role: string;
+};
+
+export type AoVideoStepCard = {
+  title: string;
+  tag: string;
+  rows: Array<{
+    label: string;
+    value: string;
+    _type: "aoVideoRow";
+    _key: string;
+  }>;
+};
+
+export type AoVideoColumnShot = {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  caption: string;
+  phone?: ShotPhone;
+};
+
+export type ShotPhone = {
+  src: string;
+  width: number;
+  height: number;
+};
+
+export type Seal = {
+  title: string;
+  when: string;
+  locked: string;
+};
+
+export type Invoice = {
+  caption: string;
+  tag: string;
+  title: string;
+  due: string;
+  meta: Array<{
+    label: string;
+    value: string;
+    _type: "aoWallMeta";
+    _key: string;
+  }>;
+  lines: Array<{
+    label: string;
+    value: string;
+    _type: "aoWallLine";
+    _key: string;
+  }>;
+  total: InvoiceTotal;
+  pay: string;
+  options: Array<string>;
+  foot: string;
+  alt: string;
+};
+
+export type InvoiceTotal = {
+  label: string;
+  value: string;
+};
+
+export type Signin = {
+  caption: string;
+  sub: string;
+  field: string;
+  button: string;
+  alt: string;
+};
+
+export type SurfacesEmail = {
+  caption: string;
+  from: string;
+  fromVia: string;
+  subject: string;
+  time: string;
+  title: string;
+  button: string;
+  alt: string;
+};
+
+export type Widget = {
+  caption: string;
+  title: string;
+  days: Array<string>;
+  times: Array<string>;
+  alt: string;
+};
+
+export type SurfacesCert = {
+  caption: string;
+  title: string;
+  awarded: string;
+  team: string;
+  note: string;
+  role: string;
+  alt: string;
+};
+
+export type Top = {
+  name: string;
+  via: string;
+  viaAddress: string;
+  address: string;
+  subject: string;
+  preview: string;
+  time: string;
+};
+
+export type Receipt = {
+  title: string;
+  text: string;
+  amount: string;
+};
+
+export type Placed = {
+  value: string;
+  label: string;
+};
+
+export type Open = {
+  from: string;
+  to: string;
+  label: string;
+};
+
+export type Lane = {
+  title: string;
+  none: string;
+  leaveWord: string;
+  offWord: string;
+  openWord: string;
+};
+
+export type OpenShift = {
+  title: string;
+  time: string;
+  place: string;
+  free: string;
+  day: number;
+};
+
+export type RotaLegend = {
+  shift: string;
+  open: string;
+  leave: string;
+};
+
+export type Actions = {
+  sign: string;
+  back: string;
+};
+
+export type Feature = {
+  title: string;
+  badge?: string;
+  body: string;
+  link: LinkRef;
+  photo?: string;
+  seconds?: number;
+  visual?: "photo" | "fan";
+  fan?: Array<string>;
+};
+
+export type Module = {
+  title: string;
+  badge?: string;
+  body: string;
+  link: LinkRef;
+  photo?: string;
+  seconds?: number;
+};
+
+export type AoOpsDesk = {
+  _type: "aoOpsDesk";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  tasks: Tasks;
+  kit: AoOpsDeskKit;
+  signoff: Signoff;
+  tasksAlt: string;
+  kitAlt: string;
+  signoffAlt: string;
+};
+
+export type AoOpsHero = {
+  _type: "aoOpsHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoOpsHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoOpsHeroNotify;
+  comingNote?: string;
+  subnav: AoOpsHeroSubnav;
+  rota: Rota;
+  alt: string;
+};
+
+export type AoShopSizes = {
+  _type: "aoShopSizes";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  product: Product;
+  sizesTitle: string;
+  sizes: Array<{
+    size: string;
+    age: string;
+    word: string;
+    tone: "ok" | "warn" | "out";
+    _type: "aoShopSize";
+    _key: string;
+  }>;
+  notes: Array<string>;
+  desks: Desks;
+  sizesAlt: string;
+  desksAlt: string;
+};
+
+export type AoShopOrders = {
+  _type: "aoShopOrders";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  steps: Array<{
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    step: string;
+    time: string;
+    text: string;
+    _type: "aoShopStep";
+    _key: string;
+  }>;
+  order: string;
+  handout: Handout;
+  trackAlt: string;
+  handoutAlt: string;
+};
+
+export type AoShopHero = {
+  _type: "aoShopHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoShopHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoShopHeroNotify;
+  comingNote?: string;
+  subnav: AoShopHeroSubnav;
+  academy: Academy;
+  products: Array<{
+    art: "top" | "bag" | "bottle";
+    name: string;
+    price: string;
+    member: string;
+    sizes?: Array<string>;
+    oneSize?: string;
+    _type: "aoShopProduct";
+    _key: string;
+  }>;
+  pick: Pick;
+  add: AoShopHeroAdd;
+  paid: Paid;
+  alt: string;
+};
+
+export type AoShowcaseGate = {
+  _type: "aoShowcaseGate";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  source: Source;
+  lanes: Array<{
+    chip: string;
+    tone: "ok" | "warn";
+    title: string;
+    text: string;
+    outChip: string;
+    outTone: "ok" | "plain";
+    _type: "aoShowcaseLane";
+    _key: string;
+  }>;
+  rules: Array<{
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    text: string;
+    _type: "aoShowcaseRule";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoShowcaseFormats = {
+  _type: "aoShowcaseFormats";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  formats: Array<{
+    kind: "vertical" | "square" | "landscape" | "collage" | "set";
+    name: string;
+    spec: string;
+    lang?: string;
+    langChip?: string;
+    plate?: string;
+    ribbon?: string;
+    _type: "aoShowcaseFormat";
+    _key: string;
+  }>;
+  destinations: Array<{
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    text: string;
+    never?: boolean;
+    _type: "aoShowcaseDestination";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoShowcaseHero = {
+  _type: "aoShowcaseHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoShowcaseHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoShowcaseHeroNotify;
+  comingNote?: string;
+  subnav: AoShowcaseHeroSubnav;
+  poster: Poster;
+  pills: Array<{
+    label: string;
+    ratio: string;
+    _type: "aoShowcasePill";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoWaTemplates = {
+  _type: "aoWaTemplates";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  lead: string;
+  lanes: Array<{
+    name: string;
+    text: string;
+    _type: "aoWaLane";
+    _key: string;
+  }>;
+  states: AoWaTemplatesStates;
+  cards: Array<{
+    name: string;
+    kind: string;
+    languages: string;
+    ends: number;
+    _type: "aoWaCard";
+    _key: string;
+  }>;
+  caption: string;
+  rules: Array<{
+    title: string;
+    text: string;
+    _type: "aoWaRule";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoWaHero = {
+  _type: "aoWaHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoWaHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoWaHeroNotify;
+  comingNote?: string;
+  subnav: AoWaHeroSubnav;
+  phone: AoWaHeroPhone;
+  days: Days;
+  earlier: Earlier;
+  messages: Array<{
+    from: "in" | "out";
+    text: string;
+    time: string;
+    receipt?: Receipt;
+    _type: "aoChatMessage";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoEmailSafe = {
+  _type: "aoEmailSafe";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  lead: string;
+  test: Test;
+  fallback: Fallback;
+};
+
+export type AoEmailProof = {
+  _type: "aoEmailProof";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  lead: string;
+  records: Array<{
+    name: string;
+    text: string;
+    _type: "aoMailRecord";
+    _key: string;
+  }>;
+  fine: string;
+  mail: Mail;
+};
+
+export type AoEmailHero = {
+  _type: "aoEmailHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoEmailHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoEmailHeroNotify;
+  comingNote?: string;
+  subnav: AoEmailHeroSubnav;
+  inbox: Inbox;
+  alt: string;
+};
+
+export type AoWhiteChanges = {
+  _type: "aoWhiteChanges";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  changes: Changes;
+  stays: AoWhiteChangesStays;
+};
+
+export type AoWhiteWall = {
+  _type: "aoWhiteWall";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  lead: string;
+  poweredBy: string;
+  surfaces: Surfaces;
+  note: string;
+};
+
+export type AoWhiteHero = {
+  _type: "aoWhiteHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoWhiteHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoWhiteHeroNotify;
+  comingNote?: string;
+  subnav: AoWhiteHeroSubnav;
+  ours: string;
+  academies: Array<{
+    name: string;
+    look: string;
+    swatches: Array<string>;
+    _type: "aoSkin";
+    _key: string;
+  }>;
+  signIn: SignIn;
+  alt: string;
+  tabsAlt: string;
+};
+
+export type AoDomainShows = {
+  _type: "aoDomainShows";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  lead: string;
+  academy: string;
+  verified: string;
+  console: Console;
+  signup: Signup;
+  email: AoDomainShowsEmail;
+  note: string;
+};
+
+export type AoDomainThread = {
+  _type: "aoDomainThread";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  stepWord: string;
+  of: string;
+  names: Array<string>;
+  steps: Array<{
+    title: string;
+    text: string;
+    _type: "aoDomainStep";
+    _key: string;
+  }>;
+  add: Add;
+  records: Records;
+  check: AoDomainThreadCheck;
+  cert: AoDomainThreadCert;
+};
+
+export type AoDomainHero = {
+  _type: "aoDomainHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoDomainHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoDomainHeroNotify;
+  comingNote?: string;
+  subnav: AoDomainHeroSubnav;
+  note: string;
+  from: Array<string>;
+  to: Array<string>;
+  checking: string;
+  verified: string;
+  alt: string;
+};
+
+export type AoSignRecord = {
+  _type: "aoSignRecord";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  thread: Array<{
+    step: string;
+    when: string;
+    text: string;
+    value?: string;
+    _type: "aoSignStep";
+    _key: string;
+  }>;
+  threadAlt: string;
+  form: AoSignRecordForm;
+};
+
+export type AoSignHero = {
+  _type: "aoSignHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoSignHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoSignHeroNotify;
+  comingNote?: string;
+  subnav: AoSignHeroSubnav;
+  doc: Doc;
+  alt: string;
+};
+
+export type AoVideoShare = {
+  _type: "aoVideoShare";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  columns: Array<{
+    label: string;
+    title: string;
+    titleMark?: string;
+    body: string;
+    points: Array<string>;
+    shot: AoVideoColumnShot;
+    _type: "aoVideoColumn";
+    _key: string;
+  }>;
+};
+
+export type AoVideoCheck = {
+  _type: "aoVideoCheck";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  card: AoVideoCheckCard;
+};
+
+export type AoVideoHero = {
+  _type: "aoVideoHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoVideoHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoVideoHeroNotify;
+  comingNote?: string;
+  subnav: AoVideoHeroSubnav;
+  hud: Hud;
+  events: Array<{
+    label: string;
+    kind: "sprint" | "press" | "shot";
+    _type: "aoVideoEvent";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoStoreListing = {
+  _type: "aoStoreListing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  texts: Array<{
+    lang: "en" | "ar";
+    dir: "ltr" | "rtl";
+    chip: string;
+    name: string;
+    sub: string;
+    fields: Array<{
+      label: string;
+      value: string;
+      _type: "aoStoreField";
+      _key: string;
+    }>;
+    _type: "aoStoreText";
+    _key: string;
+  }>;
+};
+
+export type AoStoreStands = {
+  _type: "aoStoreStands";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  example: string;
+  steps: Array<{
+    title: string;
+    text: string;
+    chip: string;
+    state: "done" | "now" | "next";
+    _type: "aoStoreStep";
+    _key: string;
+  }>;
+  notes: Array<string>;
+  alt: string;
+};
+
+export type AoStoreHero = {
+  _type: "aoStoreHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoStoreHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoStoreHeroNotify;
+  comingNote?: string;
+  subnav: AoStoreHeroSubnav;
+  home: Home;
+  listing: Listing;
+  alt: string;
+  listingAlt: string;
+};
+
+export type AoSmsRequest = {
+  _type: "aoSmsRequest";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  name: Name;
+  providers: AoSmsRequestProviders;
+  track: Track;
+  facts: Array<{
+    title: string;
+    text: string;
+    _type: "aoSmsFact";
+    _key: string;
+  }>;
+};
+
+export type AoSmsHero = {
+  _type: "aoSmsHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoSmsHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoSmsHeroNotify;
+  comingNote?: string;
+  subnav: AoSmsHeroSubnav;
+  clock: Clock;
+  notices: Array<{
+    number: string;
+    sender: string;
+    when: string;
+    text: string;
+    _type: "aoSmsNotice";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoBgPrivacy = {
+  _type: "aoBgPrivacy";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  field: Field;
+  everywhere: string;
+  who: Who;
+  alt: string;
+};
+
+export type AoBgCredentials = {
+  _type: "aoBgCredentials";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  stats: Array<{
+    n: string;
+    label: string;
+    text: string;
+    tone: "plain" | "ok" | "warn" | "bad";
+    _type: "aoBgStat";
+    _key: string;
+  }>;
+  columns: AoBgCredentialsColumns;
+  rows: Array<{
+    initials: string;
+    name: string;
+    role: string;
+    flag?: string;
+    selected?: boolean;
+    check: AoBgRowCheck;
+    licence: Licence;
+    firstAid: FirstAid;
+    _type: "aoBgRow";
+    _key: string;
+  }>;
+  reminder: Reminder;
+  keeps: Keeps;
+  stays: Stays;
+  alt: string;
+};
+
+export type AoBgHero = {
+  _type: "aoBgHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoBgHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoBgHeroNotify;
+  comingNote?: string;
+  subnav: AoBgHeroSubnav;
+  card: AoBgHeroCard;
+  timeline: Array<{
+    title: string;
+    text: string;
+    _type: "aoBgPoint";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoAdsConsent = {
+  _type: "aoAdsConsent";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  tag: string;
+  quote: string;
+  source: string;
+};
+
+export type AoAdsLeaves = {
+  _type: "aoAdsLeaves";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  sent: Sent;
+  never: AoAdsLeavesNever;
+  extra: AoAdsLeavesExtra;
+  sentAlt: string;
+  neverAlt: string;
+};
+
+export type AoAdsHero = {
+  _type: "aoAdsHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoAdsHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoAdsHeroNotify;
+  comingNote?: string;
+  subnav: AoAdsHeroSubnav;
+  flow: AoAdsHeroFlow;
+  alt: string;
+};
+
+export type AoLiveReplays = {
+  _type: "aoLiveReplays";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  shelf: Shelf;
+  cards: Array<{
+    title: string;
+    when: string;
+    note: string;
+    length: string;
+    badge: string;
+    review?: boolean;
+    thumb: "pitch" | "training" | "pool";
+    progress: number;
+    alt: string;
+    _type: "aoLsReplay";
+    _key: string;
+  }>;
+  note: string;
+};
+
+export type AoLiveWatch = {
+  _type: "aoLiveWatch";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  facts: Array<{
+    icon: "streams" | "replays" | "comments" | "report";
+    title: string;
+    text: string;
+    _type: "aoLsFact";
+    _key: string;
+  }>;
+  gate: Gate;
+  alt: string;
+};
+
+export type AoLiveHero = {
+  _type: "aoLiveHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoLiveHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoLiveHeroNotify;
+  comingNote?: string;
+  subnav: AoLiveHeroSubnav;
+  player: Player;
+  rail: AoLiveHeroRail;
+  caption: string;
+  alt: string;
+  railAlt: string;
+};
+
+export type AoDevApiRequests = {
+  _type: "aoDevApiRequests";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  points: Array<string>;
+  log: Log;
+  answer: Answer;
+  meter: Meter;
+  logAlt: string;
+  answerAlt: string;
+  meterAlt: string;
+};
+
+export type AoDevApiWebhooks = {
+  _type: "aoDevApiWebhooks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  columns: AoDevApiWebhooksColumns;
+  rows: Array<{
+    event: string;
+    meta: string;
+    attempts: Array<string>;
+    state: AoDxHookState;
+    replay?: string;
+    _type: "aoDxHook";
+    _key: string;
+  }>;
+  stats: Array<{
+    big: string;
+    text: string;
+    _type: "aoDxStat";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoDevApiKeys = {
+  _type: "aoDevApiKeys";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  points: Array<string>;
+  keys: AoDevApiKeysKeys;
+  calls: Calls;
+  levels: Array<string>;
+  alt: string;
+  callsAlt: string;
+};
+
+export type AoDevApiHero = {
+  _type: "aoDevApiHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoDevApiHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoDevApiHeroNotify;
+  comingNote?: string;
+  subnav: AoDevApiHeroSubnav;
+  window: Window;
+  alt: string;
+};
+
+export type AddOnRelated = {
+  _type: "addOnRelated";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  all: LinkRef;
+  how: string;
+  items: Array<{
+    slug:
+      | "own-domain"
+      | "white-label"
+      | "email-sender"
+      | "whatsapp-number"
+      | "sms-sender"
+      | "store-app"
+      | "video-analysis"
+      | "payroll-wps"
+      | "e-signatures"
+      | "developer-api"
+      | "live-streaming"
+      | "ads-connector"
+      | "background-check"
+      | "showcase-studio"
+      | "shop"
+      | "operations";
+    name: string;
+    body: string;
+    status: "shipped" | "beta" | "coming";
+    price: string;
+    needs?: string;
+    _type: "aoRelated";
+    _key: string;
+  }>;
+};
+
+export type AddOnQuestions = {
+  _type: "addOnQuestions";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "aoQuestion";
+    _key: string;
+  }>;
+};
+
+export type AddOnPricing = {
+  _type: "addOnPricing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  table: AddOnPricingTable;
+};
+
+export type AddOnNeeds = {
+  _type: "addOnNeeds";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  plan: AddOnNeedsPlan;
+  plans?: Array<string>;
+  steps?: AddOnNeedsSteps;
+  third?: Third;
+};
+
+export type AddOnFeatures = {
+  _type: "addOnFeatures";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    label: string;
+    title: string;
+    titleMark?: string;
+    body: string;
+    points?: Array<string>;
+    caption?: string;
+    _type: "aoFeature";
+    _key: string;
+  }>;
+};
+
+export type AoPayrollLedger = {
+  _type: "aoPayrollLedger";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  checks?: Array<string>;
+  columns: AoPayrollLedgerColumns;
+  rows: Array<{
+    initials: string;
+    name: string;
+    role: string;
+    base: string;
+    session: string;
+    sessionNote?: string;
+    deductions: string;
+    net: string;
+    bank: string;
+    mol: string;
+    _type: "aoLedgerRow";
+    _key: string;
+  }>;
+  total: Total;
+  runs: Array<{
+    id: string;
+    paid: string;
+    net: string;
+    period: string;
+    file: string;
+    _type: "aoRun";
+    _key: string;
+  }>;
+  alt: string;
+};
+
+export type AoPayrollRun = {
+  _type: "aoPayrollRun";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  run: Run;
+  moves: Array<{
+    step: string;
+    move: string;
+    who: string;
+    text: string;
+    _type: "aoRunMove";
+    _key: string;
+  }>;
+  audit: Audit;
+  alt: string;
+  auditAlt: string;
+};
+
+export type AoPayrollHero = {
+  _type: "aoPayrollHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: AoPayrollHeroCapsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: AoPayrollHeroNotify;
+  comingNote?: string;
+  subnav: AoPayrollHeroSubnav;
+  payslips: Array<{
+    name: string;
+    role: string;
+    net: string;
+    period: string;
+    lines: Array<{
+      label: string;
+      value: string;
+      total?: boolean;
+      _type: "aoPayslipLine";
+      _key: string;
+    }>;
+    bank: string;
+    mol: string;
+    _type: "aoPayslip";
+    _key: string;
+  }>;
+  stamp: Stamp;
+  alt: string;
+};
+
+export type AddOnHero = {
+  _type: "addOnHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  slug:
+    | "own-domain"
+    | "white-label"
+    | "email-sender"
+    | "whatsapp-number"
+    | "sms-sender"
+    | "store-app"
+    | "video-analysis"
+    | "payroll-wps"
+    | "e-signatures"
+    | "developer-api"
+    | "live-streaming"
+    | "ads-connector"
+    | "background-check"
+    | "showcase-studio"
+    | "shop"
+    | "operations";
+  name: string;
+  status: "shipped" | "beta" | "coming";
+  chip: string;
+  built: string;
+  back: LinkRef;
+  body: string;
+  capsule: Capsule;
+  action?: CtaLink;
+  all: LinkRef;
+  notify?: Notify;
+  comingNote?: string;
+  subnav: Subnav;
+};
+
+export type IntegrationAlike = {
+  _type: "integrationAlike";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link: LinkRef;
+  providers: Array<string>;
+};
+
+export type IntegrationBody = {
+  _type: "integrationBody";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  paragraphs: Array<{
+    text: string;
+    muted?: boolean;
+    _type: "integrationParagraph";
+    _key: string;
+  }>;
+  does?: Does;
+  sync?: Sync;
+  never?: IntegrationBodyNever;
+  shot?: ProductShot;
+  steps?: Steps;
+  faq?: IntegrationBodyFaq;
+  side: Side;
+};
+
+export type IntegrationHero = {
+  _type: "integrationHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  provider: string;
+  back: LinkRef;
+  kicker: string;
+  body: string;
+  chips: Array<string>;
+  primary: LinkRef;
+  secondary?: LinkRef;
+  scene?: IntegrationHeroScene;
+};
+
+export type IntegrationsClose = {
+  _type: "integrationsClose";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  primary: LinkRef;
+  secondary?: LinkRef;
+  fine?: string;
+  quiet?: boolean;
+};
+
+export type IntegrationsNext = {
+  _type: "integrationsNext";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link: LinkRef;
+  previousLabel: string;
+  nextLabel: string;
+  prev: IntegrationsNextPrev;
+  next: IntegrationsNextNext;
+};
+
+export type IntegrationsReach = {
+  _type: "integrationsReach";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    statusOf?: string;
+    link?: LinkRef;
+    _type: "integrationReachItem";
+    _key: string;
+  }>;
+};
+
+export type IntegrationsControls = {
+  _type: "integrationsControls";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks: Array<string>;
+  shot: ProductShot;
+};
+
+export type IntegrationsDirectory = {
+  _type: "integrationsDirectory";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  filterLabel: string;
+  viewTitle: string;
+  searchLabel: string;
+  allCategories: string;
+  categoryLabel: string;
+  statusLabel: string;
+  allStatus: string;
+  liveStatus: string;
+  comingStatus: string;
+  categoriesLabel: string;
+  note: string;
+  help: Help;
+  empty: IntegrationsDirectoryEmpty;
+  resultCount: string;
+};
+
+export type IntegrationsHero = {
+  _type: "integrationsHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  summary: string;
+  body: string;
+  primary: LinkRef;
+  secondary?: LinkRef;
+  hubLabel: string;
+  groups: Array<{
+    label: string;
+    providers: Array<string>;
+    _type: "integrationHubGroup";
+    _key: string;
+  }>;
+  liveKey: string;
+  comingKey: string;
+  worksWith: string;
+  pointsLabel: string;
+  points: Array<{
+    title: string;
+    body: string;
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "integrationPoint";
+    _key: string;
+  }>;
+};
+
+export type IntegrationsWords = {
+  _type: "integrationsWords";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  categories: Array<{
+    key:
+      | "payments"
+      | "messaging"
+      | "accounting"
+      | "calendar"
+      | "wearables"
+      | "ads"
+      | "signin"
+      | "support"
+      | "automation";
+    name: string;
+    lede: string;
+    _type: "integrationCategory";
+    _key: string;
+  }>;
+  entries: Array<{
+    slug: string;
+    blurb: string;
+    price: string;
+    _type: "integrationEntryWords";
+    _key: string;
+  }>;
+  live: string;
+  coming: string;
+  by: string;
+  cardLabel: string;
+};
+
+export type OvsNext = {
+  _type: "ovsNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type OvsBriefing = {
+  _type: "ovsBriefing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsBriefingLabel;
+  steps: Array<string>;
+  form: OvsBriefingForm;
+};
+
+export type OvsStart = {
+  _type: "ovsStart";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsStartLabel;
+  steps: Array<{
+    number: string;
+    status: "beta" | "coming";
+    title: string;
+    body: string;
+    _type: "ovsStep";
+    _key: string;
+  }>;
+  askedTitle: string;
+  plan: OvsStartPlan;
+  faq: Array<{
+    q: string;
+    a: string;
+    _type: "ovsQuestion";
+    _key: string;
+  }>;
+};
+
+export type OvsCase = {
+  _type: "ovsCase";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsCaseLabel;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  meta: string;
+  caseTitle: string;
+  body: string;
+  timeline: Array<{
+    when: string;
+    text: string;
+    _type: "ovsMoment";
+    _key: string;
+  }>;
+};
+
+export type OvsBuilt = {
+  _type: "ovsBuilt";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsBuiltLabel;
+  note?: string;
+  columns: Array<{
+    title: string;
+    icon: "layers" | "checklist" | "building" | "persons" | "shield" | "lock" | "bell";
+    items: Array<string>;
+    _type: "ovsColumn";
+    _key: string;
+  }>;
+  also: Also;
+  providers: Providers;
+};
+
+export type OvsPrivacy = {
+  _type: "ovsPrivacy";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsPrivacyLabel;
+  worry: Worry;
+  checks: Array<string>;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  never: OvsPrivacyNever;
+};
+
+export type OvsCases = {
+  _type: "ovsCases";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<string>;
+};
+
+export type OvsCards = {
+  _type: "ovsCards";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: OvsCardsLabel;
+  shape?: "row" | "shelf" | "stack" | "stage";
+  cards: Array<{
+    title: string;
+    body: string;
+    shot: ProductShot;
+    icon?: "layers" | "checklist" | "building" | "persons" | "shield" | "lock" | "bell";
+    _type: "ovsCard";
+    _key: string;
+  }>;
+  stageShot?: ProductShot;
+  rail?: OvsCardsRail;
+};
+
+export type OvsPain = {
+  _type: "ovsPain";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  note?: string;
+  items: Array<{
+    kicker: string;
+    title: string;
+    body: string;
+    _type: "ovsStatement";
+    _key: string;
+  }>;
+};
+
+export type OvsHero = {
+  _type: "ovsHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  stickyLabel: string;
+  audienceLabel: string;
+  audience: Array<{
+    title: string;
+    text: string;
+    icon: "layers" | "checklist" | "building" | "persons" | "shield" | "lock" | "bell";
+    _type: "ovsAudience";
+    _key: string;
+  }>;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+};
+
+export type ModuleClosing = {
+  _type: "moduleClosing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  primary: CtaLink;
+  secondary?: CtaLink;
+  fine?: string;
+};
+
+export type ModuleSiblings = {
+  _type: "moduleSiblings";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  all: LinkRef;
+  prevLabel: string;
+  nextLabel: string;
+  prev: Prev;
+  next: Next;
+};
+
+export type ModuleRelated = {
+  _type: "moduleRelated";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  linkLabel: string;
+  previousLabel?: string;
+  nextLabel?: string;
+  items: Array<{
+    title: string;
+    body: string;
+    href: string;
+    _type: "moduleRelatedItem";
+    _key: string;
+  }>;
+};
+
+export type ModuleFaq = {
+  _type: "moduleFaq";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "moduleQa";
+    _key: string;
+  }>;
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModuleCase = {
+  _type: "moduleCase";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  sample: string;
+  kicker: string;
+  kickerNote?: string;
+  caseTitle: string;
+  caseStyle?: "plain" | "display";
+  body?: string;
+  steps: Array<{
+    time?: string;
+    lead: string;
+    text: string;
+    _type: "moduleStep";
+    _key: string;
+  }>;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  footnote?: string;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModuleChecklist = {
+  _type: "moduleChecklist";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  layout?: "columns" | "rows";
+  marker?: "slash" | "check";
+  groups: Array<{
+    title: string;
+    note?: string;
+    items: Array<{
+      text: string;
+      status?: "coming";
+      plan?: string;
+      logos?: Array<string>;
+      _type: "moduleCheck";
+      _key: string;
+    }>;
+    _type: "moduleCheckGroup";
+    _key: string;
+  }>;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModulePlans = {
+  _type: "modulePlans";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  plans: Array<{
+    name: string;
+    count: string;
+    body: string;
+    price: string;
+    highlight?: boolean;
+    _type: "modulePlan";
+    _key: string;
+  }>;
+  extra?: Extra;
+};
+
+export type ModuleSays = {
+  _type: "moduleSays";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  note?: string;
+  items: Array<{
+    title: string;
+    body: string;
+    _type: "moduleSay";
+    _key: string;
+  }>;
+};
+
+export type ModuleSplit = {
+  _type: "moduleSplit";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  quote?: string;
+  quoteStyle?: "pain" | "quote";
+  body?: string;
+  phoneBody?: string;
+  points?: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "modulePoint";
+    _key: string;
+  }>;
+  checks?: Array<string>;
+  groups?: Array<{
+    title: string;
+    items: Array<{
+      text: string;
+      status?: "coming";
+      plan?: string;
+      logos?: Array<string>;
+      _type: "moduleCheck";
+      _key: string;
+    }>;
+    _type: "moduleSplitGroup";
+    _key: string;
+  }>;
+  link?: LinkRef;
+  scene?: "bleed" | "tray" | "plain" | "tablet";
+  sceneWidth?: number;
+  shot?: ProductShot;
+  phoneShot?: ProductShot;
+  card?: ModuleSplitCard;
+  flip?: boolean;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModuleCards = {
+  _type: "moduleCards";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  headLayout?: "split" | "stack" | "center" | "duo";
+  cards: Array<{
+    title: string;
+    items: Array<{
+      text: string;
+      status?: "coming";
+      plan?: string;
+      logos?: Array<string>;
+      _type: "moduleCheck";
+      _key: string;
+    }>;
+    _type: "moduleCard3";
+    _key: string;
+  }>;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModuleOverview = {
+  _type: "moduleOverview";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  headLayout?: "split" | "stack" | "center";
+  layout?: "three" | "two" | "wideTwo";
+  link?: LinkRef;
+  status?: "shipped" | "beta" | "coming";
+  statusNote?: string;
+  figures: Array<{
+    anchor?: string;
+    title?: string;
+    body?: string;
+    status?: "shipped" | "beta" | "coming";
+    statusLabel?: string;
+    plan?: string;
+    shot: ProductShot;
+    phoneShot?: ProductShot;
+    phoneHide?: boolean;
+    _type: "moduleFigure";
+    _key: string;
+  }>;
+  footnote?: string;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type ModuleHero = {
+  _type: "moduleHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  markStyle?: "ink" | "slab";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  note?: string;
+  layout?: "center" | "split";
+  shot: ProductShot;
+  sceneHeight?: number;
+  phoneShot?: ProductShot;
+  bleed?: boolean;
+};
+
+export type StatusBoard = {
+  _type: "statusBoard";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  sample?: Sample;
+  overall: Overall;
+  current?: Current;
+  history: History;
+  past: Past;
+  footer: Footer;
+};
+
+export type LibraryChangelogTop = {
+  _type: "libraryChangelogTop";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  subscribe?: Subscribe;
+};
+
+export type LibraryNewsletter = {
+  _type: "libraryNewsletter";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  label: string;
+  placeholder: string;
+  submit: string;
+  fine: string;
+  done: string;
+  invalid: string;
+  states?: States;
+};
+
+export type LibraryHelp = {
+  _type: "libraryHelp";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  search: string;
+  listTitle: string;
+  listLabel: string;
+  items?: Array<{
+    title: string;
+    area: string;
+    path: string;
+    _type: "libraryHelpItem";
+    _key: string;
+  }>;
+  languages?: Array<{
+    label: string;
+    locale: "en" | "ar" | "ru";
+    _type: "libraryHelpLanguage";
+    _key: string;
+  }>;
+};
+
+export type LibraryMore = {
+  _type: "libraryMore";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link?: LinkRef;
+};
+
+export type LibraryHubTop = {
+  _type: "libraryHubTop";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  search: string;
+  searchEmpty: string;
+  emptyTitle: string;
+  clear: string;
+  suggestMeta: string;
+  filters: string;
+  all: string;
+  featured?: Featured;
+  side: Array<string>;
+};
+
+export type LibraryKit = {
+  _type: "libraryKit";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  covers: Array<{
+    slug: string;
+    tone: "night" | "lime" | "tray";
+    art?: string;
+    shot?: ProductShot;
+    label: string;
+    category?: string;
+    tags?: Array<string>;
+    coverTitle?: string;
+    coverMark?: string;
+    _type: "libraryCover";
+    _key: string;
+  }>;
+  words?: LibraryKitWords;
+  article?: Article;
+  articles?: Array<{
+    slug: string;
+    steps?: boolean;
+    inserts?: Array<{
+      kind: "shot" | "quote" | "checklist" | "template";
+      after?: number;
+      shot?: ProductShot;
+      captionTitle?: string;
+      text?: string;
+      by?: string;
+      title?: string;
+      items?: Array<string>;
+      template?: string;
+      body?: string;
+      _type: "libraryArticleInsert";
+      _key: string;
+    }>;
+    related?: Related;
+    band?: Band;
+    _type: "libraryArticleExtra";
+    _key: string;
+  }>;
+  playbook?: Playbook;
+  playbooks?: Array<{
+    slug: string;
+    time?: string;
+    steps?: Array<{
+      shot?: ProductShot;
+      lift?: ProductShot;
+      template?: string;
+      help?: LibraryPlaybookStepHelp;
+      _type: "libraryPlaybookStep";
+      _key: string;
+    }>;
+    related?: LibraryPlaybookExtraRelated;
+    band?: LibraryPlaybookExtraBand;
+    _type: "libraryPlaybookExtra";
+    _key: string;
+  }>;
+  template?: LibraryKitTemplate;
+  templates?: Array<{
+    slug: string;
+    pages: number;
+    paper?: string;
+    time?: string;
+    fan?: ProductShot;
+    thumb?: ProductShot;
+    card?: ProductShot;
+    pageShots?: Array<{
+      title: string;
+      shot: ProductShot;
+      _type: "libraryTemplatePage";
+      _key: string;
+    }>;
+    inside?: Inside;
+    how?: LibraryTemplateExtraHow;
+    use?: Use;
+    band?: LibraryTemplateExtraBand;
+    _type: "libraryTemplateExtra";
+    _key: string;
+  }>;
+  changelog?: Changelog;
+  releases?: Array<{
+    slug: string;
+    area?: string;
+    shot?: ProductShot;
+    art?: string;
+    _type: "libraryReleaseExtra";
+    _key: string;
+  }>;
+};
+
+export type LibraryShelf = {
+  _type: "libraryShelf";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  collection: "blog" | "guides" | "templates" | "changelog";
+  limit?: number;
+  allLabel?: string;
+  links?: Array<{
+    label: string;
+    href: string;
+    _type: "libraryShelfLink";
+    _key: string;
+  }>;
+};
+
+export type LibraryLatest = {
+  _type: "libraryLatest";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  collections: Array<string>;
+  limit?: number;
+  link?: LinkRef;
+};
+
+export type DownloadTour = {
+  _type: "downloadTour";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shots: Array<
+    {
+      _key: string;
+    } & ProductShot
+  >;
+};
+
+export type DownloadStart = {
+  _type: "downloadStart";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  benefitsEyebrow?: string;
+  benefitsTitle: string;
+  benefits: Array<string>;
+  stepsEyebrow?: string;
+  stepsTitle: string;
+  steps: Array<{
+    lead: string;
+    text: string;
+    platform?: "mac" | "windows" | "linux";
+    _type: "downloadLaunchStep";
+    _key: string;
+  }>;
+};
+
+export type DownloadFiles = {
+  _type: "downloadFiles";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  version: string;
+  released: string;
+  releaseNotes: LinkRef;
+  columns: DownloadFilesColumns;
+  kinds: Kinds;
+  downloadLabel: string;
+  downloadName: string;
+  copyName: string;
+  copied: string;
+  fine: string;
+  unavailable: string;
+};
+
+export type DownloadHub = {
+  _type: "downloadHub";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  bodyLinux?: string;
+  lead: DownloadHubLead;
+  devices: Devices;
+  platforms: Array<{
+    platform: "mac" | "windows" | "linux" | "ios" | "android";
+    name: string;
+    audience: string;
+    requirements: string;
+    _type: "downloadPlatform";
+    _key: string;
+  }>;
+  download: string;
+  comingSoon: string;
+  notify: string;
+  requirementsLabel: string;
+  appImage: string;
+  deb: string;
+  phone: Phone;
+  web: Web;
+  art?: DownloadHubArt;
+};
+
+export type PressFacts = {
+  _type: "pressFacts";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  facts: Array<{
+    label: string;
+    value: string;
+    flag?: "AE" | "SA";
+    _type: "pressFact";
+    _key: string;
+  }>;
+  boilerplate: Boilerplate;
+  contact: PressFactsContact;
+};
+
+export type PressPictures = {
+  _type: "pressPictures";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<
+    {
+      _key: string;
+    } & ProductShot
+  >;
+};
+
+export type PressLogos = {
+  _type: "pressLogos";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  grounds: Array<{
+    ground: "light" | "dark";
+    caption: string;
+    files?: Array<{
+      label: string;
+      href: string;
+      _type: "pressLogoFile";
+      _key: string;
+    }>;
+    _type: "pressLogoGround";
+    _key: string;
+  }>;
+  dos: Dos;
+  donts: Donts;
+};
+
+export type PressDownloads = {
+  _type: "pressDownloads";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    format: string;
+    href?: string;
+    linkLabel?: string;
+    download?: boolean;
+    status?: "shipped" | "beta" | "coming";
+    _type: "pressDownload";
+    _key: string;
+  }>;
+};
+
+export type CareersHiring = {
+  _type: "careersHiring";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body?: string;
+    _type: "careersHiringStep";
+    _key: string;
+  }>;
+};
+
+export type CareersRoles = {
+  _type: "careersRoles";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  allTeams: string;
+  filterLabel: string;
+  salaryPattern: string;
+  roles?: Array<{
+    title: string;
+    team: string;
+    body: string;
+    location: string;
+    hours: string;
+    salary?: Salary;
+    href: string;
+    _type: "careersRole";
+    _key: string;
+  }>;
+  note?: string;
+  empty: Empty;
+};
+
+export type HelpChatBand = {
+  _type: "helpChatBand";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  button: string;
+  href?: string;
+  note?: string;
+  status?: "shipped" | "beta" | "coming";
+  shot?: ProductShot;
+};
+
+export type ContactRoutes = {
+  _type: "contactRoutes";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label?: string;
+  items: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    action?: LinkRef;
+    links?: Array<{
+      label: string;
+      href: string;
+      status?: "shipped" | "beta" | "coming";
+      _type: "contactRouteLink";
+      _key: string;
+    }>;
+    email?: string;
+    notice?: string;
+    _type: "contactRoute";
+    _key: string;
+  }>;
+};
+
+export type CareersBand = {
+  _type: "careersBand";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  status?: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  cta: LinkRef;
+  note?: string;
+  secondary?: LinkRef;
+  link?: LinkRef;
+};
+
+export type AboutTeam = {
+  _type: "aboutTeam";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    role: string;
+    name?: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    _type: "aboutTeamMember";
+    _key: string;
+  }>;
+};
+
+export type CompanyFacts = {
+  _type: "companyFacts";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  layout?: "strip" | "columns";
+  items: Array<{
+    title: string;
+    body: string;
+    flags?: Array<string>;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    link?: LinkRef;
+    _type: "companyFact";
+    _key: string;
+  }>;
+};
+
+export type CompanyHero = {
+  _type: "companyHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  actions?: Array<{
+    label: string;
+    href: string;
+    variant?: "primary" | "secondary" | "tertiary" | "link";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    download?: boolean;
+    _type: "companyHeroAction";
+    _key: string;
+  }>;
+  note?: string;
+  bottom?: "tight" | "short";
+  mission?: Mission;
+  values?: Values;
+  contact?: CompanyHeroContact;
+  kit?: Kit;
+};
+
+export type WlNext = {
+  _type: "wlNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type WlApps = {
+  _type: "wlApps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  table: WlAppsTable;
+  note?: string;
+  link?: LinkRef;
+};
+
+export type WlRemove = {
+  _type: "wlRemove";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  status?: "shipped" | "beta" | "coming";
+  price?: string;
+  table: WlRemoveTable;
+};
+
+export type WlTry = {
+  _type: "wlTry";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  legend: string;
+  colours: Array<{
+    key: "team" | "aquatic" | "individual" | "academic" | "combat" | "elite";
+    label: string;
+    _type: "wlColour";
+    _key: string;
+  }>;
+  initial: "team" | "aquatic" | "individual" | "academic" | "combat" | "elite";
+  check: Check;
+  note?: string;
+  caption?: string;
+  alt: string;
+  mock: Mock;
+};
+
+export type WlKit = {
+  _type: "wlKit";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<string>;
+};
+
+export type WlPlaces = {
+  _type: "wlPlaces";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    anchor?: string;
+    eyebrow: string;
+    title: string;
+    body: string;
+    checks?: Array<string>;
+    status?: "shipped" | "beta" | "coming";
+    shot: ProductShot;
+    card?: WlPlaceRowCard;
+    lift?: WlPlaceRowLift;
+    _type: "wlPlaceRow";
+    _key: string;
+  }>;
+};
+
+export type WlHero = {
+  _type: "wlHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  action: LinkRef;
+  link?: LinkRef;
+  status?: "shipped" | "beta" | "coming";
+  statusNote?: string;
+  shots: Array<
+    {
+      _key: string;
+    } & ProductShot
+  >;
+  caption?: string;
+};
+
+export type AiNext = {
+  _type: "aiNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type AiQuestions = {
+  _type: "aiQuestions";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "aiQuestionItem";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type AiConsent = {
+  _type: "aiConsent";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  cards: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "aiConsentCard";
+    _key: string;
+  }>;
+  whereLabel: string;
+  regions: Array<{
+    flag: "ae" | "us" | "eu";
+    name: string;
+    body: string;
+    kind: "stored" | "processed";
+    chip: string;
+    _type: "aiRegion";
+    _key: string;
+  }>;
+  whereNote?: string;
+  neverLabel: string;
+  never: Array<string>;
+  link?: LinkRef;
+};
+
+export type AiAllowance = {
+  _type: "aiAllowance";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks: Array<string>;
+  link?: LinkRef;
+  rowsLabel: string;
+  columns: Array<string>;
+  rows: Array<{
+    label: string;
+    status?: "shipped" | "beta" | "coming";
+    values: Array<string>;
+    strong?: boolean;
+    _type: "aiAllowanceRow";
+    _key: string;
+  }>;
+};
+
+export type AiChecks = {
+  _type: "aiChecks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks: Array<string>;
+};
+
+export type AiOutputs = {
+  _type: "aiOutputs";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shot: ProductShot;
+  groups: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    outputs: Array<{
+      title: string;
+      body: string;
+      _type: "aiOutput";
+      _key: string;
+    }>;
+    _type: "aiOutputGroup";
+    _key: string;
+  }>;
+};
+
+export type AiPhases = {
+  _type: "aiPhases";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  indexLabel: string;
+  phaseLabel: string;
+  specsLabel: string;
+  dataIn: string;
+  dataOut: string;
+  stackAlt: string;
+  highlight?: number;
+  phases: Array<{
+    label: string;
+    title: string;
+    body: string;
+    specs: Array<string>;
+    _type: "aiPhase";
+    _key: string;
+  }>;
+  more?: LinkRef;
+};
+
+export type AiHero = {
+  _type: "aiHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  badge?: string;
+  status?: "shipped" | "beta" | "coming";
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  shot: ProductShot;
+  lift?: ProductShot;
+  liftWidth?: number;
+};
+
+export type RegionCells = {
+  _type: "regionCells";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  cells: Array<{
+    key: string;
+    name: string;
+    chip: string;
+    status?: "live" | "coming";
+    flag?: "AE" | "SA" | "US" | "EU";
+    body: string;
+    points: Array<string>;
+    _type: "regionCell";
+    _key: string;
+  }>;
+};
+
+export type TrustProviders = {
+  _type: "trustProviders";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  tiles?: Array<string>;
+  rows?: Array<{
+    title: string;
+    body: string;
+    providers: Array<string>;
+    where: string;
+    whereNote?: string;
+    _type: "trustProviderRow";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type TrustRoadmap = {
+  _type: "trustRoadmap";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    chip: string;
+    tone?: "ok" | "next";
+    title: string;
+    points: Array<string>;
+    _type: "trustRoadmapItem";
+    _key: string;
+  }>;
+};
+
+export type TrustCards = {
+  _type: "trustCards";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  layout?: "side" | "below";
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  items: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "trustCard";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type TrustSteps = {
+  _type: "trustSteps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  split?: boolean;
+  items: Array<{
+    title: string;
+    body: string;
+    _type: "trustStep";
+    _key: string;
+  }>;
+  rules?: Rules;
+};
+
+export type TrustWalls = {
+  _type: "trustWalls";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks?: Array<string>;
+  flow: Flow;
+  captionLead?: string;
+  caption?: string;
+};
+
+export type TrustRow = {
+  _type: "trustRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks?: Array<string>;
+  link?: LinkRef;
+  flip?: boolean;
+  shot: ProductShot;
+  captionLead?: string;
+  aside?: ProductShot;
+};
+
+export type TrustSays = {
+  _type: "trustSays";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    link?: LinkRef;
+    _type: "trustSay";
+    _key: string;
+  }>;
+};
+
+export type SubProcessorTable = {
+  _type: "subProcessorTable";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  columns: Array<string>;
+  groups: Array<{
+    label: string;
+    rows: Array<{
+      purpose: string;
+      data: string;
+      location: string;
+      country?: "AE" | "SA" | "US" | "EU";
+      provider: string;
+      _type: "subProcessorRow";
+      _key: string;
+    }>;
+    _type: "subProcessorGroup";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type TrustAccess = {
+  _type: "trustAccess";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    eyebrow?: string;
+    title: string;
+    body: string;
+    checks?: Array<string>;
+    shot?: ProductShot;
+    _type: "trustAccessRow";
+    _key: string;
+  }>;
+};
+
+export type TrustNext = {
+  _type: "trustNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type TrustClosing = {
+  _type: "trustClosing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  primary: CtaLink;
+  secondary?: CtaLink;
+  fine?: string;
+};
+
+export type TrustQa = {
+  _type: "trustQa";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "trustQaItem";
+    _key: string;
+  }>;
+  layout?: "row" | "split";
+};
+
+export type TrustChecks = {
+  _type: "trustChecks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks: Array<string>;
+  layout?: "split" | "centre";
+};
+
+export type ResidencyHero = {
+  _type: "residencyHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  audience?: string;
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  map: ResidencyHeroMap;
+};
+
+export type SecurityHero = {
+  _type: "securityHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  audience?: string;
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  layersLabel: string;
+  layers: Array<{
+    title: string;
+    body: string;
+    chips?: Array<{
+      text: string;
+      tone?: "ok" | "warn";
+      _type: "securityLayerChip";
+      _key: string;
+    }>;
+    _type: "securityLayer";
+    _key: string;
+  }>;
+  shot: ProductShot;
+  lift?: SecurityHeroLift;
+  caption?: string;
+};
+
+export type TrustHero = {
+  _type: "trustHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  chips?: Array<{
+    text: string;
+    flag?: boolean;
+    _type: "trustHeroChip";
+    _key: string;
+  }>;
+  scene?: TrustHeroScene;
+  card?: TrustHeroCard;
+};
+
+export type SafetyNext = {
+  _type: "safetyNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type SafetyQuestions = {
+  _type: "safetyQuestions";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "safetyQuestion";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type SafetyChecks = {
+  _type: "safetyChecks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  checks: Array<string>;
+};
+
+export type SafetyRow = {
+  _type: "safetyRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
+  shot: ProductShot;
+  shotWidth?: number;
+  lift?: ProductShot;
+  liftWidth?: number;
+  flip?: boolean;
+  flow?: Array<{
+    title: string;
+    body?: string;
+    _type: "safetyFlowStep";
+    _key: string;
+  }>;
+};
+
+export type SafetyHero = {
+  _type: "safetyHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  badge?: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  note?: string;
+  shot: ProductShot;
+  lift?: ProductShot;
+  liftWidth?: number;
+  stepsLabel?: string;
+  steps: Array<{
+    time: string;
+    label: string;
+    detail: string;
+    _type: "safetyHeroStep";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type SportSplit = {
+  _type: "sportSplit";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  chips?: Array<string>;
+  link?: LinkRef;
+};
+
+export type SportCardRow = {
+  _type: "sportCardRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shot?: ProductShot;
+  shotPhone?: ProductShot;
+  points?: Array<string>;
+};
+
+export type SportDirectory = {
+  _type: "sportDirectory";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    sport: string;
+    card: string;
+    linkLabel: string;
+    tags?: Array<string>;
+    shot?: ProductShot;
+    _type: "sportDirectoryItem";
+    _key: string;
+  }>;
+  other?: Other;
+};
+
+export type SportNext = {
+  _type: "sportNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type SportFaq = {
+  _type: "sportFaq";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "sportFaqItem";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type SportTopic = {
+  _type: "sportTopic";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  labelStatus?: "shipped" | "beta" | "coming";
+  body: string;
+  points?: Array<{
+    text: string;
+    status?: "shipped" | "beta" | "coming";
+    _type: "sportPoint";
+    _key: string;
+  }>;
+  worksWith?: WorksWith;
+  flip?: boolean;
+  shot?: ProductShot;
+  shotPhone?: ProductShot;
+  lift?: SportTopicLift;
+};
+
+export type SportPageHero = {
+  _type: "sportPageHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  stage?: ProductShot;
+  stagePhone?: ProductShot;
+};
+
+export type EntNext = {
+  _type: "entNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type EntContact = {
+  _type: "entContact";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: EntContactLabel;
+  steps: Array<string>;
+  plan: Plan;
+  form: EntContactForm;
+};
+
+export type EntCases = {
+  _type: "entCases";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: EntCasesLabel;
+  sample: string;
+  previous: string;
+  next: string;
+  listLabel: string;
+  cases: Array<{
+    kicker: string;
+    title: string;
+    body: string;
+    status?: "beta";
+    shot: ProductShot;
+    _type: "entCase";
+    _key: string;
+  }>;
+};
+
+export type EntSecurity = {
+  _type: "entSecurity";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: EntSecurityLabel;
+  checks: Array<string>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  ledgerLabel: string;
+  ledgerAnchor?: string;
+  ledgerHead: LedgerHead;
+  ledger: Array<{
+    title: string;
+    body: string;
+    where: string;
+    whereNote?: string;
+    flag?: boolean;
+    _type: "entLedgerRow";
+    _key: string;
+  }>;
+  never: Never;
+  cert: Cert;
+};
+
+export type EntLevel = {
+  _type: "entLevel";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: EntLevelLabel;
+  cards: Array<{
+    title: string;
+    body: string;
+    status?: "coming" | "beta";
+    shot: ProductShot;
+    crop?: Crop;
+    _type: "entLevelCard";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type EntTimeline = {
+  _type: "entTimeline";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: EntTimelineLabel;
+  legend: Legend;
+  columns: Columns;
+  phases: Array<{
+    label: string;
+    at: number;
+    low?: boolean;
+    current?: boolean;
+    _type: "entPhase";
+    _key: string;
+  }>;
+  steps: Array<{
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    label: string;
+    note: string;
+    provider?: Provider;
+    withStart: number;
+    withWidth: number;
+    apartStart?: number;
+    apartWidth?: number;
+    apartNote?: string;
+    _type: "entTimelineStep";
+    _key: string;
+  }>;
+  goLive: GoLive;
+  chartLabel: string;
+  sample: string;
+  footnote: string;
+};
+
+export type EntSays = {
+  _type: "entSays";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  says: Array<{
+    title: string;
+    text: string;
+    _type: "entSay";
+    _key: string;
+  }>;
+  caption: string;
+  captionPhone: string;
+  screens: Array<{
+    label: string;
+    status?: "beta";
+    shot: ProductShot;
+    _type: "entScreen";
+    _key: string;
+  }>;
+  phoneScreen: PhoneScreen;
+};
+
+export type EntHero = {
+  _type: "entHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: Label;
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  rollup: Rollup;
+  audienceLabel: string;
+  audience: Array<{
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    text: string;
+    _type: "entAudience";
+    _key: string;
+  }>;
+};
+
+export type RoleChecklist = {
+  _type: "roleChecklist";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  groups: Array<{
+    title: string;
+    items: Array<{
+      text: string;
+      status?: "shipped" | "beta" | "coming";
+      _type: "roleChecklistItem";
+      _key: string;
+    }>;
+    _type: "roleChecklistGroup";
+    _key: string;
+  }>;
+};
+
+export type RoleVisibility = {
+  _type: "roleVisibility";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  points: Array<{
+    title: string;
+    body: string;
+    _type: "roleVisibilityPoint";
+    _key: string;
+  }>;
+  link?: LinkRef;
+  rows: Array<{
+    who: string;
+    body: string;
+    chip: string;
+    level: "full" | "shared" | "limited" | "none";
+    avatar?: string;
+    photo?: string;
+    _type: "roleVisibilityRow";
+    _key: string;
+  }>;
+  caption?: string;
+};
+
+export type SportTiles = {
+  _type: "sportTiles";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    name: string;
+    line: string;
+    href: string;
+    tint:
+      | "team"
+      | "aquatic"
+      | "individual"
+      | "combat"
+      | "community"
+      | "youth"
+      | "academic"
+      | "elite";
+    _type: "sportTile";
+    _key: string;
+  }>;
+};
+
+export type RoleRules = {
+  _type: "roleRules";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    shot: ProductShot;
+    art?: RoleRuleArt;
+    _type: "roleRule";
+    _key: string;
+  }>;
+};
+
+export type JobTour = {
+  _type: "jobTour";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  counter?: string;
+  phoneCard?: boolean;
+  items: Array<{
+    title: string;
+    body: string;
+    bullets: Array<string>;
+    bulletStatus?: Array<{
+      text: string;
+      status: "shipped" | "beta" | "coming";
+      _type: "jobTourBulletStatus";
+      _key: string;
+    }>;
+    shot: ProductShot;
+    art?: JobTourItemArt;
+    shotWidth?: number;
+    status?: "shipped" | "beta" | "coming";
+    noteStatus?: "shipped" | "beta" | "coming";
+    _type: "jobTourItem";
+    _key: string;
+  }>;
+};
+
+export type RoleIntegrations = {
+  _type: "roleIntegrations";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    name: string;
+    body: string;
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    status: "live" | "coming";
+    _type: "roleIntegration";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type RoleProcurement = {
+  _type: "roleProcurement";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "roleProcurementItem";
+    _key: string;
+  }>;
+  checklist?: RoleProcurementChecklist;
+  plans?: Plans;
+};
+
+export type SolutionCards = {
+  _type: "solutionCards";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  kind: "role" | "organisation";
+  exploreLabel: string;
+  cards: Array<{
+    slug: string;
+    line: string;
+    chip?: string;
+    _type: "solutionCard";
+    _key: string;
+  }>;
+};
+
+export type RoleNext = {
+  _type: "roleNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type RoleQuestions = {
+  _type: "roleQuestions";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "roleQuestion";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type RoleList = {
+  _type: "roleList";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  points: Array<string>;
+};
+
+export type RoleRow = {
+  _type: "roleRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  bullets: Array<string>;
+  bulletStatus?: Array<{
+    text: string;
+    status: "shipped" | "beta" | "coming";
+    _type: "roleRowBulletStatus";
+    _key: string;
+  }>;
+  flip?: boolean;
+  art?: RoleRowArt;
+  shot?: ProductShot;
+};
+
+export type RoleHero = {
+  _type: "roleHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  art: Art;
+};
+
+export type StudioNext = {
+  _type: "studioNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type StudioKinds = {
+  _type: "studioKinds";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  kinds: Array<{
+    title: string;
+    body: string;
+    shot: ProductShot;
+    _type: "studioKind";
+    _key: string;
+  }>;
+};
+
+export type StudioPresent = {
+  _type: "studioPresent";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  shot: ProductShot;
+  lift: Lift;
+};
+
+export type StudioSessionPlans = {
+  _type: "studioSessionPlans";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  blocks: Array<{
+    kind: "chips" | "card" | "draft";
+    only?: "desktop" | "phone";
+    icon?: "zone" | "steps" | "share" | "ai" | "players" | "plan" | "week";
+    title?: string;
+    meta?: string;
+    badge?: string;
+    fields?: Array<{
+      label: string;
+      value: string;
+      _type: "studioBlockField";
+      _key: string;
+    }>;
+    chipIcon?: "check" | "eye";
+    chips?: Array<{
+      label: string;
+      state?: "on" | "off";
+      _type: "studioBlockChip";
+      _key: string;
+    }>;
+    steps?: Array<string>;
+    step?: number;
+    runs?: Array<string>;
+    week?: Array<{
+      day: string;
+      title: string;
+      meta: string;
+      chip: string;
+      _type: "studioWeekRow";
+      _key: string;
+    }>;
+    messages?: Array<{
+      name: string;
+      time: string;
+      photo: string;
+      text: string;
+      mention?: string;
+      _type: "studioMessage";
+      _key: string;
+    }>;
+    progress?: StudioBlockProgress;
+    body?: string;
+    actions?: Array<string>;
+    cap?: string;
+    note?: string;
+    _type: "studioBlock";
+    _key: string;
+  }>;
+};
+
+export type StudioLayerRow = {
+  _type: "studioLayerRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  sport: string;
+  layer: "surface" | "zones" | "players" | "runs" | "setPieces" | "comments" | "ai";
+  flip?: boolean;
+  stackLabel: string;
+  blocks?: Array<{
+    kind: "chips" | "card" | "draft";
+    only?: "desktop" | "phone";
+    icon?: "zone" | "steps" | "share" | "ai" | "players" | "plan" | "week";
+    title?: string;
+    meta?: string;
+    badge?: string;
+    fields?: Array<{
+      label: string;
+      value: string;
+      _type: "studioBlockField";
+      _key: string;
+    }>;
+    chipIcon?: "check" | "eye";
+    chips?: Array<{
+      label: string;
+      state?: "on" | "off";
+      _type: "studioBlockChip";
+      _key: string;
+    }>;
+    steps?: Array<string>;
+    step?: number;
+    runs?: Array<string>;
+    week?: Array<{
+      day: string;
+      title: string;
+      meta: string;
+      chip: string;
+      _type: "studioWeekRow";
+      _key: string;
+    }>;
+    messages?: Array<{
+      name: string;
+      time: string;
+      photo: string;
+      text: string;
+      mention?: string;
+      _type: "studioMessage";
+      _key: string;
+    }>;
+    progress?: Progress;
+    body?: string;
+    actions?: Array<string>;
+    cap?: string;
+    note?: string;
+    _type: "studioBlock";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type StudioRules = {
+  _type: "studioRules";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    text: string;
+    phone?: boolean;
+    _type: "studioRule";
+    _key: string;
+  }>;
+};
+
+export type StudioScrollStates = {
+  _type: "studioScrollStates";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  sport: string;
+  states: Array<{
+    title: string;
+    body: string;
+    label: string;
+    phone?: boolean;
+    _type: "studioScrollState";
+    _key: string;
+  }>;
+  shot: ProductShot;
+};
+
+export type StudioLayersHero = {
+  _type: "studioLayersHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  ledeShort?: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  badge?: string;
+  lockupLabel: string;
+  sportsLabel: string;
+  sports: Array<{
+    key: string;
+    label: string;
+    board:
+      | "basketball"
+      | "volleyball"
+      | "football"
+      | "handball"
+      | "tennis"
+      | "padel"
+      | "pool"
+      | "track"
+      | "mat";
+    drill: string;
+    surface: string;
+    stackLabel: string;
+    layers: Array<{
+      key: "surface" | "zones" | "players" | "runs" | "setPieces" | "comments" | "ai";
+      title: string;
+      note: string;
+      pills?: Array<string>;
+      _type: "studioLayer";
+      _key: string;
+    }>;
+    _type: "studioSport";
+    _key: string;
+  }>;
+  sport: string;
+  words: StudioLayersHeroWords;
+  legendLabel: string;
+};
+
+export type GrowNext = {
+  _type: "growNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type GrowPlans = {
+  _type: "growPlans";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  plans: Array<{
+    name: string;
+    value: string;
+    unit?: string;
+    sub?: string;
+    _type: "growPlanCell";
+    _key: string;
+  }>;
+  notes?: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "growPlanNote";
+    _key: string;
+  }>;
+};
+
+export type GrowCards = {
+  _type: "growCards";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  variant: "shots" | "features" | "dev" | "grid";
+  items: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    status?: "shipped" | "beta" | "coming";
+    shot?: ProductShot;
+    code?: string;
+    codeLabel?: string;
+    checks?: Array<string>;
+    _type: "growCard";
+    _key: string;
+  }>;
+  rail?: Rail;
+};
+
+export type GrowProviders = {
+  _type: "growProviders";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    providers: Array<{
+      name: string;
+      coming?: boolean;
+      _type: "growTile";
+      _key: string;
+    }>;
+    _type: "growProviderRow";
+    _key: string;
+  }>;
+  link?: LinkRef;
+};
+
+export type GrowPrices = {
+  _type: "growPrices";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  columns: Array<string>;
+  groups: Array<{
+    title: string;
+    rows: Array<{
+      name: string;
+      note?: string;
+      cells: Array<{
+        text: string;
+        sub?: string;
+        kind?: "included" | "not_sold" | "price";
+        _type: "growPriceCell";
+        _key: string;
+      }>;
+      status?: Status;
+      statusNote?: string;
+      _type: "growPriceRow";
+      _key: string;
+    }>;
+    _type: "growPriceGroup";
+    _key: string;
+  }>;
+  notes?: Array<string>;
+};
+
+export type GrowSteps = {
+  _type: "growSteps";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    _type: "growStep";
+    _key: string;
+  }>;
+};
+
+export type GrowCase = {
+  _type: "growCase";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  sample?: string;
+  cardLabel?: string;
+  caseTitle: string;
+  caseStyle?: "plain" | "display";
+  body?: string;
+  rows: Array<{
+    term: string;
+    text: string;
+    _type: "growCaseRow";
+    _key: string;
+  }>;
+  shot: ProductShot;
+};
+
+export type GrowWorks = {
+  _type: "growWorks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  tiles: Array<{
+    name: string;
+    coming?: boolean;
+    _type: "growTile";
+    _key: string;
+  }>;
+};
+
+export type GrowList = {
+  _type: "growList";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  status?: "shipped" | "beta" | "coming";
+  rows: Array<{
+    title: string;
+    body?: string;
+    tag?: string;
+    status?: "shipped" | "beta" | "coming";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    thumb?: ProductShot;
+    _type: "growListRow";
+    _key: string;
+  }>;
+};
+
+export type GrowSplit = {
+  _type: "growSplit";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  status?: "shipped" | "beta" | "coming";
+  pain?: Pain;
+  provides?: Provides;
+  body?: string;
+  checks?: Array<string>;
+  files?: Files;
+  steps?: Array<{
+    title: string;
+    body: string;
+    _type: "growSplitStep";
+    _key: string;
+  }>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  layout?: "split" | "stack";
+  scene?: "bleed" | "tray";
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  flip?: boolean;
+  figures?: Array<{
+    anchor?: string;
+    title?: string;
+    body?: string;
+    status?: "shipped" | "beta" | "coming";
+    plan?: string;
+    shot: ProductShot;
+    phoneHide?: boolean;
+    _type: "growSplitFigure";
+    _key: string;
+  }>;
+};
+
+export type GrowHero = {
+  _type: "growHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  lockup?: "sites" | "shop";
+  lockupLabel?: string;
+  lockupStatus?: "shipped" | "beta" | "coming";
+  markStyle?: "ink" | "slab";
+  body: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  note?: string;
+  noteLead?: string;
+  noteIcon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+  noteStatus?: "shipped" | "beta" | "coming";
+  works?: Array<{
+    label: string;
+    tiles: Array<{
+      name: string;
+      coming?: boolean;
+      _type: "growTile";
+      _key: string;
+    }>;
+    _type: "growWorksRow";
+    _key: string;
+  }>;
+  chips?: Array<{
+    label: string;
+    href: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "growHeroChip";
+    _key: string;
+  }>;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  wide?: ProductShot;
+  wideStatus?: "shipped" | "beta" | "coming";
+};
+
+export type RunClosing = {
+  _type: "runClosing";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  primary: CtaLink;
+  secondary?: CtaLink;
+  fine?: string;
+};
+
+export type RunList = {
+  _type: "runList";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  stores?: Array<{
+    platform: string;
+    store: string;
+    href?: string;
+    status?: "shipped" | "beta" | "coming";
+    label?: string;
+    _type: "runStore";
+    _key: string;
+  }>;
+  items: Array<{
+    text: string;
+    status?: "shipped" | "beta" | "coming";
+    _type: "runListItem";
+    _key: string;
+  }>;
+};
+
+export type RunFees = {
+  _type: "runFees";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    label: string;
+    value: string;
+    body: string;
+    _type: "runFee";
+    _key: string;
+  }>;
+};
+
+export type RunSplit = {
+  _type: "runSplit";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  status?: "shipped" | "beta" | "coming";
+  quoteTitle?: string;
+  quote?: string;
+  quoteStyle?: "pain" | "quote";
+  body?: string;
+  phoneBody?: string;
+  points?: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "runPoint";
+    _key: string;
+  }>;
+  checks?: Array<string>;
+  note?: string;
+  noteStatus?: "shipped" | "beta" | "coming";
+  link?: LinkRef;
+  rows?: Array<{
+    title: string;
+    body?: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    photo?: string;
+    photoName?: string;
+    avatars?: Array<string>;
+    status?: "shipped" | "beta" | "coming";
+    tag?: string;
+    _type: "runRow";
+    _key: string;
+  }>;
+  scene?: "bleed" | "tray";
+  sceneWidth?: number;
+  shot?: ProductShot;
+  phoneShot?: ProductShot;
+  card?: RunSplitCard;
+  flip?: boolean;
+  guides?: boolean;
+  look?: "standard" | "bold";
+  phoneTitle?: string;
+  phoneLede?: string;
+};
+
+export type RunHero = {
+  _type: "runHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  lockup?: "pay";
+  lockupLabel?: string;
+  eyebrowNote?: string;
+  markStyle?: "ink" | "slab";
+  body: string;
+  phoneBody?: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  chips?: Array<string>;
+  stores?: Array<{
+    platform: string;
+    store: string;
+    href?: string;
+    status?: "shipped" | "beta" | "coming";
+    label?: string;
+    _type: "runStore";
+    _key: string;
+  }>;
+  note?: string;
+  layout?: "center" | "split";
+  shot: ProductShot;
+  sceneHeight?: number;
+  phoneShot?: ProductShot;
+};
+
+export type PlatformChecklist = {
+  _type: "platformChecklist";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  mark: "coming" | "check";
+  groups: Array<{
+    title: string;
+    items: Array<string>;
+    _type: "platformChecklistRow";
+    _key: string;
+  }>;
+};
+
+export type PlatformGroup = {
+  _type: "platformGroup";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  moreLabel: string;
+  cards: Array<{
+    title: string;
+    body: string;
+    href: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: PlatformCardChip;
+    _type: "platformCard";
+    _key: string;
+  }>;
+  wide?: Wide;
+};
+
+export type PlatformSays = {
+  _type: "platformSays";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  note?: string;
+  items: Array<{
+    title: string;
+    body: string;
+    _type: "platformSay";
+    _key: string;
+  }>;
+};
+
+export type PlatformHero = {
+  _type: "platformHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  body: string;
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  tilesLabel: string;
+  tiles: Array<{
+    title: string;
+    href?: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: PlatformTileChip;
+    moment: PlatformTileMoment;
+    summary: Summary;
+    _type: "platformTile";
+    _key: string;
+  }>;
+};
+
+export type FoundingFaq = {
+  _type: "foundingFaq";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  help?: string;
+  helpLink?: LinkRef;
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "faqItem";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type FoundingApply = {
+  _type: "foundingApply";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  nextTitle: string;
+  next: Array<string>;
+  notice: string;
+  noticePlaces: string;
+  trialPrompt: string;
+  trial: LinkRef;
+  form: Form;
+  success: Success;
+};
+
+export type FoundingTerms = {
+  _type: "foundingTerms";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    label: string;
+    value: string;
+    body?: string;
+    _type: "foundingTermRow";
+    _key: string;
+  }>;
+};
+
+export type FoundingBenefits = {
+  _type: "foundingBenefits";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    uae?: boolean;
+    _type: "foundingBenefit";
+    _key: string;
+  }>;
+  shot?: ProductShot;
+};
+
+export type FoundingHero = {
+  _type: "foundingHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  placesChip: string;
+  points: Array<string>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  card: FoundingHeroCard;
+  photos?: Array<
+    {
+      _key: string;
+    } & PhotoRef
+  >;
+  photosLabel?: string;
+  placesTaken?: boolean;
+  closed: Closed;
+  bar: Bar;
+  callout: Callout;
+};
+
+export type PricingFaq = {
+  _type: "pricingFaq";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    q: string;
+    a: string;
+    _type: "pricingFaqItem";
+    _key: string;
+  }>;
+  structuredData?: boolean;
+};
+
+export type PricingBestPrice = {
+  _type: "pricingBestPrice";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  status?: "shipped" | "beta" | "coming";
+  example: Example;
+};
+
+export type PricingCurrencies = {
+  _type: "pricingCurrencies";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  columnLabel: string;
+  yearlyLine: string;
+  fromLine: string;
+  agreed: string;
+  currentLabel: string;
+  points?: Array<string>;
+};
+
+export type PricingBand = {
+  _type: "pricingBand";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  chips?: Array<string>;
+  note?: string;
+  status?: "shipped" | "beta" | "coming";
+};
+
+export type PricingIncluded = {
+  _type: "pricingIncluded";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    ai?: boolean;
+    status?: "shipped" | "beta" | "coming";
+    _type: "pricingIncludedItem";
+    _key: string;
+  }>;
+  note?: string;
+};
+
+export type PricingNext = {
+  _type: "pricingNext";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type PricingFounding = {
+  _type: "pricingFounding";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  points?: Array<string>;
+  apply: LinkRef;
+  terms?: LinkRef;
+  card: PricingFoundingCard;
+};
+
+export type PricingHero = {
+  _type: "pricingHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  breadcrumb?: Array<{
+    label: string;
+    href?: string;
+    _type: "pricingHeroCrumb";
+    _key: string;
+  }>;
+  breadcrumbLabel?: string;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  chips?: Array<string>;
+  chipsLabel?: string;
+  picker?: Picker;
+  shot?: ProductShot;
+  toast?: Toast;
+};
+
+export type HomeCapabilities = {
+  _type: "homeCapabilities";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  stripLabel: string;
+  groups: Array<{
+    anchor: string;
+    title: string;
+    line: string;
+    icon:
+      | "calendar"
+      | "desk"
+      | "personPlus"
+      | "shield"
+      | "badge"
+      | "card"
+      | "file"
+      | "comment"
+      | "globe"
+      | "megaphone"
+      | "chart"
+      | "star"
+      | "display"
+      | "phone"
+      | "ai"
+      | "pin"
+      | "organization"
+      | "plug"
+      | "tag"
+      | "upload"
+      | "lock"
+      | "grid"
+      | "eye";
+    cards: Array<{
+      title: string;
+      icon:
+        | "calendar"
+        | "desk"
+        | "personPlus"
+        | "shield"
+        | "badge"
+        | "card"
+        | "file"
+        | "comment"
+        | "globe"
+        | "megaphone"
+        | "chart"
+        | "star"
+        | "display"
+        | "phone"
+        | "ai"
+        | "pin"
+        | "organization"
+        | "plug"
+        | "tag"
+        | "upload"
+        | "lock"
+        | "grid"
+        | "eye";
+      pain: string;
+      items: Array<{
+        text: string;
+        status?: "coming" | "addOn" | "beta";
+        plan?: string;
+        _type: "capabilityItem";
+        _key: string;
+      }>;
+      href: string;
+      linkLabel: string;
+      _type: "capabilityCard";
+      _key: string;
+    }>;
+    _type: "capabilityGroup";
+    _key: string;
+  }>;
+  second?: Second;
+  labels: HomeCapabilitiesLabels;
+};
+
+export type PersonaCards = {
+  _type: "personaCards";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  lead: Lead;
+  apps: Array<{
+    role: string;
+    surface?: string;
+    name: string;
+    photo?: string;
+    avatar?: string;
+    points?: Array<string>;
+    line?: string;
+    href: string;
+    linkLabel?: string;
+    shot?: ProductShot;
+    _type: "personaAppCard";
+    _key: string;
+  }>;
+  more?: Array<{
+    role: string;
+    surface?: string;
+    name: string;
+    photo?: string;
+    avatar?: string;
+    points?: Array<string>;
+    line?: string;
+    href: string;
+    linkLabel?: string;
+    shot?: ProductShot;
+    _type: "personaSmallCard";
+    _key: string;
+  }>;
+  officialPhoto?: string;
+};
+
+export type HomeApps = {
+  _type: "homeApps";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  roles: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    link: LinkRef;
+    shot: ProductShot;
+    lift?: ProductShot;
+    _type: "homeAppRole";
+    _key: string;
+  }>;
+  alsoTitle?: string;
+  also?: Array<{
+    title: string;
+    line: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    href: string;
+    _type: "homeAppAlso";
+    _key: string;
+  }>;
+  link?: LinkRef;
+  linkNote?: string;
+};
+
+export type HomePricing = {
+  _type: "homePricing";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link: LinkRef;
+  labels: HomePricingLabels;
+  notes?: Array<{
+    text: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "homePricingNote";
+    _key: string;
+  }>;
+};
+
+export type HomeDataBand = {
+  _type: "homeDataBand";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  line: string;
+  keys: Keys;
+  link?: LinkRef;
+  shot: ProductShot;
+};
+
+export type HomeFeature = {
+  _type: "homeFeature";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body?: string;
+  checks?: Array<{
+    text: string;
+    status?: "shipped" | "beta" | "coming";
+    _type: "homeFeatureCheck";
+    _key: string;
+  }>;
+  link?: LinkRef;
+  shot: ProductShot;
+  flip?: boolean;
+};
+
+export type HomeSafety = {
+  _type: "homeSafety";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  pickup: HomeSafetyPickup;
+  stages: Array<string>;
+  points: Array<{
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    title: string;
+    body: string;
+    _type: "homeSafetyPoint";
+    _key: string;
+  }>;
+  link: LinkRef;
+  shot?: ProductShot;
+  lift?: ProductShot;
+  note?: string;
+};
+
+export type HomeWebsites = {
+  _type: "homeWebsites";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body?: string;
+  checks?: Array<{
+    text: string;
+    status?: "shipped" | "beta" | "coming";
+    _type: "homeWebsitesCheck";
+    _key: string;
+  }>;
+  link?: LinkRef;
+  alt: string;
+  caption?: string;
+  academies: Array<{
+    key: string;
+    name: string;
+    host: string;
+    initials: string;
+    crest: "shield" | "roundel" | "diamond";
+    ground: string;
+    accent: string;
+    button: string;
+    lines: "pool" | "court" | "mat";
+    headline: string;
+    body: string;
+    cta: string;
+    rows: Array<{
+      time: string;
+      name: string;
+      place: string;
+      color: string;
+      _type: "homeAcademyRow";
+      _key: string;
+    }>;
+    sport: string;
+    slots: Array<string>;
+    branches: Array<string>;
+    contact: string;
+    _type: "homeAcademySite";
+    _key: string;
+  }>;
+  words: Words;
+};
+
+export type HomeLanguages = {
+  _type: "homeLanguages";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  languages: Array<{
+    code: string;
+    dir: "ltr" | "rtl";
+    language: Array<string>;
+    _type: "homeLanguage";
+    _key: string;
+  }>;
+  labels: HomeLanguagesLabels;
+  proofs: Array<{
+    key: "mirror" | "pick" | "digits" | "money";
+    title: string;
+    body: string;
+    _type: "homeLanguageProof";
+    _key: string;
+  }>;
+  demo: Demo;
+};
+
+export type HomeSportCards = {
+  _type: "homeSportCards";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  cards: Array<{
+    card: HomeSportCardsCardCard;
+    venue: string;
+    time: string;
+    what: string;
+    _type: "homeSportCardsCard";
+    _key: string;
+  }>;
+  cardLabels: HomeSportCardsCardLabels;
+  link?: LinkRef;
+  labels: HomeSportCardsLabels;
+};
+
+export type HomeThread = {
+  _type: "homeThread";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  groupLabel: string;
+  stops: Array<{
+    key: string;
+    time: string;
+    title: string;
+    who: string;
+    label: string;
+    body: string;
+    _type: "homeDayStop";
+    _key: string;
+  }>;
+  labels: HomeThreadLabels;
+};
+
+export type HomeDay = {
+  _type: "homeDay";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  scene: Scene;
+};
+
+export type HomePlatform = {
+  _type: "homePlatform";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link?: LinkRef;
+  cards: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    href: string;
+    who: Array<string>;
+    shot: ProductShot;
+    lift?: ProductShot;
+    _type: "homePlatformCard";
+    _key: string;
+  }>;
+  labels: Labels;
+};
+
+export type HomeFacts = {
+  _type: "homeFacts";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    value: string;
+    label: string;
+    _type: "homeFact";
+    _key: string;
+  }>;
+  built?: string;
+  residency?: string;
+  pilot?: string;
+};
+
+export type HomeHero = {
+  _type: "homeHero";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  primary: LinkRef;
+  secondary?: LinkRef;
+  note?: string;
+  shot: ProductShot;
+  lifts?: Array<{
+    place: "start" | "top" | "end";
+    shot: ProductShot;
+    _type: "homeHeroLift";
+    _key: string;
+  }>;
+};
+
+export type HomeCta = {
+  _type: "homeCta";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  primary: CtaLink;
+  secondary?: CtaLink;
+  fine?: string;
+};
+
+export type ProductBand = {
+  _type: "productBand";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  badges?: Array<{
+    label: string;
+    kind: "beta" | "coming" | "invitation";
+    _type: "bandBadge";
+    _key: string;
+  }>;
+  points?: Array<{
+    title: string;
+    body: string;
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
+      | "sport-other"
+      | "class"
+      | "exam";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "bandPoint";
+    _key: string;
+  }>;
+  cta?: CtaLink;
+  link?: LinkRef;
+  shot?: ProductShot;
+  photo?: PhotoRef;
+};
+
+export type ModuleGrid = {
+  _type: "moduleGrid";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  link?: LinkRef;
+  items: Array<{
+    module: string;
+    title: string;
+    body: string;
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
+      | "sport-other"
+      | "class"
+      | "exam";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    who: Array<string>;
+    shot?: ProductShot;
+    href: string;
+    linkLabel: string;
+    status?: "shipped" | "beta" | "coming";
+    comingNote?: string;
+    _type: "moduleCard";
+    _key: string;
+  }>;
+};
+
+export type FeatureRow = {
+  _type: "featureRow";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body?: string;
+  checks?: Array<string>;
+  shot?: ProductShot;
+  photo?: PhotoRef;
+  flip?: boolean;
+  status?: "shipped" | "beta" | "coming";
+  statusNote?: string;
+  link?: LinkRef;
+  who?: Array<string>;
 };
 
 export type LibraryList = {
@@ -199,6 +13266,9 @@ export type AboutBeliefs = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -218,6 +13288,7 @@ export type AboutStory = {
   paragraphs: Array<string>;
   illustration: "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
   quote?: string;
+  caption?: string;
 };
 
 export type PricingEnterprise = {
@@ -260,9 +13331,13 @@ export type PricingEnterprise = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
+  card?: Card;
 };
 
 export type PricingAddOns = {
@@ -309,6 +13384,9 @@ export type PricingAddOns = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -316,6 +13394,7 @@ export type PricingAddOns = {
     _key: string;
   }>;
   note?: string;
+  land?: PricingAddOnsLand;
 };
 
 export type PricingComparison = {
@@ -357,6 +13436,9 @@ export type PricingComparison = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
@@ -391,6 +13473,9 @@ export type PricingComparison = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -408,6 +13493,7 @@ export type PricingComparison = {
     _key: string;
   }>;
   note?: string;
+  priceGroup?: PriceGroup;
 };
 
 export type PricingEstimator = {
@@ -423,6 +13509,7 @@ export type PricingEstimator = {
   note: string;
   overLimit: OverLimit;
   cta?: LinkRef;
+  land?: PricingEstimatorLand;
 };
 
 export type PricingPlans = {
@@ -467,6 +13554,7 @@ export type PricingPlans = {
   assurances?: Array<string>;
   note?: string;
   trialBand?: TrialBand;
+  land?: Land;
 };
 
 export type SolutionIntegrations = {
@@ -538,7 +13626,7 @@ export type SolutionIntegrations = {
       | "tag"
       | "pulse"
       | "heart";
-    status: "live" | "planned";
+    status: "live";
     _type: "integration";
     _key: string;
   }>;
@@ -748,6 +13836,9 @@ export type SolutionHero = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
@@ -816,6 +13907,7 @@ export type SolutionHero = {
     _key: string;
   }>;
   note?: string;
+  shot?: ProductShot;
 };
 
 export type SolutionIndex = {
@@ -829,6 +13921,16 @@ export type SolutionIndex = {
   kind: "role" | "organisation";
   large?: boolean;
   exploreLabel: string;
+  label?: string;
+  compact?: boolean;
+  cards?: Array<{
+    slug: string;
+    line?: string;
+    linkLabel?: string;
+    status?: "beta" | "coming";
+    _type: "solutionIndexCard";
+    _key: string;
+  }>;
 };
 
 export type AiTeaser = {
@@ -907,89 +14009,9 @@ export type AiTeaser = {
     _key: string;
   }>;
   link: LinkRef;
-};
-
-export type AiWaitlist = {
-  _type: "aiWaitlist";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  body: string;
-  points: Array<string>;
-  roles: Array<{
-    id: string;
-    label: string;
-    _type: "waitlistRole";
-    _key: string;
-  }>;
-  assistants: Array<{
-    id: string;
-    label: string;
-    _type: "waitlistAssistant";
-    _key: string;
-  }>;
-  consentLabel: string;
-  submitLabel: string;
-};
-
-export type AiEngine = {
-  _type: "aiEngine";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  specBadge: string;
-  ctas: Array<
-    {
-      _key: string;
-    } & CtaLink
-  >;
-  engineAnchor: string;
-  engineEyebrow: string;
-  engineTitle: string;
-  engineTitleMark?: string;
-  engineLede?: string;
-  indexLabel: string;
-  phaseLabel: string;
-  specsLabel: string;
-  dataInLabel: string;
-  dataOutLabel: string;
-  illustrationLabel: string;
-  phases: Array<{
-    label: string;
-    title: string;
-    body: string;
-    specs?: Array<{
-      code: string;
-      text: string;
-      _type: "aiEngineSpec";
-      _key: string;
-    }>;
-    illustrationStep: number;
-    showFaqs?: boolean;
-    _type: "aiEnginePhase";
-    _key: string;
-  }>;
-  faqs?: Array<{
-    q: string;
-    a: string;
-    _type: "aiEngineFaq";
-    _key: string;
-  }>;
-  outputsAnchor: string;
-  outputsEyebrow: string;
-  outputsTitle: string;
-  outputsTitleMark?: string;
-  outputsLede?: string;
-  outputs: Array<{
-    title: string;
-    body: string;
-    icon:
+  promises?: Array<{
+    text: string;
+    icon?:
       | "bell"
       | "calendar"
       | "chart"
@@ -1047,11 +14069,9 @@ export type AiEngine = {
       | "tag"
       | "pulse"
       | "heart";
-    badge: string;
-    _type: "aiEngineOutput";
+    _type: "teaserPromise";
     _key: string;
   }>;
-  note: string;
 };
 
 export type Disclosure = {
@@ -1085,6 +14105,7 @@ export type DpaRequest = {
       _key: string;
     } & LinkRef
   >;
+  formNote?: string;
 };
 
 export type CertRoadmap = {
@@ -1102,7 +14123,8 @@ export type CertRoadmap = {
     _type: "certification";
     _key: string;
   }>;
-  note: string;
+  note?: string;
+  statusLabels?: StatusLabels;
 };
 
 export type SubProcessors = {
@@ -1119,6 +14141,7 @@ export type SubProcessors = {
     data: string;
     region: string;
     vendor?: string;
+    country?: string;
     _type: "subProcessor";
     _key: string;
   }>;
@@ -1141,6 +14164,7 @@ export type DataResidency = {
     } & SafetyPoint
   >;
   note: string;
+  map?: Map;
 };
 
 export type TrustPractices = {
@@ -1174,6 +14198,8 @@ export type SafetyHighlight = {
     } & SafetyPoint
   >;
   link: LinkRef;
+  shot?: ProductShot;
+  note?: string;
 };
 
 export type DataProtection = {
@@ -1198,10 +14224,13 @@ export type DataProtection = {
   rights: Array<{
     title: string;
     body: string;
+    kind?: "export" | "correct" | "delete";
     _type: "right";
     _key: string;
   }>;
   link?: LinkRef;
+  keptLabel?: string;
+  neverLabel?: string;
 };
 
 export type AutonomyLadder = {
@@ -1221,107 +14250,6 @@ export type AutonomyLadder = {
     _key: string;
   }>;
   note: string;
-};
-
-export type EmergencyBroadcast = {
-  _type: "emergencyBroadcast";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  alert: Alert;
-  rollCall: Array<{
-    name: string;
-    confirmed: boolean;
-    _type: "rollCallEntry";
-    _key: string;
-  }>;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type MessagingRules = {
-  _type: "messagingRules";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  threadTitle: string;
-  participants: Array<{
-    name: string;
-    role: string;
-    _type: "participant";
-    _key: string;
-  }>;
-  thread: Array<{
-    from: string;
-    role: string;
-    text: string;
-    time: string;
-    _type: "threadMessage";
-    _key: string;
-  }>;
-  rules: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type ConcernButton = {
-  _type: "concernButton";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  buttonLabel: string;
-  steps: Array<{
-    title: string;
-    body: string;
-    _type: "concernStep";
-    _key: string;
-  }>;
-  caseLog: CaseLog;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type MedicalCard = {
-  _type: "medicalCard";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  childName: string;
-  sessionLabel: string;
-  allergies: Array<string>;
-  conditions: Array<string>;
-  contacts: Array<{
-    name: string;
-    relation: string;
-    _type: "medicalContact";
-    _key: string;
-  }>;
-  lockedMessage: string;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
 };
 
 export type RatioGuard = {
@@ -1345,144 +14273,8 @@ export type RatioGuard = {
       _key: string;
     } & SafetyPoint
   >;
-};
-
-export type VerifiedCoaches = {
-  _type: "verifiedCoaches";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  coaches: Array<{
-    name: string;
-    role: string;
-    credentials: Array<{
-      label: string;
-      expires: string;
-      status: "valid" | "expiring" | "expired";
-      _type: "credential";
-      _key: string;
-    }>;
-    _type: "verifiedCoach";
-    _key: string;
-  }>;
-  blockedMessage: string;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type PhotoConsent = {
-  _type: "photoConsent";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  athletes: Array<{
-    name: string;
-    consent: boolean;
-    _type: "photoAthlete";
-    _key: string;
-  }>;
-  toggles: Array<{
-    label: string;
-    on: boolean;
-    changed: string;
-    _type: "consentToggle";
-    _key: string;
-  }>;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type AccessLog = {
-  _type: "accessLog";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  childName: string;
-  entries: Array<{
-    who: string;
-    role: string;
-    what: string;
-    when: string;
-    why: string;
-    _type: "accessEntry";
-    _key: string;
-  }>;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-  note?: string;
-};
-
-export type SafePickup = {
-  _type: "safePickup";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  childName: string;
-  authorised: Array<{
-    name: string;
-    relation: string;
-    _type: "pickupPerson";
-    _key: string;
-  }>;
-  code: string;
-  codeExpiry: string;
-  blocked: Blocked;
-  points: Array<
-    {
-      _key: string;
-    } & SafetyPoint
-  >;
-};
-
-export type SafetyTracker = {
-  _type: "safetyTracker";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  body: string;
-  ctas?: Array<
-    {
-      _key: string;
-    } & CtaLink
-  >;
-  badge?: string;
-  childName: string;
-  sessionLabel: string;
-  steps: Array<{
-    key: string;
-    label: string;
-    time: string;
-    detail: string;
-    _type: "trackerStep";
-    _key: string;
-  }>;
-  toast: Toast;
-  caption: string;
-  bullets?: Array<string>;
+  rulesLabel?: string;
+  rulesNote?: string;
 };
 
 export type PlayerCard = {
@@ -1495,6 +14287,11 @@ export type PlayerCard = {
   tone?: "default" | "muted" | "night";
   sport: string;
   points: Array<string>;
+  body?: string;
+  ageRule?: string;
+  shot?: ProductShot;
+  cardEnd?: boolean;
+  list?: "numbered" | "checks";
 };
 
 export type SportAttributes = {
@@ -1506,7 +14303,107 @@ export type SportAttributes = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   sport: string;
-  howAssessed: Array<string>;
+  howAssessed?: Array<string>;
+  cards?: Array<{
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
+      | "sport-other"
+      | "class"
+      | "exam";
+    _type: "sportAttributeCard";
+    _key: string;
+  }>;
+  note?: Note;
 };
 
 export type SportTerminology = {
@@ -1519,6 +14416,14 @@ export type SportTerminology = {
   tone?: "default" | "muted" | "night";
   sport: string;
   example: string;
+  exampleCaption?: string;
+  columnLabel?: string;
+  generalLabel?: string;
+  terms?: Terms;
+  rows?: Array<string>;
+  layout?: "table" | "chips";
+  messageFrom?: string;
+  messageTime?: string;
 };
 
 export type SportRoles = {
@@ -1532,11 +14437,14 @@ export type SportRoles = {
   sport: string;
   items: Array<{
     role: "owner" | "coach" | "parent" | "athlete";
+    label?: string;
     headline: string;
     points: Array<string>;
+    linkLabel?: string;
     _type: "sportRole";
     _key: string;
   }>;
+  compact?: boolean;
 };
 
 export type SportHero = {
@@ -1555,6 +14463,13 @@ export type SportHero = {
     } & CtaLink
   >;
   bullets: Array<string>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+  shot?: ProductShot;
+  parent?: LinkRef;
 };
 
 export type CardGallery = {
@@ -1566,6 +14481,14 @@ export type CardGallery = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   sports: Array<string>;
+  shot?: ProductShot;
+  points?: Array<{
+    title: string;
+    body: string;
+    _type: "cardGalleryPoint";
+    _key: string;
+  }>;
+  cardAlt?: string;
 };
 
 export type RtlDemo = {
@@ -1577,6 +14500,7 @@ export type RtlDemo = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   points: Array<string>;
+  shot?: ProductShot;
 };
 
 export type RoiCalculator = {
@@ -1601,6 +14525,8 @@ export type AcademyCharts = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   note: string;
+  shot?: ProductShot;
+  link?: LinkRef;
 };
 
 export type SportGrid = {
@@ -1624,6 +14550,14 @@ export type SportSwitcher = {
   tone?: "default" | "muted" | "night";
   sports: Array<string>;
   link?: LinkRef;
+  cards?: Array<{
+    sport: string;
+    label: string;
+    shot?: ProductShot;
+    note?: string;
+    _type: "switcherCard";
+    _key: string;
+  }>;
 };
 
 export type DayTimeline = {
@@ -1669,6 +14603,9 @@ export type DayTimeline = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -1692,8 +14629,10 @@ export type PersonaHero = {
     } & CtaLink
   >;
   bullets?: Array<string>;
+  note?: string;
+  personasLabel?: string;
   personas: Array<{
-    key: "owner" | "coach" | "parent" | "athlete";
+    key: "owner" | "coach" | "parent" | "athlete" | "frontDesk" | "medical";
     label: string;
     headline: string;
     points: Array<string>;
@@ -1701,9 +14640,21 @@ export type PersonaHero = {
     console: "overview" | "schedule" | "finance" | "progress";
     href: string;
     linkLabel?: string;
+    shot?: ProductShot;
+    photo?: string;
+    overlay?: ProductShot;
+    phoneShot?: ProductShot;
+    card?: PersonaCard;
+    line?: string;
+    person?: Person;
     _type: "persona";
     _key: string;
   }>;
+  bodyShort?: string;
+  secondaryShort?: string;
+  phoneOrder?: Array<string>;
+  cardLabels?: CardLabels;
+  carousel?: Carousel;
 };
 
 export type TrustLogos = {
@@ -1835,22 +14786,6 @@ export type Table = {
   note?: string;
 };
 
-export type ComingSoon = {
-  _type: "comingSoon";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  body: string;
-  links?: Array<
-    {
-      _key: string;
-    } & LinkRef
-  >;
-};
-
 export type LinkGrid = {
   _type: "linkGrid";
   eyebrow?: string;
@@ -1951,6 +14886,9 @@ export type LinkGrid = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -1991,6 +14929,7 @@ export type Cta = {
   body: string;
   primary: CtaLink;
   secondary?: CtaLink;
+  fine?: string;
 };
 
 export type Faq = {
@@ -2185,6 +15124,9 @@ export type FeatureGrid = {
       | "sport-tennis"
       | "sport-gymnastics"
       | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
       | "sport-other"
       | "class"
       | "exam";
@@ -2213,6 +15155,48 @@ export type Facts = {
   }>;
 };
 
+export type DesktopDownloads = {
+  _type: "desktopDownloads";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  checksumLabel: string;
+  unavailable: string;
+};
+
+export type AppDownloads = {
+  _type: "appDownloads";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  leadTitle: string;
+  leadFallback: string;
+  leadFallbackBody: string;
+  platforms: Array<{
+    platform: "mac" | "windows" | "ios" | "android";
+    name: string;
+    audience: string;
+    requirements: string;
+    _type: "appPlatform";
+    _key: string;
+  }>;
+  download: string;
+  comingSoon: string;
+  notify: string;
+  requirementsLabel: string;
+  benefitsTitle: string;
+  benefits: Array<string>;
+  firstLaunchTitle: string;
+  firstLaunch: Array<string>;
+};
+
 export type AppBeta = {
   _type: "appBeta";
   eyebrow?: string;
@@ -2236,6 +15220,7 @@ export type DemoBooking = {
   body: string;
   expectTitle: string;
   expect: Array<string>;
+  booking?: Booking;
 };
 
 export type AnchorNav = {
@@ -2299,6 +15284,9 @@ export type Hero = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
@@ -2312,6 +15300,9 @@ export type Hero = {
     | "floor"
     | "grid";
   visual?: "none" | "phoneCoach" | "phoneFamily" | "phoneAthlete" | "pictogram";
+  shot?: ProductShot;
+  photo?: PhotoRef;
+  note?: string;
 };
 
 export type RichText = Array<{
@@ -2367,10 +15358,73 @@ export type NavItem = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
+  glyph?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
   badge?: string;
+  product?: "pay" | "studio" | "sites" | "shop" | "app" | "ai";
+  avatar?: "owner" | "coach" | "admin" | "medical" | "guardian" | "athlete";
   motif?:
     | "pitch"
     | "lanes"
@@ -2440,11 +15494,11 @@ export type PriceTable = {
   _type: "priceTable";
   AED: number;
   SAR: number;
-  USD: number;
   QAR?: number;
   KWD?: number;
   BHD?: number;
   OMR?: number;
+  USD: number;
 };
 
 export type SafetyPoint = {
@@ -2532,6 +15586,31 @@ export type Seo = {
   ogImage?: AccessibleImage;
 };
 
+export type PhotoRef = {
+  _type: "photoRef";
+  photo: string;
+  image?: AccessibleImage;
+  caption?: string;
+};
+
+export type ProductShot = {
+  _type: "productShot";
+  frame: "browser" | "window" | "phone" | "android" | "tablet" | "detail" | "stage";
+  theme?: "light" | "dark";
+  src: string;
+  image?: AccessibleImage;
+  width: number;
+  height: number;
+  alt: string;
+  caption?: string;
+  url?: string;
+  status?: "shipped" | "beta" | "coming";
+  tray?: boolean;
+  flush?: Array<string>;
+  crop?: number;
+  bar?: "address" | "none";
+};
+
 export type SanityImageAssetReference = {
   _ref: string;
   _type: "reference";
@@ -2609,13 +15688,52 @@ export type NavMenu = {
     key: string;
     title?: string;
     layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
-    columns?: 1 | 2;
+    columns?: 1 | 2 | 3;
     items: Array<
       {
         _key: string;
       } & NavItem
     >;
     link?: LinkRef;
+    tagline?: string;
+    badge?: string;
+    icon?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-volleyball"
+      | "sport-handball"
+      | "sport-padel"
+      | "sport-other"
+      | "class"
+      | "exam";
+    below?: boolean;
+    module?: Module;
     _type: "navGroup";
     _key: string;
   }>;
@@ -2636,6 +15754,85 @@ export type NavMenu = {
         _key: string;
       } & NavFeaturedEngine)
   >;
+  banners?: Array<{
+    key: string;
+    visual: "assistant" | "photo" | "residency" | "oversight";
+    photo?: string;
+    title: string;
+    link: LinkRef;
+    body?: string;
+    badge?: string;
+    note?: string;
+    _type: "navBanner";
+    _key: string;
+  }>;
+  feature?: Feature;
+  foot?: Array<{
+    label: string;
+    href: string;
+    glyph?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    latest?: "changelog";
+    _type: "navFootLink";
+    _key: string;
+  }>;
+  plain?: boolean;
 };
 
 export type SiteSettings = {
@@ -2720,6 +15917,8 @@ export type SiteSettings = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
+    advertising: string;
+    advertisingDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -2734,6 +15933,98 @@ export type SiteSettings = {
     body: string;
     primary: LinkRef;
     secondary?: LinkRef;
+  };
+  states?: {
+    notFound: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      body: string;
+      home: string;
+      tellBefore: string;
+      tellLink: string;
+      tellAfter: string;
+      tellHref: string;
+    };
+    serverError: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      body: string;
+      home: string;
+      reference: string;
+      writeBefore: string;
+      writeLink: string;
+      writeAfter: string;
+      writeHref: string;
+      retry: string;
+    };
+    search: {
+      label: string;
+      placeholder: string;
+      submit: string;
+      href: string;
+      key: string;
+    };
+    couldNotLoad: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      cardTitle: string;
+      cardBody: string;
+      retry: string;
+      home: string;
+    };
+    draftTranslation: {
+      title: string;
+      titleMark: string;
+      body: string;
+      readEnglish: string;
+      home: string;
+      englishStatus: string;
+      translationStatus: string;
+      homeHref: string;
+    };
+    preview: {
+      region: string;
+      chip: string;
+      who: string;
+      whoUnknown: string;
+      role: string;
+      leave: string;
+    };
+    consent: {
+      region: string;
+      title: string;
+      body: string;
+      bodyNoAds: string;
+      readThe: string;
+      policyLink: string;
+      essentialOn: string;
+      analyticsOn: string;
+      analyticsOff: string;
+      advertisingOn: string;
+      advertisingOff: string;
+      onlyNeeded: string;
+      allowAll: string;
+      choose: string;
+      save: string;
+      sheetTitle: string;
+      sheetBody: string;
+      close: string;
+      essential: string;
+      essentialBody: string;
+      alwaysOn: string;
+      analytics: string;
+      analyticsBody: string;
+      advertising: string;
+      advertisingBody: string;
+      on: string;
+      off: string;
+      savedTitle: string;
+      savedBody: string;
+      savedClose: string;
+    };
   };
   forms: {
     common: {
@@ -2812,17 +16103,6 @@ export type SiteSettings = {
         consent: string;
       };
     };
-    waitlist: {
-      role: string;
-      assistants: string;
-      successTitle: string;
-      successBody: string;
-      errors: {
-        role: string;
-        assistants: string;
-        consent: string;
-      };
-    };
     beta: {
       role: string;
       roles: Array<{
@@ -2864,7 +16144,6 @@ export type SiteSettings = {
   };
   labels: {
     common: {
-      comingSoon: string;
       example: string;
       demoData: string;
       estimate: string;
@@ -3014,21 +16293,6 @@ export type SiteSettings = {
       cellTitle: string;
       cellEmpty: string;
     };
-    roi: {
-      yourAcademy: string;
-      activeAthletes: string;
-      averageFee: string;
-      adminHours: string;
-      latePayments: string;
-      estimatedMonthly: string;
-      estimateSubtitle: string;
-      adminHoursBack: string;
-      hoursValue: string;
-      lateRecovered: string;
-      lateNow: string;
-      assumptions: string;
-      assumptionsBody: string;
-    };
     timeline: {
       play: string;
       pause: string;
@@ -3155,6 +16419,100 @@ export type SiteSettings = {
       opensInNewTab: string;
     };
   };
+  land: {
+    status: {
+      coming: string;
+      beta: string;
+      invitation: string;
+      module: string;
+      sample: string;
+      new: string;
+    };
+    roles: {
+      owner: string;
+      admin: string;
+      coach: string;
+      frontDesk: string;
+      finance: string;
+      medical: string;
+      family: string;
+      athlete: string;
+      marketing: string;
+      authority: string;
+    };
+    theme: {
+      label: string;
+      light: string;
+      dark: string;
+      system: string;
+    };
+    dataResidency: string;
+    uaeFlag: string;
+    menu: {
+      panel: string;
+      clipLength: string;
+    };
+    sticky: {
+      label: string;
+    };
+    pbar: {
+      overview: string;
+      help: string;
+      helpLabel: string;
+      more: string;
+      switchLabel: string;
+      label: string;
+      close: string;
+    };
+    next: {
+      heading: string;
+      previous: string;
+      next: string;
+    };
+    oversight: {
+      word: string;
+      label: string;
+    };
+    family: {
+      pay: string;
+      studio: string;
+      sites: string;
+      oversight: string;
+      shop: string;
+      showcase: string;
+      signature: string;
+    };
+    footer: {
+      tagline: string;
+      short: string;
+    };
+    opens: string;
+  };
+  helpChat?: {
+    open: string;
+    opening: string;
+    title: string;
+    close: string;
+    intro: string;
+    try: string;
+    suggestions: Array<string>;
+    label: string;
+    placeholder: string;
+    followUp: string;
+    send: string;
+    youAsked: string;
+    thinking: string;
+    aiLabel: string;
+    localLabel: string;
+    englishSource: string;
+    error: string;
+    limited: string;
+    limitedPlaceholder: string;
+    off: string;
+    offPlaceholder: string;
+    contact: LinkRef;
+    note: string;
+  };
   careersVisible?: boolean;
 };
 
@@ -3182,7 +16540,59 @@ export type Navigation = {
         _key: string;
       } & NavItem
     >;
+    extra?: Array<
+      {
+        _key: string;
+      } & NavItem
+    >;
     _type: "footerColumn";
+    _key: string;
+  }>;
+  legal?: Array<
+    {
+      _key: string;
+    } & NavItem
+  >;
+  productBar?: Array<{
+    href: string;
+    name: string;
+    group: string;
+    groupLabel: string;
+    siblings: Array<{
+      name: string;
+      href: string;
+      coming?: boolean;
+      brief?: string;
+      _type: "navBarLink";
+      _key: string;
+    }>;
+    seeAll: {
+      name: string;
+      href: string;
+    };
+    topics: Array<{
+      label: string;
+      id?: string;
+      href?: string;
+      coming?: boolean;
+      external?: boolean;
+      _type: "navBarTopic";
+      _key: string;
+    }>;
+    menu: "product" | "solutions" | "sports" | "pricing" | "resources" | "company";
+    help?: {
+      href: string;
+    };
+    brief?: string;
+    status?: string;
+    coming?: boolean;
+    dark?: boolean;
+    topicsProposed?: boolean;
+    headerCta?: LinkRef;
+    barCta?: LinkRef;
+    lockup?: "oversight" | "pay" | "studio" | "sites" | "shop";
+    exploreLabel?: string;
+    _type: "navProductBar";
     _key: string;
   }>;
   ctas: {
@@ -3191,6 +16601,50 @@ export type Navigation = {
     startTrial: LinkRef;
     dashboard: LinkRef;
   };
+};
+
+export type HelpCategoryReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "helpCategory";
+};
+
+export type HelpTopic = {
+  _id: string;
+  _type: "helpTopic";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary?: string;
+  body?: RichText;
+  category: HelpCategoryReference;
+  consoleRoutes?: Array<string>;
+  mobileRoutes?: Array<string>;
+  personas?: Array<string>;
+  order?: number;
+  href?: string;
+};
+
+export type HelpCategory = {
+  _id: string;
+  _type: "helpCategory";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  order?: number;
+};
+
+export type Slug = {
+  _type: "slug";
+  current: string;
+  source?: string;
 };
 
 export type HelpArticle = {
@@ -3207,12 +16661,6 @@ export type HelpArticle = {
   updated: string;
   body: RichText;
   seo: Seo;
-};
-
-export type Slug = {
-  _type: "slug";
-  current: string;
-  source?: string;
 };
 
 export type ChangelogEntry = {
@@ -3276,6 +16724,19 @@ export type Template = {
     asset?: SanityFileAssetReference;
     media?: unknown;
     _type: "file";
+  };
+  files?: {
+    word?: {
+      asset?: SanityFileAssetReference;
+      media?: unknown;
+      _type: "file";
+    };
+    googleDocs?: string;
+    pdf?: {
+      asset?: SanityFileAssetReference;
+      media?: unknown;
+      _type: "file";
+    };
   };
   preview?: AccessibleImage;
   body: RichText;
@@ -3353,6 +16814,12 @@ export type Legal = {
       } & AppBeta)
     | ({
         _key: string;
+      } & AppDownloads)
+    | ({
+        _key: string;
+      } & DesktopDownloads)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -3372,9 +16839,6 @@ export type Legal = {
     | ({
         _key: string;
       } & LinkGrid)
-    | ({
-        _key: string;
-      } & ComingSoon)
     | ({
         _key: string;
       } & Table)
@@ -3437,34 +16901,7 @@ export type Legal = {
       } & PlayerCard)
     | ({
         _key: string;
-      } & SafetyTracker)
-    | ({
-        _key: string;
-      } & SafePickup)
-    | ({
-        _key: string;
-      } & AccessLog)
-    | ({
-        _key: string;
-      } & PhotoConsent)
-    | ({
-        _key: string;
-      } & VerifiedCoaches)
-    | ({
-        _key: string;
       } & RatioGuard)
-    | ({
-        _key: string;
-      } & MedicalCard)
-    | ({
-        _key: string;
-      } & ConcernButton)
-    | ({
-        _key: string;
-      } & MessagingRules)
-    | ({
-        _key: string;
-      } & EmergencyBroadcast)
     | ({
         _key: string;
       } & AutonomyLadder)
@@ -3492,12 +16929,6 @@ export type Legal = {
     | ({
         _key: string;
       } & Disclosure)
-    | ({
-        _key: string;
-      } & AiEngine)
-    | ({
-        _key: string;
-      } & AiWaitlist)
     | ({
         _key: string;
       } & AiTeaser)
@@ -3549,6 +16980,705 @@ export type Legal = {
     | ({
         _key: string;
       } & LibraryList)
+    | ({
+        _key: string;
+      } & FeatureRow)
+    | ({
+        _key: string;
+      } & ModuleGrid)
+    | ({
+        _key: string;
+      } & ProductBand)
+    | ({
+        _key: string;
+      } & HomeCta)
+    | ({
+        _key: string;
+      } & HomeHero)
+    | ({
+        _key: string;
+      } & HomeFacts)
+    | ({
+        _key: string;
+      } & HomePlatform)
+    | ({
+        _key: string;
+      } & HomeDay)
+    | ({
+        _key: string;
+      } & HomeThread)
+    | ({
+        _key: string;
+      } & HomeSportCards)
+    | ({
+        _key: string;
+      } & HomeLanguages)
+    | ({
+        _key: string;
+      } & HomeWebsites)
+    | ({
+        _key: string;
+      } & HomeSafety)
+    | ({
+        _key: string;
+      } & HomeFeature)
+    | ({
+        _key: string;
+      } & HomeDataBand)
+    | ({
+        _key: string;
+      } & HomePricing)
+    | ({
+        _key: string;
+      } & HomeApps)
+    | ({
+        _key: string;
+      } & PersonaCards)
+    | ({
+        _key: string;
+      } & HomeCapabilities)
+    | ({
+        _key: string;
+      } & PricingHero)
+    | ({
+        _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
+      } & PricingNext)
+    | ({
+        _key: string;
+      } & PricingIncluded)
+    | ({
+        _key: string;
+      } & PricingBand)
+    | ({
+        _key: string;
+      } & PricingCurrencies)
+    | ({
+        _key: string;
+      } & PricingBestPrice)
+    | ({
+        _key: string;
+      } & PricingFaq)
+    | ({
+        _key: string;
+      } & FoundingHero)
+    | ({
+        _key: string;
+      } & FoundingBenefits)
+    | ({
+        _key: string;
+      } & FoundingTerms)
+    | ({
+        _key: string;
+      } & FoundingApply)
+    | ({
+        _key: string;
+      } & FoundingFaq)
+    | ({
+        _key: string;
+      } & PlatformHero)
+    | ({
+        _key: string;
+      } & PlatformSays)
+    | ({
+        _key: string;
+      } & PlatformGroup)
+    | ({
+        _key: string;
+      } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & RunHero)
+    | ({
+        _key: string;
+      } & RunSplit)
+    | ({
+        _key: string;
+      } & RunFees)
+    | ({
+        _key: string;
+      } & RunList)
+    | ({
+        _key: string;
+      } & RunClosing)
+    | ({
+        _key: string;
+      } & GrowHero)
+    | ({
+        _key: string;
+      } & GrowSplit)
+    | ({
+        _key: string;
+      } & GrowList)
+    | ({
+        _key: string;
+      } & GrowWorks)
+    | ({
+        _key: string;
+      } & GrowCase)
+    | ({
+        _key: string;
+      } & GrowSteps)
+    | ({
+        _key: string;
+      } & GrowPrices)
+    | ({
+        _key: string;
+      } & GrowProviders)
+    | ({
+        _key: string;
+      } & GrowCards)
+    | ({
+        _key: string;
+      } & GrowPlans)
+    | ({
+        _key: string;
+      } & GrowNext)
+    | ({
+        _key: string;
+      } & StudioLayersHero)
+    | ({
+        _key: string;
+      } & StudioScrollStates)
+    | ({
+        _key: string;
+      } & StudioRules)
+    | ({
+        _key: string;
+      } & StudioLayerRow)
+    | ({
+        _key: string;
+      } & StudioSessionPlans)
+    | ({
+        _key: string;
+      } & StudioPresent)
+    | ({
+        _key: string;
+      } & StudioKinds)
+    | ({
+        _key: string;
+      } & StudioNext)
+    | ({
+        _key: string;
+      } & RoleHero)
+    | ({
+        _key: string;
+      } & RoleRow)
+    | ({
+        _key: string;
+      } & RoleList)
+    | ({
+        _key: string;
+      } & RoleQuestions)
+    | ({
+        _key: string;
+      } & RoleNext)
+    | ({
+        _key: string;
+      } & SolutionCards)
+    | ({
+        _key: string;
+      } & RoleProcurement)
+    | ({
+        _key: string;
+      } & RoleIntegrations)
+    | ({
+        _key: string;
+      } & JobTour)
+    | ({
+        _key: string;
+      } & RoleRules)
+    | ({
+        _key: string;
+      } & SportTiles)
+    | ({
+        _key: string;
+      } & RoleVisibility)
+    | ({
+        _key: string;
+      } & RoleChecklist)
+    | ({
+        _key: string;
+      } & EntHero)
+    | ({
+        _key: string;
+      } & EntSays)
+    | ({
+        _key: string;
+      } & EntTimeline)
+    | ({
+        _key: string;
+      } & EntLevel)
+    | ({
+        _key: string;
+      } & EntSecurity)
+    | ({
+        _key: string;
+      } & EntCases)
+    | ({
+        _key: string;
+      } & EntContact)
+    | ({
+        _key: string;
+      } & EntNext)
+    | ({
+        _key: string;
+      } & SportPageHero)
+    | ({
+        _key: string;
+      } & SportTopic)
+    | ({
+        _key: string;
+      } & SportFaq)
+    | ({
+        _key: string;
+      } & SportNext)
+    | ({
+        _key: string;
+      } & SportDirectory)
+    | ({
+        _key: string;
+      } & SportCardRow)
+    | ({
+        _key: string;
+      } & SportSplit)
+    | ({
+        _key: string;
+      } & SafetyHero)
+    | ({
+        _key: string;
+      } & SafetyRow)
+    | ({
+        _key: string;
+      } & SafetyChecks)
+    | ({
+        _key: string;
+      } & SafetyQuestions)
+    | ({
+        _key: string;
+      } & SafetyNext)
+    | ({
+        _key: string;
+      } & TrustHero)
+    | ({
+        _key: string;
+      } & SecurityHero)
+    | ({
+        _key: string;
+      } & ResidencyHero)
+    | ({
+        _key: string;
+      } & TrustChecks)
+    | ({
+        _key: string;
+      } & TrustQa)
+    | ({
+        _key: string;
+      } & TrustClosing)
+    | ({
+        _key: string;
+      } & TrustNext)
+    | ({
+        _key: string;
+      } & TrustAccess)
+    | ({
+        _key: string;
+      } & SubProcessorTable)
+    | ({
+        _key: string;
+      } & TrustSays)
+    | ({
+        _key: string;
+      } & TrustRow)
+    | ({
+        _key: string;
+      } & TrustWalls)
+    | ({
+        _key: string;
+      } & TrustSteps)
+    | ({
+        _key: string;
+      } & TrustCards)
+    | ({
+        _key: string;
+      } & TrustRoadmap)
+    | ({
+        _key: string;
+      } & TrustProviders)
+    | ({
+        _key: string;
+      } & RegionCells)
+    | ({
+        _key: string;
+      } & AiHero)
+    | ({
+        _key: string;
+      } & AiPhases)
+    | ({
+        _key: string;
+      } & AiOutputs)
+    | ({
+        _key: string;
+      } & AiChecks)
+    | ({
+        _key: string;
+      } & AiAllowance)
+    | ({
+        _key: string;
+      } & AiConsent)
+    | ({
+        _key: string;
+      } & AiQuestions)
+    | ({
+        _key: string;
+      } & AiNext)
+    | ({
+        _key: string;
+      } & WlHero)
+    | ({
+        _key: string;
+      } & WlPlaces)
+    | ({
+        _key: string;
+      } & WlKit)
+    | ({
+        _key: string;
+      } & WlTry)
+    | ({
+        _key: string;
+      } & WlRemove)
+    | ({
+        _key: string;
+      } & WlApps)
+    | ({
+        _key: string;
+      } & WlNext)
+    | ({
+        _key: string;
+      } & CompanyHero)
+    | ({
+        _key: string;
+      } & CompanyFacts)
+    | ({
+        _key: string;
+      } & AboutTeam)
+    | ({
+        _key: string;
+      } & CareersBand)
+    | ({
+        _key: string;
+      } & ContactRoutes)
+    | ({
+        _key: string;
+      } & HelpChatBand)
+    | ({
+        _key: string;
+      } & CareersRoles)
+    | ({
+        _key: string;
+      } & CareersHiring)
+    | ({
+        _key: string;
+      } & PressDownloads)
+    | ({
+        _key: string;
+      } & PressLogos)
+    | ({
+        _key: string;
+      } & PressPictures)
+    | ({
+        _key: string;
+      } & PressFacts)
+    | ({
+        _key: string;
+      } & DownloadHub)
+    | ({
+        _key: string;
+      } & DownloadFiles)
+    | ({
+        _key: string;
+      } & DownloadStart)
+    | ({
+        _key: string;
+      } & DownloadTour)
+    | ({
+        _key: string;
+      } & LibraryLatest)
+    | ({
+        _key: string;
+      } & LibraryShelf)
+    | ({
+        _key: string;
+      } & LibraryKit)
+    | ({
+        _key: string;
+      } & LibraryHubTop)
+    | ({
+        _key: string;
+      } & LibraryMore)
+    | ({
+        _key: string;
+      } & LibraryHelp)
+    | ({
+        _key: string;
+      } & LibraryNewsletter)
+    | ({
+        _key: string;
+      } & LibraryChangelogTop)
+    | ({
+        _key: string;
+      } & StatusBoard)
+    | ({
+        _key: string;
+      } & ModuleHero)
+    | ({
+        _key: string;
+      } & ModuleOverview)
+    | ({
+        _key: string;
+      } & ModuleCards)
+    | ({
+        _key: string;
+      } & ModuleSplit)
+    | ({
+        _key: string;
+      } & ModuleSays)
+    | ({
+        _key: string;
+      } & ModulePlans)
+    | ({
+        _key: string;
+      } & ModuleChecklist)
+    | ({
+        _key: string;
+      } & ModuleCase)
+    | ({
+        _key: string;
+      } & ModuleFaq)
+    | ({
+        _key: string;
+      } & ModuleRelated)
+    | ({
+        _key: string;
+      } & ModuleSiblings)
+    | ({
+        _key: string;
+      } & ModuleClosing)
+    | ({
+        _key: string;
+      } & OvsHero)
+    | ({
+        _key: string;
+      } & OvsPain)
+    | ({
+        _key: string;
+      } & OvsCards)
+    | ({
+        _key: string;
+      } & OvsCases)
+    | ({
+        _key: string;
+      } & OvsPrivacy)
+    | ({
+        _key: string;
+      } & OvsBuilt)
+    | ({
+        _key: string;
+      } & OvsCase)
+    | ({
+        _key: string;
+      } & OvsStart)
+    | ({
+        _key: string;
+      } & OvsBriefing)
+    | ({
+        _key: string;
+      } & OvsNext)
+    | ({
+        _key: string;
+      } & IntegrationsWords)
+    | ({
+        _key: string;
+      } & IntegrationsHero)
+    | ({
+        _key: string;
+      } & IntegrationsDirectory)
+    | ({
+        _key: string;
+      } & IntegrationsControls)
+    | ({
+        _key: string;
+      } & IntegrationsReach)
+    | ({
+        _key: string;
+      } & IntegrationsNext)
+    | ({
+        _key: string;
+      } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationHero)
+    | ({
+        _key: string;
+      } & IntegrationBody)
+    | ({
+        _key: string;
+      } & IntegrationAlike)
+    | ({
+        _key: string;
+      } & AddOnHero)
+    | ({
+        _key: string;
+      } & AoPayrollHero)
+    | ({
+        _key: string;
+      } & AoPayrollRun)
+    | ({
+        _key: string;
+      } & AoPayrollLedger)
+    | ({
+        _key: string;
+      } & AddOnFeatures)
+    | ({
+        _key: string;
+      } & AddOnNeeds)
+    | ({
+        _key: string;
+      } & AddOnPricing)
+    | ({
+        _key: string;
+      } & AddOnQuestions)
+    | ({
+        _key: string;
+      } & AddOnRelated)
+    | ({
+        _key: string;
+      } & AoDevApiHero)
+    | ({
+        _key: string;
+      } & AoDevApiKeys)
+    | ({
+        _key: string;
+      } & AoDevApiWebhooks)
+    | ({
+        _key: string;
+      } & AoDevApiRequests)
+    | ({
+        _key: string;
+      } & AoLiveHero)
+    | ({
+        _key: string;
+      } & AoLiveWatch)
+    | ({
+        _key: string;
+      } & AoLiveReplays)
+    | ({
+        _key: string;
+      } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsLeaves)
+    | ({
+        _key: string;
+      } & AoAdsConsent)
+    | ({
+        _key: string;
+      } & AoBgHero)
+    | ({
+        _key: string;
+      } & AoBgCredentials)
+    | ({
+        _key: string;
+      } & AoBgPrivacy)
+    | ({
+        _key: string;
+      } & AoSmsHero)
+    | ({
+        _key: string;
+      } & AoSmsRequest)
+    | ({
+        _key: string;
+      } & AoStoreHero)
+    | ({
+        _key: string;
+      } & AoStoreStands)
+    | ({
+        _key: string;
+      } & AoStoreListing)
+    | ({
+        _key: string;
+      } & AoVideoHero)
+    | ({
+        _key: string;
+      } & AoVideoCheck)
+    | ({
+        _key: string;
+      } & AoVideoShare)
+    | ({
+        _key: string;
+      } & AoSignHero)
+    | ({
+        _key: string;
+      } & AoSignRecord)
+    | ({
+        _key: string;
+      } & AoDomainHero)
+    | ({
+        _key: string;
+      } & AoDomainThread)
+    | ({
+        _key: string;
+      } & AoDomainShows)
+    | ({
+        _key: string;
+      } & AoWhiteHero)
+    | ({
+        _key: string;
+      } & AoWhiteWall)
+    | ({
+        _key: string;
+      } & AoWhiteChanges)
+    | ({
+        _key: string;
+      } & AoEmailHero)
+    | ({
+        _key: string;
+      } & AoEmailProof)
+    | ({
+        _key: string;
+      } & AoEmailSafe)
+    | ({
+        _key: string;
+      } & AoWaHero)
+    | ({
+        _key: string;
+      } & AoWaTemplates)
+    | ({
+        _key: string;
+      } & AoShowcaseHero)
+    | ({
+        _key: string;
+      } & AoShowcaseFormats)
+    | ({
+        _key: string;
+      } & AoShowcaseGate)
+    | ({
+        _key: string;
+      } & AoShopHero)
+    | ({
+        _key: string;
+      } & AoShopOrders)
+    | ({
+        _key: string;
+      } & AoShopSizes)
+    | ({
+        _key: string;
+      } & AoOpsHero)
+    | ({
+        _key: string;
+      } & AoOpsDesk)
   >;
 };
 
@@ -3562,7 +17692,7 @@ export type Resource = {
   title: string;
   slug: Slug;
   summary: string;
-  status: "live" | "comingSoon";
+  status: "live";
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -3580,6 +17710,12 @@ export type Resource = {
       } & AppBeta)
     | ({
         _key: string;
+      } & AppDownloads)
+    | ({
+        _key: string;
+      } & DesktopDownloads)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -3599,9 +17735,6 @@ export type Resource = {
     | ({
         _key: string;
       } & LinkGrid)
-    | ({
-        _key: string;
-      } & ComingSoon)
     | ({
         _key: string;
       } & Table)
@@ -3664,34 +17797,7 @@ export type Resource = {
       } & PlayerCard)
     | ({
         _key: string;
-      } & SafetyTracker)
-    | ({
-        _key: string;
-      } & SafePickup)
-    | ({
-        _key: string;
-      } & AccessLog)
-    | ({
-        _key: string;
-      } & PhotoConsent)
-    | ({
-        _key: string;
-      } & VerifiedCoaches)
-    | ({
-        _key: string;
       } & RatioGuard)
-    | ({
-        _key: string;
-      } & MedicalCard)
-    | ({
-        _key: string;
-      } & ConcernButton)
-    | ({
-        _key: string;
-      } & MessagingRules)
-    | ({
-        _key: string;
-      } & EmergencyBroadcast)
     | ({
         _key: string;
       } & AutonomyLadder)
@@ -3719,12 +17825,6 @@ export type Resource = {
     | ({
         _key: string;
       } & Disclosure)
-    | ({
-        _key: string;
-      } & AiEngine)
-    | ({
-        _key: string;
-      } & AiWaitlist)
     | ({
         _key: string;
       } & AiTeaser)
@@ -3776,6 +17876,705 @@ export type Resource = {
     | ({
         _key: string;
       } & LibraryList)
+    | ({
+        _key: string;
+      } & FeatureRow)
+    | ({
+        _key: string;
+      } & ModuleGrid)
+    | ({
+        _key: string;
+      } & ProductBand)
+    | ({
+        _key: string;
+      } & HomeCta)
+    | ({
+        _key: string;
+      } & HomeHero)
+    | ({
+        _key: string;
+      } & HomeFacts)
+    | ({
+        _key: string;
+      } & HomePlatform)
+    | ({
+        _key: string;
+      } & HomeDay)
+    | ({
+        _key: string;
+      } & HomeThread)
+    | ({
+        _key: string;
+      } & HomeSportCards)
+    | ({
+        _key: string;
+      } & HomeLanguages)
+    | ({
+        _key: string;
+      } & HomeWebsites)
+    | ({
+        _key: string;
+      } & HomeSafety)
+    | ({
+        _key: string;
+      } & HomeFeature)
+    | ({
+        _key: string;
+      } & HomeDataBand)
+    | ({
+        _key: string;
+      } & HomePricing)
+    | ({
+        _key: string;
+      } & HomeApps)
+    | ({
+        _key: string;
+      } & PersonaCards)
+    | ({
+        _key: string;
+      } & HomeCapabilities)
+    | ({
+        _key: string;
+      } & PricingHero)
+    | ({
+        _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
+      } & PricingNext)
+    | ({
+        _key: string;
+      } & PricingIncluded)
+    | ({
+        _key: string;
+      } & PricingBand)
+    | ({
+        _key: string;
+      } & PricingCurrencies)
+    | ({
+        _key: string;
+      } & PricingBestPrice)
+    | ({
+        _key: string;
+      } & PricingFaq)
+    | ({
+        _key: string;
+      } & FoundingHero)
+    | ({
+        _key: string;
+      } & FoundingBenefits)
+    | ({
+        _key: string;
+      } & FoundingTerms)
+    | ({
+        _key: string;
+      } & FoundingApply)
+    | ({
+        _key: string;
+      } & FoundingFaq)
+    | ({
+        _key: string;
+      } & PlatformHero)
+    | ({
+        _key: string;
+      } & PlatformSays)
+    | ({
+        _key: string;
+      } & PlatformGroup)
+    | ({
+        _key: string;
+      } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & RunHero)
+    | ({
+        _key: string;
+      } & RunSplit)
+    | ({
+        _key: string;
+      } & RunFees)
+    | ({
+        _key: string;
+      } & RunList)
+    | ({
+        _key: string;
+      } & RunClosing)
+    | ({
+        _key: string;
+      } & GrowHero)
+    | ({
+        _key: string;
+      } & GrowSplit)
+    | ({
+        _key: string;
+      } & GrowList)
+    | ({
+        _key: string;
+      } & GrowWorks)
+    | ({
+        _key: string;
+      } & GrowCase)
+    | ({
+        _key: string;
+      } & GrowSteps)
+    | ({
+        _key: string;
+      } & GrowPrices)
+    | ({
+        _key: string;
+      } & GrowProviders)
+    | ({
+        _key: string;
+      } & GrowCards)
+    | ({
+        _key: string;
+      } & GrowPlans)
+    | ({
+        _key: string;
+      } & GrowNext)
+    | ({
+        _key: string;
+      } & StudioLayersHero)
+    | ({
+        _key: string;
+      } & StudioScrollStates)
+    | ({
+        _key: string;
+      } & StudioRules)
+    | ({
+        _key: string;
+      } & StudioLayerRow)
+    | ({
+        _key: string;
+      } & StudioSessionPlans)
+    | ({
+        _key: string;
+      } & StudioPresent)
+    | ({
+        _key: string;
+      } & StudioKinds)
+    | ({
+        _key: string;
+      } & StudioNext)
+    | ({
+        _key: string;
+      } & RoleHero)
+    | ({
+        _key: string;
+      } & RoleRow)
+    | ({
+        _key: string;
+      } & RoleList)
+    | ({
+        _key: string;
+      } & RoleQuestions)
+    | ({
+        _key: string;
+      } & RoleNext)
+    | ({
+        _key: string;
+      } & SolutionCards)
+    | ({
+        _key: string;
+      } & RoleProcurement)
+    | ({
+        _key: string;
+      } & RoleIntegrations)
+    | ({
+        _key: string;
+      } & JobTour)
+    | ({
+        _key: string;
+      } & RoleRules)
+    | ({
+        _key: string;
+      } & SportTiles)
+    | ({
+        _key: string;
+      } & RoleVisibility)
+    | ({
+        _key: string;
+      } & RoleChecklist)
+    | ({
+        _key: string;
+      } & EntHero)
+    | ({
+        _key: string;
+      } & EntSays)
+    | ({
+        _key: string;
+      } & EntTimeline)
+    | ({
+        _key: string;
+      } & EntLevel)
+    | ({
+        _key: string;
+      } & EntSecurity)
+    | ({
+        _key: string;
+      } & EntCases)
+    | ({
+        _key: string;
+      } & EntContact)
+    | ({
+        _key: string;
+      } & EntNext)
+    | ({
+        _key: string;
+      } & SportPageHero)
+    | ({
+        _key: string;
+      } & SportTopic)
+    | ({
+        _key: string;
+      } & SportFaq)
+    | ({
+        _key: string;
+      } & SportNext)
+    | ({
+        _key: string;
+      } & SportDirectory)
+    | ({
+        _key: string;
+      } & SportCardRow)
+    | ({
+        _key: string;
+      } & SportSplit)
+    | ({
+        _key: string;
+      } & SafetyHero)
+    | ({
+        _key: string;
+      } & SafetyRow)
+    | ({
+        _key: string;
+      } & SafetyChecks)
+    | ({
+        _key: string;
+      } & SafetyQuestions)
+    | ({
+        _key: string;
+      } & SafetyNext)
+    | ({
+        _key: string;
+      } & TrustHero)
+    | ({
+        _key: string;
+      } & SecurityHero)
+    | ({
+        _key: string;
+      } & ResidencyHero)
+    | ({
+        _key: string;
+      } & TrustChecks)
+    | ({
+        _key: string;
+      } & TrustQa)
+    | ({
+        _key: string;
+      } & TrustClosing)
+    | ({
+        _key: string;
+      } & TrustNext)
+    | ({
+        _key: string;
+      } & TrustAccess)
+    | ({
+        _key: string;
+      } & SubProcessorTable)
+    | ({
+        _key: string;
+      } & TrustSays)
+    | ({
+        _key: string;
+      } & TrustRow)
+    | ({
+        _key: string;
+      } & TrustWalls)
+    | ({
+        _key: string;
+      } & TrustSteps)
+    | ({
+        _key: string;
+      } & TrustCards)
+    | ({
+        _key: string;
+      } & TrustRoadmap)
+    | ({
+        _key: string;
+      } & TrustProviders)
+    | ({
+        _key: string;
+      } & RegionCells)
+    | ({
+        _key: string;
+      } & AiHero)
+    | ({
+        _key: string;
+      } & AiPhases)
+    | ({
+        _key: string;
+      } & AiOutputs)
+    | ({
+        _key: string;
+      } & AiChecks)
+    | ({
+        _key: string;
+      } & AiAllowance)
+    | ({
+        _key: string;
+      } & AiConsent)
+    | ({
+        _key: string;
+      } & AiQuestions)
+    | ({
+        _key: string;
+      } & AiNext)
+    | ({
+        _key: string;
+      } & WlHero)
+    | ({
+        _key: string;
+      } & WlPlaces)
+    | ({
+        _key: string;
+      } & WlKit)
+    | ({
+        _key: string;
+      } & WlTry)
+    | ({
+        _key: string;
+      } & WlRemove)
+    | ({
+        _key: string;
+      } & WlApps)
+    | ({
+        _key: string;
+      } & WlNext)
+    | ({
+        _key: string;
+      } & CompanyHero)
+    | ({
+        _key: string;
+      } & CompanyFacts)
+    | ({
+        _key: string;
+      } & AboutTeam)
+    | ({
+        _key: string;
+      } & CareersBand)
+    | ({
+        _key: string;
+      } & ContactRoutes)
+    | ({
+        _key: string;
+      } & HelpChatBand)
+    | ({
+        _key: string;
+      } & CareersRoles)
+    | ({
+        _key: string;
+      } & CareersHiring)
+    | ({
+        _key: string;
+      } & PressDownloads)
+    | ({
+        _key: string;
+      } & PressLogos)
+    | ({
+        _key: string;
+      } & PressPictures)
+    | ({
+        _key: string;
+      } & PressFacts)
+    | ({
+        _key: string;
+      } & DownloadHub)
+    | ({
+        _key: string;
+      } & DownloadFiles)
+    | ({
+        _key: string;
+      } & DownloadStart)
+    | ({
+        _key: string;
+      } & DownloadTour)
+    | ({
+        _key: string;
+      } & LibraryLatest)
+    | ({
+        _key: string;
+      } & LibraryShelf)
+    | ({
+        _key: string;
+      } & LibraryKit)
+    | ({
+        _key: string;
+      } & LibraryHubTop)
+    | ({
+        _key: string;
+      } & LibraryMore)
+    | ({
+        _key: string;
+      } & LibraryHelp)
+    | ({
+        _key: string;
+      } & LibraryNewsletter)
+    | ({
+        _key: string;
+      } & LibraryChangelogTop)
+    | ({
+        _key: string;
+      } & StatusBoard)
+    | ({
+        _key: string;
+      } & ModuleHero)
+    | ({
+        _key: string;
+      } & ModuleOverview)
+    | ({
+        _key: string;
+      } & ModuleCards)
+    | ({
+        _key: string;
+      } & ModuleSplit)
+    | ({
+        _key: string;
+      } & ModuleSays)
+    | ({
+        _key: string;
+      } & ModulePlans)
+    | ({
+        _key: string;
+      } & ModuleChecklist)
+    | ({
+        _key: string;
+      } & ModuleCase)
+    | ({
+        _key: string;
+      } & ModuleFaq)
+    | ({
+        _key: string;
+      } & ModuleRelated)
+    | ({
+        _key: string;
+      } & ModuleSiblings)
+    | ({
+        _key: string;
+      } & ModuleClosing)
+    | ({
+        _key: string;
+      } & OvsHero)
+    | ({
+        _key: string;
+      } & OvsPain)
+    | ({
+        _key: string;
+      } & OvsCards)
+    | ({
+        _key: string;
+      } & OvsCases)
+    | ({
+        _key: string;
+      } & OvsPrivacy)
+    | ({
+        _key: string;
+      } & OvsBuilt)
+    | ({
+        _key: string;
+      } & OvsCase)
+    | ({
+        _key: string;
+      } & OvsStart)
+    | ({
+        _key: string;
+      } & OvsBriefing)
+    | ({
+        _key: string;
+      } & OvsNext)
+    | ({
+        _key: string;
+      } & IntegrationsWords)
+    | ({
+        _key: string;
+      } & IntegrationsHero)
+    | ({
+        _key: string;
+      } & IntegrationsDirectory)
+    | ({
+        _key: string;
+      } & IntegrationsControls)
+    | ({
+        _key: string;
+      } & IntegrationsReach)
+    | ({
+        _key: string;
+      } & IntegrationsNext)
+    | ({
+        _key: string;
+      } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationHero)
+    | ({
+        _key: string;
+      } & IntegrationBody)
+    | ({
+        _key: string;
+      } & IntegrationAlike)
+    | ({
+        _key: string;
+      } & AddOnHero)
+    | ({
+        _key: string;
+      } & AoPayrollHero)
+    | ({
+        _key: string;
+      } & AoPayrollRun)
+    | ({
+        _key: string;
+      } & AoPayrollLedger)
+    | ({
+        _key: string;
+      } & AddOnFeatures)
+    | ({
+        _key: string;
+      } & AddOnNeeds)
+    | ({
+        _key: string;
+      } & AddOnPricing)
+    | ({
+        _key: string;
+      } & AddOnQuestions)
+    | ({
+        _key: string;
+      } & AddOnRelated)
+    | ({
+        _key: string;
+      } & AoDevApiHero)
+    | ({
+        _key: string;
+      } & AoDevApiKeys)
+    | ({
+        _key: string;
+      } & AoDevApiWebhooks)
+    | ({
+        _key: string;
+      } & AoDevApiRequests)
+    | ({
+        _key: string;
+      } & AoLiveHero)
+    | ({
+        _key: string;
+      } & AoLiveWatch)
+    | ({
+        _key: string;
+      } & AoLiveReplays)
+    | ({
+        _key: string;
+      } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsLeaves)
+    | ({
+        _key: string;
+      } & AoAdsConsent)
+    | ({
+        _key: string;
+      } & AoBgHero)
+    | ({
+        _key: string;
+      } & AoBgCredentials)
+    | ({
+        _key: string;
+      } & AoBgPrivacy)
+    | ({
+        _key: string;
+      } & AoSmsHero)
+    | ({
+        _key: string;
+      } & AoSmsRequest)
+    | ({
+        _key: string;
+      } & AoStoreHero)
+    | ({
+        _key: string;
+      } & AoStoreStands)
+    | ({
+        _key: string;
+      } & AoStoreListing)
+    | ({
+        _key: string;
+      } & AoVideoHero)
+    | ({
+        _key: string;
+      } & AoVideoCheck)
+    | ({
+        _key: string;
+      } & AoVideoShare)
+    | ({
+        _key: string;
+      } & AoSignHero)
+    | ({
+        _key: string;
+      } & AoSignRecord)
+    | ({
+        _key: string;
+      } & AoDomainHero)
+    | ({
+        _key: string;
+      } & AoDomainThread)
+    | ({
+        _key: string;
+      } & AoDomainShows)
+    | ({
+        _key: string;
+      } & AoWhiteHero)
+    | ({
+        _key: string;
+      } & AoWhiteWall)
+    | ({
+        _key: string;
+      } & AoWhiteChanges)
+    | ({
+        _key: string;
+      } & AoEmailHero)
+    | ({
+        _key: string;
+      } & AoEmailProof)
+    | ({
+        _key: string;
+      } & AoEmailSafe)
+    | ({
+        _key: string;
+      } & AoWaHero)
+    | ({
+        _key: string;
+      } & AoWaTemplates)
+    | ({
+        _key: string;
+      } & AoShowcaseHero)
+    | ({
+        _key: string;
+      } & AoShowcaseFormats)
+    | ({
+        _key: string;
+      } & AoShowcaseGate)
+    | ({
+        _key: string;
+      } & AoShopHero)
+    | ({
+        _key: string;
+      } & AoShopOrders)
+    | ({
+        _key: string;
+      } & AoShopSizes)
+    | ({
+        _key: string;
+      } & AoOpsHero)
+    | ({
+        _key: string;
+      } & AoOpsDesk)
   >;
 };
 
@@ -3819,6 +18618,9 @@ export type Solution = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
@@ -3837,6 +18639,12 @@ export type Solution = {
     | ({
         _key: string;
       } & AppBeta)
+    | ({
+        _key: string;
+      } & AppDownloads)
+    | ({
+        _key: string;
+      } & DesktopDownloads)
     | ({
         _key: string;
       } & Facts)
@@ -3858,9 +18666,6 @@ export type Solution = {
     | ({
         _key: string;
       } & LinkGrid)
-    | ({
-        _key: string;
-      } & ComingSoon)
     | ({
         _key: string;
       } & Table)
@@ -3923,34 +18728,7 @@ export type Solution = {
       } & PlayerCard)
     | ({
         _key: string;
-      } & SafetyTracker)
-    | ({
-        _key: string;
-      } & SafePickup)
-    | ({
-        _key: string;
-      } & AccessLog)
-    | ({
-        _key: string;
-      } & PhotoConsent)
-    | ({
-        _key: string;
-      } & VerifiedCoaches)
-    | ({
-        _key: string;
       } & RatioGuard)
-    | ({
-        _key: string;
-      } & MedicalCard)
-    | ({
-        _key: string;
-      } & ConcernButton)
-    | ({
-        _key: string;
-      } & MessagingRules)
-    | ({
-        _key: string;
-      } & EmergencyBroadcast)
     | ({
         _key: string;
       } & AutonomyLadder)
@@ -3978,12 +18756,6 @@ export type Solution = {
     | ({
         _key: string;
       } & Disclosure)
-    | ({
-        _key: string;
-      } & AiEngine)
-    | ({
-        _key: string;
-      } & AiWaitlist)
     | ({
         _key: string;
       } & AiTeaser)
@@ -4035,6 +18807,705 @@ export type Solution = {
     | ({
         _key: string;
       } & LibraryList)
+    | ({
+        _key: string;
+      } & FeatureRow)
+    | ({
+        _key: string;
+      } & ModuleGrid)
+    | ({
+        _key: string;
+      } & ProductBand)
+    | ({
+        _key: string;
+      } & HomeCta)
+    | ({
+        _key: string;
+      } & HomeHero)
+    | ({
+        _key: string;
+      } & HomeFacts)
+    | ({
+        _key: string;
+      } & HomePlatform)
+    | ({
+        _key: string;
+      } & HomeDay)
+    | ({
+        _key: string;
+      } & HomeThread)
+    | ({
+        _key: string;
+      } & HomeSportCards)
+    | ({
+        _key: string;
+      } & HomeLanguages)
+    | ({
+        _key: string;
+      } & HomeWebsites)
+    | ({
+        _key: string;
+      } & HomeSafety)
+    | ({
+        _key: string;
+      } & HomeFeature)
+    | ({
+        _key: string;
+      } & HomeDataBand)
+    | ({
+        _key: string;
+      } & HomePricing)
+    | ({
+        _key: string;
+      } & HomeApps)
+    | ({
+        _key: string;
+      } & PersonaCards)
+    | ({
+        _key: string;
+      } & HomeCapabilities)
+    | ({
+        _key: string;
+      } & PricingHero)
+    | ({
+        _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
+      } & PricingNext)
+    | ({
+        _key: string;
+      } & PricingIncluded)
+    | ({
+        _key: string;
+      } & PricingBand)
+    | ({
+        _key: string;
+      } & PricingCurrencies)
+    | ({
+        _key: string;
+      } & PricingBestPrice)
+    | ({
+        _key: string;
+      } & PricingFaq)
+    | ({
+        _key: string;
+      } & FoundingHero)
+    | ({
+        _key: string;
+      } & FoundingBenefits)
+    | ({
+        _key: string;
+      } & FoundingTerms)
+    | ({
+        _key: string;
+      } & FoundingApply)
+    | ({
+        _key: string;
+      } & FoundingFaq)
+    | ({
+        _key: string;
+      } & PlatformHero)
+    | ({
+        _key: string;
+      } & PlatformSays)
+    | ({
+        _key: string;
+      } & PlatformGroup)
+    | ({
+        _key: string;
+      } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & RunHero)
+    | ({
+        _key: string;
+      } & RunSplit)
+    | ({
+        _key: string;
+      } & RunFees)
+    | ({
+        _key: string;
+      } & RunList)
+    | ({
+        _key: string;
+      } & RunClosing)
+    | ({
+        _key: string;
+      } & GrowHero)
+    | ({
+        _key: string;
+      } & GrowSplit)
+    | ({
+        _key: string;
+      } & GrowList)
+    | ({
+        _key: string;
+      } & GrowWorks)
+    | ({
+        _key: string;
+      } & GrowCase)
+    | ({
+        _key: string;
+      } & GrowSteps)
+    | ({
+        _key: string;
+      } & GrowPrices)
+    | ({
+        _key: string;
+      } & GrowProviders)
+    | ({
+        _key: string;
+      } & GrowCards)
+    | ({
+        _key: string;
+      } & GrowPlans)
+    | ({
+        _key: string;
+      } & GrowNext)
+    | ({
+        _key: string;
+      } & StudioLayersHero)
+    | ({
+        _key: string;
+      } & StudioScrollStates)
+    | ({
+        _key: string;
+      } & StudioRules)
+    | ({
+        _key: string;
+      } & StudioLayerRow)
+    | ({
+        _key: string;
+      } & StudioSessionPlans)
+    | ({
+        _key: string;
+      } & StudioPresent)
+    | ({
+        _key: string;
+      } & StudioKinds)
+    | ({
+        _key: string;
+      } & StudioNext)
+    | ({
+        _key: string;
+      } & RoleHero)
+    | ({
+        _key: string;
+      } & RoleRow)
+    | ({
+        _key: string;
+      } & RoleList)
+    | ({
+        _key: string;
+      } & RoleQuestions)
+    | ({
+        _key: string;
+      } & RoleNext)
+    | ({
+        _key: string;
+      } & SolutionCards)
+    | ({
+        _key: string;
+      } & RoleProcurement)
+    | ({
+        _key: string;
+      } & RoleIntegrations)
+    | ({
+        _key: string;
+      } & JobTour)
+    | ({
+        _key: string;
+      } & RoleRules)
+    | ({
+        _key: string;
+      } & SportTiles)
+    | ({
+        _key: string;
+      } & RoleVisibility)
+    | ({
+        _key: string;
+      } & RoleChecklist)
+    | ({
+        _key: string;
+      } & EntHero)
+    | ({
+        _key: string;
+      } & EntSays)
+    | ({
+        _key: string;
+      } & EntTimeline)
+    | ({
+        _key: string;
+      } & EntLevel)
+    | ({
+        _key: string;
+      } & EntSecurity)
+    | ({
+        _key: string;
+      } & EntCases)
+    | ({
+        _key: string;
+      } & EntContact)
+    | ({
+        _key: string;
+      } & EntNext)
+    | ({
+        _key: string;
+      } & SportPageHero)
+    | ({
+        _key: string;
+      } & SportTopic)
+    | ({
+        _key: string;
+      } & SportFaq)
+    | ({
+        _key: string;
+      } & SportNext)
+    | ({
+        _key: string;
+      } & SportDirectory)
+    | ({
+        _key: string;
+      } & SportCardRow)
+    | ({
+        _key: string;
+      } & SportSplit)
+    | ({
+        _key: string;
+      } & SafetyHero)
+    | ({
+        _key: string;
+      } & SafetyRow)
+    | ({
+        _key: string;
+      } & SafetyChecks)
+    | ({
+        _key: string;
+      } & SafetyQuestions)
+    | ({
+        _key: string;
+      } & SafetyNext)
+    | ({
+        _key: string;
+      } & TrustHero)
+    | ({
+        _key: string;
+      } & SecurityHero)
+    | ({
+        _key: string;
+      } & ResidencyHero)
+    | ({
+        _key: string;
+      } & TrustChecks)
+    | ({
+        _key: string;
+      } & TrustQa)
+    | ({
+        _key: string;
+      } & TrustClosing)
+    | ({
+        _key: string;
+      } & TrustNext)
+    | ({
+        _key: string;
+      } & TrustAccess)
+    | ({
+        _key: string;
+      } & SubProcessorTable)
+    | ({
+        _key: string;
+      } & TrustSays)
+    | ({
+        _key: string;
+      } & TrustRow)
+    | ({
+        _key: string;
+      } & TrustWalls)
+    | ({
+        _key: string;
+      } & TrustSteps)
+    | ({
+        _key: string;
+      } & TrustCards)
+    | ({
+        _key: string;
+      } & TrustRoadmap)
+    | ({
+        _key: string;
+      } & TrustProviders)
+    | ({
+        _key: string;
+      } & RegionCells)
+    | ({
+        _key: string;
+      } & AiHero)
+    | ({
+        _key: string;
+      } & AiPhases)
+    | ({
+        _key: string;
+      } & AiOutputs)
+    | ({
+        _key: string;
+      } & AiChecks)
+    | ({
+        _key: string;
+      } & AiAllowance)
+    | ({
+        _key: string;
+      } & AiConsent)
+    | ({
+        _key: string;
+      } & AiQuestions)
+    | ({
+        _key: string;
+      } & AiNext)
+    | ({
+        _key: string;
+      } & WlHero)
+    | ({
+        _key: string;
+      } & WlPlaces)
+    | ({
+        _key: string;
+      } & WlKit)
+    | ({
+        _key: string;
+      } & WlTry)
+    | ({
+        _key: string;
+      } & WlRemove)
+    | ({
+        _key: string;
+      } & WlApps)
+    | ({
+        _key: string;
+      } & WlNext)
+    | ({
+        _key: string;
+      } & CompanyHero)
+    | ({
+        _key: string;
+      } & CompanyFacts)
+    | ({
+        _key: string;
+      } & AboutTeam)
+    | ({
+        _key: string;
+      } & CareersBand)
+    | ({
+        _key: string;
+      } & ContactRoutes)
+    | ({
+        _key: string;
+      } & HelpChatBand)
+    | ({
+        _key: string;
+      } & CareersRoles)
+    | ({
+        _key: string;
+      } & CareersHiring)
+    | ({
+        _key: string;
+      } & PressDownloads)
+    | ({
+        _key: string;
+      } & PressLogos)
+    | ({
+        _key: string;
+      } & PressPictures)
+    | ({
+        _key: string;
+      } & PressFacts)
+    | ({
+        _key: string;
+      } & DownloadHub)
+    | ({
+        _key: string;
+      } & DownloadFiles)
+    | ({
+        _key: string;
+      } & DownloadStart)
+    | ({
+        _key: string;
+      } & DownloadTour)
+    | ({
+        _key: string;
+      } & LibraryLatest)
+    | ({
+        _key: string;
+      } & LibraryShelf)
+    | ({
+        _key: string;
+      } & LibraryKit)
+    | ({
+        _key: string;
+      } & LibraryHubTop)
+    | ({
+        _key: string;
+      } & LibraryMore)
+    | ({
+        _key: string;
+      } & LibraryHelp)
+    | ({
+        _key: string;
+      } & LibraryNewsletter)
+    | ({
+        _key: string;
+      } & LibraryChangelogTop)
+    | ({
+        _key: string;
+      } & StatusBoard)
+    | ({
+        _key: string;
+      } & ModuleHero)
+    | ({
+        _key: string;
+      } & ModuleOverview)
+    | ({
+        _key: string;
+      } & ModuleCards)
+    | ({
+        _key: string;
+      } & ModuleSplit)
+    | ({
+        _key: string;
+      } & ModuleSays)
+    | ({
+        _key: string;
+      } & ModulePlans)
+    | ({
+        _key: string;
+      } & ModuleChecklist)
+    | ({
+        _key: string;
+      } & ModuleCase)
+    | ({
+        _key: string;
+      } & ModuleFaq)
+    | ({
+        _key: string;
+      } & ModuleRelated)
+    | ({
+        _key: string;
+      } & ModuleSiblings)
+    | ({
+        _key: string;
+      } & ModuleClosing)
+    | ({
+        _key: string;
+      } & OvsHero)
+    | ({
+        _key: string;
+      } & OvsPain)
+    | ({
+        _key: string;
+      } & OvsCards)
+    | ({
+        _key: string;
+      } & OvsCases)
+    | ({
+        _key: string;
+      } & OvsPrivacy)
+    | ({
+        _key: string;
+      } & OvsBuilt)
+    | ({
+        _key: string;
+      } & OvsCase)
+    | ({
+        _key: string;
+      } & OvsStart)
+    | ({
+        _key: string;
+      } & OvsBriefing)
+    | ({
+        _key: string;
+      } & OvsNext)
+    | ({
+        _key: string;
+      } & IntegrationsWords)
+    | ({
+        _key: string;
+      } & IntegrationsHero)
+    | ({
+        _key: string;
+      } & IntegrationsDirectory)
+    | ({
+        _key: string;
+      } & IntegrationsControls)
+    | ({
+        _key: string;
+      } & IntegrationsReach)
+    | ({
+        _key: string;
+      } & IntegrationsNext)
+    | ({
+        _key: string;
+      } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationHero)
+    | ({
+        _key: string;
+      } & IntegrationBody)
+    | ({
+        _key: string;
+      } & IntegrationAlike)
+    | ({
+        _key: string;
+      } & AddOnHero)
+    | ({
+        _key: string;
+      } & AoPayrollHero)
+    | ({
+        _key: string;
+      } & AoPayrollRun)
+    | ({
+        _key: string;
+      } & AoPayrollLedger)
+    | ({
+        _key: string;
+      } & AddOnFeatures)
+    | ({
+        _key: string;
+      } & AddOnNeeds)
+    | ({
+        _key: string;
+      } & AddOnPricing)
+    | ({
+        _key: string;
+      } & AddOnQuestions)
+    | ({
+        _key: string;
+      } & AddOnRelated)
+    | ({
+        _key: string;
+      } & AoDevApiHero)
+    | ({
+        _key: string;
+      } & AoDevApiKeys)
+    | ({
+        _key: string;
+      } & AoDevApiWebhooks)
+    | ({
+        _key: string;
+      } & AoDevApiRequests)
+    | ({
+        _key: string;
+      } & AoLiveHero)
+    | ({
+        _key: string;
+      } & AoLiveWatch)
+    | ({
+        _key: string;
+      } & AoLiveReplays)
+    | ({
+        _key: string;
+      } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsLeaves)
+    | ({
+        _key: string;
+      } & AoAdsConsent)
+    | ({
+        _key: string;
+      } & AoBgHero)
+    | ({
+        _key: string;
+      } & AoBgCredentials)
+    | ({
+        _key: string;
+      } & AoBgPrivacy)
+    | ({
+        _key: string;
+      } & AoSmsHero)
+    | ({
+        _key: string;
+      } & AoSmsRequest)
+    | ({
+        _key: string;
+      } & AoStoreHero)
+    | ({
+        _key: string;
+      } & AoStoreStands)
+    | ({
+        _key: string;
+      } & AoStoreListing)
+    | ({
+        _key: string;
+      } & AoVideoHero)
+    | ({
+        _key: string;
+      } & AoVideoCheck)
+    | ({
+        _key: string;
+      } & AoVideoShare)
+    | ({
+        _key: string;
+      } & AoSignHero)
+    | ({
+        _key: string;
+      } & AoSignRecord)
+    | ({
+        _key: string;
+      } & AoDomainHero)
+    | ({
+        _key: string;
+      } & AoDomainThread)
+    | ({
+        _key: string;
+      } & AoDomainShows)
+    | ({
+        _key: string;
+      } & AoWhiteHero)
+    | ({
+        _key: string;
+      } & AoWhiteWall)
+    | ({
+        _key: string;
+      } & AoWhiteChanges)
+    | ({
+        _key: string;
+      } & AoEmailHero)
+    | ({
+        _key: string;
+      } & AoEmailProof)
+    | ({
+        _key: string;
+      } & AoEmailSafe)
+    | ({
+        _key: string;
+      } & AoWaHero)
+    | ({
+        _key: string;
+      } & AoWaTemplates)
+    | ({
+        _key: string;
+      } & AoShowcaseHero)
+    | ({
+        _key: string;
+      } & AoShowcaseFormats)
+    | ({
+        _key: string;
+      } & AoShowcaseGate)
+    | ({
+        _key: string;
+      } & AoShopHero)
+    | ({
+        _key: string;
+      } & AoShopOrders)
+    | ({
+        _key: string;
+      } & AoShopSizes)
+    | ({
+        _key: string;
+      } & AoOpsHero)
+    | ({
+        _key: string;
+      } & AoOpsDesk)
   >;
 };
 
@@ -4079,6 +19550,9 @@ export type Sport = {
     | "sport-tennis"
     | "sport-gymnastics"
     | "sport-athletics"
+    | "sport-volleyball"
+    | "sport-handball"
+    | "sport-padel"
     | "sport-other"
     | "class"
     | "exam";
@@ -4101,6 +19575,12 @@ export type Sport = {
       } & AppBeta)
     | ({
         _key: string;
+      } & AppDownloads)
+    | ({
+        _key: string;
+      } & DesktopDownloads)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -4120,9 +19600,6 @@ export type Sport = {
     | ({
         _key: string;
       } & LinkGrid)
-    | ({
-        _key: string;
-      } & ComingSoon)
     | ({
         _key: string;
       } & Table)
@@ -4185,34 +19662,7 @@ export type Sport = {
       } & PlayerCard)
     | ({
         _key: string;
-      } & SafetyTracker)
-    | ({
-        _key: string;
-      } & SafePickup)
-    | ({
-        _key: string;
-      } & AccessLog)
-    | ({
-        _key: string;
-      } & PhotoConsent)
-    | ({
-        _key: string;
-      } & VerifiedCoaches)
-    | ({
-        _key: string;
       } & RatioGuard)
-    | ({
-        _key: string;
-      } & MedicalCard)
-    | ({
-        _key: string;
-      } & ConcernButton)
-    | ({
-        _key: string;
-      } & MessagingRules)
-    | ({
-        _key: string;
-      } & EmergencyBroadcast)
     | ({
         _key: string;
       } & AutonomyLadder)
@@ -4240,12 +19690,6 @@ export type Sport = {
     | ({
         _key: string;
       } & Disclosure)
-    | ({
-        _key: string;
-      } & AiEngine)
-    | ({
-        _key: string;
-      } & AiWaitlist)
     | ({
         _key: string;
       } & AiTeaser)
@@ -4297,6 +19741,705 @@ export type Sport = {
     | ({
         _key: string;
       } & LibraryList)
+    | ({
+        _key: string;
+      } & FeatureRow)
+    | ({
+        _key: string;
+      } & ModuleGrid)
+    | ({
+        _key: string;
+      } & ProductBand)
+    | ({
+        _key: string;
+      } & HomeCta)
+    | ({
+        _key: string;
+      } & HomeHero)
+    | ({
+        _key: string;
+      } & HomeFacts)
+    | ({
+        _key: string;
+      } & HomePlatform)
+    | ({
+        _key: string;
+      } & HomeDay)
+    | ({
+        _key: string;
+      } & HomeThread)
+    | ({
+        _key: string;
+      } & HomeSportCards)
+    | ({
+        _key: string;
+      } & HomeLanguages)
+    | ({
+        _key: string;
+      } & HomeWebsites)
+    | ({
+        _key: string;
+      } & HomeSafety)
+    | ({
+        _key: string;
+      } & HomeFeature)
+    | ({
+        _key: string;
+      } & HomeDataBand)
+    | ({
+        _key: string;
+      } & HomePricing)
+    | ({
+        _key: string;
+      } & HomeApps)
+    | ({
+        _key: string;
+      } & PersonaCards)
+    | ({
+        _key: string;
+      } & HomeCapabilities)
+    | ({
+        _key: string;
+      } & PricingHero)
+    | ({
+        _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
+      } & PricingNext)
+    | ({
+        _key: string;
+      } & PricingIncluded)
+    | ({
+        _key: string;
+      } & PricingBand)
+    | ({
+        _key: string;
+      } & PricingCurrencies)
+    | ({
+        _key: string;
+      } & PricingBestPrice)
+    | ({
+        _key: string;
+      } & PricingFaq)
+    | ({
+        _key: string;
+      } & FoundingHero)
+    | ({
+        _key: string;
+      } & FoundingBenefits)
+    | ({
+        _key: string;
+      } & FoundingTerms)
+    | ({
+        _key: string;
+      } & FoundingApply)
+    | ({
+        _key: string;
+      } & FoundingFaq)
+    | ({
+        _key: string;
+      } & PlatformHero)
+    | ({
+        _key: string;
+      } & PlatformSays)
+    | ({
+        _key: string;
+      } & PlatformGroup)
+    | ({
+        _key: string;
+      } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & RunHero)
+    | ({
+        _key: string;
+      } & RunSplit)
+    | ({
+        _key: string;
+      } & RunFees)
+    | ({
+        _key: string;
+      } & RunList)
+    | ({
+        _key: string;
+      } & RunClosing)
+    | ({
+        _key: string;
+      } & GrowHero)
+    | ({
+        _key: string;
+      } & GrowSplit)
+    | ({
+        _key: string;
+      } & GrowList)
+    | ({
+        _key: string;
+      } & GrowWorks)
+    | ({
+        _key: string;
+      } & GrowCase)
+    | ({
+        _key: string;
+      } & GrowSteps)
+    | ({
+        _key: string;
+      } & GrowPrices)
+    | ({
+        _key: string;
+      } & GrowProviders)
+    | ({
+        _key: string;
+      } & GrowCards)
+    | ({
+        _key: string;
+      } & GrowPlans)
+    | ({
+        _key: string;
+      } & GrowNext)
+    | ({
+        _key: string;
+      } & StudioLayersHero)
+    | ({
+        _key: string;
+      } & StudioScrollStates)
+    | ({
+        _key: string;
+      } & StudioRules)
+    | ({
+        _key: string;
+      } & StudioLayerRow)
+    | ({
+        _key: string;
+      } & StudioSessionPlans)
+    | ({
+        _key: string;
+      } & StudioPresent)
+    | ({
+        _key: string;
+      } & StudioKinds)
+    | ({
+        _key: string;
+      } & StudioNext)
+    | ({
+        _key: string;
+      } & RoleHero)
+    | ({
+        _key: string;
+      } & RoleRow)
+    | ({
+        _key: string;
+      } & RoleList)
+    | ({
+        _key: string;
+      } & RoleQuestions)
+    | ({
+        _key: string;
+      } & RoleNext)
+    | ({
+        _key: string;
+      } & SolutionCards)
+    | ({
+        _key: string;
+      } & RoleProcurement)
+    | ({
+        _key: string;
+      } & RoleIntegrations)
+    | ({
+        _key: string;
+      } & JobTour)
+    | ({
+        _key: string;
+      } & RoleRules)
+    | ({
+        _key: string;
+      } & SportTiles)
+    | ({
+        _key: string;
+      } & RoleVisibility)
+    | ({
+        _key: string;
+      } & RoleChecklist)
+    | ({
+        _key: string;
+      } & EntHero)
+    | ({
+        _key: string;
+      } & EntSays)
+    | ({
+        _key: string;
+      } & EntTimeline)
+    | ({
+        _key: string;
+      } & EntLevel)
+    | ({
+        _key: string;
+      } & EntSecurity)
+    | ({
+        _key: string;
+      } & EntCases)
+    | ({
+        _key: string;
+      } & EntContact)
+    | ({
+        _key: string;
+      } & EntNext)
+    | ({
+        _key: string;
+      } & SportPageHero)
+    | ({
+        _key: string;
+      } & SportTopic)
+    | ({
+        _key: string;
+      } & SportFaq)
+    | ({
+        _key: string;
+      } & SportNext)
+    | ({
+        _key: string;
+      } & SportDirectory)
+    | ({
+        _key: string;
+      } & SportCardRow)
+    | ({
+        _key: string;
+      } & SportSplit)
+    | ({
+        _key: string;
+      } & SafetyHero)
+    | ({
+        _key: string;
+      } & SafetyRow)
+    | ({
+        _key: string;
+      } & SafetyChecks)
+    | ({
+        _key: string;
+      } & SafetyQuestions)
+    | ({
+        _key: string;
+      } & SafetyNext)
+    | ({
+        _key: string;
+      } & TrustHero)
+    | ({
+        _key: string;
+      } & SecurityHero)
+    | ({
+        _key: string;
+      } & ResidencyHero)
+    | ({
+        _key: string;
+      } & TrustChecks)
+    | ({
+        _key: string;
+      } & TrustQa)
+    | ({
+        _key: string;
+      } & TrustClosing)
+    | ({
+        _key: string;
+      } & TrustNext)
+    | ({
+        _key: string;
+      } & TrustAccess)
+    | ({
+        _key: string;
+      } & SubProcessorTable)
+    | ({
+        _key: string;
+      } & TrustSays)
+    | ({
+        _key: string;
+      } & TrustRow)
+    | ({
+        _key: string;
+      } & TrustWalls)
+    | ({
+        _key: string;
+      } & TrustSteps)
+    | ({
+        _key: string;
+      } & TrustCards)
+    | ({
+        _key: string;
+      } & TrustRoadmap)
+    | ({
+        _key: string;
+      } & TrustProviders)
+    | ({
+        _key: string;
+      } & RegionCells)
+    | ({
+        _key: string;
+      } & AiHero)
+    | ({
+        _key: string;
+      } & AiPhases)
+    | ({
+        _key: string;
+      } & AiOutputs)
+    | ({
+        _key: string;
+      } & AiChecks)
+    | ({
+        _key: string;
+      } & AiAllowance)
+    | ({
+        _key: string;
+      } & AiConsent)
+    | ({
+        _key: string;
+      } & AiQuestions)
+    | ({
+        _key: string;
+      } & AiNext)
+    | ({
+        _key: string;
+      } & WlHero)
+    | ({
+        _key: string;
+      } & WlPlaces)
+    | ({
+        _key: string;
+      } & WlKit)
+    | ({
+        _key: string;
+      } & WlTry)
+    | ({
+        _key: string;
+      } & WlRemove)
+    | ({
+        _key: string;
+      } & WlApps)
+    | ({
+        _key: string;
+      } & WlNext)
+    | ({
+        _key: string;
+      } & CompanyHero)
+    | ({
+        _key: string;
+      } & CompanyFacts)
+    | ({
+        _key: string;
+      } & AboutTeam)
+    | ({
+        _key: string;
+      } & CareersBand)
+    | ({
+        _key: string;
+      } & ContactRoutes)
+    | ({
+        _key: string;
+      } & HelpChatBand)
+    | ({
+        _key: string;
+      } & CareersRoles)
+    | ({
+        _key: string;
+      } & CareersHiring)
+    | ({
+        _key: string;
+      } & PressDownloads)
+    | ({
+        _key: string;
+      } & PressLogos)
+    | ({
+        _key: string;
+      } & PressPictures)
+    | ({
+        _key: string;
+      } & PressFacts)
+    | ({
+        _key: string;
+      } & DownloadHub)
+    | ({
+        _key: string;
+      } & DownloadFiles)
+    | ({
+        _key: string;
+      } & DownloadStart)
+    | ({
+        _key: string;
+      } & DownloadTour)
+    | ({
+        _key: string;
+      } & LibraryLatest)
+    | ({
+        _key: string;
+      } & LibraryShelf)
+    | ({
+        _key: string;
+      } & LibraryKit)
+    | ({
+        _key: string;
+      } & LibraryHubTop)
+    | ({
+        _key: string;
+      } & LibraryMore)
+    | ({
+        _key: string;
+      } & LibraryHelp)
+    | ({
+        _key: string;
+      } & LibraryNewsletter)
+    | ({
+        _key: string;
+      } & LibraryChangelogTop)
+    | ({
+        _key: string;
+      } & StatusBoard)
+    | ({
+        _key: string;
+      } & ModuleHero)
+    | ({
+        _key: string;
+      } & ModuleOverview)
+    | ({
+        _key: string;
+      } & ModuleCards)
+    | ({
+        _key: string;
+      } & ModuleSplit)
+    | ({
+        _key: string;
+      } & ModuleSays)
+    | ({
+        _key: string;
+      } & ModulePlans)
+    | ({
+        _key: string;
+      } & ModuleChecklist)
+    | ({
+        _key: string;
+      } & ModuleCase)
+    | ({
+        _key: string;
+      } & ModuleFaq)
+    | ({
+        _key: string;
+      } & ModuleRelated)
+    | ({
+        _key: string;
+      } & ModuleSiblings)
+    | ({
+        _key: string;
+      } & ModuleClosing)
+    | ({
+        _key: string;
+      } & OvsHero)
+    | ({
+        _key: string;
+      } & OvsPain)
+    | ({
+        _key: string;
+      } & OvsCards)
+    | ({
+        _key: string;
+      } & OvsCases)
+    | ({
+        _key: string;
+      } & OvsPrivacy)
+    | ({
+        _key: string;
+      } & OvsBuilt)
+    | ({
+        _key: string;
+      } & OvsCase)
+    | ({
+        _key: string;
+      } & OvsStart)
+    | ({
+        _key: string;
+      } & OvsBriefing)
+    | ({
+        _key: string;
+      } & OvsNext)
+    | ({
+        _key: string;
+      } & IntegrationsWords)
+    | ({
+        _key: string;
+      } & IntegrationsHero)
+    | ({
+        _key: string;
+      } & IntegrationsDirectory)
+    | ({
+        _key: string;
+      } & IntegrationsControls)
+    | ({
+        _key: string;
+      } & IntegrationsReach)
+    | ({
+        _key: string;
+      } & IntegrationsNext)
+    | ({
+        _key: string;
+      } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationHero)
+    | ({
+        _key: string;
+      } & IntegrationBody)
+    | ({
+        _key: string;
+      } & IntegrationAlike)
+    | ({
+        _key: string;
+      } & AddOnHero)
+    | ({
+        _key: string;
+      } & AoPayrollHero)
+    | ({
+        _key: string;
+      } & AoPayrollRun)
+    | ({
+        _key: string;
+      } & AoPayrollLedger)
+    | ({
+        _key: string;
+      } & AddOnFeatures)
+    | ({
+        _key: string;
+      } & AddOnNeeds)
+    | ({
+        _key: string;
+      } & AddOnPricing)
+    | ({
+        _key: string;
+      } & AddOnQuestions)
+    | ({
+        _key: string;
+      } & AddOnRelated)
+    | ({
+        _key: string;
+      } & AoDevApiHero)
+    | ({
+        _key: string;
+      } & AoDevApiKeys)
+    | ({
+        _key: string;
+      } & AoDevApiWebhooks)
+    | ({
+        _key: string;
+      } & AoDevApiRequests)
+    | ({
+        _key: string;
+      } & AoLiveHero)
+    | ({
+        _key: string;
+      } & AoLiveWatch)
+    | ({
+        _key: string;
+      } & AoLiveReplays)
+    | ({
+        _key: string;
+      } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsLeaves)
+    | ({
+        _key: string;
+      } & AoAdsConsent)
+    | ({
+        _key: string;
+      } & AoBgHero)
+    | ({
+        _key: string;
+      } & AoBgCredentials)
+    | ({
+        _key: string;
+      } & AoBgPrivacy)
+    | ({
+        _key: string;
+      } & AoSmsHero)
+    | ({
+        _key: string;
+      } & AoSmsRequest)
+    | ({
+        _key: string;
+      } & AoStoreHero)
+    | ({
+        _key: string;
+      } & AoStoreStands)
+    | ({
+        _key: string;
+      } & AoStoreListing)
+    | ({
+        _key: string;
+      } & AoVideoHero)
+    | ({
+        _key: string;
+      } & AoVideoCheck)
+    | ({
+        _key: string;
+      } & AoVideoShare)
+    | ({
+        _key: string;
+      } & AoSignHero)
+    | ({
+        _key: string;
+      } & AoSignRecord)
+    | ({
+        _key: string;
+      } & AoDomainHero)
+    | ({
+        _key: string;
+      } & AoDomainThread)
+    | ({
+        _key: string;
+      } & AoDomainShows)
+    | ({
+        _key: string;
+      } & AoWhiteHero)
+    | ({
+        _key: string;
+      } & AoWhiteWall)
+    | ({
+        _key: string;
+      } & AoWhiteChanges)
+    | ({
+        _key: string;
+      } & AoEmailHero)
+    | ({
+        _key: string;
+      } & AoEmailProof)
+    | ({
+        _key: string;
+      } & AoEmailSafe)
+    | ({
+        _key: string;
+      } & AoWaHero)
+    | ({
+        _key: string;
+      } & AoWaTemplates)
+    | ({
+        _key: string;
+      } & AoShowcaseHero)
+    | ({
+        _key: string;
+      } & AoShowcaseFormats)
+    | ({
+        _key: string;
+      } & AoShowcaseGate)
+    | ({
+        _key: string;
+      } & AoShopHero)
+    | ({
+        _key: string;
+      } & AoShopOrders)
+    | ({
+        _key: string;
+      } & AoShopSizes)
+    | ({
+        _key: string;
+      } & AoOpsHero)
+    | ({
+        _key: string;
+      } & AoOpsDesk)
   >;
 };
 
@@ -4327,6 +20470,12 @@ export type Page = {
       } & AppBeta)
     | ({
         _key: string;
+      } & AppDownloads)
+    | ({
+        _key: string;
+      } & DesktopDownloads)
+    | ({
+        _key: string;
       } & Facts)
     | ({
         _key: string;
@@ -4346,9 +20495,6 @@ export type Page = {
     | ({
         _key: string;
       } & LinkGrid)
-    | ({
-        _key: string;
-      } & ComingSoon)
     | ({
         _key: string;
       } & Table)
@@ -4411,34 +20557,7 @@ export type Page = {
       } & PlayerCard)
     | ({
         _key: string;
-      } & SafetyTracker)
-    | ({
-        _key: string;
-      } & SafePickup)
-    | ({
-        _key: string;
-      } & AccessLog)
-    | ({
-        _key: string;
-      } & PhotoConsent)
-    | ({
-        _key: string;
-      } & VerifiedCoaches)
-    | ({
-        _key: string;
       } & RatioGuard)
-    | ({
-        _key: string;
-      } & MedicalCard)
-    | ({
-        _key: string;
-      } & ConcernButton)
-    | ({
-        _key: string;
-      } & MessagingRules)
-    | ({
-        _key: string;
-      } & EmergencyBroadcast)
     | ({
         _key: string;
       } & AutonomyLadder)
@@ -4466,12 +20585,6 @@ export type Page = {
     | ({
         _key: string;
       } & Disclosure)
-    | ({
-        _key: string;
-      } & AiEngine)
-    | ({
-        _key: string;
-      } & AiWaitlist)
     | ({
         _key: string;
       } & AiTeaser)
@@ -4523,6 +20636,705 @@ export type Page = {
     | ({
         _key: string;
       } & LibraryList)
+    | ({
+        _key: string;
+      } & FeatureRow)
+    | ({
+        _key: string;
+      } & ModuleGrid)
+    | ({
+        _key: string;
+      } & ProductBand)
+    | ({
+        _key: string;
+      } & HomeCta)
+    | ({
+        _key: string;
+      } & HomeHero)
+    | ({
+        _key: string;
+      } & HomeFacts)
+    | ({
+        _key: string;
+      } & HomePlatform)
+    | ({
+        _key: string;
+      } & HomeDay)
+    | ({
+        _key: string;
+      } & HomeThread)
+    | ({
+        _key: string;
+      } & HomeSportCards)
+    | ({
+        _key: string;
+      } & HomeLanguages)
+    | ({
+        _key: string;
+      } & HomeWebsites)
+    | ({
+        _key: string;
+      } & HomeSafety)
+    | ({
+        _key: string;
+      } & HomeFeature)
+    | ({
+        _key: string;
+      } & HomeDataBand)
+    | ({
+        _key: string;
+      } & HomePricing)
+    | ({
+        _key: string;
+      } & HomeApps)
+    | ({
+        _key: string;
+      } & PersonaCards)
+    | ({
+        _key: string;
+      } & HomeCapabilities)
+    | ({
+        _key: string;
+      } & PricingHero)
+    | ({
+        _key: string;
+      } & PricingFounding)
+    | ({
+        _key: string;
+      } & PricingNext)
+    | ({
+        _key: string;
+      } & PricingIncluded)
+    | ({
+        _key: string;
+      } & PricingBand)
+    | ({
+        _key: string;
+      } & PricingCurrencies)
+    | ({
+        _key: string;
+      } & PricingBestPrice)
+    | ({
+        _key: string;
+      } & PricingFaq)
+    | ({
+        _key: string;
+      } & FoundingHero)
+    | ({
+        _key: string;
+      } & FoundingBenefits)
+    | ({
+        _key: string;
+      } & FoundingTerms)
+    | ({
+        _key: string;
+      } & FoundingApply)
+    | ({
+        _key: string;
+      } & FoundingFaq)
+    | ({
+        _key: string;
+      } & PlatformHero)
+    | ({
+        _key: string;
+      } & PlatformSays)
+    | ({
+        _key: string;
+      } & PlatformGroup)
+    | ({
+        _key: string;
+      } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & RunHero)
+    | ({
+        _key: string;
+      } & RunSplit)
+    | ({
+        _key: string;
+      } & RunFees)
+    | ({
+        _key: string;
+      } & RunList)
+    | ({
+        _key: string;
+      } & RunClosing)
+    | ({
+        _key: string;
+      } & GrowHero)
+    | ({
+        _key: string;
+      } & GrowSplit)
+    | ({
+        _key: string;
+      } & GrowList)
+    | ({
+        _key: string;
+      } & GrowWorks)
+    | ({
+        _key: string;
+      } & GrowCase)
+    | ({
+        _key: string;
+      } & GrowSteps)
+    | ({
+        _key: string;
+      } & GrowPrices)
+    | ({
+        _key: string;
+      } & GrowProviders)
+    | ({
+        _key: string;
+      } & GrowCards)
+    | ({
+        _key: string;
+      } & GrowPlans)
+    | ({
+        _key: string;
+      } & GrowNext)
+    | ({
+        _key: string;
+      } & StudioLayersHero)
+    | ({
+        _key: string;
+      } & StudioScrollStates)
+    | ({
+        _key: string;
+      } & StudioRules)
+    | ({
+        _key: string;
+      } & StudioLayerRow)
+    | ({
+        _key: string;
+      } & StudioSessionPlans)
+    | ({
+        _key: string;
+      } & StudioPresent)
+    | ({
+        _key: string;
+      } & StudioKinds)
+    | ({
+        _key: string;
+      } & StudioNext)
+    | ({
+        _key: string;
+      } & RoleHero)
+    | ({
+        _key: string;
+      } & RoleRow)
+    | ({
+        _key: string;
+      } & RoleList)
+    | ({
+        _key: string;
+      } & RoleQuestions)
+    | ({
+        _key: string;
+      } & RoleNext)
+    | ({
+        _key: string;
+      } & SolutionCards)
+    | ({
+        _key: string;
+      } & RoleProcurement)
+    | ({
+        _key: string;
+      } & RoleIntegrations)
+    | ({
+        _key: string;
+      } & JobTour)
+    | ({
+        _key: string;
+      } & RoleRules)
+    | ({
+        _key: string;
+      } & SportTiles)
+    | ({
+        _key: string;
+      } & RoleVisibility)
+    | ({
+        _key: string;
+      } & RoleChecklist)
+    | ({
+        _key: string;
+      } & EntHero)
+    | ({
+        _key: string;
+      } & EntSays)
+    | ({
+        _key: string;
+      } & EntTimeline)
+    | ({
+        _key: string;
+      } & EntLevel)
+    | ({
+        _key: string;
+      } & EntSecurity)
+    | ({
+        _key: string;
+      } & EntCases)
+    | ({
+        _key: string;
+      } & EntContact)
+    | ({
+        _key: string;
+      } & EntNext)
+    | ({
+        _key: string;
+      } & SportPageHero)
+    | ({
+        _key: string;
+      } & SportTopic)
+    | ({
+        _key: string;
+      } & SportFaq)
+    | ({
+        _key: string;
+      } & SportNext)
+    | ({
+        _key: string;
+      } & SportDirectory)
+    | ({
+        _key: string;
+      } & SportCardRow)
+    | ({
+        _key: string;
+      } & SportSplit)
+    | ({
+        _key: string;
+      } & SafetyHero)
+    | ({
+        _key: string;
+      } & SafetyRow)
+    | ({
+        _key: string;
+      } & SafetyChecks)
+    | ({
+        _key: string;
+      } & SafetyQuestions)
+    | ({
+        _key: string;
+      } & SafetyNext)
+    | ({
+        _key: string;
+      } & TrustHero)
+    | ({
+        _key: string;
+      } & SecurityHero)
+    | ({
+        _key: string;
+      } & ResidencyHero)
+    | ({
+        _key: string;
+      } & TrustChecks)
+    | ({
+        _key: string;
+      } & TrustQa)
+    | ({
+        _key: string;
+      } & TrustClosing)
+    | ({
+        _key: string;
+      } & TrustNext)
+    | ({
+        _key: string;
+      } & TrustAccess)
+    | ({
+        _key: string;
+      } & SubProcessorTable)
+    | ({
+        _key: string;
+      } & TrustSays)
+    | ({
+        _key: string;
+      } & TrustRow)
+    | ({
+        _key: string;
+      } & TrustWalls)
+    | ({
+        _key: string;
+      } & TrustSteps)
+    | ({
+        _key: string;
+      } & TrustCards)
+    | ({
+        _key: string;
+      } & TrustRoadmap)
+    | ({
+        _key: string;
+      } & TrustProviders)
+    | ({
+        _key: string;
+      } & RegionCells)
+    | ({
+        _key: string;
+      } & AiHero)
+    | ({
+        _key: string;
+      } & AiPhases)
+    | ({
+        _key: string;
+      } & AiOutputs)
+    | ({
+        _key: string;
+      } & AiChecks)
+    | ({
+        _key: string;
+      } & AiAllowance)
+    | ({
+        _key: string;
+      } & AiConsent)
+    | ({
+        _key: string;
+      } & AiQuestions)
+    | ({
+        _key: string;
+      } & AiNext)
+    | ({
+        _key: string;
+      } & WlHero)
+    | ({
+        _key: string;
+      } & WlPlaces)
+    | ({
+        _key: string;
+      } & WlKit)
+    | ({
+        _key: string;
+      } & WlTry)
+    | ({
+        _key: string;
+      } & WlRemove)
+    | ({
+        _key: string;
+      } & WlApps)
+    | ({
+        _key: string;
+      } & WlNext)
+    | ({
+        _key: string;
+      } & CompanyHero)
+    | ({
+        _key: string;
+      } & CompanyFacts)
+    | ({
+        _key: string;
+      } & AboutTeam)
+    | ({
+        _key: string;
+      } & CareersBand)
+    | ({
+        _key: string;
+      } & ContactRoutes)
+    | ({
+        _key: string;
+      } & HelpChatBand)
+    | ({
+        _key: string;
+      } & CareersRoles)
+    | ({
+        _key: string;
+      } & CareersHiring)
+    | ({
+        _key: string;
+      } & PressDownloads)
+    | ({
+        _key: string;
+      } & PressLogos)
+    | ({
+        _key: string;
+      } & PressPictures)
+    | ({
+        _key: string;
+      } & PressFacts)
+    | ({
+        _key: string;
+      } & DownloadHub)
+    | ({
+        _key: string;
+      } & DownloadFiles)
+    | ({
+        _key: string;
+      } & DownloadStart)
+    | ({
+        _key: string;
+      } & DownloadTour)
+    | ({
+        _key: string;
+      } & LibraryLatest)
+    | ({
+        _key: string;
+      } & LibraryShelf)
+    | ({
+        _key: string;
+      } & LibraryKit)
+    | ({
+        _key: string;
+      } & LibraryHubTop)
+    | ({
+        _key: string;
+      } & LibraryMore)
+    | ({
+        _key: string;
+      } & LibraryHelp)
+    | ({
+        _key: string;
+      } & LibraryNewsletter)
+    | ({
+        _key: string;
+      } & LibraryChangelogTop)
+    | ({
+        _key: string;
+      } & StatusBoard)
+    | ({
+        _key: string;
+      } & ModuleHero)
+    | ({
+        _key: string;
+      } & ModuleOverview)
+    | ({
+        _key: string;
+      } & ModuleCards)
+    | ({
+        _key: string;
+      } & ModuleSplit)
+    | ({
+        _key: string;
+      } & ModuleSays)
+    | ({
+        _key: string;
+      } & ModulePlans)
+    | ({
+        _key: string;
+      } & ModuleChecklist)
+    | ({
+        _key: string;
+      } & ModuleCase)
+    | ({
+        _key: string;
+      } & ModuleFaq)
+    | ({
+        _key: string;
+      } & ModuleRelated)
+    | ({
+        _key: string;
+      } & ModuleSiblings)
+    | ({
+        _key: string;
+      } & ModuleClosing)
+    | ({
+        _key: string;
+      } & OvsHero)
+    | ({
+        _key: string;
+      } & OvsPain)
+    | ({
+        _key: string;
+      } & OvsCards)
+    | ({
+        _key: string;
+      } & OvsCases)
+    | ({
+        _key: string;
+      } & OvsPrivacy)
+    | ({
+        _key: string;
+      } & OvsBuilt)
+    | ({
+        _key: string;
+      } & OvsCase)
+    | ({
+        _key: string;
+      } & OvsStart)
+    | ({
+        _key: string;
+      } & OvsBriefing)
+    | ({
+        _key: string;
+      } & OvsNext)
+    | ({
+        _key: string;
+      } & IntegrationsWords)
+    | ({
+        _key: string;
+      } & IntegrationsHero)
+    | ({
+        _key: string;
+      } & IntegrationsDirectory)
+    | ({
+        _key: string;
+      } & IntegrationsControls)
+    | ({
+        _key: string;
+      } & IntegrationsReach)
+    | ({
+        _key: string;
+      } & IntegrationsNext)
+    | ({
+        _key: string;
+      } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationHero)
+    | ({
+        _key: string;
+      } & IntegrationBody)
+    | ({
+        _key: string;
+      } & IntegrationAlike)
+    | ({
+        _key: string;
+      } & AddOnHero)
+    | ({
+        _key: string;
+      } & AoPayrollHero)
+    | ({
+        _key: string;
+      } & AoPayrollRun)
+    | ({
+        _key: string;
+      } & AoPayrollLedger)
+    | ({
+        _key: string;
+      } & AddOnFeatures)
+    | ({
+        _key: string;
+      } & AddOnNeeds)
+    | ({
+        _key: string;
+      } & AddOnPricing)
+    | ({
+        _key: string;
+      } & AddOnQuestions)
+    | ({
+        _key: string;
+      } & AddOnRelated)
+    | ({
+        _key: string;
+      } & AoDevApiHero)
+    | ({
+        _key: string;
+      } & AoDevApiKeys)
+    | ({
+        _key: string;
+      } & AoDevApiWebhooks)
+    | ({
+        _key: string;
+      } & AoDevApiRequests)
+    | ({
+        _key: string;
+      } & AoLiveHero)
+    | ({
+        _key: string;
+      } & AoLiveWatch)
+    | ({
+        _key: string;
+      } & AoLiveReplays)
+    | ({
+        _key: string;
+      } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsLeaves)
+    | ({
+        _key: string;
+      } & AoAdsConsent)
+    | ({
+        _key: string;
+      } & AoBgHero)
+    | ({
+        _key: string;
+      } & AoBgCredentials)
+    | ({
+        _key: string;
+      } & AoBgPrivacy)
+    | ({
+        _key: string;
+      } & AoSmsHero)
+    | ({
+        _key: string;
+      } & AoSmsRequest)
+    | ({
+        _key: string;
+      } & AoStoreHero)
+    | ({
+        _key: string;
+      } & AoStoreStands)
+    | ({
+        _key: string;
+      } & AoStoreListing)
+    | ({
+        _key: string;
+      } & AoVideoHero)
+    | ({
+        _key: string;
+      } & AoVideoCheck)
+    | ({
+        _key: string;
+      } & AoVideoShare)
+    | ({
+        _key: string;
+      } & AoSignHero)
+    | ({
+        _key: string;
+      } & AoSignRecord)
+    | ({
+        _key: string;
+      } & AoDomainHero)
+    | ({
+        _key: string;
+      } & AoDomainThread)
+    | ({
+        _key: string;
+      } & AoDomainShows)
+    | ({
+        _key: string;
+      } & AoWhiteHero)
+    | ({
+        _key: string;
+      } & AoWhiteWall)
+    | ({
+        _key: string;
+      } & AoWhiteChanges)
+    | ({
+        _key: string;
+      } & AoEmailHero)
+    | ({
+        _key: string;
+      } & AoEmailProof)
+    | ({
+        _key: string;
+      } & AoEmailSafe)
+    | ({
+        _key: string;
+      } & AoWaHero)
+    | ({
+        _key: string;
+      } & AoWaTemplates)
+    | ({
+        _key: string;
+      } & AoShowcaseHero)
+    | ({
+        _key: string;
+      } & AoShowcaseFormats)
+    | ({
+        _key: string;
+      } & AoShowcaseGate)
+    | ({
+        _key: string;
+      } & AoShopHero)
+    | ({
+        _key: string;
+      } & AoShopOrders)
+    | ({
+        _key: string;
+      } & AoShopSizes)
+    | ({
+        _key: string;
+      } & AoOpsHero)
+    | ({
+        _key: string;
+      } & AoOpsDesk)
   >;
 };
 
@@ -4640,22 +21452,631 @@ export type Geopoint = {
 };
 
 export type AllSanitySchemaTypes =
+  | Booking
+  | CardLabels
+  | Carousel
   | Defaults
   | Assumptions
-  | Toast
-  | Blocked
+  | Terms
+  | Note
   | Session
-  | CaseLog
-  | Alert
   | Pickup
+  | Map
+  | StatusLabels
   | Checklist
   | TrialBand
+  | Land
   | Athletes
   | Branches
   | OverLimit
+  | PricingEstimatorLand
+  | PriceGroup
+  | PricingAddOnsLand
+  | Card
   | Company
   | Regions
   | Contact
+  | Labels
+  | Scene
+  | HomeThreadLabels
+  | HomeSportCardsCardLabels
+  | HomeSportCardsLabels
+  | HomeLanguagesLabels
+  | Demo
+  | Words
+  | HomeSafetyPickup
+  | Keys
+  | HomePricingLabels
+  | Lead
+  | Second
+  | HomeCapabilitiesLabels
+  | Picker
+  | Toast
+  | PricingFoundingCard
+  | Example
+  | FoundingHeroCard
+  | Closed
+  | Bar
+  | Callout
+  | Form
+  | Success
+  | Wide
+  | RunSplitCard
+  | Pain
+  | Provides
+  | Files
+  | Rail
+  | StudioLayersHeroWords
+  | Lift
+  | Art
+  | RoleRowArt
+  | RoleProcurementChecklist
+  | Plans
+  | Label
+  | Rollup
+  | PhoneScreen
+  | EntTimelineLabel
+  | Legend
+  | Columns
+  | GoLive
+  | EntLevelLabel
+  | EntSecurityLabel
+  | LedgerHead
+  | Never
+  | Cert
+  | EntCasesLabel
+  | EntContactLabel
+  | Plan
+  | EntContactForm
+  | WorksWith
+  | SportTopicLift
+  | Other
+  | TrustHeroScene
+  | TrustHeroCard
+  | SecurityHeroLift
+  | MapCard
+  | ResidencyHeroMap
+  | Flow
+  | Rules
+  | Check
+  | Mock
+  | WlRemoveTable
+  | WlAppsTable
+  | Mission
+  | Values
+  | CompanyHeroContact
+  | Kit
+  | Empty
+  | Dos
+  | Donts
+  | Boilerplate
+  | PressFactsContact
+  | DownloadHubLead
+  | Devices
+  | Phone
+  | Web
+  | DownloadHubArt
+  | DownloadFilesColumns
+  | Kinds
+  | LibraryKitWords
+  | Article
+  | Playbook
+  | LibraryKitTemplate
+  | Changelog
+  | Featured
+  | States
+  | Subscribe
+  | Sample
+  | Overall
+  | Current
+  | History
+  | Past
+  | Footer
+  | ModuleSplitCard
+  | Extra
+  | Prev
+  | Next
+  | OvsCardsLabel
+  | OvsCardsRail
+  | OvsPrivacyLabel
+  | Worry
+  | OvsPrivacyNever
+  | OvsBuiltLabel
+  | Also
+  | Providers
+  | OvsCaseLabel
+  | OvsStartLabel
+  | OvsStartPlan
+  | OvsBriefingLabel
+  | OvsBriefingForm
+  | Help
+  | IntegrationsDirectoryEmpty
+  | IntegrationsNextPrev
+  | IntegrationsNextNext
+  | IntegrationHeroScene
+  | Does
+  | Sync
+  | IntegrationBodyNever
+  | Steps
+  | IntegrationBodyFaq
+  | Side
+  | Capsule
+  | Notify
+  | Subnav
+  | AoPayrollHeroCapsule
+  | AoPayrollHeroNotify
+  | AoPayrollHeroSubnav
+  | Stamp
+  | Run
+  | Audit
+  | AoPayrollLedgerColumns
+  | Total
+  | AddOnNeedsPlan
+  | AddOnNeedsSteps
+  | Third
+  | AddOnPricingTable
+  | AoDevApiHeroCapsule
+  | AoDevApiHeroNotify
+  | AoDevApiHeroSubnav
+  | Window
+  | AoDevApiKeysKeys
+  | Calls
+  | AoDevApiWebhooksColumns
+  | Log
+  | Answer
+  | Meter
+  | AoLiveHeroCapsule
+  | AoLiveHeroNotify
+  | AoLiveHeroSubnav
+  | Player
+  | AoLiveHeroRail
+  | Gate
+  | Shelf
+  | AoAdsHeroCapsule
+  | AoAdsHeroNotify
+  | AoAdsHeroSubnav
+  | AoAdsHeroFlow
+  | Sent
+  | AoAdsLeavesNever
+  | AoAdsLeavesExtra
+  | AoBgHeroCapsule
+  | AoBgHeroNotify
+  | AoBgHeroSubnav
+  | AoBgHeroCard
+  | AoBgCredentialsColumns
+  | Reminder
+  | Keeps
+  | Stays
+  | Field
+  | Who
+  | AoSmsHeroCapsule
+  | AoSmsHeroNotify
+  | AoSmsHeroSubnav
+  | Clock
+  | Name
+  | AoSmsRequestProviders
+  | Track
+  | AoStoreHeroCapsule
+  | AoStoreHeroNotify
+  | AoStoreHeroSubnav
+  | Home
+  | Listing
+  | AoVideoHeroCapsule
+  | AoVideoHeroNotify
+  | AoVideoHeroSubnav
+  | Hud
+  | AoVideoCheckCard
+  | AoSignHeroCapsule
+  | AoSignHeroNotify
+  | AoSignHeroSubnav
+  | Doc
+  | AoSignRecordForm
+  | AoDomainHeroCapsule
+  | AoDomainHeroNotify
+  | AoDomainHeroSubnav
+  | Add
+  | Records
+  | AoDomainThreadCheck
+  | AoDomainThreadCert
+  | Console
+  | Signup
+  | AoDomainShowsEmail
+  | AoWhiteHeroCapsule
+  | AoWhiteHeroNotify
+  | AoWhiteHeroSubnav
+  | SignIn
+  | Surfaces
+  | Changes
+  | AoWhiteChangesStays
+  | AoEmailHeroCapsule
+  | AoEmailHeroNotify
+  | AoEmailHeroSubnav
+  | Inbox
+  | Mail
+  | Test
+  | Fallback
+  | AoWaHeroCapsule
+  | AoWaHeroNotify
+  | AoWaHeroSubnav
+  | AoWaHeroPhone
+  | Days
+  | Earlier
+  | AoWaTemplatesStates
+  | AoShowcaseHeroCapsule
+  | AoShowcaseHeroNotify
+  | AoShowcaseHeroSubnav
+  | Poster
+  | Source
+  | AoShopHeroCapsule
+  | AoShopHeroNotify
+  | AoShopHeroSubnav
+  | Academy
+  | Pick
+  | AoShopHeroAdd
+  | Paid
+  | Handout
+  | Product
+  | Desks
+  | AoOpsHeroCapsule
+  | AoOpsHeroNotify
+  | AoOpsHeroSubnav
+  | Rota
+  | Tasks
+  | AoOpsDeskKit
+  | Signoff
+  | BookingPicker
+  | Done
+  | Ack
+  | Failed
+  | KeptLabels
+  | Retry
+  | Offline
+  | Wait
+  | FailedMail
+  | PersonaCard
+  | ApprovedBy
+  | Person
+  | TierRules
+  | MapHome
+  | MapLegend
+  | Currency
+  | Staff
+  | AddOns
+  | Moment
+  | How
+  | SceneConsole
+  | Chip
+  | Kiosk
+  | KioskChip
+  | ScenePhone
+  | PhoneChip
+  | HomeSportCardsCardCard
+  | Back
+  | PickerAthletes
+  | PickerBranches
+  | PickerStaff
+  | Bill
+  | AddOn
+  | Full
+  | Ended
+  | PlatformTileChip
+  | PlatformTileMoment
+  | End
+  | Amount
+  | MomentChip
+  | PlatformShopItemPrice
+  | PlatformMomentKpiAmount
+  | Summary
+  | PlatformCardChip
+  | WideChip
+  | ItemsPlatformShopItemPrice
+  | Status
+  | Progress
+  | StudioBlockProgress
+  | JobTourItemArt
+  | RoleRuleArt
+  | Group
+  | Own
+  | EntRollAcademyCurrency
+  | Provider
+  | Crop
+  | Errors
+  | Hub
+  | MapLift
+  | WlPlaceRowCard
+  | WlPlaceRowLift
+  | Site
+  | ContactForm
+  | FormErrors
+  | FormStates
+  | Place
+  | Salary
+  | Related
+  | Band
+  | PlaybookFacts
+  | LibraryPlaybookStepHelp
+  | LibraryPlaybookExtraRelated
+  | LibraryPlaybookExtraBand
+  | TemplateFiles
+  | Inside
+  | LibraryTemplateExtraHow
+  | Use
+  | LibraryTemplateExtraBand
+  | HistoryLegend
+  | PastEarlier
+  | OvsBriefingFormErrors
+  | Record
+  | SceneLog
+  | State
+  | Made
+  | CallsColumns
+  | Key
+  | AoDxHookState
+  | LogColumns
+  | AoDxReqAnswer
+  | Views
+  | Front
+  | CardBack
+  | AoBgRowCheck
+  | Licence
+  | FirstAid
+  | CardLegend
+  | Selected
+  | Title
+  | Coach
+  | AoVideoStepCard
+  | AoVideoColumnShot
+  | ShotPhone
+  | Seal
+  | Invoice
+  | InvoiceTotal
+  | Signin
+  | SurfacesEmail
+  | Widget
+  | SurfacesCert
+  | Top
+  | Receipt
+  | Placed
+  | Open
+  | Lane
+  | OpenShift
+  | RotaLegend
+  | Actions
+  | Feature
+  | Module
+  | AoOpsDesk
+  | AoOpsHero
+  | AoShopSizes
+  | AoShopOrders
+  | AoShopHero
+  | AoShowcaseGate
+  | AoShowcaseFormats
+  | AoShowcaseHero
+  | AoWaTemplates
+  | AoWaHero
+  | AoEmailSafe
+  | AoEmailProof
+  | AoEmailHero
+  | AoWhiteChanges
+  | AoWhiteWall
+  | AoWhiteHero
+  | AoDomainShows
+  | AoDomainThread
+  | AoDomainHero
+  | AoSignRecord
+  | AoSignHero
+  | AoVideoShare
+  | AoVideoCheck
+  | AoVideoHero
+  | AoStoreListing
+  | AoStoreStands
+  | AoStoreHero
+  | AoSmsRequest
+  | AoSmsHero
+  | AoBgPrivacy
+  | AoBgCredentials
+  | AoBgHero
+  | AoAdsConsent
+  | AoAdsLeaves
+  | AoAdsHero
+  | AoLiveReplays
+  | AoLiveWatch
+  | AoLiveHero
+  | AoDevApiRequests
+  | AoDevApiWebhooks
+  | AoDevApiKeys
+  | AoDevApiHero
+  | AddOnRelated
+  | AddOnQuestions
+  | AddOnPricing
+  | AddOnNeeds
+  | AddOnFeatures
+  | AoPayrollLedger
+  | AoPayrollRun
+  | AoPayrollHero
+  | AddOnHero
+  | IntegrationAlike
+  | IntegrationBody
+  | IntegrationHero
+  | IntegrationsClose
+  | IntegrationsNext
+  | IntegrationsReach
+  | IntegrationsControls
+  | IntegrationsDirectory
+  | IntegrationsHero
+  | IntegrationsWords
+  | OvsNext
+  | OvsBriefing
+  | OvsStart
+  | OvsCase
+  | OvsBuilt
+  | OvsPrivacy
+  | OvsCases
+  | OvsCards
+  | OvsPain
+  | OvsHero
+  | ModuleClosing
+  | ModuleSiblings
+  | ModuleRelated
+  | ModuleFaq
+  | ModuleCase
+  | ModuleChecklist
+  | ModulePlans
+  | ModuleSays
+  | ModuleSplit
+  | ModuleCards
+  | ModuleOverview
+  | ModuleHero
+  | StatusBoard
+  | LibraryChangelogTop
+  | LibraryNewsletter
+  | LibraryHelp
+  | LibraryMore
+  | LibraryHubTop
+  | LibraryKit
+  | LibraryShelf
+  | LibraryLatest
+  | DownloadTour
+  | DownloadStart
+  | DownloadFiles
+  | DownloadHub
+  | PressFacts
+  | PressPictures
+  | PressLogos
+  | PressDownloads
+  | CareersHiring
+  | CareersRoles
+  | HelpChatBand
+  | ContactRoutes
+  | CareersBand
+  | AboutTeam
+  | CompanyFacts
+  | CompanyHero
+  | WlNext
+  | WlApps
+  | WlRemove
+  | WlTry
+  | WlKit
+  | WlPlaces
+  | WlHero
+  | AiNext
+  | AiQuestions
+  | AiConsent
+  | AiAllowance
+  | AiChecks
+  | AiOutputs
+  | AiPhases
+  | AiHero
+  | RegionCells
+  | TrustProviders
+  | TrustRoadmap
+  | TrustCards
+  | TrustSteps
+  | TrustWalls
+  | TrustRow
+  | TrustSays
+  | SubProcessorTable
+  | TrustAccess
+  | TrustNext
+  | TrustClosing
+  | TrustQa
+  | TrustChecks
+  | ResidencyHero
+  | SecurityHero
+  | TrustHero
+  | SafetyNext
+  | SafetyQuestions
+  | SafetyChecks
+  | SafetyRow
+  | SafetyHero
+  | SportSplit
+  | SportCardRow
+  | SportDirectory
+  | SportNext
+  | SportFaq
+  | SportTopic
+  | SportPageHero
+  | EntNext
+  | EntContact
+  | EntCases
+  | EntSecurity
+  | EntLevel
+  | EntTimeline
+  | EntSays
+  | EntHero
+  | RoleChecklist
+  | RoleVisibility
+  | SportTiles
+  | RoleRules
+  | JobTour
+  | RoleIntegrations
+  | RoleProcurement
+  | SolutionCards
+  | RoleNext
+  | RoleQuestions
+  | RoleList
+  | RoleRow
+  | RoleHero
+  | StudioNext
+  | StudioKinds
+  | StudioPresent
+  | StudioSessionPlans
+  | StudioLayerRow
+  | StudioRules
+  | StudioScrollStates
+  | StudioLayersHero
+  | GrowNext
+  | GrowPlans
+  | GrowCards
+  | GrowProviders
+  | GrowPrices
+  | GrowSteps
+  | GrowCase
+  | GrowWorks
+  | GrowList
+  | GrowSplit
+  | GrowHero
+  | RunClosing
+  | RunList
+  | RunFees
+  | RunSplit
+  | RunHero
+  | PlatformChecklist
+  | PlatformGroup
+  | PlatformSays
+  | PlatformHero
+  | FoundingFaq
+  | FoundingApply
+  | FoundingTerms
+  | FoundingBenefits
+  | FoundingHero
+  | PricingFaq
+  | PricingBestPrice
+  | PricingCurrencies
+  | PricingBand
+  | PricingIncluded
+  | PricingNext
+  | PricingFounding
+  | PricingHero
+  | HomeCapabilities
+  | PersonaCards
+  | HomeApps
+  | HomePricing
+  | HomeDataBand
+  | HomeFeature
+  | HomeSafety
+  | HomeWebsites
+  | HomeLanguages
+  | HomeSportCards
+  | HomeThread
+  | HomeDay
+  | HomePlatform
+  | HomeFacts
+  | HomeHero
+  | HomeCta
+  | ProductBand
+  | ModuleGrid
+  | FeatureRow
   | LibraryList
   | AboutCompany
   | AboutBeliefs
@@ -4673,8 +22094,6 @@ export type AllSanitySchemaTypes =
   | SolutionHero
   | SolutionIndex
   | AiTeaser
-  | AiWaitlist
-  | AiEngine
   | Disclosure
   | DpaRequest
   | CertRoadmap
@@ -4684,16 +22103,7 @@ export type AllSanitySchemaTypes =
   | SafetyHighlight
   | DataProtection
   | AutonomyLadder
-  | EmergencyBroadcast
-  | MessagingRules
-  | ConcernButton
-  | MedicalCard
   | RatioGuard
-  | VerifiedCoaches
-  | PhotoConsent
-  | AccessLog
-  | SafePickup
-  | SafetyTracker
   | PlayerCard
   | SportAttributes
   | SportTerminology
@@ -4714,7 +22124,6 @@ export type AllSanitySchemaTypes =
   | Comparison
   | Stats
   | Table
-  | ComingSoon
   | LinkGrid
   | Prose
   | Cta
@@ -4722,6 +22131,8 @@ export type AllSanitySchemaTypes =
   | AudienceGrid
   | FeatureGrid
   | Facts
+  | DesktopDownloads
+  | AppDownloads
   | AppBeta
   | DemoBooking
   | AnchorNav
@@ -4738,6 +22149,8 @@ export type AllSanitySchemaTypes =
   | CtaLink
   | LinkRef
   | Seo
+  | PhotoRef
+  | ProductShot
   | SanityImageAssetReference
   | AccessibleImage
   | NavFeaturedEngine
@@ -4748,8 +22161,11 @@ export type AllSanitySchemaTypes =
   | NavMenu
   | SiteSettings
   | Navigation
-  | HelpArticle
+  | HelpCategoryReference
+  | HelpTopic
+  | HelpCategory
   | Slug
+  | HelpArticle
   | ChangelogEntry
   | Webinar
   | SanityFileAssetReference
@@ -4802,25 +22218,199 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -4835,16 +22425,28 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -4862,13 +22464,49 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -4880,46 +22518,313 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -4931,25 +22836,94 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -4967,13 +22941,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -4982,10 +22974,46 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -4994,13 +23022,70 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -5027,25 +23112,199 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5060,16 +23319,28 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -5087,13 +23358,49 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -5105,46 +23412,313 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5156,25 +23730,94 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -5192,13 +23835,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -5207,10 +23868,46 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -5219,13 +23916,70 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -5238,7 +23992,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        status: "comingSoon" | "live";
+        status: "live";
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -5253,25 +24007,199 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5286,16 +24214,28 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -5313,13 +24253,49 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -5331,46 +24307,313 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5382,25 +24625,94 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -5418,13 +24730,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -5433,10 +24763,46 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -5445,13 +24811,70 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -5491,10 +24914,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | "sport-basketball"
           | "sport-football"
           | "sport-gymnastics"
+          | "sport-handball"
           | "sport-martial-arts"
           | "sport-other"
+          | "sport-padel"
           | "sport-swimming"
           | "sport-tennis"
+          | "sport-volleyball"
           | "symbol"
           | "venue";
         seo: Seo;
@@ -5511,25 +24937,199 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5544,16 +25144,28 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -5571,13 +25183,49 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -5589,46 +25237,313 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5640,25 +25555,94 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -5676,13 +25660,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -5691,10 +25693,46 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -5703,13 +25741,70 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -5750,10 +25845,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | "sport-basketball"
           | "sport-football"
           | "sport-gymnastics"
+          | "sport-handball"
           | "sport-martial-arts"
           | "sport-other"
+          | "sport-padel"
           | "sport-swimming"
           | "sport-tennis"
+          | "sport-volleyball"
           | "symbol"
           | "venue";
         status: "registry" | "roadmap";
@@ -5772,25 +25870,199 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -5805,16 +26077,28 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -5832,13 +26116,49 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -5850,46 +26170,313 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -5901,25 +26488,94 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -5937,13 +26593,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -5952,10 +26626,46 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -5964,13 +26674,70 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | null;
@@ -6008,25 +26775,199 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6041,16 +26982,28 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -6068,13 +27021,49 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -6086,46 +27075,313 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6137,25 +27393,94 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -6173,13 +27498,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -6188,10 +27531,46 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -6200,13 +27579,70 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -6233,25 +27669,199 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6266,16 +27876,28 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -6293,13 +27915,49 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -6311,46 +27969,313 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6362,25 +28287,94 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -6398,13 +28392,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -6413,10 +28425,46 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -6425,13 +28473,70 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -6444,7 +28549,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        status: "comingSoon" | "live";
+        status: "live";
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -6459,25 +28564,199 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6492,16 +28771,28 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -6519,13 +28810,49 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -6537,46 +28864,313 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6588,25 +29182,94 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -6624,13 +29287,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -6639,10 +29320,46 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -6651,13 +29368,70 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -6697,10 +29471,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | "sport-basketball"
           | "sport-football"
           | "sport-gymnastics"
+          | "sport-handball"
           | "sport-martial-arts"
           | "sport-other"
+          | "sport-padel"
           | "sport-swimming"
           | "sport-tennis"
+          | "sport-volleyball"
           | "symbol"
           | "venue";
         seo: Seo;
@@ -6717,25 +29494,199 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -6750,16 +29701,28 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -6777,13 +29740,49 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -6795,46 +29794,313 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -6846,25 +30112,94 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -6882,13 +30217,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -6897,10 +30250,46 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -6909,13 +30298,70 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
     | {
@@ -6956,10 +30402,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | "sport-basketball"
           | "sport-football"
           | "sport-gymnastics"
+          | "sport-handball"
           | "sport-martial-arts"
           | "sport-other"
+          | "sport-padel"
           | "sport-swimming"
           | "sport-tennis"
+          | "sport-volleyball"
           | "symbol"
           | "venue";
         status: "registry" | "roadmap";
@@ -6978,25 +30427,199 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutStory)
           | ({
               _key: string;
+            } & AboutTeam)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
-            } & AccessLog)
+            } & AddOnFeatures)
           | ({
               _key: string;
-            } & AiEngine)
+            } & AddOnHero)
+          | ({
+              _key: string;
+            } & AddOnNeeds)
+          | ({
+              _key: string;
+            } & AddOnPricing)
+          | ({
+              _key: string;
+            } & AddOnQuestions)
+          | ({
+              _key: string;
+            } & AddOnRelated)
+          | ({
+              _key: string;
+            } & AiAllowance)
+          | ({
+              _key: string;
+            } & AiChecks)
+          | ({
+              _key: string;
+            } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHero)
+          | ({
+              _key: string;
+            } & AiNext)
+          | ({
+              _key: string;
+            } & AiOutputs)
+          | ({
+              _key: string;
+            } & AiPhases)
+          | ({
+              _key: string;
+            } & AiQuestions)
           | ({
               _key: string;
             } & AiTeaser)
           | ({
               _key: string;
-            } & AiWaitlist)
-          | ({
-              _key: string;
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsConsent)
+          | ({
+              _key: string;
+            } & AoAdsHero)
+          | ({
+              _key: string;
+            } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoBgCredentials)
+          | ({
+              _key: string;
+            } & AoBgHero)
+          | ({
+              _key: string;
+            } & AoBgPrivacy)
+          | ({
+              _key: string;
+            } & AoDevApiHero)
+          | ({
+              _key: string;
+            } & AoDevApiKeys)
+          | ({
+              _key: string;
+            } & AoDevApiRequests)
+          | ({
+              _key: string;
+            } & AoDevApiWebhooks)
+          | ({
+              _key: string;
+            } & AoDomainHero)
+          | ({
+              _key: string;
+            } & AoDomainShows)
+          | ({
+              _key: string;
+            } & AoDomainThread)
+          | ({
+              _key: string;
+            } & AoEmailHero)
+          | ({
+              _key: string;
+            } & AoEmailProof)
+          | ({
+              _key: string;
+            } & AoEmailSafe)
+          | ({
+              _key: string;
+            } & AoLiveHero)
+          | ({
+              _key: string;
+            } & AoLiveReplays)
+          | ({
+              _key: string;
+            } & AoLiveWatch)
+          | ({
+              _key: string;
+            } & AoOpsDesk)
+          | ({
+              _key: string;
+            } & AoOpsHero)
+          | ({
+              _key: string;
+            } & AoPayrollHero)
+          | ({
+              _key: string;
+            } & AoPayrollLedger)
+          | ({
+              _key: string;
+            } & AoPayrollRun)
+          | ({
+              _key: string;
+            } & AoShopHero)
+          | ({
+              _key: string;
+            } & AoShopOrders)
+          | ({
+              _key: string;
+            } & AoShopSizes)
+          | ({
+              _key: string;
+            } & AoShowcaseFormats)
+          | ({
+              _key: string;
+            } & AoShowcaseGate)
+          | ({
+              _key: string;
+            } & AoShowcaseHero)
+          | ({
+              _key: string;
+            } & AoSignHero)
+          | ({
+              _key: string;
+            } & AoSignRecord)
+          | ({
+              _key: string;
+            } & AoSmsHero)
+          | ({
+              _key: string;
+            } & AoSmsRequest)
+          | ({
+              _key: string;
+            } & AoStoreHero)
+          | ({
+              _key: string;
+            } & AoStoreListing)
+          | ({
+              _key: string;
+            } & AoStoreStands)
+          | ({
+              _key: string;
+            } & AoVideoCheck)
+          | ({
+              _key: string;
+            } & AoVideoHero)
+          | ({
+              _key: string;
+            } & AoVideoShare)
+          | ({
+              _key: string;
+            } & AoWaHero)
+          | ({
+              _key: string;
+            } & AoWaTemplates)
+          | ({
+              _key: string;
+            } & AoWhiteChanges)
+          | ({
+              _key: string;
+            } & AoWhiteHero)
+          | ({
+              _key: string;
+            } & AoWhiteWall)
+          | ({
+              _key: string;
             } & AppBeta)
+          | ({
+              _key: string;
+            } & AppDownloads)
           | ({
               _key: string;
             } & AppShowcase)
@@ -7011,16 +30634,28 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CardGallery)
           | ({
               _key: string;
+            } & CareersBand)
+          | ({
+              _key: string;
+            } & CareersHiring)
+          | ({
+              _key: string;
+            } & CareersRoles)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
-            } & ComingSoon)
+            } & CompanyFacts)
+          | ({
+              _key: string;
+            } & CompanyHero)
           | ({
               _key: string;
             } & Comparison)
           | ({
               _key: string;
-            } & ConcernButton)
+            } & ContactRoutes)
           | ({
               _key: string;
             } & Cta)
@@ -7038,13 +30673,49 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DesktopDownloads)
+          | ({
+              _key: string;
             } & Disclosure)
+          | ({
+              _key: string;
+            } & DownloadFiles)
+          | ({
+              _key: string;
+            } & DownloadHub)
+          | ({
+              _key: string;
+            } & DownloadStart)
+          | ({
+              _key: string;
+            } & DownloadTour)
           | ({
               _key: string;
             } & DpaRequest)
           | ({
               _key: string;
-            } & EmergencyBroadcast)
+            } & EntCases)
+          | ({
+              _key: string;
+            } & EntContact)
+          | ({
+              _key: string;
+            } & EntHero)
+          | ({
+              _key: string;
+            } & EntLevel)
+          | ({
+              _key: string;
+            } & EntNext)
+          | ({
+              _key: string;
+            } & EntSays)
+          | ({
+              _key: string;
+            } & EntSecurity)
+          | ({
+              _key: string;
+            } & EntTimeline)
           | ({
               _key: string;
             } & Facts)
@@ -7056,46 +30727,313 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & FeatureGrid)
           | ({
               _key: string;
+            } & FeatureRow)
+          | ({
+              _key: string;
+            } & FoundingApply)
+          | ({
+              _key: string;
+            } & FoundingBenefits)
+          | ({
+              _key: string;
+            } & FoundingFaq)
+          | ({
+              _key: string;
+            } & FoundingHero)
+          | ({
+              _key: string;
+            } & FoundingTerms)
+          | ({
+              _key: string;
+            } & GrowCards)
+          | ({
+              _key: string;
+            } & GrowCase)
+          | ({
+              _key: string;
+            } & GrowHero)
+          | ({
+              _key: string;
+            } & GrowList)
+          | ({
+              _key: string;
+            } & GrowNext)
+          | ({
+              _key: string;
+            } & GrowPlans)
+          | ({
+              _key: string;
+            } & GrowPrices)
+          | ({
+              _key: string;
+            } & GrowProviders)
+          | ({
+              _key: string;
+            } & GrowSplit)
+          | ({
+              _key: string;
+            } & GrowSteps)
+          | ({
+              _key: string;
+            } & GrowWorks)
+          | ({
+              _key: string;
+            } & HelpChatBand)
+          | ({
+              _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeApps)
+          | ({
+              _key: string;
+            } & HomeCapabilities)
+          | ({
+              _key: string;
+            } & HomeCta)
+          | ({
+              _key: string;
+            } & HomeDataBand)
+          | ({
+              _key: string;
+            } & HomeDay)
+          | ({
+              _key: string;
+            } & HomeFacts)
+          | ({
+              _key: string;
+            } & HomeFeature)
+          | ({
+              _key: string;
+            } & HomeHero)
+          | ({
+              _key: string;
+            } & HomeLanguages)
+          | ({
+              _key: string;
+            } & HomePlatform)
+          | ({
+              _key: string;
+            } & HomePricing)
+          | ({
+              _key: string;
+            } & HomeSafety)
+          | ({
+              _key: string;
+            } & HomeSportCards)
+          | ({
+              _key: string;
+            } & HomeThread)
+          | ({
+              _key: string;
+            } & HomeWebsites)
+          | ({
+              _key: string;
+            } & IntegrationAlike)
+          | ({
+              _key: string;
+            } & IntegrationBody)
+          | ({
+              _key: string;
+            } & IntegrationHero)
+          | ({
+              _key: string;
+            } & IntegrationsClose)
+          | ({
+              _key: string;
+            } & IntegrationsControls)
+          | ({
+              _key: string;
+            } & IntegrationsDirectory)
+          | ({
+              _key: string;
+            } & IntegrationsHero)
+          | ({
+              _key: string;
+            } & IntegrationsNext)
+          | ({
+              _key: string;
+            } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsWords)
           | ({
               _key: string;
             } & Jobs)
           | ({
               _key: string;
+            } & JobTour)
+          | ({
+              _key: string;
+            } & LibraryChangelogTop)
+          | ({
+              _key: string;
+            } & LibraryHelp)
+          | ({
+              _key: string;
+            } & LibraryHubTop)
+          | ({
+              _key: string;
+            } & LibraryKit)
+          | ({
+              _key: string;
+            } & LibraryLatest)
+          | ({
+              _key: string;
             } & LibraryList)
+          | ({
+              _key: string;
+            } & LibraryMore)
+          | ({
+              _key: string;
+            } & LibraryNewsletter)
+          | ({
+              _key: string;
+            } & LibraryShelf)
           | ({
               _key: string;
             } & LinkGrid)
           | ({
               _key: string;
-            } & MedicalCard)
+            } & ModuleCards)
           | ({
               _key: string;
-            } & MessagingRules)
+            } & ModuleCase)
+          | ({
+              _key: string;
+            } & ModuleChecklist)
+          | ({
+              _key: string;
+            } & ModuleClosing)
+          | ({
+              _key: string;
+            } & ModuleFaq)
+          | ({
+              _key: string;
+            } & ModuleGrid)
+          | ({
+              _key: string;
+            } & ModuleHero)
+          | ({
+              _key: string;
+            } & ModuleOverview)
+          | ({
+              _key: string;
+            } & ModulePlans)
+          | ({
+              _key: string;
+            } & ModuleRelated)
+          | ({
+              _key: string;
+            } & ModuleSays)
+          | ({
+              _key: string;
+            } & ModuleSiblings)
+          | ({
+              _key: string;
+            } & ModuleSplit)
+          | ({
+              _key: string;
+            } & OvsBriefing)
+          | ({
+              _key: string;
+            } & OvsBuilt)
+          | ({
+              _key: string;
+            } & OvsCards)
+          | ({
+              _key: string;
+            } & OvsCase)
+          | ({
+              _key: string;
+            } & OvsCases)
+          | ({
+              _key: string;
+            } & OvsHero)
+          | ({
+              _key: string;
+            } & OvsNext)
+          | ({
+              _key: string;
+            } & OvsPain)
+          | ({
+              _key: string;
+            } & OvsPrivacy)
+          | ({
+              _key: string;
+            } & OvsStart)
           | ({
               _key: string;
             } & PainOutcome)
           | ({
               _key: string;
+            } & PersonaCards)
+          | ({
+              _key: string;
             } & PersonaHero)
           | ({
               _key: string;
-            } & PhotoConsent)
+            } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformGroup)
+          | ({
+              _key: string;
+            } & PlatformHero)
+          | ({
+              _key: string;
+            } & PlatformSays)
           | ({
               _key: string;
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressDownloads)
+          | ({
+              _key: string;
+            } & PressFacts)
+          | ({
+              _key: string;
+            } & PressLogos)
+          | ({
+              _key: string;
+            } & PressPictures)
+          | ({
+              _key: string;
             } & PricingAddOns)
           | ({
               _key: string;
+            } & PricingBand)
+          | ({
+              _key: string;
+            } & PricingBestPrice)
+          | ({
+              _key: string;
             } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingCurrencies)
           | ({
               _key: string;
             } & PricingEnterprise)
           | ({
               _key: string;
             } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingFaq)
+          | ({
+              _key: string;
+            } & PricingFounding)
+          | ({
+              _key: string;
+            } & PricingHero)
+          | ({
+              _key: string;
+            } & PricingIncluded)
+          | ({
+              _key: string;
+            } & PricingNext)
           | ({
               _key: string;
             } & PricingPlans)
@@ -7107,25 +31045,94 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Procurement)
           | ({
               _key: string;
+            } & ProductBand)
+          | ({
+              _key: string;
             } & Prose)
           | ({
               _key: string;
             } & RatioGuard)
           | ({
               _key: string;
+            } & RegionCells)
+          | ({
+              _key: string;
+            } & ResidencyHero)
+          | ({
+              _key: string;
             } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RoleChecklist)
+          | ({
+              _key: string;
+            } & RoleHero)
+          | ({
+              _key: string;
+            } & RoleIntegrations)
+          | ({
+              _key: string;
+            } & RoleList)
+          | ({
+              _key: string;
+            } & RoleNext)
+          | ({
+              _key: string;
+            } & RoleProcurement)
+          | ({
+              _key: string;
+            } & RoleQuestions)
+          | ({
+              _key: string;
+            } & RoleRow)
+          | ({
+              _key: string;
+            } & RoleRules)
+          | ({
+              _key: string;
+            } & RoleVisibility)
           | ({
               _key: string;
             } & RtlDemo)
           | ({
               _key: string;
-            } & SafePickup)
+            } & RunClosing)
+          | ({
+              _key: string;
+            } & RunFees)
+          | ({
+              _key: string;
+            } & RunHero)
+          | ({
+              _key: string;
+            } & RunList)
+          | ({
+              _key: string;
+            } & RunSplit)
+          | ({
+              _key: string;
+            } & SafetyChecks)
+          | ({
+              _key: string;
+            } & SafetyHero)
           | ({
               _key: string;
             } & SafetyHighlight)
           | ({
               _key: string;
-            } & SafetyTracker)
+            } & SafetyNext)
+          | ({
+              _key: string;
+            } & SafetyQuestions)
+          | ({
+              _key: string;
+            } & SafetyRow)
+          | ({
+              _key: string;
+            } & SecurityHero)
+          | ({
+              _key: string;
+            } & SolutionCards)
           | ({
               _key: string;
             } & SolutionHero)
@@ -7143,13 +31150,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportAttributes)
           | ({
               _key: string;
+            } & SportCardRow)
+          | ({
+              _key: string;
+            } & SportDirectory)
+          | ({
+              _key: string;
+            } & SportFaq)
+          | ({
+              _key: string;
             } & SportGrid)
           | ({
               _key: string;
             } & SportHero)
           | ({
               _key: string;
+            } & SportNext)
+          | ({
+              _key: string;
+            } & SportPageHero)
+          | ({
+              _key: string;
             } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSplit)
           | ({
               _key: string;
             } & SportSwitcher)
@@ -7158,10 +31183,46 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SportTerminology)
           | ({
               _key: string;
+            } & SportTiles)
+          | ({
+              _key: string;
+            } & SportTopic)
+          | ({
+              _key: string;
             } & Stats)
           | ({
               _key: string;
+            } & StatusBoard)
+          | ({
+              _key: string;
+            } & StudioKinds)
+          | ({
+              _key: string;
+            } & StudioLayerRow)
+          | ({
+              _key: string;
+            } & StudioLayersHero)
+          | ({
+              _key: string;
+            } & StudioNext)
+          | ({
+              _key: string;
+            } & StudioPresent)
+          | ({
+              _key: string;
+            } & StudioRules)
+          | ({
+              _key: string;
+            } & StudioScrollStates)
+          | ({
+              _key: string;
+            } & StudioSessionPlans)
+          | ({
+              _key: string;
             } & SubProcessors)
+          | ({
+              _key: string;
+            } & SubProcessorTable)
           | ({
               _key: string;
             } & Table)
@@ -7170,13 +31231,70 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustAccess)
+          | ({
+              _key: string;
+            } & TrustCards)
+          | ({
+              _key: string;
+            } & TrustChecks)
+          | ({
+              _key: string;
+            } & TrustClosing)
+          | ({
+              _key: string;
+            } & TrustHero)
+          | ({
+              _key: string;
             } & TrustLogos)
+          | ({
+              _key: string;
+            } & TrustNext)
           | ({
               _key: string;
             } & TrustPractices)
           | ({
               _key: string;
-            } & VerifiedCoaches)
+            } & TrustProviders)
+          | ({
+              _key: string;
+            } & TrustQa)
+          | ({
+              _key: string;
+            } & TrustRoadmap)
+          | ({
+              _key: string;
+            } & TrustRow)
+          | ({
+              _key: string;
+            } & TrustSays)
+          | ({
+              _key: string;
+            } & TrustSteps)
+          | ({
+              _key: string;
+            } & TrustWalls)
+          | ({
+              _key: string;
+            } & WlApps)
+          | ({
+              _key: string;
+            } & WlHero)
+          | ({
+              _key: string;
+            } & WlKit)
+          | ({
+              _key: string;
+            } & WlNext)
+          | ({
+              _key: string;
+            } & WlPlaces)
+          | ({
+              _key: string;
+            } & WlRemove)
+          | ({
+              _key: string;
+            } & WlTry)
         >;
       }
   >;
@@ -7204,13 +31322,52 @@ export type NAVIGATION_QUERY_RESULT = {
       key: string;
       title?: string;
       layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
-      columns?: 1 | 2;
+      columns?: 1 | 2 | 3;
       items: Array<
         {
           _key: string;
         } & NavItem
       >;
       link?: LinkRef;
+      tagline?: string;
+      badge?: string;
+      icon?:
+        | "athlete"
+        | "attendance"
+        | "class"
+        | "coach"
+        | "exam"
+        | "guardian"
+        | "invoice"
+        | "message"
+        | "next"
+        | "payment"
+        | "programme-academic"
+        | "programme-aquatic"
+        | "programme-combat"
+        | "programme-community"
+        | "programme-elite"
+        | "programme-individual"
+        | "programme-team"
+        | "programme-youth"
+        | "report"
+        | "schedule"
+        | "session"
+        | "sport-athletics"
+        | "sport-basketball"
+        | "sport-football"
+        | "sport-gymnastics"
+        | "sport-handball"
+        | "sport-martial-arts"
+        | "sport-other"
+        | "sport-padel"
+        | "sport-swimming"
+        | "sport-tennis"
+        | "sport-volleyball"
+        | "symbol"
+        | "venue";
+      below?: boolean;
+      module?: Module;
       _type: "navGroup";
       _key: string;
     }>;
@@ -7272,6 +31429,85 @@ export type NAVIGATION_QUERY_RESULT = {
           kind: "whatsNew";
         }
       | null;
+    banners?: Array<{
+      key: string;
+      visual: "assistant" | "oversight" | "photo" | "residency";
+      photo?: string;
+      title: string;
+      link: LinkRef;
+      body?: string;
+      badge?: string;
+      note?: string;
+      _type: "navBanner";
+      _key: string;
+    }>;
+    feature?: Feature;
+    foot?: Array<{
+      label: string;
+      href: string;
+      glyph?:
+        | "alert"
+        | "bell"
+        | "bolt"
+        | "book"
+        | "branches"
+        | "briefcase"
+        | "bulb"
+        | "calendar"
+        | "card"
+        | "chart"
+        | "chartLine"
+        | "check"
+        | "checklist"
+        | "clock"
+        | "cloud"
+        | "code"
+        | "comments"
+        | "console"
+        | "database"
+        | "eye"
+        | "eyeOff"
+        | "file"
+        | "fingerprint"
+        | "flag"
+        | "gear"
+        | "globe"
+        | "graduation"
+        | "heart"
+        | "heartPulse"
+        | "home"
+        | "key"
+        | "layers"
+        | "lock"
+        | "mail"
+        | "medal"
+        | "megaphone"
+        | "mic"
+        | "person"
+        | "persons"
+        | "personsLock"
+        | "phone"
+        | "pin"
+        | "pulse"
+        | "qr"
+        | "receipt"
+        | "rocket"
+        | "search"
+        | "server"
+        | "shield"
+        | "shieldAlert"
+        | "sparkles"
+        | "stopwatch"
+        | "tag"
+        | "target"
+        | "video"
+        | "wallet"
+        | "warning";
+      latest?: "changelog";
+      _type: "navFootLink";
+      _key: string;
+    }>;
+    plain?: boolean;
   }>;
   footerLinks: Array<
     {
@@ -7285,7 +31521,59 @@ export type NAVIGATION_QUERY_RESULT = {
         _key: string;
       } & NavItem
     >;
+    extra?: Array<
+      {
+        _key: string;
+      } & NavItem
+    >;
     _type: "footerColumn";
+    _key: string;
+  }>;
+  legal?: Array<
+    {
+      _key: string;
+    } & NavItem
+  >;
+  productBar?: Array<{
+    href: string;
+    name: string;
+    group: string;
+    groupLabel: string;
+    siblings: Array<{
+      name: string;
+      href: string;
+      coming?: boolean;
+      brief?: string;
+      _type: "navBarLink";
+      _key: string;
+    }>;
+    seeAll: {
+      name: string;
+      href: string;
+    };
+    topics: Array<{
+      label: string;
+      id?: string;
+      href?: string;
+      coming?: boolean;
+      external?: boolean;
+      _type: "navBarTopic";
+      _key: string;
+    }>;
+    menu: "company" | "pricing" | "product" | "resources" | "solutions" | "sports";
+    help?: {
+      href: string;
+    };
+    brief?: string;
+    status?: string;
+    coming?: boolean;
+    dark?: boolean;
+    topicsProposed?: boolean;
+    headerCta?: LinkRef;
+    barCta?: LinkRef;
+    lockup?: "oversight" | "pay" | "shop" | "sites" | "studio";
+    exploreLabel?: string;
+    _type: "navProductBar";
     _key: string;
   }>;
   ctas: {
@@ -7381,6 +31669,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
+    advertising: string;
+    advertisingDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -7395,6 +31685,98 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     body: string;
     primary: LinkRef;
     secondary?: LinkRef;
+  };
+  states?: {
+    notFound: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      body: string;
+      home: string;
+      tellBefore: string;
+      tellLink: string;
+      tellAfter: string;
+      tellHref: string;
+    };
+    serverError: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      body: string;
+      home: string;
+      reference: string;
+      writeBefore: string;
+      writeLink: string;
+      writeAfter: string;
+      writeHref: string;
+      retry: string;
+    };
+    search: {
+      label: string;
+      placeholder: string;
+      submit: string;
+      href: string;
+      key: string;
+    };
+    couldNotLoad: {
+      eyebrow: string;
+      title: string;
+      titleMark: string;
+      cardTitle: string;
+      cardBody: string;
+      retry: string;
+      home: string;
+    };
+    draftTranslation: {
+      title: string;
+      titleMark: string;
+      body: string;
+      readEnglish: string;
+      home: string;
+      englishStatus: string;
+      translationStatus: string;
+      homeHref: string;
+    };
+    preview: {
+      region: string;
+      chip: string;
+      who: string;
+      whoUnknown: string;
+      role: string;
+      leave: string;
+    };
+    consent: {
+      region: string;
+      title: string;
+      body: string;
+      bodyNoAds: string;
+      readThe: string;
+      policyLink: string;
+      essentialOn: string;
+      analyticsOn: string;
+      analyticsOff: string;
+      advertisingOn: string;
+      advertisingOff: string;
+      onlyNeeded: string;
+      allowAll: string;
+      choose: string;
+      save: string;
+      sheetTitle: string;
+      sheetBody: string;
+      close: string;
+      essential: string;
+      essentialBody: string;
+      alwaysOn: string;
+      analytics: string;
+      analyticsBody: string;
+      advertising: string;
+      advertisingBody: string;
+      on: string;
+      off: string;
+      savedTitle: string;
+      savedBody: string;
+      savedClose: string;
+    };
   };
   forms: {
     common: {
@@ -7473,17 +31855,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
         consent: string;
       };
     };
-    waitlist: {
-      role: string;
-      assistants: string;
-      successTitle: string;
-      successBody: string;
-      errors: {
-        role: string;
-        assistants: string;
-        consent: string;
-      };
-    };
     beta: {
       role: string;
       roles: Array<{
@@ -7525,7 +31896,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   };
   labels: {
     common: {
-      comingSoon: string;
       example: string;
       demoData: string;
       estimate: string;
@@ -7675,21 +32045,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       cellTitle: string;
       cellEmpty: string;
     };
-    roi: {
-      yourAcademy: string;
-      activeAthletes: string;
-      averageFee: string;
-      adminHours: string;
-      latePayments: string;
-      estimatedMonthly: string;
-      estimateSubtitle: string;
-      adminHoursBack: string;
-      hoursValue: string;
-      lateRecovered: string;
-      lateNow: string;
-      assumptions: string;
-      assumptionsBody: string;
-    };
     timeline: {
       play: string;
       pause: string;
@@ -7816,12 +32171,106 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       opensInNewTab: string;
     };
   };
+  land: {
+    status: {
+      coming: string;
+      beta: string;
+      invitation: string;
+      module: string;
+      sample: string;
+      new: string;
+    };
+    roles: {
+      owner: string;
+      admin: string;
+      coach: string;
+      frontDesk: string;
+      finance: string;
+      medical: string;
+      family: string;
+      athlete: string;
+      marketing: string;
+      authority: string;
+    };
+    theme: {
+      label: string;
+      light: string;
+      dark: string;
+      system: string;
+    };
+    dataResidency: string;
+    uaeFlag: string;
+    menu: {
+      panel: string;
+      clipLength: string;
+    };
+    sticky: {
+      label: string;
+    };
+    pbar: {
+      overview: string;
+      help: string;
+      helpLabel: string;
+      more: string;
+      switchLabel: string;
+      label: string;
+      close: string;
+    };
+    next: {
+      heading: string;
+      previous: string;
+      next: string;
+    };
+    oversight: {
+      word: string;
+      label: string;
+    };
+    family: {
+      pay: string;
+      studio: string;
+      sites: string;
+      oversight: string;
+      shop: string;
+      showcase: string;
+      signature: string;
+    };
+    footer: {
+      tagline: string;
+      short: string;
+    };
+    opens: string;
+  };
+  helpChat?: {
+    open: string;
+    opening: string;
+    title: string;
+    close: string;
+    intro: string;
+    try: string;
+    suggestions: Array<string>;
+    label: string;
+    placeholder: string;
+    followUp: string;
+    send: string;
+    youAsked: string;
+    thinking: string;
+    aiLabel: string;
+    localLabel: string;
+    englishSource: string;
+    error: string;
+    limited: string;
+    limitedPlaceholder: string;
+    off: string;
+    offPlaceholder: string;
+    contact: LinkRef;
+    note: string;
+  };
   careersVisible?: boolean;
 } | null;
 
 // Source: ../web/lib/sanity/queries.ts
 // Variable: LIBRARY_BY_TYPE_QUERY
-// Query: {  "docs": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && coalesce(language, "en") == $language && defined(slug.current) && (_type != "caseStudy" || status == "published")]    | order(_createdAt asc, _id asc){      ...,      "slug": slug.current,      "fileUrl": file.asset->url    },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
+// Query: {  "docs": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && coalesce(language, "en") == $language && defined(slug.current) && (_type != "caseStudy" || status == "published")]    | order(_createdAt asc, _id asc){      ...,      "slug": slug.current,      "fileUrl": file.asset->url,      _type == "template" => {        "files": { "word": files.word.asset->url, "googleDocs": files.googleDocs, "pdf": files.pdf.asset->url }      }    },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
 export type LIBRARY_BY_TYPE_QUERY_RESULT = {
   docs: Array<
     | {
@@ -7918,6 +32367,11 @@ export type LIBRARY_BY_TYPE_QUERY_RESULT = {
           media?: unknown;
           _type: "file";
         };
+        files: {
+          word: string | null;
+          googleDocs: string | null;
+          pdf: string | null;
+        };
         preview?: AccessibleImage;
         body: RichText;
         seo: Seo;
@@ -7949,7 +32403,7 @@ export type LIBRARY_BY_TYPE_QUERY_RESULT = {
 
 // Source: ../web/lib/sanity/queries.ts
 // Variable: LIBRARY_BY_SLUG_QUERY
-// Query: {  "doc": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language && (_type != "caseStudy" || status == "published")][0]{    ...,    "slug": slug.current,    "fileUrl": file.asset->url  },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
+// Query: {  "doc": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language && (_type != "caseStudy" || status == "published")][0]{    ...,    "slug": slug.current,    "fileUrl": file.asset->url,    _type == "template" => {      "files": { "word": files.word.asset->url, "googleDocs": files.googleDocs, "pdf": files.pdf.asset->url }    }  },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
 export type LIBRARY_BY_SLUG_QUERY_RESULT = {
   doc:
     | {
@@ -8045,6 +32499,11 @@ export type LIBRARY_BY_SLUG_QUERY_RESULT = {
           asset?: SanityFileAssetReference;
           media?: unknown;
           _type: "file";
+        };
+        files: {
+          word: string | null;
+          googleDocs: string | null;
+          pdf: string | null;
         };
         preview?: AccessibleImage;
         body: RichText;

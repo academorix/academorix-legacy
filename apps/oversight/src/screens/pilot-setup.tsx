@@ -722,7 +722,7 @@ function ReportStep({ setup }: { setup: PilotSetup }) {
           </span>
         </div>
         <KpiTiles
-          className="sm:grid-cols-2 xl:grid-cols-3"
+          className="@min-[560px]:grid-cols-2 @min-[1100px]:grid-cols-3"
           label={t("oversight.pilot.report.heading", { weeks: report.weeks })}
           layout="grid"
         >

@@ -38,19 +38,23 @@ export function KpiTiles({
   layout?: "row" | "stack" | "grid";
   className?: string;
 }) {
+  // The columns follow the box's own width (a container query), not the window's: a page with the
+  // Assistant docked beside it has far less room than the window says.
   return (
-    <KPIGroup
-      aria-label={label}
-      className={clsx(
-        layout === "row" &&
-          "grid grid-cols-2 gap-px bg-separator xl:flex xl:gap-0 xl:divide-x xl:divide-separator xl:bg-surface [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child]:col-auto",
-        layout === "stack" && "flex flex-col divide-y divide-separator",
-        layout === "grid" && "grid gap-px bg-separator",
-        className,
-      )}
-    >
-      {children}
-    </KPIGroup>
+    <div className="@container">
+      <KPIGroup
+        aria-label={label}
+        className={clsx(
+          layout === "row" &&
+            "grid grid-cols-2 gap-px bg-separator @min-[1100px]:flex @min-[1100px]:gap-0 @min-[1100px]:divide-x @min-[1100px]:divide-separator @min-[1100px]:bg-surface [&>*:last-child:nth-child(odd)]:col-span-2 @min-[1100px]:[&>*:last-child]:col-auto",
+          layout === "stack" && "flex flex-col divide-y divide-separator",
+          layout === "grid" && "grid gap-px bg-separator",
+          className,
+        )}
+      >
+        {children}
+      </KPIGroup>
+    </div>
   );
 }
 

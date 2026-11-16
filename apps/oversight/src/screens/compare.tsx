@@ -117,6 +117,7 @@ function Group({ title, view, rows }: { title: string; view: CompareView; rows: 
         columns={columns}
         getRowId={(r) => r.id}
         minWidth={200 + view.columns.length * 190}
+        phone="scroll"
         rows={rows}
       />
     </Panel>

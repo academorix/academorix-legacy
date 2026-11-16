@@ -524,29 +524,31 @@ export function AcademySideRequirementsScreen() {
       <QueryState query={reqs} rows={8}>
         {(data) => (
           <>
-            <Segment
-              aria-label={t("oversight.academySide.req.filter")}
-              selectedKey={filter}
-              size="sm"
-              onSelectionChange={(key) => set({ state: key === "all" ? null : String(key) })}
-            >
-              {FILTERS.map((f) => {
-                const count =
-                  f === "all"
-                    ? data.counts.all
-                    : data.counts[
-                        f === "needs_you" ? "needsYou" : f === "in_review" ? "inReview" : f
-                      ];
-                return (
-                  <Segment.Item key={f} id={f}>
-                    {t("oversight.academySide.req.filterItem", {
-                      label: td(`oversight.academySide.req.filter.${f}`, ""),
-                      count: n(count),
-                    })}
-                  </Segment.Item>
-                );
-              })}
-            </Segment>
+            <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">
+              <Segment
+                aria-label={t("oversight.academySide.req.filter")}
+                selectedKey={filter}
+                size="sm"
+                onSelectionChange={(key) => set({ state: key === "all" ? null : String(key) })}
+              >
+                {FILTERS.map((f) => {
+                  const count =
+                    f === "all"
+                      ? data.counts.all
+                      : data.counts[
+                          f === "needs_you" ? "needsYou" : f === "in_review" ? "inReview" : f
+                        ];
+                  return (
+                    <Segment.Item key={f} id={f}>
+                      {t("oversight.academySide.req.filterItem", {
+                        label: td(`oversight.academySide.req.filter.${f}`, ""),
+                        count: n(count),
+                      })}
+                    </Segment.Item>
+                  );
+                })}
+              </Segment>
+            </div>
             <div className="space-y-4">
               {data.groups.map((g) => (
                 <GroupBlock

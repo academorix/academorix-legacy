@@ -276,7 +276,7 @@ function Now({ ladder }: { ladder: EnforcementLadder }) {
       <KpiTiles
         label={t("oversight.ladder.now")}
         layout="grid"
-        className="grid-cols-2 sm:grid-cols-3"
+        className="grid-cols-2 @min-[560px]:grid-cols-3"
       >
         <KpiTile label={t("oversight.case.step.notice")} value={n(s.byStep.notice)} />
         <KpiTile label={t("oversight.case.step.warning")} value={n(s.byStep.warning)} />

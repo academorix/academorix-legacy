@@ -42,7 +42,9 @@ export function PhoneFrame({
 }) {
   const phone = usePhone();
   const scale = useFrameScale();
-  if (phone) return <div className="phone-app">{children}</div>;
+  // Under 900 px the app fills the screen; wider than a phone (a tablet held upright) it is one
+  // phone-width column in the middle, never stretched across the window.
+  if (phone) return <div className="phone-app phone-app--column">{children}</div>;
   return (
     <div className="phone-stage">
       <div aria-label={label} className="phone-frame" role="group" style={{ zoom: scale }}>

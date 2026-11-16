@@ -62,7 +62,7 @@ export function ToneChip({
   children?: ReactNode;
 }) {
   return (
-    <Chip color={tone} size={size} variant="soft">
+    <Chip color={tone} size={size} title={label} variant="soft">
       <Glyph aria-hidden className="size-3 shrink-0" />
       <Chip.Label>{label}</Chip.Label>
       {children}

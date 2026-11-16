@@ -1,9 +1,17 @@
 import { Table } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
+
 /*
- * A small fixed table (ui.md §3: never a raw <table>): the HeroUI Table, scrolling sideways in
- * its own box on a narrow screen. The first column is each row's header.
+ * A small fixed table (ui.md §3: never a raw <table>): the HeroUI Table from 768 px. On a phone
+ * (below 768 px) each row becomes a card, as ResourceTable does for a list: the first column is
+ * the card's title and every other column a labelled line, so nothing is cut at the edge and
+ * nothing hides at the end in Arabic.
+ *
+ * `phone="scroll"` keeps the table as a table on a phone for the few that are read across
+ * (a comparison of academies side by side): it scrolls in its own box with a fade at each edge
+ * that still has columns and the first column fixed.
  */
 
 export interface Column<T> {
@@ -11,6 +19,8 @@ export interface Column<T> {
   header: string;
   align?: "start" | "end";
   render: (row: T) => ReactNode;
+  /** Leave the column out of the phone card (a column that only repeats the title). */
+  noCard?: boolean;
 }
 
 export function DataTable<T>({
@@ -19,6 +29,9 @@ export function DataTable<T>({
   rows,
   getRowId,
   minWidth = 520,
+  phone = "cards",
+  onRowAction,
+  rowOpens,
 }: {
   /** The table's accessible name. */
   caption: string;
@@ -26,9 +39,52 @@ export function DataTable<T>({
   rows: readonly T[];
   getRowId: (row: T) => string;
   minWidth?: number;
+  /** What a phone gets: a card per row (default) or the table scrolling in its own box. */
+  phone?: "cards" | "scroll";
+  /** What the whole row opens: a click, Enter and Space; the row shows hover, pressed and focus. */
+  onRowAction?: (row: T) => void;
+  /** Rows for which this is false have no row target. Absent: all rows. */
+  rowOpens?: (row: T) => boolean;
 }) {
+  const opens = (row: T) => onRowAction !== undefined && (rowOpens?.(row) ?? true);
+  const wide = useIsDesktopTable();
+  // A table no wider than a phone's column stays a table.
+  const scroll = wide || phone === "scroll" || minWidth <= 300;
+
+  if (!scroll) {
+    const [first, ...rest] = columns;
+    const fields = rest.filter((c) => !c.noCard);
+    return (
+      <ul
+        aria-label={caption}
+        className="divide-y divide-separator overflow-hidden rounded-control border border-separator"
+        data-slot="data-table-cards"
+      >
+        {rows.map((r) => (
+          <li key={getRowId(r)} className="space-y-3 px-4 py-3 text-sm">
+            {first ? <div className="min-w-0 font-medium">{first.render(r)}</div> : null}
+            {fields.length ? (
+              <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2">
+                {fields.map((c) => (
+                  <div key={c.id} className="contents">
+                    <dt className="text-xs text-muted">{c.header}</dt>
+                    <dd className="min-w-0 break-words">{c.render(r)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
-    <Table variant="secondary">
+    <Table
+      className={!wide ? "data-table--phone-scroll" : undefined}
+      data-slot="data-table"
+      variant="secondary"
+    >
       <Table.ScrollContainer>
         <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
           <Table.Header>
@@ -45,7 +101,12 @@ export function DataTable<T>({
           </Table.Header>
           <Table.Body>
             {rows.map((r) => (
-              <Table.Row key={getRowId(r)} id={getRowId(r)}>
+              <Table.Row
+                key={getRowId(r)}
+                className={opens(r) ? "table__row--action" : undefined}
+                id={getRowId(r)}
+                onAction={opens(r) ? () => onRowAction?.(r) : undefined}
+              >
                 {columns.map((c, i) => (
                   <Table.Cell
                     key={c.id}

@@ -13,7 +13,7 @@ import {
   Table,
 } from "@heroui/react";
 import { clsx } from "clsx";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { MenuButton } from "@/components/menu-button";
 import { Picker } from "@/components/picker";
@@ -122,6 +122,14 @@ export interface ResourceTableProps<T> {
    * A checkbox column (and a checkbox on each card below 768 px) turns on.
    */
   selection?: { selected: ReadonlySet<string>; onChange: (next: Set<string>) => void };
+  /**
+   * What the whole row opens (the target its name button opens): a click, Enter and, in a list
+   * with no selection, Space. The row gets the hand, hover, pressed, focus and selected looks.
+   * The name button inside stays a button of its own and does not fire the row as well.
+   */
+  onRowAction?: (row: T) => void;
+  /** Rows for which this is false have no row target (no hand, no focus stop). Absent: all rows. */
+  rowOpens?: (row: T) => boolean;
 }
 
 function RowMenu<T>({
@@ -249,10 +257,25 @@ export function ResourceTable<T>({
   summary,
   minWidth = 720,
   selection,
+  onRowAction,
+  rowOpens,
 }: ResourceTableProps<T>) {
   const t = useT();
   const { n } = useFmt();
-  const desktop = useIsDesktopTable();
+  const viewportDesktop = useIsDesktopTable();
+  // The table needs most of its width: in a box much narrower than that (a tablet, the Assistant
+  // docked beside the page) the rows are cards, never a table cut at the card's edge.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState<number>();
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => setBoxWidth(el.clientWidth));
+    watch.observe(el);
+    setBoxWidth(el.clientWidth);
+    return () => watch.disconnect();
+  }, []);
+  const desktop = viewportDesktop && (boxWidth === undefined || boxWidth >= minWidth * 0.75);
   const { query, rows, total, hasMore } = resource;
 
   // Per browser, per table: which columns are hidden (table-memory).
@@ -270,6 +293,7 @@ export function ResourceTable<T>({
 
   const isFiltered = Boolean(search?.value) || filters.some((f) => f.value !== ALL);
   const hasMenu = rowActions.length > 0;
+  const opens = (row: T) => rowOpens?.(row) ?? true;
 
   const emptyNode =
     isFiltered || !empty ? (
@@ -343,9 +367,11 @@ export function ResourceTable<T>({
                     slot="selection"
                     variant="secondary"
                   >
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                    </Checkbox.Content>
                   </Checkbox>
                 </Table.Column>
               ) : null}
@@ -357,6 +383,7 @@ export function ResourceTable<T>({
                   id={c.id}
                   isRowHeader={c === primary}
                   minWidth={c.minWidth}
+                  style={c.minWidth ? { minWidth: c.minWidth } : undefined}
                 >
                   {({ sortDirection }) => {
                     const words =
@@ -388,18 +415,46 @@ export function ResourceTable<T>({
               {rows.map((row) => {
                 const id = getRowId(row);
                 return (
-                  <Table.Row key={id} id={id}>
+                  <Table.Row
+                    key={id}
+                    className={onRowAction && opens(row) ? "table__row--action" : undefined}
+                    id={id}
+                    textValue={rowTitle(row)}
+                    onAction={onRowAction && opens(row) ? () => onRowAction(row) : undefined}
+                  >
                     {selection ? (
                       <Table.Cell>
-                        <Checkbox
-                          aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
-                          slot="selection"
-                          variant="secondary"
-                        >
-                          <Checkbox.Control>
-                            <Checkbox.Indicator />
-                          </Checkbox.Control>
-                        </Checkbox>
+                        {onRowAction && opens(row) ? (
+                          // A row that opens its target keeps its box of its own: pressing the box
+                          // chooses the row, pressing anywhere else opens it.
+                          <Checkbox
+                            aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                            isSelected={selection.selected.has(id)}
+                            variant="secondary"
+                            onChange={(on) => {
+                              const next = new Set(selection.selected);
+                              if (on) next.add(id);
+                              else next.delete(id);
+                              selection.onChange(next);
+                            }}
+                          >
+                            <Checkbox.Content>
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        ) : (
+                          <Checkbox
+                            aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                            slot="selection"
+                            variant="secondary"
+                          >
+                            <Checkbox.Control>
+                              <Checkbox.Indicator />
+                            </Checkbox.Control>
+                          </Checkbox>
+                        )}
                       </Table.Cell>
                     ) : null}
                     {visible.map((c) => (
@@ -455,9 +510,11 @@ export function ResourceTable<T>({
                       selection.onChange(next);
                     }}
                   >
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                    </Checkbox.Content>
                   </Checkbox>
                 ) : null}
                 <div className="min-w-0 flex-1 font-medium">{primary?.cell(row)}</div>
@@ -535,7 +592,9 @@ export function ResourceTable<T>({
           </Button>
         </div>
       ) : null}
-      <div aria-busy={query.isFetching || undefined}>{body}</div>
+      <div ref={boxRef} aria-busy={query.isFetching || undefined}>
+        {body}
+      </div>
       {showFoot ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -548,8 +607,8 @@ export function ResourceTable<T>({
             </p>
             {paging ? (
               <Picker
-                chip
-                className="w-40"
+                chip="value"
+                className="w-44"
                 label={t("oversight.kit.table.rowsPerPage")}
                 options={PAGE_SIZES.map((size) => ({
                   id: String(size),

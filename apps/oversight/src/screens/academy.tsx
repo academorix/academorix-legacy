@@ -394,7 +394,7 @@ function Overview({
         }
         title={t("oversight.academy.requirements")}
       >
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-4">
           <Stat label={t("oversight.requirement.status.approved")} value={n(r.approved)} />
           <Stat label={t("oversight.requirement.status.needs_academy")} value={n(r.needsAcademy)} />
           <Stat label={t("oversight.requirement.status.in_review")} value={n(r.inReview)} />

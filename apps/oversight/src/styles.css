@@ -129,6 +129,34 @@
 .chip.chip {
   min-height: calc(var(--spacing) * 7);
 }
+/* ...and one line: a chip whose words do not fit in its column ends in an ellipsis (the full words
+   stay in the page for a screen reader and in the chip's title) instead of wrapping to two lines. */
+.chip.chip:not(.chip--lg) {
+  height: calc(var(--spacing) * 7);
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+/* A panel that scrolls inside itself fades its last 12 px, so a cut line reads as "more below"; the
+   16 px of padding under the last line keeps that line clear of the fade when scrolled to the end. */
+.scroll-fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+}
+/* A tab's label is one line: a bar that is too narrow scrolls (with its arrows), it never wraps one. */
+.tabs__tab.tabs__tab {
+  /* HeroUI's tab is `width: 100%`: with no shrink each tab would be a bar wide. Natural width,
+     sharing out any space left, and never narrower than its words. */
+  flex: 1 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+.chip.chip .chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* HeroUI Pro ships compiled, unlayered corners (`calc(var(--radius) * N)`): the parts Oversight
    uses, by role. The doubled class outranks Pro's own rule whatever the import order. */
@@ -424,6 +452,12 @@ body {
    on its start edge (design canvas, board CcBrandSystem: "band, app name, active page"), with
    the strong weight; `--mark` and `--accent-soft` are the brand colour through the theme
    engine's contrast gate in both modes. */
+/* Board CcRail draws the rail 264 px wide (HeroUI Pro's default is 240): "Find an academy or
+   licence" and its Command K hint need the room to read in full. */
+.sidebar.sidebar,
+.sidebar__offcanvas-wrapper.sidebar__offcanvas-wrapper {
+  --sidebar-width: 264px;
+}
 .sidebar .sidebar__menu.sidebar__menu {
   --sidebar-menu-row-gap: calc(var(--spacing) * 1);
   gap: var(--sidebar-menu-row-gap);
@@ -723,6 +757,15 @@ body {
     }
   }
 
+  /* A table row that opens its target (`onRowAction`): the hand, and a pressed step beside the
+     hover, selected and focus looks HeroUI's table row already draws. */
+  .table__row.table__row--action {
+    cursor: var(--cursor-interactive, pointer);
+    &[data-pressed="true"] .table__cell {
+      background-color: var(--pressable-pressed, var(--surface-tertiary));
+    }
+  }
+
   /* A page in a bar of pages: the open one carries the accent line and the strong weight. */
   .pressable.pressable.pressable.pressable--nav {
     display: inline-flex;
@@ -995,8 +1038,19 @@ body {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  /* Under the last card: the tab capsule (62 px + 8 px above the bottom inset) and a clear gap. */
   padding: calc(var(--phone-top) + var(--spacing) * 2) calc(var(--spacing) * 4)
-    calc(var(--phone-bottom) + var(--spacing) * 24);
+    calc(var(--phone-bottom) + var(--spacing) * 28);
+  scroll-padding-bottom: calc(var(--phone-bottom) + var(--spacing) * 28);
+}
+/* Wider than a phone, the app is one phone-width column in the middle of the window. */
+@media (min-width: 440px) {
+  .phone-app--column {
+    width: 100%;
+    max-width: 430px;
+    margin-inline: auto;
+    border-inline: 1px solid var(--separator);
+  }
 }
 /* The iOS 26 tab bar, as board CcInspectorPhone draws it (`.fr-glass-tabbar`, `.fr-tab`): a
    capsule inset 20 px from the edges, 8 pt above the bottom inset, 62 px high, translucent with

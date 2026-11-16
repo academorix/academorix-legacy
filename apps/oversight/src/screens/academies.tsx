@@ -46,7 +46,7 @@ import {
 } from "@/components/kit";
 import { SPORTS, useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
-import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -130,7 +130,7 @@ function Figures({
     f.key === "below" ? bandWord("below") : t(`oversight.register.figure.${f.key}`);
   return (
     <KpiTiles
-      className="grid-cols-2 sm:grid-cols-4 xl:grid-cols-7"
+      className="grid-cols-2 @min-[560px]:grid-cols-4 @min-[1100px]:grid-cols-7 [&>*:last-child]:col-span-2 @min-[1100px]:[&>*:last-child]:col-span-1"
       label={t("oversight.register.figures")}
       layout="grid"
     >
@@ -162,7 +162,7 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       header: t("oversight.drawer.academy.label"),
       isPrimary: true,
       sortable: true,
-      minWidth: 240,
+      minWidth: 260,
       cell: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <OrgTile initials={row.initials} />
@@ -207,6 +207,7 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       id: "licence",
       header: t("oversight.register.col.licence"),
       sortable: true,
+      minWidth: 180,
       cell: (row) => (
         <span className="block space-y-1">
           <LicenceChip status={row.licence.status} />
@@ -223,8 +224,9 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       id: "band",
       header: t("oversight.register.col.band"),
       sortable: true,
+      minWidth: 180,
       cell: (row) => (
-        <span className="flex flex-col items-start gap-1">
+        <span className="flex min-w-0 flex-col items-start gap-1">
           <BandChip band={row.band} score={row.score} />
           {row.gateFailed ? <GateChip failed /> : null}
           {row.selfDeclared ? (
@@ -325,6 +327,7 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   const { t, td, text, band: bandWord } = useI18n();
   const { n } = useFmt();
   const navigate = useNavigate();
+  const drawers = useDrawers();
   const { filters, set: write } = useRegisterFilters();
   const names = useNames();
   // The sheet is in the address, opened from a row's menu.
@@ -558,6 +561,7 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         }}
         rowActions={rowActions}
         rowTitle={(row) => text(row.academy.name)}
+        onRowAction={(row) => drawers.open({ kind: "academy", id: row.academy.id })}
         search={{ value: typed, onChange: setTyped, label: t("oversight.register.search") }}
         selection={{ selected: new Set(picked.keys()), onChange: onPick }}
         sort={sort}

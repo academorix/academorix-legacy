@@ -798,7 +798,7 @@ export function CloseForm({
       {refusal ? <Notice kind="danger" role="alert" title={refusal} /> : null}
 
       <KpiTiles
-        className="grid-cols-2 sm:grid-cols-4"
+        className="grid-cols-2 @min-[560px]:grid-cols-4"
         label={t("oversight.field.close.title")}
         layout="grid"
       >
@@ -940,7 +940,7 @@ export function ClosedReport({ checklist }: { checklist: VisitChecklist }) {
         {report.pending ? t("oversight.field.closed.pending") : null}
       </Notice>
       <KpiTiles
-        className="grid-cols-2 sm:grid-cols-4"
+        className="grid-cols-2 @min-[560px]:grid-cols-4"
         label={t("oversight.field.close.report")}
         layout="grid"
       >

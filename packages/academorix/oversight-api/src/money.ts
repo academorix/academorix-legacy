@@ -8,7 +8,7 @@ import { currencyExponent } from "@academorix/domain";
  */
 
 /**
- * The minor units of an amount typed in major units (`12.5` AED is `1250`). The digits are cut at
+ * The minor units of an amount typed in major units (`12.5` USD is `1250`). The digits are cut at
  * the currency's own and read as a whole number, so there is no float multiplication to round
  * (`1.005 * 100` is `100.49999999999999`). Anything that is not a finite number is `0`: the server
  * answers what is missing.

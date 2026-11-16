@@ -40,7 +40,7 @@ import { config, tenancy } from "~encore/clients";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { hit, hitIp } from "../../lib/rate-limit";
+import { clientIp, hit, hitIp } from "../../lib/rate-limit";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -81,9 +81,20 @@ import { tid } from "./tenant-sql";
 export const KEY_WRITE = { bucket: "widget-key-write", max: 200, windowMs: 600_000 };
 const CHECK_TENANT = { bucket: "widget-check-tenant", max: 30, windowMs: 3_600_000 };
 const ACCESS_IP = { bucket: "widget-access-ip", max: 600, windowMs: 60_000 };
-const ACCESS_KEY = { bucket: "widget-access-key", max: 600, windowMs: 60_000 };
+/**
+ * Per key AND visitor address: a publishable key is public (it sits in every embedding page's
+ * snippet), so a counter on the key alone would let anyone burn it and make every legitimate
+ * frame-permission lookup answer 429 (audit 16 Nov). The per-address counter above still caps
+ * one source; our Worker's calls carry the visitor's own address (edge proof).
+ */
+const ACCESS_KEY = { bucket: "widget-access-key", max: 120, windowMs: 60_000 };
 const SEEN_IP = { bucket: "widget-seen-ip", max: 600, windowMs: 60_000 };
-const SEEN_KEY = { bucket: "widget-seen-key", max: 1200, windowMs: 60_000 };
+const SEEN_KEY = { bucket: "widget-seen-key", max: 240, windowMs: 60_000 };
+
+/** Distinct origins that are not on a key's list, counted separately per key and day; the rest are one bucket. */
+export const UNLISTED_ORIGINS_PER_DAY = 50;
+/** The bucket every further unlisted origin of a key is counted under that day. */
+export const OTHER_ORIGIN = "other";
 
 const DAY_MS = 86_400_000;
 const COUNTS_KEEP_DAYS = 400;
@@ -1005,7 +1016,7 @@ export const widgetAccess = api(
     guard(async () => {
       await hitIp(sendLimits, ACCESS_IP);
       const key = String(req.key ?? "");
-      if (widgetKeyKind(key)) await hit(sendLimits, ACCESS_KEY, key);
+      if (widgetKeyKind(key)) await hit(sendLimits, ACCESS_KEY, `${key}:${clientIp()}`);
       const found = await keyFor(String(req.host ?? "").toLowerCase(), key, true);
       if (!found) throw coded.notFound("marketing_widget_key_not_found", "not found");
       return { sites: found.row.sites, test: found.row.kind === "test" };
@@ -1037,12 +1048,33 @@ export async function countWidgetEvent(input: {
   const { row } = found;
   const listed = isWorking(row) && row.sites.some((s) => widgetOriginMatches(s, origin));
   await withTenant(await getOrm(), { tenantID: found.tenantId }, async (em) => {
+    // The key and the host are public, so anyone can name any origin: past 50 distinct unlisted
+    // origins a day for one key, every further one is counted in one "other" bucket (the table
+    // can't be grown without limit by a stranger; the Keys tab still shows "pasted elsewhere").
+    let at = origin;
+    if (!listed) {
+      const seen = await em.execute<{ one: number }[]>(
+        `SELECT 1 AS one FROM site_widget_counts
+          WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND NOT listed
+            AND origin = ? LIMIT 1`,
+        [tid(em), row.id, origin],
+      );
+      if (seen.length === 0) {
+        const [{ n } = { n: 0 }] = await em.execute<{ n: number }[]>(
+          `SELECT count(DISTINCT origin)::int AS n FROM site_widget_counts
+            WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND NOT listed
+              AND origin <> ?`,
+          [tid(em), row.id, OTHER_ORIGIN],
+        );
+        if (n >= UNLISTED_ORIGINS_PER_DAY) at = OTHER_ORIGIN;
+      }
+    }
     await em.execute(
       `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event, n, last_seen_at)
        VALUES (?::uuid, current_date, ?, ?, ?, ?, ?, 1, now())
        ON CONFLICT (tenant_id, day, key_id, origin, widget, listed, event)
        DO UPDATE SET n = site_widget_counts.n + 1, last_seen_at = now()`,
-      [tid(em), row.id, origin, input.widget, listed, input.event],
+      [tid(em), row.id, at, input.widget, listed, input.event],
     );
     if (listed && input.event === "view")
       await em.execute(
@@ -1075,7 +1107,7 @@ export const widgetSeen = api(
       await hitIp(sendLimits, SEEN_IP);
       const key = String(req.key ?? "");
       if (!widgetKeyKind(key)) return { ok: true };
-      await hit(sendLimits, SEEN_KEY, key);
+      await hit(sendLimits, SEEN_KEY, `${key}:${clientIp()}`);
       await countWidgetEvent({
         host: String(req.host ?? ""),
         key,

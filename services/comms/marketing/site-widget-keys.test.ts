@@ -10,6 +10,8 @@ import { getOrm } from "./orm";
 import {
   countWidgetEvent,
   inspectPage,
+  OTHER_ORIGIN,
+  UNLISTED_ORIGINS_PER_DAY,
   pageReader,
   privateAddress,
   sweepWidgetKeys,
@@ -378,6 +380,32 @@ describe("where widgets opened", () => {
     // B counted nothing of A's.
     expect((await marketing.widgetUsage({ days: "30" }, as(B.owner))).bySite).toEqual([]);
     await revokeAll(A);
+  });
+});
+
+describe("a stranger naming origins", () => {
+  it("counts at most 50 distinct unlisted origins a day for a key and folds the rest into one bucket; listed sites are never folded", async () => {
+    const w = await world("wko");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    const view = (parent: string) =>
+      countWidgetEvent({ host: w.host, key: k.key, widget: "trial", parent, event: "view" });
+    for (let i = 0; i < UNLISTED_ORIGINS_PER_DAY + 7; i++) await view(`https://s${i}.junk.example`);
+    // A site already counted today keeps its own row; the listed site is counted by its name.
+    await view("https://s0.junk.example");
+    await view("https://www.elitesports.example");
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ origin: string; listed: boolean; n: number }[]>(
+        `SELECT origin, listed, sum(n)::int AS n FROM site_widget_counts
+          WHERE tenant_id = ?::uuid AND key_id = ? GROUP BY origin, listed`,
+        [tid(em), k.id],
+      ),
+    );
+    const unlisted = rows.filter((r) => !r.listed);
+    expect(unlisted.length).toBe(UNLISTED_ORIGINS_PER_DAY + 1);
+    expect(unlisted.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(7);
+    expect(unlisted.find((r) => r.origin === "https://s0.junk.example")?.n).toBe(2);
+    expect(rows.find((r) => r.listed)?.origin).toBe("https://www.elitesports.example");
+    await revokeAll(w);
   });
 });
 

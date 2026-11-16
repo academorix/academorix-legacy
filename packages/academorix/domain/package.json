@@ -12,6 +12,11 @@
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
     },
+    "./ids": {
+      "academorix-source": "./src/generated/id-types.ts",
+      "types": "./dist/generated/id-types.d.mts",
+      "default": "./dist/generated/id-types.mjs"
+    },
     "./integrations": {
       "academorix-source": "./src/integrations.ts",
       "types": "./dist/integrations.d.mts",

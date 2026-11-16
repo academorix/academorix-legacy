@@ -1,6 +1,6 @@
 /** The Website editor's strings load with the editor, not with the console's first page. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { catalogPart, withoutParts } from "../build/catalog-parts.ts";
@@ -71,4 +71,28 @@ test("every language has the same editor keys", () => {
   assert.ok(parts[0].length > 100);
   assert.deepEqual(parts[1], parts[0], "ar");
   assert.deepEqual(parts[2], parts[0], "ru");
+});
+
+test("no screen outside the editor reads a key of the lazy part (it would render as a missing key)", () => {
+  const kept = withoutParts(JSON.parse(read("../../../packages/figentra/i18n/locales/en.json")));
+  const root = new URL("../src/", import.meta.url);
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const at = new URL(e.name + (e.isDirectory() ? "/" : ""), dir);
+      if (e.isDirectory()) {
+        // The editor's own folder is wrapped in <WebsiteStrings> (the notice and the chip are
+        // checked by name above).
+        if (!at.pathname.endsWith("/components/website/")) walk(at);
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) files.push(at);
+    }
+  };
+  walk(root);
+  const lazy = [];
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(/["'`](console\.website\.[\w.]+)["'`]/g))
+      if (!(m[1] in kept)) lazy.push(`${f.pathname.split("/src/")[1]}: ${m[1]}`);
+  }
+  assert.deepEqual(lazy, []);
 });

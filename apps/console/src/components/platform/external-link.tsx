@@ -58,9 +58,7 @@ export function ExternalLink({
     >
       {children}
       <ExternalMark />
-      <span className="sr-only">
-        {t.dynamic("console.website.external.newTab", " (opens in a new tab)")}
-      </span>
+      <span className="sr-only">{t("console.website.external.newTab")}</span>
     </a>
   );
 }

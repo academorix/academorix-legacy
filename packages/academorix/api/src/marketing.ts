@@ -552,7 +552,7 @@ export interface SiteEditorV2View {
    * language has, which are missing, whether a Beta language has been confirmed by the academy. A
    * language with gaps may still be published (the site shows the default language's words there).
    */
-  languages: readonly SiteLanguageReadiness[];
+  languages?: readonly SiteLanguageReadiness[];
 }
 
 export interface SaveSiteV2Input extends Idempotent {

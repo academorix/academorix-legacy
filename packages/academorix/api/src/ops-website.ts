@@ -65,7 +65,7 @@ export interface OpsWordRowView {
   group: string | null;
   places: readonly string[];
   /** The place ids the phrase is used in ("trial", "sticky", "email"), finer places first; `usedIn` keeps the files. */
-  usedPlaces: readonly string[];
+  usedPlaces?: readonly string[];
   overridable: boolean;
   max: Record<Locale, number>;
   live: Text;
@@ -149,7 +149,7 @@ export interface OpsWordCountsView {
   /** Phrases missing in any language of the fifteen. */
   missing: number;
   /** Phrases missing in each language (the language chooser's counts). */
-  missingByLocale: Record<Locale, number>;
+  missingByLocale?: Record<Locale, number>;
   changed: number;
 }
 

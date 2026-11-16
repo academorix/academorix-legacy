@@ -110,7 +110,12 @@ export function relativeUnit(diffMs: number): { value: number; unit: Intl.Relati
 
 export function createFormatters(ctx: FormatContext): Formatters {
   const locale = resolveFormatLocale(ctx);
-  const dateLocale = resolveFormatLocale(ctx, { calendar: ctx.calendar ?? null });
+  // Intl gives a locale its own calendar (Persian for `fa`, Umm al-Qura for `ar-SA`) unless told:
+  // dates are Gregorian unless the person chose Hijri (`calendar`), whatever the language.
+  const withCalendar = resolveFormatLocale(ctx, { calendar: ctx.calendar ?? null });
+  const dateLocale = withCalendar.includes("-ca-")
+    ? withCalendar
+    : withCalendar.replace("-u-", "-u-ca-gregory-");
   const tz = ctx.timeZone ? { timeZone: ctx.timeZone } : {};
   const dateOpts = (
     style: DateStyle | Intl.DateTimeFormatOptions | undefined,

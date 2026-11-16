@@ -65,16 +65,20 @@ function Body({
   const [bio, setBio] = useState(profile.bio);
   const [editingBio, setEditingBio] = useState(false);
   // The server's answer wins after every save or refresh.
-  useEffect(() => {
-    setShowSurname(profile.showSurname);
-    setBio(profile.bio);
-  }, [profile.showSurname, profile.bio]);
+  // Each field follows its own saved value, so saving the switch keeps a bio draft being typed.
+  useEffect(() => setShowSurname(profile.showSurname), [profile.showSurname]);
+  useEffect(() => setBio(profile.bio), [profile.bio]);
 
   const asking = profile.shows === null;
   const bioTooLong = bio.trim().length > BIO_LIMIT;
   const busy = save.isPending;
 
-  const send = async (shows: boolean, extra: { showSurname?: boolean; bio?: string } = {}) => {
+  const send = async (
+    shows: boolean,
+    extra: { showSurname?: boolean; bio?: string } = {},
+    // The surname switch saves on its own: when that save fails the switch goes back to what is saved.
+    revertSurnameOnError = false,
+  ) => {
     try {
       await save.mutateAsync({ shows, showSurname, bio: bio.trim(), ...extra });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -82,8 +86,10 @@ function Body({
         variant: "success",
         label: shows ? t("mobile.websiteProfile.savedOn") : t("mobile.websiteProfile.savedOff"),
       });
-      setEditingBio(false);
+      // The surname switch sends the saved bio (an `extra.bio`): it keeps the bio editor and its draft open.
+      if (extra.bio === undefined) setEditingBio(false);
     } catch (e) {
+      if (revertSurnameOnError) setShowSurname(profile.showSurname);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
@@ -153,9 +159,11 @@ function Body({
               onSelectedChange={(on) => {
                 void Haptics.selectionAsync();
                 setShowSurname(on);
-                // Answered already: the switch saves at once, like every settings switch.
+                // Answered already: the switch saves at once, like every settings switch. It sends the
+                // saved bio, never an unsaved draft (a draft over the limit would make the server refuse
+                // the switch); the draft goes only with "Save bio".
                 if (!asking && profile.shows !== null)
-                  void send(profile.shows, { showSurname: on });
+                  void send(profile.shows, { showSurname: on, bio: profile.bio }, true);
               }}
               accessibilityLabel={t("mobile.websiteProfile.showSurname")}
             />

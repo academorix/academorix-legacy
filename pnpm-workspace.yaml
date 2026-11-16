@@ -47,6 +47,7 @@ catalog:
   "@internationalized/number": 3.6.9
   "@mikro-orm/core": 7.2.10
   "@mikro-orm/postgresql": 7.2.10
+  "@node-saml/node-saml": 5.2.0
   "@number-flow/react": 0.6.2
   "@opennextjs/cloudflare": 1.20.17
   "@playwright/test": 1.65.1
@@ -82,11 +83,12 @@ catalog:
   "@types/pg": 8.23.1
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
+  "@types/three": 0.187.0
   "@vitejs/plugin-react": 6.3.0
-  "@wdio/cli": 9.2.0
-  "@wdio/local-runner": 9.2.0
-  "@wdio/mocha-framework": 9.2.0
-  "@wdio/spec-reporter": 9.2.0
+  "@wdio/cli": 10.2.0
+  "@wdio/local-runner": 10.2.0
+  "@wdio/mocha-framework": 10.2.0
+  "@wdio/spec-reporter": 10.2.0
   ai: 7.0.173
   aws-cdk: 2.1148.1
   aws-cdk-lib: 2.277.0
@@ -150,6 +152,7 @@ catalog:
   node-forge: 1.4.3
   openapi-typescript: 7.13.0
   pg: 8.23.1
+  playwright: 1.65.1
   postcss: 8.5.33
   posthog-js: 1.450.0
   posthog-react-native: 4.87.0
@@ -190,17 +193,18 @@ catalog:
   tailwind-merge: 3.7.0
   tailwind-variants: 4.0.2
   tailwindcss: 4.3.5
+  three: 0.187.0
   tsdown: 0.23.7
   typescript: 7.0.2
   uniwind: npm:uniwind-pro@1.9.2
   victory-native: 43.1.0
-  vite: 8.3.8
+  vite: 7.3.7
   vite-plugin-pwa: 2.0.0
-  vitest: 5.1.0
+  vitest: 4.1.11
   wrangler: 4.163.0
+  yaml: 2.9.1
   yjs: 13.6.33
   zod: 4.6.7
-  yaml: 2.9.1
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).
 # Not overridden: decode-uri-component (query-string 7 needs the CJS 0.2
@@ -325,7 +329,7 @@ minimumReleaseAgeExclude:
 catalogs:
   stackra:
     "@stackra/commitlint-config": 0.33.0
-    "@stackra/cli": 0.33.0
+    "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
   quality:
@@ -337,6 +341,16 @@ catalogs:
     "@commitlint/config-conventional": 21.2.4
   build:
     turbo: 2.11.11
+  legacy:
+    "@types/node": 26.6.6
+    "@vitejs/plugin-react": 6.3.0
+    react-router: 8.5.1
+    typescript: 7.0.2
+    vite: 8.3.8
+    vitest: 5.1.0
+  legacy2:
+    "@types/node": 26.6.6
+    typescript: 7.0.2
 catalogMode: strict
 engineStrict: true
 

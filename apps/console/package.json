@@ -80,7 +80,7 @@
     "recharts": "catalog:",
     "tailwind-merge": "catalog:",
     "@academorix/venue": "workspace:^",
-    "three": "0.170.0"
+    "three": "catalog:"
   },
   "devDependencies": {
     "@size-limit/file": "catalog:",

@@ -58,17 +58,17 @@
     "@academorix/domain": "workspace:^"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.90.0",
-    "@types/node": "^20.19.0",
-    "@types/react": "19.3.0",
-    "react": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@tanstack/react-query": "catalog:",
+    "@types/node": "catalog:legacy2",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.0.0",
-    "react": ">=19"
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-query": {

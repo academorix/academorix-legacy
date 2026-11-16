@@ -31,10 +31,10 @@
     "pictures:approve": "node scripts/pictures.mjs --approve"
   },
   "dependencies": {
-    "zod": "^4.6.6"
+    "zod": "catalog:"
   },
   "peerDependencies": {
-    "three": "0.170.0"
+    "three": "catalog:"
   },
   "peerDependenciesMeta": {
     "three": {
@@ -42,13 +42,13 @@
     }
   },
   "devDependencies": {
-    "@types/three": "0.170.0",
-    "playwright": "1.63.0",
-    "sharp": "0.35.5",
-    "three": "0.170.0",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vite": "^7.3.7",
-    "vitest": "^4.1.11"
+    "@types/three": "catalog:",
+    "playwright": "catalog:",
+    "sharp": "catalog:",
+    "three": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -26,8 +26,10 @@ sections — this app never renders HTML from content.
 - **Share card:** the academy's image, else its logo (small card), else `public/share-default.png`.
   **Icon:** the academy's favicon, else its logo, else `public/icon-default.svg`. `theme-color`
   is the brand colour; `og:locale` is `en_AE` style from the academy's country.
-- Nothing here reads anything but the published document and the academy's public branding: no
-  person's name, photo or data reaches a page, a tag, JSON-LD, the sitemap or a share image.
+- Nothing here reads anything but the published document and the academy's public branding. JSON-LD,
+  meta tags, the sitemap and share images carry no person (`lib/ld.ts`, `lib/seo.ts`). The pages themselves
+  show only the people the consent rules allow: a coach's first name and approved official photo with their
+  own yes, a news post's author, gallery photos with consent (AGENTS.md PII rows for the website).
 
 | Variable              | Where   | Value                                                 |
 | --------------------- | ------- | ----------------------------------------------------- |
@@ -460,6 +462,11 @@ academy may reword in the Website editor).
 
 ## Gap close in wave 3j
 
+- Cloudflare Turnstile is the one third-party script and frame, on form paths only. It sees the visitor's IP
+  address and browser signals outside the UAE (the marketing service also sends the IP and token to Cloudflare's
+  `siteverify`); the exception is recorded in the plan (sites-builder R6) with its per-path CSP
+  (`security-headers.mjs`); the ADR 0021 amendment and the owner's confirmation are still open. Every answer also carries
+  `Permissions-Policy` (camera, microphone, geolocation, payment off) and `Cross-Origin-Opener-Policy: same-origin`.
 - The form's check script stays on the form paths only (decision, 15 Nov night: recommended option). The
   board draws the register and question forms in place on Home; Home shows the section's head and a button
   to the form's page, so no third-party script loads on pages that are not forms

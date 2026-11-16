@@ -1,14 +1,12 @@
 import {
   ArrowDownToLine,
-  ArrowRotateRight,
   CircleExclamation,
   Clock,
-  Ellipsis,
   Pencil,
   TriangleExclamation,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, Chip, Dropdown, Label, toast } from "@heroui/react";
+import { Button, Chip, toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -272,26 +270,6 @@ function WordsReady({
       >
         <div className="flex flex-wrap items-center gap-2">
           {draft ? draftChip : null}
-          <Dropdown>
-            <Button isIconOnly aria-label={t("ops.words.moreWords")} size="sm" variant="ghost">
-              <Ellipsis aria-hidden className="size-4" />
-            </Button>
-            <Dropdown.Popover placement="bottom end">
-              <Dropdown.Menu aria-label={t("ops.words.moreWords")}>
-                <Dropdown.Item
-                  id="reseed"
-                  textValue={t("ops.words.reseed")}
-                  onAction={() => {
-                    setFailure(null);
-                    setReseeding(true);
-                  }}
-                >
-                  <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
-                  <Label>{t("ops.words.reseed")}</Label>
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
           <Button
             isPending={exporting}
             size="sm"
@@ -434,7 +412,15 @@ function WordsReady({
                 onShowMissing={() => setParam({ group: "missing", page: null })}
               />
               <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                <VersionsCard canRestore={!locked} versions={versions} onRestore={setRestoring} />
+                <VersionsCard
+                  canRestore={!locked}
+                  versions={versions}
+                  onReseed={() => {
+                    setFailure(null);
+                    setReseeding(true);
+                  }}
+                  onRestore={setRestoring}
+                />
                 <DiffCard changedCount={current.changes} row={selected} text={textFor(selected)} />
               </div>
               {current.status === "waiting" ? (

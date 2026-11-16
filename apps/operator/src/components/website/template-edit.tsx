@@ -249,7 +249,7 @@ function EditForm({
       <p className="text-xs text-muted">{t("ops.templates.editNote")}</p>
       <ActionError error={failure} />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="tertiary" onPress={onClose}>
+        <Button type="button" variant="ghost" onPress={onClose}>
           {t("ops.tenants.cancel")}
         </Button>
         <Button isDisabled={!complete} isPending={pending} type="submit" variant="primary">

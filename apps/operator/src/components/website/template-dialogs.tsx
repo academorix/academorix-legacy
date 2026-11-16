@@ -246,7 +246,7 @@ export function PublishDrawer({
       eyebrow={t("ops.templates.title")}
       footer={
         <>
-          <Button slot="close" variant="tertiary" onPress={close}>
+          <Button slot="close" variant="ghost" onPress={close}>
             {t("ops.tenants.cancel")}
           </Button>
           <Button
@@ -367,7 +367,7 @@ export function RetireDialog({
                 <ActionError error={error} />
               </AlertDialog.Body>
               <AlertDialog.Footer className="justify-between">
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="ghost">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button
@@ -531,7 +531,7 @@ export function CopyDialog({
                 <ActionError error={error} />
               </AlertDialog.Body>
               <AlertDialog.Footer className="justify-between">
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="ghost">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button

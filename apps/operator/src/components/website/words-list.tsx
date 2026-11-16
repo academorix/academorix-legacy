@@ -14,12 +14,12 @@ import { isChanged, type WordRow } from "@/lib/words-view";
  * icon and word, never colour alone.
  */
 /*
- * The board's table: uppercase muted headings, no fill under them, and the open row as one lime
- * strip (the whole row tinted, a 3 px mark at its start edge, mirrored in Arabic).
+ * The board's table: uppercase muted headings, no fill under them, and the open row as one strip
+ * (the whole row on the second surface with a 3 px lime mark at its start edge, mirrored in Arabic).
  */
 export const LIST_CLASS =
-  "rounded-surface border border-separator bg-surface p-0 [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
-  "[&_tr[aria-selected=true]_td]:bg-accent-soft [&_tr[aria-selected=true]_td:first-child]:relative " +
+  "rounded-surface border border-separator bg-surface p-0 [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:after:content-none [&_td]:rounded-none  [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
+  "[&_tr[aria-selected=true]_td]:bg-surface-secondary [&_tr[aria-selected=true]_td:first-child]:relative " +
   "[&_tr[aria-selected=true]_td:first-child]:before:absolute [&_tr[aria-selected=true]_td:first-child]:before:inset-y-0 " +
   "[&_tr[aria-selected=true]_td:first-child]:before:start-0 [&_tr[aria-selected=true]_td:first-child]:before:w-[3px] " +
   "[&_tr[aria-selected=true]_td:first-child]:before:bg-mark [&_tr[aria-selected=true]_td:first-child]:before:content-['']";
@@ -82,7 +82,7 @@ export function WordsList({
     {
       id: "usedIn",
       header: t("ops.words.col.usedIn"),
-      width: 150,
+      width: 130,
       cell: (r) => (
         <div className="flex items-center gap-1">
           <Tag>
@@ -101,7 +101,7 @@ export function WordsList({
     {
       id: "overrides",
       header: t("ops.words.col.override"),
-      width: 80,
+      width: 76,
       align: "end",
       cell: (r) => <span className="tabular-nums">{format.number(r.overrides)}</span>,
     },
@@ -110,7 +110,7 @@ export function WordsList({
     <DataGrid<WordRow>
       aria-label={t("ops.words.listLabel")}
       columns={columns}
-      className={LIST_CLASS}
+      className={`${LIST_CLASS} [&_th:nth-child(2)]:w-[130px] [&_th:nth-child(3)]:w-[76px]`}
       contentClassName="w-full min-w-0 table-fixed"
       data={[...rows]}
       footer={

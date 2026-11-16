@@ -112,22 +112,25 @@ export function WordsEditor({
   );
   return (
     <Card bodyClassName="space-y-3 p-4" header={header} label={t("ops.words.editorLabel")}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px]">
-        <span className="text-xs text-muted">{t("ops.words.usedIn")}</span>
-        {row.usedIn.map((u) => (
-          <Tag key={u}>{t.dynamic(`ops.words.place.${u}`, u)}</Tag>
-        ))}
-        <span className="grow" />
-        <span className="inline-flex items-center gap-1.5 font-semibold">
-          <Person aria-hidden className="size-3.5" />
-          {t("ops.words.overridden", { count: row.overrides })}
-        </span>
-        {row.overrides > 0 ? (
-          <Button className="group -ms-1" size="sm" variant="ghost" onPress={onSeeWhich}>
-            {t("ops.words.seeWhich")}
-            <ArrowMark />
-          </Button>
-        ) : null}
+      <div className="space-y-3 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">{t("ops.words.usedIn")}</span>
+          {row.usedIn.map((u) => (
+            <Tag key={u}>{t.dynamic(`ops.words.place.${u}`, u)}</Tag>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2">
+          <span className="inline-flex items-center gap-1.5 font-bold">
+            <Person aria-hidden className="size-3.5" />
+            {t("ops.words.overridden", { count: row.overrides })}
+          </span>
+          {row.overrides > 0 ? (
+            <Button className="group" size="sm" variant="ghost" onPress={onSeeWhich}>
+              {t("ops.words.seeWhich")}
+              <ArrowMark />
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">

@@ -20,6 +20,7 @@ import {
 } from "@academorix/api/react";
 import { useMemo } from "react";
 
+import { placesOf } from "./words-places";
 import { WORD_LOCALES, type WordLocale } from "./words-text";
 import {
   PAGE_SIZE,
@@ -61,7 +62,7 @@ export function rowOf(r: OpsWordRowView): WordRow {
     live: each((l) => r.live[l] ?? ""),
     limits: r.max,
     missing: r.missing,
-    usedIn: r.usedIn,
+    usedIn: placesOf(r.usedIn),
     overrides: r.overrides,
     edited: r.draft !== null,
   };

@@ -224,7 +224,7 @@ export function RestoreDialog({
                 <ActionError error={error} />
               </AlertDialog.Body>
               <AlertDialog.Footer className="justify-between">
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="ghost">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button
@@ -373,7 +373,7 @@ export function ReseedDialog({
             <ActionError error={error} />
           </AlertDialog.Body>
           <AlertDialog.Footer className="justify-between">
-            <Button slot="close" variant="tertiary">
+            <Button slot="close" variant="ghost">
               {t("ops.tenants.cancel")}
             </Button>
             <Button

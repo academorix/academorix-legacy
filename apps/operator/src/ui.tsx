@@ -56,12 +56,14 @@ export function PageHeader({
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-2">
-            <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+            <h1 className="font-heading text-[28px] leading-7 font-extrabold uppercase italic rtl:not-italic">
+              {title}
+            </h1>
             {info}
           </span>
           {badge}
         </div>
-        {description ? <p className="max-w-4xl text-sm text-muted">{description}</p> : null}
+        {description ? <p className="max-w-4xl text-[13px] text-muted">{description}</p> : null}
       </div>
       {children}
       {actions ? <PageActions>{actions}</PageActions> : null}

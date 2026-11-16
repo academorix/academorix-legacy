@@ -1,5 +1,7 @@
 import {
+  ArrowRotateRight,
   CircleExclamation,
+  Ellipsis,
   Clock,
   ClockArrowRotateLeft,
   LayoutHeader,
@@ -7,7 +9,7 @@ import {
   Shield,
   CircleCheck,
 } from "@gravity-ui/icons";
-import { Button, Chip, Description, Input, Label, TextField } from "@heroui/react";
+import { Button, Chip, Description, Dropdown, Input, Label, TextField } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { Picker } from "@/components/picker";
@@ -30,16 +32,40 @@ export function VersionsCard({
   versions,
   canRestore,
   onRestore,
+  onReseed,
 }: {
   versions: readonly WordsVersion[];
   /** An older version can be brought back only while no request is waiting. */
   canRestore: boolean;
   onRestore: (v: WordsVersion) => void;
+  /** Check the catalogue against the release's phrases (opens the reseed preview). */
+  onReseed: () => void;
 }) {
   const { t, format } = useI18n();
   const stamp = (at: string) => moment(format, at, (time) => t("ops.words.today", { time }));
   return (
     <Card
+      aside={
+        <Dropdown>
+          <Button
+            isIconOnly
+            aria-label={t("ops.words.moreWords")}
+            className="size-7 min-h-0 min-w-0"
+            size="sm"
+            variant="ghost"
+          >
+            <Ellipsis aria-hidden className="size-4" />
+          </Button>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu aria-label={t("ops.words.moreWords")}>
+              <Dropdown.Item id="reseed" textValue={t("ops.words.reseed")} onAction={onReseed}>
+                <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                <Label>{t("ops.words.reseed")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      }
       bodyClassName="p-0"
       icon={<ClockArrowRotateLeft className="size-4" />}
       title={t("ops.words.versions")}

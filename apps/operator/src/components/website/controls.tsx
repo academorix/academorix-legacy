@@ -126,7 +126,7 @@ export function PillGroup<K extends string>({
 }: {
   label: string;
   value: K;
-  options: readonly { id: K; label: string }[];
+  options: readonly { id: K; label: ReactNode }[];
   onChange: (id: K) => void;
 }) {
   return (

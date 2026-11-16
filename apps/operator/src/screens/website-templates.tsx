@@ -4,7 +4,14 @@ import { Button, Dropdown, Label, toast } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { AddPill, ListSearch, onSlashFocus, PageInfo, Seg } from "@/components/website/controls";
+import {
+  AddPill,
+  ListSearch,
+  onSlashFocus,
+  PageInfo,
+  PillGroup,
+  Seg,
+} from "@/components/website/controls";
 import {
   CopyDialog,
   PublishDrawer,
@@ -13,8 +20,8 @@ import {
 } from "@/components/website/template-dialogs";
 import { TemplateEditDrawer } from "@/components/website/template-edit";
 import {
-  LanguageChips,
   StatusChip,
+  TemplateLanguages,
   TemplateCardView,
   useSuits,
   type CardActions,
@@ -27,13 +34,15 @@ import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
 import {
   countTemplates,
   filterTemplates,
+  readyCounts,
   TEMPLATE_STATUSES,
   ImportFileError,
   type TemplateCard,
   type TemplateFilter,
 } from "@/lib/templates-view";
 import { useTemplatePlan, useTemplatesLoad, useTemplateVersions } from "@/lib/templates-data";
-import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { dirOfLocale, nativeName } from "@/lib/words-languages";
+import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { Empty, PageHeader } from "@/ui";
 
 /*
@@ -92,9 +101,8 @@ function TemplatesReady({
     ? (params.get("status") as TemplateFilter)
     : "all";
   const sport = params.get("sport");
-  const language = (WORD_LOCALES as readonly string[]).includes(params.get("language") ?? "")
-    ? (params.get("language") as WordLocale)
-    : null;
+  const languageParam = params.get("language");
+  const language: WordLocale | null = isWordLocale(languageParam) ? languageParam : null;
   const list = params.get("view") === "list";
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -109,6 +117,7 @@ function TemplatesReady({
 
   const sportName = (k: string) => sportLabel(k, locale);
   const counts = useMemo(() => countTemplates(cards), [cards]);
+  const readyIn = useMemo(() => readyCounts(cards), [cards]);
   const shown = useMemo(
     () => filterTemplates(cards, { search, status, sport, locale: language }, sportName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -214,7 +223,7 @@ function TemplatesReady({
     {
       id: "languages",
       header: t("ops.templates.languages"),
-      cell: (c) => <LanguageChips ready={c.ready} />,
+      cell: (c) => <TemplateLanguages card={c} />,
     },
     {
       id: "version",
@@ -336,13 +345,6 @@ function TemplatesReady({
           value={sport}
           onChange={(v) => setParam({ sport: v })}
         />
-        <FilterMenu
-          clearLabel={t("ops.templates.anyLanguageOption")}
-          label={t("ops.templates.filterLanguage")}
-          options={WORD_LOCALES.map((l) => ({ id: l, label: t(`ops.words.lang.${l}`) }))}
-          value={language}
-          onChange={(v) => setParam({ language: v })}
-        />
         <span className="grow" />
         <Seg
           label={t("ops.templates.viewLabel")}
@@ -352,6 +354,29 @@ function TemplatesReady({
           ]}
           value={list ? "list" : "cards"}
           onChange={(next) => setParam({ view: next === "list" ? "list" : null })}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted">{t("ops.templates.readyIn")}</span>
+        <PillGroup<string>
+          label={t("ops.templates.filterLanguage")}
+          options={[
+            { id: "all", label: t("ops.templates.anyLanguageOption") },
+            ...WORD_LOCALES.map((l) => ({
+              id: l as string,
+              label: (
+                <>
+                  <bdi dir={dirOfLocale(l)} lang={l}>
+                    {nativeName(l)}
+                  </bdi>{" "}
+                  <span className="tabular-nums text-muted">{format.number(readyIn[l])}</span>
+                </>
+              ),
+            })),
+          ]}
+          value={language ?? "all"}
+          onChange={(next) => setParam({ language: next === "all" ? null : next })}
         />
       </div>
 

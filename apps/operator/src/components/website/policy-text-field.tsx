@@ -11,6 +11,7 @@ import {
   type Edit,
   type PolicyInline,
 } from "@/lib/policy-markup";
+import { dirOfLocale } from "@/lib/words-languages";
 import type { WordLocale } from "@/lib/words-text";
 
 /*
@@ -43,7 +44,7 @@ export function PolicyPreview({ text, locale }: { text: string; locale: WordLoca
   return (
     <div
       className="space-y-1.5 rounded-control border border-separator bg-surface p-3 text-sm"
-      dir={locale === "ar" ? "rtl" : "ltr"}
+      dir={dirOfLocale(locale)}
       lang={locale}
     >
       {blocks.map((b, i) =>
@@ -148,13 +149,7 @@ export function PolicyTextField({
             </Button>
           ))}
         </div>
-        <TextArea
-          ref={ref}
-          className="resize-y"
-          dir={locale === "ar" ? "rtl" : "ltr"}
-          lang={locale}
-          rows={5}
-        />
+        <TextArea ref={ref} className="resize-y" dir={dirOfLocale(locale)} lang={locale} rows={5} />
         <p className="text-xs text-muted">{hint}</p>
         <FieldError>{error}</FieldError>
       </TextField>

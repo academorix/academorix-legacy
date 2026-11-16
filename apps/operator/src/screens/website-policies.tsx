@@ -5,11 +5,12 @@ import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { PageInfo, Tag } from "@/components/website/controls";
+import { LanguageChips } from "@/components/website/language-readiness";
 import { PolicyEditorDrawer } from "@/components/website/policy-editor";
 import { LoadFailed, NoWebsiteAccess } from "@/components/website/states";
 import { useI18n } from "@/lib/i18n";
 import { usePoliciesLoad } from "@/lib/policies-data";
-import type { PolicyCard } from "@/lib/policies-view";
+import { policyReadiness, type PolicyCard } from "@/lib/policies-view";
 import { moment } from "@/lib/website-dates";
 import { PageHeader } from "@/ui";
 import { Skeleton } from "@heroui/react";
@@ -159,6 +160,17 @@ function PolicyCardView({
           <p className="text-sm text-muted">
             {t("ops.policies.sectionCount", { count: latest.content.sections.length })}
           </p>
+          <LanguageChips
+            gapName={(gap) =>
+              gap === "title"
+                ? t("ops.policies.gap.title")
+                : (latest.content.sections.find((s) => s.id === gap)?.heading[locale as "en"] ??
+                    latest.content.sections.find((s) => s.id === gap)?.heading.en) ||
+                  gap
+            }
+            gaps={policyReadiness(latest.content).gaps}
+            ready={policyReadiness(latest.content).percent}
+          />
           <p className="text-xs text-muted">
             {t("ops.policies.publishedBy", {
               name: latest.publishedBy,

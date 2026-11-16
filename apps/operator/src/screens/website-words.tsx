@@ -1,7 +1,9 @@
 import {
   ArrowDownToLine,
+  ArrowUpFromLine,
   CircleExclamation,
   Clock,
+  Globe,
   Pencil,
   TriangleExclamation,
   Xmark,
@@ -12,10 +14,12 @@ import { useSearchParams } from "react-router";
 
 import {
   ApprovalDrawer,
+  ImportDialog,
   OverridersDrawer,
   ReseedDialog,
   RestoreDialog,
 } from "@/components/website/words-dialogs";
+import { LanguagesDrawer, MissingInMenu } from "@/components/website/words-languages";
 import {
   ListSearch,
   onSlashFocus,
@@ -35,10 +39,16 @@ import {
 import { LoadFailed, NoWebsiteAccess, WordsSkeleton } from "@/components/website/states";
 import { useI18n } from "@/lib/i18n";
 import { blockingOf, checksOf } from "@/lib/words-check";
-import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { isBetaByDefault } from "@/lib/words-languages";
+import { eachLocale, isWordLocale, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { useOverriders, useWordsLoad, type WordsLoad } from "@/lib/words-data";
 import {
   canSend,
+  DEFAULT_NEXT_TO_ENGLISH,
+  isBeta,
+  MAX_NEXT_TO_ENGLISH,
+  shownFrom,
+  shownParam,
   WORD_GROUPS,
   type PerLocale,
   type WordFilter,
@@ -50,11 +60,14 @@ import { ActionError, Empty, PageHeader } from "@/ui";
 
 /*
  * Ops → Website → Words (boards OpsWordCatalogue and its light twin): the platform's catalogue of
- * the words academy websites and widgets say. Search and filter, one phrase in English, Arabic
- * and Russian side by side, versions, the draft against live, and "Send for approval": a publish
- * needs a second operator, so the author waits, and the other operator approves or rejects with a
- * reason. The list of phrases is fixed by the platform; operators edit words, never the list.
- * Address: `?group=` the filter, `?phrase=` the open phrase, `?page=`, `?approval=1` the drawer.
+ * the words academy websites and widgets say, in fifteen languages. Search and filter, one phrase in
+ * English and up to two other languages side by side (chosen from all fifteen), versions, the draft
+ * against live, and "Send for approval": a publish needs a second operator, so the author waits, and
+ * the other operator approves or rejects with a reason. The Languages panel records which languages
+ * a native reader has read (the others are Beta). The list of phrases is fixed by the platform;
+ * operators edit words, never the list.
+ * Address: `?group=` the filter, `?phrase=` the open phrase, `?page=`, `?approval=1` the drawer,
+ * `?langs=hi,ur` the languages beside English, `?languages=1` the Languages panel.
  */
 
 /** Words being typed for a phrase: the row they started from and the text so far. */
@@ -77,7 +90,10 @@ export function WordsScreen() {
     const id = setTimeout(() => setSearched(search), 250);
     return () => clearTimeout(id);
   }, [search]);
-  const load = useWordsLoad({ search: searched, filter, page });
+  const missingInParam = params.get("missingIn");
+  const missingIn: WordLocale | null =
+    filter === "missing" && isWordLocale(missingInParam) ? missingInParam : null;
+  const load = useWordsLoad({ search: searched, filter, page, missingIn });
   if (load.status === "loading")
     return (
       <WordsPageShell>
@@ -96,7 +112,15 @@ export function WordsScreen() {
         <LoadFailed error={load.error} title={t("ops.words.errorTitle")} onRetry={load.retry} />
       </WordsPageShell>
     );
-  return <WordsReady filter={filter} load={load} search={search} setSearch={setSearch} />;
+  return (
+    <WordsReady
+      filter={filter}
+      load={load}
+      missingIn={missingIn}
+      search={search}
+      setSearch={setSearch}
+    />
+  );
 }
 
 function WordsPageShell({ children }: { children: React.ReactNode }) {
@@ -118,11 +142,13 @@ type Ready = Extract<WordsLoad, { status: "ready" }>;
 function WordsReady({
   load,
   filter,
+  missingIn,
   search,
   setSearch,
 }: {
   load: Ready;
   filter: WordFilter;
+  missingIn: WordLocale | null;
   search: string;
   setSearch: (v: string) => void;
 }) {
@@ -149,6 +175,21 @@ function WordsReady({
   const [seeWhich, setSeeWhich] = useState<{ key: string; text: string } | null>(null);
   const overriders = useOverriders(seeWhich?.key ?? null);
   const [reseeding, setReseeding] = useState(false);
+  const [importing, setImporting] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Looking at what a language lacks shows that language beside English, unless the address says otherwise.
+  const shown =
+    params.get("langs") === null && missingIn && missingIn !== "en"
+      ? [missingIn, ...DEFAULT_NEXT_TO_ENGLISH.filter((l) => l !== missingIn)].slice(
+          0,
+          MAX_NEXT_TO_ENGLISH,
+        )
+      : shownFrom(params.get("langs"));
+  const languages = data.languages;
+  const beta = eachLocale((l) =>
+    isBeta(isBetaByDefault(l), languages.find((x) => x.locale === l)?.read ?? null),
+  );
+  const betaCount = WORD_LOCALES.filter((l) => beta[l]).length;
 
   const current = draft ?? EMPTY_DRAFT;
   const locked = current.status === "waiting";
@@ -270,6 +311,42 @@ function WordsReady({
       >
         <div className="flex flex-wrap items-center gap-2">
           {draft ? draftChip : null}
+          <Button size="sm" variant="outline" onPress={() => setParam({ languages: "1" })}>
+            <Globe aria-hidden className="size-4" />
+            {t("ops.words.languagesButton")}
+            {betaCount > 0 ? (
+              <Chip color="warning" size="sm" variant="soft">
+                <Chip.Label>
+                  {t("ops.words.betaCount", { count: format.number(betaCount) })}
+                </Chip.Label>
+              </Chip>
+            ) : null}
+          </Button>
+          <input
+            ref={fileInput}
+            accept="text/csv,.csv"
+            aria-label={t("ops.words.import")}
+            className="sr-only"
+            tabIndex={-1}
+            type="file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) {
+                setFailure(null);
+                setImporting(file);
+              }
+            }}
+          />
+          <Button
+            isDisabled={locked}
+            size="sm"
+            variant="outline"
+            onPress={() => fileInput.current?.click()}
+          >
+            <ArrowUpFromLine aria-hidden className="size-4" />
+            {t("ops.words.import")}
+          </Button>
           <Button
             isPending={exporting}
             size="sm"
@@ -334,10 +411,19 @@ function WordsReady({
           onChange={(next) => setParam({ group: next === "all" ? null : next, page: null })}
         />
         <span className="grow" />
+        {filter === "missing" ? (
+          <MissingInMenu
+            languages={languages}
+            value={missingIn}
+            onChange={(l) => setParam({ missingIn: l, page: null })}
+          />
+        ) : null}
         <span>
           <PillSwitch
             isSelected={filter === "missing"}
-            onChange={(on) => setParam({ group: on ? "missing" : null, page: null })}
+            onChange={(on) =>
+              setParam({ group: on ? "missing" : null, missingIn: null, page: null })
+            }
           >
             <TriangleExclamation aria-hidden className="size-3.5" />
             {t("ops.words.filter.missing", { count: format.number(counts.missing) })}
@@ -363,7 +449,7 @@ function WordsReady({
               variant="secondary"
               onPress={() => {
                 setSearch("");
-                setParam({ group: null, page: null });
+                setParam({ group: null, missingIn: null, page: null });
               }}
             >
               <Xmark aria-hidden className="size-4" />
@@ -391,10 +477,22 @@ function WordsReady({
             <div className="min-w-0 space-y-3">
               <WordsEditor
                 key={selected.key}
+                beta={beta}
+                languages={languages}
                 locked={locked}
                 missingTotal={draftMissing}
                 row={selected}
+                shown={shown}
                 text={textFor(selected)}
+                onShown={(next) => setParam({ langs: shownParam(next) ?? null })}
+                onShowLanguage={(l) =>
+                  setParam({
+                    langs:
+                      shownParam(
+                        shown.includes(l) ? shown : [...shown.slice(0, MAX_NEXT_TO_ENGLISH - 1), l],
+                      ) ?? null,
+                  })
+                }
                 onBackToLive={() => {
                   setEdits((e) => omit(e, selected.key));
                   void run("decide", () => actions.backToLive(selected.key));
@@ -485,6 +583,55 @@ function WordsReady({
         phrase={seeWhich}
         total={overriders.total}
         onClose={() => setSeeWhich(null)}
+      />
+      <LanguagesDrawer
+        betaByDefault={eachLocale(isBetaByDefault)}
+        isOpen={params.get("languages") === "1"}
+        languages={languages}
+        onClearRead={
+          actions.clearRead
+            ? async (l) => {
+                await actions.clearRead!(l);
+                toast.success(t("ops.words.clearedToast", { language: t(`ops.words.lang.${l}`) }));
+              }
+            : undefined
+        }
+        onClose={() => setParam({ languages: null })}
+        onMarkRead={
+          actions.markRead
+            ? async (l, reader, day) => {
+                await actions.markRead!(l, reader, day);
+                toast.success(
+                  t("ops.words.markedToast", { language: t(`ops.words.lang.${l}`), name: reader }),
+                );
+              }
+            : undefined
+        }
+        onShowMissing={(l) =>
+          setParam({
+            group: "missing",
+            missingIn: l,
+            page: null,
+            phrase: null,
+          })
+        }
+        onShow={(l) =>
+          setParam({
+            langs:
+              shownParam(
+                l === "en" || shown.includes(l)
+                  ? shown
+                  : [...shown.slice(0, MAX_NEXT_TO_ENGLISH - 1), l],
+              ) ?? null,
+          })
+        }
+      />
+      <ImportDialog
+        key={importing ? `${importing.name}:${importing.lastModified}:${importing.size}` : "none"}
+        file={importing}
+        read={actions.readImport}
+        apply={actions.applyImport}
+        onClose={() => setImporting(null)}
       />
       <ReseedDialog
         error={reseeding ? failure : null}

@@ -33,7 +33,8 @@ import {
   type TemplateCheck,
   type TemplateVersion,
 } from "@/lib/templates-view";
-import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { CORE_LOCALES, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { dirOfLocale } from "@/lib/words-languages";
 import { listJoin } from "@/lib/list-join";
 import { ActionError } from "@/ui";
 
@@ -59,6 +60,13 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
           phrases: check.phrases,
           titles: check.titles,
         });
+      case "languages_optional_gap": {
+        const names = check.locales.map(lang);
+        return t("ops.templates.check.optionalGaps", {
+          names: listJoin(names, locale),
+          count: names.length,
+        });
+      }
       case "languages_ready": {
         const names = check.locales.map(lang);
         return check.locales.length === WORD_LOCALES.length
@@ -84,25 +92,45 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         });
     }
   })();
-  const Icon = check.state === "gap" ? CircleExclamation : Check;
+  const Icon =
+    check.state === "gap"
+      ? CircleExclamation
+      : check.state === "warning"
+        ? TriangleExclamation
+        : Check;
+  const tone =
+    check.state === "ready"
+      ? "bg-success-soft text-success"
+      : check.state === "warning"
+        ? "bg-warning-soft text-warning"
+        : "bg-danger-soft text-danger";
+  const stateWord =
+    check.state === "ready"
+      ? "ops.templates.check.stateReady"
+      : check.state === "warning"
+        ? "ops.templates.check.stateOptional"
+        : "ops.templates.check.stateGap";
   return (
     <li className="flex items-center gap-3 text-sm">
-      <span
-        aria-hidden
-        className={`grid size-6 shrink-0 place-items-center rounded-full ${
-          ready ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
-        }`}
-      >
+      <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${tone}`}>
         <Icon className="size-3.5" />
       </span>
-      <span>
+      <span className="min-w-0 flex-1">
         {text}
-        <span className="sr-only">
-          {` (${t(ready ? "ops.templates.check.stateReady" : "ops.templates.check.stateGap")})`}
-        </span>
+        <span className="sr-only">{` (${t(stateWord)})`}</span>
+        {check.code === "languages_optional_gap" ? (
+          <span className="mt-1 block">
+            <ArrowLink to={`/website/words?group=missing&template=${template.id}`}>
+              {t("ops.templates.check.openMissing")}
+            </ArrowLink>
+          </span>
+        ) : null}
       </span>
       {check.code === "language_gap" ? (
-        <ArrowLink className="ms-auto" to={`/website/words?group=missing&template=${template.id}`}>
+        <ArrowLink
+          className="ms-auto shrink-0 whitespace-nowrap"
+          to={`/website/words?group=missing&missingIn=${check.locale}&template=${template.id}`}
+        >
           {t("ops.templates.check.openWords", { language: lang(check.locale) })}
         </ArrowLink>
       ) : null}
@@ -491,7 +519,8 @@ export function CopyDialog({
     WordLocale,
     string
   >;
-  const complete = WORD_LOCALES.every((l) => all[l] !== "");
+  // English, Arabic and Russian are written here; the other twelve start from the original's own names.
+  const complete = CORE_LOCALES.every((l) => all[l] !== "");
   return (
     <AlertDialog.Backdrop isOpen={template !== null} onOpenChange={(o) => (o ? null : close())}>
       <AlertDialog.Container>
@@ -507,7 +536,7 @@ export function CopyDialog({
                 </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="space-y-4">
-                {WORD_LOCALES.map((l) => (
+                {CORE_LOCALES.map((l) => (
                   <TextField
                     key={l}
                     isRequired
@@ -518,9 +547,14 @@ export function CopyDialog({
                     <Label>
                       {t("ops.templates.copyNameIn", { language: t(`ops.words.lang.${l}`) })}
                     </Label>
-                    <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={80} />
+                    <Input dir={dirOfLocale(l)} lang={l} maxLength={80} />
                   </TextField>
                 ))}
+                <p className="text-xs text-muted">
+                  {t("ops.templates.copyOthers", {
+                    count: WORD_LOCALES.length - CORE_LOCALES.length,
+                  })}
+                </p>
                 <Picker
                   label={t("ops.templates.copySports")}
                   options={TEMPLATE_SPORTS.map((k) => ({ id: k, label: sportLabel(k, locale) }))}

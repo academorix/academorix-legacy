@@ -4,13 +4,18 @@ import {
   STARTER_TEXT_MAX,
   type SiteTemplateColour,
 } from "@academorix/domain";
-import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { PillGroup } from "@/components/website/controls";
+import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
 import { useI18n } from "@/lib/i18n";
 import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
 import {
+  draftGaps,
+  draftReadiness,
+  draftSavable,
   TEMPLATE_LAYOUTS,
   TEMPLATE_TINTS,
   type TemplateCard,
@@ -19,19 +24,27 @@ import {
   type TemplatesActions,
 } from "@/lib/templates-view";
 import { useTemplateDraft } from "@/lib/templates-data";
-import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/lib/words-languages";
+import {
+  isCoreLocale,
+  SOURCE_LOCALE,
+  WORD_LOCALES,
+  eachLocale,
+  type WordLocale,
+} from "@/lib/words-text";
 import { ActionError, Choice, MultiChoice } from "@/ui";
 
 /*
- * Edit a template's draft, or make a new template: its name and description in each language,
- * the sports it suits, the page structure it starts and the structural words (page names, button
- * words) it places. Saving changes the draft only; nothing reaches an academy until a version is
+ * Edit a template's draft, or make a new template: its name and description and the structural
+ * words (page names, button words) in the language chosen at the top (all fifteen, English shown
+ * under each field as the source, the percentage of each language beside it), the sports it suits
+ * and the page structure it starts. Saving changes the draft only; nothing reaches an academy until a version is
  * published, and a published version is never changed.
  */
 
 const blank = (): TemplateDraft => ({
-  name: { en: "", ar: "", ru: "" },
-  description: { en: "", ar: "", ru: "" },
+  name: eachLocale(() => ""),
+  description: eachLocale(() => ""),
   suits: [],
   layout: "one",
   needs: null,
@@ -98,11 +111,19 @@ function EditForm({
 }) {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState(initial);
+  const [lang, setLang] = useState<WordLocale>(SOURCE_LOCALE);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  const name = useLanguageName();
+  const ready = draftReadiness(draft);
+  const gaps = draftGaps(draft, lang);
+  const dir = dirOfLocale(lang);
+  const source = lang !== SOURCE_LOCALE;
+  const sourceLine = (en: string) =>
+    en.trim() === "" ? t("ops.templates.sourceEmpty") : t("ops.templates.sourceLine", { text: en });
   const set = (field: "name" | "description", l: WordLocale, v: string) =>
     setDraft((d) => ({ ...d, [field]: { ...d[field], [l]: v } }));
-  const complete = WORD_LOCALES.every((l) => draft.name[l].trim() !== "");
+  const complete = draftSavable(draft);
   const save = async () => {
     setPending(true);
     setFailure(null);
@@ -124,34 +145,61 @@ function EditForm({
         if (complete) void save();
       }}
     >
-      {WORD_LOCALES.map((l) => (
-        <TextField
-          key={`name-${l}`}
-          isRequired
-          name={`name-${l}`}
-          value={draft.name[l]}
-          onChange={(v) => set("name", l, v)}
-        >
-          <Label>{t("ops.templates.nameIn", { language: t(`ops.words.lang.${l}`) })}</Label>
-          <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={STARTER_TEXT_MAX} />
-        </TextField>
-      ))}
-      {WORD_LOCALES.map((l) => (
-        <TextField
-          key={`description-${l}`}
-          name={`description-${l}`}
-          value={draft.description[l]}
-          onChange={(v) => set("description", l, v)}
-        >
-          <Label>{t("ops.templates.descriptionIn", { language: t(`ops.words.lang.${l}`) })}</Label>
-          <TextArea
-            dir={l === "ar" ? "rtl" : "ltr"}
-            lang={l}
-            maxLength={STARTER_DESCRIPTION_MAX}
-            rows={2}
-          />
-        </TextField>
-      ))}
+      <div className="space-y-2">
+        <PillGroup<string>
+          label={t("ops.templates.editLanguage")}
+          options={WORD_LOCALES.map((l) => ({
+            id: l as string,
+            label: (
+              <>
+                <bdi dir={dirOfLocale(l)} lang={l}>
+                  {languageInfo(l).nativeName}
+                </bdi>
+                {ready[l] < 100 ? (
+                  <span className="tabular-nums text-muted">{` ${ready[l]}%`}</span>
+                ) : null}
+              </>
+            ),
+          }))}
+          value={lang}
+          onChange={(next) => setLang(next as WordLocale)}
+        />
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>
+            <LanguageName locale={lang} muted />
+          </span>
+          {isBetaByDefault(lang) ? <BetaTag /> : null}
+          <span>
+            {isCoreLocale(lang) ? t("ops.templates.langRequired") : t("ops.templates.langOptional")}
+          </span>
+          <span className="tabular-nums" role="status">
+            {gaps.length === 0
+              ? t("ops.templates.langDone")
+              : t("ops.templates.langGaps", { count: gaps.length })}
+          </span>
+        </p>
+      </div>
+      <TextField
+        key={`name-${lang}`}
+        isRequired={isCoreLocale(lang)}
+        name={`name-${lang}`}
+        value={draft.name[lang]}
+        onChange={(v) => set("name", lang, v)}
+      >
+        <Label>{t("ops.templates.nameIn", { language: name(lang) })}</Label>
+        <Input dir={dir} lang={lang} maxLength={STARTER_TEXT_MAX} />
+        {source ? <Description dir="ltr">{sourceLine(draft.name.en)}</Description> : null}
+      </TextField>
+      <TextField
+        key={`description-${lang}`}
+        name={`description-${lang}`}
+        value={draft.description[lang]}
+        onChange={(v) => set("description", lang, v)}
+      >
+        <Label>{t("ops.templates.descriptionIn", { language: name(lang) })}</Label>
+        <TextArea dir={dir} lang={lang} maxLength={STARTER_DESCRIPTION_MAX} rows={2} />
+        {source ? <Description dir="ltr">{sourceLine(draft.description.en)}</Description> : null}
+      </TextField>
       <MultiChoice
         label={t("ops.templates.copySports")}
         options={TEMPLATE_SPORTS.map((k) => ({ id: k, label: sportLabel(k, locale) }))}
@@ -222,27 +270,23 @@ function EditForm({
         <fieldset className="space-y-3">
           <legend className="text-sm font-semibold">{t("ops.templates.wordsLegend")}</legend>
           {Object.entries(draft.words).map(([key, text]) => (
-            <div key={key} className="space-y-2 rounded-control bg-surface-secondary p-3">
-              <p className="text-xs font-semibold text-muted">
-                {t.dynamic(`ops.templates.word.${key}`, key)}
-              </p>
-              {WORD_LOCALES.map((l) => (
-                <TextField
-                  key={l}
-                  aria-label={`${t.dynamic(`ops.templates.word.${key}`, key)} · ${t(`ops.words.lang.${l}`)}`}
-                  name={`${key}-${l}`}
-                  value={text[l]}
-                  onChange={(v) =>
-                    setDraft((d) => ({
-                      ...d,
-                      words: { ...d.words, [key]: { ...d.words[key]!, [l]: v } },
-                    }))
-                  }
-                >
-                  <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={STARTER_TEXT_MAX} />
-                </TextField>
-              ))}
-            </div>
+            <TextField
+              key={`${key}-${lang}`}
+              name={`${key}-${lang}`}
+              value={text[lang]}
+              onChange={(v) =>
+                setDraft((d) => ({
+                  ...d,
+                  words: { ...d.words, [key]: { ...d.words[key]!, [lang]: v } },
+                }))
+              }
+            >
+              <Label>{t.dynamic(`ops.templates.word.${key}`, key)}</Label>
+              <Input dir={dir} lang={lang} maxLength={STARTER_TEXT_MAX} />
+              {source ? (
+                <Description dir="ltr">{sourceLine(draft.words[key]?.en ?? "")}</Description>
+              ) : null}
+            </TextField>
           ))}
         </fieldset>
       ) : null}

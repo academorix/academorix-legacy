@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { DUBAI, moment } from "@/lib/website-dates";
+import { dirOfLocale } from "@/lib/words-languages";
 import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/lib/words-text";
 import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
 
@@ -120,7 +121,7 @@ export function VersionsCard({
 function Marked({ parts, locale }: { parts: readonly DiffPart[]; locale: WordLocale }) {
   const { t } = useI18n();
   return (
-    <span dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+    <span dir={dirOfLocale(locale)} lang={locale}>
       {parts.map((p, i) =>
         p.kind === "same" ? (
           <span key={i}>{p.text}</span>

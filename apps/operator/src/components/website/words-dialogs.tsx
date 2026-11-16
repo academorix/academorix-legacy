@@ -1,4 +1,4 @@
-import { ArrowUturnCcwLeft, CircleInfo, Person } from "@gravity-ui/icons";
+import { ArrowUturnCcwLeft, CircleInfo, Person, TriangleExclamation } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
@@ -9,10 +9,12 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { useI18n } from "@/lib/i18n";
+import { listJoin } from "@/lib/list-join";
+import { dirOfLocale } from "@/lib/words-languages";
 import { moment } from "@/lib/website-dates";
 import { ActionError } from "@/ui";
 import { diffWords, type DiffPart, type WordLocale } from "@/lib/words-text";
@@ -20,9 +22,14 @@ import type {
   WordChange,
   WordOverrider,
   WordsDraft,
+  WordsImportPlan,
+  WordsImportReading,
+  WordsImportResult,
   WordsReseedPreview,
   WordsVersion,
 } from "@/lib/words-view";
+
+import { useLanguageName } from "./words-languages";
 
 /*
  * The two overlays of Ops → Website → Words: the second operator's approval (what changes, then
@@ -32,7 +39,7 @@ import type {
 
 function Marked({ parts, locale }: { parts: readonly DiffPart[]; locale: WordLocale }) {
   return (
-    <span dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+    <span dir={dirOfLocale(locale)} lang={locale}>
       {parts.map((p, i) =>
         p.kind === "same" ? (
           <span key={i}>{p.text}</span>
@@ -384,6 +391,174 @@ export function ReseedDialog({
             >
               {t("ops.words.reseedConfirm")}
             </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}
+
+type ImportState =
+  | { step: "reading" }
+  | { step: "bad"; problem: Extract<WordsImportReading, { ok: false }>["problem"] }
+  | { step: "ready"; plan: WordsImportPlan }
+  | { step: "writing"; plan: WordsImportPlan; done: number }
+  | { step: "done"; plan: WordsImportPlan; result: WordsImportResult }
+  | { step: "failed"; error: unknown };
+
+/**
+ * Import words from a file (the export's own shape: `key`, then a `draft_<code>` or `<code>` column per
+ * language). The file is read and checked first and the dialog says what would change: phrases that
+ * differ, phrases already the same, keys the catalogue does not have, phrases that would not pass the
+ * checks. Confirming puts the changed phrases in the draft, one at a time through the same edit the
+ * screen makes; nothing goes live until a second operator approves, as with any change.
+ */
+export function ImportDialog({
+  file,
+  read,
+  apply,
+  onClose,
+}: {
+  file: File | null;
+  read: (file: File) => Promise<WordsImportReading>;
+  apply: (
+    plan: WordsImportPlan,
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<WordsImportResult>;
+  onClose: () => void;
+}) {
+  const { t, format, locale } = useI18n();
+  const name = useLanguageName();
+  const [state, setState] = useState<ImportState>({ step: "reading" });
+  useEffect(() => {
+    if (!file) return;
+    let live = true;
+    read(file)
+      .then((r) => {
+        if (live)
+          setState(r.ok ? { step: "ready", plan: r.plan } : { step: "bad", problem: r.problem });
+      })
+      .catch((e: unknown) => live && setState({ step: "failed", error: e }));
+    return () => {
+      live = false;
+    };
+  }, [file, read]);
+  const plan = "plan" in state ? state.plan : null;
+  const busy = state.step === "writing";
+  const run = () => {
+    if (state.step !== "ready") return;
+    const p = state.plan;
+    setState({ step: "writing", plan: p, done: 0 });
+    apply(p, (done) => setState({ step: "writing", plan: p, done }))
+      .then((result) => setState({ step: "done", plan: p, result }))
+      .catch((e: unknown) => setState({ step: "failed", error: e }));
+  };
+  const count = (n: number) => format.number(n);
+  return (
+    <AlertDialog.Backdrop
+      isOpen={file !== null}
+      onOpenChange={(o) => (o || busy ? null : onClose())}
+    >
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="rounded-surface sm:max-w-[520px]">
+          <AlertDialog.Header>
+            <AlertDialog.Heading className="text-sm font-semibold">
+              {t("ops.words.importTitle")}
+            </AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            <p className="text-xs text-muted" dir="auto">
+              {file?.name}
+            </p>
+            {state.step === "reading" ? (
+              <p className="text-sm text-muted" role="status">
+                {t("ops.words.importReading")}
+              </p>
+            ) : null}
+            {state.step === "bad" ? (
+              <p className="flex items-start gap-3 text-sm text-danger" role="alert">
+                <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {t(`ops.words.importBad.${state.problem}`)}
+              </p>
+            ) : null}
+            {state.step === "failed" ? <ActionError error={state.error} /> : null}
+            {plan ? (
+              <>
+                <p className="text-sm text-muted">
+                  {t("ops.words.importLanguages", {
+                    languages: listJoin(plan.languages.map(name), locale),
+                  })}
+                </p>
+                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                  <dt>{t("ops.words.importChange")}</dt>
+                  <dd className="font-semibold tabular-nums">{count(plan.change.length)}</dd>
+                  <dt>{t("ops.words.importSame")}</dt>
+                  <dd className="font-semibold tabular-nums">{count(plan.same)}</dd>
+                  <dt>{t("ops.words.importUnknown")}</dt>
+                  <dd className="font-semibold tabular-nums">{count(plan.unknown.length)}</dd>
+                  <dt>{t("ops.words.importSkipped")}</dt>
+                  <dd className="font-semibold tabular-nums">{count(plan.skipped)}</dd>
+                  <dt>{t("ops.words.importRefused")}</dt>
+                  <dd className="font-semibold tabular-nums">{count(plan.refused.length)}</dd>
+                </dl>
+                {plan.refused.length > 0 ? (
+                  <ul
+                    aria-label={t("ops.words.importRefused")}
+                    className="space-y-1 rounded-control bg-danger-soft p-3 text-xs text-danger"
+                  >
+                    {plan.refused.slice(0, 5).map((r) => (
+                      <li key={`${r.key}:${r.locale}`} dir="ltr">
+                        {`${r.key} · ${r.locale} · `}
+                        {t.dynamic(`ops.words.problem.${r.problem}`, r.problem)}
+                      </li>
+                    ))}
+                    {plan.refused.length > 5 ? (
+                      <li>{t("ops.words.andMore", { count: count(plan.refused.length - 5) })}</li>
+                    ) : null}
+                  </ul>
+                ) : null}
+              </>
+            ) : null}
+            {state.step === "writing" ? (
+              <p className="text-sm text-muted" role="status">
+                {t("ops.words.importWriting", {
+                  done: count(state.done),
+                  total: count(state.plan.change.length),
+                })}
+              </p>
+            ) : null}
+            {state.step === "done" ? (
+              <div className="space-y-1" role="status">
+                <p className="text-sm font-semibold">
+                  {t("ops.words.importDone", { count: state.result.changed })}
+                </p>
+                {state.result.failed.length > 0 ? (
+                  <ul className="space-y-1 text-xs text-danger">
+                    {state.result.failed.slice(0, 5).map((f) => (
+                      <li key={f.key} dir="ltr">{`${f.key} · ${f.message}`}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+            <p className="text-xs text-muted">{t("ops.words.importRule")}</p>
+          </AlertDialog.Body>
+          <AlertDialog.Footer className="justify-between">
+            <Button isDisabled={busy} slot="close" variant="ghost">
+              {state.step === "done" ? t("ops.words.importClose") : t("ops.tenants.cancel")}
+            </Button>
+            {state.step === "done" ? null : (
+              <Button
+                isDisabled={state.step !== "ready" || state.plan.change.length === 0}
+                isPending={busy}
+                variant="primary"
+                onPress={run}
+              >
+                {plan && plan.change.length > 0
+                  ? t("ops.words.importConfirm", { count: plan.change.length })
+                  : t("ops.words.importNothing")}
+              </Button>
+            )}
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>

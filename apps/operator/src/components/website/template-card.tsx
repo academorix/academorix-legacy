@@ -21,7 +21,8 @@ import { listJoin } from "@/lib/list-join";
 import { sportLabel } from "@/lib/sport-label";
 import { shortDay } from "@/lib/website-dates";
 import { sectionsLine, TEMPLATE_TINTS, type TemplateCard as Card } from "@/lib/templates-view";
-import { WORD_LOCALES } from "@/lib/words-text";
+
+import { LanguageChips } from "./language-readiness";
 
 /*
  * One starter template as a card (board OpsStarterTemplates): a miniature of the page it starts,
@@ -119,30 +120,21 @@ export function useSuits() {
         : sports.map((s) => sportLabel(s, locale));
 }
 
-export function LanguageChips({ ready }: { ready: Card["ready"] }) {
+/** The languages ready for one template, with the template's own words for what is missing. */
+export function TemplateLanguages({ card }: { card: Pick<Card, "ready" | "gaps"> }) {
+  const gapName = useGapName();
+  return <LanguageChips gapName={gapName} gaps={card.gaps} ready={card.ready} />;
+}
+
+/** What a template word is called: its name or description, or a structural word by its own name. */
+export function useGapName(): (gap: string) => string {
   const { t } = useI18n();
-  return (
-    <ul aria-label={t("ops.templates.languages")} className="flex flex-wrap gap-1">
-      {WORD_LOCALES.map((l) => {
-        const pct = ready[l];
-        const name = t(`ops.words.lang.${l}`);
-        return (
-          <li key={l}>
-            <Tag tone={pct >= 100 ? "plain" : pct > 0 ? "warning" : "danger"}>
-              {pct >= 100 ? (
-                <Check aria-hidden />
-              ) : pct > 0 ? (
-                <TriangleExclamation aria-hidden />
-              ) : (
-                <Xmark aria-hidden />
-              )}
-              {pct >= 100 ? name : `${name} ${pct}%`}
-            </Tag>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return (gap) =>
+    gap === "name"
+      ? t("ops.templates.gap.name")
+      : gap === "description"
+        ? t("ops.templates.gap.description")
+        : t.dynamic(`ops.templates.word.${gap}`, gap);
 }
 
 /** The first number in a line in the foreground weight ("Used by **3** academies"); no number, no change. */
@@ -200,9 +192,8 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
               : listJoin(line.names, locale)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-xs text-muted">{t("ops.templates.languages")}</span>
-          <LanguageChips ready={card.ready} />
+        <div className="text-sm">
+          <TemplateLanguages card={card} />
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-separator pt-3">
           <div className="min-w-0 text-xs">

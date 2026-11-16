@@ -18,6 +18,8 @@ import { stableErrorCode } from "@academorix/api";
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { PillGroup } from "@/components/website/controls";
+import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
 import { useI18n } from "@/lib/i18n";
 import { issuesOf, SECTIONS_MAX } from "@/lib/policies-data";
 import {
@@ -26,21 +28,24 @@ import {
   contentOf,
   formOf,
   issuesIn,
+  policyReadiness,
   sameContent,
   type PolicyForm,
   type PolicyFormSection,
   type PolicyIssue,
   type PolicyVersion,
 } from "@/lib/policies-view";
-import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/lib/words-languages";
+import { isCoreLocale, SOURCE_LOCALE, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { PolicyTextField } from "@/components/website/policy-text-field";
 import { ActionError } from "@/ui";
 
 /*
  * Write the next version of a platform policy template (no board: the shape follows the Starter
- * templates editor and the Website editor's policy panel). The title and every section in English,
- * Arabic (right to left) and Russian; a template is written in all three languages or it cannot be
- * published. Paragraphs are separated by a blank line. Publishing makes it the text new academies
+ * templates editor and the Website editor's policy panel). The title and every section in the
+ * language chosen at the top (all fifteen, English shown under each field as the source, the
+ * percentage written beside each language); a template must be complete in English, Arabic and
+ * Russian to be published, the other twelve are optional and fall back to the default language. Paragraphs are separated by a blank line. Publishing makes it the text new academies
  * start from; an academy that already published its own page keeps it and reviews what changed.
  */
 
@@ -98,13 +103,20 @@ function EditorForm({
   onPublish: (content: SitePolicyContent, note: string) => Promise<void>;
 }) {
   const { t } = useI18n();
+  const name = useLanguageName();
   const [form, setForm] = useState<PolicyForm>(() => formOf(latest?.content ?? null));
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const [tried, setTried] = useState(false);
+  const [lang, setLang] = useState<WordLocale>(SOURCE_LOCALE);
   const issues = issuesOf(form);
+  // The server's own list: the required languages, and any other the text has started.
+  const blocking = issues;
   const unchanged = sameContent(latest?.content ?? null, form);
+  const readiness = policyReadiness(contentOf(form));
+  const dir = dirOfLocale(lang);
+  const source = lang !== SOURCE_LOCALE;
 
   const setSection = (id: string, patch: (s: PolicyFormSection) => PolicyFormSection) =>
     setForm((f) => ({ ...f, sections: f.sections.map((s) => (s.id === id ? patch(s) : s)) }));
@@ -119,7 +131,7 @@ function EditorForm({
 
   const publish = async () => {
     setTried(true);
-    if (issues.length > 0 || unchanged) return;
+    if (blocking.length > 0 || unchanged) return;
     setPending(true);
     setFailure(null);
     try {
@@ -141,28 +153,63 @@ function EditorForm({
         void publish();
       }}
     >
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold">{t("ops.policies.titleLegend")}</legend>
-        {WORD_LOCALES.map((l) => (
-          <TextField
-            key={l}
-            isInvalid={tried && issuesIn(issues, { locale: l, section: null }).length > 0}
-            name={`title-${l}`}
-            value={form.title[l]}
-            onChange={(v) => setForm((f) => ({ ...f, title: { ...f.title, [l]: v } }))}
-          >
-            <Label>{t(`ops.policies.titleIn.${l}`)}</Label>
-            <Input
-              dir={l === "ar" ? "rtl" : "ltr"}
-              lang={l}
-              maxLength={SITE_POLICY_TITLE_MAX + 20}
-            />
-            <FieldError>
-              {issueText(t, issuesIn(issues, { locale: l, section: null })[0])}
-            </FieldError>
-          </TextField>
-        ))}
-      </fieldset>
+      <div className="space-y-2">
+        <PillGroup<string>
+          label={t("ops.policies.editLanguage")}
+          options={WORD_LOCALES.map((l) => {
+            const bad = tried && blocking.some((i) => i.locale === l);
+            return {
+              id: l as string,
+              label: (
+                <>
+                  {bad ? <CircleExclamation aria-hidden className="size-3 text-danger" /> : null}
+                  <bdi dir={dirOfLocale(l)} lang={l}>
+                    {languageInfo(l).nativeName}
+                  </bdi>
+                  {readiness.percent[l] < 100 ? (
+                    <span className="tabular-nums text-muted">{` ${readiness.percent[l]}%`}</span>
+                  ) : null}
+                </>
+              ),
+            };
+          })}
+          value={lang}
+          onChange={(next) => setLang(next as WordLocale)}
+        />
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>
+            <LanguageName locale={lang} />
+          </span>
+          {isBetaByDefault(lang) ? <BetaTag /> : null}
+          <span>
+            {isCoreLocale(lang) ? t("ops.policies.langRequired") : t("ops.policies.langOptional")}
+          </span>
+          <span className="tabular-nums" role="status">
+            {readiness.gaps[lang].length === 0
+              ? t("ops.policies.langDone")
+              : t("ops.policies.langGaps", { count: readiness.gaps[lang].length })}
+          </span>
+        </p>
+      </div>
+
+      <TextField
+        key={`title-${lang}`}
+        isInvalid={tried && shownIssues(issues, lang, null).length > 0}
+        name={`title-${lang}`}
+        value={form.title[lang]}
+        onChange={(v) => setForm((f) => ({ ...f, title: { ...f.title, [lang]: v } }))}
+      >
+        <Label>{t("ops.policies.titleIn", { language: name(lang) })}</Label>
+        <Input dir={dir} lang={lang} maxLength={SITE_POLICY_TITLE_MAX + 20} />
+        {source ? (
+          <Description dir="ltr">
+            {form.title.en.trim()
+              ? t("ops.policies.sourceLine", { text: form.title.en })
+              : t("ops.policies.sourceEmpty")}
+          </Description>
+        ) : null}
+        <FieldError>{issueText(t, shownIssues(issues, lang, null)[0])}</FieldError>
+      </TextField>
 
       <ol aria-label={t("ops.policies.sections")} className="space-y-4">
         {form.sections.map((s, index) => (
@@ -231,15 +278,13 @@ function EditorForm({
                 {t("ops.policies.sectionIdFixed")} <code dir="ltr">{s.id}</code>
               </p>
             )}
-            {WORD_LOCALES.map((l) => (
-              <SectionLanguage
-                key={l}
-                issues={tried ? issuesIn(issues, { locale: l, section: s.id }) : []}
-                locale={l}
-                section={s}
-                onChange={(patch) => setSection(s.id, (x) => ({ ...x, ...patch }))}
-              />
-            ))}
+            <SectionLanguage
+              key={lang}
+              issues={tried ? shownIssues(issues, lang, s.id) : []}
+              locale={lang}
+              section={s}
+              onChange={(patch) => setSection(s.id, (x) => ({ ...x, ...patch }))}
+            />
           </li>
         ))}
       </ol>
@@ -271,13 +316,13 @@ function EditorForm({
         <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
         <p>{t("ops.policies.publishRule")}</p>
       </div>
-      {tried && issues.length > 0 ? (
+      {tried && blocking.length > 0 ? (
         <div
           className="flex items-center gap-3 rounded-control bg-danger-soft p-3 text-sm text-danger"
           role="alert"
         >
           <CircleExclamation aria-hidden className="size-4 shrink-0" />
-          <span>{t("ops.policies.fixFirst", { count: issues.length })}</span>
+          <span>{t("ops.policies.fixFirst", { count: blocking.length })}</span>
         </div>
       ) : null}
       {unchanged ? <p className="text-xs text-muted">{t("ops.policies.nothingChanged")}</p> : null}
@@ -306,13 +351,24 @@ function SectionLanguage({
   onChange: (patch: Partial<Pick<PolicyFormSection, "heading" | "paragraphs">>) => void;
 }) {
   const { t } = useI18n();
-  const rtl = locale === "ar";
+  const dir = dirOfLocale(locale);
   const bad = issues.length > 0;
+  const english = locale !== SOURCE_LOCALE;
   return (
     <div className="space-y-2 rounded-control bg-surface-secondary p-3">
       <p className="text-xs font-semibold text-muted">
-        {t(rtl ? "ops.words.lang.ar.rtl" : `ops.words.lang.${locale}`)}
+        <LanguageName locale={locale} />
       </p>
+      {english ? (
+        <div
+          className="space-y-0.5 rounded-control border border-separator bg-surface p-2 text-xs"
+          dir="ltr"
+        >
+          <p className="font-semibold text-muted">{t("ops.policies.sourceHeading")}</p>
+          <p className="font-semibold">{section.heading.en || t("ops.policies.sourceEmpty")}</p>
+          <p className="whitespace-pre-line text-muted">{section.paragraphs.en}</p>
+        </div>
+      ) : null}
       <TextField
         isInvalid={bad}
         name={`heading-${section.id}-${locale}`}
@@ -320,7 +376,7 @@ function SectionLanguage({
         onChange={(v) => onChange({ heading: { ...section.heading, [locale]: v } })}
       >
         <Label>{t("ops.policies.heading")}</Label>
-        <Input dir={rtl ? "rtl" : "ltr"} lang={locale} maxLength={SITE_POLICY_HEADING_MAX + 20} />
+        <Input dir={dir} lang={locale} maxLength={SITE_POLICY_HEADING_MAX + 20} />
       </TextField>
       <PolicyTextField
         error={issueText(t, issues[0])}
@@ -364,6 +420,10 @@ function PublishFailure({ error }: { error: unknown }) {
 }
 
 type T = ReturnType<typeof useI18n>["t"];
+
+/** The problems to show beside a field of one language and section. */
+const shownIssues = (issues: readonly PolicyIssue[], locale: WordLocale, section: string | null) =>
+  issuesIn(issues, { locale, section });
 
 /** The words for the first thing wrong (the server runs the same rules and says the same). */
 function issueText(t: T, issue: PolicyIssue | undefined): string {

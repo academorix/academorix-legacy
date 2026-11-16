@@ -114,6 +114,24 @@ sites for working on the pages without a backend. The widget test key the seed m
 key for `http://localhost:3160` and the staging site (`https://<slug>.sites.academorix.online`);
 find it in the console under Website, Widgets.
 
+## Soft navigation (16 Nov 2026)
+
+A click between two pages of one academy site swaps the page in the browser (the App Router's
+client navigation) instead of loading a document: the header, fonts, stylesheet and the visitor's
+theme stay, the page does not flash. Everything below is pinned by `scripts/site-spa.test.mjs`, the
+Worker smoke and `tests/e2e/journeys/sites-revamp-06-soft-navigation.spec.ts`.
+
+| Rule | Where |
+| --- | --- |
+| One internal link: `SiteNavLink` (next/link). A `#fragment` on the page, `mailto:`, `tel:`, a download, the consent choices, the `:target` lightbox and every link that leaves the site (`ExtLink`) stay plain anchors; `check-owner-ui.mjs` fails on a plain internal `<a href>` (a reason goes in a `spa:` comment) | `components/site/nav-link.tsx`, re-exported by `kit.tsx` |
+| The editor's preview (`/~preview/<token>/…`) and the widget frames stay documents of their own: `SiteNavLink` gives them a plain anchor (a frame is counted by its parent page and framable only by it) | `ctx.preview`, `ctx.embed`, the forms' `plain` |
+| Language prefix, host-based academy and the `/_` rewrite work as for a document: the client asks the address the visitor sees, the rewrites run on the Worker | `next.config.mjs` |
+| A new page starts at the top (a fragment keeps its fragment, Back and Forward keep the browser's scroll), focus moves to the page's heading, and a polite live region says the page title in the page's language (the title is the academy's own words; no frame phrase needed). Next's own assertive announcer is hidden: this one replaces it | `components/site/route-effects.tsx`, mounted in `app/[locale]/layout.tsx` (revamped site only) |
+| The visitor's light / dark choice, the closed app banner and the phone menu hold across a page change (a language switch replaces `<html>`, so the stored theme is put back before paint; the banner hides before paint, since the pre-paint script does not run on a client render) | `route-effects.tsx`, `theme-switch.tsx` `applyStoredTheme`, `app/banner-enhance.tsx` |
+| Prefetch: the main menu only, a full prefetch when the link is in view (production only); cards, footer, phone menu and language links fetch on press. `MENU_PREFETCH` in `frame.tsx` is the one switch (a prefetch is a server render of that page). The client keeps a prefetched page for 60 s, as long as `sites/resolve` is reused | `components/site/frame.tsx`, `next.config.mjs` `staleTimes` |
+| Credentials: a data request or prefetch is a same-origin request like any other; the Worker drops `Cookie` / `Authorization` before the app runs, and `connect-src 'self'` is what lets Next's own requests through (nothing else is allowed) | `custom-worker.mjs`, `lib/edge-request.ts` |
+| Caching: nothing shares a page across academies. A data answer (`RSC: 1`, `?_rsc=`) is `private` / `no-store`, varies on `rsc`, `next-router-state-tree`, `next-router-prefetch`, `next-router-segment-prefetch`, `next-url`, and is never a document (a miss, redirect or outage is an empty HTML answer, so the client loads the address itself). The academy is the `Host` header, the language is the path or the host's default; if a shared edge page cache is ever added, its key is host + path + query + those headers | `asRscAnswer` in `lib/edge-request.ts`, `custom-worker.mjs` |
+
 ## Hosts and cookies (ADR-0021 §4)
 
 Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):

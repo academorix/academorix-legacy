@@ -11,6 +11,11 @@
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
 //        (lib/preview.ts); a miss is a plain 404.
+//   rsc    a soft navigation or prefetch of the App Router's client (`RSC: 1`, `?_rsc=`) is the page
+//        in another format and follows the page's rules (lib/edge-request.ts `asRscAnswer`): the full
+//        `Vary`, never shared (`private, no-store`), and a miss, redirect or outage is an empty HTML
+//        answer so the client loads the address itself (a hard navigation draws the 404 view or the
+//        outage page). The credentials are dropped like any request's.
 //   embed  `/~embed/<widget>` (the embeddable widgets, study 03) takes its own branch the same way:
 //        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts): framable
 //        by the embedding page's one origin when it is on the publishable key's allowed sites (as
@@ -25,7 +30,9 @@
 import openNext from "./.open-next/worker.js";
 import {
   asNotFound,
+  asRscAnswer,
   isNotFoundViewPath,
+  isRscRequest,
   notFoundViewRequest,
   withoutCredentials,
   withoutSetCookie,
@@ -61,6 +68,12 @@ export default {
     const path = new URL(request.url).pathname;
     const served = openNext.fetch(withoutCredentials(request), env, ctx);
     let res = await served.catch(() => new Response(null, { status: 500 }));
+    // Soft navigation (the client's data request for a page): see the header. Before the steps
+    // below, which draw documents.
+    if (isRscRequest(request) && isPageRequest(request)) {
+      if (isNotFoundViewPath(path)) res = new Response(null, { status: 404 });
+      return withResponseHeaders(withoutSetCookie(asRscAnswer(res)), env.ACADEMORIX_APP_ENV, path);
+    }
     // The API can not be reached and nothing is held to draw the site with (cold cache): a page a
     // person asked for gets the outage page, a 503 with the catalogue's last good words or the
     // minimal copy shipped in the build (lib/outage.ts), never an empty 500.

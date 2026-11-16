@@ -44,6 +44,8 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
     out.push(`${ENTRY} does not pass requests through withoutCredentials`);
   if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
   if (!/withResponseHeaders\(/.test(entry)) out.push(`${ENTRY} does not set the response headers`);
+  if (!/asRscAnswer\(/.test(entry))
+    out.push(`${ENTRY} does not answer the App Router's data requests through asRscAnswer`);
   if (/isEmbedPath\(/.test(entry)) {
     if (!/embedKeyOf\(/.test(entry)) out.push(`${ENTRY} does not read the widget frame's key`);
     if (!/withEmbedHeaders\([\s\S]*?access:/.test(entry))
@@ -131,6 +133,8 @@ export function edgeBehaviourProblems(edge) {
     for (const [method, path] of [
       ["GET", "/"],
       ["GET", "/ar/programs"],
+      // a soft navigation or a prefetch of the App Router's client carries the cookie like any request
+      ["GET", "/programmes?_rsc=1x2y3"],
       ["GET", "/robots.txt"],
       ["GET", "/sitemap.xml"],
       ["GET", "/_next/static/chunk.js"],
@@ -163,6 +167,23 @@ export function edgeBehaviourProblems(edge) {
     if (res.headers.has("set-cookie")) out.push("a response keeps Set-Cookie");
     if (res.status !== 302 || res.headers.get("location") !== "/x")
       out.push("withoutSetCookie changes the response");
+
+    // The App Router's data answer is never shared across academies, and names what it varies on.
+    const data = edge.asRscAnswer(
+      new Response("0:", {
+        status: 200,
+        headers: { "content-type": "text/x-component", "cache-control": "public, s-maxage=60" },
+      }),
+    );
+    if (!/\bprivate\b/.test(data.headers.get("cache-control") ?? ""))
+      out.push("a soft navigation answer can be shared by a cache");
+    if (!/\brsc\b/i.test(data.headers.get("vary") ?? ""))
+      out.push("a soft navigation answer does not vary on RSC");
+    const miss = edge.asRscAnswer(
+      new Response("0:", { status: 404, headers: { "content-type": "text/x-component" } }),
+    );
+    if (miss.status !== 404 || !miss.headers.get("content-type")?.includes("text/html"))
+      out.push("a soft navigation miss is not answered as a document (no hard navigation)");
   } catch (e) {
     out.push(`the edge helpers threw: ${e instanceof Error ? e.message : e}`);
   }

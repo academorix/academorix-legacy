@@ -376,6 +376,40 @@ const fontBudget = () => {
   return null;
 };
 
+/**
+ * Soft navigation (16 Nov 2026): the App Router's client asks for a page's data (`RSC: 1`, the
+ * `_rsc` cache-busting key) instead of its document. `connect-src 'self'` is what lets those
+ * same-origin requests through (the CSP above is unchanged); the answer must be page data, never
+ * shared by a cache (`private` / `no-store`), name every header it varies on, carry no cookie, and
+ * never reach the API with the visitor's credentials (`page` checks the last two). `name` is
+ * what that academy's data must say, `other` what another academy's must not.
+ */
+const RSC = { rsc: "1" };
+const FLIGHT_VARY = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-url"];
+const pageData =
+  (...contains) =>
+  (res) =>
+    page(200, ...contains)(res) ??
+    (res.headers.get("content-type")?.includes("text/x-component")
+      ? null
+      : `a soft navigation answer is ${res.headers.get("content-type")}, not page data`) ??
+    (/\b(private|no-store)\b/.test(res.headers.get("cache-control") ?? "")
+      ? null
+      : "a soft navigation answer can be shared by a cache") ??
+    FLIGHT_VARY.map((h) =>
+      new RegExp(`\\b${h}\\b`, "i").test(res.headers.get("vary") ?? "")
+        ? null
+        : `a soft navigation answer does not vary on ${h}`,
+    ).find(Boolean) ??
+    null;
+/** A prefetch (a link in view): the same answer, or Next's redirect to the key it computes for it. */
+const prefetchAnswer = (res) =>
+  res.status === 307 && (res.headers.get("location") ?? "").startsWith("/?_rsc")
+    ? res.headers.get("cache-control") === "no-store"
+      ? null
+      : "a prefetch redirect can be cached"
+    : pageData()(res);
+
 const classicOptions = {
   appDir: resolve(dirname(fileURLToPath(import.meta.url)), ".."),
   upstream: HOST,
@@ -464,6 +498,28 @@ const problems = await runWorkerSmoke({
         onlyOurScripts(res),
     },
     { path: "/v3/site.css?v=1", expect: answers(200, ".st-head", ".st-phone") },
+    // Soft navigation: the page's data, in the page's language, never another academy's, with the
+    // visitor's cookie sent (it must be dropped before the app runs: `page` fails if the API saw it).
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) =>
+        pageData("Train like an eagle", "Mini Eagles")(res) ??
+        (res.body.includes("Hawks") ? "another academy's name is in this academy's data" : null),
+    },
+    { path: "/ar?_rsc", headers: { ...VISITOR, ...RSC }, expect: pageData("تدرّب كالنسر") },
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC, "next-router-prefetch": "1" },
+      expect: prefetchAnswer,
+    },
+    // a page the document answers with its 404 view: the data request never gets the view's markup
+    {
+      path: "/nope?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) =>
+        res.body.includes("<html") ? "a soft navigation answer is a whole document" : null,
+    },
     // A website picture streams through the Worker (workerd refuses `redirect: "error"`, which once
     // made every picture answer the not-found view behind the Worker and nowhere else).
     {
@@ -704,6 +760,12 @@ const previewProblems = await runWorkerSmoke({
       expect: (res) => page(404)(res) ?? usualHeaders(res) ?? noConsole(res),
     },
     { path: "/preview-bridge.js", expect: answers(200, "data-console-origin", "event.origin") },
+    // Soft navigation on this academy's host: its own name, and a draft is never in the data.
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) => pageData("Hawks")(res) ?? noDraft(res),
+    },
   ],
 });
 if (previewProblems.length) {

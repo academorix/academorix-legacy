@@ -89,3 +89,77 @@ export function asNotFound(original: Response, view: Response | null): Response 
   headers.set("Cache-Control", "no-store");
   return new Response(view.body, { status: 404, headers });
 }
+
+/*
+ * Soft navigation (16 Nov 2026). The App Router's client asks for a page's data instead of its
+ * document: the same address with `RSC: 1` (and `?_rsc=<hash>`), and, for a link in view, with
+ * `Next-Router-Prefetch: 1`. These answers are the page itself in another format, so they follow
+ * the page's rules and no others:
+ *
+ *   - Which academy: the `Host` header only, as for a document (the app never reads another); the
+ *     language is in the path (`/ar/…`) or is the host's default. A shared cache keys on host +
+ *     path + query, and `_rsc` keeps a data answer apart from the document at the same address.
+ *   - `Vary` names every request header that changes the answer, so a cache that honours it (the
+ *     browser's) never serves a document where data was asked for or the reverse.
+ *   - Never shared: a data answer is `private`, `no-store` unless the app said it was private
+ *     already (a page is drawn per request and per host; nothing here makes one cacheable across
+ *     academies). The visitor's Cookie / Authorization are dropped before the app runs, a prefetch
+ *     included (`withoutCredentials` does not look at the kind of request).
+ *   - A miss is a document, not data: the client then loads the address itself (a hard navigation),
+ *     which draws the not-found view with its 404 status. An outage, a redirect and a 5xx do the same.
+ */
+
+/** The request headers that change a page's answer between its document and the client's data. */
+export const RSC_VARY: readonly string[] = [
+  "rsc",
+  "next-router-state-tree",
+  "next-router-prefetch",
+  "next-router-segment-prefetch",
+  "next-url",
+];
+
+/** True for a request made by the App Router's client (a soft navigation or a prefetch). */
+export function isRscRequest(req: Request): boolean {
+  return req.headers.get("rsc") === "1" || new URL(req.url).searchParams.has("_rsc");
+}
+
+/** True for a prefetch (a link in view): `Next-Router-Prefetch` or `Next-Router-Segment-Prefetch`. */
+export const isPrefetchRequest = (req: Request): boolean =>
+  req.headers.has("next-router-prefetch") || req.headers.has("next-router-segment-prefetch");
+
+/** `Vary` with `names` added (case-insensitive, once each), keeping what the app already said. */
+export function addVary(existing: string | null, names: readonly string[]): string {
+  const have = (existing ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (have.includes("*")) return "*";
+  const lower = new Set(have.map((v) => v.toLowerCase()));
+  for (const n of names) if (!lower.has(n)) have.push(n);
+  return have.join(", ");
+}
+
+/**
+ * The answer to a soft navigation request: a page answer gets the full `Vary` and is never
+ * shared (see above); anything that is not page data (a miss, a redirect, a 5xx) becomes an empty
+ * HTML answer with the same status, which makes the client load the address itself.
+ */
+export function asRscAnswer(res: Response): Response {
+  const flight = res.headers.get("content-type")?.includes("text/x-component");
+  if (res.status !== 200 || !flight) {
+    // A redirect keeps its Location (the client follows it); the rest has no body to read as data.
+    const headers = new Headers({
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      vary: addVary(null, RSC_VARY),
+    });
+    const location = res.headers.get("location");
+    if (location && res.status >= 300 && res.status < 400) headers.set("location", location);
+    return new Response(null, { status: res.status, headers });
+  }
+  const out = new Response(res.body, res);
+  out.headers.set("vary", addVary(res.headers.get("vary"), RSC_VARY));
+  const cc = (res.headers.get("cache-control") ?? "").toLowerCase();
+  if (!/\b(private|no-store)\b/.test(cc)) out.headers.set("cache-control", "private, no-store");
+  return out;
+}

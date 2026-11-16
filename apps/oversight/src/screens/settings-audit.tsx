@@ -16,6 +16,7 @@ import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
+import { DataTable, type Column } from "@/components/data-table";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonAvatar, PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -263,12 +264,35 @@ function AccessPanel({ access }: { access: AuditAccess }) {
   );
 }
 
+type AuditChange = NonNullable<AuditEntry["changes"]>[number];
+
 function Entry({ entry }: { entry: AuditEntry }) {
   const { t, text } = useI18n();
   const { time } = useFmt();
   const roleName = useRoleName();
   const words = useAdminText("oversight.audit.text.");
   const [isOpen, setOpen] = useState(false);
+  const changeColumns: Column<AuditChange>[] = [
+    { id: "field", header: t("oversight.audit.entry.field"), render: (c) => words(c.field) },
+    {
+      id: "before",
+      header: t("oversight.audit.entry.before"),
+      render: (c) => (
+        <span className="text-muted">
+          {c.before ? words(c.before) : t("oversight.audit.entry.notSet")}
+        </span>
+      ),
+    },
+    {
+      id: "after",
+      header: t("oversight.audit.entry.after"),
+      render: (c) => (
+        <span className="font-medium">
+          {c.after ? words(c.after) : t("oversight.audit.entry.notSet")}
+        </span>
+      ),
+    },
+  ];
   const who =
     entry.actor.kind === "official" ? (
       <span className="flex min-w-0 items-center gap-2">
@@ -350,37 +374,13 @@ function Entry({ entry }: { entry: AuditEntry }) {
       {isOpen ? (
         <div className="mt-2 ms-[4rem] space-y-2 rounded-control bg-surface-secondary p-3 text-sm">
           {entry.changes?.length ? (
-            <table className="w-full text-start text-sm">
-              <caption className="sr-only">{t("oversight.audit.entry.changes")}</caption>
-              <thead className="text-xs text-muted">
-                <tr>
-                  <th className="py-1 pe-3 text-start font-medium" scope="col">
-                    {t("oversight.audit.entry.field")}
-                  </th>
-                  <th className="py-1 pe-3 text-start font-medium" scope="col">
-                    {t("oversight.audit.entry.before")}
-                  </th>
-                  <th className="py-1 text-start font-medium" scope="col">
-                    {t("oversight.audit.entry.after")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {entry.changes.map((c) => (
-                  <tr key={c.field.key} className="border-t border-separator">
-                    <th className="py-1.5 pe-3 text-start font-normal" scope="row">
-                      {words(c.field)}
-                    </th>
-                    <td className="py-1.5 pe-3 text-muted">
-                      {c.before ? words(c.before) : t("oversight.audit.entry.notSet")}
-                    </td>
-                    <td className="py-1.5 font-medium">
-                      {c.after ? words(c.after) : t("oversight.audit.entry.notSet")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              caption={t("oversight.audit.entry.changes")}
+              columns={changeColumns}
+              getRowId={(c) => c.field.key}
+              minWidth={360}
+              rows={entry.changes}
+            />
           ) : null}
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             <Ltr>{entry.id}</Ltr>

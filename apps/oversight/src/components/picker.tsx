@@ -46,9 +46,10 @@ export function Picker({
   isInvalid?: boolean;
   /**
    * A filter chip in a row of filters: no label above, the field itself reads "Label: value"
-   * (the label still names the control for a screen reader).
+   * (the label still names the control for a screen reader). `"value"` is the same chip that
+   * reads only the value ("20 per page"), for a control whose value names itself.
    */
-  chip?: boolean;
+  chip?: boolean | "value";
   /** What the closed field says while nothing is chosen. */
   placeholder?: string;
   /** What the list says when nothing fits the search, in place of "No matches". */
@@ -82,7 +83,7 @@ export function Picker({
           {({ defaultChildren }) =>
             selected ? (
               <span className="block truncate">
-                {chip
+                {chip === true
                   ? t("oversight.picker.chip", { label, value: selected.label })
                   : selected.label}
               </span>

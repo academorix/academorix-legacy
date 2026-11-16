@@ -17,7 +17,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { RequestSheet } from "@/components/request-sheet";
-import { RECORD_LISTS } from "@/lib/drawer";
+import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -173,6 +173,7 @@ export function RequestsScreen({
   const { n } = useFmt();
   const words = useRequestWords();
   const navigate = useNavigate();
+  const drawers = useDrawers();
   const [params, setParams] = useSearchParams();
   const tab: TabKey = TABS.find((x) => x === params.get("tab")) ?? "all";
   const paging = useListPaging(REQUESTS_TABLE);
@@ -223,6 +224,7 @@ export function RequestsScreen({
       }}
       rowActions={rowActions}
       rowTitle={rowId}
+      onRowAction={(r) => drawers.open({ kind: "request", id: r.id })}
       summary={
         page
           ? t("oversight.requests.listed", { shown: n(page.items.length), total: n(page.total) })

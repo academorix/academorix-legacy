@@ -410,6 +410,7 @@ function Queue({ session }: { session: OversightSession }) {
                   hasMore: Boolean(data?.nextCursor),
                 }}
                 rowActions={rowActions}
+                onRowAction={(row) => void navigate(reviewHref(row))}
                 rowTitle={(row) => text(row.academy.name)}
                 search={{ value: typed, onChange: setTyped, label: t("oversight.evidence.find") }}
                 summary={

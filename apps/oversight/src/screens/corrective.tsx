@@ -722,6 +722,7 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
           hasMore: Boolean(actions.data?.nextCursor),
         }}
         rowActions={rowActions}
+        onRowAction={(row) => open(row.id)}
         rowTitle={(row) => row.number}
         search={{
           value: q,

@@ -31,7 +31,7 @@ import { useListPaging } from "@/components/kit-console/table-memory";
 import { AsOfLine, LevelChip, PersonLine, ToneChip } from "@/components/kit";
 import { useOffices } from "@/components/map-filters";
 import { Pressable } from "@/components/pressable";
-import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt, sameDay } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -313,6 +313,7 @@ function PriorityTable({
 }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
+  const drawers = useDrawers();
   const risk = useRiskList(scope ? { scope } : {});
   const rows = risk.data;
   const columns = usePriorityColumns(session, rows, onPlan);
@@ -332,6 +333,7 @@ function PriorityTable({
         noMatchHint={t("oversight.alerts.priority.empty")}
         resource={{ query: risk, rows, total: rows?.length }}
         rowTitle={(row) => text(row.academy.name)}
+        onRowAction={(row) => drawers.open({ kind: "academy", id: row.academy.id })}
         summary={
           rows
             ? t("oversight.alerts.priority.listed", {
@@ -360,6 +362,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const offices = useOffices(session);
   const words = useAlertsWords();
   const paging = useListPaging(ALERTS_TABLE);
+  const drawers = useDrawers();
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
   const [dismissing, setDismissing] = useState<AlertRow | null>(null);
@@ -565,6 +568,8 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
           }}
           rowActions={rowActions}
           rowTitle={(row) => words.title(row)}
+          rowOpens={(row) => row.canOpen}
+          onRowAction={(row) => drawers.open({ kind: "alert", id: row.id })}
           search={{ value: typed, onChange: setTyped, label: t("oversight.alerts.search") }}
           summary={
             list.data

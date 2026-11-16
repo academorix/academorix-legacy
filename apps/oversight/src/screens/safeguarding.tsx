@@ -11,7 +11,7 @@ import { isApiError } from "@academorix/oversight-api";
 import { useRequestSafeguardingLead, useSafeguarding } from "@academorix/oversight-api/react";
 import { Check, CircleExclamation, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -666,6 +666,14 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
   const scope = params.get("scope") ?? undefined;
   const view = useSafeguarding(scope);
   const officeTable = useRef<HTMLDivElement>(null);
+  // "See the figures by office" lands on a table that is usually already on screen: the table
+  // takes focus and its frame shows it for a moment, so the press visibly did something.
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    if (!landed) return;
+    const id = setTimeout(() => setLanded(false), 1800);
+    return () => clearTimeout(id);
+  }, [landed]);
   // Counts and times only, as the table by office prints them: no academy, no person, no case.
   const exportSafeguarding = view.data
     ? () => {
@@ -781,7 +789,11 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               <Overdue key={item.id} item={item} restrictedTo={d.restrictedTo} />
             ))}
             <Figures k={d.kpis} overdue={d.overdue} />
-            <div ref={officeTable} className="scroll-mt-24" tabIndex={-1}>
+            <div
+              ref={officeTable}
+              className={`scroll-mt-24 rounded-surface outline-none transition-shadow ${landed ? "ring-2 ring-focus ring-offset-2 ring-offset-background" : ""}`}
+              tabIndex={-1}
+            >
               <ByOffice view={d} />
             </div>
             <Panel
@@ -801,6 +813,7 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
                       onPress={() => {
                         officeTable.current?.scrollIntoView({ block: "start" });
                         officeTable.current?.focus({ preventScroll: true });
+                        setLanded(true);
                       }}
                     >
                       {t("oversight.safeguarding.noAccess.action")}

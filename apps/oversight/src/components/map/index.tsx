@@ -1,6 +1,8 @@
+import { MapPin as MapPinIcon } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import { Component, lazy, Suspense, type ReactNode } from "react";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { useT } from "@/lib/i18n";
 
 import type {
@@ -34,12 +36,27 @@ class MapBoundary extends Component<
   }
 }
 
+/** What takes a map's place when it cannot be drawn and its screen gave nothing of its own. */
+function MapUnavailable() {
+  const t = useT();
+  return (
+    <div className="grid h-full min-h-64 place-items-center rounded-surface bg-surface-secondary">
+      <EmptyState
+        className="py-6"
+        icon={<MapPinIcon aria-hidden className="size-5" />}
+        title={t("oversight.map.failed.title")}
+        why={t("oversight.map.failed.listed")}
+      />
+    </div>
+  );
+}
+
 /** OversightMap behind its own chunk (MapLibre is large) with a skeleton while it loads. */
 export function LazyOversightMap({
   fallback,
   ...props
 }: OversightMapProps & {
-  /** Shown in the map's place when it cannot be drawn. Without one the failure is the page's. */
+  /** Shown in the map's place when it cannot be drawn (no WebGL, the chunk did not arrive). */
   fallback?: ReactNode;
 }) {
   const t = useT();
@@ -57,5 +74,5 @@ export function LazyOversightMap({
       <MapChunk {...props} />
     </Suspense>
   );
-  return fallback === undefined ? map : <MapBoundary fallback={fallback}>{map}</MapBoundary>;
+  return <MapBoundary fallback={fallback ?? <MapUnavailable />}>{map}</MapBoundary>;
 }

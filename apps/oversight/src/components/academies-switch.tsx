@@ -28,8 +28,14 @@ export function AcademiesSwitch({
         if (key !== current) void navigate(key === "map" ? "/map" : "/academies");
       }}
     >
-      <Segment.Item id="register">{t("oversight.nav.register")}</Segment.Item>
-      <Segment.Item id="map">{t("oversight.nav.map")}</Segment.Item>
+      {/* The control is 32 px tall with its frame, like the buttons beside it (28 px items inside
+          2 px of frame), and reads in the buttons' 14 px, not the small size's 12. */}
+      <Segment.Item className="text-sm" id="register">
+        {t("oversight.nav.register")}
+      </Segment.Item>
+      <Segment.Item className="text-sm" id="map">
+        {t("oversight.nav.map")}
+      </Segment.Item>
     </Segment>
   );
 }

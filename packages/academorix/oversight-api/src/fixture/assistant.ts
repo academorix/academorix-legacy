@@ -3,6 +3,8 @@ import type {
   AssistantAnswer,
   AssistantApi,
   AssistantBlock,
+  AssistantQuestion,
+  AssistantRun,
   AssistantDraftLine,
   AssistantRecipient,
   AssistantRefusalReason,
@@ -29,6 +31,7 @@ import { privacyFor } from "./privacy";
 import { inReach } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import { triageTimesShared } from "./shows";
+import { opsOf, type StoredAssistantRun } from "./ops-state";
 
 /*
  * ASSISTANT domain on sample data. Canned: nothing is sent to any service. Each answer is put
@@ -760,7 +763,129 @@ function match(text: string): QuestionId | AssistantRefusalReason | null {
   return null;
 }
 
+/** The Assistant writes after this long, then one block at a time (the fixture's clock). */
+const THINK_MS = 800;
+const BLOCK_MS = 700;
+const FAIL_MS = 1500;
+const RUNS_PER_MINUTE = 6;
+
+/** The blocks an answer is written in: its blocks, or the blocks it offers beside a refusal. */
+const blocksOf = (a: AssistantAnswer): readonly AssistantBlock[] =>
+  a.kind === "answer" || a.kind === "draft"
+    ? a.blocks
+    : a.kind === "refusal"
+      ? (a.canTell?.blocks ?? [])
+      : [];
+const sourcesOf = (a: AssistantAnswer): readonly AssistantSource[] =>
+  a.kind === "answer" || a.kind === "draft"
+    ? a.sources
+    : a.kind === "refusal"
+      ? (a.canTell?.sources ?? [])
+      : [];
+const idsOf = (b: AssistantBlock): readonly number[] =>
+  b.kind === "paragraph" ? b.sourceIds : b.rows.flatMap((r) => r.sourceIds);
+
+/** The run as it is at `now`: how much is written, what it has looked at, and its state. */
+function runView(run: StoredAssistantRun, now: number): AssistantRun {
+  const answer = run.answer;
+  const all = blocksOf(answer);
+  const elapsed = (run.stoppedAt ?? now) - run.startedAt;
+  const base = {
+    runId: run.runId,
+    startedAt: new Date(run.startedAt).toISOString(),
+    ...(run.context ? { context: run.context } : {}),
+  };
+  const written = (n: number) => {
+    const blocks = all.slice(0, n);
+    const ids = new Set(blocks.flatMap(idsOf));
+    // The first source shows while it thinks, before any block is written.
+    const first = n === 0 && elapsed >= THINK_MS / 2 ? sourcesOf(answer).slice(0, 1) : [];
+    return {
+      blocks,
+      lookingAt: [...sourcesOf(answer).filter((s) => ids.has(s.id)), ...first],
+    };
+  };
+  if (run.failure) {
+    if (now - run.startedAt < FAIL_MS)
+      return { ...base, state: "running", blocks: [], lookingAt: [], retryAfterSeconds: 1 };
+    return {
+      ...base,
+      state: "failed",
+      blocks: [],
+      lookingAt: [],
+      failed: { reason: "provider_unavailable" },
+    };
+  }
+  // A refusal is not written: it is given at once.
+  if (answer.kind === "refusal")
+    return { ...base, state: "refused", ...written(all.length), answer };
+  const n =
+    elapsed < THINK_MS ? 0 : Math.min(all.length, Math.floor((elapsed - THINK_MS) / BLOCK_MS) + 1);
+  const done = n >= all.length && (all.length > 0 || elapsed >= THINK_MS);
+  if (run.stoppedAt !== null && !done) return { ...base, state: "stopped", ...written(n) };
+  if (!done) return { ...base, state: "running", ...written(n), retryAfterSeconds: 1 };
+  const send = answer.kind === "draft" ? answer.draft.send : undefined;
+  return {
+    ...base,
+    state: "answered",
+    ...written(all.length),
+    answer,
+    ...(send ? { draftRef: { draftId: send.draftId } } : {}),
+  };
+}
+
 export function assistantFixture(rt: FixtureRuntime): AssistantApi {
+  /** The answer to a question, as `askAssistant` gives it (and a run will write). */
+  const compute = (input: AssistantQuestion): AssistantAnswer => {
+    const caller = rt.caller("assistant");
+    const { world, official } = caller;
+    // Off until the authority agrees in writing: nothing is answered, nothing is sent.
+    if (!world.profile.assistant.enabled)
+      throw new ApiError(
+        "failed_precondition",
+        "The Assistant is off for this authority.",
+        [],
+        "assistant_off",
+      );
+    if (!official.can.useAssistant)
+      throw new ApiError("permission_denied", "Your role cannot use the Assistant.");
+    if ("questionId" in input && input.questionId !== undefined) {
+      const id = [...SUGGESTIONS, ...ACTIONS].find((s) => s === input.questionId);
+      if (!id) throw new ApiError("not_found", "Not found.");
+      return answer(caller, id, rt.state);
+    }
+    const text = ("text" in input ? input.text : "")?.trim() ?? "";
+    if (text.length < 1 || text.length > MAX_LENGTH)
+      throw new ApiError("invalid_argument", "Some fields need another look.", [
+        { field: "text", message: `1 to ${MAX_LENGTH} characters.` },
+      ]);
+    // A question never holds a person either: a reference, a phone, an email, a birth date.
+    refuseAPerson("text", text);
+    const found = match(text);
+    if (found === null) return { kind: "unknown", questionId: null, text: { key: "unknown" } };
+    if (found === "child_name")
+      return refusal(null, "child_name", {
+        pointer: { type: "named_record_request", route: "/requests" },
+      });
+    // The decision is the officials'. The facts of a case the caller may see can be drafted.
+    if (found === "enforcement_decision")
+      return refusal(null, "enforcement_decision", {
+        actions: summaryCase(caller) ? [action("draft_case_summary")] : undefined,
+      });
+    if (found === "outside_reach" || found === "outside_role") return refusal(null, found);
+    const canned = answer(caller, found, rt.state);
+    // A free question keeps no suggestion's id.
+    return { ...canned, questionId: null } as AssistantAnswer;
+  };
+
+  /** The run of this official, or `not_found` (another official's run is the same answer). */
+  const runOf = (runId: string): StoredAssistantRun => {
+    const { official } = rt.caller("assistant");
+    const run = opsOf(rt).assistantRuns.find((r) => r.runId === runId);
+    if (!run || run.official !== official.id) throw new ApiError("not_found", "Not found.");
+    return run;
+  };
+
   return {
     getAssistant: () =>
       rt.read("getAssistant", () => {
@@ -777,46 +902,65 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
       }),
 
     askAssistant: (input) =>
-      rt.write("askAssistant", input.idempotencyKey, (): AssistantAnswer => {
+      rt.write("askAssistant", input.idempotencyKey, (): AssistantAnswer => compute(input)),
+
+    startAssistantRun: ({ question, context, idempotencyKey }) =>
+      rt.write("startAssistantRun", idempotencyKey, () => {
         const caller = rt.caller("assistant");
-        const { world, official } = caller;
-        // Off until the authority agrees in writing: nothing is answered, nothing is sent.
-        if (!world.profile.assistant.enabled)
+        const { official } = caller;
+        const ops = opsOf(rt);
+        const now = rt.now();
+        // At most six runs a minute for one official.
+        const recent = (ops.assistantStarts[official.id] ?? []).filter((t) => now - t < 60_000);
+        if (recent.length >= RUNS_PER_MINUTE)
           throw new ApiError(
-            "failed_precondition",
-            "The Assistant is off for this authority.",
+            "resource_exhausted",
+            "Too many questions at once.",
             [],
-            "assistant_off",
+            "assistant_rate_limit",
+            undefined,
+            Math.max(1, Math.ceil((recent[0]! + 60_000 - now) / 1000)),
           );
-        if (!official.can.useAssistant)
-          throw new ApiError("permission_denied", "Your role cannot use the Assistant.");
-        if ("questionId" in input && input.questionId !== undefined) {
-          const id = [...SUGGESTIONS, ...ACTIONS].find((s) => s === input.questionId);
-          if (!id) throw new ApiError("not_found", "Not found.");
-          return answer(caller, id, rt.state);
+        if (context !== undefined) {
+          const route = context.route;
+          if (
+            route !== undefined &&
+            (typeof route !== "string" || !route.startsWith("/") || route.length > 200)
+          )
+            throw new ApiError("invalid_argument", "Some fields need another look.", [
+              {
+                field: "context.route",
+                message: "A route starting with /, 200 characters at most.",
+              },
+            ]);
+          refuseAPerson("context.route", route);
         }
-        const text = ("text" in input ? input.text : "")?.trim() ?? "";
-        if (text.length < 1 || text.length > MAX_LENGTH)
-          throw new ApiError("invalid_argument", "Some fields need another look.", [
-            { field: "text", message: `1 to ${MAX_LENGTH} characters.` },
-          ]);
-        // A question never holds a person either: a reference, a phone, an email, a birth date.
-        refuseAPerson("text", text);
-        const found = match(text);
-        if (found === null) return { kind: "unknown", questionId: null, text: { key: "unknown" } };
-        if (found === "child_name")
-          return refusal(null, "child_name", {
-            pointer: { type: "named_record_request", route: "/requests" },
-          });
-        // The decision is the officials'. The facts of a case the caller may see can be drafted.
-        if (found === "enforcement_decision")
-          return refusal(null, "enforcement_decision", {
-            actions: summaryCase(caller) ? [action("draft_case_summary")] : undefined,
-          });
-        if (found === "outside_reach" || found === "outside_role") return refusal(null, found);
-        const canned = answer(caller, found, rt.state);
-        // A free question keeps no suggestion's id.
-        return { ...canned, questionId: null } as AssistantAnswer;
+        const answer = compute(question);
+        ops.assistantStarts[official.id] = [...recent, now];
+        const run: StoredAssistantRun = {
+          runId: `run_${ops.assistantRuns.length + 1}`,
+          official: official.id,
+          startedAt: now,
+          answer,
+          // The demo's "Connection lost" is the provider being down: the run does not get an answer.
+          failure: rt.state.shows.connectionLost ? "provider_unavailable" : null,
+          stoppedAt: null,
+          ...(context ? { context } : {}),
+        };
+        ops.assistantRuns.push(run);
+        return { runId: run.runId };
+      }),
+
+    getAssistantRun: ({ runId }) =>
+      rt.read("getAssistantRun", () => runView(runOf(runId), rt.now())),
+
+    stopAssistantRun: ({ runId, idempotencyKey }) =>
+      rt.write("stopAssistantRun", idempotencyKey, () => {
+        const run = runOf(runId);
+        const now = rt.now();
+        // A run already finished (or stopped) is answered as it is.
+        if (run.stoppedAt === null && runView(run, now).state === "running") run.stoppedAt = now;
+        return runView(run, now);
       }),
 
     sendAssistantDraft: (input) =>

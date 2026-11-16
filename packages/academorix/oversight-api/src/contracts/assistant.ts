@@ -198,8 +198,71 @@ export interface SendAssistantDraftResult {
   sentAt: IsoDateTime;
 }
 
+/** Where the official asked from: the page (and its record) the Assistant is looking at. */
+export interface AssistantContext {
+  /** The app route, `/academies/aca_x` (1 to 200 characters, starting with `/`; no query, no person). */
+  route?: string;
+  entity?: EntityRef;
+}
+
+export type AssistantQuestion = { questionId: string } | { text: string };
+
+export interface StartAssistantRunInput extends Idempotent {
+  question: AssistantQuestion;
+  /** What the official is looking at; echoed as `lookingAt` context. Optional. */
+  context?: AssistantContext;
+}
+
+/**
+ * `running` (writing, poll it), `answered` (the whole answer is in), `refused` (the Assistant
+ * does not answer this: a child's name, outside reach, a decision only officials make), `stopped`
+ * (the official pressed Stop: what was written stays, nothing more comes) or `failed` (the
+ * provider could not be reached; ask again).
+ */
+export type AssistantRunState = "running" | "answered" | "refused" | "stopped" | "failed";
+
+/**
+ * A question being answered. The answer arrives block by block (a table arrives whole) and the
+ * sources of the figures it has written so far are the `Looking at` list. The wording is catalogue
+ * keys, as everywhere: a screen shows each block as it arrives.
+ */
+export interface AssistantRun {
+  runId: string;
+  state: AssistantRunState;
+  startedAt: IsoDateTime;
+  /** The context the run was started with. */
+  context?: AssistantContext;
+  /** Blocks written so far, in order; every block once `answered`. */
+  blocks: readonly AssistantBlock[];
+  /** The sources of what is written so far (citations, each with its privacy level). */
+  lookingAt: readonly AssistantSource[];
+  /** Present once `answered` or `refused`: the whole answer, as `askAssistant` answers it. */
+  answer?: AssistantAnswer;
+  /** Present once `answered` with a draft that can go to someone (`sendAssistantDraft`). */
+  draftRef?: { draftId: string };
+  /** For `failed`. */
+  failed?: { reason: "provider_unavailable" };
+  /** While `running`: seconds to wait before asking again (a poll hint). */
+  retryAfterSeconds?: number;
+}
+
 export interface AssistantApi {
   getAssistant(): Promise<AssistantAvailability>;
+  /**
+   * Starts answering a question. The same screening as `askAssistant` applies at the start:
+   * words that hold a person are `invalid_argument` (`person_in_text`); a child's name, a place
+   * outside reach or a decision are not errors but a run that is `refused`. `resource_exhausted`
+   * (with `retryAfterSeconds`) past six runs a minute. `failed_precondition` `assistant_off`.
+   */
+  startAssistantRun(input: StartAssistantRunInput): Promise<{ runId: string }>;
+  /** The run as it stands; poll while `running` by `retryAfterSeconds`. `not_found` for another official's run. */
+  getAssistantRun(query: { runId: string }): Promise<AssistantRun>;
+  /**
+   * Stops a run: what is written stays and nothing more comes. A run already finished is answered
+   * as it is. Replaces an abort of `askAssistant`.
+   */
+  stopAssistantRun(input: { runId: string } & Idempotent): Promise<AssistantRun>;
+  /** Deprecated: one answer, no streaming and no Stop. Use `startAssistantRun`. */
   askAssistant(input: AskAssistantInput): Promise<AssistantAnswer>;
   /**
    * The official sends a draft the Assistant wrote: the person sends it, never the Assistant.

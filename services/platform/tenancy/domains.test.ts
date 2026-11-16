@@ -315,6 +315,35 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
   });
+
+  it("the own-domain add-on opens it on a plan that does not include it (owner 15 Nov: AED 29 on every plan)", async () => {
+    const D = await academy("dq");
+    await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, D.owner);
+    const host = `portal-${testSlug("dq")}.example.com`;
+    const refused = await tenancy
+      .addCustomDomain({ idempotencyKey: idem(), hostname: host }, D.owner)
+      .then(
+        () => null,
+        (e: { code?: string }) => e,
+      );
+    expect(refused?.code).toBe("failed_precondition");
+    await tenancy.startAddOn({ tenantId: D.tenantId, addOn: "own_domain", source: "purchase" });
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, D.owner);
+    expect(d.status).toBe("pending");
+    // Another academy's add-on never counts: the check reads the caller's own academy.
+    const E = await academy("dr");
+    await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, E.owner);
+    const other = await tenancy
+      .addCustomDomain(
+        { idempotencyKey: idem(), hostname: `portal-${testSlug("dr")}.example.com` },
+        E.owner,
+      )
+      .then(
+        () => null,
+        (e: { code?: string }) => e,
+      );
+    expect(other?.code).toBe("failed_precondition");
+  });
 });
 
 describe("custom domains: what the check found, health and the watch window", () => {

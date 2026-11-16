@@ -13,6 +13,7 @@ import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { assertPlanFeature } from "../../lib/plan-limits";
+import { hasAddOn } from "./add-ons";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
@@ -668,6 +669,9 @@ export const addCustomDomain = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // The own-domain add-on (AED 29 a month, owner 15 Nov: on every plan), or until every plan
+          // prices it a plan that includes it (`customDomains`): same rule as a hub's own domain.
+          const addOn = await hasAddOn(a.tenantID, "own_domain");
           const row = await withTenant(await getOrm(), a, async (em) => {
             const state = await planOf(em);
             // A trial has no card on file yet: the academy works on its academorix.com address
@@ -677,7 +681,7 @@ export const addCustomDomain = api(
                 "tenancy_custom_domain_after_trial",
                 "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
               );
-            assertPlanFeature(state?.plan ?? null, "customDomains");
+            if (!addOn) assertPlanFeature(state?.plan ?? null, "customDomains");
             return insertDomain(em, a, { hostname, purpose });
           });
           await recordAudit(a, a.tenantID, {

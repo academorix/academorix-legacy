@@ -63,8 +63,10 @@ import { tid } from "./tenant-sql";
  * no in either wins, no decision is no, an untagged picture of athletes is never public. Answers
  * are read from people (`athleteFacts`) and safety (`mediaConsents`), the reads community makes,
  * and kept for an hour per athlete (`site_image_consents`); `safety.consent-changed` and
- * `people.athlete-updated` hide a picture at once, and a withdrawal the owners confirm deletes it
- * at once (files and all). Pictures no document uses are deleted 30 days later (hourly sweep).
+ * `people.athlete-updated` hide a picture at once (the page stops drawing it), and a withdrawal the owners
+ * confirm deletes it at once (files and all). A copy the sites Worker or a visitor's browser already
+ * holds can still show for up to 5 minutes (`/sites/image` answers `private, max-age=60`; the Worker's
+ * public cache is 300 s): that window is the honest bound, and the consent text states it. Pictures no document uses are deleted 30 days later (hourly sweep).
  *
  * Tenant from the session (editor) or from the host (public), never from the request. Audit
  * carries keys and counts only: never alt text, never an athlete id.

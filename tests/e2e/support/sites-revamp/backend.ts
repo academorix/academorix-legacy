@@ -117,7 +117,10 @@ export async function signIn(
   academy: string,
   opts: { secondFactor?: boolean } = {},
 ): Promise<Client> {
-  const token = await mint(email, opts.secondFactor ? { secondFactor: true } : {});
+  const token = await mint(
+    email,
+    opts.secondFactor ? { secondFactor: true, freshSecondFactor: true } : {},
+  );
   const probe = new Client(token, email);
   const me = (await probe.get("/identity/me")).json as {
     activeTenantId?: string | null;
@@ -138,7 +141,11 @@ export const ownerOf = (academy = ACADEMY, secondFactor = false) =>
 
 /** The local Ops operator (no academy: Ops reads the platform). */
 export async function operator(): Promise<Client> {
-  return new Client(await mint(OPERATOR_EMAIL, { secondFactor: true }), "operator");
+  // freshSecondFactor: the second factor was proved just now, which the step-up writes ask for.
+  return new Client(
+    await mint(OPERATOR_EMAIL, { secondFactor: true, freshSecondFactor: true }),
+    "operator",
+  );
 }
 
 /** A person with no academy session (just a bearer), for calls that answer on identity alone. */

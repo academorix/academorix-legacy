@@ -52,7 +52,7 @@ export function BillingSwitch({
         id="annual"
       >
         {t.annual}
-        {saving && !short ? <span className="font-medium opacity-80">· {saving}</span> : null}
+        {saving && !short ? <span className="font-medium">· {saving}</span> : null}
       </Segment.Item>
     </Segment>
   );

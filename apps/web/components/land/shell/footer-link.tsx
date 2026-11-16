@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "@heroui/styles";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { isActiveHref } from "../util/nav-utils";
+import { usePagePath } from "../util/page-path";
 import { SmartLink, isExternal } from "../util/smart-link";
 
 /** A footer link that marks the current page (`aria-current`; styled by `.ld-fcol a` in land.css). */
@@ -17,7 +17,7 @@ export function FooterLink({
   children: ReactNode;
   "aria-label"?: string;
 }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePagePath();
   if (isExternal(href)) {
     return (
       // states: styled by `.ld-fcol a` / `.lk-foot a` in land.css (hover, pressed, focus)
@@ -60,7 +60,7 @@ export function FooterFrame({
   className?: string;
   children: ReactNode;
 }) {
-  const pathname = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
+  const pathname = usePagePath().replace(/(.)\/+$/, "$1");
   return (
     <footer className={cn(className, darkPaths.includes(pathname) && "dark")}>{children}</footer>
   );

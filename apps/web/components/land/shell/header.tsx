@@ -3,7 +3,6 @@
 import { ChevronDown } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -23,6 +22,7 @@ import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { Cta } from "../kit/cta";
 import { isActiveHref } from "../util/nav-utils";
+import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
 import { LanguageMenu } from "./language-menu";
@@ -111,7 +111,7 @@ export function LandHeader({
   phonePanels?: Readonly<Record<string, ReactNode>>;
 }) {
   // Hrefs in the navigation carry the locale prefix, and so does this path.
-  const pathname = usePathname() ?? "/";
+  const pathname = usePagePath();
   const [open, setOpen] = useState<string | null>(null);
   const pinned = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

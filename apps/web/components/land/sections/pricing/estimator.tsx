@@ -29,6 +29,7 @@ import { Amounts } from "./amounts";
 import { formatAmount, formatPrice } from "./format";
 import { PriceLine } from "./price-line";
 import { BillingSwitch, Stepper } from "./controls";
+import { SliderLocale } from "./slider-locale";
 import { billed, formatFee, priceIn, quote, type Billing, type Quote } from "./pricing-math";
 import { usePricing } from "./state";
 
@@ -153,30 +154,32 @@ export function PricingEstimator({
         onSubmit={(e) => e.preventDefault()}
       >
         <div className="grid gap-8 md:grid-cols-2">
-          <Slider
-            className="flex w-full flex-col gap-2"
-            maxValue={section.athletes.max}
-            minValue={section.athletes.min}
-            step={section.athletes.step}
-            value={athletes}
-            onChange={(v) => setAthletes(Array.isArray(v) ? (v[0] ?? section.athletes.min) : v)}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <Label className="ld-label">{section.athletes.label}</Label>
-              <Slider.Output className="font-semibold tabular-nums" />
-            </div>
-            <Slider.Track>
-              <Slider.Fill />
-              <Slider.Thumb />
-            </Slider.Track>
-            <div
-              aria-hidden="true"
-              className="ld-fine flex justify-between text-muted tabular-nums"
+          <SliderLocale>
+            <Slider
+              className="flex w-full flex-col gap-2"
+              maxValue={section.athletes.max}
+              minValue={section.athletes.min}
+              step={section.athletes.step}
+              value={athletes}
+              onChange={(v) => setAthletes(Array.isArray(v) ? (v[0] ?? section.athletes.min) : v)}
             >
-              <span>{section.athletes.min.toLocaleString("en-US")}</span>
-              <span>{section.athletes.max.toLocaleString("en-US")}</span>
-            </div>
-          </Slider>
+              <div className="flex items-center justify-between gap-3">
+                <Label className="ld-label">{section.athletes.label}</Label>
+                <Slider.Output className="font-semibold tabular-nums" />
+              </div>
+              <Slider.Track>
+                <Slider.Fill />
+                <Slider.Thumb />
+              </Slider.Track>
+              <div
+                aria-hidden="true"
+                className="ld-fine flex justify-between text-muted tabular-nums"
+              >
+                <span>{section.athletes.min.toLocaleString("en-US")}</span>
+                <span>{section.athletes.max.toLocaleString("en-US")}</span>
+              </div>
+            </Slider>
+          </SliderLocale>
           <div className="flex flex-col gap-1">
             <Stepper
               fewer={land?.fewer ?? section.branches.label}

@@ -16,6 +16,7 @@ import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
 import { AnnouncementBar } from "./announcement-bar";
 import { LandFooter } from "./footer";
+import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
 import { ProductBar } from "./product-bar";
@@ -99,6 +100,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
         className="min-h-screen bg-background text-foreground antialiased"
         suppressHydrationWarning
       >
+        <FontPreload locale={locale} />
         <SiteCopyProvider value={{ locale, settings }}>
           <Providers>
             <div className="ld-page min-h-screen overflow-x-clip">

@@ -74,8 +74,8 @@ export function IntegrationHero({ section, doc, site }: SectionProps<Integration
               ))}
             </div>
             <Actions>
-              {actions.map((a) => (
-                <Cta key={a.href + a.label} href={a.href} size="lg" variant={variantFor(a.href)}>
+              {actions.map((a, i) => (
+                <Cta key={a.href + a.label} href={a.href} size="lg" variant={variantFor(a.href, i)}>
                   {a.label}
                 </Cta>
               ))}
@@ -306,7 +306,8 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
           </dl>
           <hr className="dt-rule" />
           {actions.map((a) => (
-            <Cta key={a.href + a.label} block href={a.href} variant={variantFor(a.href)}>
+            // The hero holds the page's lime action; the side panel's are outline buttons.
+            <Cta key={a.href + a.label} block href={a.href} variant="outline">
               {a.label}
             </Cta>
           ))}

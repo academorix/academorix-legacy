@@ -126,7 +126,9 @@
   --field-border: oklch(0.58 0.006 125);
   --border: oklch(0.39 0.008 125);
   --separator: oklch(0.3 0.008 125);
-  --field-placeholder: oklch(0.67 0.005 125);
+  --field-placeholder: oklch(
+    0.73 0.005 125
+  ); /* 4.5:1 on a Select's --default fill (was 0.67: 4.2:1) */
   --accent-soft: oklch(0.32 0.07 130);
   --success-soft: oklch(0.32 0.05 178);
   --warning-soft: oklch(0.32 0.05 70);
@@ -3621,6 +3623,9 @@
 .ig-close,
 .ig-close.dark {
   --foreground: var(--ink);
+  --default-foreground: var(
+    --ink
+  ); /* the outline button's label: chalk in dark was 1.1:1 on lime */
   --muted: color-mix(in oklch, var(--ink) 84%, var(--volt));
   --mark: var(--ink);
   --accent: var(--ink);
@@ -3633,4 +3638,40 @@
   --focus: var(--ink);
   background: var(--volt);
   color: var(--ink);
+}
+
+/* The add-on pages' lime heroes and bands in DARK: the lime and its ink type do not change with the
+   theme (PAGE-TYPES 18), so the white cards, chips and fields drawn on it must not flip either. Each
+   scope re-states ink on lime, but the dark surface, soft and field tokens still reached the cards
+   (dark card, ink type: unreadable on /pricing/add-ons/store-app and /own-domain). Back to the light
+   values (`@academorix/brand` tokens.css, the light block) inside these scopes only. */
+:is(.dark, [data-theme="dark"])
+  :is(
+    .ao-hero.ao-sa-hero,
+    .ao-va-volt,
+    .ao-pw-volt,
+    .ao-em-volt,
+    .ao-ad-volt,
+    .ao-od-volt,
+    .ao-sh-volt,
+    .ao-ops-volt
+  ) {
+  --surface: oklch(1 0 0);
+  --surface-secondary: oklch(0.955 0.008 120);
+  --surface-tertiary: oklch(0.925 0.008 120);
+  --overlay: oklch(1 0 0);
+  --field-background: oklch(1 0 0);
+  --field-placeholder: oklch(0.5 0.01 120);
+  --success: oklch(0.37 0.067 180);
+  --success-foreground: oklch(1 0 0);
+  --success-soft: oklch(0.95 0.03 180);
+  --success-soft-foreground: oklch(0.41 0.085 180);
+  --warning-soft: oklch(0.95 0.042 65);
+  --warning-soft-foreground: oklch(0.43 0.119 65);
+  --danger: oklch(0.53 0.2 25);
+  --danger-foreground: oklch(1 0 0);
+  --danger-soft: oklch(0.95 0.045 25);
+  --danger-soft-foreground: oklch(0.43 0.13 25);
+  --accent-soft: oklch(0.95 0.08 130);
+  --accent-soft-foreground: var(--volt-900);
 }

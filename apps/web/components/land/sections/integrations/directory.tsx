@@ -127,8 +127,8 @@ export function IntegrationsHero({ section, doc }: SectionProps<IntegrationsHero
             />
             <p className="ig-lead">{section.body}</p>
             <Actions>
-              {actions.map((a) => (
-                <Cta key={a.href + a.label} href={a.href} size="lg" variant={variantFor(a.href)}>
+              {actions.map((a, i) => (
+                <Cta key={a.href + a.label} href={a.href} size="lg" variant={variantFor(a.href, i)}>
                   {a.label}
                 </Cta>
               ))}

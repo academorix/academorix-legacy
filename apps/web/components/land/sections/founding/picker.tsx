@@ -210,7 +210,6 @@ export function Picker({
             aria-haspopup="listbox"
             aria-invalid={error ? true : undefined}
             aria-labelledby={`${labelId} ${valueId}`}
-            aria-required={isRequired || undefined}
             className="flex min-h-7 min-w-0 flex-1 items-center gap-2 text-start outline-none hover:text-foreground focus-visible:outline-none disabled:cursor-(--cursor-disabled)"
             disabled={isDisabled}
             type="button"

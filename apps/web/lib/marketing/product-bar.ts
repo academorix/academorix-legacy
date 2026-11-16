@@ -3627,7 +3627,10 @@ export function pageAt<T extends { href: string }>(
   pathname: string,
 ): T | undefined {
   if (!list?.length) return undefined;
-  const clean = pathname.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1") || "/";
+  const bare = pathname.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1") || "/";
+  // While a page renders on the server `usePathname()` answers the rewritten `/en/…` form; the
+  // browser has `/…`. Both must find the same bar, or the server HTML has none and hydration fails.
+  const clean = /^\/en(\/|$)/.test(bare) ? stripLocale(bare) : bare;
   const own = list.find((b) => b.href === clean);
   if (own) return own;
   if (stripLocale(clean).startsWith("/resources/")) {

@@ -18,6 +18,7 @@ import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { BillingSwitch } from "./controls";
+import { SliderLocale } from "./slider-locale";
 import { formatPrice } from "./format";
 import { quote } from "./pricing-math";
 import { usePricing } from "./state";
@@ -76,29 +77,31 @@ export function HeroPicker({
               onChange={s.setBilling}
             />
           </div>
-          <Slider
-            className="flex w-full flex-col gap-2"
-            maxValue={picker.athletes.max}
-            minValue={picker.athletes.min}
-            step={picker.athletes.step}
-            value={athletes}
-            onChange={(v) => setAthletes(Array.isArray(v) ? (v[0] ?? picker.athletes.min) : v)}
-          >
-            <Label className="ld-label text-muted">{picker.athletesLabel}</Label>
-            <Slider.Output className="pr-big" />
-            <Slider.Track>
-              <Slider.Fill />
-              <Slider.Thumb />
-            </Slider.Track>
-            <div
-              aria-hidden="true"
-              className="flex justify-between text-xs text-muted tabular-nums"
+          <SliderLocale>
+            <Slider
+              className="flex w-full flex-col gap-2"
+              maxValue={picker.athletes.max}
+              minValue={picker.athletes.min}
+              step={picker.athletes.step}
+              value={athletes}
+              onChange={(v) => setAthletes(Array.isArray(v) ? (v[0] ?? picker.athletes.min) : v)}
             >
-              {ticks.map((v) => (
-                <span key={v}>{v.toLocaleString("en-US")}</span>
-              ))}
-            </div>
-          </Slider>
+              <Label className="ld-label text-muted">{picker.athletesLabel}</Label>
+              <Slider.Output className="pr-big" />
+              <Slider.Track>
+                <Slider.Fill />
+                <Slider.Thumb />
+              </Slider.Track>
+              <div
+                aria-hidden="true"
+                className="flex justify-between text-xs text-muted tabular-nums"
+              >
+                {ticks.map((v) => (
+                  <span key={v}>{v.toLocaleString("en-US")}</span>
+                ))}
+              </div>
+            </Slider>
+          </SliderLocale>
           <dl className="pr-rows">
             <div>
               <dt>{picker.branches.label}</dt>

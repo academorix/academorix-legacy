@@ -3,7 +3,6 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import type { LandCopy, NavBarTopic, NavProductBar } from "@/lib/marketing/content";
@@ -14,6 +13,7 @@ import { Status } from "../kit/base";
 import { Cta } from "../kit/cta";
 import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
+import { usePagePath } from "../util/page-path";
 import { useSiteCopy } from "../util/site-copy";
 import { useStageTone } from "./stage-tone";
 import { useOtherVolt } from "./volt";
@@ -117,7 +117,7 @@ export function ProductBarClient({
   bars: readonly NavProductBar[];
   copy: ProductBarCopy;
 }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePagePath();
   const bar = barOf(bars, pathname);
   if (!bar) return null;
   // Keyed by page: state (menus, the current topic) starts afresh on every page.

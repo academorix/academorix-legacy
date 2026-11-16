@@ -72,6 +72,12 @@
     text-transform: uppercase;
     font-variant-numeric: tabular-nums;
   }
+  /* A slider's fill under right to left: HeroUI writes `left:0%` inline, so the fill stayed on the
+     left while the thumb (and the tick labels) run from the right. Logical sides, important to
+     beat the inline style; the width is already the filled share. */
+  [dir="rtl"] .slider__fill {
+    inset-inline: 0 auto !important;
+  }
   .pr-rows {
     display: flex;
     flex-direction: column;
@@ -148,7 +154,9 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 12px;
+    /* a longer "Fits <plan>" (Arabic, Russian) wraps under the total instead of running out of the card */
+    flex-wrap: wrap;
+    gap: 8px 12px;
     padding: 14px;
     border-block-start: 1px solid var(--separator);
     background: var(--surface-secondary);

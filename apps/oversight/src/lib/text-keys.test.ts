@@ -80,6 +80,7 @@ const NAMES: Record<keyof typeof OVERSIGHT_TEXT_KEYS, readonly string[]> = {
   evidenceCheck: ["oversight.evidence.check."],
   auditText: ["oversight.audit.text."],
   settingsText: ["oversight.settings.text."],
+  approvalText: ["oversight.approvalText."],
   alertRule: ["oversight.alertRule."],
   alertFigure: ["oversight.alertFigure."],
   alertStory: ["oversight.alertStory."],

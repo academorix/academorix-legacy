@@ -42,10 +42,10 @@ section 7, "Wire protocol".
 | SETUP | 2 | 1 |
 | STANDARDS | 12 | 5 |
 | EVIDENCE | 6 | 3 |
-| ACCESS | 6 | 4 |
+| ACCESS (the approvals engine, section 9, is in this domain) | 13 | 7 |
 | AUDIT | 7 | 4 |
 | SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 30 | 20 |
-| ALERTS | 4 | 3 |
+| ALERTS (the rules and their editing are in this domain) | 7 | 4 |
 | ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
 | ACADEMY SIDE | 26 | 15 |
@@ -498,7 +498,7 @@ academy's main branch.
 | --- | --- | --- | --- | --- | --- |
 | `listCases({ scope?, step?, ownerId?, academyId?, search?, cursor?, limit? })` | `GET /oversight/cases` | B | `cases` section | no | `Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }` and `canIssueSteps`. `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`) |
 | `getCase({ caseId })` | `GET /oversight/cases/:caseId` | B | `cases` section | no | the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `can { issueStep, approve }` |
-| `issueCaseStep({ caseId, kind, reason, correctivePeriodDays?, secondApproverId?, fineReference?, measure? })` | `POST /oversight/cases/:caseId/steps` | B | `can.issueCaseSteps` | yes | `kind`: `notice`, `warning`, `fine_reference`, `measure`, `close`. Answers the case as it stands after the step. Audited; the academy sees the step the moment it is issued |
+| `issueCaseStep({ caseId, kind, reason, correctivePeriodDays?, secondApproverId?, fineReference?, measure? })` | `POST /oversight/cases/:caseId/steps` | B | `can.issueCaseSteps` | yes | `kind`: `notice`, `warning`, `fine_reference`, `measure`, `close`. Answers the case as it stands after the step. Audited; the academy sees the step the moment it is issued. Where an approval chain governs the step (section 9) the answer is `202` with a `PendingApprovalAnswer` (`outcome: "pending_approval"`, `approvalId`) and **nothing is applied**: the case lists the step in `pendingSteps` (state `pending_approval`) and refuses another step with `approval_pending` until it is decided |
 | `getOpenCaseOptions({ academyId? })` | `GET /oversight/cases/open-options` | B | `can.issueCaseSteps` | no | what the "Open a case" sheet needs: the academies in reach that have a licence (an applicant is left out), the standards of the pack in force (key, pillar, gate), the origins (`finding`, `alert`, `requirement`, `complaint`), with an academy the grounds its own record offers (the failed gate as a finding, each requirement that needs the academy; `hasOpenCase` marks one already a case), the owners (the caller first, then officials who issue steps and cover the academy's area), the approval chain (`secondApproverFor`, `differentPeople`) and the length of the grounds (20 to 500) |
 | `openCase({ academyId, standardKey, origin, grounds, ownerId? })` | `POST /oversight/cases` | B | `can.issueCaseSteps` | yes | opens a case with no step issued; the ladder starts from the owner's first step. Answers the case as `getCase` does (`step` `opened`, no deadline, one timeline entry with the grounds word for word). `ownerId` absent: the caller. Audited (an `enforcement` line with the case's number, never the grounds); the academy sees the case the moment it opens |
 
@@ -547,7 +547,9 @@ Details the server must honour:
   `correctivePeriodDays` 7, 14 or 30; `fineReference.reference`, `fineReference.amountMinor` a
   whole amount above 0; `measure.kind`, `measure.until` after today); `failed_precondition` with
   reason `case_closed`, `step_not_allowed` (the ladder never runs back), `approver_required`,
-  `same_approver` or `approver_not_allowed`.
+  `same_approver`, `approver_not_allowed` or `approval_pending` (a step of the case already waits for
+  approval). With governing on, `secondApproverId` names the first approving step of the chain and must
+  fill its role (`approver_not_allowed` otherwise).
 - **A fine lives in the government's fines system.** A case keeps its reference, amount and status:
   `amountMinor` is integer minor units in the profile's `fineCurrency`. Never shown on the public
   register, like the notice, the finding's words and the score.
@@ -671,7 +673,7 @@ authority. Even there a child is a reference (`ATH-•••• 7731`), never a 
 | `listRequests({ tab?, cursor?, limit? })` | `GET /oversight/requests` | B | `requests` section | no | `Page<RequestRow>` newest first, `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove` |
 | `getRequestOptions()` | `GET /oversight/requests/options` | B | `can.requestRecords` | no | the kinds the pack allows (`incident_report`, `session_register`, `staff_credential`, `complaint_file`) with their scopes, `neverShared { medical, safeguarding }` as a flag, the legal bases in the authority's own words, `maxDays` 7, the reason's length, `downloadAllowed: false`, and the officials who may approve (never the caller; `senior` may approve identity) |
 | `createRequest({ academyId, recordKind, scope { recordRef?, date? }, legalBasisId, reason, days, includeIdentity, download: false, approverId })` | `POST /oversight/requests` | D | `can.requestRecords` | yes | status `awaiting_approval`; the academy sees nothing until a second official approves |
-| `approveRequest({ requestId, reason? })` | `POST /oversight/requests/:requestId/approve` | D | `can.approveRequests`, not the asker | yes | moves it to `awaiting_academy`; the academy gets it and answers in its own console |
+| `approveRequest({ requestId, reason? })` | `POST /oversight/requests/:requestId/approve` | D | `can.approveRequests`, not the asker | yes | moves it to `awaiting_academy` (with `answerBy`); **nothing is shared yet**: the academy gets it and answers in its own console (`shareRequest`, `refuseRequest` of ACADEMY SIDE), and only that answer makes it `shared` or `refused`. Where an added chain governs `approve_request` (section 9) the answer is a `PendingApprovalAnswer` and the request stays `awaiting_approval` until the chain approves |
 | `declineRequest({ requestId, reason })` | `POST /oversight/requests/:requestId/decline` | D | `can.approveRequests`, not the asker | yes | status `declined`; the asker sees the reason, the academy is told nothing |
 | `getRequestView({ requestId })` | `GET /oversight/requests/:requestId/view` | D | the request's asker or approver | no (logs an opening) | **Deprecated: a GET that writes; use `openRequestView` (8.4).** The read-only record, the watermark payload (official, request number, the server's now), `readableUntil`, `daysLeft`, `download: false`, the places the opening was written (`logged`), and the opening itself |
 | `openRequestView({ requestId })` | `POST /oversight/requests/:requestId/openings` | D | the request's asker or approver | yes | the same answer as `getRequestView` and the same errors, as the write it is: idempotent per intent, audited, the opening is written once per key (8.4). Needs a step-up like every named record |
@@ -829,13 +831,13 @@ kept and never edited.
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `listStandardPacks()` | `GET /oversight/standards/packs` | B | `standards` section | no | the pack in force, the draft of the next version (its status follows the publication: `draft`, `awaiting_approval`, `published`) and another authority's pack the officials may read (`foreign`); each with its version, dates, standards, pillars, gates and the academies it is asked of inside reach; the number of rules for the tab beside the packs |
-| `compareStandardPacks({ from?, to? })` | `GET /oversight/standards/compare` | B | `standards` section | no | two versions of the authority's pack side by side (the version in force and the draft of the next by default): both pack cards, totals of standards, gates and points per version, one row per pillar (points, gates) and one per standard (`weight`, `gate`, `renewal` as `{ from, to }`, `null` where a version has no such standard, `changed`), changed rows first, `changed` and `unchanged` counts. Built from the same pack views the Standards page shows, so a gate saved into the draft shows as a change. `not_found` for an id that is no pack of this authority; `invalid_argument` for the same pack twice or another authority's pack (no pillars or points here) |
+| `compareStandardPacks({ from?, to? })` | `GET /oversight/standards/compare` | B | `standards` section | no | two versions of the authority's pack side by side (the version in force and the draft of the next by default): both pack cards, totals of standards, gates and points per version, one row per pillar (points, gates) and one per standard (`weight`, `gate`, `renewal`, `grace` (`keep` or `none`; `null` for a standard with none), `measure` (a catalogue sentence) and `verifiers` (who verifies the evidence: the assigned reviewer) as `{ from, to }`, `null` where a version has no such standard; `differs` names the fields that differ and `changed` is true when any does), changed rows first, `changed` and `unchanged` counts. Built from the same pack views the Standards page shows, so a gate or a grace saved into the draft shows as a change and `changed` always equals the number of standards the draft's change list touches. `not_found` for an id that is no pack of this authority; `invalid_argument` for the same pack twice or another authority's pack (no pillars or points here) |
 | `getStandardPack({ packId })` | `GET /oversight/standards/packs/:packId` | B | `standards` section | no | the pack's standards pillar by pillar (key, title key, evidence source, renewal, points, gate, verifiers, `changed`, `canOpen`); a draft adds its changes against the version in force (before, after, effect, why, by, at) and its publication; another authority's pack is one flat list with no points, its owner and contact, `countsInScore: false`; `can { draftChange, publish, approve }`. `not_found` for an id that is not a pack of this authority |
 | `getStandard({ standardId })` | `GET /oversight/standards/:standardId` | B | `standards` section | no | its place in the pack, pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard |
 | `getStandardChangeEffect({ standardId, gate, grace })` | `GET /oversight/standards/:standardId/change-effect` | B | `can.draftStandards` | no | what the change would do today, before it is saved: academies that would move to the lowest band, adults inside the grace, by office, the named ones inside reach and how many more |
-| `saveStandardChange({ standardId, gate, grace, why })` | `PUT /oversight/standards/:standardId/draft-change` | B | `can.draftStandards` | yes | saves the change into the draft of the next version; values equal to the version in force take it out again. `invalid_argument` for a reason outside 10 to 500 characters, a grace the standard does not have, or `nothing_changed`; `failed_precondition` `publication_pending` once the draft was sent for publication. Audited |
+| `saveStandardChange({ standardId, gate, grace, why })` | `PUT /oversight/standards/:standardId/draft-change` | B | `can.draftStandards` | yes | saves the change into the draft of the next version; values equal to the version in force take it out again. `invalid_argument` for a reason outside 10 to 500 characters, a grace the standard does not have, or `nothing_changed`; `failed_precondition` `approval_pending` while a change of the standard waits for approval and `publication_pending` once the draft was sent for publication. Audited |
 | `getPackPublish({ takesEffect?, graceDays?, noticeOn? })` | `GET /oversight/standards/draft/publish` | B | `standards` section | no | everything the publish steps show, worked out for the dates asked about: the changes, the plan (notice days, end of the grace, the earliest date, `tooSoon`), the notice as academies read it, the predicted effect (academies, adults due, coverage now and after), the second approver, the checks, the publication on record, `can { publish, approve }`. A screen never does date sums |
-| `requestPackPublication({ revision, takesEffect, graceDays, noticeOn? })` | `POST /oversight/standards/draft/publication` | B | `can.draftStandards` | yes | the first approval. `invalid_argument` `notice_too_short` for a date sooner than the notice rule allows, a grace not in the list or a notice in the past; `aborted` when the draft changed since `revision`; `failed_precondition` `publication_pending` when already asked. Audited |
+| `requestPackPublication({ revision, takesEffect, graceDays, noticeOn? })` | `POST /oversight/standards/draft/publication` | B | `can.draftStandards` | yes | the first approval. `invalid_argument` `notice_too_short` for a date sooner than the notice rule allows, a grace not in the list or a notice in the past; `aborted` when the draft changed since `revision`; `failed_precondition` `publication_pending` when already asked. Audited. Where an added chain governs `publish_pack` (section 9) the answer is a `PendingApprovalAnswer` and nothing is asked until the chain approves |
 | `approvePackPublication()` | `POST /oversight/standards/draft/publication/approval` | B | `can.approveStandards` | yes | the second approval: the version is published and academies are told. `failed_precondition` `same_approver` for the official who asked, `nothing_to_approve` otherwise. Audited with both names |
 | `getRulebook()` | `GET /oversight/rulebook` | B | `standards` section | no | the rules behind the standards: number, title key, standards, since, version, who it applies to (a count of academies inside reach and a scope), status (`in_force`, `draft` with the version being drafted, `upcoming`), drafts in review, where the legal references come from |
 | `getRule({ ruleId })` | `GET /oversight/rulebook/:ruleId` | B | `standards` section | no | the rule's summary, legal reference, who it applies to as tags, its versions newest first, and its draft: the changed articles, who it changes (academies, would fall below, by office with sessions), notice, the approval steps, `can { send, discard }`. `not_found` for an unknown rule |
@@ -877,8 +879,13 @@ Nothing here is about a child. Opened from the Settings window, never a rail sec
 | `remindOfficial({ officialId })` | `POST /oversight/access/officials/{id}/reminders` | B | `can.manageAccess` | yes | reminds an official with no second factor; one a day. `failed_precondition` reason `not_blocked` or `already_reminded`; unknown id `not_found` |
 | `removeOfficial({ officialId })` | `POST /oversight/access/officials/{id}/removal` | B | `can.manageAccess` | yes | withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting` |
 | `getApprovals()` | `GET /oversight/access/approvals` | B | `can.viewAccess` | no | the six chains (warning, fine up to and over the threshold, measure, suspension or revocation, publishing a pack) with their steps and how many different people each needs; people with more than one role; recent approvals **cut to reach**; covering and delegations; what the caller may delegate (`null` unless they hold the approver role) |
-| `listApprovalChains()` | `GET /oversight/access/chains` | B | `settings` section, `viewAccess` | no | the approval chains the authority added beside the six built-in ones (board CcApprovalChain, Add a chain), newest first: `name` (the official's own words), `steps`, `differentPeople` (one per step: the same person never fills two steps), who added it and when; `options` (the roles a step can be, 2 to 6 steps, name limit, chain limit); `can.add` is `manageAccess`. The built-in chains stay in `getApprovals().chains` |
-| `addApprovalChain({ name, steps })` | `POST /oversight/access/chains` | B | `can.manageAccess` | yes | adds a chain and answers it; a line of the audit log (`added_approval_chain`). `invalid_argument` (fields `name`, `steps`) for a name under 3 or over 60 characters, fewer than 2 or more than 6 steps or a step that is no one's; `failed_precondition` `already_added` for a name already used, `too_many` past six chains |
+| `listApprovalChains()` | `GET /oversight/access/chains` | B | `settings` section, `viewAccess` | no | the approval chains the authority added beside the six built-in ones (board CcApprovalChain, Add a chain), newest first: `name` (the official's own words), `steps`, `differentPeople` (one per step: the same person never fills two steps), who added it and when; `options` (the roles a step can be, 2 to 6 steps, name limit, chain limit); `can.add` is `manageAccess`; `options.governs` lists the actions a chain can govern (section 9). The built-in chains stay in `getApprovals().chains` |
+| `addApprovalChain({ name, steps, governs? })` | `POST /oversight/access/chains` | B | `can.manageAccess` | yes | adds a chain and answers it; a line of the audit log (`added_approval_chain`). `invalid_argument` (fields `name`, `steps`) for a name under 3 or over 60 characters, fewer than 2 or more than 6 steps, a step that is no one's or a `governs` the options do not list; `failed_precondition` `already_added` for a name already used, `too_many` past six chains, `already_governed` when another added chain governs the same action. A chain with a `governs` governs that action once governing is on (section 9); without one it governs nothing |
+| `listApprovalRules()` | `GET /oversight/access/approval-rules` | B | `settings` section, `viewAccess` | no | which action which chain governs: one rule per governed action with its id, the action (`issue_case_step` by ladder step, `close_case`, `approve_request`, `change_standard`, `publish_pack`) and the `governs` key, the source (a built-in chain or an added one), who proposes, who decides and in which order, `differentPeople`, the fine threshold, and whether it is held now (`governed`); `enforced`, `expiresAfterDays` (7). An added chain for an action replaces the built-in chain of it |
+| `listApprovals({ scope?, state?, cursor?, limit? })` | `GET /oversight/approvals` | B | signed-in official | no | cursor page of approvals newest first. `scope` `mine` (default: waiting for the caller's decision now: the inbox), `requested` (asked by the caller) or `all` (needs `viewAccess`, `permission_denied` otherwise); `state` filters `pending`, `approved`, `declined`, `withdrawn`, `expired`; `counts { mine, requested, pending }`. Only approvals the caller asked, may decide or (with `viewAccess`) may see are ever listed |
+| `getApproval({ approvalId })` | `GET /oversight/approvals/:approvalId` | B | the same | no | one `PendingAction`: action, rule, subject (case, request, standard or pack), `summary` key, who asked and when, the requester's note, the steps (role, named approver, state, who decided and when, reason, `current`), state, `expiresAt`, `closedAt`, `application`, `revision`, `can { decide, withdraw }`. `not_found` for one the caller may not see |
+| `decideApproval({ approvalId, decision, reason?, revision? })` | `POST /oversight/approvals/:approvalId/decision` | B | the current step's approver | yes | `approve` or `decline` the current step (section 9.3). Asks a step-up (`approval`). `If-Match` carries `revision`. `permission_denied` `not_your_step`; `failed_precondition` `same_approver`, `approval_closed`, `approval_expired`; `invalid_argument` (`reason`: 20 to 500 characters to decline, up to 500 to approve, never a person); `aborted` `stale_revision`. The last approval applies the original action once. Audited |
+| `withdrawApproval({ approvalId, reason?, revision? })` | `POST /oversight/approvals/:approvalId/withdrawal` | B | the official who asked | yes | takes the request back while it is pending; nothing is applied. `permission_denied` `not_requester`; `failed_precondition` `approval_closed`, `approval_expired`; `aborted` `stale_revision`. Audited |
 | `delegateApprovals(input)` | `POST /oversight/access/delegations` | B | `can.delegateApprovals` and the approver role | yes | to another approver, scopes (`fine_small`, `warning`, `measure`), from, to, reason. `failed_precondition` reason `not_an_approver`, `own_account`, `scope_not_allowed` (already theirs, or a suspension: never delegated), `too_long` (30 days at most); `invalid_argument` per field |
 
 **One place for the second-approver rules.** The chains are read from the same rule the cases
@@ -956,7 +963,9 @@ through. "Inspection priority", the page's third tab, is `getRiskList` of INSPEC
 | Call | Proposed route | Level | Who may call | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `listAlerts({ tab?, level?, signal?, scope?, assignee?, search?, cursor?, limit? })` | `GET /oversight/alerts` | C | `alerts` section | no | open (default), `mine` or `dismissed`; serious first, pinned first, then newest; `counts { open, serious, mine, dismissed }` for the caller's reach (the tabs and the head), `assignees` (officials with `can.manageAlerts` who share the caller's reach), `signals` present, `workedOutAt`. A safeguarding alert is a row with `restricted`, no academy, no place, nothing to open, for anyone but the safeguarding role; a search never matches its academy. Each row carries its own `can { acknowledge, assign, dismiss }`. `not_found` for a scope outside reach |
-| `getAlertRules()` | `GET /oversight/alerts/rules` | C | `alerts` section | no | the rules behind the alerts (board CcAlerts, the Alert rules button), read only: one row per signal in the order serious first, with the levels it raises at, the rule as a catalogue sentence (`alertRule`; the ratio rule carries its tolerance), `cadence` (`nightly` or `live`), the standard and pack version it follows, how many alerts of it are open in the caller's view (the same count the list's tabs make) and `restrictedTo: safeguarding_lead` for the safeguarding signal; `nightlyAt`, `workedOutAt`. Counts only. `permission_denied` without the section |
+| `getAlertRules()` | `GET /oversight/alerts/rules` | C | `alerts` section | no | the rules behind the alerts (board CcAlerts, the Alert rules button): one row per signal in the order serious first, with the levels it raises at, the rule as a catalogue sentence (`alertRule`; the ratio rule carries its tolerance), `cadence` (`nightly` or `live`), the standard and pack version it follows, how many alerts of it are open in the caller's view (the same count the list's tabs make) and `restrictedTo: safeguarding_lead` for the safeguarding signal; also what each rule is set to: `ruleId`, `revision`, `enabled`, the `threshold` (`unit`, `value`, `min`, `max`, `step`, `default`; absent for an event such as a complaint or a weather alert), `audience` (roles), `locked { statutory, audience }` and who last changed it; `audienceOptions` (roles with the alerts section and an official in the caller's reach), `can.edit`, `nightlyAt`, `workedOutAt`. Counts only. `permission_denied` without the section |
+| `saveAlertRule({ ruleId, threshold?, enabled, audience, revision? })` | `PUT /oversight/alerts/rules/:ruleId` | C | `can.edit` (`manageSettings`) | yes | edits one rule; rules are never created or deleted (the board draws a button and no editor). `threshold` is required for a rule that has one and refused for one that has none (whole number in `min`..`max` on the step); `audience` has at least one role while the rule is on and only roles of `audienceOptions`. `failed_precondition` `statutory_rule` (switching off a rule the law keeps on: the safeguarding and unlicensed-operator signals), `audience_fixed` (the safeguarding rule's audience is the safeguarding lead); `aborted` `stale_revision`; `not_found` for a rule the caller may not see. A change that changes nothing writes nothing. A saved change counts from the next nightly run; no open alert is closed or re-levelled. Audited: one settings line (`changed_alert_rule`) with the fields before and after |
+| `previewAlertRule({ ruleId, threshold })` | `GET /oversight/alerts/rules/:ruleId/preview?threshold=` | C | `can.edit` | no | what the threshold would have raised in the last 30 days, banded like a safety count (`none`, `under` the authority's floor, `atLeast` it; never an exact count): `current`, `proposed`, `change` (`more`, `fewer`, `same`), `effectiveFrom: next_run`. `failed_precondition` `no_threshold` for a rule that has none; `invalid_argument` (`threshold`) outside the range |
 | `acknowledgeAlert({ alertId })` | `POST /oversight/alerts/:alertId/acknowledge` | C | `can.manageAlerts` | yes | marks it seen; it stays open. `not_found` outside reach or restricted; `failed_precondition` `already_dismissed`. Writes an audit line |
 | `assignAlert({ alertId, officialId \| null })` | `POST /oversight/alerts/:alertId/assign` | C | `can.manageAlerts` | yes | `failed_precondition` `assignee_out_of_reach` or `assignee_not_lead` (a safeguarding alert goes only to the safeguarding lead). Writes an audit line |
 | `dismissAlert({ alertId, reason, note, ifReturns })` | `POST /oversight/alerts/:alertId/dismiss` | C | `can.manageAlerts` | yes | `invalid_argument` with the field (`note` under 20 characters, an unknown `reason` or `ifReturns`); the academy never sees a dismissed alert; the audit line names the official and the reason key, never the note. `failed_precondition` `already_dismissed` |
@@ -1085,7 +1094,7 @@ starts and whether incident counts need it.
 | Reports catalogue, schedules | report definitions, saved views, the scheduler and its retry, sends as links that need sign-in. The demo's catalogue and its three sample schedules are fixed; every report has a body on the sample world (figures worked out for the caller's reach, some of them the fixture's own such as waits, coaches by level and emergency alerts); a schedule made in the demo is kept in the fixture state and nothing is ever sent; a print is the browser's, a CSV is made on the device from what the screen shows, and no spreadsheet is made |
 | Exports | the export job (PDF, CSV, XLSX with the screen's suppression) and its audit entry. The demo records the line and makes no file |
 | Named record requests | the requests store; the academy's side (share, ask a question, refuse, withdraw) in its console or portal; the secure view of the record served from the academy's own region with a watermark drawn server-side; expiry by clock; the three logs of each opening; identity shown only inside that view |
-| **A request approved in the demo is shared at once** | a demo shortcut, not the contract: the demo has no academy console, so `approveRequest` answers the request already `shared` by the academy's owner, with a record to read. The backend answers `awaiting_academy` and the academy decides. The shared record of a request made in the demo is a fixed sample of its kind |
+| **An approved request waits for the academy** | the contract's own order, no shortcut: `approveRequest` moves the request to `awaiting_academy`; to read the record in the demo the academy side is signed in as that academy's owner (the demo menu, `signInAsAcademy`) and shares it (`shareRequest`). The shared record of a request made in the demo is a fixed sample of its kind |
 | Public register totals | a real search. The demo names eleven licensed academies; a sport or an area counts all of its academies from the figures (a sport inside an area is an estimate), and a search by words finds named ones only |
 | Portal | the portal's own sign-in and session (the owner, verified with the authority's scheme), the requirement uploads, findings replies, CSV upload with the same checks, and the import API (`names_not_accepted`, `unknown_field`, `totals_mismatch`, `wrong_academy`, `key_revoked`, `already_reviewed`, `late`, `duplicate`). The demo opens the portal as the owner of the sample academy that reports through it, and checks names by field name only |
 | Pictures of officials and academy staff | the files service: an official photo per adult, its approval, the derived variant and a signed URL per answer; the drawn character while no photo is approved. The demo answers paths under `/people/` of the app's own files, each person exactly as the design boards draw them: eight cropped portraits of the fictional cast and twelve drawn characters (first authority only), one file per person, never shared. Every other sample adult, and every adult of the second authority, has no `picture`: the app shows their initials until the design lane draws them |
@@ -1706,7 +1715,7 @@ rules, while the session is `standard`. The table is `OVERSIGHT_STEP_UP`.
 | Purpose | Calls | Asked when |
 | --- | --- | --- |
 | `named_record` | `getRequestView`, `openEvidenceDocument`, `openAcademyDocument`, `createRequest` | the authority's `reauthForRecords` is on |
-| `approval` | `approveRequest`, `declineRequest`, `approvePackPublication`, `confirmAppealDecision` | `reauthForRecords` is on |
+| `approval` | `approveRequest`, `declineRequest`, `approvePackPublication`, `confirmAppealDecision`, `decideApproval` | `reauthForRecords` is on |
 | `export_sensitive` | `recordAuditExport` | `reauthForRecords` is on |
 | `security_setting` | `saveSignInPolicy`, `beginPasskeyRegistration`, `removePasskey` | always |
 
@@ -1924,6 +1933,113 @@ A screen never runs the protocols above by hand; two hooks do, over pure functio
 The HTTP adapter binds `createUpload`, `completeUpload`, `createDownload`, `requestExport` and the rest as ordinary calls;
 `uploadBytes` and `fetchDownload` already speak to a real signed URL (`XMLHttpRequest` for the progress of a `PUT`, `fetch`
 otherwise); only the fixture's own `fixture-object:` URLs are answered in memory. Nothing in a screen changes.
+
+
+## 9. The approvals engine (ACCESS domain)
+
+Today the four-eyes rule is enforced by each call on its own (a case step names a second approver and applies
+at once; a request is approved by the official named at creation; a pack has its own two calls). The
+engine makes one rule of it, so that **added approval chains govern real actions**: a governed write is not
+applied when it is asked for. The types are in `contracts/approvals.ts`, the fixture in `fixture/approvals.ts`,
+the tests in `contract.approvals.test.ts`.
+
+### 9.1 What is governed
+
+| Action (call) | `governs` | Built-in chain | Held when |
+| --- | --- | --- | --- |
+| `issueCaseStep` `notice` | `notice` | none | an added chain governs `notice` |
+| `issueCaseStep` `warning` | `warning` | `warning` (only where the authority's law asks for a second person; one authority does, the other not) | always with governing on, where the chain has approvers |
+| `issueCaseStep` `fine_reference` | `fine` | `fine_small` up to the threshold, `fine_large` over it (`fineReference.amountMinor`) | always with governing on |
+| `issueCaseStep` `measure` (a pause on new members) | `measure` | `measure` | always with governing on |
+| `issueCaseStep` `measure` of kind `suspension` | `suspension` | `suspension` | always with governing on |
+| `issueCaseStep` `close` | `close_case` | none | an added chain governs `close_case` |
+| `approveRequest` | `approve_request` | none (the request's own named approver stays the first approval) | an added chain governs `approve_request` |
+| `saveStandardChange` | `change_standard` | none | an added chain governs `change_standard` |
+| `requestPackPublication` | `publish_pack` | none (the `pack_publish` chain is the existing request and approve pair, `approvePackPublication`, and is not routed through the engine) | an added chain governs `publish_pack` |
+
+An added chain governs one action (`AddApprovalChainInput.governs`; one chain per action, `already_governed`) and
+**replaces** the built-in chain for it. A declined request is never held (`declineRequest` applies at once). A
+sensitive export keeps its step-up (7.8.5) and is not governed by a chain yet. Calls that are not in the table
+apply at once, as they always did.
+
+A chain's first step is whoever **proposes** (the official who asks for the action); the steps after it **decide**,
+in order, cut to `differentPeople - 1` (a chain that needs 3 different people has 2 approvals: for the six built-in
+chains the last steps, for an added chain every step after the first). `listApprovalRules` returns the result.
+
+### 9.2 The answer of a governed write
+
+With governing on, a governed write checks everything it checks today (a bad request is still `invalid_argument`,
+a closed case still `case_closed`), then does **not** apply. It answers `202 Accepted` with:
+
+```json
+{ "outcome": "pending_approval", "approvalId": "apr_0007", "approval": { "...": "the PendingAction as it now stands" } }
+```
+
+A client tells the two answers apart with `isPendingApproval(answer)` (package root) and never by field names. The same
+`Idempotency-Key` replays the same `202`. The record the write was about is untouched: a case keeps its timeline, ladder,
+measure and register line; a request stays `awaiting_approval`; a standard's draft and the pack's publication are as they
+were. A case lists the waiting step in `pendingSteps` (`state: "pending_approval"`) and `can.issueStep` is false while one
+waits; one approval waits on a record at a time (`approval_pending`).
+
+### 9.3 State machine
+
+| From | Event | To | Applied | Audit line |
+| --- | --- | --- | --- | --- |
+| (none) | a governed write by official X | `pending` (step 0 waiting) | no | `approval_requested` |
+| `pending`, step i waiting | `decideApproval` approve by an official who fills step i, not X, not a step's earlier decider; step i is not the last | `pending`, step i+1 waiting | no | `approval_step_approved` |
+| `pending`, last step waiting | `decideApproval` approve (same rules) | `approved` | once: `application.state` `applied`, or `not_applied` with `reason` when the record moved on (the ladder no longer allows the step) | `approval_step_approved`, then `approval_applied` (or `approval_not_applied`) |
+| `pending` | `decideApproval` decline, with a reason of 20 to 500 characters | `declined` | no | `approval_declined` |
+| `pending` | `withdrawApproval` by X | `withdrawn` | no | `approval_withdrawn` |
+| `pending` | `expiresAt` passes (7 days after the request) with no decision | `expired` | no | `approval_expired` (written the next time a write looks; every read already answers `expired`) |
+| `approved`, `declined`, `withdrawn`, `expired` | any decision or withdrawal | unchanged | no | none: `approval_closed` or `approval_expired` |
+
+Rules that hold in every row:
+
+- **Different people.** X (who asked) decides nothing; nobody decides two steps of one approval (`same_approver`). A step
+  fills by role (`chairman`, `head_of_licensing`, ...), by `appeals_committee` (an official who sits on appeals) or by
+  `second_approver` (an approver); a case's `secondApproverId` names the one official for step 0, who must fill its role.
+  An official decides only inside their reach and section for the record (`not_your_step` otherwise).
+- **Applied exactly once.** The action is applied by the decision that approves the last step, inside that call, with the
+  official who asked as the actor and the checks of the original call run again against the record as it stands then (the
+  `revision` of the original is not compared again). A replay of the decision's `Idempotency-Key` answers the first result;
+  a second decision with a new key finds the approval closed. A concurrent decision loses to the first (`approval_closed`).
+- **Revisions.** An approval has a `revision` that changes on every decision; `decideApproval` and `withdrawApproval` send it
+  back (`If-Match`) and answer `aborted` `stale_revision` from an older view, as every edit-like write does (7.5).
+- **Step-up.** `decideApproval` is in `OVERSIGHT_STEP_UP` (purpose `approval`, asked while `reauthForRecords` is on).
+- **Visibility.** An approval is seen by the official who asked, by the officials who can decide any step of it inside their
+  reach, and by `viewAccess`; any other id is `not_found`. `listApprovals` never lists an approval the caller may not see.
+- **Audit.** Request, each decision and the application are lines of the audit log (`kind: decision`, the approval's id as
+  the reference, the governed action as a parameter); none holds a name, a reason or a case's words.
+
+### 9.4 Reasons
+
+| Code | `reason` | When |
+| --- | --- | --- |
+| `failed_precondition` | `approval_pending` | an approval already waits on the case, request, standard or pack |
+| `failed_precondition` | `same_approver` | the decider is the official who asked, or already decided another step |
+| `failed_precondition` | `approval_closed` | the approval is approved, declined or withdrawn |
+| `failed_precondition` | `approval_expired` | the approval's seven days ran out |
+| `failed_precondition` | `approver_not_allowed` | a named second approver does not fill the first approving step (also a case step's existing rule) |
+| `failed_precondition` | `already_governed` | `addApprovalChain` for an action another added chain governs |
+| `permission_denied` | `not_your_step` | the caller does not fill the current step, or is outside its reach |
+| `permission_denied` | `not_requester` | `withdrawApproval` by anyone but the official who asked |
+| `invalid_argument` | `person_in_text` / field `reason` | a decision's reason holds a person's name, is under 20 characters to decline or over 500 |
+| `aborted` | `stale_revision` | the approval changed since the view the decision was made from |
+
+### 9.5 Turning governing on
+
+`ApprovalRulesView.enforced` says whether governing is on for the authority. In production it is on. The fixture has it off
+until the demo turns it on, so every flow of the shipped demo keeps applying at once: `FixtureOptions.approvalsEnforced`
+(tests pass `true`) and the demo extension's `getDemoApprovals` / `setDemoApprovals` (the demo menu; "Reset demo data" puts it
+back to the option's value). There is no such call on a real server. With governing off, `addApprovalChain` still stores a
+chain with its `governs`, and `listApprovalRules` shows it with `governed: false`.
+
+### 9.6 What the screens still lack
+
+The inbox of `listApprovals({ scope: "mine" })` and its decision sheet (the rail's badge, step-up), the "waiting for approval"
+state on the case page, the new-request, standards and pack sheets (a `pending_approval` answer instead of a done state), a
+`governs` choice in the Add a chain sheet, the rules list, and the demo menu's switch. None exists yet: until they do the demo
+runs with governing off.
 
 ## 10. Operations: calls, keys, directory, imports, intake, portal appeals, Assistant runs, live data
 

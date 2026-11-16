@@ -13,6 +13,7 @@ import { StatusChip } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
+import { filterSections, type SectionFilter } from "./editor-filter";
 import { FrameRow, ROW, ROW_ON, RowMark, SectionList, type SectionAction } from "./section-list";
 import { isHome } from "./website-model";
 
@@ -52,6 +53,9 @@ export function PagesTab({
   onReorder,
   onAddSection,
   Marker,
+  filters,
+  aiSections,
+  onClearFilters,
 }: {
   doc: SiteDocumentV2;
   lang: SiteLocale;
@@ -65,9 +69,18 @@ export function PagesTab({
   onReorder: (id: string, overId: string) => void;
   onAddSection: () => void;
   Marker?: ComponentType<{ sectionId: string }>;
+  /** The toolbar's Filter menu: what the section list is narrowed to (none: every section). */
+  filters?: ReadonlySet<SectionFilter>;
+  /** Sections still showing an unapproved AI draft (one of the filters). */
+  aiSections?: ReadonlySet<string>;
+  onClearFilters?: () => void;
 }) {
   const t = useT();
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0];
+  const narrowed =
+    page && filters && filters.size > 0
+      ? { ...page, sections: filterSections(page.sections, filters, aiSections ?? new Set()) }
+      : page;
   const pageName = (p: SitePageV2) => p.title[lang] || p.title[doc.defaultLocale] || p.path;
   const isFrame = (part: FramePart) => selection?.type === "frame" && selection.part === part;
   const button = doc.header.button?.label[lang] || doc.header.button?.label[doc.defaultLocale];
@@ -140,7 +153,7 @@ export function PagesTab({
               />
             }
             lang={lang}
-            page={page}
+            page={narrowed ?? page}
             selectedId={selection?.type === "section" ? selection.id : null}
             top={
               <FrameRow
@@ -155,6 +168,20 @@ export function PagesTab({
             onReorder={onReorder}
             onSelect={(id) => onSelect({ type: "section", id })}
           />
+          {narrowed && narrowed.sections.length !== page.sections.length ? (
+            <p
+              className="type-caption flex flex-wrap items-center gap-x-2 text-muted"
+              role="status"
+            >
+              {t.dynamic("console.website.filter.showing", "Sections shown: {shown} of {total}", {
+                shown: narrowed.sections.length,
+                total: page.sections.length,
+              })}
+              <Button size="sm" variant="ghost" onPress={onClearFilters}>
+                {t.dynamic("console.website.filter.clear", "Clear filter")}
+              </Button>
+            </p>
+          ) : null}
           <Button
             fullWidth
             isDisabled={page.sections.length >= SITE_LIMITS.sectionsPerPage}

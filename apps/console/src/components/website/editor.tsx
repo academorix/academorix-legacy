@@ -16,6 +16,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
@@ -25,20 +26,33 @@ import { useNavigate } from "react-router";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
-import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
+import {
+  AiMark,
+  EmptyState,
+  errorSentence,
+  Notice,
+  notify,
+  useShortcut,
+} from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
-import {
-  AssistantSectionMarker,
-  AssistantSectionNotice,
-  AssistantToggle,
-} from "./assistant-notices";
-import { EditorAssistant } from "./assistant-panel";
+import { setAssistantDock, useAssistantDock } from "./assistant-dock";
+import { AssistantSectionMarker, AssistantSectionNotice } from "./assistant-notices";
+import { AssistantSync, EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorDrawer, EditorTabs } from "./editor-bits";
-import { EditorPreviewBar } from "./editor-preview-bar";
+import { DockedPanel, useElementWidth, useEscapeClears, usePanel } from "./editor-panels";
+import {
+  bothFit,
+  DOCK_MIN_VIEWPORT,
+  maxFor,
+  shownPanels,
+  type PanelSide,
+} from "./editor-panels-model";
+import type { SectionFilter } from "./editor-filter";
+import { EditorToolbar, PanelHead } from "./editor-toolbar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
 import { DraftDocContext, SectionStatus } from "./panel-bits";
 import {
@@ -66,7 +80,7 @@ import { SettingsDrawer } from "./settings-drawer";
 import type { WebsiteEditorSlots } from "./slot-types";
 import { WordsDrawer } from "./words-drawer";
 import { WebsiteStart } from "./start";
-import { StandingChip, TopBar } from "./top-bar";
+import { SaveWords, StandingChip, TopBar } from "./top-bar";
 import { useSharedWebsiteDraft } from "./use-shared-website-draft";
 import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
@@ -200,7 +214,8 @@ function EditorBody({
   const { doc, edit } = draft;
   const idTag = draft.shared?.idTag;
   const phone = useMediaQuery("(max-width: 639px)");
-  const wide = useMediaQuery("(min-width: 1024px)");
+  // Docked panels need room for the canvas (640 px) beside a panel; narrower, they are sheets.
+  const docked = useMediaQuery(`(min-width: ${DOCK_MIN_VIEWPORT}px)`);
 
   const [langChoice, setLang] = useState<SiteLocale>(doc.defaultLocale);
   const lang = doc.locales.includes(langChoice) ? langChoice : doc.defaultLocale;
@@ -214,12 +229,93 @@ function EditorBody({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [formsOpen, setFormsOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
   const [policiesOpen, setPoliciesOpen] = useState(false);
   const openForms = useCallback(() => setFormsOpen(true), []);
+
+  // The work-surface layout (owner rule of 16 Nov, W4 to W7, W10): the pages and sections list is
+  // a secondary sidebar docked at the start, the settings of the selection an aside docked at the
+  // end; both push the canvas, each closes fully with its toggle and is remembered. Below 1000 px
+  // (phones and narrow tablets) they are bottom sheets and the canvas is the whole screen.
+  const [filters, setFilters] = useState<Set<SectionFilter>>(() => new Set());
+  const startP = usePanel("start", true);
+  const endP = usePanel("end", false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const rowWidth = useElementWidth(rowRef);
+  const [lastOpened, setLastOpened] = useState<PanelSide>("start");
+  const shown = shownPanels({
+    row: rowWidth,
+    startOpen: startP.open,
+    endOpen: endP.open,
+    startWidth: startP.width,
+    endWidth: endP.width,
+    last: lastOpened,
+  });
+  const [startSheet, setStartSheet] = useState(false);
+  const [endSheet, setEndSheet] = useState(false);
+  const [asideTab, setAsideTab] = useState<"details" | "assistant" | "history">("details");
+  const startShown = docked ? shown.start : startSheet;
+  const endShown = docked ? shown.end : endSheet;
+  const openPanel = (side: PanelSide) => {
+    const me = side === "start" ? startP : endP;
+    const other = side === "start" ? endP : startP;
+    me.setOpen(true);
+    setLastOpened(side);
+    // Both do not fit beside a canvas of 640 px: the other one closes.
+    if (rowWidth && !bothFit(rowWidth, startP.width, endP.width)) other.setOpen(false);
+  };
+  const openStart = () => {
+    if (docked) openPanel("start");
+    else {
+      setEndSheet(false);
+      setStartSheet(true);
+    }
+  };
+  const openEnd = () => {
+    if (docked) openPanel("end");
+    else {
+      setStartSheet(false);
+      setEndSheet(true);
+    }
+  };
+  const toggleStart = () =>
+    startShown ? (docked ? startP.setOpen(false) : setStartSheet(false)) : openStart();
+  const toggleEnd = () =>
+    endShown ? (docked ? endP.setOpen(false) : setEndSheet(false)) : openEnd();
+  const startMax = maxFor("start", rowWidth, shown.end ? endP.width : 0);
+  const endMax = maxFor("end", rowWidth, shown.start ? startP.width : 0);
+
+  // Selecting something opens its settings in the aside (Details); Escape clears it (W7).
+  useEffect(() => {
+    if (!selection) return;
+    setAsideTab("details");
+    openEnd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new selection opens the aside
+  }, [selection]);
+  useEscapeClears(selection !== null, () => setSelection(null));
+
+  // The Assistant is a tab of the aside: anything may ask for it (a notice, the panel's own close).
+  const dockState = useAssistantDock();
+  const seen = useRef({ open: dockState.openRequests, close: dockState.closeRequests });
+  useEffect(() => {
+    if (dockState.openRequests !== seen.current.open) {
+      seen.current.open = dockState.openRequests;
+      setAsideTab("assistant");
+      openEnd();
+    }
+    if (dockState.closeRequests !== seen.current.close) {
+      seen.current.close = dockState.closeRequests;
+      setAsideTab("details");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- answers the request counters only
+  }, [dockState.openRequests, dockState.closeRequests]);
+  const assistantShowing = endShown && asideTab === "assistant";
+  useEffect(() => {
+    setAssistantDock({ open: assistantShowing });
+    return () => setAssistantDock({ open: false });
+  }, [assistantShowing]);
   const preview = useSitePreview(!!siteOrigin);
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
@@ -459,6 +555,7 @@ function EditorBody({
   const preview_ = (
     <PreviewFrame
       address={address}
+      bare
       compact={phone}
       defaultLocale={doc.defaultLocale}
       device={phone ? "desktop" : device}
@@ -474,6 +571,13 @@ function EditorBody({
     />
   );
 
+  const goingProps = {
+    canOffline: going.canOffline,
+    canClassic: going.canClassic,
+    onOffline: () => going.start("offline"),
+    onClassic: () => going.start("classic"),
+  };
+
   const topBar = (
     <TopBar
       Crest={slots.Crest}
@@ -483,24 +587,69 @@ function EditorBody({
       canRedo={draft.canRedo}
       canUndo={draft.canUndo}
       compact={phone}
-      going={{
-        canOffline: going.canOffline,
-        canClassic: going.canClassic,
-        onOffline: () => going.start("offline"),
-        onClassic: () => going.start("classic"),
-      }}
-      historyOpen={historyOpen}
+      going={goingProps}
+      pageName={pageName}
       save={draft.status}
       schedule={<ScheduleTopBarItems />}
       standing={standing}
-      tools={<AssistantToggle />}
+      surface={surface}
       onClose={goBack}
-      onHistory={() => setHistoryOpen(true)}
       onPublish={() => setPublishOpen(true)}
       onRedo={draft.redo}
       onRetry={draft.retry}
       onSettings={() => setSettingsOpen(true)}
+      onSurface={setSurface}
       onUndo={draft.undo}
+    />
+  );
+
+  const pageLabel = (p: (typeof doc.pages)[number]) =>
+    p.title[lang] || p.title[doc.defaultLocale] || p.path;
+  const toolbar = (
+    <EditorToolbar
+      compact={phone}
+      device={device}
+      endShown={endShown}
+      filters={filters}
+      lang={lang}
+      locales={doc.locales}
+      more={[
+        {
+          id: "history",
+          label: t("console.website.history.title"),
+          onAction: () => {
+            setAsideTab("history");
+            openEnd();
+          },
+        },
+        {
+          id: "words",
+          label: t("console.website.words.title"),
+          onAction: () => setWordsOpen(true),
+        },
+        {
+          id: "policies",
+          label: t("console.website.policies.title"),
+          onAction: () => setPoliciesOpen(true),
+        },
+      ]}
+      pageId={page?.id ?? ""}
+      pageName={pageLabel}
+      pages={doc.pages}
+      publish={
+        phone ? undefined : { canPublish, going: goingProps, onPublish: () => setPublishOpen(true) }
+      }
+      startShown={startShown}
+      surface={surface}
+      onDevice={setDevice}
+      onFilters={setFilters}
+      onLang={setLang}
+      onPickPage={(id) => {
+        setPageId(id);
+        setSelection(null);
+      }}
+      onToggleEnd={toggleEnd}
+      onToggleStart={toggleStart}
     />
   );
 
@@ -518,6 +667,156 @@ function EditorBody({
     </>
   );
 
+  // The secondary sidebar: the pages and sections (the list twin of the canvas), then Design and
+  // Brand. Its head carries the counts (W2: no counts in a page header).
+  const sectionTotal = doc.pages.reduce((n, p) => n + p.sections.length, 0);
+  const startCount = t.dynamic(
+    "console.website.start.count",
+    "{pages, plural, one {# page} other {# pages}} · {sections, plural, one {# section} other {# sections}}",
+    { pages: doc.pages.length, sections: sectionTotal },
+  );
+  const startPanel = (headed: boolean) => (
+    <>
+      {headed ? (
+        <PanelHead
+          count={startCount}
+          title={t.dynamic("console.website.start.head", "Pages and sections")}
+        />
+      ) : null}
+      <div className={clsx("flex min-h-0 flex-1 flex-col", paused && "opacity-50")} inert={paused}>
+        <EditorTabs
+          ariaLabel={t("console.website.panel.start")}
+          tabs={[
+            { id: "pages", label: t("console.website.tab.pages") },
+            { id: "design", label: t("console.website.tab.design") },
+            { id: "brand", label: t("console.website.tab.brand") },
+          ]}
+          value={tab}
+          onChange={setTab}
+        >
+          <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="pages">
+            {page ? (
+              <div className="flex flex-col gap-3">
+                <PagesTab
+                  Marker={RowMarker}
+                  aiSections={dockState.aiSections}
+                  doc={doc}
+                  filters={filters}
+                  lang={lang}
+                  pageId={page.id}
+                  selection={selection}
+                  onAddPage={onAddPage}
+                  onAddSection={() => setLibraryOpen(true)}
+                  onClearFilters={() => setFilters(new Set())}
+                  onOpenPage={(id) => {
+                    setPageId(id);
+                    setSelection(null);
+                  }}
+                  onPageAction={onPageAction}
+                  onReorder={onReorder}
+                  onSectionAction={onSectionAction}
+                  onSelect={setSelection}
+                />
+                <AssistantSectionNotice doc={doc} sectionId={selectedSectionId} />
+              </div>
+            ) : null}
+          </Tabs.Panel>
+          <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="design">
+            <DesignTab
+              design={doc.design}
+              template={template}
+              onChange={(design) => edit((d) => ({ ...d, design }))}
+              onChangeTemplate={() => setStartOpen(true)}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="brand">
+            {slots.BrandTab ? (
+              <slots.BrandTab lang={lang} />
+            ) : (
+              <EmptyState
+                className="py-6"
+                pictogram="symbol"
+                title={t("console.website.brand.soon")}
+              />
+            )}
+          </Tabs.Panel>
+        </EditorTabs>
+      </div>
+    </>
+  );
+
+  // The aside: Details (the selection's settings), the Assistant and the History as tabs.
+  const asidePanel = (
+    <EditorTabs
+      ariaLabel={t("console.website.panel.end")}
+      tabs={[
+        { id: "details", label: t.dynamic("console.website.aside.details", "Details") },
+        {
+          id: "assistant",
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              <AiMark size={14} />
+              {t("console.website.assistant.title")}
+            </span>
+          ),
+        },
+        { id: "history", label: t("console.website.history.open") },
+      ]}
+      value={asideTab}
+      onChange={setAsideTab}
+    >
+      <Tabs.Panel
+        className={clsx("flex min-h-0 flex-1 flex-col", paused && "opacity-50")}
+        id="details"
+      >
+        <div className="flex min-h-0 flex-1 flex-col" inert={paused}>
+          {endPanel}
+        </div>
+      </Tabs.Panel>
+      <Tabs.Panel className="flex min-h-0 flex-1 flex-col" id="assistant">
+        <EditorAssistant
+          doc={doc}
+          edit={edit}
+          lang={lang}
+          page={page}
+          selectedSectionId={selectedSectionId}
+          onSelect={onPreviewSelect}
+        />
+      </Tabs.Panel>
+      <Tabs.Panel className="flex min-h-0 flex-1 flex-col" id="history">
+        <WebsiteHistory
+          beforeRestore={draft.pauseSaves}
+          open
+          onClose={() => setAsideTab("details")}
+          onRestored={onReverted}
+        />
+      </Tabs.Panel>
+    </EditorTabs>
+  );
+
+  const canvas = (
+    <section
+      aria-label={t("console.website.panel.preview")}
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-secondary"
+      data-testid="website-canvas"
+    >
+      {toolbar}
+      <div className={clsx("flex min-h-0 flex-1 flex-col", surface !== "website" && "p-4")}>
+        {surface === "website" ? (
+          preview_
+        ) : Surface ? (
+          <Surface lang={lang} />
+        ) : (
+          <EmptyState
+            pictogram="report"
+            title={t("console.website.surface.soon")}
+            why={t("console.website.surface.soonWhy")}
+          />
+        )}
+      </div>
+    </section>
+  );
+
   return (
     <Provider selectedSectionId={selectedSectionId}>
       <div className={SCRIM} data-testid="website-editor">
@@ -532,166 +831,77 @@ function EditorBody({
           role="dialog"
         >
           {topBar}
+          {notices}
           {phone ? (
-            <>
-              {notices}
-              <div className="flex min-h-0 flex-1 flex-col">
-                <div className="px-3 pt-3">
-                  <Notice kind="info">{t("console.website.phoneReadOnly")}</Notice>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-2">
-                  {slots.Presence ? <slots.Presence /> : null}
-                  <StandingChip standing={standing} />
-                </div>
-                <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">{preview_}</div>
-              </div>
-            </>
-          ) : (
-            <>
-              {notices}
-              <div
-                className={clsx(
-                  "grid min-h-0 flex-1",
-                  wide
-                    ? "grid-cols-[300px_minmax(0,1fr)_340px]"
-                    : "grid-cols-[300px_minmax(0,1fr)]",
-                )}
+            <div className="flex flex-wrap items-center gap-2 border-b border-separator px-3 py-1.5">
+              {slots.Presence ? <slots.Presence /> : null}
+              <StandingChip standing={standing} />
+              <SaveWords save={draft.status} onRetry={draft.retry} />
+            </div>
+          ) : null}
+          <AssistantSync doc={doc} />
+          {/* One row: the sidebar, the canvas, the aside. Logical order, so the panels swap sides
+              in a right-to-left language while the preview inside the canvas never mirrors. */}
+          <div ref={rowRef} className="flex min-h-0 flex-1">
+            {docked ? (
+              <DockedPanel
+                label={t("console.website.panel.start")}
+                max={startMax}
+                open={shown.start}
+                resizeLabel={t.dynamic("console.website.resize.start", "Resize the pages panel")}
+                side="start"
+                width={startP.width}
+                onWidth={startP.setWidth}
               >
-                <aside
-                  aria-label={t("console.website.panel.start")}
-                  className={clsx(
-                    "flex min-h-0 min-w-0 flex-col border-e border-separator bg-surface",
-                    paused && "opacity-50",
-                  )}
-                  inert={paused}
-                >
-                  <EditorTabs
-                    ariaLabel={t("console.website.panel.start")}
-                    tabs={[
-                      { id: "pages", label: t("console.website.tab.pages") },
-                      { id: "design", label: t("console.website.tab.design") },
-                      { id: "brand", label: t("console.website.tab.brand") },
-                    ]}
-                    value={tab}
-                    onChange={setTab}
-                  >
-                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="pages">
-                      {page ? (
-                        <div className="flex flex-col gap-3">
-                          <PagesTab
-                            Marker={RowMarker}
-                            doc={doc}
-                            lang={lang}
-                            pageId={page.id}
-                            selection={selection}
-                            onAddPage={onAddPage}
-                            onAddSection={() => setLibraryOpen(true)}
-                            onOpenPage={(id) => {
-                              setPageId(id);
-                              setSelection(null);
-                            }}
-                            onPageAction={onPageAction}
-                            onReorder={onReorder}
-                            onSectionAction={onSectionAction}
-                            onSelect={setSelection}
-                          />
-                          <AssistantSectionNotice doc={doc} sectionId={selectedSectionId} />
-                        </div>
-                      ) : null}
-                    </Tabs.Panel>
-                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="design">
-                      <DesignTab
-                        design={doc.design}
-                        template={template}
-                        onChange={(design) => edit((d) => ({ ...d, design }))}
-                        onChangeTemplate={() => setStartOpen(true)}
-                      />
-                    </Tabs.Panel>
-                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="brand">
-                      {slots.BrandTab ? (
-                        <slots.BrandTab lang={lang} />
-                      ) : (
-                        <EmptyState
-                          className="py-6"
-                          pictogram="symbol"
-                          title={t("console.website.brand.soon")}
-                        />
-                      )}
-                    </Tabs.Panel>
-                  </EditorTabs>
-                </aside>
-
-                <div className="flex min-h-0 min-w-0">
-                  <section
-                    aria-label={t("console.website.panel.preview")}
-                    className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-secondary"
-                  >
-                    <EditorPreviewBar
-                      device={device}
-                      lang={lang}
-                      locales={doc.locales}
-                      surface={surface}
-                      onDevice={setDevice}
-                      onLang={setLang}
-                      onSurface={setSurface}
-                    />
-                    <div className="flex min-h-0 flex-1 flex-col p-4">
-                      {surface === "website" ? (
-                        preview_
-                      ) : Surface ? (
-                        <Surface lang={lang} />
-                      ) : (
-                        <EmptyState
-                          pictogram="report"
-                          title={t("console.website.surface.soon")}
-                          why={t("console.website.surface.soonWhy")}
-                        />
-                      )}
-                    </div>
-                  </section>
-                  {/* The Assistant docks beside the preview and works with the page (no scrim). */}
-                  <EditorAssistant
-                    doc={doc}
-                    edit={edit}
-                    lang={lang}
-                    page={page}
-                    phone={phone}
-                    selectedSectionId={selectedSectionId}
-                    onSelect={onPreviewSelect}
-                  />
-                </div>
-
-                {wide ? (
-                  <aside
-                    aria-label={t("console.website.panel.end")}
-                    className={clsx(
-                      "flex min-h-0 min-w-0 flex-col border-s border-separator bg-surface",
-                      paused && "opacity-50",
-                    )}
-                    inert={paused}
-                  >
-                    {endPanel}
-                  </aside>
-                ) : null}
-              </div>
-            </>
-          )}
+                {startPanel(true)}
+              </DockedPanel>
+            ) : null}
+            {canvas}
+            {docked ? (
+              <DockedPanel
+                label={t("console.website.panel.end")}
+                max={endMax}
+                open={shown.end}
+                resizeLabel={t.dynamic("console.website.resize.end", "Resize the settings panel")}
+                side="end"
+                width={endP.width}
+                onWidth={endP.setWidth}
+              >
+                {asidePanel}
+              </DockedPanel>
+            ) : null}
+          </div>
         </div>
 
-        {/* Narrower than 1024 px: the selection's settings open as a drawer. */}
-        {!phone && !wide ? (
-          <OverlaySheet
-            ariaLabel={t("console.website.panel.end")}
-            isOpen={selection !== null}
-            size="md"
-            onOpenChange={(open) => !open && setSelection(null)}
-          >
-            <EditorDrawer hideCancel title={t("console.website.panel.end")}>
-              <div className={clsx(paused && "opacity-50")} inert={paused}>
-                {endPanel}
-              </div>
-            </EditorDrawer>
-          </OverlaySheet>
+        {/* Phones and narrow tablets: the list and the settings are bottom sheets (W10). */}
+        {!docked ? (
+          <>
+            <OverlaySheet
+              ariaLabel={t("console.website.panel.start")}
+              isOpen={startSheet}
+              size="md"
+              onOpenChange={setStartSheet}
+            >
+              <EditorDrawer
+                hideCancel
+                plain
+                subtitle={startCount}
+                title={t.dynamic("console.website.start.head", "Pages and sections")}
+              >
+                <div className="flex min-h-0 flex-1 flex-col">{startPanel(false)}</div>
+              </EditorDrawer>
+            </OverlaySheet>
+            <OverlaySheet
+              ariaLabel={t("console.website.panel.end")}
+              isOpen={endSheet}
+              size="md"
+              onOpenChange={setEndSheet}
+            >
+              <EditorDrawer hideCancel plain title={t("console.website.panel.end")}>
+                <div className="flex min-h-0 flex-1 flex-col">{asidePanel}</div>
+              </EditorDrawer>
+            </OverlaySheet>
+          </>
         ) : null}
 
         <SectionLibrary
@@ -758,12 +968,6 @@ function EditorBody({
           onConfirmBeta={confirmBeta}
           onConflict={onConflict}
           onPublished={preview.renew}
-        />
-        <WebsiteHistory
-          beforeRestore={draft.pauseSaves}
-          open={historyOpen}
-          onClose={() => setHistoryOpen(false)}
-          onRestored={onReverted}
         />
         <WordsDrawer
           academyName={academyName}

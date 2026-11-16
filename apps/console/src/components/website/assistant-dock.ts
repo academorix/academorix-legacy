@@ -8,12 +8,17 @@ import { useSyncExternalStore } from "react";
 
 // --- the editor's shared Assistant state ----------------------------------------------------------
 //
-// The docked panel, its toggle (top bar), the section rows' "AI draft" marker and the notices sit
+// The panel (a tab of the editor's aside), the section rows' "AI draft" marker and the notices sit
 // in different parts of the editor; this small store is what they share. Ids and flags only.
+// The aside is the editor's: it sets `open` (the Assistant tab is showing) and answers the
+// requests below, which anything else may make (a notice's "Review it", the panel's own close).
 
 export interface AssistantDockState {
-  /** The docked panel is open (no scrim: it sits beside the preview, ui.md "Overlays"). */
+  /** The Assistant tab of the aside is showing (docked, no scrim: ui.md "Overlays"). */
   open: boolean;
+  /** Counters the editor watches: ask it to show or to leave the Assistant tab. */
+  openRequests: number;
+  closeRequests: number;
   /** The panel shows a translation draft into this language, or the chat when null. */
   translation: SiteLocale | null;
   /** The section the next ask is about ("@" in the ask field), or null for the selected one. */
@@ -24,6 +29,8 @@ export interface AssistantDockState {
 
 let dock: AssistantDockState = {
   open: false,
+  openRequests: 0,
+  closeRequests: 0,
   translation: null,
   target: null,
   aiSections: new Set(),
@@ -33,6 +40,16 @@ const listeners = new Set<() => void>();
 export function setAssistantDock(next: Partial<AssistantDockState>): void {
   dock = { ...dock, ...next };
   for (const f of listeners) f();
+}
+
+/** Ask the editor to show the Assistant tab (it opens the aside if it is closed). */
+export function requestAssistant(): void {
+  setAssistantDock({ openRequests: dock.openRequests + 1 });
+}
+
+/** Ask the editor to leave the Assistant tab (back to the selection's details). */
+export function leaveAssistant(): void {
+  setAssistantDock({ closeRequests: dock.closeRequests + 1 });
 }
 
 const subscribe = (f: () => void) => {

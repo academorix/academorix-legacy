@@ -128,6 +128,7 @@ export function LanguageSwitch({
   ariaLabel,
   hint,
   className,
+  asMenu = false,
 }: {
   locales: readonly string[];
   value: string;
@@ -136,13 +137,15 @@ export function LanguageSwitch({
   /** A short line under a language in the menu ("4 texts missing"); not shown in the segments. */
   hint?: (code: string) => string | null;
   className?: string;
+  /** Always the one menu, never the segmented control (the toolbar's language chooser). */
+  asMenu?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const rows = useMemo(
     () => locales.map((id) => ({ id, hint: hint?.(id) ?? null })),
     [locales, hint],
   );
-  if (locales.length <= SEGMENT_MAX_LANGUAGES)
+  if (!asMenu && locales.length <= SEGMENT_MAX_LANGUAGES)
     return (
       <EditorSegment<string>
         ariaLabel={ariaLabel}
@@ -179,14 +182,31 @@ export function LanguageSwitch({
         if (open) setQuery("");
       }}
     >
-      <Autocomplete.Trigger aria-label={`${ariaLabel}: ${current.native}`} className="h-9 gap-2">
+      <Autocomplete.Trigger
+        aria-label={`${ariaLabel}: ${current.native}`}
+        className={clsx("gap-2", asMenu ? "h-8" : "h-9")}
+      >
         <Globe aria-hidden className="size-4 shrink-0" />
         <Autocomplete.Value>
           {() => (
             <span className="inline-flex items-center gap-1.5">
-              <span dir={current.dir} lang={current.code}>
+              <span
+                className={asMenu ? "@max-[44rem]:hidden" : undefined}
+                dir={current.dir}
+                lang={current.code}
+              >
                 {current.native}
               </span>
+              {asMenu ? (
+                <span
+                  aria-hidden
+                  className="hidden @max-[44rem]:inline"
+                  dir={current.dir}
+                  lang={current.code}
+                >
+                  {current.mark}
+                </span>
+              ) : null}
               <BetaTag code={value} />
             </span>
           )}

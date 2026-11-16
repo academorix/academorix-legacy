@@ -8,11 +8,11 @@ import {
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
-import { AiAction, AiMark, Notice, notify } from "@/components/platform";
+import { AiMark, Notice, notify } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { findSection } from "./website-model";
-import { setAssistantDock, useAssistantDock } from "./assistant-dock";
+import { requestAssistant, setAssistantDock, useAssistantDock } from "./assistant-dock";
 
 /*
  * The Assistant's marks outside its panel (canvas EditorAssistant, "In the section list" and
@@ -164,7 +164,8 @@ export function AssistantPublishNotice({
           variant="ghost"
           onPress={() => {
             onReview(left[0]!.sectionId);
-            setAssistantDock({ open: true, translation: null });
+            setAssistantDock({ translation: null });
+            requestAssistant();
           }}
         >
           {t("console.website.assistant.reviewIt")}
@@ -174,18 +175,5 @@ export function AssistantPublishNotice({
     >
       {t("console.website.assistant.leftOff", { count: left.length, names })}
     </Notice>
-  );
-}
-
-/** The top bar's toggle for the docked panel (the AI action, pressed while it is open). */
-export function AssistantToggle() {
-  const t = useT();
-  const { open } = useAssistantDock();
-  return (
-    <AiAction
-      action={t("console.website.assistant.title")}
-      isPressed={open}
-      onPress={() => setAssistantDock({ open: !open })}
-    />
   );
 }

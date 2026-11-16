@@ -39,7 +39,7 @@ import { AiDraftTag, useAiSections } from "./assistant-notices";
 import { AssistantTranslation } from "./assistant-translation";
 import { LanguageAdd, useLanguageName } from "./language-switch";
 import { sectionHeading, updateSection } from "./website-model";
-import { setAssistantDock, useAssistantDock } from "./assistant-dock";
+import { leaveAssistant, setAssistantDock, useAssistantDock } from "./assistant-dock";
 
 /*
  * The Assistant in the Website editor (canvas EditorAssistant, decision 06-K): the docked panel
@@ -65,8 +65,6 @@ export interface EditorAssistantProps {
   selectedSectionId: string | null;
   /** Select a section (opens its settings and scrolls the preview to it). */
   onSelect: (sectionId: string) => void;
-  /** Phone width: the editor is a read-only preview, so the panel stays closed. */
-  phone?: boolean;
 }
 
 /** The section's name for "@": its heading in the language being edited, else its kind word. */
@@ -77,22 +75,27 @@ function useSectionName() {
 }
 
 /**
- * The docked panel. Mounted once by the editor; renders nothing while closed. Keeps the shared
- * "AI draft" set current for the section rows and the Publish dialog either way.
+ * Keeps the shared "AI draft" set current for the section rows and the Publish dialog. The editor
+ * mounts it once, whichever tab of the aside is showing.
  */
-export function EditorAssistant(props: EditorAssistantProps) {
-  const { doc, phone } = props;
-  const dock = useAssistantDock();
+export function AssistantSync({ doc }: { doc: SiteDocumentV2 }) {
   const ai = useAiSections(doc);
   const key = ai.map((s) => s.sectionId).join("|");
   useEffect(() => {
     setAssistantDock({ aiSections: new Set(key ? key.split("|") : []) });
   }, [key]);
-  if (!dock.open || phone) return null;
+  return null;
+}
+
+/** The Assistant tab of the editor's aside (docked beside the canvas, never over it). */
+export function EditorAssistant(props: EditorAssistantProps) {
+  const { doc } = props;
+  const dock = useAssistantDock();
+  if (!dock.open) return null;
   return (
-    <aside
+    <section
       aria-labelledby="website-assistant-title"
-      className="flex w-[360px] shrink-0 flex-col border-s border-separator bg-surface"
+      className="flex min-h-0 flex-1 flex-col"
       data-testid="website-assistant"
     >
       {dock.translation ? (
@@ -106,7 +109,7 @@ export function EditorAssistant(props: EditorAssistantProps) {
       ) : (
         <AssistantChat {...props} />
       )}
-    </aside>
+    </section>
   );
 }
 
@@ -184,7 +187,7 @@ function AssistantChat({
           aria-label={t("console.website.assistant.close")}
           size="sm"
           variant="ghost"
-          onPress={() => setAssistantDock({ open: false })}
+          onPress={leaveAssistant}
         >
           <Xmark aria-hidden className="size-4" />
         </Button>

@@ -3,9 +3,9 @@ import {
   ArrowUturnCwRight,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   CircleCheck,
   CircleExclamation,
-  ClockArrowRotateLeft,
   Cloud,
   EyeSlash,
   Gear,
@@ -22,15 +22,20 @@ import { Header } from "react-aria-components";
 import { errorSentence, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { EditorSegment } from "./editor-bits";
 import type { SaveStatus } from "./use-website-draft";
+import type { PreviewSurface } from "./website-model";
 
 /*
- * The editor's top bar (canvas EditorMain, ui.md §5d "Editor frame"), in the board's order:
- * Close (the draft is kept), the academy's crest with "Website" and its name, where the draft
- * stands ("Draft · 3 unpublished changes", "Published", "Not published yet"), the autosave in
- * words, then on the end side who else is here, Undo, Redo, History, Settings and the one primary
- * action, Publish. The preview switcher, the width and the language sit on the preview's own bar.
- * At phone width only Close, the name and Publish stay (the editor is a read-only preview there).
+ * The editor's own top bar. The editor is a focus modal over the console, so the console's top
+ * bar (the place for the breadcrumb and the views, owner rule of 16 Nov, W2 and W3) is behind it:
+ * this slim bar carries what that bar would. In order: Close (the draft is kept), the academy's
+ * crest, the breadcrumb "Website › <page>" (the place is said once, no page header), the views as
+ * ONE segmented control (Website, Mobile app, Email, Invoice), then on the end side where the
+ * draft stands ("Draft · 3 unpublished changes", "Published", "Not published yet"), the autosave
+ * in words, who else is here, Undo, Redo and Settings. The work-surface toolbar (pages toggle, page
+ * picker, filter, width, language, More, Publish, settings toggle) is the next row, over the
+ * canvas (`editor-toolbar.tsx`). At phone width only Close, the breadcrumb and Publish stay here.
  */
 
 export interface DraftStanding {
@@ -40,8 +45,18 @@ export interface DraftStanding {
   changes: number;
 }
 
+const SURFACES = [
+  "website",
+  "app",
+  "email",
+  "invoice",
+] as const satisfies readonly PreviewSurface[];
+
 export function TopBar({
   academyName,
+  pageName,
+  surface,
+  onSurface,
   standing,
   save,
   onRetry,
@@ -51,8 +66,6 @@ export function TopBar({
   canRedo,
   onUndo,
   onRedo,
-  historyOpen,
-  onHistory,
   onSettings,
   onPublish,
   canPublish,
@@ -60,9 +73,12 @@ export function TopBar({
   onClose,
   compact,
   schedule,
-  tools,
 }: {
   academyName: string;
+  /** The page open in the editor (the breadcrumb's last part); empty before there is one. */
+  pageName: string;
+  surface: PreviewSurface;
+  onSurface: (s: PreviewSurface) => void;
   standing: DraftStanding;
   save: SaveStatus;
   onRetry: () => void;
@@ -72,39 +88,19 @@ export function TopBar({
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  /** The version history is open (the button shows it pressed). */
-  historyOpen: boolean;
-  onHistory: () => void;
   onSettings: () => void;
+  /** Phone width only: Publish sits here; on wider screens it is in the toolbar. */
   onPublish: () => void;
   canPublish: boolean;
-  /**
-   * The Publish menu's two actions that change what every visitor sees (canvas EditorStepUp "Opens
-   * from the Publish menu"): both ask "Confirm it's you" first. Absent = a plain Publish button.
-   */
-  going?: {
-    canOffline: boolean;
-    canClassic: boolean;
-    onOffline: () => void;
-    onClassic: () => void;
-  };
+  going?: PublishGoing;
   /** Leave the editor; the draft is kept (it saves itself). */
   onClose: () => void;
-  /** Phone width: read-only preview and Publish. */
+  /** Phone width: Close, the breadcrumb and Publish. */
   compact: boolean;
   /** A scheduled publish: its chip and Edit / Cancel (renders nothing when none waits). */
   schedule?: ReactNode;
-  /** Tools before History (the Assistant's toggle). */
-  tools?: ReactNode;
 }) {
   const t = useT();
-  const publish = going ? (
-    <PublishSplit canPublish={canPublish} going={going} onPublish={onPublish} />
-  ) : (
-    <Button isDisabled={!canPublish} size="sm" variant="primary" onPress={onPublish}>
-      {t("console.settings.website.publish")}
-    </Button>
-  );
   const close = (
     <Button
       isIconOnly
@@ -116,33 +112,58 @@ export function TopBar({
       <Xmark aria-hidden className="size-4" />
     </Button>
   );
-  const name = (
-    <span className="flex min-w-0 items-center gap-2">
-      {Crest && !compact ? <Crest size={24} /> : null}
-      <span className="flex min-w-0 flex-col">
-        <h1 className="type-small truncate font-semibold!">{t("console.website.title")}</h1>
-        <span className="type-caption truncate text-muted">{academyName}</span>
-      </span>
-    </span>
+  // The place, said once: "Website › Home". The academy's name is the crest's name and the
+  // dialog's label; there is no title and no subtitle line (W2).
+  const crumb = (
+    <nav aria-label={t.dynamic("console.website.crumb.label", "You are here")} className="min-w-0">
+      <h1 className="sr-only">{t("console.website.title")}</h1>
+      <ol className="flex min-w-0 items-center gap-1.5">
+        {Crest && !compact ? (
+          <li aria-hidden className="shrink-0" title={academyName}>
+            <Crest size={22} />
+          </li>
+        ) : null}
+        <li className="type-small shrink-0 font-semibold!">{t("console.website.title")}</li>
+        {pageName ? (
+          <>
+            <li aria-hidden className="shrink-0 text-muted">
+              <ChevronRight className="size-3.5 rtl:-scale-x-100" />
+            </li>
+            <li aria-current="page" className="type-small min-w-0 truncate font-medium!">
+              {pageName}
+            </li>
+          </>
+        ) : null}
+      </ol>
+    </nav>
   );
 
   if (compact)
     return (
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-separator bg-surface px-3">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-separator bg-surface px-3">
         {close}
-        <span className="min-w-0 flex-1">{name}</span>
-        {publish}
+        <span className="min-w-0 flex-1">{crumb}</span>
+        <PublishAction canPublish={canPublish} going={going} onPublish={onPublish} />
       </header>
     );
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-separator bg-surface ps-2.5 pe-3">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-separator bg-surface ps-2 pe-3">
       {close}
-      {name}
+      {crumb}
+      <EditorSegment<PreviewSurface>
+        ariaLabel={t("console.website.surface.label")}
+        options={SURFACES.map((id) => ({
+          id,
+          label: t.dynamic(`console.website.surface.${id}`, id),
+        }))}
+        value={surface}
+        onChange={onSurface}
+      />
+      <span className="min-w-0 flex-1" />
       <StandingChip standing={standing} />
       <SaveWords save={save} onRetry={onRetry} />
       {schedule}
-      <span className="min-w-0 flex-1" />
       {Presence ? <Presence /> : null}
       <span aria-hidden className="h-6 w-px shrink-0 bg-separator" />
       <span className="flex shrink-0 items-center gap-1">
@@ -168,20 +189,43 @@ export function TopBar({
         >
           <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
-      </span>
-      <span className="flex shrink-0 items-center gap-2">
-        {tools}
-        <Button aria-pressed={historyOpen} size="sm" variant="ghost" onPress={onHistory}>
-          <ClockArrowRotateLeft aria-hidden className="size-4" />
-          {t("console.website.history.open")}
-        </Button>
         <Button size="sm" variant="ghost" onPress={onSettings}>
           <Gear aria-hidden className="size-4" />
           {t("console.website.settings.open")}
         </Button>
-        {publish}
       </span>
     </header>
+  );
+}
+
+/**
+ * The Publish menu's two actions that change what every visitor sees (canvas EditorStepUp "Opens
+ * from the Publish menu"): both ask "Confirm it's you" first. Absent = a plain Publish button.
+ */
+export interface PublishGoing {
+  canOffline: boolean;
+  canClassic: boolean;
+  onOffline: () => void;
+  onClassic: () => void;
+}
+
+/** The one primary action: Publish, with its menu when the editor offers one. */
+export function PublishAction({
+  canPublish,
+  going,
+  onPublish,
+}: {
+  canPublish: boolean;
+  going?: PublishGoing;
+  onPublish: () => void;
+}) {
+  const t = useT();
+  return going ? (
+    <PublishSplit canPublish={canPublish} going={going} onPublish={onPublish} />
+  ) : (
+    <Button isDisabled={!canPublish} size="sm" variant="primary" onPress={onPublish}>
+      {t("console.settings.website.publish")}
+    </Button>
   );
 }
 
@@ -280,7 +324,7 @@ function PublishSplit({
   onPublish,
 }: {
   canPublish: boolean;
-  going: NonNullable<Parameters<typeof TopBar>[0]["going"]>;
+  going: PublishGoing;
   onPublish: () => void;
 }) {
   const t = useT();

@@ -55,6 +55,7 @@ export function PreviewFrame({
   onSelect,
   address = null,
   compact = false,
+  bare = false,
   mint,
 }: {
   /** The academy site's origin; null when this console has none configured. */
@@ -75,6 +76,12 @@ export function PreviewFrame({
   address?: string | null;
   /** Phone width: no address line, the short draft strip. */
   compact?: boolean;
+  /**
+   * The work-surface canvas (owner rule of 16 Nov, W6): no address line above, and the desktop
+   * width fills its column edge to edge with no card, ring or margin around it. A narrower
+   * device (tablet, phone) is still drawn as a framed page centred in the column.
+   */
+  bare?: boolean;
   /**
    * Mints the frame's handle from the token: by default the saved draft's; Start passes one for a
    * document that is not saved (a new function = a new document, so the frame reloads).
@@ -291,7 +298,7 @@ export function PreviewFrame({
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
-      {compact || !origin ? null : (
+      {compact || bare || !origin ? null : (
         <div className="mb-2 flex min-w-0 items-center gap-2">
           <span className="type-caption min-w-0 truncate font-mono! text-muted" dir="ltr">
             {address}
@@ -310,7 +317,8 @@ export function PreviewFrame({
       >
         <div
           className={clsx(
-            "flex h-full flex-col overflow-hidden rounded-surface bg-background ring-1 ring-separator",
+            "flex h-full flex-col overflow-hidden bg-background",
+            bare && !width ? "" : "rounded-surface ring-1 ring-separator",
             !width && "w-full",
           )}
           style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}

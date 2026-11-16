@@ -17,7 +17,6 @@ import {
 import { Button, Chip, Skeleton } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDateTime } from "@/components/dashboard/datetime";
 
 import {
@@ -30,16 +29,16 @@ import {
 } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { useDrawerWidth } from "./drawer-width";
 import { ScheduleActivity } from "./editor-extras-schedule";
 import { NATIVE_LANGUAGE } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
 import { compareVersions, type CompareRow, type CompareValue } from "./publish-model";
 import { changeCount } from "./website-model";
-import { EditorDrawer, EditorSegment } from "./editor-bits";
+import { EditorSegment } from "./editor-bits";
 
 /*
- * Version history (canvas EditorHistory): every publish of the website is kept (the last 50, none
+ * Version history (canvas EditorHistory; docked in the editor's aside as a tab since the 16 Nov
+ * work-surface rule, so the list sits above the comparison in one column): every publish of the website is kept (the last 50, none
  * older than 12 months; `GET /marketing/site/v2/versions`). The start column lists your draft, the
  * versions with who published them and when (the one visitors see now marked Live), and the
  * classic site when there is one to go back to; the body compares the chosen one with what is
@@ -140,38 +139,15 @@ export function WebsiteHistory({
     }
   };
 
-  const width = useDrawerWidth("history", "wide", "standard");
   const onRestorePress = () => {
     if (draftChanges > 0) setAsking(true);
     else void doRestore().catch(() => undefined);
   };
 
+  // Docked in the aside (a tab beside Details and the Assistant), never a drawer over the canvas.
   return (
-    <OverlaySheet
-      ariaLabel={t("console.website.history.title")}
-      isOpen={open}
-      size={width.size}
-      onOpenChange={(o) => !o && onClose()}
-    >
-      <EditorDrawer
-        cancelLabel={t("console.website.history.close")}
-        headerActions={width.button}
-        footerStart={
-          <span className="type-caption text-muted">{t("console.website.publish.audited")}</span>
-        }
-        primary={
-          chosenVersion
-            ? {
-                label: t("console.website.history.restore", { n: chosenVersion.number }),
-                icon: <ArrowRotateLeft aria-hidden className="rtl:-scale-x-100" />,
-                isPending: restore.isPending,
-                isDisabled: !view,
-                onPress: onRestorePress,
-              }
-            : undefined
-        }
-        title={t("console.website.history.title")}
-      >
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="website-history">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {versions.isPending || editor.isPending ? (
           <div className="grid gap-3" aria-busy>
             <Skeleton className="h-10 w-full rounded-surface" />
@@ -189,7 +165,7 @@ export function WebsiteHistory({
             why={t("console.website.history.emptyWhy")}
           />
         ) : (
-          <div className="grid gap-6 md:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="grid gap-6">
             <VersionList
               canRevert={view.canRevert}
               chosen={chosen}
@@ -249,7 +225,24 @@ export function WebsiteHistory({
             </div>
           </div>
         )}
-      </EditorDrawer>
+      </div>
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-separator px-4 py-3">
+        <span className="type-caption min-w-0 flex-1 text-muted">
+          {t("console.website.publish.audited")}
+        </span>
+        {chosenVersion ? (
+          <Button
+            isDisabled={!view}
+            isPending={restore.isPending}
+            size="sm"
+            variant="primary"
+            onPress={onRestorePress}
+          >
+            <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("console.website.history.restore", { n: chosenVersion.number })}
+          </Button>
+        ) : null}
+      </footer>
       <PublishConfirm
         isOpen={asking}
         spec={
@@ -276,7 +269,7 @@ export function WebsiteHistory({
         onConfirm={doRestore}
         onOpenChange={setAsking}
       />
-    </OverlaySheet>
+    </div>
   );
 }
 

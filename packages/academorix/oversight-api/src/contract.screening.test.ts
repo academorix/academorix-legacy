@@ -22,6 +22,11 @@ const PEOPLE = {
   arabicDigits: "رقمه ٠٥٠١٢٣٤٥٦٧ في الاستمارة",
   persianDigits: "شماره ۰۹۱۲۳۴۵۶۷۸ است",
   birth: "The date of birth is on the form",
+  dottedPhone: "Call 050.123.4567 after training",
+  bracketPhone: "Call (050) 123 4567 after training",
+  bornNumeric: "Born 15/03/2012 according to the form",
+  dobIso: "DOB: 2012-03-15",
+  arabicBorn: "مولود ١٥/٠٣/٢٠١٢ حسب الاستمارة",
 } as const;
 const EVERY = Object.entries(PEOPLE);
 /** A text of the right length for every field that holds no person. */
@@ -94,6 +99,38 @@ describe("what the server recognises as a person", () => {
     expect(holdsAPerson(CLEAN)).toBe(false);
     expect(holdsAPerson("Two coaches and 12 sessions this week")).toBe(false);
     expect(holdsAPerson("مدربان و١٢ حصة هذا الأسبوع")).toBe(false);
+  });
+
+  it("does not take this app's own references, dates and counts for a person", () => {
+    const ordinary = [
+      "Raised again in ref C-2026-014 after the visit",
+      "See case CC-2026-027 and request REQ-2026-0115",
+      "Licence SP-AUH-2024-0618 was renewed (see AUD-2026-118300)",
+      "Reviewed on 2026-11-20 and again on 20/11/2026",
+      "The 2024 2025 season and the 2024-2025 season and 2024/25",
+      "Kids aged 12 13 14 15 16 17 train together",
+      "الحالة CC-2026-027 والطلب REQ-2026-0115 بتاريخ ٢٠٢٦-١١-٢٠",
+    ];
+    for (const text of ordinary) expect(holdsAPerson(text), text).toBe(false);
+  });
+
+  it("still refuses a phone or an identity number however it is written, and a date of birth", () => {
+    const people = [
+      "call 050.123.4567",
+      "call (050) 123-4567",
+      "call 050 123 4567 or 0501234567",
+      "identity 784-1990-1234567-1",
+      "born 15/03/2012",
+      "born 15.3.12",
+      "dob 2012-03-15",
+      "Date of birth 15-03-2012",
+      "مولود ١٥/٠٣/٢٠١٢",
+      "تاريخ الميلاد: ١٥-٠٣-٢٠١٢",
+      "seen with ATH-0000 on 2026-11-20",
+      "CC-2026-027 and call 0501234567",
+      "ref C-2026-014 call 050.123.4567",
+    ];
+    for (const text of people) expect(holdsAPerson(text), text).toBe(true);
   });
 
   it("refuses with the reason person_in_text and keeps quiet for clean text or none", () => {

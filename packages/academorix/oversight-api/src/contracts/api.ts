@@ -178,6 +178,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listMySessions: "session",
   revokeSession: "session",
   getAuthorityByHost: "session",
+  getLiveStatus: "session",
+  listChanges: "session",
   beginSignIn: "session",
   completeSignIn: "session",
   beginPasskeyAuthentication: "session",

@@ -38,7 +38,7 @@ import {
 import { useLocation, useNavigate } from "react-router";
 
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
-import { CommandSearch } from "@/components/command-search";
+import { BarSearchIcon, CommandSearchProvider, RailSearch } from "@/components/command-search";
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
@@ -109,6 +109,7 @@ function NavPanel({ session }: { session: OversightSession }) {
   const { n } = useFmt();
   const { pathname } = useLocation();
   const rail = useRail();
+  const { isMobile } = useSidebar();
   const assistant = useAssistantPanel();
   const settings = useSettingsWindow();
   const settingsSections = settingsSectionsFor(session.can);
@@ -130,6 +131,9 @@ function NavPanel({ session }: { session: OversightSession }) {
           )}
         </div>
       </Sidebar.Header>
+      {/* Board CcRail's rail-tools: the search sits under the band, above the pages. On a phone
+          the rail is a drawer and the search is an icon in the top bar. */}
+      {isMobile ? null : <RailSearch rail={rail} />}
       <Sidebar.Content>
         {visibleNav(session.can.sections).map((group) => {
           const groupLabel = group.labelKey ? t(group.labelKey) : t("oversight.nav.label");
@@ -263,8 +267,8 @@ function TopBar({
           {item ? t(item.labelKey) : ""}
         </p>
         {session.setup && session.environment === "beta" ? <BetaChip /> : null}
-        {/* Board CcRail: "Find an academy or licence", Command K, for the roles that have a register. */}
-        {session.can.sections.includes("academies") ? <CommandSearch session={session} /> : null}
+        {/* On a phone the search is an icon here; elsewhere it is the field at the head of the rail. */}
+        {isMobile ? <BarSearchIcon /> : null}
         {/* Where the Assistant is off the top bar has no entry for it (board CcAiOff). */}
         {assistant.available && session.can.useAssistant ? (
           <Button
@@ -331,46 +335,48 @@ export function AppShell({
 
   return (
     <AssistantProvider session={session}>
-      <AppLayout
-        navbar={<TopBar barRef={bar} session={session} />}
-        navigate={(href: string) => void navigate(href)}
-        sidebarCollapsible="icon"
-        toggleShortcut={false}
-        sidebar={
-          <>
-            <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
-              <NavPanel session={session} />
-            </Sidebar>
-            <Sidebar.Mobile>
-              <NavPanel session={session} />
-            </Sidebar.Mobile>
-          </>
-        }
-      >
-        <div
-          className="flex items-start"
-          style={{ "--shell-top": `${barHeight}px` } as CSSProperties}
+      <CommandSearchProvider session={session}>
+        <AppLayout
+          navbar={<TopBar barRef={bar} session={session} />}
+          navigate={(href: string) => void navigate(href)}
+          sidebarCollapsible="icon"
+          toggleShortcut={false}
+          sidebar={
+            <>
+              <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
+                <NavPanel session={session} />
+              </Sidebar>
+              <Sidebar.Mobile>
+                <NavPanel session={session} />
+              </Sidebar.Mobile>
+            </>
+          }
         >
-          {workspace ? (
-            // A workspace fills the region under the top bar edge to edge and never scrolls the
-            // page; it resizes beside the docked Assistant.
-            <div className="relative h-[calc(100dvh-var(--shell-top))] min-w-0 flex-1 overflow-hidden">
-              {children}
-            </div>
-          ) : (
-            // A page sits in the shell at the list width; `PageShell` narrows a document page.
-            <div className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
-              {children}
-            </div>
-          )}
-          <Suspense fallback={null}>
-            <DockedAssistant session={session} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <DockedSettings session={session} />
-          </Suspense>
-        </div>
-      </AppLayout>
+          <div
+            className="flex items-start"
+            style={{ "--shell-top": `${barHeight}px` } as CSSProperties}
+          >
+            {workspace ? (
+              // A workspace fills the region under the top bar edge to edge and never scrolls the
+              // page; it resizes beside the docked Assistant.
+              <div className="relative h-[calc(100dvh-var(--shell-top))] min-w-0 flex-1 overflow-hidden">
+                {children}
+              </div>
+            ) : (
+              // A page sits in the shell at the list width; `PageShell` narrows a document page.
+              <div className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+                {children}
+              </div>
+            )}
+            <Suspense fallback={null}>
+              <DockedAssistant session={session} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <DockedSettings session={session} />
+            </Suspense>
+          </div>
+        </AppLayout>
+      </CommandSearchProvider>
     </AssistantProvider>
   );
 }

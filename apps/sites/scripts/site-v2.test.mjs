@@ -378,10 +378,11 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
   // Budget with the revamp (the design canvas's kit, 14 Nov 2026): 100 KB raw, 17 KB gzipped (it
   // was 30 KB raw for the Stage 1 sheet). It was raised to 115 / 18 KB on 15 Nov for the day-1
   // parts, then brought back when the build learnt to drop the kit's rules no page draws and to
-  // write declarations tight (integration, 15 Nov).
+  // write declarations tight (integration, 15 Nov). 102 / 17.3 KB on 16 Nov for the verification
+  // marks (styles/v3/57-marks.css: the chip row, the panel and the shield on a coach's photo).
   const css = read("public", "v3", "site.css");
-  assert.ok(css.length <= 100_000, `${css.length} bytes`);
-  assert.ok(gzipSync(css).length <= 17_000, `${gzipSync(css).length} bytes gzipped`);
+  assert.ok(css.length <= 102_000, `${css.length} bytes`);
+  assert.ok(gzipSync(css).length <= 17_300, `${gzipSync(css).length} bytes gzipped`);
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
   // Physical directions only where marked (the map pin's tail; maps never mirror).
   const physical = body.match(

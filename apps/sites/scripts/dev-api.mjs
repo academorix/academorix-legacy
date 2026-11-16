@@ -1233,6 +1233,12 @@ PROGRAMMES.find((p) => p.key === "p2").coach = {
 };
 const ELITE_DATA = {
   timeZone: "Asia/Dubai",
+  // The verification marks the server decides (domain site-marks.ts): Elite is verified, two of its
+  // six coaches are (Hana and Karim), the other four have no mark.
+  marks: {
+    academy: { verified: true, checkedOn: "2026-11-10" },
+    coaches: { c1: { verified: true }, c2: { verified: true } },
+  },
   sections: [
     ...["progs", "plist"].map((sectionId) => ({
       sectionId,
@@ -1708,6 +1714,9 @@ const DUNES_PLACE = {
 };
 const DUNES_DATA = {
   timeZone: "Asia/Dubai",
+  // Verified academy, no coach marks (the sample site draws no coaches section; the stand-in is
+  // here so the payload matches the seed's Dunes).
+  marks: { academy: { verified: true, checkedOn: "2026-10-28" }, coaches: {} },
   sections: [
     ...["progs", "plist"].map((sectionId) => ({
       sectionId,
@@ -2536,7 +2545,7 @@ async function upstream(u, req) {
 }
 
 const PHOTO_DIR = new URL("./fixtures/photos/", import.meta.url);
-const WIDTHS = new Set(["480", "960", "1600"]);
+const WIDTHS = new Set(["192", "480", "750", "960", "1600"]);
 
 /** `/sites/image` for the samples: a 302 to this server's copy, as the API answers. */
 async function sampleImage(u, req, res) {

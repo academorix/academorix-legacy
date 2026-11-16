@@ -139,6 +139,19 @@ export interface ContentStrings {
   /** The coaches' count and their verified photo mark. */
   coachCount: Plural;
   verifiedPhoto: string;
+  /**
+   * The verification marks the server sent (board VerifiedMarksPublic): the academy's chip, the day
+   * it was checked ("Checked {date}"), the chip on a coach's card, and the panel that says what the
+   * academy mark covers with the link to how academies are verified.
+   */
+  verifiedAcademy: string;
+  verifiedAcademyAria: string;
+  checkedOn: string;
+  verifiedCoach: string;
+  verifiedAcademyWhat: string;
+  verifiedLast: string;
+  verifiedHow: string;
+  verifiedPanel: string;
   /** A coach's official photo and drawn character, named for screen readers. */
   photoOfName: string;
   drawnCharacter: string;

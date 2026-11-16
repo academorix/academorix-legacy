@@ -23,6 +23,14 @@ export const landingOrigin = (appEnv: string | null | undefined): string =>
     ? "https://academorix.online"
     : "https://academorix.com";
 
+/**
+ * "How academies are verified": the landing's explainer behind the Verified academy panel on the
+ * Coaches page (board VerifiedMarksPublic). The landing build owns the page; this is the one place
+ * its path is written, on the landing host of this deployment (`landingOrigin`).
+ */
+export const HOW_VERIFIED_PATH = "/how-academies-are-verified";
+export const howVerifiedLink = (landing: string): string => `${landing}${HOW_VERIFIED_PATH}`;
+
 /** The App Store listing of an app by its numeric id, or null for an id that isn't one. */
 export const appStoreUrl = (id: string): string | null =>
   /^\d{6,12}$/.test(id) ? `https://apps.apple.com/app/id${id}` : null;

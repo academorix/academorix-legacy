@@ -505,7 +505,10 @@ test("coaches and reviews: an official photo or the drawn character, never a nam
   assert.match(coaches, /item\.photo \?/);
   assert.match(coaches, /<StaffCharacter/);
   assert.equal(/Photo needed|grey|gray/i.test(coaches), false);
-  assert.match(coaches, /className="w4-ver" role="img"/);
+  // The verified mark on the photo and the chip are the server's (live.marks), never worked out here.
+  assert.match(coaches, /ctx\.live\?\.marks\?\.coaches\[item\.key\]\?\.verified === true/);
+  assert.match(coaches, /className="w10-vm"/);
+  assert.equal(/w4-ver/.test(coaches), false);
   // Reviews draw the words and the role only (the public view has no permission or name).
   const quotes = code(read("components", "site", "sections", "quotes.tsx"));
   assert.match(quotes, /it\.role/);

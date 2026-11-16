@@ -41,3 +41,20 @@ export function siteMoney(m: Money): string {
     maximumFractionDigits: exp,
   }).format(m.amountMinor / 10 ** exp);
 }
+
+/**
+ * The day a mark was last checked, "10 Nov 2026", from `YYYY-MM-DD` (the academy's own calendar day:
+ * formatted as UTC so no zone moves it), in the visited language with Latin digits. An empty string
+ * for anything that is not a day.
+ */
+export function markDay(day: string | null | undefined, locale: SiteLocale | string): string {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
+  const d = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(intl(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}

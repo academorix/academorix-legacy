@@ -341,6 +341,68 @@ describe("news in the editor", () => {
     expect(list.featuredAuthor?.name).toEqual({ en: "Omar Haddad" });
   });
 
+  it("marks the author only when the verification source says so, by the key and never the ref (wave 11)", async () => {
+    const s = await staffMember(A, "Lina Farouk");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "user", key: SHOW_ME_KEY, value: true },
+      as(s.auth),
+    );
+    const p = await marketing.createSiteNews(
+      {
+        idempotencyKey: idem(),
+        post: input("Summer plans", {
+          topic: "events",
+          author: { ref: s.staffId, label: { en: "Lina Farouk" }, role: { en: "Coach" } },
+        }),
+      },
+      as(A.owner),
+    );
+    await marketing.publishSiteNews(
+      { idempotencyKey: idem(), id: p.id, version: p.version },
+      as(A.owner),
+    );
+    const plain = await marketing.publicNewsPostBySlug({ host: A.host, slug: p.slug });
+    expect(plain.post.author?.name).toEqual({ en: "Lina Farouk" });
+    expect(plain.post.author).not.toHaveProperty("verified");
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [s.staffId],
+    });
+    const marked = await marketing.publicNewsPostBySlug({ host: A.host, slug: p.slug });
+    expect(marked.post.author?.verified).toBe(true);
+    expect(JSON.stringify(marked.post.author)).not.toContain(s.staffId);
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [],
+    });
+    const gone = await marketing.publicNewsPostBySlug({ host: A.host, slug: p.slug });
+    expect(gone.post.author).not.toHaveProperty("verified");
+  });
+
+  it("the site's shell carries the academy's mark on every page (resolve), only while verified", async () => {
+    const off = await marketing.resolveSite({ host: A.host, accept: "v2" });
+    expect(off.academyMark).toBeUndefined();
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: true, checkedOn: "2026-11-10" },
+      coaches: [],
+    });
+    const on = await marketing.resolveSite({ host: A.host, accept: "v2" });
+    expect(on.academyMark).toEqual({ verified: true, checkedOn: "2026-11-10" });
+    // Nothing else of the check travels: the mark and its day.
+    expect(Object.keys(on.academyMark!).sort()).toEqual(["checkedOn", "verified"]);
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [],
+    });
+    expect(
+      (await marketing.resolveSite({ host: A.host, accept: "v2" })).academyMark,
+    ).toBeUndefined();
+  });
+
   it("only website editors get in", async () => {
     expect(await code(marketing.listSiteNews(as(A.coach)))).toBe("permission_denied");
     expect(

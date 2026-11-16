@@ -1,4 +1,10 @@
-import { cleanSiteMarks, SITE_MARKS_MAX_COACHES, type SiteMarks } from "@academorix/domain";
+import {
+  cleanAcademyMark,
+  cleanSiteMarks,
+  SITE_MARKS_MAX_COACHES,
+  type SiteAcademyMark,
+  type SiteMarks,
+} from "@academorix/domain";
 import { warn } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
@@ -69,4 +75,31 @@ export async function siteMarksOf(
     warn("site marks: source unreadable", { code: (e as { code?: string }).code ?? "unknown" });
     return null;
   }
+}
+
+/**
+ * The academy's mark for `/sites/resolve` (every page's header and footer chip): only a verified
+ * academy has one, with the day it was last checked. Same reader, same clean-up, same "any doubt
+ * is no mark"; no coach is asked about. Null = the site draws no chip.
+ */
+export async function academyMarkOf(
+  tenantId: string,
+  source: SiteMarksSource = marksSourceInUse(),
+): Promise<SiteAcademyMark | null> {
+  const marks = await siteMarksOf(tenantId, [], source);
+  return cleanAcademyMark(marks?.academy);
+}
+
+/**
+ * Whether the coach (staff ref `ref`, public key `key`) wears the Verified coach mark now (a news
+ * post's author). One coach is asked about; false on any doubt.
+ */
+export async function coachVerified(
+  tenantId: string,
+  ref: string,
+  key: string,
+  source: SiteMarksSource = marksSourceInUse(),
+): Promise<boolean> {
+  const marks = await siteMarksOf(tenantId, [{ ref, key }], source);
+  return marks?.coaches[key]?.verified === true;
 }

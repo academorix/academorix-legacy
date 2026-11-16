@@ -927,6 +927,9 @@ export async function liveData(
     ]),
   ];
   const coachSections = sections.filter((s) => s.kind === "coaches");
+  // Every coach the payload shows by name (a coaches section, a trial's coach, a programme card's
+  // coach): staff ref to public key. Only these are asked about for a mark (site-marks.ts).
+  const shownCoaches = new Map<string, string>();
   // The lead coach of each trial shown (canvas SiteTrialInstant "Your coach"), under the coaches
   // rule: their own yes, an approved photo. A failed read leaves the coach out, never the trial.
   const trialCoachesP = (async (): Promise<Map<string, SiteLiveCoach>> => {
@@ -939,13 +942,15 @@ export async function liveData(
     const out = new Map<string, SiteLiveCoach>();
     for (const [trial, c] of choices) {
       const l = byKey.get(publicKey(salt, c.ref));
-      if (l)
+      if (l) {
+        shownCoaches.set(c.ref, l.key);
         out.set(trial, {
           key: l.key,
           label: l.label,
           description: l.description,
           photo: photoOf(l.photo),
         });
+      }
     }
     return out;
   })().catch(() => new Map<string, SiteLiveCoach>());
@@ -959,6 +964,7 @@ export async function liveData(
       return w.onSite && w.showCoach;
     }),
     salt,
+    shownCoaches,
   ).catch(() => new Map<string, SiteLiveCoach>());
   // The latest result on each programme card: only for a team on the site whose results show.
   const latest = await latestResultsLive(
@@ -1106,21 +1112,24 @@ export async function liveData(
   });
   const results = await resultsP;
   const forms = await formsLive(tenantId, doc, key, timeZone).catch(() => []);
-  // The verification marks (site-marks.ts): only for the coaches shown, only when the site has a
-  // coaches section; read through the one reader, never worked out here. None = the key is absent.
+  // The verification marks (site-marks.ts): only for the coaches shown (a coaches section, a trial's
+  // coach, a programme card's coach), read through the one reader, never worked out here. A coach
+  // is marked by the key the payload shows them under. None = the key is absent.
   const shownKeys = new Set(
     coachSections.flatMap((s) => coachesOf.get(s.id) ?? []).map((c) => c.key),
   );
   const marked = [
     ...new Map(
-      coachSections
-        .flatMap((s) => s.items)
-        .map((c) => ({ ref: c.ref, key: key(c.ref) }))
-        .filter((c) => shownKeys.has(c.key))
-        .map((c) => [c.ref, c] as const),
+      [
+        ...coachSections
+          .flatMap((s) => s.items)
+          .map((c) => ({ ref: c.ref, key: key(c.ref) }))
+          .filter((c) => shownKeys.has(c.key)),
+        ...[...shownCoaches].map(([ref, k]) => ({ ref, key: k })),
+      ].map((c) => [c.ref, c] as const),
     ).values(),
   ];
-  const marks = coachSections.length ? await siteMarksOf(tenantId, marked) : null;
+  const marks = marked.length || coachSections.length ? await siteMarksOf(tenantId, marked) : null;
   return {
     timeZone,
     sections: out,
@@ -1140,6 +1149,8 @@ async function teamCoachesLive(
   tenantId: string,
   teamRefs: readonly string[],
   salt: string,
+  /** Every coach shown (staff ref to public key), filled here for the marks (site-marks.ts). */
+  shown: Map<string, string> = new Map(),
 ): Promise<Map<string, SiteLiveCoach>> {
   const out = new Map<string, SiteLiveCoach>();
   if (!teamRefs.length) return out;
@@ -1154,13 +1165,15 @@ async function teamCoachesLive(
   const byKey = new Map(live.map((c) => [c.key, c]));
   for (const c of coaches) {
     const l = byKey.get(publicKey(salt, c.staffId));
-    if (l)
+    if (l) {
+      shown.set(c.staffId, l.key);
       out.set(c.teamRef, {
         key: l.key,
         label: l.label,
         description: l.description,
         photo: photoOf(l.photo),
       });
+    }
   }
   return out;
 }

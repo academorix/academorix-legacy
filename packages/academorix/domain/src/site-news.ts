@@ -560,6 +560,11 @@ export interface PublicNewsAuthor {
   photo: { key: string; width: number; height: number } | null;
   /** An opaque per-site key (the drawn character's seed). */
   key: string;
+  /**
+   * The server's Verified coach mark (site-marks.ts): `true` only when the verification source
+   * says the author is verified now; absent otherwise, and the site then draws no mark.
+   */
+  verified?: true;
 }
 
 /** A post in a list (`/news`, the Home section, "Keep reading"). */

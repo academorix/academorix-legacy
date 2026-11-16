@@ -1270,7 +1270,7 @@
     "en": "Verified academy",
     "ar": "أكاديمية موثّقة",
     "ru": "Проверенная академия",
-    "where": ["sections/coaches"],
+    "where": ["frame", "sections/coaches"],
     "limit": 30
   },
   {
@@ -1294,7 +1294,7 @@
     "en": "Verified coach",
     "ar": "مدرب موثّق",
     "ru": "Проверенный тренер",
-    "where": ["sections/coaches"],
+    "where": ["booking-forms/trial", "live/programme-card", "news/parts", "sections/coaches"],
     "limit": 30
   },
   {

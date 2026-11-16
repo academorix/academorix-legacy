@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { siteMarksProblems, type SiteDocumentV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, marketing, settings, tenancy } from "~encore/clients";
@@ -6,13 +6,16 @@ import { iam, identity, marketing, settings, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { SHOW_ME_KEY } from "./site-coaches";
+import { academyMarkOf, coachVerified } from "./site-marks";
 import { liveData, publicKey } from "./site-v2";
 
 /*
  * The marks reach the live payload (board VerifiedMarksPublic): only a coach who is SHOWN (their own
  * yes) can carry a mark, the mark rides on the public key and not the staff id, the academy's day
  * comes with it, a site without a coaches section reads no marks at all, and an academy the
- * verification source says nothing about has no `marks` key.
+ * verification source says nothing about has no `marks` key. A programme card's coach is marked by
+ * the same key (the wave 11 reading), the academy's mark reaches every page through `academyMarkOf`
+ * (`/sites/resolve`), and a news post's author is marked by their key.
  */
 
 const SALT = "marks-salt";
@@ -146,5 +149,93 @@ describe("liveData marks", () => {
     });
     const d = await liveData(A.tenantId, doc(items()), SALT, "Asia/Dubai");
     expect(d.marks).toBeUndefined();
+  });
+});
+
+describe("a programme card's coach and the shell", () => {
+  it("a card's coach carries the mark by key without a coaches section; an unverified coach does not", async () => {
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Downtown" },
+      as(A.owner),
+    );
+    const node = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: branch.id, name: "U10 Boys" },
+      as(A.owner),
+    );
+    const teamId = toPublicId("team", fromPublicId("scope", node.id));
+    await tenancy.saveTeam(
+      {
+        teamId,
+        name: "U10 Boys",
+        sportKey: "football",
+        ageGroup: "U10",
+        level: "development",
+        capacity: 12,
+        status: "active",
+        seasonId: null,
+        ageRule: null,
+        registrationWindow: null,
+        plan: null,
+        coaches: [{ staffId: yes, role: "head_coach" as const }],
+      },
+      as(A.owner),
+    );
+    const programmes = (): SiteDocumentV2 => ({
+      ...doc([], false),
+      pages: [
+        {
+          id: "home",
+          path: "/",
+          title: { en: "Home" },
+          sections: [
+            {
+              id: "teams",
+              kind: "programmes",
+              title: { en: "Programmes" },
+              items: [{ ref: teamId, label: { en: "U10 Boys" } }],
+            },
+          ],
+        },
+      ],
+    });
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [yes],
+    });
+    const d = await liveData(A.tenantId, programmes(), SALT, "Asia/Dubai");
+    const item = d.sections.find((s) => s.sectionId === "teams")!.items[0]!;
+    expect(item.coach?.key).toBe(publicKey(SALT, yes));
+    expect(d.marks).toEqual({
+      academy: { verified: false, checkedOn: null },
+      coaches: { [publicKey(SALT, yes)]: { verified: true } },
+    });
+    expect(JSON.stringify(d.marks)).not.toMatch(/stf_|usr_/);
+    // The same coach, not verified now: the card keeps the coach and loses the mark.
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [],
+    });
+    const none = await liveData(A.tenantId, programmes(), SALT, "Asia/Dubai");
+    expect(none.sections[0]!.items[0]!.coach?.key).toBe(publicKey(SALT, yes));
+    expect(none.marks).toBeUndefined();
+  });
+
+  it("the academy's mark for every page is the verified academy and its day, never a coach", async () => {
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: true, checkedOn: "2026-11-10" },
+      coaches: [yes],
+    });
+    expect(await academyMarkOf(A.tenantId)).toEqual({ verified: true, checkedOn: "2026-11-10" });
+    expect(await coachVerified(A.tenantId, yes, publicKey(SALT, yes))).toBe(true);
+    expect(await coachVerified(A.tenantId, no, publicKey(SALT, no))).toBe(false);
+    await marketing.setSiteDemoMarks({
+      tenantId: A.tenantId,
+      academy: { verified: false, checkedOn: null },
+      coaches: [yes],
+    });
+    expect(await academyMarkOf(A.tenantId)).toBeNull();
   });
 });

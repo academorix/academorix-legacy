@@ -9,7 +9,7 @@ import {
   type SiteMarksSource,
 } from "../../lib/site-marks-source";
 import { testSlug } from "../../lib/testing";
-import { marksSourceInUse, siteMarksOf } from "./site-marks";
+import { academyMarkOf, coachVerified, marksSourceInUse, siteMarksOf } from "./site-marks";
 import { demoMarksSource } from "./site-marks-demo";
 
 /*
@@ -123,6 +123,44 @@ describe("siteMarksOf", () => {
     }
     // Under test (not production) the stand-in answers while no platform source is registered.
     expect(marksSourceInUse()).toBe(demoMarksSource);
+  });
+});
+
+describe("academyMarkOf and coachVerified", () => {
+  it("the academy's mark is the verified flag and its day, nothing else; none when not verified", async () => {
+    const verified = source({
+      academy: { verified: true, checkedOn: "2026-11-10", licence: "TL-1" },
+      coaches: {},
+    });
+    expect(await academyMarkOf("ten_x", verified)).toEqual({
+      verified: true,
+      checkedOn: "2026-11-10",
+    });
+    expect(
+      await academyMarkOf(
+        "ten_x",
+        source({ academy: { verified: false, checkedOn: "2026-11-10" }, coaches: {} }),
+      ),
+    ).toBeNull();
+    expect(await academyMarkOf("ten_x", NO_MARKS_SOURCE)).toBeNull();
+    expect(
+      await academyMarkOf("ten_x", {
+        read: async () => {
+          throw new Error("down");
+        },
+      }),
+    ).toBeNull();
+  });
+
+  it("a coach is verified only when the source says so for that coach", async () => {
+    const s = source({
+      academy: { verified: false, checkedOn: null },
+      coaches: { [STF_A]: { verified: true }, [STF_B]: { verified: false } },
+    });
+    expect(await coachVerified("ten_x", STF_A, "keyAAAAAAAAA", s)).toBe(true);
+    expect(await coachVerified("ten_x", STF_B, "keyBBBBBBBBB", s)).toBe(false);
+    expect(await coachVerified("ten_x", STF_C, "keyCCCCCCCCC", s)).toBe(false);
+    expect(await coachVerified("ten_x", STF_A, "keyAAAAAAAAA", NO_MARKS_SOURCE)).toBe(false);
   });
 });
 

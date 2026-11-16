@@ -7,6 +7,7 @@ import {
   type OrgHubDocument,
   type PublicPolicies,
   type PublicSiteDocument,
+  type SiteAcademyMark,
   type SiteDocument,
   type SiteDocumentV2,
   type SiteImageLookup,
@@ -34,6 +35,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { dropWithdrawnQuotes } from "./site-asks";
 import { brandedAppOf } from "./site-app";
+import { academyMarkOf } from "./site-marks";
 import { liveOfferKeys } from "./site-offers";
 import { publicKey } from "./site-v2";
 import { siteDownloadLookup } from "./site-downloads";
@@ -317,6 +319,12 @@ export interface PublicSiteWire {
   /** v2 only: the policies the academy has published (privacy, refunds, terms). */
   policies?: PublicPolicies;
   /**
+   * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
+   * present only while the verification source says verified. Every page's header and footer
+   * chip reads it; absent = no chip.
+   */
+  academyMark?: SiteAcademyMark;
+  /**
    * The one canonical host of this site (SEO audit C1): the academy's verified website custom
    * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
    * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
@@ -428,6 +436,8 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     chosen.v2 && live.published_at
       ? await siteExtrasFor(academy.id, new Date(live.published_at)).catch(() => null)
       : null;
+  // The Verified academy mark (v2 only), read by the one reader; any doubt is no mark.
+  const academyMark = chosen.v2 ? await academyMarkOf(academy.id).catch(() => null) : null;
   return {
     academy: {
       slug: academy.slug,
@@ -441,6 +451,7 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     site: chosen.site,
     ...(chosen.v2 ? { renderer: "v2" as const } : {}),
     ...(extras ? { words: extras.words, terms: extras.terms, policies: extras.policies } : {}),
+    ...(academyMark ? { academyMark } : {}),
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
     primaryHost: primary ?? normalHost(host),
     publishedAt: live.published_at ? new Date(live.published_at).toISOString() : null,

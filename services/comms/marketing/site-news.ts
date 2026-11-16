@@ -44,6 +44,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site-live-document";
 import { coachesLive } from "./site-coaches";
+import { coachVerified } from "./site-marks";
 import { consentsFor, siteImageLookup } from "./site-images";
 import { isoOf, livePosts, NEWS_COLUMNS, type NewsRow } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
@@ -767,7 +768,15 @@ async function publicAuthor(
     salt ?? undefined,
   );
   if (!coach) return null;
-  return { name: coach.label, role: coach.description, photo: coach.photo, key: coach.key };
+  // The server's Verified coach mark (site-marks.ts), by the author's key; none = none drawn.
+  const verified = await coachVerified(tenantId, author.ref, coach.key);
+  return {
+    name: coach.label,
+    role: coach.description,
+    photo: coach.photo,
+    key: coach.key,
+    ...(verified ? { verified: true as const } : {}),
+  };
 }
 
 /**

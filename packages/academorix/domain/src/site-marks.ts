@@ -2,8 +2,10 @@
  * The verification marks an academy's own site shows (owner 16 Nov; board VerifiedMarksPublic,
  * "What a family sees of a mark"). On an academy site only two marks ever appear:
  *
- *   - Verified academy: a chip beside the Coaches page's title with the date it was last checked
- *     (`academy`), and
+ *   - Verified academy: a chip beside the academy's name in the header and the footer, on every
+ *     page, and on the Coaches page above its title with the date it was last checked
+ *     (`academy`; `/sites/resolve` carries it as `academyMark` so every page reads it, the live
+ *     data carries it in `marks`), and
  *   - Verified coach: the mark on a coach's official photo and a chip on the card (`coaches`, by
  *     the coach's public key, the same `SiteLiveItem.key` the coaches section carries).
  *
@@ -122,4 +124,14 @@ export function cleanSiteMarks(raw: unknown): SiteMarks | null {
   }
   if (!verified && !Object.keys(coaches).length) return null;
   return { academy: { verified, checkedOn }, coaches };
+}
+
+/**
+ * The academy's mark as `/sites/resolve` carries it (`academyMark`, every page's header and
+ * footer): only a verified academy has one, with the day it was last checked. Anything else (not
+ * verified, malformed, unknown) is null and the site draws no chip; every other field is dropped.
+ */
+export function cleanAcademyMark(raw: unknown): SiteAcademyMark | null {
+  if (!isRecord(raw) || raw.verified !== true) return null;
+  return { verified: true, checkedOn: isSiteMarkDay(raw.checkedOn) ? raw.checkedOn : null };
 }

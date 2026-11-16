@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   SITE_MARK_FIELDS,
   SITE_MARKS_MAX_COACHES,
+  cleanAcademyMark,
   cleanSiteMarks,
   isSiteMarkDay,
   siteMarksProblems,
@@ -124,5 +125,25 @@ describe("cleanSiteMarks", () => {
       academy: { verified: true, checkedOn: null },
       coaches: {},
     });
+  });
+});
+
+describe("the academy's mark for every page (`/sites/resolve`)", () => {
+  it("only a verified academy has one, with its day; every other field is dropped", () => {
+    expect(
+      cleanAcademyMark({ verified: true, checkedOn: "2026-11-10", licence: "TL-1", extra: 1 }),
+    ).toEqual({ verified: true, checkedOn: "2026-11-10" });
+    expect(cleanAcademyMark({ verified: true, checkedOn: "10 Nov" })).toEqual({
+      verified: true,
+      checkedOn: null,
+    });
+  });
+
+  it("not verified, malformed or unknown is no mark", () => {
+    expect(cleanAcademyMark({ verified: false, checkedOn: "2026-11-10" })).toBeNull();
+    expect(cleanAcademyMark({ verified: "true" })).toBeNull();
+    expect(cleanAcademyMark(null)).toBeNull();
+    expect(cleanAcademyMark("verified")).toBeNull();
+    expect(cleanAcademyMark(undefined)).toBeNull();
   });
 });

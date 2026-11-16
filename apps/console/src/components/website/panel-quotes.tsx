@@ -149,10 +149,8 @@ export function QuotesFields({
       <ItemList<SiteQuoteItem>
         items={s.items}
         max={SITE_V2_LIMITS.quoteItems}
-        name={(q, i) =>
-          (q.quote[lp.lang] || q.quote[lp.defaultLocale] || "").slice(0, 60) ||
-          t("console.website.quotes.numbered", { n: i + 1 })
-        }
+        // Numbered, never the quote's own first words: the quote is shown in full just below.
+        name={(_q, i) => t("console.website.quotes.numbered", { n: i + 1 })}
         onChange={(items) => onChange({ ...s, items })}
       >
         {(q, set) => {
@@ -324,7 +322,7 @@ function AskGuardianBody({ onDone }: { onDone: () => void }) {
               {quote.length} / {SITE_V2_LIMITS.quote}
             </span>
           </div>
-          <TextArea rows={4} />
+          <TextArea className="resize-none" rows={4} />
           <Description>{t("console.website.quotes.theirWordsHelp")}</Description>
         </TextField>
         <TextField maxLength={120} value={source} onChange={setSource}>

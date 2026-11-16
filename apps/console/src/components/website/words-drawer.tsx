@@ -305,6 +305,7 @@ function PhraseCard({
           </span>
         </div>
         <Field
+          className="resize-none"
           dir={dirOf(locale)}
           lang={locale}
           placeholder={t("console.website.words.samePlaceholder")}

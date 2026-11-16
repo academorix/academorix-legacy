@@ -97,7 +97,13 @@ export function LangText({
     >
       <LabelRow count={maxLength ? <Count max={maxLength} value={text} /> : null} label={label} />
       {multiline ? (
-        <TextArea dir={dirOf(lang)} lang={lang} placeholder={hint} rows={4} />
+        <TextArea
+          className="resize-none"
+          dir={dirOf(lang)}
+          lang={lang}
+          placeholder={hint}
+          rows={4}
+        />
       ) : (
         <Input dir={dirOf(lang)} lang={lang} placeholder={hint} />
       )}

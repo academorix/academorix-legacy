@@ -51,7 +51,7 @@ export function NewsFields({
 }) {
   const t = useT();
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <Segmented<SiteNewsShow>
         fallback="latest"
         label={t("console.website.news.showLabel")}
@@ -141,13 +141,13 @@ export function NewsPosts({
   return (
     <section
       aria-label={t("console.website.news.panelLabel")}
-      className="grid overflow-hidden rounded-lg border border-separator bg-surface"
+      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border border-separator bg-surface"
     >
       <header className="grid gap-0.5 border-b border-separator px-3 py-2.5">
         <b className="type-body font-semibold">{t("console.website.news.panelTitle")}</b>
         <span className="type-caption text-muted">{t("console.website.news.panelWhere")}</span>
       </header>
-      <div className="grid gap-2 p-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-1.5">
         {q.isPending ? (
           <ul aria-busy="true" aria-label={t("console.website.news.posts")} className="grid gap-1">
             {[0, 1, 2].map((i) => (
@@ -167,7 +167,10 @@ export function NewsPosts({
             <span className="type-small text-muted">{t("console.website.news.emptyHelp")}</span>
           </div>
         ) : (
-          <ul aria-label={t("console.website.news.posts")} className="grid gap-1">
+          <ul
+            aria-label={t("console.website.news.posts")}
+            className="grid grid-cols-[minmax(0,1fr)] gap-1"
+          >
             {q.data.posts.map((p) => (
               <PostRow
                 key={p.id}

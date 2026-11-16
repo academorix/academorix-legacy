@@ -9,8 +9,14 @@
  * loads this file directly).
  */
 
+/** Widths of the variants for a picture on a page (= SITE_IMAGE_CONTENT_WIDTHS in @academorix/domain). */
+export const SITE_IMAGE_CONTENT_WIDTHS = [480, 750, 960, 1600] as const;
+
+/** The small variant for a person's picture drawn as an avatar (= SITE_IMAGE_AVATAR_WIDTH in @academorix/domain). */
+export const SITE_IMAGE_AVATAR_WIDTH = 192;
+
 /** The widths the API derives (= SITE_IMAGE_WIDTHS in @academorix/domain). */
-export const SITE_IMAGE_WIDTHS = [480, 960, 1600] as const;
+export const SITE_IMAGE_WIDTHS = [SITE_IMAGE_AVATAR_WIDTH, ...SITE_IMAGE_CONTENT_WIDTHS] as const;
 export type SiteImageWidth = (typeof SITE_IMAGE_WIDTHS)[number];
 
 /** The same-origin path of every website picture. */
@@ -21,22 +27,34 @@ const KEY = /^(?:img|stf)_[A-Za-z0-9_-]{8,40}$/;
 
 export const isSiteImageKey = (v: unknown): v is string => typeof v === "string" && KEY.test(v);
 
-/** The smallest derived width that covers `width` CSS pixels (the largest when none does). */
+/** The smallest page-picture width that covers `width` CSS pixels (the largest when none does). */
 export function siteImageWidth(width: number): SiteImageWidth {
   const w = Number.isFinite(width) ? width : 0;
-  return SITE_IMAGE_WIDTHS.find((x) => x >= w) ?? 1600;
+  return SITE_IMAGE_CONTENT_WIDTHS.find((x) => x >= w) ?? 1600;
 }
 
-/** The URL a component puts in `src`: the picture `key` at a width that covers `width`. */
+/** The URL a component puts in `src`: the picture `key` at a width that covers `width` CSS pixels. */
 export function siteImageSrc(key: string, width: number): string {
   return `${SITE_IMAGE_PATH}${encodeURIComponent(key)}?w=${siteImageWidth(width)}`;
 }
 
-/** Every derived width as a `srcset` ("…?w=480 480w, …"), up to the picture's own width. */
+/** Every page-picture width as a `srcset` ("…?w=480 480w, …"), up to the picture's own width. */
 export function siteImageSrcSet(key: string, intrinsicWidth = 1600): string {
   const top = siteImageWidth(intrinsicWidth);
-  return SITE_IMAGE_WIDTHS.filter((w) => w <= top)
-    .map((w) => `${siteImageSrc(key, w)} ${w}w`)
+  return SITE_IMAGE_CONTENT_WIDTHS.filter((w) => w <= top)
+    .map((w) => `${SITE_IMAGE_PATH}${encodeURIComponent(key)}?w=${w} ${w}w`)
+    .join(", ");
+}
+
+/** A person's picture drawn as an avatar: the 192 variant (a 3x screen at 64 px or less). */
+export function siteAvatarSrc(key: string): string {
+  return `${SITE_IMAGE_PATH}${encodeURIComponent(key)}?w=${SITE_IMAGE_AVATAR_WIDTH}`;
+}
+
+/** The avatar's `srcset`: 192, and the smallest page width for a denser or larger drawing. */
+export function siteAvatarSrcSet(key: string): string {
+  return [SITE_IMAGE_AVATAR_WIDTH, SITE_IMAGE_CONTENT_WIDTHS[0]]
+    .map((w) => `${SITE_IMAGE_PATH}${encodeURIComponent(key)}?w=${w} ${w}w`)
     .join(", ");
 }
 

@@ -14,12 +14,16 @@ import nextConfig from "../next.config.mjs";
 import {
   AUDIENCE_HEADER,
   MISS_HEADERS,
+  SITE_IMAGE_AVATAR_WIDTH,
+  SITE_IMAGE_CONTENT_WIDTHS,
   SITE_IMAGE_WIDTHS,
   apiRequestHeaders,
   followableLocation,
   imageApiUrl,
   imageResponseHeaders,
   parseImageRequest,
+  siteAvatarSrc,
+  siteAvatarSrcSet,
   siteImageSrc,
   siteImageSrcSet,
   siteImageWidth,
@@ -32,17 +36,31 @@ const require = createRequire(import.meta.url);
 const KEY = "img_Ab3dEf6hIj9kLm0n";
 
 test("siteImageSrc: a same-origin path at the smallest width that covers the slot", () => {
-  assert.deepEqual([...SITE_IMAGE_WIDTHS], [480, 960, 1600]);
+  // The same lists as SITE_IMAGE_WIDTHS / SITE_IMAGE_CONTENT_WIDTHS / SITE_IMAGE_AVATAR_WIDTH in @academorix/domain.
+  assert.deepEqual([...SITE_IMAGE_WIDTHS], [192, 480, 750, 960, 1600]);
+  assert.deepEqual([...SITE_IMAGE_CONTENT_WIDTHS], [480, 750, 960, 1600]);
+  assert.equal(SITE_IMAGE_AVATAR_WIDTH, 192);
   assert.equal(siteImageSrc(KEY, 320), `/~img/${KEY}?w=480`);
   assert.equal(siteImageSrc(KEY, 480), `/~img/${KEY}?w=480`);
-  assert.equal(siteImageSrc(KEY, 720), `/~img/${KEY}?w=960`);
+  assert.equal(siteImageSrc(KEY, 720), `/~img/${KEY}?w=750`);
+  assert.equal(siteImageSrc(KEY, 800), `/~img/${KEY}?w=960`);
   assert.equal(siteImageSrc(KEY, 2400), `/~img/${KEY}?w=1600`);
   assert.equal(siteImageWidth(Number.NaN), 480);
   assert.equal(
     siteImageSrcSet(KEY),
-    `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=960 960w, /~img/${KEY}?w=1600 1600w`,
+    `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=750 750w, /~img/${KEY}?w=960 960w, /~img/${KEY}?w=1600 1600w`,
   );
-  assert.equal(siteImageSrcSet(KEY, 900), `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=960 960w`);
+  assert.equal(
+    siteImageSrcSet(KEY, 900),
+    `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=750 750w, /~img/${KEY}?w=960 960w`,
+  );
+});
+
+test("an avatar asks for the 192 variant, with the smallest page width for denser screens", () => {
+  const stf = "stf_abcdefgh12";
+  assert.equal(siteAvatarSrc(stf), `/~img/${stf}?w=192`);
+  assert.equal(siteAvatarSrcSet(stf), `/~img/${stf}?w=192 192w, /~img/${stf}?w=480 480w`);
+  assert.deepEqual(parseImageRequest(stf, "192"), { key: stf, w: 192 });
 });
 
 test("the route asks the API only for a well-formed key and a served width", () => {

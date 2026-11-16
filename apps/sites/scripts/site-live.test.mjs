@@ -486,7 +486,8 @@ test("pictures: through /~img with their size, lazy below the fold, a no-script 
   const media = code(read("components", "site", "media.tsx"));
   assert.match(media, /height=\{img\.height\}/);
   assert.match(media, /width=\{img\.width\}/);
-  assert.match(media, /srcSet=\{siteImageSrcSet\(/);
+  assert.match(media, /siteImageSrcSet\(img\.key, img\.width\)/);
+  assert.match(media, /avatar \? siteAvatarSrcSet\(img\.key\)/);
   assert.match(media, /loading=\{priority \? "eager" : "lazy"\}/);
   const gallery = code(read("components", "site", "sections", "gallery.tsx"));
   // Each picture is a :target overlay; Close and the scrim link back to its tile.

@@ -592,7 +592,7 @@ function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveIt
       <span className="w4-ph">
         {coach.photo ? (
           <>
-            <SiteImg alt={fill(k.photoOf, { name })} img={coach.photo} sizes="48px" />
+            <SiteImg alt={fill(k.photoOf, { name })} avatar img={coach.photo} sizes="48px" />
             <span aria-label={k.verifiedPhoto} className="w4-ver" role="img">
               <Ic name="check" />
             </span>

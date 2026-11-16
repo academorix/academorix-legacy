@@ -16,7 +16,7 @@ import { defaultAvatar, isSitePictogram } from "@academorix/domain";
 import { createElement, type ReactNode } from "react";
 
 import { qrPath } from "@/lib/qr";
-import { siteImageSrc, siteImageSrcSet } from "@/lib/site-image";
+import { siteAvatarSrc, siteAvatarSrcSet, siteImageSrc, siteImageSrcSet } from "@/lib/site-image";
 import { initial } from "@/lib/v2-view";
 
 /*
@@ -183,7 +183,7 @@ export interface SitePicture {
 
 /**
  * One website picture (content contract §2 and §5): `/~img/<key>?w=` on the academy's own host,
- * every derived width in `srcset` up to the picture's own, `width` and `height` set from its size
+ * every page width in `srcset` up to the picture's own (480, 750, 960, 1600; an avatar asks for 192), `width` and `height` set from its size
  * so the space is kept before it loads (no layout shift; the frame around it fixes the ratio),
  * lazy unless it is the first thing on the page, `alt` from the document (it describes the scene
  * and never names a child; "" when the words beside it already say it). The crop follows the
@@ -194,6 +194,7 @@ export function SiteImg({
   alt,
   sizes,
   priority,
+  avatar,
   className,
 }: {
   img: SitePicture;
@@ -202,6 +203,8 @@ export function SiteImg({
   sizes: string;
   /** Above the fold (the hero): loaded at once, before other pictures. */
   priority?: boolean;
+  /** A person's picture drawn small (a coach's card, an author, a team's coach): asks for the 192 variant. */
+  avatar?: boolean;
   className?: string;
 }) {
   const f = img.focal;
@@ -214,8 +217,8 @@ export function SiteImg({
       height={img.height}
       loading={priority ? "eager" : "lazy"}
       sizes={sizes}
-      src={siteImageSrc(img.key, Math.min(img.width, 960))}
-      srcSet={siteImageSrcSet(img.key, img.width)}
+      src={avatar ? siteAvatarSrc(img.key) : siteImageSrc(img.key, Math.min(img.width, 960))}
+      srcSet={avatar ? siteAvatarSrcSet(img.key) : siteImageSrcSet(img.key, img.width)}
       style={
         f ? { objectPosition: `${Math.round(f.x * 100)}% ${Math.round(f.y * 100)}%` } : undefined
       }

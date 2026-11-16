@@ -14,13 +14,18 @@ export const STEP_UP_REQUIRED =
   "confirm with a code from your authenticator app, or sign in again with your passkey";
 
 export function hasFreshSecondFactor(
-  a: Pick<AuthData, "secondFactorAt" | "actingFor">,
+  a: Pick<AuthData, "secondFactorAt" | "actingFor"> & Pick<Partial<AuthData>, "stepUpMinutes">,
   now = Date.now(),
 ): boolean {
   if (a.actingFor || !a.secondFactorAt) return false;
   const at = Date.parse(a.secondFactorAt);
+  // A realm's own window (sign-in by realm, step e), never longer than an hour.
+  const window =
+    typeof a.stepUpMinutes === "number" && a.stepUpMinutes > 0
+      ? Math.min(a.stepUpMinutes, 60) * 60_000
+      : STEP_UP_MAX_AGE_MS;
   // A minute of clock skew either way; anything further in the future is not trusted.
-  return Number.isFinite(at) && at <= now + 60_000 && now - at <= STEP_UP_MAX_AGE_MS;
+  return Number.isFinite(at) && at <= now + 60_000 && now - at <= window;
 }
 
 /** `permission_denied` unless the caller proved a second factor in the last few minutes. */

@@ -311,6 +311,17 @@ export async function refreshDomain(
     before.purpose === "website" ? targetOf("website") : deps.target,
     deps.resolver,
   );
+  // A console domain an organization or authority already holds stays pending (`taken`): read
+  // first, before any certificate is ordered, and again under the host's lock below.
+  if (!problem && before.purpose === "console") {
+    const [held] = await withTenant(orm, tenant, (em) =>
+      em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      ),
+    );
+    if (held) problem = "taken";
+  }
   let status: "pending" | "verified" = problem ? "pending" : "verified";
   const cert = problem
     ? { cfHostnameId: before.cf_hostname_id, issued: null, live: false, error: before.cf_error }

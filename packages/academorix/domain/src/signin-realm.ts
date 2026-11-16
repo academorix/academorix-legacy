@@ -157,12 +157,20 @@ export const SIGN_IN_POLICY_LIMITS = {
 
 const ALL_BUT_SSO: SignInMethod[] = SIGN_IN_METHODS.filter((m) => m !== "sso");
 
-/** Defaults per realm kind. Officials may use passwords too (owner, 16 Nov 2026). */
+/**
+ * The only ways into an authority's hosts (owner, 16 Nov 2026, replacing "passwords too"): single
+ * sign-on where the authority connected it (then required), otherwise a passkey. An email link or
+ * code serves only to enrol or recover a passkey on the auth host, never as a way in here; no
+ * password, no social sign-in, and no policy can switch one on.
+ */
+export const AUTHORITY_METHODS: readonly SignInMethod[] = ["passkey", "sso"];
+
+/** Defaults per realm kind. */
 export function defaultSignInPolicy(kind: RealmKind): SignInPolicy {
   if (kind === "authority")
     return {
       methods: {
-        allowed: ["email_link", "email_code", "password", "passkey", "sso"],
+        allowed: [...AUTHORITY_METHODS],
         required: null,
       },
       secondFactor: "everyone",
@@ -220,6 +228,14 @@ export function parseSignInPolicy(
   const allowed = Array.isArray(m.allowed) ? [...new Set(m.allowed)] : null;
   if (!allowed || !allowed.length || !allowed.every(isSignInMethod))
     problems.push({ field: "methods.allowed", message: "choose at least one known method" });
+  else if (
+    kind === "authority" &&
+    !allowed.every((m) => AUTHORITY_METHODS.includes(m as SignInMethod))
+  )
+    problems.push({
+      field: "methods.allowed",
+      message: "officials sign in with single sign-on or a passkey only",
+    });
   let required: SignInMethod[] | null = null;
   if (m.required !== null && m.required !== undefined) {
     const r = Array.isArray(m.required) ? [...new Set(m.required)] : null;
@@ -316,6 +332,23 @@ export function parseSignInPolicy(
   };
 }
 
+/**
+ * The policy that applies on a realm's hosts: an authority with a configured single-sign-on
+ * connection requires it (owner, 16 Nov 2026); everyone else's policy is as saved.
+ */
+export function effectiveSignInPolicy(
+  kind: RealmKind,
+  policy: SignInPolicy,
+  ssoConfigured: boolean,
+): SignInPolicy {
+  if (kind !== "authority" || !ssoConfigured) return policy;
+  return {
+    ...policy,
+    methods: { allowed: ["sso"], required: ["sso"] },
+    sso: { ...policy.sso, required: true },
+  };
+}
+
 /** Whether an email's domain may be invited under the policy. */
 export function emailDomainAllowed(policy: SignInPolicy, email: string): boolean {
   const list = policy.invitations.emailDomains;
@@ -373,3 +406,71 @@ export interface SignInContext {
 }
 
 export type SignInContextAnswer = SignInContext | { outcome: "unknown_host" };
+
+/* ------------------------------------------------------------------- authority officials */
+
+/** The Oversight contract's OfficialRole. */
+export type AuthorityRole =
+  | "chairman"
+  | "head_of_licensing"
+  | "inspector"
+  | "safeguarding_lead"
+  | "analyst"
+  | "technical_director"
+  | "call_centre"
+  | "auditor";
+
+export const AUTHORITY_ROLES: readonly AuthorityRole[] = [
+  "chairman",
+  "head_of_licensing",
+  "inspector",
+  "safeguarding_lead",
+  "analyst",
+  "technical_director",
+  "call_centre",
+  "auditor",
+];
+
+export const isAuthorityRole = (v: unknown): v is AuthorityRole =>
+  typeof v === "string" && (AUTHORITY_ROLES as readonly string[]).includes(v);
+
+/** English role names for invitation emails (Oversight's screens use its own catalogue). */
+export const AUTHORITY_ROLE_LABELS: Readonly<Record<AuthorityRole, string>> = {
+  chairman: "Chair",
+  head_of_licensing: "Head of licensing",
+  inspector: "Inspector",
+  safeguarding_lead: "Safeguarding lead",
+  analyst: "Analyst",
+  technical_director: "Technical director",
+  call_centre: "Call centre",
+  auditor: "Auditor",
+};
+
+/** An official's reach: all of the jurisdiction, or chosen offices / areas, and sports. */
+export interface AuthorityReach {
+  allReach: boolean;
+  officeIds: string[];
+  areaIds: string[];
+  /** null = every sport. */
+  sports: string[] | null;
+}
+
+const REF = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/** Check a reach an administrator sends; null when it is not a valid one. */
+export function parseAuthorityReach(input: unknown): AuthorityReach | null {
+  const r = (input ?? {}) as Partial<Record<keyof AuthorityReach, unknown>>;
+  const list = (v: unknown, max: number) =>
+    Array.isArray(v) && v.length <= max && v.every((x) => typeof x === "string" && REF.test(x))
+      ? [...new Set(v as string[])]
+      : null;
+  const allReach = r.allReach === true;
+  const officeIds = list(r.officeIds ?? [], 200);
+  const areaIds = list(r.areaIds ?? [], 500);
+  const sports = r.sports === null || r.sports === undefined ? null : list(r.sports, 50);
+  if (!officeIds || !areaIds || (r.sports != null && !sports)) return null;
+  if (!allReach && officeIds.length + areaIds.length === 0) return null;
+  return allReach
+    ? { allReach, officeIds: [], areaIds: [], sports }
+    : { allReach, officeIds, areaIds, sports };
+}

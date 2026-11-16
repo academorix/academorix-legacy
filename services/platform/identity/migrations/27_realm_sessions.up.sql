@@ -15,9 +15,11 @@ ALTER TABLE "session" ADD COLUMN IF NOT EXISTS "lastActiveAt" timestamptz NULL;
 CREATE INDEX IF NOT EXISTS session_realm_idx ON "session" ("realmKind", "realmId")
   WHERE "realmKind" IS NOT NULL;
 
--- Existing custom-host sessions are academy ones.
+-- Existing custom-host child sessions are academy ones (a desktop-app session carries the host it
+-- signed in from but is not bound to it, and may have switched academy: left unbound).
 UPDATE "session" SET "realmKind" = 'academy', "realmId" = "activeTenantId"
-  WHERE "customHost" IS NOT NULL AND "realmKind" IS NULL;
+  WHERE "customHost" IS NOT NULL AND "realmKind" IS NULL AND "parentSessionId" IS NOT NULL
+    AND "client" IS DISTINCT FROM 'desktop' AND "activeTenantId" IS NOT NULL;
 
 -- The one-time codes carry the realm; an authority's or organization's code has no tenant.
 ALTER TABLE custom_host_codes ADD COLUMN IF NOT EXISTS realm_kind text NOT NULL DEFAULT 'academy'

@@ -95,7 +95,7 @@ export interface MeWire {
 }
 
 export const me = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me" },
+  { expose: true, auth: true, method: "GET", path: "/identity/me", tags: ["personal"] },
   async (): Promise<MeWire> =>
     guard(async () => {
       const a = caller();
@@ -119,7 +119,8 @@ export const me = api(
       const avatar = avatarConfigWire(storedAvatar(user?.avatar, user?.avatarChoice));
       const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
-      const rows = await activeMembershipsOf(a.userID);
+      // An official's session (authority principal) sees no academy, not even the list.
+      const rows = a.principal === "authority" ? [] : await activeMembershipsOf(a.userID);
       const summaries = rows.length
         ? (await tenancy.tenantSummaries({ ids: rows.map((m) => m.tenantId) })).tenants
         : [];

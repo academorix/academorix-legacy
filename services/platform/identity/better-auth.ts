@@ -33,11 +33,15 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
+import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
+import { ssoRedeemPlugin } from "./sso-redeem";
+import { securityHooksPlugin } from "./security-hooks";
+import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -307,13 +311,27 @@ function create() {
             const secondFactor = secondFactorForPath(ctx?.path);
             return {
               // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).
-              data: { ...session, secondFactor, secondFactorAt: secondFactor ? new Date() : null },
+              // signInMethod: how it was made, for a realm's required methods (sign-in-method.ts).
+              data: {
+                ...session,
+                secondFactor,
+                secondFactorAt: secondFactor ? new Date() : null,
+                signInMethod: signInMethodForPath(ctx?.path),
+              },
             };
           },
           after: async (session) => {
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
+            await recordSecurityEvent({
+              action: "sign_in.succeeded",
+              actorId: toPublicId("user", session.userId),
+              details: {
+                method: (session as { signInMethod?: string | null }).signInMethod ?? "other",
+              },
+            });
           },
         },
       },
@@ -334,6 +352,9 @@ function create() {
         realmKind: { type: "string", required: false, input: false },
         realmId: { type: "string", required: false, input: false },
         lastActiveAt: { type: "date", required: false, input: false },
+        // Sign-in by realm, step e: how the session was made, and the provider's MFA (SSO).
+        signInMethod: { type: "string", required: false, input: false },
+        providerMfa: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -386,6 +407,8 @@ function create() {
         limits: !isLocal(),
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
+      ssoRedeemPlugin(),
+      securityHooksPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({

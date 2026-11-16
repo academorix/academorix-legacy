@@ -14,6 +14,9 @@ import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { customDomainRemoved, realmHostRemoved } from "../tenancy/events";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { recordSecurityEvent } from "./security-events-store";
+import { authorityPrincipalOf } from "./authority-principal-store";
+import { parentIdleFor } from "./realm-policy";
 import { membershipOf } from "./membership-store";
 
 /*
@@ -115,8 +118,8 @@ async function belongsTo(userId: string, realm: HostRealm): Promise<boolean> {
     return !!realm.tenantId && !!(await membershipOf(userId, realm.tenantId));
   if (realm.kind === "organization")
     return !!(await tenancy.organizationRoleOf({ accountId: realm.id, userId })).role;
-  // Authority membership arrives with the authority principal (sign-in by realm, step c).
-  return false;
+  // An official of the authority (active, the authority active): authority-members.ts.
+  return !!(await authorityPrincipalOf(userId, realm.id));
 }
 
 export const liveRealmHostDeps: RealmHostDeps = { realmOf: realmOfHost, belongs: belongsTo };
@@ -145,6 +148,12 @@ export async function authorizeRealmHost(
   const realm = host ? await deps.realmOf(host) : null;
   if (!host || !realm || !(await deps.belongs(a.userID, realm)))
     throw coded.notFound("identity_address_not_found", "address not found");
+  // A sign-in that already idled out on this realm's host signs in again (realm-policy.ts).
+  if (realm.kind !== "academy" && (await parentIdleFor(realm.kind, realm.id, a.sessionID)))
+    throw coded.failedPrecondition(
+      "identity_sign_in_again_to_open",
+      "sign in again to open this academy's address",
+    );
   const code = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
   await db.exec`
@@ -223,10 +232,10 @@ export async function exchangeRealmHostCode(
   const row = await db.queryRow<{ expiresAt: Date; userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
       "userId", "activeTenantId", "secondFactor", "customHost", "parentSessionId",
-      "realmKind", "realmId", "lastActiveAt")
-    SELECT ${uuidv7()}, p."expiresAt", ${token}, now(), now(), NULL, 'academorix-custom-host',
+      "realmKind", "realmId", "lastActiveAt", "signInMethod", "providerMfa")
+    SELECT ${uuidv7()}, p."expiresAt", ${token}, p."createdAt", now(), NULL, 'academorix-custom-host',
       p."userId", ${tenantId}, p."secondFactor", ${used.host}, p.id,
-      ${now.kind}, ${now.id}, now()
+      ${now.kind}, ${now.id}, now(), p."signInMethod", p."providerMfa"
     FROM "session" p
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
     RETURNING "expiresAt", "userId"`;
@@ -299,12 +308,19 @@ export const _customDomainRemoved = new Subscription(
  * `realm-host-removed`): every session signed in on it ends, and its pending codes go.
  */
 export async function onRealmHostRemoved(e: { realmKind: string; realmId: string; host: string }) {
+  await recordSecurityEvent({
+    action: "realm_host.session_ended",
+    realm: { kind: e.realmKind, id: e.realmId },
+  });
   await db.exec`
     DELETE FROM "session"
     WHERE "customHost" = ${e.host} AND "realmKind" = ${e.realmKind} AND "realmId" = ${e.realmId}`;
   await db.exec`
     DELETE FROM custom_host_codes
     WHERE host = ${e.host} AND realm_kind = ${e.realmKind} AND realm_id = ${e.realmId}`;
+  // Desktop-app sessions signed in from that host go too, as for an academy domain.
+  await db.exec`DELETE FROM "session" WHERE "customHost" = ${e.host} AND "client" = 'desktop'`;
+  await db.exec`DELETE FROM desktop_sign_in_codes WHERE custom_host = ${e.host}`;
 }
 
 export const _realmHostRemoved = new Subscription(realmHostRemoved, "identity-realm-host-removed", {

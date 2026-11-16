@@ -4,6 +4,7 @@ import {
   classifyHost,
   cleanHostname,
   defaultSignInPolicy,
+  effectiveSignInPolicy,
   emailDomainAllowed,
   methodSatisfies,
   parseSignInPolicy,
@@ -64,9 +65,26 @@ describe("classifyHost", () => {
 });
 
 describe("sign-in policy", () => {
-  it("lets officials use passwords by default (owner, 16 Nov) with a second factor", () => {
+  it("lets officials in by single sign-on or passkey only, with a second factor (owner, 16 Nov)", () => {
     const p = defaultSignInPolicy("authority");
-    expect(p.methods.allowed).toContain("password");
+    expect(p.methods.allowed).toEqual(["passkey", "sso"]);
+    for (const m of [
+      "password",
+      "email_link",
+      "email_code",
+      "google",
+      "apple",
+      "uae_pass",
+    ] as const) {
+      const r = parseSignInPolicy(
+        { ...p, methods: { allowed: [...p.methods.allowed, m], required: null } },
+        "authority",
+      );
+      expect(r.ok).toBe(false);
+    }
+    // Academies and organizations keep passwords.
+    expect(defaultSignInPolicy("academy").methods.allowed).toContain("password");
+    expect(defaultSignInPolicy("organization").methods.allowed).toContain("password");
     expect(p.secondFactor).toBe("everyone");
     expect(p.session).toEqual({ idleMinutes: 30, absoluteHours: 12 });
     expect(p.stepUp).toEqual({ minutes: 10, forRecords: true });
@@ -135,12 +153,24 @@ describe("sign-in policy", () => {
     expect(emailDomainAllowed(r.policy, "no-at-sign")).toBe(false);
   });
 
+  it("requires single sign-on on an authority host once it is connected", () => {
+    const p = defaultSignInPolicy("authority");
+    expect(effectiveSignInPolicy("authority", p, false)).toBe(p);
+    expect(effectiveSignInPolicy("authority", p, true).methods).toEqual({
+      allowed: ["sso"],
+      required: ["sso"],
+    });
+    const org = defaultSignInPolicy("organization");
+    expect(effectiveSignInPolicy("organization", org, true)).toBe(org);
+  });
+
   it("checks the method a session was made with", () => {
     const d = defaultSignInPolicy("authority");
     const ssoOnly = { ...d, methods: { allowed: d.methods.allowed, required: ["sso" as const] } };
     expect(methodSatisfies(ssoOnly, "sso")).toBe(true);
     expect(methodSatisfies(ssoOnly, "password")).toBe(false);
-    expect(methodSatisfies(d, "password")).toBe(true);
+    expect(methodSatisfies(d, "passkey")).toBe(true);
+    expect(methodSatisfies(d, "password")).toBe(false);
     expect(methodSatisfies(d, "google")).toBe(false);
     expect(methodSatisfies(d, null)).toBe(false);
   });

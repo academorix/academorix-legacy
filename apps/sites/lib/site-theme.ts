@@ -5,7 +5,7 @@ import {
 } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
-import { brandColors, darkFill } from "./color";
+import { darkFill, v3Colors } from "./color";
 import { safeColor } from "./site-url";
 import { radiusStep } from "./v2-view";
 
@@ -41,7 +41,7 @@ export function siteTheme(o: {
   design: PublicSiteDocument["design"] | null;
 }): SiteTheme {
   const brand = safeColor(o.primary) ?? safeColor(o.brandColor);
-  const derived = brandColors(brand);
+  const derived = v3Colors(brand);
   const fill = darkFill(brand);
   const style = brand
     ? ({

@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
-import { brandColors } from "@/lib/color";
+import { v3Colors } from "@/lib/color";
 import { fill, LANGUAGE_NAMES, plural } from "@/lib/words";
 import { httpsUrl, localizeHref, safeColor } from "@/lib/site-url";
 
@@ -95,7 +95,7 @@ export function cardMeta(ctx: SiteCtx, a: PublicOrgHubAcademy): string {
 function crestStyle(color: string): CSSProperties | undefined {
   const brand = safeColor(color);
   if (!brand) return undefined;
-  const ink = brandColors(brand)?.onBrand;
+  const ink = v3Colors(brand)?.onBrand;
   return { "--st-crest": brand, ...(ink ? { "--st-crest-ink": ink } : {}) } as CSSProperties;
 }
 

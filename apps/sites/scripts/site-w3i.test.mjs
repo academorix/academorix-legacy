@@ -9,7 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { brandColors, contrast, parseColor as rgb, textOn } from "../lib/color.ts";
+import { contrast, parseColor as rgb, textOnFill, v3Colors } from "../lib/color.ts";
 import { intl, siteMoney } from "../lib/intl.ts";
 import { violations } from "./check-owner-ui.mjs";
 
@@ -178,9 +178,17 @@ test("text on the accent fill reads at 4.5:1 for the brand colours an academy pi
     "#facc15",
     "#000000",
     "#ffffff",
+    // the middle of the range, where neither white nor ink reads: the text steps to black or white
+    "#777777",
+    "#808080",
+    "#7a7a7a",
   ]) {
-    const c = brandColors(brand);
-    assert.ok(contrast(textOn(rgb(brand)), rgb(brand)) >= 4.5, `${brand} light fill`);
+    const c = v3Colors(brand);
+    assert.ok(contrast(textOnFill(rgb(brand)), rgb(brand)) >= 4.5, `${brand} light fill`);
+    assert.equal(
+      c.onBrand,
+      `#${[...textOnFill(rgb(brand))].map((v) => v.toString(16).padStart(2, "0")).join("")}`,
+    );
     assert.ok(contrast(rgb(c.onAccentDark), rgb(c.accentDark)) >= 4.5, `${brand} dark fill`);
   }
 });

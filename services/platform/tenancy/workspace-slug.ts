@@ -35,9 +35,23 @@ export interface WorkspaceSlugChange {
 
 /**
  * Is `slug` held by an academy other than `exceptId`: its current slug, or an old slug still
- * inside its redirect window. Sign-up, provisioning and this change all ask the same question.
+ * inside its redirect window; or by an organisation hub (published or only saved: the hub page
+ * is served at `<slug>.<sites apex>`, the same namespace). Sign-up, provisioning, this change
+ * and the hub's own save all ask the same question. Hub rows of other organisations are hidden
+ * by RLS, so the hub side reads them through the slug lookup policy (migration 48): one
+ * column, one address.
  */
 export async function slugHeld(
+  em: EntityManager,
+  slug: string,
+  exceptId?: string,
+  now = new Date(),
+): Promise<boolean> {
+  return (await academySlugHeld(em, slug, exceptId, now)) || (await hubSlugHeld(em, slug));
+}
+
+/** An academy holds the address now, or inside its redirect window (the hub save asks only this). */
+export async function academySlugHeld(
   em: EntityManager,
   slug: string,
   exceptId?: string,
@@ -49,6 +63,17 @@ export async function slugHeld(
     $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: now } }],
   });
   return row !== null;
+}
+
+/** An organisation hub, published or saved, has the address (any organisation's). */
+export async function hubSlugHeld(em: EntityManager, slug: string): Promise<boolean> {
+  await em.execute(`SELECT set_config('app.hub_slug_lookup', 'on', true)`);
+  const rows = await em.execute<{ slug: string }[]>(
+    `SELECT slug FROM org_site_hubs WHERE slug = ? LIMIT 1`,
+    [slug],
+  );
+  await em.execute(`SELECT set_config('app.hub_slug_lookup', '', true)`);
+  return rows.length > 0;
 }
 
 /** The redirect window that starts at `now`. */

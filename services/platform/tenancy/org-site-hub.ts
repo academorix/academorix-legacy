@@ -33,6 +33,7 @@ import { idempotencyStore, signupCounters } from "./cache";
 import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";
 import { actingIn, rootPathOf } from "./org-access";
 import { getOrm } from "./orm";
+import { academySlugHeld } from "./workspace-slug";
 
 /*
  * The organisation hub page (sites revamp, board SiteOrgHub; @academorix/domain site-org.ts).
@@ -47,8 +48,11 @@ import { getOrm } from "./orm";
  * Storage: `org_site_hubs` (migration 45), account-owned under RLS like business_entities. The
  * caller's organisation role comes from `account_members` by their own user id, never from input;
  * the row is read and written acting in ONE academy of the organisation (RLS through that
- * academy's account), never a cross-tenant policy. A published hub's row is readable by address
- * only inside a transaction that sets `app.hub_lookup` (the public read).
+ * academy's account: an account-wide policy for the organisation's own row, and no policy across
+ * organisations except two read-only lookups). A published hub's row is readable by address only
+ * inside a transaction that sets `app.hub_lookup` (the public read); the address of any hub,
+ * saved or published, only inside one that sets `app.hub_slug_lookup` (`slugHeld`, the shared
+ * address namespace).
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -269,9 +273,8 @@ export const saveOrgSiteHub = api(
             );
           const orm = await getOrm();
           // The namespace is shared with academy workspaces (`<slug>.<apex>`).
-          const academyHolds = await withGlobal(orm, (em) =>
-            em.findOne(TenantRow, { slug: input.slug }, { fields: ["id"] }),
-          );
+          // An academy's current slug AND an old slug still inside its 90-day redirect window.
+          const academyHolds = await withGlobal(orm, (em) => academySlugHeld(em, input.slug));
           if (academyHolds)
             throw coded.alreadyExists(
               "tenancy_slug_taken",

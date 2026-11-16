@@ -217,6 +217,44 @@ describe("organisation hub page", () => {
     ).toBe("invalid_argument");
   });
 
+  it("the address namespace is shared both ways: a hub's address is held against an academy, an academy's old address against a hub", async () => {
+    // Hub -> academy: sign-up, an address change and a new academy all see the hub's address, though
+    // RLS hides the row from every other organisation (the slug lookup policy, migration 48).
+    expect(await tenancy.workspaceSlugAvailability({ slug })).toMatchObject({
+      available: false,
+      reason: "taken",
+    });
+    expect(
+      await code(
+        tenancy.createAcademy(academy(slug, "Hub Slug Academy"), { authData: other.auth }),
+      ),
+    ).toBe("already_exists");
+
+    // Academy -> hub: an address inside an academy's 90-day redirect window can't be taken by a hub.
+    const free = testSlug("hz");
+    const until = new Date(Date.now() + 30 * 86_400_000);
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `UPDATE tenants SET previous_slug = ?, previous_slug_until = ? WHERE id = ?::uuid`,
+        [free, until, fromPublicId("tenant", b1)],
+      ),
+    );
+    const take = (s: string) =>
+      tenancy.saveOrgSiteHub(
+        { id: otherOrgId, idempotencyKey: idem(), enabled: true, slug: s, academyIds: [b1] },
+        { authData: other.auth },
+      );
+    expect(await code(take(free))).toBe("already_exists");
+    // Once the window has passed the address is free for a hub again.
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(`UPDATE tenants SET previous_slug_until = ? WHERE id = ?::uuid`, [
+        new Date(Date.now() - 1000),
+        fromPublicId("tenant", b1),
+      ]),
+    );
+    expect(await code(take(free))).toBe("ok");
+  });
+
   it("RLS: the row is visible only inside its organisation; fail-closed outside a tenant", async () => {
     const orm = await getOrm();
     const sql = `SELECT count(*)::int AS n FROM org_site_hubs WHERE slug = ?`;

@@ -17,6 +17,7 @@ import { completeDerived } from "../core/derive";
 import {
   AVATAR_RADIUS,
   BASE_RADIUS,
+  DARK_SHADOWS,
   FIELD_CHROME,
   FIELD_LOOK,
   RADIUS_ROLES,
@@ -54,6 +55,7 @@ export function renderWebThemeCss(): string {
       `  --radius: ${BASE_RADIUS.radius};`,
       `  --field-radius: ${BASE_RADIUS.fieldRadius};`,
       ...Object.entries(FIELD_CHROME).map(([k, v]) => `  --${k}: ${v};`),
+      ...(mode === "dark" ? Object.entries(DARK_SHADOWS).map(([k, v]) => `  --${k}: ${v};`) : []),
     ];
     return `${WEB_SELECTORS[mode]} {\n${lines.join("\n")}\n}\n`;
   });

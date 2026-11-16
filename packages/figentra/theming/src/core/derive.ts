@@ -146,3 +146,30 @@ export function followFocusAndForeground(t: TokenMap): void {
   t["field-border-hover"] = t.foreground;
   t["field-border-focus"] = t.focus;
 }
+
+/**
+ * The dark ladder (plan 14.4): the surfaces, the line and `default` keep the baseline's
+ * lightness steps, whatever an academy or a preset puts on top, so a tint or a preset can colour
+ * the ladder but never flatten it. Hue, chroma and alpha stay the token's own (an academy's
+ * whisper of hue, a preset's own tint); `background` is never touched. Dark only: light is as it was.
+ * test/dark-ladder.test.ts gates the result.
+ */
+export const LADDER_TOKENS = [
+  "surface",
+  "surface-secondary",
+  "surface-tertiary",
+  "overlay",
+  "border",
+  "separator",
+  "default",
+  "default-hover",
+] as const;
+
+export function enforceDarkLadder(t: TokenMap): void {
+  const baseline = completeDerived(BASELINE_DECLARED.dark, "dark");
+  for (const n of LADDER_TOKENS) {
+    const base = toOklch(baseline[n]);
+    const own = toOklch(t[n]);
+    if (Math.abs(own.l - base.l) > 1e-9) t[n] = formatOklch({ ...own, l: base.l });
+  }
+}

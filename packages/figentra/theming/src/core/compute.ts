@@ -15,6 +15,7 @@ import {
   accentFamily,
   completeDerived,
   deriveAccent,
+  enforceDarkLadder,
   focusFor,
   followFocusAndForeground,
   linkFor,
@@ -181,6 +182,7 @@ export function computeTheme(
   // A status colour near the academy's brand hue moves away from it (status.ts); the brand never does.
   const status = adjustStatusColours(brandColours(input));
   for (const mode of MODES) {
+    if (mode === "dark") enforceDarkLadder(out[mode]);
     separateFieldFill(out[mode], mode);
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
     Object.assign(out[mode], status.tokens[mode]);

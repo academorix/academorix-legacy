@@ -126,26 +126,32 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
   dark: {
     background: P.night,
     foreground: P.chalk,
-    surface: "oklch(0.19 0.006 125)",
+    // Brand Definition 1.1 (R1-21): Night stays; the surfaces on it are lifted so a card, a raised
+    // row and a dialog read as three steps (plan 14.4). Chroma 0.008, hue 125.
+    surface: "oklch(0.215 0.008 125)",
     "surface-foreground": P.chalk,
-    "surface-secondary": "oklch(0.23 0.006 125)",
+    "surface-secondary": "oklch(0.255 0.008 125)",
     "surface-secondary-foreground": P.chalk,
-    "surface-tertiary": "oklch(0.27 0.006 125)",
+    "surface-tertiary": "oklch(0.295 0.008 125)",
     "surface-tertiary-foreground": P.chalk,
-    overlay: "oklch(0.21 0.006 125)",
+    overlay: "oklch(0.235 0.008 125)",
     "overlay-foreground": P.chalk,
-    muted: "oklch(0.745 0.005 125)",
-    border: "oklch(0.34 0.006 125)",
-    separator: "oklch(0.26 0.006 125)",
-    segment: "oklch(0.27 0.006 125)",
+    // The canvas value: muted text on a hover or selected row stays at 4.5:1 on the lifted surface.
+    muted: "oklch(0.76 0.005 125)",
+    border: "oklch(0.39 0.008 125)",
+    separator: "oklch(0.3 0.008 125)",
+    // Equal to surface-tertiary, as before.
+    segment: "oklch(0.295 0.008 125)",
     "segment-foreground": P.chalk,
-    default: "oklch(0.3 0.006 125)",
+    // Stays above surface-tertiary (0.295); the canvas draws 0.32.
+    default: "oklch(0.32 0.008 125)",
     "default-foreground": P.chalk,
-    // Where the edge is 0 px (landing, app): a filled field, 0.13 above night, 0.085 above a card.
-    "field-background": "oklch(0.275 0.006 125)",
+    // Where the edge is 0 px (landing, app): a filled field, 0.155 above night, 0.085 above a card.
+    "field-background": "oklch(0.3 0.008 125)",
     "field-foreground": P.chalk,
     "field-placeholder": "oklch(0.7 0.005 125)",
-    "field-border": "oklch(0.56 0.006 125)",
+    // The canvas value: 3:1 on Night, on the 0.215 surface and on the 0.30 fill the landing uses.
+    "field-border": "oklch(0.58 0.006 125)",
     "field-border-hover": P.chalk,
     "field-border-focus": P.volt,
     accent: P.volt,
@@ -171,6 +177,16 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     backdrop: "oklch(0.08 0.004 125 / 0.6)",
   },
 };
+
+/**
+ * Surface and overlay shadows that are drawn as a 1 px ring, in dark (css/theme.css only). They
+ * follow the lifted ladder through `--separator` and `--border`, so an academy's tint follows too.
+ * Light keeps the brand file's shadows (unchanged).
+ */
+export const DARK_SHADOWS = {
+  "surface-shadow": "0 0 0 1px var(--separator)",
+  "overlay-shadow": "0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55)",
+} as const;
 
 /** Non-colour variables every web/native theme block also carries (0 px edge: css/theme.css, css/native.css). */
 export const FIELD_CHROME = {

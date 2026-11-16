@@ -569,6 +569,56 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
       return row(caller, find(caller, requestId, rt.state));
     });
 
+  /** The shared record, and the opening it writes (every call to it is an opening). */
+  const openView = (requestId: string): RequestView => {
+    const caller = rt.caller("requests");
+    const { world, official } = caller;
+    const r = find(caller, requestId, rt.state);
+    // Only the two officials of the request, whatever anyone else's role.
+    if (!isParty(caller, r)) throw notFound();
+    if (r.status === "ended" || (r.status === "closed" && r.shared))
+      throw new ApiError(
+        "failed_precondition",
+        "This request has ended.",
+        [
+          {
+            field: "readableUntil",
+            message: world.at(r.endedAt ?? r.readableUntil ?? LOCAL_NOW),
+          },
+        ],
+        "expired",
+      );
+    if (r.status !== "shared") throw notFound();
+    // Reading is an opening, and an opening is kept: on both sides and for the family.
+    const mine: StoredOpening = { by: official.key, at: LOCAL_NOW };
+    rt.state.requestOpenings = {
+      ...rt.state.requestOpenings,
+      [r.serial]: [...(rt.state.requestOpenings[r.serial] ?? []), mine],
+    };
+    rt.save();
+    const now = find(caller, requestId, rt.state);
+    const until = now.readableUntil!;
+    return {
+      request: row(caller, now),
+      record: recordOf(world, now),
+      watermark: { official: official.name, requestId, at: world.now },
+      readableUntil: world.at(until),
+      daysLeft: Math.max(
+        0,
+        Math.round((Date.parse(`${until}Z`) - Date.parse(`${LOCAL_NOW}Z`)) / 86_400_000),
+      ),
+      download: false,
+      logged: [
+        "authority_audit",
+        "academy_log",
+        aboutChild(now.kind) || now.kind === "complaint_file"
+          ? "family_access_log"
+          : "staff_member_log",
+      ],
+      opening: opening(world, now, mine, now.openings.length - 1),
+    };
+  };
+
   return {
     closeRequest: close,
     listRequests: ({ tab, cursor, limit = 25 } = {}) =>
@@ -702,55 +752,12 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
     approveRequest: (input) => decide("approveRequest", input),
     declineRequest: (input) => decide("declineRequest", input),
 
-    getRequestView: ({ requestId }) =>
-      rt.read("getRequestView", (): RequestView => {
-        const caller = rt.caller("requests");
-        const { world, official } = caller;
-        const r = find(caller, requestId, rt.state);
-        // Only the two officials of the request, whatever anyone else's role.
-        if (!isParty(caller, r)) throw notFound();
-        if (r.status === "ended" || (r.status === "closed" && r.shared))
-          throw new ApiError(
-            "failed_precondition",
-            "This request has ended.",
-            [
-              {
-                field: "readableUntil",
-                message: world.at(r.endedAt ?? r.readableUntil ?? LOCAL_NOW),
-              },
-            ],
-            "expired",
-          );
-        if (r.status !== "shared") throw notFound();
-        // Reading is an opening, and an opening is kept: on both sides and for the family.
-        const mine: StoredOpening = { by: official.key, at: LOCAL_NOW };
-        rt.state.requestOpenings = {
-          ...rt.state.requestOpenings,
-          [r.serial]: [...(rt.state.requestOpenings[r.serial] ?? []), mine],
-        };
-        rt.save();
-        const now = find(caller, requestId, rt.state);
-        const until = now.readableUntil!;
-        return {
-          request: row(caller, now),
-          record: recordOf(world, now),
-          watermark: { official: official.name, requestId, at: world.now },
-          readableUntil: world.at(until),
-          daysLeft: Math.max(
-            0,
-            Math.round((Date.parse(`${until}Z`) - Date.parse(`${LOCAL_NOW}Z`)) / 86_400_000),
-          ),
-          download: false,
-          logged: [
-            "authority_audit",
-            "academy_log",
-            aboutChild(now.kind) || now.kind === "complaint_file"
-              ? "family_access_log"
-              : "staff_member_log",
-          ],
-          opening: opening(world, now, mine, now.openings.length - 1),
-        };
-      }),
+    // Deprecated: a GET that writes an opening. Kept for callers that have not moved to `openRequestView`.
+    getRequestView: ({ requestId }) => rt.read("getRequestView", () => openView(requestId)),
+
+    // The explicit write: idempotent per intent, audited, the opening is written once per key.
+    openRequestView: ({ requestId, idempotencyKey }) =>
+      rt.write("openRequestView", idempotencyKey, () => openView(requestId)),
 
     listRequestOpenings: ({ requestId }) =>
       rt.read("listRequestOpenings", () => {

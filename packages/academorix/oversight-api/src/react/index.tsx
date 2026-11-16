@@ -181,6 +181,7 @@ export {
   useCreateRequest,
   useCloseRequest,
   useDeclineRequest,
+  useOpenRequestView,
   useRequestOpenings,
   useRequestOptions,
   useRequests,

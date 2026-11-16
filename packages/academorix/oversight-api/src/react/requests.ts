@@ -40,3 +40,12 @@ export const useRequestOpenings = (requestId: string | null) =>
     { requestId: requestId ?? "" },
     { enabled: requestId !== null },
   );
+
+/**
+ * Opens the shared record as the write it is (`openRequestView`): the opening is logged once per
+ * intent. The answer is a named record: read it from `data` and let it go with the screen
+ * (`reset()` on leave); never put it in a cache or another state. The log of openings and the
+ * audit log are asked again.
+ */
+export const useOpenRequestView = () =>
+  useOversightWrite("openRequestView", ["requests", "audit", "academy_record"]);

@@ -313,8 +313,18 @@ export interface RequestsApi {
    * The shared record, for the request's asker or approver, until its end. Every call is an
    * opening and is logged. Anything else is `not_found`; a request whose time is over answers
    * `failed_precondition` with reason `expired` and the end in `details`.
+   *
+   * @deprecated A `GET` that writes a log line: a cache, a prefetch or a retry can open the record
+   * twice. Use `openRequestView`.
    */
   getRequestView(query: { requestId: string }): Promise<RequestView>;
+  /**
+   * Opens the shared record: the same answer as `getRequestView`, as the write it is. Opening is
+   * logged, so a retry, a prefetch or a cache must never repeat it: this is a `POST`, idempotent
+   * per intent (a replay of the key answers the first view and writes no second opening), and a
+   * client never keeps the answer. Same errors as `getRequestView`.
+   */
+  openRequestView(input: { requestId: string } & Idempotent): Promise<RequestView>;
   /** The openings of a request, newest first. */
   listRequestOpenings(query: { requestId: string }): Promise<readonly RequestOpening[]>;
 }

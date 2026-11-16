@@ -345,6 +345,7 @@ export type StepUpResult =
  */
 export const OVERSIGHT_STEP_UP = {
   getRequestView: "named_record",
+  openRequestView: "named_record",
   openEvidenceDocument: "named_record",
   openAcademyDocument: "named_record",
   createRequest: "named_record",

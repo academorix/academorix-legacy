@@ -35,7 +35,7 @@ section 7, "Wire protocol".
 | PARTICIPATION (the pathway view) | 2 | 0 |
 | CALLS | 6 | 3 |
 | REPORTS (the national view and the compare page read the academies' figures too) | 5 | 2 |
-| REQUESTS | 8 | 4 |
+| REQUESTS | 9 | 5 |
 | REGISTER | 3 | 0 |
 | PORTAL (the import API guide and the portal's session) | 9 | 2 |
 | ASSISTANT | 3 | 2 |
@@ -663,7 +663,8 @@ authority. Even there a child is a reference (`ATH-•••• 7731`), never a 
 | `createRequest({ academyId, recordKind, scope { recordRef?, date? }, legalBasisId, reason, days, includeIdentity, download: false, approverId })` | `POST /oversight/requests` | D | `can.requestRecords` | yes | status `awaiting_approval`; the academy sees nothing until a second official approves |
 | `approveRequest({ requestId, reason? })` | `POST /oversight/requests/:requestId/approve` | D | `can.approveRequests`, not the asker | yes | moves it to `awaiting_academy`; the academy gets it and answers in its own console |
 | `declineRequest({ requestId, reason })` | `POST /oversight/requests/:requestId/decline` | D | `can.approveRequests`, not the asker | yes | status `declined`; the asker sees the reason, the academy is told nothing |
-| `getRequestView({ requestId })` | `GET /oversight/requests/:requestId/view` | D | the request's asker or approver | no (logs an opening) | the read-only record, the watermark payload (official, request number, the server's now), `readableUntil`, `daysLeft`, `download: false`, the places the opening was written (`logged`), and the opening itself |
+| `getRequestView({ requestId })` | `GET /oversight/requests/:requestId/view` | D | the request's asker or approver | no (logs an opening) | **Deprecated: a GET that writes; use `openRequestView` (8.4).** The read-only record, the watermark payload (official, request number, the server's now), `readableUntil`, `daysLeft`, `download: false`, the places the opening was written (`logged`), and the opening itself |
+| `openRequestView({ requestId })` | `POST /oversight/requests/:requestId/openings` | D | the request's asker or approver | yes | the same answer as `getRequestView` and the same errors, as the write it is: idempotent per intent, audited, the opening is written once per key (8.4). Needs a step-up like every named record |
 | `listRequestOpenings({ requestId })` | `GET /oversight/requests/:requestId/openings` | B | `requests` section | no | who opened the record and when, newest first |
 
 Details the server must honour:
@@ -1858,3 +1859,14 @@ an invitation to an address whose local part holds `bounce` bounces (`mailbox_un
 fails the first time (`provider_unavailable`) and goes on the retry; the reminder to one academy (Desert Falcons,
 the sample academy configured as bounced) bounces; the sample history of the three sample schedules has one
 failed delivery (`mailbox_full`) that a retry delivers. Nothing is sent anywhere.
+
+### 8.4 Openings are writes
+
+A call that logs that someone opened something is a write of `OVERSIGHT_WRITES`, never a read, so a cache,
+a prefetch or the retry of a `GET` can never repeat an opening. Today: `openRequestView`
+(`POST /oversight/requests/:requestId/openings`), `openEvidenceDocument` and `openAcademyDocument`
+(`POST .../openings` of the item and the document). Each is idempotent per intent (a replay of the key
+answers the first result and writes no second opening), audited, and asks a step-up (`named_record`,
+`OVERSIGHT_STEP_UP`). `getRequestView` answers as before (it still writes the opening) and is
+**deprecated**; `contract.openings.test.ts` fails when a call whose name starts with `open` is not a write.
+A client never keeps the answer (`gcTime: 0`, `reset()` on leave); `useOpenRequestView` is the hook.

@@ -262,7 +262,11 @@ export interface AssistantApi {
    * as it is. Replaces an abort of `askAssistant`.
    */
   stopAssistantRun(input: { runId: string } & Idempotent): Promise<AssistantRun>;
-  /** Deprecated: one answer, no streaming and no Stop. Use `startAssistantRun`. */
+  /**
+   * One answer, no streaming and no Stop.
+   *
+   * @deprecated Use `startAssistantRun`.
+   */
   askAssistant(input: AskAssistantInput): Promise<AssistantAnswer>;
   /**
    * The official sends a draft the Assistant wrote: the person sends it, never the Assistant.

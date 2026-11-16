@@ -33,6 +33,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
 import { brandedAppOf } from "./site-app";
+import { gonePostsOf } from "./site-post-checks";
 import { liveData, publicKey } from "./site-v2";
 import { siteExtrasFor } from "./site-words";
 import { tid } from "./tenant-sql";
@@ -618,7 +619,12 @@ export const sitePreview = api(
       // out: their public paths serve only what is live.
       const app = sitePromotedApp(await brandedAppOf(g.tenant), draft, academy.slug);
       // The bar shows whatever its dates say; the editor's panel tells the state (EditorAnnouncementBar).
-      const safe = safePublicSiteView(draft, undefined, { app, announcementAlways: true });
+      const socialGone = await gonePostsOf(g.tenant, draft);
+      const safe = safePublicSiteView(draft, undefined, {
+        app,
+        announcementAlways: true,
+        socialGone,
+      });
       if (!safe) throw notFound();
       const chosen = await choosableDraft(draft, as);
       const [{ academy: profile }, { primary }] = await Promise.all([
@@ -645,6 +651,7 @@ export const sitePreview = api(
             app,
             announcementAlways: true,
             offers: offerKeys,
+            socialGone,
           })?.view ?? safe.view)
         : safe.view;
       // Only what the preview draws: a hidden section's data stays behind.

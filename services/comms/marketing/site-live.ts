@@ -31,6 +31,7 @@ import { readOnlyError } from "../../lib/read-only";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { noteDownloadUse } from "./site-downloads";
 import { JOIN_DRAFT_EDITORS, SESSION_GAP_MS, recheckChoices } from "./site-v2";
 import { tid } from "./tenant-sql";
 
@@ -471,6 +472,7 @@ export const saveSiteLiveDocument = api(
           if (!row) return;
           version = row.version;
           saved = true;
+          await noteDownloadUse(em, fromPublicId("user", a.userID), m.draft, m.projection);
           // The shared state holds this projection (it was merged from it): the next fold of a
           // draft saved elsewhere starts from here.
           await em.execute(

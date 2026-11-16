@@ -4,7 +4,7 @@ import { competition } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
-import { resultsLive, resultsRefsOf } from "./site-results";
+import { latestResultsLive, resultsLive, resultsRefsOf } from "./site-results";
 import { publicKey, wallTime } from "./site-v2";
 
 /*
@@ -90,6 +90,37 @@ describe("results in the live data", () => {
       { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores: false },
       { authData: w.owner },
     );
+  });
+
+  it("a programme card's latest result: the outcome, the score from our side and the day", async () => {
+    const wall = (iso: string) => wallTime(iso, "Asia/Dubai");
+    const latest = await latestResultsLive(w.tenantId, [w.u10.id, w.u10.id, w.u12.id], wall);
+    const l = latest.get(w.u10.id)!;
+    expect(l).toMatchObject({ outcome: "won", us: 2, them: 0 });
+    expect(l.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Only a team that has played, and nothing about a person or an id.
+    expect(latest.has(w.u12.id)).toBe(false);
+    expect(JSON.stringify([...latest.values()])).not.toMatch(/fxt_|ath_|tea_|P0/);
+    expect((await latestResultsLive(w.tenantId, [], wall)).size).toBe(0);
+  });
+
+  it("a team that hides its scores, or whose Results switch is off, has no latest line", async () => {
+    const wall = (iso: string) => wallTime(iso, "Asia/Dubai");
+    await competition.saveTeamSite(
+      { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores: true },
+      { authData: w.owner },
+    );
+    expect((await latestResultsLive(w.tenantId, [w.u10.id], wall)).size).toBe(0);
+    await competition.saveTeamSite(
+      { idempotencyKey: idem(), teamId: w.u10.id, showResults: false, hideScores: false },
+      { authData: w.owner },
+    );
+    expect((await latestResultsLive(w.tenantId, [w.u10.id], wall)).size).toBe(0);
+    await competition.saveTeamSite(
+      { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores: false },
+      { authData: w.owner },
+    );
+    expect((await latestResultsLive(w.tenantId, [w.u10.id], wall)).size).toBe(1);
   });
 
   it("refs of every results section, hidden ones included", () => {

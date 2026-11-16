@@ -13,7 +13,7 @@ import {
   type SiteDocumentV2,
   type SiteDownloadLookup,
 } from "@academorix/domain";
-import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -29,7 +29,7 @@ import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
-import { inTenant, me, rootOf, type Caller } from "./shared";
+import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site-live-document";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
@@ -84,9 +84,14 @@ interface DownloadRow {
   bytes: number | null;
   unused_since: Date | null;
   purged_at: Date | null;
+  created_by: string;
+  created_at: Date;
+  removed_at: Date | null;
+  removed_by: string | null;
 }
 
-const COLUMNS = "key, file_id, name, bytes, unused_since, purged_at";
+const COLUMNS =
+  "key, file_id, name, bytes, unused_since, purged_at, created_by, created_at, removed_at, removed_by";
 
 async function rowsByKey(em: EntityManager, keys: readonly string[]): Promise<DownloadRow[]> {
   const ok = keys.filter(isSiteDownloadKey);
@@ -205,15 +210,71 @@ export interface SiteDownloadWire {
   state: SiteDownloadState;
   /** Set when the file was deleted (unused for 30 days). */
   removed: boolean;
+  /** When the PDF was added (ISO instant) and by whom (a name as identity has it now). */
+  addedAt: string;
+  addedByName: string | null;
+  /** When a draft stopped naming it (ISO instant) and who saved that; null while it is in use. */
+  removedAt: string | null;
+  removedByName: string | null;
 }
 
-const wire = (r: DownloadRow, state: SiteDownloadState | undefined): SiteDownloadWire => ({
+const iso = (d: Date | string): string => new Date(d).toISOString();
+
+const wire = (
+  r: DownloadRow,
+  state: SiteDownloadState | undefined,
+  names: ReadonlyMap<string, string>,
+): SiteDownloadWire => ({
   key: r.key,
   name: r.name,
   bytes: r.bytes ?? null,
   state: r.purged_at ? "failed" : (state ?? "checking"),
   removed: !!r.purged_at,
+  addedAt: iso(r.created_at),
+  addedByName: names.get(toPublicId("user", r.created_by)) ?? null,
+  removedAt: r.removed_at ? iso(r.removed_at) : r.purged_at ? iso(r.purged_at) : null,
+  removedByName: r.removed_by ? (names.get(toPublicId("user", r.removed_by)) ?? null) : null,
 });
+
+/** The names of whoever added or removed these files, as identity has them now. */
+const namesFor = (rows: readonly DownloadRow[]): Promise<Map<string, string>> =>
+  namesOf(
+    rows.flatMap((r) => [
+      toPublicId("user", r.created_by),
+      ...(r.removed_by ? [toPublicId("user", r.removed_by)] : []),
+    ]),
+  ).catch(() => new Map<string, string>());
+
+/**
+ * A draft was saved: a PDF the stored draft named and the new one no longer does is "removed" by
+ * the member who saved it (the board's "Removed 15 Nov 2026, 11:20 by Mariam Saleh"); one the new
+ * draft names is back. A file registered but not yet named anywhere is never "removed". Runs in the
+ * save's own transaction (`em`). The file itself is deleted 30 days after no document uses it.
+ */
+export async function noteDownloadUse(
+  em: EntityManager,
+  userUuid: string,
+  before: SiteDocumentV2 | null,
+  after: SiteDocumentV2,
+): Promise<void> {
+  const keys = siteDownloadsOf(after).map((f) => f.key);
+  const dropped = siteDownloadsOf(before ?? after)
+    .map((f) => f.key)
+    .filter((k) => !keys.includes(k));
+  if (dropped.length)
+    await em.execute(
+      `UPDATE site_downloads SET removed_at = now(), removed_by = ?::uuid
+        WHERE tenant_id = ?::uuid AND purged_at IS NULL AND removed_at IS NULL
+          AND key = ANY(?::text[])`,
+      [userUuid, tid(em), pgArray(dropped.filter(isSiteDownloadKey))],
+    );
+  if (keys.length)
+    await em.execute(
+      `UPDATE site_downloads SET removed_at = NULL, removed_by = NULL
+        WHERE tenant_id = ?::uuid AND removed_at IS NOT NULL AND key = ANY(?::text[])`,
+      [tid(em), pgArray(keys.filter(isSiteDownloadKey))],
+    );
+}
 
 const editor = (): Caller => {
   const a = me();
@@ -286,8 +347,11 @@ export const registerSiteDownload = api(
               target: { type: "site", id: out.row.key, label: "Website download" },
               idempotencyKey: req.idempotencyKey,
             });
-          const state = await settle(a.tenantID, [out.row]);
-          return wire(out.row, state.get(out.row.key));
+          const [state, names] = await Promise.all([
+            settle(a.tenantID, [out.row]),
+            namesFor([out.row]),
+          ]);
+          return wire(out.row, state.get(out.row.key), names);
         },
       );
     }),
@@ -307,8 +371,8 @@ export const listSiteDownloads = api(
           [tid(em)],
         ),
       );
-      const state = await settle(a.tenantID, rows);
-      return { downloads: rows.map((r) => wire(r, state.get(r.key))) };
+      const [state, names] = await Promise.all([settle(a.tenantID, rows), namesFor(rows)]);
+      return { downloads: rows.map((r) => wire(r, state.get(r.key), names)) };
     }),
 );
 

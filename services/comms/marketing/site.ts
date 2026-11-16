@@ -37,6 +37,7 @@ import { brandedAppOf } from "./site-app";
 import { liveOfferKeys } from "./site-offers";
 import { publicKey } from "./site-v2";
 import { siteDownloadLookup } from "./site-downloads";
+import { gonePostsOf } from "./site-post-checks";
 import { publicHub } from "./site-hub";
 import { siteExtrasFor } from "./site-words";
 import { liveDocument, type LiveRow } from "./site-live-document";
@@ -371,7 +372,7 @@ async function publicLookups(
   if (!p || !acceptV2 || !(isSiteV2(p) || r.published_renderer === "v2")) return {};
   const doc = upgradeSite(p);
   const salt = r.data_salt;
-  const [images, downloads, addOn, offers] = await Promise.all([
+  const [images, downloads, addOn, offers, socialGone] = await Promise.all([
     siteImageLookup(tenantId, doc),
     siteDownloadLookup(tenantId, doc),
     brandedAppOf(tenantId),
@@ -379,8 +380,13 @@ async function publicLookups(
     salt
       ? liveOfferKeys(tenantId, doc, zone, (ref) => publicKey(salt, ref))
       : new Map<string, string>(),
+    // A social card whose post the daily check found gone (site-post-checks.ts).
+    gonePostsOf(tenantId, doc),
   ]);
-  return { images, extras: { downloads, app: sitePromotedApp(addOn, doc, slug), offers } };
+  return {
+    images,
+    extras: { downloads, app: sitePromotedApp(addOn, doc, slug), offers, socialGone },
+  };
 }
 
 /** The live site for a host, or null (unknown host, inactive academy, never published). */

@@ -146,6 +146,14 @@ async function publish(w: World, d: SiteDocumentV2) {
   return publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: w.owner });
 }
 
+const save = async (w: World, d: SiteDocumentV2) => {
+  const v = await marketing.siteEditorV2({ authData: w.owner });
+  return marketing.saveSiteV2(
+    { idempotencyKey: idem(), version: v.version, draft: d },
+    { authData: w.owner },
+  );
+};
+
 const registerPdf = (w: World, name = "winter-camp-timetable.pdf") =>
   marketing.registerSiteDownload(
     { idempotencyKey: idem(), fileId: newPublicId("file"), name },
@@ -171,6 +179,40 @@ describe("website downloads", () => {
     // Isolation: B lists none of A's.
     const other = await marketing.listSiteDownloads({ authData: B.owner });
     expect(other.downloads.map((d) => d.key)).not.toContain(dl.key);
+  });
+
+  it("the list says when a PDF was added, and when and by whom it was taken off the website", async () => {
+    const dl = await registerPdf(A, "price-list.pdf");
+    expect(dl.addedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(dl).toMatchObject({ removedAt: null, removedByName: null });
+    const section = (label?: Record<string, string>): SiteSectionV2 => ({
+      id: "pl",
+      kind: "download",
+      title: { en: "Price list" },
+      ...(label ? { label } : {}),
+      file: { key: dl.key, name: "price-list.pdf" },
+    });
+    // A file only registered is never "removed".
+    const row = async () =>
+      (await marketing.listSiteDownloads({ authData: A.owner })).downloads.find(
+        (d) => d.key === dl.key,
+      )!;
+    await save(A, doc([{ id: "intro", kind: "text", body: { en: "Hello" } }]));
+    expect((await row()).removedAt).toBeNull();
+    // Named in a draft, then dropped by the next save: removed, with the day it happened.
+    await save(A, doc([section({ en: "Download the price list" })]));
+    expect((await row()).removedAt).toBeNull();
+    await save(A, doc([{ id: "intro", kind: "text", body: { en: "Hello" } }]));
+    const gone = await row();
+    expect(gone.removedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(gone.removed).toBe(false);
+    // Named again: back in use.
+    await save(A, doc([section()]));
+    expect((await row()).removedAt).toBeNull();
+    // Another academy's list never shows it.
+    expect(
+      (await marketing.listSiteDownloads({ authData: B.owner })).downloads.map((d) => d.key),
+    ).not.toContain(dl.key);
   });
 
   it("another academy's file never serves on this site, whatever its draft names", async () => {
@@ -232,6 +274,50 @@ describe("website downloads", () => {
       bytes: 182_000,
     });
     expect(JSON.stringify(site)).not.toContain(hidden.key);
+  });
+
+  it("the button's words reach the public section; none leaves it out", async () => {
+    const a = await registerPdf(A, "words-a.pdf");
+    const b = await registerPdf(A, "words-b.pdf");
+    await publish(
+      A,
+      doc([
+        {
+          id: "w1",
+          kind: "download",
+          title: { en: "One" },
+          label: { en: "Download the timetable", ar: "حمّلوا الجدول" },
+          file: { key: a.key, name: "words-a.pdf" },
+        },
+        {
+          id: "w2",
+          kind: "download",
+          title: { en: "Two" },
+          file: { key: b.key, name: "words-b.pdf" },
+        },
+      ]),
+    );
+    const site = (await publicSite(A.host, true))!.site as PublicSiteDocument;
+    const s = site.pages[0]!.sections as PublicDownloadSection[];
+    expect(s[0]!.label).toEqual({ en: "Download the timetable", ar: "حمّلوا الجدول" });
+    expect("label" in s[1]!).toBe(false);
+    // Over the limit is refused at save.
+    expect(
+      await code(
+        save(
+          A,
+          doc([
+            {
+              id: "w3",
+              kind: "download",
+              title: { en: "Three" },
+              label: { en: "x".repeat(41) },
+              file: { key: a.key, name: "words-a.pdf" },
+            },
+          ]),
+        ),
+      ),
+    ).toBe("invalid_argument");
   });
 
   it("the shown keys follow the safety re-check (pure)", () => {
@@ -409,7 +495,7 @@ describe("the app the site promotes", () => {
       appStoreId: "6740112358",
       playPackage: "com.falcons.family",
     });
-    await publish(B, doc([{ id: "getapp", kind: "app" }]));
+    await publish(B, doc([{ id: "getapp", kind: "app", title: { en: "Get the app" } }]));
     const site = (await publicSite(B.host, true))!.site as PublicSiteDocument;
     expect(site.app).toMatchObject({
       which: "own",
@@ -427,6 +513,68 @@ describe("the app the site promotes", () => {
         marketing.setSiteBrandedApp({ tenantId: B.tenantId, status: "live", name: "Falcons" }),
       ),
     ).toBe("invalid_argument");
+  });
+});
+
+describe("the app section's switches and the add-on that ended", () => {
+  const app = (extra: Partial<SiteSectionV2> = {}): SiteSectionV2 =>
+    ({ id: "getapp", kind: "app", title: { en: "Get the app" }, ...extra }) as SiteSectionV2;
+
+  it("a badge or the QR code must stay on; the switches reach the public section", async () => {
+    expect(
+      await code(save(A, doc([app({ appStore: false, googlePlay: false, qr: false } as never)]))),
+    ).toBe("ok");
+    const v = await marketing.siteEditorV2({ authData: A.owner });
+    expect(
+      await code(
+        marketing.publishSiteV2(
+          { idempotencyKey: idem(), version: v.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    await publish(A, doc([app({ googlePlay: false, qr: false } as never)]));
+    const site = (await publicSite(A.host, true))!.site as PublicSiteDocument;
+    const shown = site.pages[0]!.sections[0]!;
+    // As the academy set them: a switch it never touched is on by the site's own default.
+    expect(shown).toMatchObject({ googlePlay: false, qr: false });
+    expect(shown).not.toHaveProperty("appStore");
+  });
+
+  it("a title is required to publish an app section", async () => {
+    await save(A, doc([{ id: "getapp", kind: "app" }]));
+    const v = await marketing.siteEditorV2({ authData: A.owner });
+    expect(
+      await code(
+        marketing.publishSiteV2(
+          { idempotencyKey: idem(), version: v.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("an add-on that stopped after its app was live is ended: the site promotes Academorix, the editor says so", async () => {
+    // B ran the add-on with a live listing (the test above); stop it.
+    expect((await brandedAppOf(B.tenantId)).status).toBe("live");
+    await tenancy.endAddOn({ tenantId: B.tenantId, addOn: "branded_app" });
+    const ended = await brandedAppOf(B.tenantId);
+    expect(ended).toMatchObject({ status: "ended", name: "Falcons", since: null });
+    expect(ended.endedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const v = await marketing.siteEditorV2({ authData: B.owner });
+    expect(v.brandedApp).toMatchObject({ status: "ended", name: "Falcons" });
+    await publish(B, doc([app()]));
+    const site = (await publicSite(B.host, true))!.site as PublicSiteDocument;
+    expect(site.app).toMatchObject({ which: "academorix", name: "Academorix" });
+    expect(JSON.stringify(site)).not.toContain("com.falcons.family");
+  });
+
+  it("an add-on that never reached a live app is simply not taken once it ends", async () => {
+    const C = await world("sblkc");
+    await tenancy.startAddOn({ tenantId: C.tenantId, addOn: "branded_app", source: "operator" });
+    expect((await brandedAppOf(C.tenantId)).status).toBe("in_review");
+    await tenancy.endAddOn({ tenantId: C.tenantId, addOn: "branded_app" });
+    expect(await brandedAppOf(C.tenantId)).toMatchObject({ status: "none", endedAt: null });
   });
 });
 
@@ -543,13 +691,6 @@ describe("an open day's place and a form's branch and programmes (boards EditorS
       programmes: [{ ref: w.u10.id, label: { en: "Boys under 10" } }],
     },
   ];
-  const save = async (w: World, d: SiteDocumentV2) => {
-    const v = await marketing.siteEditorV2({ authData: w.owner });
-    return marketing.saveSiteV2(
-      { idempotencyKey: idem(), version: v.version, draft: d },
-      { authData: w.owner },
-    );
-  };
 
   it("saves the records the caller may choose and refuses another academy's", async () => {
     const ok = await save(A, doc(sections(A)));

@@ -487,6 +487,18 @@ async function questionsOf(tenantId: string): Promise<SiteFormQuestions | null> 
   return fields.length ? { key: form.key, version: form.version, fields } : null;
 }
 
+/**
+ * Whether the academy's registration form is on (a published form is assigned to registrations):
+ * the editor's Form panel says "Register needs your registration form" without it. False on any
+ * doubt.
+ */
+export async function registrationFormReady(tenantId: string): Promise<boolean> {
+  const { form } = await forms
+    .formForTarget({ tenantId, target: REGISTRATION_TARGET })
+    .catch(() => ({ form: null }));
+  return !!form;
+}
+
 /** Answers checked against the version the family answered; null when they don't pass. */
 async function checkedAnswers(
   tenantId: string,
@@ -1151,6 +1163,8 @@ export interface SiteFormSettingsWire {
   /** The verified text message provider's key (`unifonic`, `twilio`), or null. */
   smsProvider: string | null;
   programmes: SiteFormProgrammeWire[];
+  /** The registration form is on (Settings, Forms): a Register form section needs it. */
+  registerReady: boolean;
   /** EditorForms "Enrolment team · 3": the members who work leads (`leads.manage`). */
   team: SiteFormPersonWire[];
   /** "Add someone": staff who may get the notice (work leads, review registrations, edit the site). */
@@ -1272,8 +1286,12 @@ export const siteFormSettings = api(
           programmes: await programmesOf(a.tenantID, em),
         };
       });
-      const [sms, who] = await Promise.all([smsState(a.tenantID), noticePeople()]);
-      return { ...out, smsReady: sms.ready, smsProvider: sms.provider, ...who };
+      const [sms, who, registerReady] = await Promise.all([
+        smsState(a.tenantID),
+        noticePeople(),
+        registrationFormReady(a.tenantID),
+      ]);
+      return { ...out, smsReady: sms.ready, smsProvider: sms.provider, registerReady, ...who };
     }),
 );
 

@@ -205,6 +205,29 @@ describe("news in the editor", () => {
     expect(JSON.stringify(one)).not.toMatch(/nws_|usr_|stf_[A-Za-z0-9]{6,}[^_]/);
   });
 
+  it("the small markup (italic, lists, a quote) is stored as written and never leaks into the excerpt", async () => {
+    const body =
+      "*Warm-up* starts at 16:00.\n\n- Bring water\n- Bring shin guards\n\n1. Arrive early\n2. Check in\n\n> We play for fun first.";
+    const p = await marketing.createSiteNews(
+      { idempotencyKey: idem(), post: input("Camp day notes", { body: { en: body } }) },
+      as(A.owner),
+    );
+    const live = await marketing.publishSiteNews(
+      { idempotencyKey: idem(), id: p.id, version: p.version },
+      as(A.owner),
+    );
+    expect(live.status).toBe("published");
+    const one = await marketing.publicNewsPostBySlug({ host: A.host, slug: p.slug });
+    expect(one.post.body.en).toBe(body);
+    const list = await marketing.publicNewsList({ host: A.host });
+    const excerpt = list.posts.find((x) => x.slug === p.slug)!.excerpt.en!;
+    expect(excerpt).toBe("Warm-up starts at 16:00.");
+    expect(excerpt).not.toMatch(/[*>]|- /);
+    await marketing
+      .deleteSiteNews({ idempotencyKey: idem(), id: p.id }, as(A.owner))
+      .catch(() => {});
+  });
+
   it("schedules a post: not public before its time", async () => {
     const p = await marketing.createSiteNews(
       { idempotencyKey: idem(), post: input("Stroke school moves", { topic: "swimming" }) },

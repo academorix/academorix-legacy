@@ -4,6 +4,7 @@ import {
   siteOutcomeOf,
   siteRecordOf,
   type SiteDocumentV2,
+  type SiteLiveLatest,
   type SiteLiveMatch,
   type SiteLiveResults,
   type SiteResultsSection,
@@ -110,4 +111,42 @@ export async function resultsLive(
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     };
   });
+}
+
+/**
+ * The latest played match of each team, for a programme card's line ("Latest: won 3 to 1 on 8
+ * Nov", canvas TeamWebsiteSwitches). Competition decides what may leave: a team appears only while
+ * its own Results switch is on and, with its score hidden (the team's switch, or under 9), only as
+ * "played" with no score, which is no line at all here. Only the outcome, the score from our side,
+ * the day and the opponent as typed; keyed by the team's ref. A failed read answers none.
+ */
+export async function latestResultsLive(
+  tenantId: string,
+  teamRefs: readonly string[],
+  wall: (iso: string) => string,
+): Promise<Map<string, SiteLiveLatest>> {
+  const out = new Map<string, SiteLiveLatest>();
+  const refs = [...new Set(teamRefs)];
+  if (!refs.length) return out;
+  try {
+    const r = await competition.siteResults({ tenantId, teamRefs: refs });
+    const open = new Set(r.teams.filter((t) => !t.hideScores && !t.underNine).map((t) => t.ref));
+    for (const f of r.fixtures) {
+      // Belt and braces: never a score for a team competition marked hidden.
+      if (!open.has(f.teamRef) || f.state !== "played" || !f.score) continue;
+      const on = wall(f.startsAt).slice(0, 10);
+      const had = out.get(f.teamRef);
+      if (had && had.on >= on) continue;
+      out.set(f.teamRef, {
+        outcome: siteOutcomeOf(f.score),
+        us: f.score.us,
+        them: f.score.them,
+        on,
+        opponent: f.opponent ?? null,
+      });
+    }
+  } catch {
+    return new Map();
+  }
+  return out;
 }

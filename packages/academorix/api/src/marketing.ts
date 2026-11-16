@@ -541,6 +541,11 @@ export interface SiteEditorV2View {
   branchKeys: readonly { ref: string; key: string; label: SiteText }[];
   /** The branded app add-on as the App settings show it (canvas EditorApp). */
   brandedApp: SiteBrandedApp;
+  /**
+   * The post links of the draft's social sections whose post no longer exists on its service
+   * (canvas EditorEmbedBlocks "When the post is gone"; the daily check). Absent = none.
+   */
+  gonePosts?: readonly string[];
 }
 
 export interface SaveSiteV2Input extends Idempotent {

@@ -5,8 +5,8 @@ import {
   type SiteDocumentV2,
   type SiteFormStepResult,
 } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { marketing, people, scheduling, tenancy } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { forms, marketing, people, scheduling, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import {
@@ -422,6 +422,18 @@ describe("site forms: settings and isolation", () => {
       SITE_FORM_DEFAULTS,
     );
     expect(await code(marketing.siteFormSettings({ authData: A.coach }))).toBe("permission_denied");
+  });
+
+  it("says whether the registration form is on, so a Register form section can tell", async () => {
+    const spy = vi.spyOn(forms, "formForTarget");
+    spy.mockResolvedValueOnce({ form: null } as never);
+    expect((await marketing.siteFormSettings({ authData: A.owner })).registerReady).toBe(false);
+    spy.mockResolvedValueOnce({ form: { key: "reg", version: 1, fields: [] } } as never);
+    expect((await marketing.siteFormSettings({ authData: A.owner })).registerReady).toBe(true);
+    // On any doubt (the forms service failing) it is off, never an error.
+    spy.mockRejectedValueOnce(new Error("down"));
+    expect((await marketing.siteFormSettings({ authData: A.owner })).registerReady).toBe(false);
+    spy.mockRestore();
   });
 
   it("academy B's host cannot open academy A's request; RLS is fail-closed", async () => {

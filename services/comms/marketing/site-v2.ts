@@ -38,13 +38,20 @@ import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { brandedAppOf } from "./site-app";
+import { noteDownloadUse } from "./site-downloads";
+import { gonePostsOf } from "./site-post-checks";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
 import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
 import { requirePrivacyPolicy } from "./site-policies";
 import { siteExtrasFor } from "./site-words";
-import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
+import {
+  latestResultsLive,
+  resultsLive,
+  resultsRefsOf,
+  shownResultsSections,
+} from "./site-results";
 import { purgeSiteCache } from "./site-purge";
 import { recordSiteVersion } from "./site-version-store";
 import { authAs } from "../../lib/synthetic-auth";
@@ -172,6 +179,11 @@ export interface SiteEditorV2Wire {
   branchKeys: SiteBranchKeyWire[];
   /** The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken. */
   brandedApp: SiteBrandedApp;
+  /**
+   * The post links of the draft's social sections whose post no longer exists on its service
+   * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+   */
+  gonePosts?: string[];
 }
 
 /** The live site's branches and their public keys (pure; exported for tests). */
@@ -225,10 +237,11 @@ async function view(
   const editors = unpublishedChanges
     ? (r?.draft_editors ?? []).map((u) => toPublicId("user", u))
     : [];
-  const [names, publishers, brandedApp] = await Promise.all([
+  const [names, publishers, brandedApp, gone] = await Promise.all([
     namesOf(editors),
     brandPublishers(a),
     brandedAppOf(a.tenantID),
+    gonePostsOf(a.tenantID, draft),
   ]);
   return {
     draft,
@@ -246,6 +259,7 @@ async function view(
     brandPublishers: publishers,
     branchKeys: branchKeysOf(r?.published ?? null, r?.data_salt ?? null),
     brandedApp,
+    ...(gone.size ? { gonePosts: [...gone] } : {}),
   };
 }
 
@@ -490,6 +504,7 @@ export const saveSiteV2 = api(
                 "marketing_website_changed_reload_and_try_again",
                 "The website changed — reload and try again",
               );
+            await noteDownloadUse(em, user, prev ? upgradeSite(prev.draft) : null, req.draft);
             // No audit per autosave (F9): one per editing session.
             const last = prev ? new Date(prev.updated_at).getTime() : 0;
             const publishedSince =
@@ -922,6 +937,15 @@ export async function liveData(
     }),
     salt,
   ).catch(() => new Map<string, SiteLiveCoach>());
+  // The latest result on each programme card: only for a team on the site whose results show.
+  const latest = await latestResultsLive(
+    tenantId,
+    sections
+      .filter((s) => s.kind === "programmes")
+      .flatMap((s) => s.items.map((c) => c.ref))
+      .filter((r) => storedSwitches(switches, r).onSite),
+    (iso) => wallTime(iso, timeZone),
+  );
   const [plans, places, coaches] = await Promise.all([
     planRefs.length
       ? commerce.sitePlans({ tenantId, refs: planRefs }).then((r) => r.plans)
@@ -988,6 +1012,7 @@ export async function liveData(
               maxAge: t.maxAge,
               slots: sw.showTimetable ? (week.get(c.ref) ?? []) : [],
               coach: teamCoach.get(c.ref) ?? null,
+              latest: latest.get(c.ref) ?? null,
               fee:
                 // The plan's price today (commerce), not the team's snapshot of it: a repriced
                 // plan shows its new price here as in a fees section. The snapshot is not shown

@@ -49,10 +49,6 @@ export { useEditionNames, useReportWords };
  * role is listed and locked, with who it is for, as the server sent it.
  */
 
-/** Where a report opens: the minister's report has its own page, the others open by their id. */
-const reportTarget = (reportId: string) =>
-  reportId === "minister_monthly" ? "/reports/minister" : `/reports/${reportId}`;
-
 function Card({ card }: { card: ReportCard }) {
   const { t, text } = useI18n();
   const { date, time } = useFmt();
@@ -169,12 +165,21 @@ function Group({
 
 function Scheduled({
   rows,
+  cards,
   onRemove,
 }: {
   rows: readonly ScheduledReport[];
+  /** The catalogue the caller sees: where a report opens is what the server sent on its card. */
+  cards: readonly ReportCard[];
   onRemove: (row: ScheduledReport) => void;
 }) {
   const navigate = useNavigate();
+  // A schedule opens its report where the card says; a report for another role (locked) or one
+  // with no page yet has no target, so its row has none either.
+  const reportTarget = (reportId: string): string | null => {
+    const card = cards.find((c) => c.id === reportId);
+    return card && !card.locked && card.target && isBuilt(card.target) ? card.target : null;
+  };
   const { t, td, text } = useI18n();
   const { n, day, time, list } = useFmt();
   const names = useNames();
@@ -447,7 +452,7 @@ function Catalogue({
         </>
       )}
 
-      <Scheduled rows={data.scheduled} onRemove={onRemove} />
+      <Scheduled cards={[...data.composed, ...grouped]} rows={data.scheduled} onRemove={onRemove} />
       {foot}
     </>
   );

@@ -198,12 +198,56 @@ let previewOpen = false;
 let holders = 0;
 
 /**
+ * The tab's one preview token, and the one mint in flight. The server keeps a single token per
+ * member and ends the older one when a new one is minted without the current token, so two
+ * overlapping mints (two mounts, a renewal during a frame's refresh) would leave one of them with
+ * a token that no longer works. Every mount shares this one, and a mint that is already running is
+ * joined, never started twice. Memory only: never a URL, storage or log.
+ */
+const shared: {
+  api: AcademorixClient | null;
+  token: string | null;
+  inflight: Promise<SitePreviewToken> | null;
+} = { api: null, token: null, inflight: null };
+
+/** Mint (or renew) the tab's token, joining a mint already in flight (exported for tests). */
+export function mintSharedPreview(api: AcademorixClient): Promise<SitePreviewToken> {
+  if (shared.api !== api) {
+    // Another client (another academy or session): its own token, never this one's.
+    shared.api = api;
+    shared.token = null;
+    shared.inflight = null;
+  }
+  if (!shared.inflight) {
+    const run = api
+      .mintSitePreview(shared.token ?? undefined)
+      .then((t) => {
+        shared.token = t.token;
+        return t;
+      })
+      .finally(() => {
+        if (shared.inflight === run) shared.inflight = null;
+      });
+    shared.inflight = run;
+  }
+  return shared.inflight;
+}
+
+/** Forget the tab's token and any mint in flight (sign-out, tests). */
+export function resetSharedPreview(): void {
+  shared.api = null;
+  shared.token = null;
+  shared.inflight = null;
+}
+
+/**
  * End the preview token if an editor opened one. Called by sign-out while the session still
  * works; failures are ignored (the token expires on its own within 10 minutes).
  */
 export async function endSitePreviewIfOpen(api: AcademorixClient): Promise<void> {
   if (!previewOpen) return;
   previewOpen = false;
+  resetSharedPreview();
   await api.endSitePreview().catch(() => undefined);
 }
 
@@ -236,8 +280,6 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
     error: null,
   });
   const expires = useRef<string | null>(null);
-  // The token in memory only: never a URL, storage or log.
-  const held = useRef<string | null>(null);
   const mintNow = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -246,12 +288,12 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const mint = async () => {
       try {
-        // Renewing: the held token travels in a header (never a URL) so the grant is extended.
-        const t: SitePreviewToken = await api.mintSitePreview(held.current ?? undefined);
+        // Renewing: the tab's token travels in a header (never a URL) so the grant is extended;
+        // a mint already running (another mount) is joined, so the two never end each other.
+        const t: SitePreviewToken = await mintSharedPreview(api);
         if (!alive) return;
         previewOpen = true;
         expires.current = t.expiresAt;
-        held.current = t.token;
         setState({ token: t.token, expiresAt: t.expiresAt, error: null });
         clearTimeout(timer);
         timer = setTimeout(() => void mint(), previewRenewIn(t.expiresAt, Date.now()));

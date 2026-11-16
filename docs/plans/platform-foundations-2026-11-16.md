@@ -264,3 +264,9 @@ Kept current. Each is built and proven with its switch off, then waits for him.
   `core-imports-add-on` warnings, all wearables (core imports `../wearables/events`): build lane to fix or
   accept. Owner item: ADR 0049 open question 4 (read-only days after downgrade), three values "undecided".
 - 16 Nov, evening: F7 wave 1 built: `FieldClass` and `defineFieldClasses` in the audit package, side files `field-classes.ts` for academy/facilities, academy/attendance, care/medical, comms/messaging, `field-classes.mjs` into `docs/privacy/field-classes.json`, report-only check `field-classes` (rules a to e). Proof: 13 script tests, audit 28 vitest, audit and backend tsc clean, `--check` clean; 4 of 39 services and 285 of 3883 fields classed, 87 findings (0 error, 2 warn, 85 info). Open: the audit rule `/injur\w*/` masks `injuryId` foreign keys (2 warns). Owner item O2: privacy review of the table before wave 3.
+- 16 Nov, 20:21: F24 made prepare-only (type and joint proposal) because the sign-in-by-realm branch
+  (`claude/signin-realms-48f164`, ADR 0057) changes the same AuthData and audit files; recommendation:
+  realms lands first, F24 on top, the build lane decides. The workflow was stopped after F4 and F7 on the
+  owner's hand-over request (the build lane moves to an EC2 box). Head `e7c265eeb`: 128 script tests pass,
+  14 checks, 0 blocking, zero wire differences. Hand-over: `.claude/worktrees/handover/platform-foundations.md`
+  (main checkout), with the workflow script beside it to start the rest of the waves on the box.

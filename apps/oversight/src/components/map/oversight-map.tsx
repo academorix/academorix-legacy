@@ -882,7 +882,7 @@ function Cluster({
   const { t, band } = useI18n();
   const { n } = useFmt();
   const { map } = useMap();
-  const card = usePinnedCard();
+  const { pinned, setPinned, holder } = usePinnedCard();
   // Three sizes by share of the largest cluster, so a small area is still readable.
   const share = c.count / largest;
   const size = share > 0.6 ? "l" : share > 0.25 ? "m" : "s";
@@ -951,20 +951,20 @@ function Cluster({
   const label = c.notes?.length ? `${base}. ${c.notes.join(". ")}` : base;
   return (
     <span
-      ref={card.holder}
+      ref={holder}
       className="group/pin relative flex items-center gap-2"
       data-mark="cluster"
-      data-pinned={card.pinned || undefined}
+      data-pinned={pinned || undefined}
     >
       {onPress ? (
         <Button
-          aria-expanded={card.pinned}
+          aria-expanded={pinned}
           aria-haspopup="dialog"
           aria-label={label}
           className={clsx(MARK_BUTTON, "flex-col items-center")}
           variant="ghost"
           onPress={(e) => {
-            if (e.pointerType === "touch") card.setPinned((on) => !on);
+            if (e.pointerType === "touch") setPinned((on) => !on);
             else onPress();
           }}
         >
@@ -980,17 +980,17 @@ function Cluster({
         </span>
       )}
       {onPress ? (
-        <MarkCard hover pinned={card.pinned}>
+        <MarkCard hover pinned={pinned}>
           <span className="block font-medium">{c.name}</span>
           <span className="block text-muted">{base}</span>
-          {card.pinned ? (
+          {pinned ? (
             <span className="flex gap-2">
               <Button
                 fullWidth
                 size="sm"
                 variant="secondary"
                 onPress={() => {
-                  card.setPinned(false);
+                  setPinned(false);
                   map?.easeTo({
                     center: [c.at[0], c.at[1]],
                     zoom: map.getZoom() + 2,
@@ -1005,7 +1005,7 @@ function Cluster({
                 size="sm"
                 variant="secondary"
                 onPress={() => {
-                  card.setPinned(false);
+                  setPinned(false);
                   onPress();
                 }}
               >

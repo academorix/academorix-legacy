@@ -368,13 +368,13 @@ const onlyOurScripts = (res) => {
  */
 const SCRIPT_BUDGETS = {
   // sheet name: [the family its files belong to, budget in bytes]
-  "script-deva": ["noto-sans-devanagari", 165_000],
-  "script-beng": ["noto-sans-bengali", 145_000],
-  "script-mlym": ["noto-sans-malayalam", 80_000],
+  "script-deva": [["noto-sans-devanagari"], 165_000],
+  "script-beng": [["noto-sans-bengali"], 145_000],
+  "script-mlym": [["noto-sans-malayalam"], 80_000],
   // Urdu and Persian share a sheet; a page uses one of the two families only.
-  "script-arab": ["noto-sans-arabic", 160_000],
-  "script-latx": ["barlow", 10_000],
-  "script-hans": [null, 0],
+  "script-arab": [["noto-sans-arabic", "vazirmatn"], 160_000],
+  "script-latx": [["barlow"], 10_000],
+  "script-hans": [[], 0],
 };
 const fontBudget = () => {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -419,11 +419,11 @@ const fontBudget = () => {
   // One page loads one script's files: the sheet's families, by the family a language uses.
   for (const [name, [prefix, budget]] of Object.entries(SCRIPT_BUDGETS)) {
     const own = sheets[name];
-    if (prefix && own.length === 0) return `${name} declares no font files`;
-    if (!prefix && own.length !== 0)
+    if (prefix.length && own.length === 0) return `${name} declares no font files`;
+    if (!prefix.length && own.length !== 0)
       return `${name} declares font files (Chinese uses the system's)`;
-    if (own.some((f) => !f.file.startsWith(prefix)))
-      return `${name} names a file outside ${prefix}: ${own.find((f) => !f.file.startsWith(prefix)).file}`;
+    const stray = own.find((f) => !prefix.some((p) => f.file.startsWith(p)));
+    if (stray) return `${name} names a file outside ${prefix.join(" or ")}: ${stray.file}`;
     // Urdu and Persian are two families in one sheet: a page loads one, so the budget is the larger.
     const byFamily = Map.groupBy(own, (f) => f.family);
     const worst = Math.max(0, ...[...byFamily.values()].map(bytesOf));

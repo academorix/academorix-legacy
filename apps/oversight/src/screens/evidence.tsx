@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { OfficialLine, useCaseWords } from "@/components/case-kit";
+import { BulkBar } from "@/components/bulk-bar";
 import { EntityLink } from "@/components/entity-link";
 import { EvidenceStatusChip, SafetyChip, useWaitWords } from "@/components/evidence-kit";
 import { Loading, Panel, Stat, ToneChip } from "@/components/kit";
@@ -25,7 +26,7 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useListPaging } from "@/components/kit-console/table-memory";
 import { useOffices } from "@/components/map-filters";
-import { ActionLink, Pressable } from "@/components/pressable";
+import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -139,21 +140,6 @@ function useColumns(
           <span className="text-muted">{t("oversight.evidence.anyone")}</span>
         );
       },
-    },
-    {
-      id: "review",
-      header: t("oversight.evidence.col.actions"),
-      hideable: false,
-      card: false,
-      cell: (row) => (
-        <Pressable
-          href={reviewHref(row)}
-          label={t("oversight.evidence.reviewOf", { name: text(row.academy.name) })}
-          look="text"
-        >
-          {row.canReview ? t("oversight.evidence.review") : t("oversight.evidence.open")}
-        </Pressable>
-      ),
     },
   ];
 }
@@ -274,6 +260,23 @@ function Queue({ session }: { session: OversightSession }) {
   });
   const data = list.data;
   const columns = useColumns(tab, data?.summary.targetDays);
+
+  // The rows chosen for the selection bar, kept across pages and filters; a selection belongs to
+  // the tab it was made in. "Review" opens the oldest of the ones the official may review.
+  const [picked, setPicked] = useState<ReadonlyMap<string, EvidenceRow>>(new Map());
+  const reviewable = [...picked.values()]
+    .filter((row) => row.canReview)
+    .sort((a, b) => b.waitingMinutes - a.waitingMinutes);
+  const onPick = (next: Set<string>) =>
+    setPicked((prev) => {
+      const kept = new Map<string, EvidenceRow>();
+      for (const id of next) {
+        const row = list.data?.items.find((r) => r.id === id) ?? prev.get(id);
+        if (row) kept.set(id, row);
+      }
+      return kept;
+    });
+  useEffect(() => setPicked(new Map()), [tab]);
 
   const filters: ResourceFilter[] = [
     ...(offices.length > 1
@@ -412,6 +415,11 @@ function Queue({ session }: { session: OversightSession }) {
                   hasMore: Boolean(data?.nextCursor),
                 }}
                 rowActions={rowActions}
+                selection={
+                  tab === "decided"
+                    ? undefined
+                    : { selected: new Set(picked.keys()), onChange: onPick }
+                }
                 onRowAction={(row) => void navigate(reviewHref(row))}
                 rowTitle={(row) => text(row.academy.name)}
                 search={{ value: typed, onChange: setTyped, label: t("oversight.evidence.find") }}
@@ -441,6 +449,27 @@ function Queue({ session }: { session: OversightSession }) {
           </div>
         </Tabs.Panel>
       </Tabs>
+
+      <BulkBar
+        count={picked.size}
+        label={t("oversight.evidence.bulk.label")}
+        onClear={() => setPicked(new Map())}
+      >
+        <Button
+          isDisabled={reviewable.length === 0}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            const first = reviewable[0];
+            if (first) void navigate(reviewHref(first));
+          }}
+        >
+          {t("oversight.evidence.bulk.review")}
+        </Button>
+        {reviewable.length === 0 ? (
+          <span className="text-xs">{t("oversight.evidence.bulk.none")}</span>
+        ) : null}
+      </BulkBar>
     </PageShell>
   );
 }

@@ -14,9 +14,12 @@ OrgSignInPolicy).
 
 ## Owner decisions this plan follows (16 Nov)
 
-1. Officials may use **every** method academies have (email link, code, password, passkey) plus single sign-on
-   where the authority connects it. Step-up and second-factor policy stay per realm. (The boards' "no
-   passwords for officials" is superseded; the design lane corrects the boards.)
+1. **Officials never use passwords** (owner, 16 Nov, replacing an earlier "password allowed too"):
+   single sign-on where the authority connected it (then required), otherwise a passkey. An email
+   link or code only enrols or recovers a passkey on the auth host; it is never a way into an
+   authority host, and no policy can switch a password (or social sign-in) on there
+   (`AUTHORITY_METHODS`, `effectiveSignInPolicy`). Second factor unless the provider proved one;
+   step-up before a named record or an approval. Academies and organizations keep passwords.
 2. White label = the branded page on `auth.academorix.com`, then back to the customer's own address. No
    per-customer sign-in host.
 3. Enterprise organizations on day one: `<slug>.academorix.com`, sign-in branding, SAML and OIDC single
@@ -232,7 +235,7 @@ tenancy 45 or identity 27 first, the build lane renumbers ours (they are unrelea
   connection onto `/sso/connections/*` (protocol, metadata, attribute map, group-to-role, test, provisioning
   status), invitations onto `/authority/invitations/*`, step-up onto `/identity/me/step-up` with the realm's
   window. Its backend endpoints use `authorityCaller()` and tag themselves `authority`.
-- **Design lane** ("Academorix Launching"): correct the boards for officials' passwords (owner decision 1);
+- **Design lane** ("Academorix Launching"): the boards already draw "no passwords" for officials (owner decision 1 as revised);
   draw the Ops "Authorities" page (create, hosts, first administrator) if not drawn.
 - **Build lane** ("academorix-legacy-8c"): push / PR / CI / merge each step in order; set the owner
   checklist items below.
@@ -242,15 +245,54 @@ tenancy 45 or identity 27 first, the build lane renumbers ours (they are unrelea
 
 ## Owner items
 
-- DNS for authority / organization hosts that are not `<slug>.academorix.com` follows ADR 0014 §7 (CNAME +
-  TXT, Cloudflare for SaaS) — no new owner step beyond the existing custom-hostname token.
-- No new Encore secret: OIDC client secrets are per realm, sealed in settings by the realm's admin.
+- **New application secret `SsoSecretKeyring`** (step d): seals each realm's OIDC client secret and
+  each sign-in attempt's PKCE verifier. Format as `WebhookSecretKeyring` (`<kid>:<base64 32 bytes>`).
+  Set it in Infisical first, then sync with the repo's scripts (never a direct `encore secret set`),
+  for staging and production. Local and test use the development keyring, so nothing is needed
+  there. Until it is set, single sign-on with OIDC refuses to save a client secret (fail closed).
+- DNS for authority and organization hosts that are not `<slug>.academorix.com` follows ADR 0014 §7:
+  a CNAME plus a TXT record, through Cloudflare for SaaS. There is no new owner step beyond the
+  existing custom-hostname token.
+- A realm's own identity provider is the customer's processor, not ours. Sign-in sends it nothing
+  but the redirect. What comes back (email, name, groups) is used and dropped; only the hash of
+  the provider's subject is kept.
+
+## ADRs
+
+0056 (realm registry and sign-in context, amends 0014) and 0057 (authority principal and authority
+membership, relation to 0030), numbers given by the design lane.
+
+## Built (16 Nov)
+
+| Step | What | Where |
+| --- | --- | --- |
+| a | realm registry, public sign-in context, organization address (90-day hold) / hosts / profile, Ops authorities, daily host re-check (3 failures before a verified host drops), one lock for the slug namespace, host cross-check with academy domains | tenancy `realms.ts`, `sso-members.ts`, migration 45; `lib/host-map.ts`; domain `signin-realm.ts` |
+| b | realm-host PKCE allow-list (academy, organization, authority), child sessions name their realm and keep the sign-in's createdAt | identity `custom-host-sign-in.ts`, migration 27 |
+| c | authority members + invitations, the authority principal in AuthData, `lib/principal-guard.ts` on all 44 services (wiring test), `authorityCaller()` | identity `authority-members.ts`, `auth.ts`, migration 28; `lib/auth-data.ts`, `lib/authz.ts` |
+| d | SAML (node-saml 5.1.0: signed assertions, audience, InResponseTo once) and OIDC (PKCE, nonce, JWKS) per realm, verified email domains, discovery, group to role (never owner, never an authority admin), JIT, sign-in test, SCIM 2.0 Users / Groups, hand-off to the session cookie | identity `sso.ts`, `sso-routes.ts`, `sso-redeem.ts`, `sso-handoff.ts`, `scim.ts`, migration 29; tenancy `sso-members.ts` |
+| e | per-realm policy on the realm's hosts: absolute and idle length, required and allowed methods (sessions record `signInMethod`), second factor (sign-in, step-up or the provider's), step-up window; organization invitation domains | identity `realm-policy.ts`, `sign-in-method.ts`, migration 30; `lib/step-up.ts`, `lib/principal-guard.ts` |
+| f | security events (sign-in, refusals, policy ends, step-up, passkeys, revocations, SSO changes, SCIM, authority members): the person's own, a realm's for its admins, two years | identity `security-events*.ts`, `security-hooks.ts`, migration 31 |
+
+Reviews: (a) BLOCK on the slug lock, fixed in 7ab6bab8a. (a)-fixes and (b): BLOCK on the daily
+sweep demoting a host after one DNS blip. That is fixed (three failures in a row), together with
+the desktop backfill, desktop sessions on host removal, Cloudflare ordering and a lock-free
+availability check.
+
+Known limits, written down rather than hidden:
+
+- Academy realms keep their existing security settings (`security.session.maxAgeHours`, factor
+  enforcement). Per-academy single sign-on and the `security.signIn.*` keys were not built: the
+  owner asked for organizations and authorities.
+- An OIDC provider's `amr`, or a SAML AuthnContext naming MFA, counts as a second factor for a
+  realm's rule. It is not a `SecondFactor` for operator or step-up checks.
+- The desktop app and the mobile app sign in to the platform realm only. An official's desktop or
+  mobile session is a later step for the Oversight app.
 
 ## Progress
 
-- [ ] a realm registry + `getSignInContext`
-- [ ] b realm-host allow-list
-- [ ] c authority principal
-- [ ] d single sign-on
-- [ ] e per-realm policy
-- [ ] f audit events
+- [x] a realm registry + `getSignInContext`
+- [x] b realm-host allow-list
+- [x] c authority principal
+- [x] d single sign-on
+- [x] e per-realm policy
+- [x] f audit events

@@ -409,7 +409,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
-  (`apps/console/src/styles.css`, gated by `dark-field-borders.test.mjs`). The `status-contrast` test gates every pair.
+  (`packages/figentra/theming/css/roles.css`, gated by the theming package's `field-contrast.test.ts`). The `status-contrast` test gates every pair.
 - **Navigation.** Pressing a group in the sidebar only opens or closes it (accordion, one open); only a page navigates.
   The collapsed rail opens a flyout of links. Language is shown in its own script, never as a flag (a flag is a country).
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
@@ -2251,7 +2251,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
   allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Tests: `status-contrast` (every colour pair, both themes, academies), `dark-field-borders` (field edges), the
+- Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
 - Budgets: the console bundle budget on every build and the landing Lighthouse budgets (5g.13).
 - Checklists in the PR body: `docs/standards/console-pr-checklist.md` (console), `docs/standards/staff-mode-pr-checklist.md`

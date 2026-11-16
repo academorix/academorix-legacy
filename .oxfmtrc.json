@@ -33,6 +33,7 @@
     "apps/console/index.html",
     "apps/operator/index.html",
     "**/*.generated.ts",
+    "packages/figentra/theming/css/roles.css",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

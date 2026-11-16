@@ -6,6 +6,7 @@ import { accessFixture } from "./access";
 import { alertRulesFixture } from "./alertrules";
 import { alertsFixture } from "./alerts";
 import { customChainsFixture } from "./customchains";
+import { deliveriesFixture } from "./deliveries";
 import { customConnectionsFixture } from "./customconnections";
 import { assistantFixture } from "./assistant";
 import { authFixture } from "./auth";
@@ -73,6 +74,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...leadContactFixture(rt),
     ...participationFixture(rt),
     ...reportsFixture(rt),
+    ...deliveriesFixture(rt),
     ...requestsFixture(rt),
     ...registerFixture(rt),
     ...portalFixture(rt),

@@ -20,6 +20,7 @@ import type {
   SportKey,
   TextRef,
 } from "./common";
+import type { Delivery } from "./deliveries";
 import type { CaseEntry, CaseRow, IssueCaseStepKind } from "./cases";
 import type { MapAcademyRow } from "./map";
 import type { RequestRow } from "./requests";
@@ -281,7 +282,7 @@ export interface RequirementEntity {
   /** What happens if it is still open on `becomesOn`: a minor finding with a corrective action. */
   corrective: { becomesOn: IsoDate } | null;
   /** The last reminder sent from here. */
-  reminded: { on: IsoDate; by: OfficialRef } | null;
+  reminded: { on: IsoDate; by: OfficialRef; deliveries?: readonly Delivery[] } | null;
   related: readonly EntityRef[];
   can: { openAcademy: boolean; openStandard: boolean; remind: boolean };
 }
@@ -305,5 +306,5 @@ export interface EntitiesApi {
    */
   remindRequirement(
     input: { requirementId: string } & Idempotent,
-  ): Promise<{ remindedOn: IsoDate }>;
+  ): Promise<{ remindedOn: IsoDate; deliveries: readonly Delivery[] }>;
 }

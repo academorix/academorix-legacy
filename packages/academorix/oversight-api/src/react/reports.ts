@@ -28,3 +28,16 @@ export const useScheduleReport = () => useOversightWrite("scheduleReport", ["rep
 
 /** Removes a schedule. The scheduled list and its counts follow. */
 export const useRemoveReportSchedule = () => useOversightWrite("removeReportSchedule", ["reports"]);
+
+/** The runs of the caller's schedules with what became of each message (poll while one is queued). */
+export const useScheduledRuns = (scheduleId?: string, poll = false) =>
+  useOversightRead(
+    "reports",
+    "listScheduledRuns",
+    { scheduleId },
+    { refetchInterval: poll ? 1000 : undefined },
+  );
+
+/** Asks again for a message that failed. The runs, the schedules and the audit log follow. */
+export const useRetryDelivery = () =>
+  useOversightWrite("retryDelivery", ["reports", "access", "entities", "audit"]);

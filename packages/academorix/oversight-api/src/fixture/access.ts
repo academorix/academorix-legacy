@@ -1,3 +1,4 @@
+import { deliveriesOf, invitationPlan, maskAddress, queueDeliveries } from "./deliveries";
 import type {
   AccessAbility,
   AccessApi,
@@ -301,6 +302,7 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
       email: i.email,
       can: { remind: false, remove: manage },
       remindedToday: false,
+      deliveries: deliveriesOf(rt, "invitation", i.id),
     };
   });
 
@@ -555,6 +557,10 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           by: caller.official.key,
           at: LOCAL_NOW,
         });
+        // The invitation's message: an address that bounces or fails shows it on the invitation.
+        queueDeliveries(rt, caller, "invitation", id, [
+          { to: { kind: "address", masked: maskAddress(email) }, plan: invitationPlan(email) },
+        ]);
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: { key: "invited_official", params: { role: input.role } },

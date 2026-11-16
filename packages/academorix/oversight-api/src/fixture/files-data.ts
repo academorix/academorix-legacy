@@ -1,5 +1,6 @@
 import type { ExportFile, ExportReason } from "../contracts/exports";
 import type { UploadPurpose, UploadRefusal } from "../contracts/files";
+import type { DeliveryChannel, DeliveryRecipient } from "../contracts/deliveries";
 import type { ReportFormat } from "../contracts/reports";
 import { CancelledError, networkError } from "../core/errors";
 import {
@@ -60,6 +61,38 @@ export interface StoredFile {
   deleted?: true;
 }
 
+export type DeliveryPlan = "ok" | "fail_once" | "bounce";
+
+/** A message and what the demo will do with it (`fixture/deliveries.ts`). */
+export interface StoredDelivery {
+  id: string;
+  authorityId: string;
+  kind: "report_run" | "requirement_reminder" | "invitation";
+  /** The record it belongs to: a run id, a requirement id, an invitation id. */
+  subject: string;
+  channel: DeliveryChannel;
+  to: DeliveryRecipient;
+  plan: DeliveryPlan;
+  /** Milliseconds when the last attempt was queued; `0` for a sample of the past that has its outcome. */
+  attemptAt: number;
+  attempts: number;
+  /** The outcome of a sample delivery, until it is tried again. */
+  sample?: { at: string; state: "sent" | "failed" | "bounced"; reason?: string };
+  by: string;
+}
+
+export interface StoredRun {
+  id: string;
+  authorityId: string;
+  scheduleId: string;
+  reportId: string;
+  format: ReportFormat;
+  trigger: "schedule" | "now";
+  /** Milliseconds, or the sample world's local instant for a run of the past. */
+  at: number | string;
+  deliveryIds: string[];
+}
+
 /** An export job as the demo keeps it: the request and what it will turn into once the time has passed. */
 export interface StoredExportJob {
   id: string;
@@ -86,6 +119,8 @@ export interface FilesState {
   uploads: Record<string, StoredUpload>;
   files: Record<string, StoredFile>;
   exports: Record<string, StoredExportJob>;
+  deliveries: Record<string, StoredDelivery>;
+  runs: StoredRun[];
   /** One counter for the ids of everything above. */
   seq: number;
 }
@@ -94,6 +129,8 @@ export const freshFilesState = (): FilesState => ({
   uploads: {},
   files: {},
   exports: {},
+  deliveries: {},
+  runs: [],
   seq: 0,
 });
 

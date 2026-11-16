@@ -6,6 +6,7 @@ import type { AppealsApi } from "./appeals";
 import type { AlertRulesApi } from "./alertrules";
 import type { AlertsApi } from "./alerts";
 import type { CustomChainsApi } from "./customchains";
+import type { DeliveriesApi } from "./deliveries";
 import type { CustomConnectionsApi } from "./customconnections";
 import type { AssistantApi } from "./assistant";
 import type { AuthApi } from "./auth";
@@ -131,6 +132,7 @@ export interface OversightCallSet
     SettingsApi,
     FilesApi,
     ExportsApi,
+    DeliveriesApi,
     StandardsApi,
     StandardCompareApi,
     EvidenceApi,
@@ -326,6 +328,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getExport: "exports",
   createExportDownload: "exports",
   cancelExport: "exports",
+  listScheduledRuns: "reports",
+  retryDelivery: "reports",
   listStandardPacks: "standards",
   compareStandardPacks: "standards",
   getStandardPack: "standards",
@@ -479,6 +483,7 @@ export const OVERSIGHT_WRITES = [
   "requestExport",
   "createExportDownload",
   "cancelExport",
+  "retryDelivery",
   "saveStandardChange",
   "requestPackPublication",
   "approvePackPublication",

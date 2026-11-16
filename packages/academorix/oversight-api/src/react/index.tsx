@@ -171,7 +171,9 @@ export {
   useReportExports,
   useReportScheduleOptions,
   useReports,
+  useRetryDelivery,
   useScheduleReport,
+  useScheduledRuns,
   useSetReportStarred,
 } from "./reports";
 export {

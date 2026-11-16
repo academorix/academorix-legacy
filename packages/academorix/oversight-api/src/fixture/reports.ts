@@ -18,6 +18,7 @@ import { allInspections, inspectionFigures } from "./inspections-data";
 import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { lastSendOf, startRun } from "./deliveries";
 import { exportLineFields } from "./exports";
 import { REPORT_BODY_IDS, reportDocument } from "./reports-docs";
 import { triageTimesShared } from "./shows";
@@ -279,6 +280,18 @@ export function nextSendLocal(schedule: ReportSchedule): string {
     if (next <= now) next = at(new Date(next.getTime() + 7 * 86_400_000));
   }
   return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}T${pad(next.getUTCHours())}:${pad(next.getUTCMinutes())}:00`;
+}
+
+/** A schedule's line with what became of its last send (the sample runs, or the first copy sent at once). */
+function withDeliveries(rt: FixtureRuntime, line: ScheduledReport): ScheduledReport {
+  const last = lastSendOf(rt, line.id);
+  if (!last) return line;
+  return {
+    ...line,
+    lastSend: line.lastSend
+      ? { ...line.lastSend, deliveries: last.deliveries }
+      : { at: last.at, recipients: last.recipients, deliveries: last.deliveries },
+  };
 }
 
 function scheduleLine(
@@ -620,7 +633,7 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         const caller = rt.caller("reports");
         const cards = REPORTS.map((r) => card(caller, r, rt.state));
         const inGroups = cards.filter((c) => c.group !== null);
-        const all = scheduled(caller, rt.state);
+        const all = scheduled(caller, rt.state).map((line) => withDeliveries(rt, line));
         return {
           groups: GROUPS.map((group) => ({
             group,
@@ -760,7 +773,10 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
           at: LOCAL_NOW,
         };
         rt.state.reportSchedules = [...rt.state.reportSchedules, stored];
-        return scheduleLine(world, official, stored);
+        // The first copy at once, when asked: a run with a delivery per recipient.
+        if (input.sendNow)
+          startRun(rt, caller, stored.id, input.reportId, input.format, recipients);
+        return withDeliveries(rt, scheduleLine(world, official, stored));
       }),
 
     removeReportSchedule: ({ scheduleId, idempotencyKey }) =>

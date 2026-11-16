@@ -15,6 +15,7 @@ import type {
 } from "./common";
 import type { CaseLadderStep } from "./cases";
 import type { BriefItem, InspectionToday, SafetyCount } from "./overview";
+import type { Delivery } from "./deliveries";
 import type { ExportState } from "./exports";
 
 /*
@@ -78,6 +79,8 @@ export interface ScheduledReport {
     recipients: number;
     /** A send that failed first and was sent again by itself. */
     retried?: { failedAt: IsoDateTime; reasonKey: string };
+    /** What became of each message of that send (`listScheduledRuns` has every run). */
+    deliveries?: readonly Delivery[];
   } | null;
   /** Who scheduled it in the demo's "Schedule a report" sheet; `null` for the sample schedules. */
   scheduledBy: OfficialRef | null;
@@ -337,6 +340,11 @@ export interface ScheduleReportInput {
   recipientIds: readonly string[];
   format: ReportFormat;
   editions: readonly string[];
+  /**
+   * Send the first copy now, as well as at the schedule's times: the schedule's `lastSend` then
+   * has the run's deliveries, and `listScheduledRuns` lists it (`trigger: "now"`).
+   */
+  sendNow?: boolean;
 }
 
 export interface ReportsApi {

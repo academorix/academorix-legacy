@@ -7,6 +7,7 @@ import type {
   OfficialRef,
   SportKey,
 } from "./common";
+import type { Delivery } from "./deliveries";
 import type { OfficialRole } from "./session";
 
 /*
@@ -58,6 +59,8 @@ export interface AccessOfficial {
   can: { remind: boolean; remove: boolean };
   /** A reminder was sent to this person today. */
   remindedToday: boolean;
+  /** What became of the invitation's message (an invitation only). */
+  deliveries?: readonly Delivery[];
 }
 
 /** One cell of the matrix: yes, no, or yes within a limit. */

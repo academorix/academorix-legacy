@@ -51,6 +51,7 @@ section 7, "Wire protocol".
 | ACADEMY SIDE | 26 | 15 |
 | FILES (section 8.1) | 5 | 4 |
 | EXPORTS (section 8.2) | 4 | 3 |
+| DELIVERIES (two calls of the REPORTS domain, section 8.3) | 2 | 1 |
 
 ## 1. Rules that hold for every endpoint
 
@@ -1831,3 +1832,29 @@ server writes them in `language`. **Rate limits** (server): `requestExport` 30 a
 **What the fixture fakes.** The job's time, the bytes in memory (made again from the stored request
 when a download finds them gone after a reload), the headings. It does not fake the cut: that is the
 screens' own reads.
+
+### 8.3 Sends and their delivery state (REPORTS domain)
+
+A report schedule, a requirement reminder and an invitation each queue a message. The write that
+sends it answers at once; what became of the message is a **delivery** on the record that sent it:
+`Delivery { id, channel, state, at, reason?, attempts, to }` with `channel` `email`, `sms` or `in_app`,
+`state` `queued`, `sent`, `failed` (the provider could not take it: asking again may work) or `bounced`
+(the address refused it: correct the address), `to` an official, an academy or an address with its
+middle hidden (`s•••@example`), never a child.
+
+| Method | Route | Write | Notes |
+| --- | --- | --- | --- |
+| `listScheduledRuns({ scheduleId?, cursor?, limit? })` | `GET /oversight/reports/runs` | no | `Page<ScheduledRun { id, scheduleId, reportId, titleKey, format, trigger: "schedule" or "now", at, deliveries[] }>`, newest first; `can.exportReports` |
+| `retryDelivery({ id })` | `POST /oversight/deliveries/:id/retry` | yes | asks again for a `failed` delivery: it is `queued` again and `attempts` goes up. `failed_precondition` with reason `not_failed` (queued or sent) or `hard_bounce` (not retried); `permission_denied` for a role that may not see the record; `not_found`; audited (`retried_delivery`) |
+
+Where the deliveries show (all additive): `ScheduledReport.lastSend.deliveries`; `scheduleReport({ ..., sendNow: true })`
+also sends the first copy at once (a run with `trigger: "now"`, audited `sent_scheduled_report` with the number of
+recipients); `RequirementEntity.reminded.deliveries` and the result of `remindRequirement` (`{ remindedOn,
+deliveries }`, audited `sent_requirement_reminder`); `AccessOfficial.deliveries` on an invitation (the audit line
+of an invitation is `invited_official`). A delivery moves on the server's clock: `queued`, then its outcome.
+
+**What the fixture fakes.** A message is queued for 2 seconds of the fixture's clock, then it is `sent`, unless:
+an invitation to an address whose local part holds `bounce` bounces (`mailbox_unknown`), one that holds `fail`
+fails the first time (`provider_unavailable`) and goes on the retry; the reminder to one academy (Desert Falcons,
+the sample academy configured as bounced) bounces; the sample history of the three sample schedules has one
+failed delivery (`mailbox_full`) that a retry delivers. Nothing is sent anywhere.

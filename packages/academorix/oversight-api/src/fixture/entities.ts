@@ -9,9 +9,18 @@ import type {
   PlaceEntity,
 } from "../contracts/entities";
 import { addedById, addedEntity } from "./academies-added";
+import { recordAudit } from "./admin-state";
+import { BOUNCING_ACADEMY, deliveryView, latestDeliveries, queueDeliveries } from "./deliveries";
 import { pillarsOf } from "./academies";
 import { alertEntity } from "./alerts";
-import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
+import {
+  ACADEMY_STANDING,
+  LEAF_OFFICE,
+  LOCAL_NOW,
+  LOCAL_TODAY,
+  OFFICES,
+  type LeafSlot,
+} from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
 import { caseFigures } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
@@ -300,15 +309,40 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
       rt.read("getEntity", (): EntityView => {
         // A drawer opens from any screen, so the kind decides the section, not the screen.
         const caller = rt.caller();
-        const entity = build(caller, ref, rt.state);
+        let entity = build(caller, ref, rt.state);
+        // What became of the reminder's message (the latest one sent for this requirement).
+        if (entity.kind === "requirement" && entity.reminded)
+          entity = {
+            ...entity,
+            reminded: {
+              ...entity.reminded,
+              deliveries: latestDeliveries(rt, "requirement_reminder", ref.id),
+            },
+          };
         if (!("related" in entity)) return entity;
         // Whatever a kind relates to, the answer lists only what this caller can open.
         return { ...entity, related: entity.related.filter((r) => opens(caller, r, rt.state)) };
       }),
 
     remindRequirement: ({ requirementId, idempotencyKey }) =>
-      rt.write("remindRequirement", idempotencyKey, () =>
-        remindRequirement(rt.caller("academies"), requirementId, rt.state),
-      ),
+      rt.write("remindRequirement", idempotencyKey, () => {
+        const caller = rt.caller("academies");
+        const reminded = remindRequirement(caller, requirementId, rt.state);
+        // The message to the academy's contact: one academy's address is stale and bounces.
+        const academyId = requirementId.split("~")[0]!;
+        const academy = caller.world.academies.find((a) => a.id === academyId);
+        const queued = queueDeliveries(rt, caller, "requirement_reminder", requirementId, [
+          {
+            to: { kind: "academy", id: academyId },
+            plan: academy?.key === BOUNCING_ACADEMY ? "bounce" : "ok",
+          },
+        ]);
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "system",
+          what: { key: "sent_requirement_reminder" },
+          academy: "all",
+        });
+        return { ...reminded, deliveries: queued.map((d) => deliveryView(rt, d)) };
+      }),
   };
 }

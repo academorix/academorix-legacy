@@ -115,7 +115,7 @@ export function WebsiteOverviewScreen() {
                 target="_blank"
               >
                 {w("viewSite")}
-                <ArrowUpRightFromSquare aria-hidden className="size-4" />
+                <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
               </a>
             ) : null}
             {canEdit ? (
@@ -287,8 +287,10 @@ function Card({
 
 function Big({ value, label }: { value: string; label: string }) {
   return (
-    <p className="flex items-baseline gap-2">
-      <span className="font-heading text-4xl font-extrabold tabular-nums">{value}</span>
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <span className="font-heading text-4xl font-extrabold whitespace-nowrap tabular-nums">
+        {value}
+      </span>
       <span className="text-xs text-muted">{label}</span>
     </p>
   );

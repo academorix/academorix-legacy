@@ -466,7 +466,7 @@ function GroupSection({
       id: "provider",
       header: w("colProvider"),
       isRowHeader: true,
-      width: "16%",
+      width: "14%",
       cell: (p) => (
         <div className="min-w-0 space-y-1">
           <span className="inline-block rounded-md border border-separator bg-surface-secondary px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere]">
@@ -479,7 +479,7 @@ function GroupSection({
     {
       id: "status",
       header: w("colStatus"),
-      width: "13%",
+      width: "12%",
       cell: (p) => (
         <div className="flex items-center gap-1.5">
           <ProviderStatusChip status={p.productStatus} />
@@ -504,7 +504,7 @@ function GroupSection({
     {
       id: "wording",
       header: w("colWording"),
-      width: "24%",
+      width: "21%",
       cell: (p) => {
         const text = inLanguage(p.wording, language);
         return text ? (
@@ -519,12 +519,13 @@ function GroupSection({
     {
       id: "subprocessor",
       header: w("colSubprocessor"),
-      width: "20%",
+      width: "27%",
       cell: (p) => {
         const never = p.subprocessorLock === "never";
         const why = p.subprocessorLock
-          ? (p.subprocessorEvidence ?? (never ? w("lockNever") : w("lockFromCode")))
+          ? (p.subprocessorEvidence ?? "")
           : inLanguage(p.purpose, language);
+        const lockWord = p.subprocessorLock ? w(never ? "lockNever" : "lockFromCode") : "";
         return (
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -541,9 +542,9 @@ function GroupSection({
                 <ToneChip icon={Lock} label={w("flagLocked")} tone="default" />
               ) : null}
             </div>
-            {why ? (
+            {why || lockWord ? (
               <p className="text-xs text-muted [overflow-wrap:anywhere]" dir="auto">
-                {p.subprocessorLock ? `${w(never ? "lockNever" : "lockFromCode")}. ${why}` : why}
+                {p.subprocessorLock ? (why ? `${lockWord}. ${why}` : lockWord) : why}
               </p>
             ) : null}
           </div>
@@ -553,7 +554,7 @@ function GroupSection({
     {
       id: "location",
       header: w("colLocation"),
-      width: "13%",
+      width: "10%",
       cell: (p) => {
         if (p.processingLocation)
           return (
@@ -582,7 +583,7 @@ function GroupSection({
     {
       id: "last",
       header: w("colLast"),
-      width: "10%",
+      width: "12%",
       cell: (p) =>
         p.changedAt ? (
           <div className="space-y-0.5 text-xs">
@@ -630,7 +631,7 @@ function GroupSection({
       <DataGrid<WebsiteProvider>
         aria-label={groupName(w, group)}
         columns={columns}
-        contentClassName="min-w-[1020px]"
+        contentClassName="min-w-[1020px] table-fixed"
         data={providers}
         getRowId={(p) => p.key}
         scrollContainerClassName="overflow-auto"
@@ -852,13 +853,13 @@ function ProviderEditor({
         isSelected={form.showOnSite}
         onChange={(v) => update({ showOnSite: v })}
       >
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
         <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
           <Label>{w("showOnSite")}</Label>
-          <Description>{w("showOnSiteHint")}</Description>
         </Switch.Content>
+        <Description>{w("showOnSiteHint")}</Description>
       </Switch>
 
       <div className="space-y-3">
@@ -897,19 +898,19 @@ function ProviderEditor({
           isSelected={form.subprocessor}
           onChange={(v) => update({ subprocessor: v })}
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
           <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
             <Label>{w("subTitle")}</Label>
-            <Description>
-              {lock === "never"
-                ? w("subLockedRule")
-                : lock === "from_code"
-                  ? w("subLockedCode")
-                  : w("subHint", { name: provider.name })}
-            </Description>
           </Switch.Content>
+          <Description>
+            {lock === "never"
+              ? w("subLockedRule")
+              : lock === "from_code"
+                ? w("subLockedCode")
+                : w("subHint", { name: provider.name })}
+          </Description>
         </Switch>
         {lock ? (
           <>

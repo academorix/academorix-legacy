@@ -335,11 +335,32 @@ function SectionChange({ section }: { section: WebsiteSectionRow }) {
     case "none":
       return <span className="text-sm text-muted">{w("secNoChange")}</span>;
     case "changed":
-      return <ToneChip icon={Pencil} label={w("secChanged")} tone="accent" />;
+      return (
+        <ToneChip
+          className="whitespace-nowrap"
+          icon={Pencil}
+          label={w("secChanged")}
+          tone="accent"
+        />
+      );
     case "added":
-      return <ToneChip icon={CircleCheck} label={w("secAdded")} tone="success" />;
+      return (
+        <ToneChip
+          className="whitespace-nowrap"
+          icon={CircleCheck}
+          label={w("secAdded")}
+          tone="success"
+        />
+      );
     case "removed":
-      return <ToneChip icon={CircleExclamation} label={w("secRemoved")} tone="warning" />;
+      return (
+        <ToneChip
+          className="whitespace-nowrap"
+          icon={CircleExclamation}
+          label={w("secRemoved")}
+          tone="warning"
+        />
+      );
   }
 }
 
@@ -393,7 +414,7 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <ArrowUpRightFromSquare aria-hidden className="size-4" />
+            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
           </a>
         ) : null;
       },
@@ -689,7 +710,7 @@ function PreviewCard({
             target="_blank"
           >
             {w("openLive")}
-            <ArrowUpRightFromSquare aria-hidden className="size-3.5" />
+            <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
           </a>
         ) : null}
       </div>
@@ -763,6 +784,7 @@ function PreviewCard({
             {/* The page is drawn at a real device width and scaled to fit, centred and never
                 cropped. The scale is geometry, not a reading direction. */}
             <div
+              // rtl-physical: the frame is a device screen centred by translateX, drawn left to right
               className="absolute top-0 left-1/2 origin-top-left"
               style={{
                 width: frameWidth,

@@ -720,22 +720,22 @@ function KindChoice({
       onChange={(v) => onChange(v as "permanent" | "temporary")}
     >
       <Radio value="permanent">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
         <Radio.Content>
+          <Radio.Control>
+            <Radio.Indicator />
+          </Radio.Control>
           <Label>{w("permanent")}</Label>
-          <Description>{w("typePermanentBody")}</Description>
         </Radio.Content>
+        <Description>{w("typePermanentBody")}</Description>
       </Radio>
       <Radio value="temporary">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
         <Radio.Content>
+          <Radio.Control>
+            <Radio.Indicator />
+          </Radio.Control>
           <Label>{w("temporary")}</Label>
-          <Description>{w("typeTemporaryBody")}</Description>
         </Radio.Content>
+        <Description>{w("typeTemporaryBody")}</Description>
       </Radio>
     </RadioGroup>
   );
@@ -852,13 +852,13 @@ function EditDialog({
             </TextField>
             <KindChoice value={kind} onChange={setKind} />
             <Switch isSelected={locales} onChange={setLocales}>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
               <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
                 <Label>{w("localesLabel")}</Label>
-                <Description>{w("localesBody", { from: clean(from) })}</Description>
               </Switch.Content>
+              <Description>{w("localesBody", { from: clean(from) })}</Description>
             </Switch>
             <LiveChecks
               check={live.check}

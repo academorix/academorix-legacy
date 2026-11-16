@@ -214,7 +214,7 @@ export function ExternalButton({
       target="_blank"
     >
       {children}
-      {icon ? <ArrowUpRightFromSquare aria-hidden className="size-4" /> : null}
+      {icon ? <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" /> : null}
       <span className="sr-only">({p("newTab")})</span>
     </a>
   );

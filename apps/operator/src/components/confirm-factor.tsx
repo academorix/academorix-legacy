@@ -135,6 +135,7 @@ export function ConfirmFactor({
             <div className="space-y-2">
               <Label htmlFor="ops-confirm-otp">{t("ops.confirm.code")}</Label>
               <InputOTP
+                autoFocus
                 autoComplete="one-time-code"
                 id="ops-confirm-otp"
                 inputMode="numeric"

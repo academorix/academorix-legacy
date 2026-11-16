@@ -182,7 +182,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
       : t("ops.shell.expandSidebar");
   return (
     <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-separator px-2 py-1 sm:px-4">
         <Button
           isIconOnly
           aria-expanded={isMobile ? false : isOpen}
@@ -211,7 +211,11 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           </Breadcrumbs>
         )}
         {/* The page's own actions land here (`<PageActions>`). */}
-        <div ref={setSlot} className="flex shrink-0 items-center gap-2" />
+        {/* On a phone the page's actions take their own line under the title and the two preferences. */}
+        <div
+          ref={setSlot}
+          className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
+        />
         <ThemeToggle />
         <LanguageMenu />
       </div>

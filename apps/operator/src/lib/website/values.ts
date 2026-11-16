@@ -64,6 +64,21 @@ export function amountsText(
   return amountText(amounts[currency] ?? Object.values(amounts)[0], locale);
 }
 
+/**
+ * Integer minor units as the amount the wire strings show: the currency code and two decimals,
+ * always ("AED 349.00", "$42" never), by integer arithmetic. Arabic puts the code after the number,
+ * as the endpoint's own strings do. Used where the screen holds only a number (a price cell, a
+ * before / after diff) and not the endpoint's string.
+ */
+export function minorAmountText(minor: number, currency: string, locale: string): string {
+  const negative = minor < 0;
+  const abs = Math.abs(minor);
+  const whole = Math.trunc(abs / 100);
+  const cents = String(abs - whole * 100).padStart(2, "0");
+  const number = `${negative ? "-" : ""}${whole.toLocaleString("en-US")}.${cents}`;
+  return locale === "ar" ? `${number} ${currency}` : `${currency} ${number}`;
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Dubai time                                                                                 */
 /* ------------------------------------------------------------------------------------------ */

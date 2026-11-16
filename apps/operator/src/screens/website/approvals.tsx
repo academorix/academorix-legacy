@@ -44,6 +44,7 @@ import {
   dubaiDateTime,
   dubaiDayTime,
   LOCALE_NATIVE_NAME,
+  minorAmountText,
   PROMOTION_KIND_KEY,
   wireLanguage,
 } from "@/lib/website/format";
@@ -210,15 +211,15 @@ function Board({
             >
               <Tabs.ListContainer>
                 <Tabs.List aria-label={w("queueTitle")}>
-                  <Tabs.Tab id="waiting">
+                  <Tabs.Tab className="whitespace-nowrap" id="waiting">
                     {w("tabWaiting")} <Count n={queue.waiting.length} />
                     <Tabs.Indicator />
                   </Tabs.Tab>
-                  <Tabs.Tab id="asked">
+                  <Tabs.Tab className="whitespace-nowrap" id="asked">
                     {w("tabAsked")} <Count n={queue.asked.length} />
                     <Tabs.Indicator />
                   </Tabs.Tab>
-                  <Tabs.Tab id="decided">
+                  <Tabs.Tab className="whitespace-nowrap" id="decided">
                     {w("tabDecided")}
                     <Tabs.Indicator />
                   </Tabs.Tab>
@@ -870,7 +871,7 @@ function PriceHead({ item }: { item: PriceItem }) {
 
 function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: number }) {
   const w = useWebsiteT(approvalsStrings);
-  const { formatLocale, format } = useI18n();
+  const { formatLocale, locale } = useI18n();
   const version = item.version.version;
   const diff = useWebsiteCatalogueDiff({ version });
   const checks = useWebsiteCatalogueChecks({ version });
@@ -886,7 +887,7 @@ function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: 
       >
         {(d) => {
           const money = (minor: number, currency: "AED" | "SAR" | "USD") =>
-            format.money({ amountMinor: minor, currency });
+            minorAmountText(minor, currency, locale);
           const rows: DiffRow[] = priceRows(d.changes).map((r) => ({
             id: r.id,
             label: (

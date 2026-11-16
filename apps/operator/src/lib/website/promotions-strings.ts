@@ -146,6 +146,9 @@ export const promotionsStrings = defineStrings(
     liveNoteTitle: "This promotion is live. Your changes are a draft.",
     liveNoteBody:
       "Visitors keep the live words until a second operator approves. You asked for this change, so you cannot approve it.",
+    revisionNoteTitle: "Your changes are a draft.",
+    revisionNoteBody:
+      "Nothing changes for visitors until a second operator approves the draft. Whoever asks for a change cannot approve it.",
     endedNoteTitle: "This promotion has ended. Your changes are a new draft.",
     endedNoteBody: "Nothing shows to visitors until a second operator approves the new draft.",
     waitingTitle: "Waiting for approval",
@@ -503,6 +506,9 @@ export const promotionsStrings = defineStrings(
     liveNoteTitle: "هذا العرض مباشر. تغييراتك مسودة.",
     liveNoteBody:
       "يبقى الزوار على الكلمات المباشرة حتى يوافق مشغّل ثانٍ. أنت من طلب هذا التغيير، لذا لا يمكنك الموافقة عليه.",
+    revisionNoteTitle: "تغييراتك مسودة.",
+    revisionNoteBody:
+      "لا يتغير شيء للزوار حتى يوافق مشغّل ثانٍ على المسودة. من يطلب التغيير لا يمكنه الموافقة عليه.",
     endedNoteTitle: "انتهى هذا العرض. تغييراتك مسودة جديدة.",
     endedNoteBody: "لا يظهر شيء للزوار حتى يوافق مشغّل ثانٍ على المسودة الجديدة.",
     waitingTitle: "بانتظار الموافقة",

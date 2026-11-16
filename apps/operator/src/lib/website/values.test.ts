@@ -6,6 +6,7 @@ import {
   amountText,
   dubaiDateTime,
   fromDubaiInput,
+  minorAmountText,
   reasonOk,
   toDubaiInput,
   wireLanguage,
@@ -51,4 +52,13 @@ test("money is the endpoint's own string, in the Ops language when it has one", 
   assert.equal(amountsText(null, "en"), "—");
   assert.equal(wireLanguage("ru"), "ru");
   assert.equal(wireLanguage("en-XA"), "en");
+});
+
+test("a bare minor-unit amount always shows its currency and two decimals", () => {
+  assert.equal(minorAmountText(34900, "AED", "en"), "AED 349.00");
+  assert.equal(minorAmountText(4200, "USD", "en"), "USD 42.00");
+  assert.equal(minorAmountText(5, "SAR", "en"), "SAR 0.05");
+  assert.equal(minorAmountText(123456789, "AED", "ru"), "AED 1,234,567.89");
+  assert.equal(minorAmountText(34900, "AED", "ar"), "349.00 AED");
+  assert.equal(minorAmountText(-250, "AED", "en"), "AED -2.50");
 });

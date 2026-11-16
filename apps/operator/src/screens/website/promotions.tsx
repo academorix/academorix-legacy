@@ -234,6 +234,8 @@ function PromotionsBoard({
     {
       id: "name",
       header: w("colName"),
+      width: "2fr",
+      minWidth: 200,
       isRowHeader: true,
       cell: (p) => (
         <div className="min-w-0">
@@ -255,6 +257,7 @@ function PromotionsBoard({
     {
       id: "kind",
       header: w("colKind"),
+      width: 150,
       cell: (p) => (
         <span className="inline-block rounded-md border border-separator bg-surface-secondary px-2 py-0.5 text-xs">
           {kindLabel(p.kind)}
@@ -264,6 +267,7 @@ function PromotionsBoard({
     {
       id: "where",
       header: w("colWhere"),
+      width: 130,
       cell: (p) => (
         <span dir="ltr" className="text-sm">
           {where(p)}
@@ -273,6 +277,7 @@ function PromotionsBoard({
     {
       id: "when",
       header: w("colWhen"),
+      width: 190,
       cell: (p) =>
         p.startsAt ? (
           <div className="text-sm">
@@ -293,17 +298,20 @@ function PromotionsBoard({
     {
       id: "state",
       header: w("colState"),
+      width: 150,
       cell: (p) => <PromotionStateChip state={p.shownState} />,
     },
     {
       id: "priority",
       header: w("colPriority"),
+      width: 90,
       align: "end",
       cell: (p) => <span className="tabular-nums">{p.priority}</span>,
     },
     {
       id: "actions",
       header: <span className="sr-only">{w("colActions")}</span>,
+      width: 56,
       align: "end",
       cell: (p) => (
         <RowMenu
@@ -435,7 +443,7 @@ function PromotionsBoard({
           <DataGrid<WebsitePromotion>
             aria-label={w("listTitle")}
             columns={columns}
-            contentClassName="min-w-[820px]"
+            contentClassName="min-w-[960px]"
             data={shown}
             getRowId={(p) => p.id}
             scrollContainerClassName="overflow-auto"

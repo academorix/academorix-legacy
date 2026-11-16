@@ -287,13 +287,13 @@ function KindCards({
     >
       {KIND_OPTIONS.map((k) => (
         <Radio key={k} value={k}>
-          <Radio.Control>
-            <Radio.Indicator />
-          </Radio.Control>
           <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
             <Label>{c(PROMOTION_KIND_KEY[k])}</Label>
-            <Description>{w(KIND_HINT[k])}</Description>
           </Radio.Content>
+          <Description>{w(KIND_HINT[k])}</Description>
         </Radio>
       ))}
     </RadioGroup>
@@ -565,10 +565,22 @@ function EditorBody({
 
       {mode === "revision" && promotion ? (
         <StatusNote
-          body={promotion.shownState === "ended" ? w("endedNoteBody") : w("liveNoteBody")}
+          body={
+            promotion.shownState === "ended"
+              ? w("endedNoteBody")
+              : promotion.shownState === "live"
+                ? w("liveNoteBody")
+                : w("revisionNoteBody")
+          }
           icon={<CircleCheck aria-hidden className="size-4" />}
           status="success"
-          title={promotion.shownState === "ended" ? w("endedNoteTitle") : w("liveNoteTitle")}
+          title={
+            promotion.shownState === "ended"
+              ? w("endedNoteTitle")
+              : promotion.shownState === "live"
+                ? w("liveNoteTitle")
+                : w("revisionNoteTitle")
+          }
         />
       ) : null}
 
@@ -834,9 +846,11 @@ function WhatSection({
       title={w("whatItIs")}
     >
       <div className="space-y-1">
-        <p className="text-sm font-medium">{w("kindLabel")}</p>
         {locked ? (
-          <p className="text-sm">{c(PROMOTION_KIND_KEY[draft.kind])}</p>
+          <>
+            <p className="text-sm font-medium">{w("kindLabel")}</p>
+            <p className="text-sm">{c(PROMOTION_KIND_KEY[draft.kind])}</p>
+          </>
         ) : (
           <Choice
             label={w("kindLabel")}
@@ -1090,7 +1104,7 @@ function WordsSection({
                   {w("typedPriceWarn", { price: "{price}" })}
                 </p>
               ) : null}
-              <p className="flex flex-wrap items-start gap-2 text-sm" role="status">
+              <div className="flex flex-wrap items-start gap-2 text-sm" role="status">
                 <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
                 <span className="text-xs text-muted">{w("previewValues")}</span>
                 {q.isPending ? (
@@ -1104,7 +1118,7 @@ function WordsSection({
                 ) : (
                   <span className="text-xs text-muted">{w("previewNothing")}</span>
                 )}
-              </p>
+              </div>
             </div>
           );
         }}
@@ -1478,7 +1492,7 @@ function WhenSection({
 
   return (
     <Section title={w("whenTitle")}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
         {when("startsAt", w("startsLabel"), w("startsHint"), true)}
         {when("endsAt", w("endsLabel"), w("endsHint"))}
       </div>

@@ -13,7 +13,7 @@ import {
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Tabs } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { DetailDrawer } from "@/components/detail-drawer";
@@ -235,15 +235,18 @@ export function WebsiteActivityScreen() {
 
   return (
     <div className="space-y-4">
-      <ActivityTabs count={count} tab={tab} onChange={setTab} />
       {tab === "changes" ? (
         <ChangesTab
+          tabs={<ActivityTabs count={count} tab={tab} onChange={setTab} />}
           fallbackCount={count}
           fallbackOldest={fallbacks.data?.oldestSince ?? null}
           onOpenReport={() => setTab("fallback")}
         />
       ) : (
-        <FallbackTab query={fallbacks} />
+        <FallbackTab
+          query={fallbacks}
+          tabs={<ActivityTabs count={count} tab={tab} onChange={setTab} />}
+        />
       )}
     </div>
   );
@@ -288,10 +291,13 @@ function ActivityTabs({
 /* ------------------------------------------------------------------------------------------ */
 
 function ChangesTab({
+  tabs,
   fallbackCount,
   fallbackOldest,
   onOpenReport,
 }: {
+  /** The Changes / Served from fallback tabs, drawn under the page title (board OpsWebsiteAudit). */
+  tabs: ReactNode;
   fallbackCount: number;
   fallbackOldest: string | null;
   onOpenReport: () => void;
@@ -317,6 +323,7 @@ function ChangesTab({
         description={w("description")}
         title={w("title")}
       />
+      {tabs}
       {fallbackCount > 0 ? (
         <StatusNote
           body={
@@ -687,18 +694,41 @@ function EntryDrawer({ entry, onClose }: { entry: WebsiteActivityEntry; onClose:
 /* Served from fallback                                                                       */
 /* ------------------------------------------------------------------------------------------ */
 
-function FallbackTab({ query }: { query: ReturnType<typeof useWebsiteFallbacks> }) {
+function FallbackTab({
+  query,
+  tabs,
+}: {
+  query: ReturnType<typeof useWebsiteFallbacks>;
+  tabs: ReactNode;
+}) {
   const { w, when } = useActivityWords();
   const { langName } = useContentWords();
 
   const items = useMemo(() => sortFallbacks(query.data?.items ?? []), [query.data]);
 
-  if (query.isPending) return <FrameLoading rows={5} />;
+  if (query.isPending)
+    return (
+      <div className="space-y-4">
+        <PageHeader title={w("title")} />
+        {tabs}
+        <FrameLoading rows={5} />
+      </div>
+    );
   if (query.isError && !query.data) {
-    return isNoPermission(query.error) ? (
-      <NoAccess title={w("noAccessTitle")} />
-    ) : (
-      <ContentError error={query.error} what={w("fbTitle")} onRetry={() => void query.refetch()} />
+    return (
+      <div className="space-y-4">
+        <PageHeader title={w("title")} />
+        {tabs}
+        {isNoPermission(query.error) ? (
+          <NoAccess title={w("noAccessTitle")} />
+        ) : (
+          <ContentError
+            error={query.error}
+            what={w("fbTitle")}
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </div>
     );
   }
   if (!query.data) return null;
@@ -785,6 +815,7 @@ function FallbackTab({ query }: { query: ReturnType<typeof useWebsiteFallbacks> 
         description={w("fbHint")}
         title={w("fbTitle")}
       />
+      {tabs}
       {!report.engineAvailable ? (
         <StatusNote
           icon={<TriangleExclamation aria-hidden className="size-4" />}

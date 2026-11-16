@@ -70,7 +70,15 @@ import { PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/ui";
 /** Any chip look from `lib/website/format.ts`, with its word translated. */
 export function StateChip({ look, size }: { look: ChipLook; size?: "sm" | "md" }) {
   const c = useWebsiteT(commonStrings);
-  return <ToneChip icon={look.icon} label={c(look.label)} size={size} tone={look.tone} />;
+  return (
+    <ToneChip
+      className="whitespace-nowrap"
+      icon={look.icon}
+      label={c(look.label)}
+      size={size}
+      tone={look.tone}
+    />
+  );
 }
 
 export function PromotionStateChip({
@@ -298,7 +306,7 @@ export function DiffTable({
         caption={caption}
         columns={columns}
         getRowId={(r) => r.id}
-        minWidth={480}
+        minWidth={360}
         rows={rows}
       />
       {unchanged ? (

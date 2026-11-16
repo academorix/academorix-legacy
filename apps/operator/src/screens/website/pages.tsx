@@ -486,7 +486,7 @@ function RowMenu({
           {editor ? (
             <Dropdown.Item id="editor" textValue={w("actEditor")}>
               <span className="flex items-center gap-2">
-                <ArrowUpRightFromSquare aria-hidden className="size-4" />
+                <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
                 {w("actEditor")}
               </span>
             </Dropdown.Item>

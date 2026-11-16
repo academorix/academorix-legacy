@@ -843,7 +843,7 @@ function GroupBlock({
         <DataGrid<RowWithGroup>
           aria-label={w("tableLabel", { group: group.label })}
           columns={withActions}
-          contentClassName="min-w-[960px]"
+          contentClassName="min-w-[960px] table-fixed"
           data={rows}
           getRowId={(r) => r.href}
           scrollContainerClassName="overflow-auto"
@@ -1068,10 +1068,10 @@ function PageDrawer({
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Switch isSelected={d.coming} onChange={(v) => setDraft(d.key, { coming: v })}>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
                     <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
                       <Label>{w("topicComing")}</Label>
                     </Switch.Content>
                   </Switch>

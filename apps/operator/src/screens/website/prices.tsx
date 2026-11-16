@@ -91,7 +91,13 @@ import {
   type VersionPhase,
 } from "@/lib/website/prices";
 import { pricesStrings } from "@/lib/website/prices-strings";
-import { amountsText, dubaiDate, dubaiDateTime, dubaiDayTime } from "@/lib/website/values";
+import {
+  amountsText,
+  dubaiDate,
+  dubaiDateTime,
+  dubaiDayTime,
+  minorAmountText,
+} from "@/lib/website/values";
 import {
   Choice,
   Facts,
@@ -155,8 +161,8 @@ const planName = (id: string): string =>
 
 /** Money from whole minor units, in the Ops language (two decimals). */
 function useMoney(): (minor: number, currency: string) => string {
-  const { format } = useI18n();
-  return (minor, currency) => format.money({ amountMinor: minor, currency });
+  const { locale } = useI18n();
+  return (minor, currency) => minorAmountText(minor, currency, locale);
 }
 
 /** An operator's name when the roster says it, else a plain word. Never an id. */

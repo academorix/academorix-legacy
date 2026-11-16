@@ -482,15 +482,15 @@ function ChangeStatusDialog({
         >
           {STATUS_ORDER.map((s) => (
             <Radio key={s} value={s}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
               <Radio.Content>
+                <Radio.Control>
+                  <Radio.Indicator />
+                </Radio.Control>
                 <Label className="flex items-center gap-2">
                   <SiteStatusChip status={s} />
                 </Label>
-                <Description>{w(OPTION_WORD[s])}</Description>
               </Radio.Content>
+              <Description>{w(OPTION_WORD[s])}</Description>
             </Radio>
           ))}
         </RadioGroup>

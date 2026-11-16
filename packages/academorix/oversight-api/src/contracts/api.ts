@@ -70,8 +70,33 @@ export const OVERSIGHT_DOMAINS = [
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
 
-/** Every read and write of the product. Screens reach it only through the `./react` hooks. */
-export interface OversightCalls
+/** What a caller may pass to any call, as the optional second argument. */
+export interface CallOptions {
+  /**
+   * Cancels the call. An aborted call rejects with `CancelledError` and a write that has not
+   * committed yet does not commit (a write the server already committed still answers its first
+   * result when sent again with the same key).
+   */
+  signal?: AbortSignal;
+}
+
+/**
+ * Gives every call of an interface the optional second argument `options?: CallOptions`, so a
+ * contract file declares only its input and the cancellation is added once, here. A call with no
+ * input or an optional input keeps it optional (`getWall()` still works); the options are always
+ * the second argument (`getWall(undefined, { signal })`).
+ */
+export type WithCallOptions<T> = {
+  [K in keyof T]: T[K] extends (...args: infer A) => infer R
+    ? A["length"] extends 0
+      ? // No input: the options still come second, so `call(undefined, { signal })`.
+        (input?: undefined, options?: CallOptions) => R
+      : (...args: [...A, options?: CallOptions]) => R
+    : T[K];
+};
+
+/** Every call of the product as the contract files declare it (one input each). */
+export interface OversightCallSet
   extends
     SessionApi,
     OverviewApi,
@@ -113,6 +138,9 @@ export interface OversightCalls
     CompareApi,
     OnboardingApi,
     AcademySideApi {}
+
+/** Every read and write of the product. Screens reach it only through the `./react` hooks. */
+export type OversightCalls = WithCallOptions<OversightCallSet>;
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */

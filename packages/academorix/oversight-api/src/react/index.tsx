@@ -53,7 +53,22 @@ export {
   useOpenEvidenceDocument,
   useReturnEvidenceUnread,
 } from "./evidence";
-export { oversightKey, refreshOversight, type ReadOptions } from "./hooks";
+export {
+  flattenPages,
+  oversightKey,
+  oversightPagesKey,
+  refreshOversight,
+  useIntentKey,
+  useOversightInfiniteList,
+  type IntentKeySource,
+  type OversightWrite,
+  type PagedCall,
+  type PagedInput,
+  type PagedItem,
+  type ReadOptions,
+  type WriteCallOptions,
+  type WriteOptions,
+} from "./hooks";
 export {
   useInspectionPlanOptions,
   useInspections,

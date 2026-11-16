@@ -1,30 +1,43 @@
+import { useCallback, useState } from "react";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
+  type MutateOptions,
   type QueryClient,
+  type UseMutationResult,
 } from "@tanstack/react-query";
 
-import type { OversightCalls } from "../contracts/api";
-import { isRetryableError } from "../core/errors";
-import { newIdempotencyKey } from "../core/idempotency";
+import type { CallOptions, OversightCalls } from "../contracts/api";
+import type { Page } from "../contracts/common";
+import { isCancelled, isRetryableError } from "../core/errors";
+import { createIntentKey, newIdempotencyKey, type IntentKey } from "../core/idempotency";
 import { useOversightApi } from "./context";
 
 /*
- * The two helpers every Oversight hook is made from, so the query keys and the idempotency keys
- * of the whole product are built in this one file (ci/scripts/check-query-keys.mjs).
+ * The helpers every Oversight hook is made from, so the query keys and the idempotency keys of the
+ * whole product are built in this one file (ci/scripts/check-query-keys.mjs).
  */
 
 type Call = keyof OversightCalls;
 type Arg<K extends Call> = Parameters<OversightCalls[K]>[0];
 type Result<K extends Call> = Awaited<ReturnType<OversightCalls[K]>>;
+type Run<R> = (input: unknown, options?: CallOptions) => Promise<R>;
 
 /** The key of a read: `["oversight", <domain root>, <method>, <query>]`. */
 export const oversightKey = (root: string, method: string, query?: unknown) =>
   ["oversight", root, method, query ?? null] as const;
 
-const retry = (failures: number, error: unknown) => failures < 2 && isRetryableError(error);
+/** A cancelled call is never retried; a network hiccup or an unavailable server is, twice. */
+/** The key of an infinite list: the key of its one-page read plus `"pages"` (they never share data). */
+export const oversightPagesKey = (root: string, method: string, query?: unknown) =>
+  [...oversightKey(root, method, query), "pages"] as const;
+
+const retry = (failures: number, error: unknown) =>
+  !isCancelled(error) && failures < 2 && isRetryableError(error);
 
 export interface ReadOptions {
   enabled?: boolean;
@@ -37,6 +50,28 @@ export interface ReadOptions {
   gcTime?: number;
 }
 
+/** The react-query options of a read, kept apart from the hook so they can run without React. */
+export function oversightReadOptions<K extends Call>(
+  api: OversightCalls,
+  root: string,
+  method: K,
+  query?: Arg<K>,
+  options: ReadOptions = {},
+) {
+  return {
+    queryKey: oversightKey(root, method, query),
+    // react-query's signal fires when the screen leaves or the query is cancelled: the call stops.
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      (api[method] as unknown as Run<Result<K>>)(query, { signal }),
+    enabled: options.enabled,
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
+    refetchInterval: options.refetchInterval,
+    staleTime: options.staleTime,
+    gcTime: options.gcTime,
+    retry,
+  };
+}
+
 export function useOversightRead<K extends Call>(
   root: string,
   method: K,
@@ -44,17 +79,76 @@ export function useOversightRead<K extends Call>(
   options: ReadOptions = {},
 ) {
   const api = useOversightApi();
-  return useQuery<Result<K>>({
-    queryKey: oversightKey(root, method, query),
-    queryFn: () => (api[method] as (q?: Arg<K>) => Promise<Result<K>>)(query),
+  return useQuery<Result<K>>(oversightReadOptions(api, root, method, query, options));
+}
+
+/* ---- Cursor paging ------------------------------------------------------------------------- */
+
+/** The calls that answer a cursor page: an input that takes `cursor` and a result with `items`. */
+export type PagedCall = {
+  [K in Call]: Result<K> extends Page<unknown>
+    ? NonNullable<Arg<K>> extends { cursor?: string }
+      ? K
+      : never
+    : never;
+}[Call];
+
+/** The row type of a paged call. */
+export type PagedItem<K extends PagedCall> = Result<K> extends Page<infer T> ? T : never;
+
+/** The input of a paged call without its cursor (the hook owns the cursor). */
+export type PagedInput<K extends PagedCall> = Omit<NonNullable<Arg<K>>, "cursor">;
+
+/** The react-query options of an infinite list: the cursor of the last page asks for the next. */
+export function oversightInfiniteOptions<K extends PagedCall>(
+  api: OversightCalls,
+  root: string,
+  method: K,
+  input?: PagedInput<K>,
+  options: ReadOptions = {},
+) {
+  return {
+    // The cursor is not part of the key: every page of one list belongs to one query.
+    queryKey: oversightPagesKey(root, method, input),
+    queryFn: ({ pageParam, signal }: { pageParam: string | undefined; signal: AbortSignal }) =>
+      (api[method] as unknown as Run<Result<K>>)(
+        pageParam === undefined ? input : { ...input, cursor: pageParam },
+        { signal },
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: Result<K>) => (last as Page<unknown>).nextCursor,
     enabled: options.enabled,
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
     refetchInterval: options.refetchInterval,
     staleTime: options.staleTime,
     gcTime: options.gcTime,
     retry,
-  });
+  };
 }
+
+/**
+ * Every page of a list the server pages with a cursor, as one query: `fetchNextPage()` asks for
+ * the next page, `hasNextPage` is false on the last one, `flattenPages(data)` is the rows so far.
+ * Pass the same input as the one-page read minus `cursor`.
+ */
+export function useOversightInfiniteList<K extends PagedCall>(
+  root: string,
+  method: K,
+  input?: PagedInput<K>,
+  options: ReadOptions = {},
+) {
+  const api = useOversightApi();
+  return useInfiniteQuery(oversightInfiniteOptions(api, root, method, input, options));
+}
+
+/** The rows of every page loaded so far, in order. */
+export function flattenPages<T>(
+  data: InfiniteData<{ items: readonly T[] }> | undefined,
+): readonly T[] {
+  return data ? data.pages.flatMap((p) => p.items) : [];
+}
+
+/* ---- Writes -------------------------------------------------------------------------------- */
 
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
@@ -65,20 +159,128 @@ export function refreshOversight(qc: QueryClient, roots: readonly string[] | "al
 }
 
 /**
- * A write: the idempotency key is added here (one per press; pass your own to retry the same
- * intent), and the reads it changes are asked again when it settles.
+ * The key of one form intent: a string you keep, or the handle of `useIntentKey()`, which the
+ * write renews itself after a success and when `reset()` is called.
  */
-export function useOversightWrite<K extends Call>(method: K, refreshes: readonly string[] | "all") {
+export type IntentKeySource = string | IntentKey;
+
+export interface WriteOptions {
+  intentKey?: IntentKeySource;
+}
+
+/** What `mutate` takes after the input, besides react-query's own callbacks. */
+export type WriteCallOptions<K extends Call> = MutateOptions<
+  Result<K>,
+  unknown,
+  WithoutKey<Arg<K>>,
+  unknown
+> &
+  WriteOptions &
+  CallOptions;
+
+export interface WriteExtras {
+  signal?: AbortSignal;
+  intentKey?: IntentKeySource;
+}
+
+// What was given to one `mutate` call besides its input, found again by the copy of the input
+// that react-query hands to the mutation function (so `variables` stays the input).
+const extrasOf = new WeakMap<object, WriteExtras>();
+
+/**
+ * A copy of the input that carries the call's signal and intent key to the mutation function. A
+ * copy per call, so two quick calls with one input object keep their own signal and key.
+ */
+export function withWriteExtras<I extends object>(input: I, extras?: WriteExtras): I {
+  const copy = { ...input };
+  if (extras?.signal || extras?.intentKey) extrasOf.set(copy, extras);
+  return copy;
+}
+
+const keyOf = (source: IntentKeySource) => (typeof source === "string" ? source : source.key);
+
+/**
+ * The react-query options of a write. The key of the attempt is, in order: `idempotencyKey` in the
+ * input, the call's `intentKey`, the hook's `intentKey`, else a new key (one per press).
+ */
+export function oversightWriteOptions<K extends Call>(
+  api: OversightCalls,
+  method: K,
+  hookIntent: IntentKeySource | undefined,
+) {
+  return {
+    mutationFn: async (input: WithoutKey<Arg<K>>): Promise<Result<K>> => {
+      const extras = extrasOf.get(input as object);
+      const intent = extras?.intentKey ?? hookIntent;
+      const given = (input as { idempotencyKey?: string }).idempotencyKey;
+      const idempotencyKey = given ?? (intent ? keyOf(intent) : newIdempotencyKey());
+      const result = await (api[method] as unknown as Run<Result<K>>)(
+        { ...input, idempotencyKey },
+        extras?.signal ? { signal: extras.signal } : undefined,
+      );
+      // The intent is done: the next form of this kind is a new intent with its own key.
+      if (typeof intent === "object") intent.renew();
+      return result;
+    },
+  };
+}
+
+export type OversightWrite<K extends Call> = Omit<
+  UseMutationResult<Result<K>, unknown, WithoutKey<Arg<K>>>,
+  "mutate" | "mutateAsync"
+> & {
+  mutate: (input: WithoutKey<Arg<K>>, options?: WriteCallOptions<K>) => void;
+  mutateAsync: (input: WithoutKey<Arg<K>>, options?: WriteCallOptions<K>) => Promise<Result<K>>;
+};
+
+/**
+ * A write: the idempotency key is added here, and the reads it changes are asked again when it
+ * settles. Without an `intentKey` every `mutate` call is a new intent with a new key (a second
+ * press does it again). A form passes the key of its intent (`useIntentKey()`), so a retry after a
+ * failure the user could not see replays the first attempt instead of doing it twice.
+ * `mutate(input, { signal })` cancels the call; a cancelled write has not committed.
+ */
+export function useOversightWrite<K extends Call>(
+  method: K,
+  refreshes: readonly string[] | "all",
+  options: WriteOptions = {},
+): OversightWrite<K> {
   const api = useOversightApi();
   const qc = useQueryClient();
-  return useMutation<Result<K>, unknown, WithoutKey<Arg<K>>>({
-    mutationFn: (input) =>
-      (api[method] as unknown as (a: unknown) => Promise<Result<K>>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+  const m = useMutation<Result<K>, unknown, WithoutKey<Arg<K>>>({
+    ...oversightWriteOptions(api, method, options.intentKey),
     onSettled: () => refreshOversight(qc, refreshes),
   });
+  const { mutate: run, mutateAsync: runAsync, reset: resetMutation } = m;
+  const mutate = useCallback(
+    (input: WithoutKey<Arg<K>>, call?: WriteCallOptions<K>) => {
+      const { signal, intentKey, ...callbacks } = call ?? {};
+      run(withWriteExtras(input, { signal, intentKey }), callbacks);
+    },
+    [run],
+  );
+  const mutateAsync = useCallback(
+    (input: WithoutKey<Arg<K>>, call?: WriteCallOptions<K>) => {
+      const { signal, intentKey, ...callbacks } = call ?? {};
+      return runAsync(withWriteExtras(input, { signal, intentKey }), callbacks);
+    },
+    [runAsync],
+  );
+  const reset = useCallback(() => {
+    // The user starts over: the old intent is finished, so its handle gets a new key.
+    if (typeof options.intentKey === "object") options.intentKey.renew();
+    resetMutation();
+  }, [resetMutation, options.intentKey]);
+  return { ...m, mutate, mutateAsync, reset };
+}
+
+/**
+ * The idempotency key of one form intent: new when the form mounts (a sheet that mounts on open),
+ * kept across every attempt, renewed after a success (`useOversightWrite` does it when given the
+ * handle) and by `renew()` when the intent is dropped (cancel, close).
+ */
+export function useIntentKey(): IntentKey {
+  return useState(createIntentKey)[0];
 }
 
 /** A write of the demo extension. It changes who is signed in or what was saved: ask everything again. */

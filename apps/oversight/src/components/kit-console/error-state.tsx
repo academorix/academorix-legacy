@@ -1,5 +1,5 @@
 // Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/platform/error-state.tsx)
-import { isApiError } from "@academorix/oversight-api";
+import { isApiError, isCancelled, isNetworkError } from "@academorix/oversight-api";
 import {
   ArrowRotateLeft,
   CircleExclamation,
@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
  * and offers the one useful next step. Classed by the error the server sent: a record outside
  * the official's reach is "not found" (the same as one that does not exist), a missing
  * capability is "no access" and says who can see it; neither offers a retry that cannot help.
+ * A cancelled call (`CancelledError`) draws nothing.
  */
 
 export type ErrorCategory =
@@ -31,7 +32,10 @@ export type ErrorCategory =
   | "unavailable";
 
 export function classifyError(error: unknown): ErrorCategory {
-  if (!isApiError(error)) return error instanceof TypeError ? "network" : "server";
+  // The typed network error (an `unavailable` of kind network) and a bare TypeError from fetch are
+  // the same thing here and in the retry policy (`isRetryableError`).
+  if (isNetworkError(error)) return "network";
+  if (!isApiError(error)) return "server";
   switch (error.code) {
     case "permission_denied":
       return "permission";
@@ -86,6 +90,8 @@ export function ErrorState({
   compact?: boolean;
 }) {
   const { t } = useI18n();
+  // A cancelled call (the screen left, a sheet closed) is not a failure: nothing to say.
+  if (isCancelled(error)) return null;
   const category = classifyError(error);
   const Icon = ICON[category];
   const action = ACTION[category];

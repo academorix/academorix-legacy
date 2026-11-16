@@ -8,12 +8,20 @@ export {
 } from "./people";
 export {
   ApiError,
+  apiErrorFromWire,
+  CancelledError,
   isApiError,
+  isCancelled,
+  isNetworkError,
   isNotAvailable,
   isRetryableError,
+  NetworkError,
+  networkError,
   NotAvailableError,
   type ApiErrorCode,
   type ApiFieldError,
+  type WireErrorBody,
+  type WireHeaders,
 } from "./core/errors";
-export { newIdempotencyKey } from "./core/idempotency";
+export { createIntentKey, newIdempotencyKey, type IntentKey } from "./core/idempotency";
 export { composeOversightApi, readOversightSwitches, type OversightSwitches } from "./core/compose";

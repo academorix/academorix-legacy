@@ -19,7 +19,8 @@ privacy and law, model). Nothing here is legal advice; the lawyer questions of t
 Every domain of `OVERSIGHT_DOMAINS` has one section of section 4 (its `VITE_OVERSIGHT_DATA_<DOMAIN>`
 switch) and, where the demo adapter invents something, one of section 5. The number of calls is
 `OVERSIGHT_METHOD_DOMAINS`; `src/contract.registry.test.ts` keeps this list, the registry and the
-adapter in step.
+adapter in step. How a call travels (headers, errors, paging, keys, revisions, cancellation) is
+section 7, "Wire protocol".
 
 | Domain | Calls | Writes |
 | --- | --- | --- |
@@ -66,7 +67,8 @@ adapter in step.
    derives it from the role name. Hiding is presentation: a call for a section the official's role
    does not include answers `permission_denied`, whatever the app shows.
 5. **Writes are idempotent.** Every write carries `idempotencyKey`; a replay returns the first
-   result and changes nothing. Writes are audited server-side.
+   result and changes nothing. Writes are audited server-side. The key is made per user intent and
+   kept across retries; edit-like writes also carry a `revision` (section 7).
 6. **Errors** use the `@academorix/api` model (Encore codes): `unauthenticated`,
    `permission_denied`, `not_found`, `invalid_argument` (with field details), `failed_precondition`
    (with a stable `reason`), `aborted`, `resource_exhausted`, `unavailable`.
@@ -1383,3 +1385,119 @@ Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and faciliti
 (board "licence and documents"), officials' notes, comparing academies, exports, moving or
 cancelling a visit, routes of the day, corrective actions as rows, the inspector's tablet,
 opening a case, and corrections to a timeline entry.
+
+## 7. Wire protocol
+
+How a call travels once the HTTP adapter is bound. The contract (`OversightCalls`) is unchanged; this
+section is the backend's brief for everything that is not a call's own shape. It is written by hand;
+the per-call route tables of section 4 will be generated from the route table and are not repeated
+here. The client side is `src/core/errors.ts` (`apiErrorFromWire`, `networkError`) and
+`src/react/hooks.ts`; their tests are `core.errors.test.ts` and `contract.*.test.ts`.
+
+### 7.1 Request
+
+- JSON over HTTPS, `Content-Type: application/json`, UTF-8. The session is a host-only, `Secure`,
+  `HttpOnly`, `SameSite=Lax` cookie; no request carries a token, an authority id or a role
+  (section 1, rule 1).
+- Headers the client sends:
+
+| Header | On | Meaning |
+| --- | --- | --- |
+| `Idempotency-Key` | every write | the contract's `idempotencyKey`, moved out of the body (7.4) |
+| `X-Request-Id` | every call | an id made by the client (a UUID), echoed back on the answer and in `ApiError.requestId`; the server makes one when absent |
+| `If-Match` | a write that edits a record | the record's `revision` the screen was showing (7.5); the body also carries `revision`, either is enough |
+| `Accept-Language` | every call | the screen's language; the server answers texts it makes in it |
+
+- A read is `GET` with its query in the query string; a write is `POST`, `PUT` or `DELETE` with a
+  JSON body. A read never changes anything (`getRequestView` and the document openings are `POST
+  .../openings` because opening is logged).
+
+### 7.2 Response and errors
+
+A success is `200` (or `201` for a created record) with the call's result as the body, no envelope.
+A failure is a status below and the body
+
+```json
+{ "error": { "code": "invalid_argument", "message": "The grounds name a person.",
+             "reason": "person_in_text",
+             "details": [{ "field": "grounds", "message": "Remove the name." }],
+             "requestId": "7f0e..." } }
+```
+
+`code` is one of the contract's eight codes, `message` is words a person may read, `reason` is the
+stable word a screen may translate (`suppressed_group`, `person_in_text`, `same_approver`,
+`stale_revision`, `expired`, ...), `details` is on `invalid_argument` only, `requestId` repeats the
+`X-Request-Id` header. **The status decides the code**; the body's `code` only tells `aborted` from
+`failed_precondition` on a 409 or 412. A body that is not this envelope (a proxy's page, nothing) is
+read from the status alone.
+
+| Status | `code` | Notes |
+| --- | --- | --- |
+| 401 | `unauthenticated` | no session, or it ended; the app shows sign-in in place |
+| 403 | `permission_denied` | the role does not include it; never used for "outside reach" |
+| 404 | `not_found` | also outside reach, with the same message as an id that does not exist |
+| 400 (or 422) | `invalid_argument` | with `details` per field; `reason` for refusals such as `person_in_text` |
+| 409 or 412 | `failed_precondition` | a state refusal with a stable `reason` (`wrong_status`, `same_approver`) |
+| 409 or 412 | `aborted` | a stale `revision` (`reason: stale_revision`): reload and decide again; 412 when `If-Match` failed |
+| 429 | `resource_exhausted` | with `Retry-After` |
+| 502, 503, 504 (any other 5xx) | `unavailable` | may carry `Retry-After` |
+
+The client turns "no answer at all" (offline, DNS, reset, timeout) into `unavailable` of kind
+`network` (`NetworkError`), and a call its own caller stopped into `CancelledError`, which is not an
+`ApiError`, is never retried and is never shown as a failure.
+
+Headers the server sends on every answer: `X-Request-Id`; on `429` and on `503` `Retry-After`
+(seconds or an HTTP date); on every call to a limited class `RateLimit-Limit`, `RateLimit-Remaining`
+and `RateLimit-Reset` (seconds); on a replay `Idempotency-Replayed: true`.
+
+### 7.3 Cursor paging
+
+A list takes `?limit=` (1 to 100, default 25) and `?cursor=` and answers `{ items, nextCursor?, total }`.
+The cursor is **opaque**: the client sends back exactly what the last page gave and never reads or
+builds one. It is stable for the same position of the same query (a keyset, not a page number), and
+the order is deterministic, so a row is on exactly one page unless the list changes between asks.
+`nextCursor` is absent on the last page. A cursor the server did not make, or one made for another
+query, is `400 invalid_argument` with `details: [{ "field": "cursor", ... }]`. `total` counts the
+rows matching the query across all pages (it is a `Count`-style figure where it is about children).
+Filtering and sorting are the server's; changing a filter starts again without a cursor.
+
+### 7.4 Idempotency
+
+- Every write sends `Idempotency-Key`. The key is made **per user intent**, not per press: a form
+  makes one when it opens and sends it with every attempt until the write succeeds or the form is
+  dropped, so a retry after a lost answer replays the first result instead of doing it twice.
+- The server keeps the answer of a **completed** write (a 2xx) under `(official, method, key)` for
+  **24 hours** and returns it unchanged, with `Idempotency-Replayed: true`, to any later call with
+  the same key. A replay changes nothing and is not audited again.
+- A failed write does **not** consume the key: `invalid_argument`, `failed_precondition`,
+  `permission_denied`, `not_found`, `aborted`, `unavailable` and a timeout leave it free, so the
+  user may correct the form and send it again under the same key.
+- Another request with the same key while the first is still running is `409 failed_precondition`,
+  reason `request_in_progress`, with `Retry-After: 1`. The same key with a different body is
+  `409 failed_precondition`, reason `idempotency_key_reused`.
+
+### 7.5 Concurrency (revisions)
+
+A record that more than one official can edit has a `revision` (an opaque string that changes on every
+write) in the read that shows it. The write that edits it sends that `revision` back (body field and
+`If-Match`). When it is not the record's current one the answer is `412` `aborted` with reason
+`stale_revision`, nothing is written, and the screen reloads the record and asks the person to decide
+again. A write that sends no `revision` is applied to whatever is current (the demo adapter and the
+old callers do this). Revisions today: standards (`saveStandardChange`), the brand draft
+(`saveBrandDraft`, `publishBrand`), the sign-in policy (`saveSignInPolicy`), an evidence item
+(`decideEvidence`), a case (`issueCaseStep`), an academy's visit plan (`planInspection`), an appeal
+(`scheduleAppealHearing`), a visit's task list (`setVisitTask`) and the academy's badge
+(`saveAcademyBadge`).
+
+### 7.6 Cancellation
+
+Every call takes `options?: { signal }` as its second argument. The browser aborts the request;
+the server treats a connection that closed before the write committed as not committed (best
+effort: a write that already committed is replayed from its key, 7.4). A read abandoned by a
+screen that left is simply dropped.
+
+### 7.7 Retries
+
+The client retries a **read** twice on `unavailable` and `aborted` (network failures included) and never
+on any other code; `Retry-After` on `429` is shown to the person, not slept. It never retries a
+**write** by itself: the person presses again, and the intent's key makes that safe (7.4).

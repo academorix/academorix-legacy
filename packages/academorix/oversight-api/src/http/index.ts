@@ -1,5 +1,6 @@
 import { OVERSIGHT_METHOD_DOMAINS, type OversightApi } from "../contracts/api";
-import { NotAvailableError } from "../core/errors";
+import { CancelledError, NotAvailableError } from "../core/errors";
+import type { CallOptions } from "../contracts/api";
 
 export interface HttpOversightOptions {
   /** The page's own origin path the Worker proxies to the API (`/api`). Unused until bound. */
@@ -15,6 +16,11 @@ export interface HttpOversightOptions {
 export function createHttpOversightApi(_options: HttpOversightOptions = {}): OversightApi {
   const out: Record<string, unknown> = { demo: null };
   for (const method of Object.keys(OVERSIGHT_METHOD_DOMAINS))
-    out[method] = () => Promise.reject(new NotAvailableError(`oversight.${method}`));
+    out[method] = (_input?: unknown, options?: CallOptions) =>
+      Promise.reject(
+        options?.signal?.aborted
+          ? new CancelledError()
+          : new NotAvailableError(`oversight.${method}`),
+      );
   return out as unknown as OversightApi;
 }

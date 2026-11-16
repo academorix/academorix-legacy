@@ -1,5 +1,5 @@
 import type { OversightCalls } from "../contracts/api";
-import { ApiError, type ApiErrorCode } from "../core/errors";
+import { ApiError, CancelledError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import { freshAdminState, type AdminState } from "./admin-state";
@@ -335,17 +335,40 @@ export class FixtureRuntime {
     return leaves;
   }
 
-  private async settle(method: keyof OversightCalls): Promise<void> {
+  /**
+   * The signal of the call being started. `cancellable` sets it for the synchronous start of a
+   * call, and `read` / `write` take it at their entry, so a domain file never passes it along.
+   */
+  private ambient: AbortSignal | undefined;
+
+  /**
+   * Runs the start of a call with its signal in scope. An already aborted signal rejects before
+   * the call begins (nothing is read, nothing committed).
+   */
+  withSignal<T>(signal: AbortSignal | undefined, start: () => Promise<T>): Promise<T> {
+    if (signal?.aborted) return Promise.reject(new CancelledError());
+    const before = this.ambient;
+    this.ambient = signal;
+    try {
+      return start();
+    } finally {
+      this.ambient = before;
+    }
+  }
+
+  private async settle(method: keyof OversightCalls, signal?: AbortSignal): Promise<void> {
     const l = this.options.latencyMs ?? [150, 400];
     const ms = typeof l === "number" ? l : l[0] + Math.random() * (l[1] - l[0]);
-    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+    if (ms > 0) await sleep(ms, signal);
+    if (signal?.aborted) throw new CancelledError();
     const forced = this.options.failures?.[method];
     if (forced) throw new ApiError(forced, "The demo was asked to fail this call.");
   }
 
   /** A read: latency, a forced failure if asked, then the answer. */
   async read<T>(method: keyof OversightCalls, answer: () => T): Promise<T> {
-    await this.settle(method);
+    const signal = this.ambient;
+    await this.settle(method, signal);
     return clone(answer());
   }
 
@@ -355,7 +378,10 @@ export class FixtureRuntime {
     idempotencyKey: string,
     apply: () => T,
   ): Promise<T> {
-    if (!method.startsWith("demo.")) await this.settle(method as keyof OversightCalls);
+    const signal = this.ambient;
+    if (!method.startsWith("demo.")) await this.settle(method as keyof OversightCalls, signal);
+    // The commit point: a signal that fired before this line means nothing is written.
+    if (signal?.aborted) throw new CancelledError();
     if (!idempotencyKey) throw new ApiError("invalid_argument", "An idempotency key is required.");
     const replayKey = `${method}:${idempotencyKey}`;
     if (this.replays.has(replayKey)) return clone(this.replays.get(replayKey) as T);
@@ -364,6 +390,22 @@ export class FixtureRuntime {
     this.save();
     return clone(result);
   }
+}
+
+/** Waits `ms`, or rejects with `CancelledError` the moment the signal fires. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new CancelledError());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new CancelledError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /** Answers are copies, as from a wire: a screen can never change the adapter's data by accident. */

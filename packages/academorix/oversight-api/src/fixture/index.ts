@@ -1,4 +1,4 @@
-import type { OversightApi } from "../contracts/api";
+import type { CallOptions, OversightApi } from "../contracts/api";
 import { academiesFixture } from "./academies";
 import { academySideFixture } from "./academy-side";
 import { academyRecordFixture } from "./academy-record";
@@ -51,7 +51,7 @@ export type { FixtureOptions, StorageLike } from "./runtime";
  */
 export function createFixtureOversightApi(options: FixtureOptions = {}): OversightApi {
   const rt = new FixtureRuntime(options);
-  return {
+  const api: OversightApi = {
     ...sessionFixture(rt),
     ...overviewFixture(rt),
     ...mapFixture(rt),
@@ -94,4 +94,20 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academySideFixture(rt),
     demo: demoFixture(rt),
   };
+  return cancellable(rt, api);
+}
+
+/**
+ * Gives every call the second argument of the contract (`options.signal`): the domain files stay
+ * as they are, and the runtime honours the signal while the call waits and before a write commits.
+ */
+function cancellable(rt: FixtureRuntime, api: OversightApi): OversightApi {
+  const out: Record<string, unknown> = { demo: api.demo };
+  for (const [name, fn] of Object.entries(api)) {
+    if (name === "demo" || typeof fn !== "function") continue;
+    const call = fn as (input?: unknown) => Promise<unknown>;
+    out[name] = (input?: unknown, options?: CallOptions) =>
+      rt.withSignal(options?.signal, () => call(input));
+  }
+  return out as unknown as OversightApi;
 }

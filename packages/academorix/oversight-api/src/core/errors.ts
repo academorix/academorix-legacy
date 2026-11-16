@@ -30,6 +30,10 @@ export class ApiError extends Error {
      * message stays the fallback.
      */
     readonly reason?: string,
+    /** The server's id of the failed call (`X-Request-Id`), so support can find it in the logs. */
+    readonly requestId?: string,
+    /** On `resource_exhausted` and `unavailable`: seconds to wait, from `Retry-After`. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -51,9 +55,143 @@ export class NotAvailableError extends ApiError {
 export const isNotAvailable = (e: unknown): e is NotAvailableError =>
   e instanceof NotAvailableError;
 
+/**
+ * The caller cancelled (an `AbortSignal` fired): leaving a screen, the Assistant's Stop, a closed
+ * sheet. It is not an `ApiError` (it never came from the server) and not the contract's conflict
+ * kind `aborted` (a stale revision). Nothing retries it and no screen shows it as a failure.
+ */
+export class CancelledError extends Error {
+  readonly kind = "cancelled" as const;
+  constructor(message = "The call was cancelled.") {
+    super(message);
+    this.name = "CancelledError";
+  }
+}
+
+export const isCancelled = (e: unknown): e is CancelledError => e instanceof CancelledError;
+
+/**
+ * The call never got an answer: the network is down, the host did not answer, a proxy cut the
+ * connection or the call timed out. Always `unavailable`, with `kind: "network"`.
+ */
+export class NetworkError extends ApiError {
+  readonly kind = "network" as const;
+  constructor(message = "The server could not be reached.", cause?: unknown) {
+    super("unavailable", message);
+    this.name = "NetworkError";
+    if (cause !== undefined) (this as { cause?: unknown }).cause = cause;
+  }
+}
+
+/** Wraps what `fetch` threw (a `TypeError` in browsers) as the typed network error. */
+export function networkError(cause?: unknown): NetworkError {
+  const message = cause instanceof Error && cause.message ? cause.message : undefined;
+  return new NetworkError(
+    message ? `The server could not be reached (${message}).` : undefined,
+    cause,
+  );
+}
+
+/**
+ * Whether a failure is "the network" for a screen and for the retry policy alike: the typed
+ * `NetworkError`, or a bare `TypeError` (what `fetch` throws when it cannot connect, before an
+ * adapter wraps it). A cancelled call is neither.
+ */
+export function isNetworkError(e: unknown): boolean {
+  return e instanceof NetworkError || (!isCancelled(e) && !isApiError(e) && e instanceof TypeError);
+}
+
 /** Whether a failed read is worth retrying: a network hiccup is, an answer is not. */
 export function isRetryableError(e: unknown): boolean {
-  if (isNotAvailable(e)) return false;
+  if (isCancelled(e) || isNotAvailable(e)) return false;
+  if (isNetworkError(e)) return true;
   if (!(e instanceof ApiError)) return true;
   return e.code === "unavailable" || e.code === "aborted";
+}
+
+/** What `apiErrorFromWire` reads of a response's headers (`Headers` satisfies it). */
+export interface WireHeaders {
+  get(name: string): string | null;
+}
+
+/** The body of every failed response: `{ error: { code, message, reason?, details?, requestId? } }`. */
+export interface WireErrorBody {
+  error: {
+    code?: string;
+    message?: string;
+    reason?: string;
+    details?: readonly { field?: unknown; message?: unknown }[];
+    requestId?: string;
+  };
+}
+
+/** The code a status stands for. 409 and 412 may be refined to `aborted` by the body. Any other status is `unavailable`. */
+function codeOfStatus(status: number): ApiErrorCode {
+  if (status === 401) return "unauthenticated";
+  if (status === 403) return "permission_denied";
+  if (status === 404) return "not_found";
+  if (status === 400 || status === 422) return "invalid_argument";
+  if (status === 409 || status === 412) return "failed_precondition";
+  if (status === 429) return "resource_exhausted";
+  return "unavailable";
+}
+
+/** `Retry-After` is delta-seconds or an HTTP date; anything else is ignored. */
+function retryAfterOf(value: string | null, now: number): number | undefined {
+  if (!value) return undefined;
+  const v = value.trim();
+  if (/^\d+$/.test(v)) return Number(v);
+  const at = Date.parse(v);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
+}
+
+/**
+ * The typed error of a failed response (docs/specs/oversight-api.md, Wire protocol). The status
+ * decides the code; a body that names a known code of the same family may refine it (a 409 whose
+ * body says `aborted` is a stale revision, any other 409 or 412 is `failed_precondition`). A
+ * body that is not the envelope (an HTML page from a proxy, plain text, nothing) still gives a
+ * typed error from the status alone. `reason`, `details` and the request id are kept.
+ */
+export function apiErrorFromWire(
+  status: number,
+  body: unknown,
+  headers: WireHeaders,
+  now: number = Date.now(),
+): ApiError {
+  const env = (body as Partial<WireErrorBody> | null | undefined)?.error;
+  const e = env && typeof env === "object" ? env : undefined;
+  let code = codeOfStatus(status);
+  if (
+    (status === 409 || status === 412) &&
+    typeof e?.code === "string" &&
+    (e.code === "aborted" || e.code === "failed_precondition")
+  )
+    code = e.code;
+  const details: ApiFieldError[] = Array.isArray(e?.details)
+    ? e.details.flatMap((d) =>
+        d && typeof d.field === "string" && typeof d.message === "string"
+          ? [{ field: d.field, message: d.message }]
+          : [],
+      )
+    : [];
+  const message =
+    typeof e?.message === "string" && e.message
+      ? e.message
+      : code === "unavailable"
+        ? "The server could not answer."
+        : "The request failed.";
+  const requestId =
+    (typeof e?.requestId === "string" && e.requestId) || headers.get("X-Request-Id") || undefined;
+  const retryAfterSeconds =
+    code === "resource_exhausted" || code === "unavailable"
+      ? retryAfterOf(headers.get("Retry-After"), now)
+      : undefined;
+  return new ApiError(
+    code,
+    message,
+    details,
+    typeof e?.reason === "string" ? e.reason : undefined,
+    requestId,
+    retryAfterSeconds,
+  );
 }

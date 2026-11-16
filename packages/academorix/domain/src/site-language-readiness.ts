@@ -77,12 +77,15 @@ export function siteDocumentTexts(doc: SiteDocumentV2): { path: string; text: Si
 
 /**
  * Readiness of each language the document is published in, default first (pure). `locales`
- * defaults to the document's own list.
+ * defaults to the document's own list. `read` is the languages a native reader has read (Ops'
+ * record): such a language is no longer Beta.
  */
 export function siteLanguageReadiness(
   doc: SiteDocumentV2,
   locales: readonly SiteLocale[] = doc.locales ?? [doc.defaultLocale],
+  read: Iterable<SiteLocale> = [],
 ): SiteLanguageReadiness[] {
+  const readSet = new Set<SiteLocale>(read);
   const d = doc.defaultLocale;
   const texts = siteDocumentTexts(doc).filter((t) => !!t.text[d]?.trim());
   const confirmed = new Set<SiteLocale>(doc.betaConfirmed ?? []);
@@ -95,8 +98,8 @@ export function siteLanguageReadiness(
     return {
       locale,
       isDefault: locale === d,
-      beta: info.beta,
-      betaConfirmed: !info.beta || confirmed.has(locale),
+      beta: info.beta && !readSet.has(locale),
+      betaConfirmed: !info.beta || readSet.has(locale) || confirmed.has(locale),
       total,
       present,
       percent: total === 0 ? 100 : Math.floor((present / total) * 100),

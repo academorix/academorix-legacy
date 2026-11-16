@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
-import type { SiteTemplateColour, TemplateExportFile } from "@academorix/domain";
+import type { SiteLocale, SiteTemplateColour, TemplateExportFile } from "@academorix/domain";
 
 import type {
   OpsStarterLayout,
@@ -40,6 +40,7 @@ export const opsWebsiteKeys = {
   approvers: ["ops-website", "word-approvers"] as const,
   overriders: (key: string) => ["ops-website", "word-overriders", key] as const,
   reseed: ["ops-website", "words-reseed"] as const,
+  languages: ["ops-website", "word-languages"] as const,
   rosterAdmins: ["ops-website", "roster-admins"] as const,
 };
 
@@ -304,6 +305,38 @@ export function useOpsReseedSiteWords() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: () => api.opsReseedSiteWords(withIdempotencyKey({})),
+    onSuccess: refresh,
+  });
+}
+
+/** The fifteen languages with the native reader's record of each (Ops → Words → Languages). */
+export function useOpsSiteWordLanguages(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: opsWebsiteKeys.languages,
+    queryFn: () => api.opsSiteWordLanguages(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Record that a native reader has read a Beta language (the reader's name and the day). */
+export function useOpsRecordLanguageRead() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (i: { locale: SiteLocale; readerName: string; readOn: string }) =>
+      api.opsRecordLanguageRead(withIdempotencyKey(i)),
+    onSuccess: refresh,
+  });
+}
+
+/** Take a language's native reader record back. */
+export function useOpsClearLanguageRead() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (i: { locale: SiteLocale }) => api.opsClearLanguageRead(withIdempotencyKey(i)),
     onSuccess: refresh,
   });
 }

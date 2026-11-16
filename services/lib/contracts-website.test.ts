@@ -40,7 +40,8 @@ describe("website revamp wire types cover the client contract", () => {
       fits<Fits<SiteFormSettingsView, SiteFormSettingsWire>>(true),
       fits<Fits<TeamSiteView, TeamSiteWire>>(true),
       fits<Fits<SiteCoachAnswer, SiteCoachAnswerWire>>(true),
-      fits<Fits<SiteEditorV2View, SiteEditorV2Wire>>(true),
+      // `languages` is optional on the view (older mocks omit it); the server always sends it.
+      fits<Fits<Required<SiteEditorV2View>, SiteEditorV2Wire>>(true),
     ]).toHaveLength(5);
   });
 });

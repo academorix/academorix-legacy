@@ -138,6 +138,24 @@ export interface OpsReseedResult extends OpsReseedPreview {
   version: number | null;
 }
 
+/** A native reader's read of one language, as Ops records it (`SiteLanguageRead` in the domain). */
+export interface OpsLanguageRead {
+  readerName: string;
+  /** The day the reader finished, `YYYY-MM-DD`. */
+  readOn: string;
+  /** The operator who recorded it, by name. */
+  recordedBy: string;
+  recordedAt: Iso;
+}
+
+/** One of the fifteen languages with its native reader's record, or `null` until one has read it. */
+export interface OpsWordLanguageView {
+  locale: Locale;
+  /** Beta by the domain's flag before any record (English, Arabic and Russian never are). */
+  beta: boolean;
+  read: OpsLanguageRead | null;
+}
+
 export interface OpsWordCountsView {
   all: number;
   button: number;
@@ -329,6 +347,16 @@ export interface OpsWebsiteApi {
   opsSiteWordsReseed(): Promise<OpsReseedPreview>;
   /** Apply the seed to phrases no operator has reworded (one published version; a second run changes nothing; asks for a fresh second factor). */
   opsReseedSiteWords(input: Idempotent): Promise<OpsReseedResult>;
+  /** The fifteen languages, each with its native reader's record or `null`. */
+  opsSiteWordLanguages(): Promise<{ languages: readonly OpsWordLanguageView[] }>;
+  /** Record that a native reader has read a Beta language (a new read replaces the earlier one; a language that ships, a bad name and a future day are refused). */
+  opsRecordLanguageRead(
+    input: Idempotent & { locale: Locale; readerName: string; readOn: string },
+  ): Promise<{ language: OpsWordLanguageView }>;
+  /** Take a language's record back (it is Beta again). */
+  opsClearLanguageRead(
+    input: Idempotent & { locale: Locale },
+  ): Promise<{ language: OpsWordLanguageView }>;
   opsWithdrawSiteWords(input: Idempotent): Promise<{ draft: OpsWordsDraftView }>;
   opsApproveSiteWords(input: Idempotent): Promise<{ version: number; phrases: number }>;
   opsRejectSiteWords(input: Idempotent & { reason: string }): Promise<{ draft: OpsWordsDraftView }>;

@@ -93,6 +93,35 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.marketing.opsReseedSiteWords({ idempotencyKey: i.idempotencyKey })),
   },
+  opsSiteWordLanguages: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/site-word-languages",
+    impl: (c) => () => wire(c.enc.marketing.opsSiteWordLanguages()),
+  },
+  opsRecordLanguageRead: {
+    service: "marketing",
+    endpoint: "POST /marketing/ops/site-word-languages/read",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.opsRecordLanguageRead({
+          idempotencyKey: i.idempotencyKey,
+          locale: i.locale,
+          readerName: i.readerName,
+          readOn: i.readOn,
+        }),
+      ),
+  },
+  opsClearLanguageRead: {
+    service: "marketing",
+    endpoint: "POST /marketing/ops/site-word-languages/read/clear",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.opsClearLanguageRead({
+          idempotencyKey: i.idempotencyKey,
+          locale: i.locale,
+        }),
+      ),
+  },
   opsWithdrawSiteWords: {
     service: "marketing",
     endpoint: "POST /marketing/ops/site-words/draft/withdraw",

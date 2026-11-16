@@ -7,6 +7,7 @@ const GLOBAL = [
   "crm_leads",
   "known_tenants",
   "short_link_codes",
+  "site_language_reads",
   "site_policy_templates",
   "site_template_versions",
   "site_templates",

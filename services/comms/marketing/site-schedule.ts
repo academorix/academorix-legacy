@@ -35,6 +35,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { placedAiDrafts } from "./site-assistant";
+import { betaUnconfirmedLocales, requireBetaConfirmed } from "./site-language-reads";
 import { privacyPublished, requirePrivacyPolicy } from "./site-policies";
 import { purgeSiteCache } from "./site-purge";
 import { recheckChoices } from "./site-v2";
@@ -196,6 +197,8 @@ async function snapshot(
       APIError.failedPrecondition(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
       "marketing_site_not_allowed_now",
     );
+  // The same Beta rule as a publish now: a schedule can't be set for a site that would be refused.
+  await requireBetaConfirmed(draft);
   await recheckChoices(draft, draft);
   const doc = withoutUnapprovedAiDrafts(draft, placed);
   const live = site.published ? upgradeSite(site.published) : null;
@@ -433,6 +436,8 @@ export async function runDueSchedule(
       return fail("offline");
     const doc = upgradeSite(due.document);
     if (sitePublishProblems(doc).length) return fail("error");
+    // A Beta language turned on without confirmation (or the record taken back since): nothing goes live.
+    if ((await betaUnconfirmedLocales(doc)).length) return fail("error");
     // The privacy policy was withdrawn since the schedule was set: nothing goes live.
     if (!(await privacyPublished(em))) return fail("error");
     await em.execute(

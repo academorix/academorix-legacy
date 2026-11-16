@@ -25,6 +25,7 @@ import {
   type SiteLiveSection,
   type SiteSectionV2,
   type SiteText,
+  type SiteLocale,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -47,6 +48,7 @@ import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
 import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
+import { nativeReadLocales, requireBetaConfirmed } from "./site-language-reads";
 import { requirePrivacyPolicy } from "./site-policies";
 import { siteExtrasFor } from "./site-words";
 import {
@@ -245,11 +247,12 @@ async function view(
   const editors = unpublishedChanges
     ? (r?.draft_editors ?? []).map((u) => toPublicId("user", u))
     : [];
-  const [names, publishers, brandedApp, gone] = await Promise.all([
+  const [names, publishers, brandedApp, gone, read] = await Promise.all([
     namesOf(editors),
     brandPublishers(a),
     brandedAppOf(a.tenantID),
     gonePostsOf(a.tenantID, draft),
+    nativeReadLocales().catch(() => []),
   ]);
   return {
     draft,
@@ -268,14 +271,14 @@ async function view(
     branchKeys: branchKeysOf(r?.published ?? null, r?.data_salt ?? null),
     brandedApp,
     ...(gone.size ? { gonePosts: [...gone] } : {}),
-    languages: readinessOf(draft),
+    languages: readinessOf(draft, read),
   };
 }
 
 /** The draft's readiness per language; a draft that cannot be read answers none rather than failing the view. */
-function readinessOf(draft: SiteDocumentV2): SiteLanguageReadiness[] {
+function readinessOf(draft: SiteDocumentV2, read: readonly SiteLocale[]): SiteLanguageReadiness[] {
   try {
-    return siteLanguageReadiness(draft);
+    return siteLanguageReadiness(draft, undefined, read);
   } catch {
     return [];
   }
@@ -579,6 +582,8 @@ async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
         APIError.failedPrecondition(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
         "marketing_site_not_allowed_now",
       );
+    // A Beta language is on only with the academy's one confirmation (or a native reader's record).
+    await requireBetaConfirmed(doc);
     // The draft is what is being published: what it holds already was chosen by whoever could.
     await recheckChoices(doc, doc);
     // A section still showing an unapproved AI draft stays off the live site (decision 06-K),

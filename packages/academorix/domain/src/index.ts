@@ -104,6 +104,7 @@ export * from "./site-blocks";
 export * from "./site-words";
 export * from "./site-icu";
 export * from "./site-language-readiness";
+export * from "./site-language-reads";
 export * from "./site-word-places";
 export * from "./site-templates";
 export * from "./site-template-ops";

@@ -595,6 +595,12 @@ export const SERVICE_ERROR_CODES = [
   "marketing_words_version_not_found",
   "marketing_words_approver_invalid",
   "marketing_words_not_your_approval",
+  // the native reader's record per language, and the Beta rule at publish (wave 8b)
+  "marketing_words_language_not_beta",
+  "marketing_words_reader_invalid",
+  "marketing_words_read_date_invalid",
+  "marketing_words_read_date_future",
+  "marketing_site_beta_language_not_confirmed",
   "marketing_template_import_invalid",
   "marketing_template_not_ready",
   "marketing_template_no_draft",

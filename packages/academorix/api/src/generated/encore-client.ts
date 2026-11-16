@@ -21069,6 +21069,19 @@ export namespace marketing {
         changed: number
     }
 
+    /**
+     * One of the fifteen languages with its record, or `null` until a native reader has read it.
+     */
+    export interface OpsWordLanguageView {
+        locale: src.SiteLocale
+        /**
+         * Beta by the domain's flag, before any record (English, Arabic and Russian never are).
+         */
+        beta: boolean
+
+        read: src.SiteLanguageRead | null
+    }
+
     export interface OpsWordOverrider {
         /**
          * `ten_…`
@@ -21335,6 +21348,17 @@ export namespace marketing {
     export interface QuotePermissionWire {
         recordedBy: string
         recordedAt: string
+    }
+
+    export interface ReadRequest {
+        locale: string
+        readerName: string
+        /**
+         * The day the reader finished, `YYYY-MM-DD`.
+         */
+        readOn: string
+
+        idempotencyKey: string
     }
 
     /**
@@ -22849,6 +22873,7 @@ export namespace marketing {
             this.myWebsiteProfile = this.myWebsiteProfile.bind(this)
             this.opsApproveSiteWords = this.opsApproveSiteWords.bind(this)
             this.opsBringBackSiteTemplate = this.opsBringBackSiteTemplate.bind(this)
+            this.opsClearLanguageRead = this.opsClearLanguageRead.bind(this)
             this.opsCreateSiteTemplate = this.opsCreateSiteTemplate.bind(this)
             this.opsDiscardSiteWords = this.opsDiscardSiteWords.bind(this)
             this.opsDiscardTemplateDraft = this.opsDiscardTemplateDraft.bind(this)
@@ -22860,6 +22885,7 @@ export namespace marketing {
             this.opsPolicyTemplates = this.opsPolicyTemplates.bind(this)
             this.opsPublishPolicyTemplate = this.opsPublishPolicyTemplate.bind(this)
             this.opsPublishSiteTemplate = this.opsPublishSiteTemplate.bind(this)
+            this.opsRecordLanguageRead = this.opsRecordLanguageRead.bind(this)
             this.opsRejectSiteWords = this.opsRejectSiteWords.bind(this)
             this.opsReseedSiteWords = this.opsReseedSiteWords.bind(this)
             this.opsRestoreSiteWords = this.opsRestoreSiteWords.bind(this)
@@ -22870,6 +22896,7 @@ export namespace marketing {
             this.opsSiteTemplate = this.opsSiteTemplate.bind(this)
             this.opsSiteTemplates = this.opsSiteTemplates.bind(this)
             this.opsSiteWordApprovers = this.opsSiteWordApprovers.bind(this)
+            this.opsSiteWordLanguages = this.opsSiteWordLanguages.bind(this)
             this.opsSiteWordOverriders = this.opsSiteWordOverriders.bind(this)
             this.opsSiteWordVersions = this.opsSiteWordVersions.bind(this)
             this.opsSiteWords = this.opsSiteWords.bind(this)
@@ -23958,6 +23985,32 @@ export namespace marketing {
 }
         }
 
+        /**
+         * Take a language's record back (it is Beta again; no record is a no-op and leaves no trail).
+         */
+        public async opsClearLanguageRead(params: {
+    idempotencyKey: string
+    locale: string
+}): Promise<{
+    language: OpsWordLanguageView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale: params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-word-languages/read/clear`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    language: OpsWordLanguageView
+}
+        }
+
         public async opsCreateSiteTemplate(params: CreateTemplateRequest): Promise<{
     key: string
 }> {
@@ -24192,6 +24245,31 @@ export namespace marketing {
 }
         }
 
+        /**
+         * Record that a native reader has read a language (a new read replaces the earlier one).
+         */
+        public async opsRecordLanguageRead(params: ReadRequest): Promise<{
+    language: OpsWordLanguageView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:     params.locale,
+                readOn:     params.readOn,
+                readerName: params.readerName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-word-languages/read`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    language: OpsWordLanguageView
+}
+        }
+
         public async opsRejectSiteWords(params: {
     idempotencyKey: string
     reason: string
@@ -24402,6 +24480,19 @@ export namespace marketing {
         userId: string
         name: string
     }[]
+}
+        }
+
+        /**
+         * The fifteen languages with the native reader's record of each.
+         */
+        public async opsSiteWordLanguages(): Promise<{
+    languages: OpsWordLanguageView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-word-languages`)
+            return await resp.json() as {
+    languages: OpsWordLanguageView[]
 }
         }
 
@@ -55425,6 +55516,27 @@ export namespace src {
      * Which side of a text section its picture sits on (logical: start = left in English).
      */
     export type SiteImageSide = "start" | "end"
+
+    /**
+     * A native reader's read of one language, as the server holds it.
+     */
+    export interface SiteLanguageRead {
+        readerName: string
+        /**
+         * The day the reader finished (`YYYY-MM-DD`).
+         */
+        readOn: string
+
+        /**
+         * The operator who recorded it (their name).
+         */
+        recordedBy: string
+
+        /**
+         * When it was recorded (ISO 8601).
+         */
+        recordedAt: string
+    }
 
     export interface SiteLanguageReadiness {
         locale: SiteLocale

@@ -4,12 +4,15 @@ import {
   opsWebsiteKeys,
   useApi,
   useOpsApproveSiteWords,
+  useOpsClearLanguageRead,
   useOpsEditSiteWord,
+  useOpsRecordLanguageRead,
   useOpsRejectSiteWords,
   useOpsReseedSiteWords,
   useOpsRestoreSiteWords,
   useOpsRevertSiteWord,
   useOpsSiteWordApprovers,
+  useOpsSiteWordLanguages,
   useOpsSiteWordOverriders,
   useOpsSiteWords,
   useOpsSiteWordsDraft,
@@ -172,6 +175,10 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
   const approvers = useOpsSiteWordApprovers(allowed);
   const reseedPreview = useOpsSiteWordsReseed(allowed);
   const reseed = useOpsReseedSiteWords();
+  // The native reader's record per language (who read, the day); the server decides who may record.
+  const reads = useOpsSiteWordLanguages(allowed);
+  const markRead = useOpsRecordLanguageRead();
+  const clearRead = useOpsClearLanguageRead();
 
   const edit = useOpsEditSiteWord();
   const revert = useOpsRevertSiteWord();
@@ -191,6 +198,9 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
           ...(approverId ? { approverId } : {}),
         })),
       reseed: async () => (await reseed.mutateAsync()).version,
+      markRead: async (locale, readerName, readOn) =>
+        void (await markRead.mutateAsync({ locale, readerName, readOn })),
+      clearRead: async (locale) => void (await clearRead.mutateAsync({ locale })),
       withdraw: async () => void (await withdraw.mutateAsync()),
       approve: async () => void (await approve.mutateAsync()),
       reject: async (reason) => void (await reject.mutateAsync({ reason })),
@@ -313,7 +323,14 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
       counts,
       draft: d.draft ? draftOf(d.draft) : null,
       liveVersion: d.liveVersion,
-      languages: languagesOf(d.counts.missingByLocale, {}),
+      languages: languagesOf(
+        d.counts.missingByLocale ?? {},
+        Object.fromEntries(
+          (reads.data?.languages ?? []).flatMap((l) =>
+            l.read ? [[l.locale, l.read] as const] : [],
+          ),
+        ),
+      ),
     },
     range: rangeOf(d.total, page),
     versions: versions.data.versions.map(versionOf),

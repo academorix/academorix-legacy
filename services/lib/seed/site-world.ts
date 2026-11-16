@@ -209,6 +209,12 @@ export interface SiteAcademySpec {
    * VAT note is not here: it follows what Finance has confirmed (dev-seed-website-legal.ts).
    */
   terms: { trial: SiteTrialTerms };
+  /**
+   * The records a section names besides its list (board EditorSectionOpenDay "Place",
+   * EditorSectionForm "Branch" and "Programmes"), by section id: `branch` is a branch's seed scope
+   * id, `programmes` are team keys of the spec (a subset; none = every programme the site shows).
+   */
+  picks?: Record<string, { branch?: string; programmes?: string[] }>;
   /** What the fees section's offers show, and the announcement bar that points at one. */
   offers?: {
     items: SiteOfferSpec[];
@@ -781,6 +787,11 @@ const ELITE: SiteAcademySpec = {
   },
   /** The programmes in a league (the results page). */
   league: ["u10", "u12g"],
+  picks: {
+    // The open day is at Downtown; the trial form on the programmes page is for Downtown's football.
+    open: { branch: "scp_downtown" },
+    pform: { branch: "scp_downtown", programmes: ["u10", "u12g", "starters"] },
+  },
   widgetSites: widgetSites("elite"),
   terms: { trial: { kind: "free" } },
   brandedApp: {
@@ -798,6 +809,11 @@ const ELITE: SiteAcademySpec = {
         value: 1000,
         appliesTo: [],
         label: t("Sibling offer", "عرض الأشقاء", "Скидка для братьев и сестёр"),
+        description: t(
+          "Families with more than one child at the academy pay less for the second child and each child after.",
+          "تدفع العائلات التي لديها أكثر من طفل في الأكاديمية أقل عن الطفل الثاني وعن كل طفل بعده.",
+          "Семьи, в которых в академии занимается больше одного ребёнка, платят меньше за второго и за каждого следующего.",
+        ),
       },
       {
         key: "term",
@@ -807,6 +823,11 @@ const ELITE: SiteAcademySpec = {
         appliesTo: ["membership"],
         teams: ["learn-swim", "u10"],
         label: t("Pay by term", "الدفع بالفصل", "Оплата за семестр"),
+        description: t(
+          "Pay for the whole term at once and take a set amount off the fee for the learn to swim and under 10 groups.",
+          "ادفع رسوم الفصل كاملة دفعة واحدة واحصل على خصم ثابت على رسوم مجموعتي تعلّم السباحة وما دون 10 سنوات.",
+          "Оплатите весь семестр сразу и получите фиксированную скидку на группы «Учимся плавать» и до 10 лет.",
+        ),
       },
       {
         key: "earlybird",
@@ -820,6 +841,11 @@ const ELITE: SiteAcademySpec = {
           "Early bird for the winter camp",
           "الحجز المبكر لمعسكر الشتاء",
           "Ранняя запись на зимний лагерь",
+        ),
+        description: t(
+          "Book the winter camp early and pay less than the full price.",
+          "احجزوا معسكر الشتاء مبكراً وادفعوا أقل من السعر الكامل.",
+          "Запишитесь на зимний лагерь заранее и заплатите меньше полной цены.",
         ),
       },
     ],

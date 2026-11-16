@@ -446,6 +446,23 @@ export function buildSiteDocument(spec: SiteAcademySpec, ids: SiteIds, now: Date
         }));
       // The open day: the second Saturday from today (past open days leave the page).
       if (s.kind === "openday") s.date = nextWeekday(now, 9, [6]);
+      // The records a section names besides its list (an open day's place, a form's branch and
+      // programmes). One that was not made leaves the choice out (an open day with no place, a
+      // form for every programme), never the section.
+      const pick = spec.picks?.[String(s.id)];
+      if (pick?.branch) {
+        const b = choicesOf(spec, ids, "branches").find(
+          (c) => c.ref === ids.scopes.get(pick.branch!),
+        );
+        if (b) s.branch = s.kind === "openday" ? b : { ref: b.ref, label: b.label };
+      }
+      if (pick?.programmes) {
+        const keep = new Set(pick.programmes.flatMap((k) => ids.teams.get(k) ?? []));
+        const list = choicesOf(spec, ids, "programmes")
+          .filter((c) => keep.has(c.ref))
+          .map((c) => ({ ref: c.ref, label: c.label }));
+        if (list.length) s.programmes = list;
+      }
     }
   // A live section none of whose records could be made, or a PDF that could not be registered,
   // leaves its page (the step reports why): the rest of the site still goes live.

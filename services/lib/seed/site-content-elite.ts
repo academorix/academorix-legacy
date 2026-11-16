@@ -615,10 +615,37 @@ export const ELITE_SITE: SeedSiteContent = {
             ar: "الرسوم",
             ru: "Стоимость",
           },
+          // No claim about VAT or a discount: those come from Finance's records (the VAT note and
+          // the offers), never from words here.
           note: {
-            en: "Prices include VAT. Siblings get 10% off.",
-            ar: "الأسعار شاملة الضريبة. خصم 10% للإخوة.",
-            ru: "Цены с НДС. Скидка 10% для братьев и сестёр.",
+            en: "Not sure which group fits? Ask a coach about your child's age and level.",
+            ar: "لستم متأكدين من المجموعة المناسبة؟ اسألوا أحد المدربين عن عمر طفلكم ومستواه.",
+            ru: "Не уверены, какая группа подойдёт? Спросите тренера о возрасте и уровне вашего ребёнка.",
+          },
+          offersNote: {
+            en: "Offers do not combine. Ask us if you are not sure which one applies to you.",
+            ar: "العروض لا تُجمع معاً. اسألونا إن لم تكونوا متأكدين من العرض الذي ينطبق عليكم.",
+            ru: "Скидки не суммируются. Спросите нас, если не уверены, какая из них подходит вам.",
+          },
+        },
+        {
+          id: "pform",
+          kind: "form",
+          variant: "trial",
+          title: {
+            en: "Book a free trial at Downtown",
+            ar: "احجزوا تجربة مجانية في داون تاون",
+            ru: "Запишитесь на бесплатное занятие в «Даунтаун»",
+          },
+          intro: {
+            en: "Pick one of the football groups at Downtown. A coach will confirm the time.",
+            ar: "اختاروا إحدى مجموعات كرة القدم في داون تاون، وسيؤكد لكم أحد المدربين الموعد.",
+            ru: "Выберите одну из футбольных групп в «Даунтауне». Тренер подтвердит время.",
+          },
+          doneText: {
+            en: "Thank you. We have your request and a coach will be in touch about the time.",
+            ar: "شكراً لكم. وصلنا طلبكم وسيتواصل معكم أحد المدربين بشأن الموعد.",
+            ru: "Спасибо. Мы получили вашу заявку, и тренер свяжется с вами по поводу времени.",
           },
         },
       ],
@@ -803,17 +830,15 @@ export const ELITE_SITE: SeedSiteContent = {
         {
           id: "open",
           kind: "openday",
-          // The step sets the date: the second Saturday from today.
+          // The step sets the date (the second Saturday from today) and the place (Downtown, its
+          // `picks`): the site says the day, the hours and the place itself.
           date: "",
+          startTime: "09:00",
+          endTime: "13:00",
           title: {
             en: "Try every sport in one morning",
             ar: "جرّب كل الرياضات في صباح واحد",
             ru: "Все виды спорта за одно утро",
-          },
-          body: {
-            en: "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups.",
-            ar: "من 09:00 إلى 13:00 في منتزه داون تاون الرياضي. تعرّفوا على المدربين وشاهدوا المجموعات.",
-            ru: "С 09:00 до 13:00 в спортпарке «Даунтаун». Познакомьтесь с тренерами и группами.",
           },
           cta: {
             label: { en: "Book a place", ar: "احجز مكاناً", ru: "Записаться" },

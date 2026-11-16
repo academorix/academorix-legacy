@@ -217,8 +217,8 @@ export const DUNES_SITE: SeedSiteContent = {
           anchor: "fees",
           title: t("الرسوم", "Fees"),
           note: t(
-            "الحصة الأولى مجانية دائماً. الأسعار تشمل ضريبة القيمة المضافة.",
-            "The first session is always free. Prices include VAT.",
+            "اسألونا عن المجموعة المناسبة لعمر طفلكم ومستواه.",
+            "Ask us which group fits your child's age and level.",
           ),
         },
       ],

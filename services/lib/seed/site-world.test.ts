@@ -169,6 +169,51 @@ describe("the wave 3f sections on the boards' pages", () => {
     expect(spec.brandedApp?.playPackage).toMatch(/^com\.example\./);
   });
 
+  it("Elite: the offers note, the open day's place and hours, and the trial form's branch and programmes", () => {
+    const spec = SITE_ACADEMIES[0]!;
+    const ids = fakeIds(spec);
+    const sections = buildSiteDocument(spec, ids, NOW).pages.flatMap((p) => p.sections);
+    const fees = sections.find((s) => s.kind === "fees") as {
+      offersNote?: Record<string, string>;
+      note?: Record<string, string>;
+    };
+    for (const l of ["en", "ar", "ru"]) {
+      expect(fees.offersNote?.[l], l).toBeTruthy();
+      // The site states no business claim in words: VAT and discounts come from records.
+      expect(JSON.stringify(fees.note)).not.toMatch(/VAT|ضريبة|НДС|%|free|مجان|бесплат/i);
+    }
+    const open = sections.find((s) => s.kind === "openday") as {
+      startTime?: string;
+      endTime?: string;
+      branch?: { ref: string };
+      body?: unknown;
+    };
+    expect(open).toMatchObject({ startTime: "09:00", endTime: "13:00" });
+    expect(open.branch?.ref).toBe(ids.scopes.get("scp_downtown"));
+    // The hours and the place are fields, not words in the body.
+    expect(open.body).toBeUndefined();
+    const form = sections.find((s) => s.id === "pform") as {
+      variant: string;
+      branch?: { ref: string };
+      programmes?: { ref: string }[];
+      doneText?: Record<string, string>;
+    };
+    expect(form.variant).toBe("trial");
+    expect(form.branch?.ref).toBe(ids.scopes.get("scp_downtown"));
+    expect(form.programmes?.length).toBeGreaterThan(0);
+    expect(Object.keys(form.doneText ?? {}).sort()).toEqual(["ar", "en", "ru"]);
+  });
+
+  it("the offers' sentences are full sentences, in every language", () => {
+    for (const o of SITE_ACADEMIES.flatMap((s) => s.offers?.items ?? []))
+      for (const l of ["en", "ar", "ru"] as const) {
+        const d = o.description?.[l];
+        expect(d, `${o.key} ${l}`).toBeTruthy();
+        expect(d!.trim().endsWith("."), `${o.key} ${l}`).toBe(true);
+        expect(d!.split(/\s+/).length, `${o.key} ${l}`).toBeGreaterThanOrEqual(5);
+      }
+  });
+
   it("Dunes promotes the Academorix app with the academy chosen (no add-on)", () => {
     expect(kindsOn("dunes").get("/")).toContain("app");
     expect(SITE_ACADEMIES.find((s) => s.slug === "dunes")!.brandedApp).toBeUndefined();

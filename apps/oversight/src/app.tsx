@@ -16,6 +16,7 @@ import {
   RouterProvider,
   useNavigate,
   useSearchParams,
+  type RouteObject,
 } from "react-router";
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
@@ -23,6 +24,7 @@ import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
+import { RouteError } from "./components/route-error";
 import { setUnauthenticatedHandler } from "./lib/backend";
 import { BrandProvider, useMode } from "./lib/brand";
 import { DRAWER_PARAM } from "./lib/drawer";
@@ -385,9 +387,28 @@ function InspectorHost() {
   );
 }
 
+/** Dev only: throws while it draws, to see the error boundaries (never in a built app). */
+function Throws({ stale = false }: { stale?: boolean }): never {
+  throw stale
+    ? new TypeError("Failed to fetch dynamically imported module: /assets/x.js")
+    : new Error("A test fault");
+}
+
+/**
+ * Every top-level section carries its own error element (`components/route-error.tsx`): a page that
+ * throws, or a lazy chunk that does not arrive, replaces only that page and leaves the shell, the
+ * rail and the open drawers where they are. The root's element below catches what the sections do
+ * not (the shell, the gate, a public page).
+ */
+function guarded(routes: RouteObject[]): RouteObject[] {
+  const section = <RouteError kind="section" />;
+  return routes.map((r) => (r.errorElement ? r : { ...r, errorElement: section }));
+}
+
 const router = createBrowserRouter([
   {
     element: <Links />,
+    errorElement: <RouteError kind="app" />,
     children: [
       {
         path: "/beta",
@@ -421,7 +442,7 @@ const router = createBrowserRouter([
             <AcademySideLayout />
           </Suspense>
         ),
-        children: [
+        children: guarded([
           { index: true, element: <AcademySideHomeScreen /> },
           { path: "requirements", element: <AcademySideRequirementsScreen /> },
           { path: "share", element: <AcademySideShareScreen /> },
@@ -432,33 +453,35 @@ const router = createBrowserRouter([
           { path: "requests", element: <AcademySideRequestsScreen /> },
           { path: "requests/:requestId", element: <AcademySideRequestScreen /> },
           { path: "badge", element: <AcademySideBadgeScreen /> },
-        ],
+        ]),
       },
       {
         element: <PublicLayout kind="register" />,
-        children: [
+        children: guarded([
           { path: "/register", element: <PublicRegisterScreen /> },
           { path: "/register/:slug", element: <PublicAcademyScreen /> },
-        ],
+        ]),
       },
       {
         element: <PublicLayout kind="portal" />,
-        children: [
+        children: guarded([
           { path: "/portal", element: <PortalHomeScreen /> },
           { path: "/portal/report", element: <PortalReportScreen /> },
           { path: "/portal/api", element: <PortalApiScreen /> },
-        ],
+        ]),
       },
       {
         element: <Gate />,
         children: [
           {
             path: "/wall",
+            errorElement: <RouteError kind="section" />,
             element: <Section section="wall">{(s) => <WallScreen session={s} />}</Section>,
           },
           {
             path: "/inspector",
             element: <InspectorHost />,
+            errorElement: <RouteError kind="section" />,
             children: [
               { index: true, element: <InspectorVisitsScreen /> },
               { path: "findings", element: <InspectorFindingsScreen /> },
@@ -473,7 +496,7 @@ const router = createBrowserRouter([
           },
           {
             element: <InShell />,
-            children: [
+            children: guarded([
               {
                 index: true,
                 element: (
@@ -706,7 +729,14 @@ const router = createBrowserRouter([
                 ),
               },
               { path: "*", element: <NotInBetaScreen /> },
-            ],
+              // A development-only way to see the error boundaries (`/__error`, `/__error-chunk`).
+              ...(import.meta.env.DEV
+                ? [
+                    { path: "/__error", element: <Throws /> },
+                    { path: "/__error-chunk", element: <Throws stale /> },
+                  ]
+                : []),
+            ]),
           },
         ],
       },

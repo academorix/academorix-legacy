@@ -14,9 +14,10 @@ by design, safe in page source). It never holds a secret key, a session or a tok
 show the academy's public widgets.
 
 The only other values a plugin handles are the two one-time values of a connect attempt (`code`, `poll`),
-which expire 10 minutes after they are made and are useless afterwards. Keep them in a short-lived store
-(a WordPress transient with a 10 minute life, the Shopify app's session storage), never in an option,
-metafield or file that outlives the attempt, and never log them.
+which expire 10 minutes after they are made and are useless afterwards. Keep them in memory or a short-lived
+store (the admin page's memory, a WordPress transient with a 10 minute life, the Shopify app's session
+storage), never in an option, metafield or file that outlives the attempt, and never log them or send them to
+the shop's server.
 
 ## The approval page: in the console
 
@@ -33,7 +34,14 @@ opening the address: the person presses Allow.
 
 `<api>` is the environment's API origin: production `https://api.academorix.com`, staging
 `https://staging.api.academorix.com`. All bodies are JSON; all answers are JSON. No cookies, no
-`Authorization`, no API key: these three are public on purpose.
+`Authorization`, no API key: these four are public on purpose (start, poll, left, and the existing
+`widget-access`).
+
+Who calls them: the plugin's admin page in the admin's own browser, or the plugin's server. A browser call is
+`fetch` with `credentials: "omit"` and `Content-Type: application/json`. The API answers any origin that sends
+no credentials (`Access-Control-Allow-Origin: *`, the preflight for a JSON body included: Encore's default
+`allow_origins_without_credentials`, which `services/encore.app` does not narrow), so a WordPress admin page on
+the shop's own origin can call them directly. A call that carries credentials gets no CORS answer.
 
 ### 1. Start: `POST <api>/sites/connect/requests`
 

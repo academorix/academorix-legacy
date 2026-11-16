@@ -4,7 +4,6 @@ import {
   type OversightApi,
   type SessionEndReason,
 } from "@academorix/oversight-api";
-import { createHttpOversightApi } from "@academorix/oversight-api/http";
 
 /*
  * The one place the app builds its client, and the only file allowed to import an adapter
@@ -56,6 +55,10 @@ function demoStorage(): Storage | null {
 /** The screen's language for `Accept-Language`: the i18n provider keeps `<html lang>` in step with it. */
 const language = () => document.documentElement.lang || undefined;
 
+/** The HTTP adapter is a chunk of its own: a demo build with no domain on http never downloads it. */
+const loadHttp = async () =>
+  (await import("@academorix/oversight-api/http")).createHttpOversightApi;
+
 const httpOptions = {
   baseUrl: apiUrl,
   language,
@@ -67,6 +70,7 @@ const httpOptions = {
 /** The client of this build. Awaited once, before the first render (`main.tsx`). */
 export async function loadApi(): Promise<OversightApi> {
   if (dataMode === "http") {
+    const createHttpOversightApi = await loadHttp();
     if (import.meta.env.VITE_OVERSIGHT_MOCK === "1") {
       const { createMockFetch } = await import("@academorix/oversight-api/http/mock-server");
       const mock = createMockFetch({
@@ -81,14 +85,13 @@ export async function loadApi(): Promise<OversightApi> {
     return createHttpOversightApi(httpOptions);
   }
   const { createFixtureOversightApi } = await import("@academorix/oversight-api/fixture");
-  return composeOversightApi(
-    {
-      // The idle lifetime is off for the demo until the shell sends the keep-alive on the person's
-      // activity (`useExtendSession`, a later wave): a person reading the wall must not be signed
-      // out. The absolute lifetime (12 hours) applies.
-      fixture: createFixtureOversightApi({ storage: demoStorage(), idleTimeout: false }),
-      http: createHttpOversightApi(httpOptions),
-    },
-    readOversightSwitches(import.meta.env),
-  );
+  const switches = readOversightSwitches(import.meta.env);
+  const fixture = createFixtureOversightApi({ storage: demoStorage(), idleTimeout: false });
+  // No domain on http (the demo): the fixture answers everything and the HTTP adapter is never loaded.
+  if (!Object.values(switches).includes("http")) return fixture;
+  const createHttpOversightApi = await loadHttp();
+  // The idle lifetime is off for the demo until the shell sends the keep-alive on the person's
+  // activity (`useExtendSession`, a later wave): a person reading the wall must not be signed
+  // out. The absolute lifetime (12 hours) applies.
+  return composeOversightApi({ fixture, http: createHttpOversightApi(httpOptions) }, switches);
 }

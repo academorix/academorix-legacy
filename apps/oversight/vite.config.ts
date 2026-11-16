@@ -54,12 +54,21 @@ export default defineConfig({
     target: "es2022",
     // A public demo address: no source maps are published.
     sourcemap: false,
+    // Fonts stay files (as in the console): a face downloads when a glyph of it is shown instead of
+    // riding in the entry stylesheet as base64.
+    assetsInlineLimit: (file) =>
+      /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
     rollupOptions: {
       output: {
         manualChunks(id) {
           // MapLibre's shared core: one chunk imported by both the map and its worker. It must
           // import nothing else, or the worker would load app code.
           if (id.includes("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
+          // The English catalogue (about 530 KB, the words of every screen and the fallback of every
+          // other language) is its own long-lived chunk, as in the console ("catalog-en"): a deploy
+          // that changes no words keeps it cached, and the entry stays small. It is still part of the
+          // first load: nothing can be drawn without the words (`ui.md` 5g.13: no raw key, no shift).
+          if (/[\\/]i18n[\\/]locales[\\/]en[\\/]oversight\.json$/.test(id)) return "catalog-en";
           return undefined;
         },
       },

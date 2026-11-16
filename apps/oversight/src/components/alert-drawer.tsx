@@ -1,14 +1,13 @@
 import type { AlertEntity } from "@academorix/oversight-api";
 import { useAcknowledgeAlert } from "@academorix/oversight-api/react";
 import { Clock } from "@gravity-ui/icons";
-import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Timeline } from "@heroui-pro/react/timeline";
-import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { Button, Skeleton } from "@heroui/react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useAlertsWords } from "@/components/alert-kit";
-import { Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
+import { OfficialLine, useCaseWords } from "@/components/case-kit";
 import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -19,13 +18,16 @@ import {
   LevelChip,
   LicenceChip,
   PersonLine,
-  Stat,
 } from "@/components/kit";
+import { Stat } from "@/components/kpi";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
+
+/* The chart library loads when an alert's history is shown, not with the drawer (ui.md 5g.13). */
+const AlertHistoryChart = lazy(() => import("@/components/alert-history-chart"));
 
 /*
  * An alert's drawer (design canvas, board CcAlerts, "Alert AL-2026-0412"): the rule behind the
@@ -181,31 +183,21 @@ export function AlertDrawerBody({ e }: { e: AlertEntity }) {
             }}
             title={t("oversight.alerts.drawer.history")}
           >
-            <Ltr>
-              <BarChart
-                aria-label={t("oversight.alerts.drawer.historyLabel", {
+            <Suspense fallback={<Skeleton className="h-[120px] w-full rounded-control" />}>
+              <AlertHistoryChart
+                label={t("oversight.alerts.drawer.historyLabel", {
                   from: day(d.history[0]!.weekOf),
                   to: day(d.history[d.history.length - 1]!.weekOf),
                 })}
-                data={d.history.map((h, i) => ({
+                points={d.history.map((h, i) => ({
                   week:
                     i === d.history.length - 1
                       ? t("oversight.alerts.drawer.historyNow")
                       : day(h.weekOf),
                   value: h.value,
                 }))}
-                height={120}
-              >
-                <BarChart.XAxis dataKey="week" tickMargin={6} />
-                <BarChart.Bar
-                  dataKey="value"
-                  fill="var(--mark)"
-                  isAnimationActive={false}
-                  maxBarSize={28}
-                  radius={[2, 2, 0, 0]}
-                />
-              </BarChart>
-            </Ltr>
+              />
+            </Suspense>
           </ChartFigure>
         </Section>
       ) : null}

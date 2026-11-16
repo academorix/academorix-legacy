@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "initialGzip": 655360,
+  "totalGzip": 2097152,
+  "largestChunkGzip": 524288,
+  "history": [
+    {
+      "version": "0.0.1",
+      "date": "2026-11-16",
+      "initialGzip": 655360,
+      "totalGzip": 2097152,
+      "largestChunkGzip": 524288,
+      "note": "First budget for Oversight (conformance audit 16 Nov, ui.md 5g.13). Before: first load 863.0 KiB gzip (92 files), largest chunk 193.5 KiB, total 1922.1 KiB. The Pro KPI tile imports the area chart, so the shell pulled recharts (and d3, redux toolkit) into the first load through kit.tsx and the record drawers: Stat moved to kpi.tsx, the record drawers and the alert history chart load when asked, the HTTP adapter loads only when a domain is on http, fonts are files, English is its own catalog-en chunk. Measured after: first load 607.7 KiB (budget = measured + 7%), total 1928.8 KiB (+8%), largest 193.6 KiB; largest-chunk limit is the console's 512 KiB."
+    }
+  ]
+}

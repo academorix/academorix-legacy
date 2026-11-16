@@ -6,7 +6,7 @@
   "description": "Academorix Oversight: the command centre for sports authorities. Beta demo on sample data (Vite + React Router SPA).",
   "scripts": {
     "dev": "vite --port 3400 --strictPort",
-    "build": "vite build && node scripts/check-no-fixtures.mjs --dist",
+    "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../ci/scripts/oversight-bundle-budget.mjs",
     "preview": "vite preview --port 3400 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test src/lib/*.test.ts",

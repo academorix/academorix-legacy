@@ -39,10 +39,10 @@ import {
   Loading,
   Panel,
   PillarBars,
-  Stat,
   useFindingsText,
   useLicenceLine,
 } from "@/components/kit";
+import { Stat } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
 import { ErrorState } from "@/components/kit-console/error-state";

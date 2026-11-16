@@ -1,4 +1,3 @@
-import { ActionLink } from "@/components/pressable";
 import type { ScorecardPillar, ScorecardStandard, ScorecardView } from "@academorix/oversight-api";
 import { useScorecard } from "@academorix/oversight-api/react";
 import { CircleDashed, CircleInfo, Clock } from "@gravity-ui/icons";
@@ -20,7 +19,7 @@ import {
   ToneChip,
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
-import { Pressable } from "@/components/pressable";
+import { ActionLink, Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useSessionContext } from "@/lib/session";

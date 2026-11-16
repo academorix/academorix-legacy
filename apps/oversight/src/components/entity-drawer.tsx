@@ -44,11 +44,11 @@ import {
   PillarBars,
   RateValue,
   SafetyValue,
-  Stat,
   useFindingsText,
   useLicenceLine,
   VisitChip,
 } from "@/components/kit";
+import { Stat } from "@/components/kpi";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { RecordPagerControl } from "@/components/kit-console/record-pager";
 import { RECORD_LISTS, useDrawers } from "@/lib/drawer";

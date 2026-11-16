@@ -17,7 +17,7 @@ import { AiMark } from "@/components/ai-mark";
 import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
-import { KpiTile, KpiTiles, type KpiMenu } from "@/components/kpi";
+import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi";
 import {
   AsOfLine,
   BAND_ORDER,
@@ -28,7 +28,6 @@ import {
   QueryState,
   RateValue,
   SafetyValue,
-  Stat,
   ToneChip,
   usePrivacyText,
   useSafetyText,

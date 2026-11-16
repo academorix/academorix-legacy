@@ -10,7 +10,8 @@ import { Button, Disclosure } from "@heroui/react";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
-import { CountValue, QueryState, SafetyValue, Stat, useSafetyText } from "@/components/kit";
+import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components/kit";
+import { Stat } from "@/components/kpi";
 import { heatStrength, type MapCluster, type MapShape } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";

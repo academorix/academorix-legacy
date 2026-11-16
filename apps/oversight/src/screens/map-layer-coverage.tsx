@@ -3,8 +3,8 @@ import { useCoverageArea, useSaveLicencePlan } from "@academorix/oversight-api/r
 import { Button, Checkbox } from "@heroui/react";
 
 import { EntityLink } from "@/components/entity-link";
-import { CountValue, PersonAvatar, QueryState, Stat } from "@/components/kit";
-import { KpiTile, KpiTiles } from "@/components/kpi";
+import { CountValue, PersonAvatar, QueryState } from "@/components/kit";
+import { KpiTile, KpiTiles, Stat } from "@/components/kpi";
 import type { MapPin, MapShape } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";

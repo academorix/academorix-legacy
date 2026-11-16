@@ -158,3 +158,20 @@ export function KpiTile({
     </KPI>
   );
 }
+
+/**
+ * A figure with its label above and a line under it, set into a panel's own layout. It is the
+ * KPI component (ui.md 5f: stat tiles are the KPI components, never a hand-made card), without
+ * a tile of its own.
+ */
+export function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+}) {
+  return <KpiTile plain hint={hint} label={label} value={value} />;
+}

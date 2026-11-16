@@ -8,17 +8,24 @@ import {
 } from "@academorix/oversight-api/react";
 import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, useNavigate } from "react-router";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
-import { EntityDrawers } from "./components/entity-drawer";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
 import { setUnauthenticatedHandler } from "./lib/backend";
 import { BrandProvider, useMode } from "./lib/brand";
+import { DRAWER_PARAM } from "./lib/drawer";
 import { OversightI18n } from "./lib/i18n";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
@@ -310,12 +317,30 @@ function Gate() {
   return <Outlet context={session.data} />;
 }
 
+// The record drawers (and the charts and figures inside them) load when an address first names a
+// drawer, not with the shell (ui.md 5g.13): a page that never opens one never downloads them.
+const EntityDrawers = lazy(async () => ({
+  default: (await import("./components/entity-drawer")).EntityDrawers,
+}));
+
+function DrawersWhenAsked() {
+  const [params] = useSearchParams();
+  const asked = params.has(DRAWER_PARAM);
+  const [seen, setSeen] = useState(asked);
+  if (asked && !seen) setSeen(true);
+  return seen ? (
+    <Suspense fallback={null}>
+      <EntityDrawers />
+    </Suspense>
+  ) : null;
+}
+
 function InShell() {
   const session = useSessionContext();
   return (
     <AppShell session={session}>
       <Outlet context={session} />
-      <EntityDrawers />
+      <DrawersWhenAsked />
     </AppShell>
   );
 }

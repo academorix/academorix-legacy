@@ -13,6 +13,16 @@
  *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
  *   `translation.metadata` document per page-builder document linking EN ↔ AR, in the
  *   doc-i18n v6 shape (`language` on each item). Legal drafts are `translationPending` + noindex.
+ * - `seed/landing-<L>-full.ndjson` for every other language of `env.ts` (`ru` and the twelve of the
+ *   fifteen-language launch: hi ur bn ml fil fa zh-hans fr es pt-br de tr): the same shape as the
+ *   Arabic file (`<enId>-<L>`, `navigation-<L>`, `siteSettings-<L>`, `language: "<L>"`) but **no
+ *   metadata** (see next). `ru` is built from the TypeScript dictionaries (`content/ru`), the twelve from
+ *   `apps/web/public/i18n/<L>.json` (read with `fs`; a string with no translation stays English, which
+ *   is the Beta state; only legal drafts are `translationPending` + noindex, as the landing does).
+ * - `seed/landing-translation-metadata.ndjson` — ONE `translation.metadata` document per page-builder
+ *   document, listing EN and every language that has a twin. Import it LAST with `--replace`: it has
+ *   the same `_id`s (`translation-metadata-<enId>`) as the EN ↔ AR ones inside
+ *   `landing-ar-full.ndjson` and supersedes them (the Arabic file stays valid on its own).
  *
  *   pnpm --filter @academorix/studio seed           # writes both files, validates everything
  *   pnpm --filter @academorix/studio seed --check   # validates only (used by `test`)
@@ -22,7 +32,11 @@
  *   `_key`s and `_id`s are unique (`convert*` below);
  * - Studio validation rules, offline: required, min/max, regex and custom rules (`./validate.ts`);
  * - Arabic completeness: every prose string has a translation, no dictionary entry conflicts, every
- *   `titleMark` is a substring of its Arabic title;
+ *   `titleMark` is a substring of its Arabic title (Russian: coverage is reported, not required; the
+ *   twelve JSON languages are Beta: partial by design, coverage is only reported);
+ * - integrity, every language: a translated string keeps the English one's `{placeholders}`, `{{price:…}}`
+ *   tokens, tags, links / addresses and numbers (`skipReason`, shared with the dictionary assembler),
+ *   and Latin digits;
  * - round-trip: each document, projected the way the landing's GROQ projects it and passed through
  *   the landing's `normalize.ts`, equals the TS value it came from.
  *
@@ -31,28 +45,32 @@
  * landing's local content → @academorix/domain). The script needs no Studio context — only the
  * schema and the local content — so plain Node + jiti is enough.
  *
- * Deterministic output: `_id` is `<type>-<slug>` (`-ar` suffix for Arabic; dot-free — ids with dots
+ * Deterministic output: `_id` is `<type>-<slug>` (`-<language>` suffix on a translation; dot-free — ids with dots
  * are private in Sanity), singletons are `<type>-<language>`, and every generated `_key` is a hash
  * of its path, so EN and AR array items share keys.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { createSchema, type SchemaType } from "sanity";
 
-import {
-  arabicDoc,
-  arabicNavigation,
-  arabicSiteSettings,
-  conflictingEntries,
-} from "../../web/lib/marketing/content/ar";
+import { AR, conflictingEntries } from "../../web/lib/marketing/content/ar";
+import { toDictionary } from "../../web/lib/marketing/content/dictionaries";
+import { RU, conflictingEntries as conflictingRussian } from "../../web/lib/marketing/content/ru";
 import { LOCAL_LIBRARY } from "../../web/lib/marketing/content/library";
 import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
 } from "../../web/lib/marketing/content/local";
+import type { AnyDoc } from "../../web/lib/marketing/content/schema";
+import {
+  draftDoc,
+  isTechnical,
+  translate,
+  type Dictionary,
+} from "../../web/lib/marketing/content/translate";
 import {
   toDoc,
   toLibraryDoc,
@@ -60,7 +78,11 @@ import {
   type RawDoc,
   type RawLibraryDoc,
 } from "../../web/lib/sanity/normalize";
+import { BASE_LANGUAGE, LANGUAGES } from "../env";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
+// The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).
+// @ts-expect-error TS7016: a plain JavaScript module with no declaration file
+import { skipReason } from "../../web/scripts/land-i18n-assemble.mjs";
 import { CASE_STUDY_DRAFTS } from "./case-study-drafts";
 import { validateDocument } from "./validate";
 
@@ -69,6 +91,8 @@ const CHECK_ONLY = process.argv.includes("--check");
 const SEED_DIR = resolve(import.meta.dirname, "..", "seed");
 const OUT = resolve(SEED_DIR, "landing.ndjson");
 const OUT_AR = resolve(SEED_DIR, "landing-ar-full.ndjson");
+const OUT_METADATA = resolve(SEED_DIR, "landing-translation-metadata.ndjson");
+const I18N_DIR = resolve(import.meta.dirname, "..", "..", "web", "public", "i18n");
 const OUT_EN_REPLACE = resolve(SEED_DIR, "landing-en-replace.ndjson");
 const OUT_LIBRARY = resolve(SEED_DIR, "library.ndjson");
 const OUT_DRAFTS = resolve(SEED_DIR, "case-studies-drafts.ndjson");
@@ -360,17 +384,124 @@ interface Built {
 }
 
 const english: Built[] = [];
-const arabic: Built[] = [];
 const metadata: Json[] = [];
 
-const conflicts = conflictingEntries();
-if (conflicts.length)
-  errors.push(
-    `content/ar: conflicting translations for ${conflicts.map((c) => `"${c}"`).join(", ")}`,
-  );
+/**
+ * One translation language of the seed. `ar` is complete and strict (a missing string fails the
+ * seed); `ru` and the twelve JSON languages are Beta: strings without a translation stay English and
+ * are only counted. `silent`: the landing's rule for the twelve: a draft is pending only when it is
+ * legal (English prevails), not whenever a string is missing, so no page carries a notice.
+ */
+interface LangSpec {
+  id: string;
+  dict: Dictionary;
+  strict: boolean;
+  silent: boolean;
+}
 
-function reportMissing(id: string, missing: { path: string; text: string }[]) {
-  for (const m of missing) errors.push(`${id}.${m.path}: no Arabic for "${m.text}"`);
+const SPECS: LangSpec[] = [];
+const dictErrors: string[] = [];
+for (const l of LANGUAGES) {
+  if (l.id === BASE_LANGUAGE) continue;
+  if (l.id === "ar") SPECS.push({ id: "ar", dict: AR, strict: true, silent: false });
+  else if (l.id === "ru") SPECS.push({ id: "ru", dict: RU, strict: false, silent: false });
+  else {
+    const file = resolve(I18N_DIR, `${l.id}.json`);
+    let dict: Dictionary | null = null;
+    try {
+      dict = toDictionary(JSON.parse(readFileSync(file, "utf8")));
+    } catch {
+      /* reported below */
+    }
+    if (dict) SPECS.push({ id: l.id, dict, strict: false, silent: true });
+    else dictErrors.push(`${l.id}: ${file} is missing or is not a dictionary ({ strings, marks })`);
+  }
+}
+errors.push(...dictErrors);
+
+const conflicts = [
+  ...conflictingEntries().map((c) => `ar: "${c}"`),
+  ...conflictingRussian().map((c) => `ru: "${c}"`),
+];
+if (conflicts.length)
+  errors.push(`content/{ar,ru}: conflicting translations for ${conflicts.join(", ")}`);
+
+/** Per language: documents, and prose strings with no translation / in all. */
+const twins = new Map<string, Built[]>();
+const coverage = new Map<string, { missing: number; total: number }>();
+const EMPTY: Dictionary = { strings: {}, marks: {} };
+
+/** The draft of an English document in a language (see `draftDoc`; `silent` per `LangSpec`). */
+function draftFor<D extends AnyDoc>(spec: LangSpec, en: D) {
+  if (!spec.silent) return draftDoc(en, spec.dict);
+  const { value, missing } = translate(en, spec.dict);
+  const isLegal = en._type === "legal";
+  return {
+    value: {
+      ...value,
+      translationPending: isLegal,
+      seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+    } as D,
+    missing,
+  };
+}
+
+function track(spec: LangSpec, id: string, en: unknown, missing: { path: string; text: string }[]) {
+  const c = coverage.get(spec.id) ?? { missing: 0, total: 0 };
+  c.missing += missing.length;
+  c.total += translate(en, EMPTY).missing.length;
+  coverage.set(spec.id, c);
+  if (spec.strict)
+    for (const m of missing) errors.push(`${id}.${m.path}: no Arabic for "${m.text}"`);
+}
+
+/**
+ * Keeps placeholders, price tokens, tags, links, numbers and Latin digits of the English string.
+ * A break in one of the twelve JSON languages (already filtered by the assembler: it should never
+ * happen) fails the seed; in `ar` / `ru` (hand-written, owner-accepted: figures may be spelled out
+ * or reformatted) it is only counted (`notes`) and summarised.
+ */
+const notes = new Map<string, string[]>();
+function checkIntegrity(spec: LangSpec, id: string, en: unknown, tr: unknown, key = "", path = "") {
+  if (typeof en === "string" && typeof tr === "string") {
+    if (en === tr || key === "titleMark" || isTechnical(key, en)) return;
+    const why = skipReason(en, tr) as string | null;
+    if (!why) return;
+    const line = `${id}.${path}: translation breaks ${why}: "${en.slice(0, 50)}"`;
+    if (spec.silent) errors.push(line);
+    else notes.set(spec.id, [...(notes.get(spec.id) ?? []), line]);
+  } else if (Array.isArray(en) && Array.isArray(tr)) {
+    en.forEach((e, i) => checkIntegrity(spec, id, e, tr[i], key, `${path}[${i}]`));
+  } else if (en && tr && typeof en === "object" && typeof tr === "object") {
+    for (const [k, v] of Object.entries(en))
+      checkIntegrity(spec, id, v, (tr as Record<string, unknown>)[k], k, path ? `${path}.${k}` : k);
+  }
+}
+
+/** Every English document, translated; stamped after everything else so earlier files stay as they were. */
+function buildTwins(spec: LangSpec, stampTwin: () => string): Built[] {
+  const out: Built[] = [];
+  const add = (en: unknown, id: string, value: { _type: string }, kind: Built["kind"]) => {
+    out.push({ doc: toDocument(value, id, stampTwin(), spec.id) as Doc, source: value, kind });
+    checkIntegrity(spec, id, en, value);
+  };
+  for (const docs of Object.values(LOCAL_DOCS)) {
+    for (const doc of docs) {
+      const id = `${doc._type}-${doc.slug}-${spec.id}`;
+      const { value, missing } = draftFor(spec, doc);
+      track(spec, id, doc, missing);
+      add(doc, id, value, "doc");
+    }
+  }
+  for (const [kind, en, id] of [
+    ["navigation", LOCAL_NAVIGATION, `navigation-${spec.id}`],
+    ["siteSettings", LOCAL_SITE_SETTINGS, `siteSettings-${spec.id}`],
+  ] as const) {
+    const { value, missing } = translate(en, spec.dict);
+    track(spec, id, en, missing);
+    add(en, id, value as { _type: string }, kind);
+  }
+  return out;
 }
 
 for (const docs of Object.values(LOCAL_DOCS)) {
@@ -392,54 +523,40 @@ english.push({
 });
 
 // Arabic drafts, stamped after every English document (the loader orders by `_createdAt`).
-for (const docs of Object.values(LOCAL_DOCS)) {
-  for (const doc of docs) {
-    const enId = `${doc._type}-${doc.slug}`;
-    const arId = `${enId}-ar`;
-    const { value, missing } = arabicDoc(doc);
-    reportMissing(arId, missing);
-    arabic.push({ doc: toDocument(value, arId, stamp(), "ar") as Doc, source: value, kind: "doc" });
-    if ((PAGE_BUILDER_TYPES as readonly string[]).includes(doc._type)) {
-      metadata.push({
-        _id: `translation-metadata-${enId}`,
-        _type: "translation.metadata",
-        schemaTypes: [doc._type],
-        translations: [
-          // internationalized-array v5 (doc-i18n v6) reads the language from `language`, not `_key`.
-          {
-            _key: "en",
-            _type: "internationalizedArrayReferenceValue",
-            language: "en",
-            value: { _type: "reference", _ref: enId },
-          },
-          {
-            _key: "ar",
-            _type: "internationalizedArrayReferenceValue",
-            language: "ar",
-            value: { _type: "reference", _ref: arId },
-          },
-        ],
-      });
+{
+  const spec = SPECS.find((s) => s.id === "ar")!;
+  twins.set("ar", buildTwins(spec, stamp));
+  // The EN ↔ AR link of every page-builder document (inside `landing-ar-full.ndjson`).
+  for (const docs of Object.values(LOCAL_DOCS)) {
+    for (const doc of docs) {
+      if (!(PAGE_BUILDER_TYPES as readonly string[]).includes(doc._type)) continue;
+      const enId = `${doc._type}-${doc.slug}`;
+      metadata.push(metadataOf(doc._type, enId, ["ar"]));
     }
   }
 }
-{
-  const { value, missing } = arabicNavigation(LOCAL_NAVIGATION);
-  reportMissing("navigation-ar", missing);
-  arabic.push({
-    doc: toDocument(value, "navigation-ar", stamp(), "ar") as Doc,
-    source: value,
-    kind: "navigation",
+const arabic = twins.get("ar")!;
+
+/**
+ * A `translation.metadata` document (doc-i18n v6 shape: internationalized-array v5 reads the
+ * language from `language`, not `_key`) linking an English document to its twins `<enId>-<L>`.
+ */
+function metadataOf(type: string, enId: string, languages: readonly string[]): Json {
+  const item = (language: string, ref: string): Json => ({
+    _key: language,
+    _type: "internationalizedArrayReferenceValue",
+    language,
+    value: { _type: "reference", _ref: ref },
   });
-}
-{
-  const { value, missing } = arabicSiteSettings(LOCAL_SITE_SETTINGS);
-  reportMissing("siteSettings-ar", missing);
-  arabic.push({
-    doc: toDocument(value, "siteSettings-ar", stamp(), "ar") as Doc,
-    source: value,
-    kind: "siteSettings",
-  });
+  return {
+    _id: `translation-metadata-${enId}`,
+    _type: "translation.metadata",
+    schemaTypes: [type],
+    translations: [
+      item("en", enId),
+      ...languages.map((l) => item(l, l === "en" ? enId : `${enId}-${l}`)),
+    ],
+  };
 }
 
 // Resource library: whole-document translations (EN + AR with the same slug), their
@@ -496,18 +613,71 @@ const drafts: Built[] = CASE_STUDY_DRAFTS.map((d) => {
   };
 });
 
-const all = [...english, ...arabic, ...library, ...drafts];
-const ids = [...all.map((b) => b.doc._id), ...metadata.map((d) => (d as { _id: string })._id)];
+// Russian and the twelve languages of the fifteen-language launch, stamped last (the files that
+// existed before this stay byte-identical).
+for (const spec of SPECS) if (spec.id !== "ar") twins.set(spec.id, buildTwins(spec, stamp));
+
+/** The combined links: EN plus every language that has a twin, one document per English document. */
+const combinedMetadata: Json[] = [];
+for (const docs of Object.values(LOCAL_DOCS)) {
+  for (const doc of docs) {
+    if (!(PAGE_BUILDER_TYPES as readonly string[]).includes(doc._type)) continue;
+    combinedMetadata.push(
+      metadataOf(
+        doc._type,
+        `${doc._type}-${doc.slug}`,
+        SPECS.map((s) => s.id),
+      ),
+    );
+  }
+}
+
+const all = [...english, ...[...twins.values()].flat(), ...library, ...drafts];
+const idOf = (d: unknown) => (d as { _id: string })._id;
+const ids = [...all.map((b) => b.doc._id), ...metadata.map(idOf)];
 const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) errors.push(`duplicate _id: ${dupes.join(", ")}`);
+{
+  // The combined metadata supersedes the EN <-> AR ones by id: one per document, every twin exists.
+  const own = combinedMetadata.map(idOf);
+  const again = own.filter((id, i) => own.indexOf(id) !== i);
+  if (again.length) errors.push(`duplicate metadata _id: ${again.join(", ")}`);
+  const known = new Set(all.map((b) => b.doc._id));
+  for (const m of combinedMetadata) {
+    for (const t of (m as unknown as { translations: { value: { _ref: string } }[] }).translations)
+      if (!known.has(t.value._ref)) errors.push(`${idOf(m)}: no document ${t.value._ref}`);
+  }
+  for (const mid of metadata.map(idOf).filter((x) => !libraryMetadataIds.has(x)))
+    if (!own.includes(mid)) errors.push(`${mid}: not covered by the combined metadata`);
+}
 
 // Studio validation rules, offline. Warnings (e.g. a long meta description) are reported only.
+// Beta languages (everything but Arabic) report validation errors as warnings: a Russian SEO title
+// over the limit must not block the other languages' files; the Studio flags it when it is opened.
 const warnings: string[] = [];
+const betaErrors = new Map<string, string[]>();
+const strictLanguage = new Set(SPECS.filter((s) => s.strict).map((s) => s.id));
 for (const { doc } of all) {
   const r = await validateDocument(schema, doc);
-  errors.push(...r.errors);
+  const lang = String(doc.language);
+  if (lang === LANGUAGE || strictLanguage.has(lang)) errors.push(...r.errors);
+  else if (r.errors.length) betaErrors.set(lang, [...(betaErrors.get(lang) ?? []), ...r.errors]);
   warnings.push(...r.warnings);
 }
+for (const [lang, list] of betaErrors) {
+  const kinds = new Map<string, number>();
+  for (const e of list) {
+    const kind = e.replace(/^.*?\.([^.\]]+): /, "$1: ");
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+  }
+  warnings.push(
+    `${lang} (Beta, not blocking): ${list.length} Studio validation errors: ${[...kinds].map(([k, c]) => `${c} x ${k}`).join("; ")}; first: ${list[0]}`,
+  );
+}
+for (const [lang, lines] of notes)
+  warnings.push(
+    `${lang}: ${lines.length} strings differ from English in numbers / links / placeholders (hand-written dictionary; first: ${lines[0]})`,
+  );
 
 // Round-trip: GROQ projection → normalize → the TS value it came from.
 /** Removes what Sanity adds and TS does not carry (`_key`/`_type` on nested objects, bookkeeping). */
@@ -580,7 +750,6 @@ const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n"
 
 /** The documents of one change set: English, Arabic twins, translation metadata. */
 function changeSet(ids: readonly string[]): Json[] {
-  const idOf = (d: unknown) => (d as { _id: string })._id;
   return [
     ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
     ...arabic.filter((b) => ids.some((id) => b.doc._id === `${id}-ar`)).map((b) => b.doc),
@@ -589,11 +758,27 @@ function changeSet(ids: readonly string[]): Json[] {
 }
 const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
 const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
+const OTHER = SPECS.filter((s) => s.id !== "ar");
+const fileOf = (id: string) => resolve(SEED_DIR, `landing-${id}-full.ndjson`);
+const pct = (id: string) => {
+  const c = coverage.get(id) ?? { missing: 0, total: 0 };
+  return c.total
+    ? `${Math.round((100 * (c.total - c.missing)) / c.total)}% of ${c.total} prose strings translated`
+    : "no prose";
+};
+const total = [...twins.values()].reduce((sum, t) => sum + t.length, 0);
+const kb = (file: string) => `${(statSync(file).size / 1024 / 1024).toFixed(2)} MB`;
 
 if (CHECK_ONLY) {
   console.log(
     `Seed check passed: ${english.length} English documents, ${summary}, ${library.length} library documents, ${drafts.length} case-study drafts.`,
   );
+  console.log(
+    `  ${OTHER.length} further languages (${total - arabic.length} documents, ${combinedMetadata.length} combined translation.metadata):`,
+  );
+  console.log(`  ar: ${pct("ar")}`);
+  for (const s of OTHER)
+    console.log(`  ${s.id}: ${twins.get(s.id)!.length} documents, ${pct(s.id)}`);
 } else {
   mkdirSync(SEED_DIR, { recursive: true });
   writeFileSync(OUT, ndjson(english.map((b) => b.doc)));
@@ -608,6 +793,8 @@ if (CHECK_ONLY) {
       ...metadata.filter((m) => !libraryMetadataIds.has((m as { _id: string })._id)),
     ]),
   );
+  for (const s of OTHER) writeFileSync(fileOf(s.id), ndjson(twins.get(s.id)!.map((b) => b.doc)));
+  writeFileSync(OUT_METADATA, ndjson(combinedMetadata));
   writeFileSync(
     OUT_LIBRARY,
     ndjson([
@@ -622,9 +809,18 @@ if (CHECK_ONLY) {
     console.log(`Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + Arabic)`);
   }
   rmSync(OLD_AR, { force: true });
-  console.log(`Wrote ${english.length} documents to ${OUT}`);
+  console.log(`Wrote ${english.length} documents to ${OUT} (${kb(OUT)})`);
   console.log(`Wrote ${REPLACE_EN.size} changed documents to ${OUT_EN_REPLACE}`);
-  console.log(`Wrote ${summary} to ${OUT_AR}`);
+  console.log(`Wrote ${summary} to ${OUT_AR} (${kb(OUT_AR)}); ${pct("ar")}`);
+  for (const s of OTHER) {
+    const file = fileOf(s.id);
+    console.log(
+      `Wrote ${twins.get(s.id)!.length} ${s.id} documents to ${file} (${kb(file)}); ${pct(s.id)}`,
+    );
+  }
+  console.log(
+    `Wrote ${combinedMetadata.length} translation.metadata (EN + ${SPECS.length} languages each) to ${OUT_METADATA}: import it last, with --replace`,
+  );
   console.log(
     `Wrote ${library.length} library documents (EN + AR) + ${libraryMetadataIds.size} translation.metadata to ${OUT_LIBRARY}`,
   );

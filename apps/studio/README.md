@@ -16,10 +16,10 @@ No token or secret lives in this repo. Values are set by a human (see [Secrets](
 ## Layout
 
 ```text
-sanity.config.ts        structure + presentation + document i18n (EN/AR) + vision
+sanity.config.ts        structure + presentation + document i18n (15 languages) + vision
 sanity.cli.ts           api, deployment, typegen config
-env.ts                  project id, dataset, languages, preview origin
-structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language) · Settings (singletons)
+env.ts                  project id, dataset, the fifteen languages (LANGUAGES), preview origin
+structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language: EN, AR, RU, then "More languages (Beta)") · Settings (singletons)
 presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
 schemaTypes/
   documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts,
@@ -27,7 +27,7 @@ schemaTypes/
   sections/             every page-builder section (core, home, sports, safety, ai, solutions, pricing, library)
   objects/              seo, accessibleImage (hotspot + alt), linkRef, ctaLink, priceTable, cells, navItem…
   helpers.ts, lists.ts  field builders; option lists mirroring the TS literal unions
-scripts/seed.ts         fallback snapshot → seed/*.ndjson (EN, EN changes, full AR, library, case-study drafts) with offline validation
+scripts/seed.ts         fallback snapshot → seed/*.ndjson (EN, EN changes, one full file per other language, translation links, library, case-study drafts) with offline validation
 scripts/case-study-drafts.ts  illustrative case-study drafts (never published; own seed file, `drafts.` ids)
 scripts/validate.ts     Studio validation rules run offline (required, min/max, regex, custom)
 scripts/extract-schema.ts  offline schema.json for typegen
@@ -50,13 +50,23 @@ the seed (it fails on any field the schema doesn't declare) and typegen.
 
 ## Localisation
 
-Document-level EN/AR via `@sanity/document-internationalization`: every document has a hidden
-`language` field; the Translations menu creates the Arabic version. Slugs are unique per type
-**and** language. `navigation` and `siteSettings` are singletons with one fixed id per language
-(`navigation-en`, `navigation-ar`), pinned under **Settings**. The landing serves Arabic at `/ar`:
-an AR document when one exists, else the Arabic draft from the fallback dictionaries. The
-`translationPending` switch shows a notice: "translation pending" on a partial translation, and
-"draft translation — English prevails" on legal documents.
+Document-level i18n via `@sanity/document-internationalization`, **fifteen languages** (`env.ts`
+`LANGUAGES`; owner decision of 16 Nov 2026): `en` (base), `ar`, `ru`, `hi`, `ur`, `bn`, `ml`, `fil`,
+`fa`, `zh-hans`, `fr`, `es`, `pt-br`, `de`, `tr`. A document's hidden `language` field holds the
+landing's lowercase URL prefix (`zh-hans`, `pt-br`), which is what the landing's
+`coalesce(language, "en") == $language` queries match. Titles are in the language's own script plus the
+English name. The Translations menu creates a translation of any page-builder or library document;
+slugs are unique per type **and** language. `navigation` and `siteSettings` are singletons with one
+fixed id per language (`navigation-en`, `navigation-ar`, `siteSettings-zh-hans`…), pinned under
+**Settings**. With fifteen languages each desk group lists English, Arabic and Russian, then
+**More languages (Beta)** with the twelve others.
+
+The landing serves a translation from the dataset when one exists. Without one it shows, for
+Arabic and Russian, the English document marked pending; for the twelve others the English document
+translated by the dictionary in `apps/web/public/i18n/<code>.json` (strings it lacks stay English: the
+language is **Beta** until a native reader signs it). The `translationPending` switch shows a notice:
+"translation pending" on a partial translation, and "draft translation — English prevails" on legal
+documents. Ids that look like `page-home-ar`, `page-home-zh-hans`, `translation-metadata-page-home`.
 
 ## Commands
 
@@ -66,7 +76,7 @@ pnpm --filter @academorix/studio typecheck
 pnpm --filter @academorix/studio build      # static Studio in dist/
 pnpm --filter @academorix/studio typegen    # schema.json → apps/web/lib/sanity/sanity.types.ts
 pnpm --filter @academorix/studio seed       # writes seed/landing*.ndjson (never touches the dataset)
-pnpm --filter @academorix/studio test       # seed checks only: schema, validation rules, Arabic completeness, round-trip
+pnpm --filter @academorix/studio test       # seed checks only: schema, validation rules, Arabic completeness, translation integrity, round-trip, all languages
 ```
 
 `sanity dev` runs React in strict mode (v6), so effects run twice in development. The Studio
@@ -94,27 +104,49 @@ the Studio names them. Keep every token when editing or translating.
 
 ## Seeding the dataset (a human runs this)
 
-`pnpm seed` writes five files (never touches the dataset) and fails on any schema, validation,
-translation or round-trip problem; `pnpm test` runs the same checks without writing:
+`pnpm seed` writes the files below (never touches the dataset; they are git-ignored) and fails on any
+schema, validation, translation-integrity or round-trip problem; `pnpm test` runs the same checks
+without writing:
 
-| File                              | Contents                                                                                                                                             | Import with |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `seed/landing.ndjson`             | every English page-builder document + `navigation-en` + `siteSettings-en` (44)                                                                       | `--missing` |
-| `seed/landing-en-replace.ndjson`  | English documents changed since the first import (`REPLACE_EN`: site settings, home, `/ai`, `/resources`, navigation, the seven resource hubs)       | `--replace` |
-| `seed/landing-ar-full.ndjson`     | Arabic draft of every English document (44) + their `translation.metadata` (v6 shape)                                                                | `--replace` |
-| `seed/library.ndjson`             | the resource library, EN + AR (posts, guides, templates, webinars, help articles, changelog: 52) + 26 `translation.metadata`                         | `--missing` |
-| `seed/case-studies-drafts.ndjson` | 3 **illustrative** case studies as unpublished drafts (`drafts.caseStudy-…`, `status: draft`, `illustrative: true`). Never publish them as they are. | `--missing` |
+| File                                  | Contents                                                                                                                                             | Import with |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `seed/landing.ndjson`                 | every English page-builder document + `navigation-en` + `siteSettings-en` (115)                                                                      | `--missing` |
+| `seed/landing-en-replace.ndjson`      | English documents changed since the first import (`REPLACE_EN`: site settings, home, `/ai`, `/resources`, navigation, the seven resource hubs, …)    | `--replace` |
+| `seed/landing-ar-full.ndjson`         | Arabic draft of every English document (115) + their EN ↔ AR `translation.metadata` (v6 shape)                                                      | `--replace` |
+| `seed/landing-<L>-full.ndjson`        | one file per other language, `L` in `ru hi ur bn ml fil fa zh-hans fr es pt-br de tr`: the translated draft of every English document (115 each): `<enId>-<L>`, `navigation-<L>`, `siteSettings-<L>`, `language: "<L>"`. No metadata. | `--missing` |
+| `seed/landing-translation-metadata.ndjson` | ONE `translation.metadata` per page-builder document (113), `translation-metadata-<enId>`, linking EN and all fourteen languages. Same ids as the EN ↔ AR ones in the Arabic file, which it replaces. | `--replace`, **last** |
+| `seed/library.ndjson`                 | the resource library, EN + AR (posts, guides, templates, webinars, help articles, changelog: 56) + 28 `translation.metadata`                         | `--missing` |
+| `seed/case-studies-drafts.ndjson`     | 3 **illustrative** case studies as unpublished drafts (`drafts.caseStudy-…`, `status: draft`, `illustrative: true`). Never publish them as they are. | `--missing` |
+| `seed/change-*.ndjson`                | small change sets (`CHANGE_SETS`): named English documents + their Arabic twins + EN ↔ AR metadata, to ship one change alone                        | `--replace` |
 
 `pnpm seed:help` writes `seed/help.ndjson` (import with `--missing`): the in-app help library —
 18 console nav sections + 3 persona apps as `helpCategory`, 81 console page topics + 14 mobile
-persona-tab topics as `helpTopic`, each in EN / AR / RU, built from the console page-help and tab
-story copy in `packages/figentra/i18n/locales`. After the import editors own them in the Studio.
+persona-tab topics as `helpTopic`, each in EN / AR / RU (not the fifteen: built from the console
+i18n locales), built from the console page-help and tab story copy in `packages/figentra/i18n/locales`.
+After the import editors own them in the Studio.
 
-Arabic page copy comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English
-text → Arabic; titleMarks keyed by English title). Library documents are translated as whole
-documents (`apps/web/lib/marketing/content/library/*`, same slug, `-ar` id suffix). Legal drafts
-are `translationPending` + noindex and show "Draft translation — the English version prevails";
-other Arabic documents carry no notice.
+**How the per-language files are built.** One pipeline for every language: each English document is
+run through the language's dictionary (`translate.ts`), so the draft equals what the landing renders
+without a dataset copy. Arabic (`content/ar`) and Russian (`content/ru`) use their TypeScript
+dictionaries; the twelve others read `apps/web/public/i18n/<code>.json` (`{ strings: { English:
+translation }, marks: {} }`, built by `apps/web/scripts/land-i18n-assemble.mjs`) with `fs`, so
+re-run `pnpm seed` after the dictionaries change. Only the Arabic set must be complete (a prose string
+with no Arabic fails the seed). Russian and the twelve are **Beta and partial by design**: a string
+with no translation stays English, and the seed prints the coverage per language instead of failing.
+For every language a translated string must keep the English one's `{placeholders}`, `{{price:…}}`
+tokens, tags, links and numbers (`skipReason`, the assembler's rule): a break in one of the twelve fails
+the seed; in Arabic / Russian (hand-written) it is reported as a warning. Studio validation errors in a
+Beta language (an SEO title over 70, a dropped `titleMark`) are warnings, not blockers. Pending flags
+follow the landing: legal documents are `translationPending` + `noIndex` in every language (English
+prevails); Arabic and Russian are also pending when a string is missing; the twelve carry no notice
+(Beta). Library documents are not translated into the twelve (the site shows them in English).
+
+**Translation links.** A page's `translation.metadata` lists every language that has a twin. Because a
+document can have only one metadata document, the Arabic file keeps its own EN ↔ AR copy (it stays
+valid on its own) and `landing-translation-metadata.ndjson` carries the same `_id`s with all fifteen
+languages: import it **last** and with `--replace`, after every language file, or the links point at
+documents that do not exist yet (Sanity may refuse the import). After a later import of
+`landing-ar-full.ndjson` or a `change-*.ndjson` file, import the metadata file again.
 
 ```bash
 cd apps/studio
@@ -125,17 +157,25 @@ npx sanity migration run translation-metadata-language-field --no-dry-run  # onc
 npx sanity dataset import seed/landing.ndjson production --missing
 npx sanity dataset import seed/landing-en-replace.ndjson production --replace
 npx sanity dataset import seed/landing-ar-full.ndjson production --replace
+# Every other language: --missing, so edits made in the Studio are never overwritten
+for L in ru hi ur bn ml fil fa zh-hans fr es pt-br de tr; do
+  npx sanity dataset import seed/landing-$L-full.ndjson production --missing
+done
+npx sanity dataset import seed/landing-translation-metadata.ndjson production --replace   # LAST
 npx sanity dataset import seed/library.ndjson production --missing
 npx sanity dataset import seed/case-studies-drafts.ndjson production --missing
 # System status moved to https://status.academorix.com — remove the old hub:
 npx sanity documents delete resource-status resource-status-ar translation-metadata-resource-status
 ```
 
+To refresh one new language later and keep it in step with English, replace only the documents that
+changed (the seed does not do it for you); `--missing` never touches an existing document.
+
 Until `/ai`'s new content is imported, the landing serves the local `/ai` page instead of the
 dataset's old one (the loader detects the old engine-diagram shape), so deploying code before
 content never breaks the page.
 
-Ids are deterministic (`page-home`, `page-home-ar`, `sport-football-ar`, `navigation-ar`,
+Ids are deterministic (`page-home`, `page-home-ar`, `page-home-zh-hans`, `sport-football-ar`, `navigation-ar`,
 `translation-metadata-page-home`…), so re-running an import updates in place. `--missing` only
 creates documents that do not exist yet; `--replace` overwrites them (and **discards edits made
 in the Studio** to those documents).

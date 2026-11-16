@@ -56,7 +56,8 @@
   .csl-pl {
     position: absolute;
     transform-style: preserve-3d;
-    transform: translateZ(calc(var(--z0) + var(--dz) * var(--p, 1)));
+    /* `--pz`: this plane's own progress (the hero's scroll scrub lifts the planes one by one) */
+    transform: translateZ(calc(var(--z0) + var(--dz) * var(--pz, var(--p, 1))));
     border-radius: var(--radius);
   }
   .csl-pl > svg {
@@ -254,7 +255,8 @@
   /* ── the hero ──────────────────────────────────────────────────────────────────────────────────── */
   .csl-hero {
     position: relative;
-    overflow: hidden;
+    /* clip, not hidden: the sport switch's pin is sticky inside this band (hidden would stop it) */
+    overflow: clip;
     /* the product bar (56px, 48px on a phone) lies over the top of the page */
     padding-block: calc(56px + 32px) 96px;
   }
@@ -339,7 +341,8 @@
   .csl-drive {
     --p: 0;
   }
-  .csl-hero-phone {
+  .csl-hero-phone,
+  .csl-rest {
     display: none;
   }
   .csl-legend {
@@ -400,9 +403,10 @@
       margin-top: 0;
     }
     .csl-hero-phone {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+      display: block;
+    }
+    .csl-rest:not([hidden]) {
+      display: block;
     }
     .csl-hero-phone .csl-stage {
       max-width: 420px;
@@ -1086,7 +1090,9 @@
     display: block;
     width: 100%;
     height: 100%;
-    overflow: visible;
+    /* a surface drawn wider than its plane (the half court's full-court lines) stops at the plane's
+       edge, as the boards draw it, so the flat board is one rectangle */
+    overflow: hidden;
   }
   .s-wood {
     --sc: var(--programme-individual);
@@ -1385,14 +1391,17 @@
   inherits: true;
   initial-value: 1;
 }
-/* the switch and its stage are one box (the live moment's), laid out as the hero's two children were */
-.csl-switch {
+/* the switch and its stage are one box (the live moment's): the pinned part (chips and stage), then
+   the phone's legend */
+.csl-switch,
+.csl-scrub-pin {
   display: flex;
   flex-direction: column;
   gap: 40px;
 }
 @media (max-width: 899px) {
-  .csl-switch {
+  .csl-switch,
+  .csl-scrub-pin {
     gap: 24px;
   }
 }
@@ -1463,6 +1472,72 @@
   }
   to {
     clip-path: polygon(-10% -10%, 130% -10%, 118% 110%, -22% 110%);
+  }
+}
+
+/* ══ Scroll scrub of the hero (owner, 16 Nov: "scrollable to combine or separate the layers") ═════
+   Only with script and without reduced motion (`kit/scroll-scrub` marks the track `data-scrub`) and
+   on a screen tall enough to pin (the same media query as the pin). The track is the pin plus the
+   run (`--csl-run`); the pin sticks under the product bar; the page's scroll is `--sp`, 0 to 1, and
+   everything below is `calc()` on it, so scrolling back plays it backwards. Without any of that
+   the server's picture stays: the stack apart, every label in place, no pin.
+
+     0     to 0.16   the one flat board tilts into the stack (layers flush: closed)
+     0.16  to 0.91   layers 02 to 07 rise in turn (0.11 apart, 0.2 long, eased), layer 01 stays
+     the last 0.1 of a layer's rise: its leader line, label, number and plane tag arrive as it settles
+     0.91  to 1      the finished stack holds a moment before the pin lets go
+
+   `--i` is the layer's index (stack.tsx). The planes' tilt is the group's `--p` (1 flat, 0 apart);
+   each plane's own lift is `--pz` (1 flush, 0 apart). Transform and opacity only. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .csl-scrub[data-scrub] {
+    --csl-run: 130svh;
+    /* tilt and lift eased with smoothstep: t * t * (3 - 2 * t) */
+    --tt: clamp(0, calc(var(--sp, 1) / 0.16), 1);
+    --p-tilt: calc(1 - var(--tt) * var(--tt) * (3 - 2 * var(--tt)));
+  }
+  /* the scroll the pin is held for: the track is the pin plus this run */
+  .csl-scrub[data-scrub]::after {
+    content: "";
+    display: block;
+    height: var(--csl-run);
+  }
+  .csl-scrub[data-scrub] > .csl-scrub-pin {
+    position: sticky;
+    top: calc(var(--lk-pbar-h, 0px) + 12px);
+    z-index: 1;
+    /* the pin is the screen under the bar, the chips and the stage in its middle */
+    min-height: calc(100svh - var(--lk-pbar-h, 0px) - 24px);
+    justify-content: center;
+  }
+  @media (max-width: 899px) {
+    .csl-scrub[data-scrub] {
+      --csl-run: 60svh;
+    }
+    /* a phone keeps the chips right under the bar; the stage follows */
+    .csl-scrub[data-scrub] > .csl-scrub-pin {
+      justify-content: flex-start;
+      min-height: 0;
+    }
+  }
+  /* the desktop stage keeps to the screen's height, so the chips and the whole stage are in view */
+  @media (min-width: 900px) {
+    .csl-scrub[data-scrub] .csl-hero-desk {
+      max-width: min(1200px, calc((100svh - var(--lk-pbar-h, 0px) - 150px) * 1200 / 760));
+    }
+  }
+  .csl-scrub[data-scrub] .csl-drive {
+    --p: var(--p-tilt);
+  }
+  .csl-scrub[data-scrub] .csl-drive .csl-pl {
+    --a: calc(0.05 + var(--i) * 0.11);
+    --tl: clamp(0, calc((var(--sp, 1) - var(--a)) / 0.2), 1);
+    --pz: calc(1 - var(--tl) * var(--tl) * (3 - 2 * var(--tl)));
+  }
+  .csl-scrub[data-scrub] .csl-drive :is(.csl-lab, .csl-num, .csl-ptag, .csl-lines > *) {
+    --a: calc(0.05 + var(--i) * 0.11);
+    --tl: clamp(0, calc((var(--sp, 1) - var(--a) - 0.1) / 0.1), 1);
+    opacity: var(--tl);
   }
 }
 

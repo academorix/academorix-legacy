@@ -30,9 +30,13 @@ function EditorBar({ sport }: { sport: StudioSport }) {
  * `studioLayersHero` — the page's top (boards LandCoachStudioLayersP1 and PhoneP1): the Studio
  * lockup with its plan chip, the head, the sport switch, and the picked sport's board pulled apart
  * into its seven layers (desktop: every layer named on a leader line; phone: numbered, with the
- * layers listed under the stage, top to bottom). The stack rests apart (`--p: 0`); on arrival it
- * opens from the flat board (`--p` 1 to 0, `styles/land/coach-studio.css`), then the drill's runs are
- * drawn. The sport switch plays through the sports as a live moment (`./sport-switch`).
+ * layers listed under the stage, top to bottom). The server draws the finished picture, the stack
+ * apart (`--p: 0`). With scripts and motion, the page's scroll drives it (owner, 16 Nov): the stage
+ * is pinned and the board starts as one combined flat board, tilts, then layers 02 to 07 lift apart
+ * in order, each label arriving as its layer settles; scrolling back closes them. Reduced motion
+ * and no script keep the finished stack, every label in place, with no pin. The scroll engine is
+ * `kit/scroll-scrub`, the poses are CSS (`styles/land/coach-studio.css`, "scroll scrub"). The sport
+ * switch plays through the sports as a live moment (`./sport-switch`) and keeps the scroll position.
  */
 export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHeroSection>) {
   const id = section.anchor ?? section._key;
@@ -40,24 +44,24 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
     const top = [...sport.layers].reverse();
     const n = (key: string) =>
       String(sport.layers.findIndex((l) => l.key === key) + 1).padStart(2, "0");
-    return (
-      <>
-        <div className="csl-hero-desk csl-drive" data-motion="rise">
-          <Stack
-            board={sport.board}
-            label={sport.stackLabel}
-            labels="all"
-            layers={sport.layers}
-            over={<EditorBar sport={sport} />}
-            pose={DESK}
-            settle={settleFlat(DESK.w, DESK.h, sport.board)}
-            tags
-            uid={`${id}-${sport.key}-d`}
-            words={section.words}
-          />
-        </div>
-        <div className="csl-hero-phone">
-          <div className="csl-drive" data-motion="rise">
+    return {
+      stage: (
+        <>
+          <div className="csl-hero-desk csl-drive">
+            <Stack
+              board={sport.board}
+              label={sport.stackLabel}
+              labels="all"
+              layers={sport.layers}
+              over={<EditorBar sport={sport} />}
+              pose={DESK}
+              settle={settleFlat(DESK.w, DESK.h, sport.board)}
+              tags
+              uid={`${id}-${sport.key}-d`}
+              words={section.words}
+            />
+          </div>
+          <div className="csl-hero-phone csl-drive">
             <Stack
               board={sport.board}
               label={sport.stackLabel}
@@ -69,24 +73,29 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
               uid={`${id}-${sport.key}-m`}
             />
           </div>
-          <ul aria-label={section.legendLabel} className="csl-legend">
-            {top.map((l) => (
-              <li key={l.key}>
-                <b aria-hidden="true" className="csl-n">
-                  {n(l.key)}
-                </b>
-                <b className="csl-t">
-                  {l.key === "ai" ? <AiMark className="size-4 text-(--ai-ink)" /> : null}
-                  {l.title}
-                </b>
-                <small>{l.note}</small>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </>
-    );
+        </>
+      ),
+      /** The phone's list of the layers, under the pinned stage (always there, whatever the scroll). */
+      legend: (
+        <ul aria-label={section.legendLabel} className="csl-legend">
+          {top.map((l) => (
+            <li key={l.key}>
+              <b aria-hidden="true" className="csl-n">
+                {n(l.key)}
+              </b>
+              <b className="csl-t">
+                {l.key === "ai" ? <AiMark className="size-4 text-(--ai-ink)" /> : null}
+                {l.title}
+              </b>
+              <small>{l.note}</small>
+            </li>
+          ))}
+        </ul>
+      ),
+    };
   };
+
+  const built = section.sports.map((s) => ({ key: s.key, ...pane(s) }));
 
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec dark ld-band csl-hero">
@@ -143,7 +152,8 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
         <SportSwitch
           initial={section.sport}
           label={section.sportsLabel}
-          panes={section.sports.map((s) => ({ key: s.key, node: pane(s) }))}
+          panes={built.map((b) => ({ key: b.key, node: b.stage }))}
+          rest={built.map((b) => ({ key: b.key, node: b.legend }))}
           sports={section.sports.map((s) => ({ key: s.key, label: s.label }))}
         />
       </div>

@@ -9,8 +9,10 @@
  * from the same projection the browser applies to the planes, so they meet the planes' corners.
  *
  * A pose reads one number, `--p` (0 to 1), set in CSS: the hero holds 0 (apart; 1 is flat, `settle`)
- * and a lifted plane stands at its lifted place at 1. Transform and opacity only, so the later
- * motion pass can drive `--p` with the scroll.
+ * and a lifted plane stands at its lifted place at 1. Transform and opacity only. Every plane, leader
+ * line, label and number carries its layer's index as `--i`: the hero's scroll scrub
+ * (`styles/land/coach-studio.css`, `./sport-switch`) reads it to lift the layers apart one by one and
+ * bring each label in as its layer settles.
  */
 import { EyeSlash } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -164,6 +166,7 @@ export function Stack({
     const z = zOf(i);
     // The hero falls flat (z → 0); a lifted plane rises from its place (z − lift → z).
     const style = {
+      "--i": i,
       "--z0": settle ? q(z) : i === liftAt ? q(z - liftBy) : q(z),
       "--dz": settle ? q(-z) : i === liftAt ? q(liftBy) : "0cqw",
       insetInlineStart: q(-PW / 2),
@@ -208,12 +211,14 @@ export function Stack({
     </b>
   );
   /** A label's first line sits on its leader line. */
-  const lab = (x: number, y: number, width: number): CSSProperties => ({
-    insetInlineStart: pctX(x),
-    top: pctY(y),
-    width: pctX(width),
-    marginTop: q(-13),
-  });
+  const lab = (x: number, y: number, width: number, i = 0): CSSProperties =>
+    ({
+      "--i": i,
+      insetInlineStart: pctX(x),
+      top: pctY(y),
+      width: pctX(width),
+      marginTop: q(-13),
+    }) as CSSProperties;
 
   layers.forEach((l, i) => {
     const z = zOf(i);
@@ -225,13 +230,13 @@ export function Stack({
     if (labels === "all") {
       const lx = 811.4 * (w / 1200);
       lines.push(
-        <g key={l.key}>
+        <g key={l.key} style={{ "--i": i } as CSSProperties}>
           <path className="csl-ll" d={`M${r1(right.x)} ${r1(right.y)} H${r1(lx - 10)}`} />
           <circle className="csl-ld" cx={r1(right.x)} cy={r1(right.y)} r="3.5" />
         </g>,
       );
       marks.push(
-        <span key={l.key} className="csl-lab" style={lab(lx, right.y, w - lx - 20)}>
+        <span key={l.key} className="csl-lab" style={lab(lx, right.y, w - lx - 20, i)}>
           <b className="csl-n" style={{ fontSize: font(22) }}>
             {pad(i)}
           </b>
@@ -321,12 +326,26 @@ export function Stack({
     }
 
     if (numbers) {
-      lines.push(<path key={l.key} className="csl-ll" d={`M${r1(left.x)} ${r1(left.y)} h-16`} />);
+      lines.push(
+        <path
+          key={l.key}
+          className="csl-ll"
+          d={`M${r1(left.x)} ${r1(left.y)} h-16`}
+          style={{ "--i": i } as CSSProperties}
+        />,
+      );
       marks.push(
         <span
           key={l.key}
           className="csl-num"
-          style={{ insetInlineStart: pctX(left.x - 40), top: pctY(left.y), fontSize: font(15) }}
+          style={
+            {
+              "--i": i,
+              insetInlineStart: pctX(left.x - 40),
+              top: pctY(left.y),
+              fontSize: font(15),
+            } as CSSProperties
+          }
         >
           {pad(i)}
         </span>,

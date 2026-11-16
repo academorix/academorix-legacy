@@ -3,8 +3,8 @@
   "ui": "tui",
   "globalDependencies": [
     "tsconfig.base.json",
-    ".oxlintrc.json",
-    ".oxfmtrc.json",
+    ".oxlintrc.jsonc",
+    ".oxfmtrc.jsonc",
     "ci/scripts/check-rtl.mjs",
     "ci/scripts/check-illustrations.mjs",
     "ci/scripts/illustration-allowlist.json"

@@ -8,9 +8,9 @@
     "finalize": "node scripts/finalize.mjs",
     "deploy": "wrangler deploy",
     "build": "node scripts/finalize.mjs",
-    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
-    "format": "oxfmt -c ../../.oxfmtrc.json .",
-    "lint": "oxlint -c ../../.oxlintrc.json scripts",
+    "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
+    "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc scripts",
     "typecheck": "node --check scripts/finalize.mjs",
     "links": "lychee --offline --root-dir public public",
     "spelling": "cspell --no-progress 'public/**/*.html'"

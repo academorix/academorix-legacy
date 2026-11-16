@@ -25,7 +25,7 @@ packages/<path>/
   tsconfig.json       extends the repo base
   tsdown.config.ts    the dist/ build: one entry per export
   vitest.config.ts    the `academorix-source` condition for tests
-  turbo.json          only when the package has build steps beyond the defaults
+  turbo.jsonc          only when the package has build steps beyond the defaults
   README.md           what it is for, its public surface, how to test it
   AGENTS.md           rules for agents + a PII table (write "none" when there is none)
   src/
@@ -66,9 +66,9 @@ Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../.oxlintrc.json .",
-    "format": "oxfmt -c ../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+    "lint": "oxlint -c ../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check ."
   }
 }
 ```

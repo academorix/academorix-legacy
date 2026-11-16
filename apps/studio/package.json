@@ -13,9 +13,9 @@
     "seed": "jiti scripts/seed.ts",
     "seed:help": "jiti scripts/seed-help.ts",
     "schema:extract": "sanity exec scripts/extract-schema.ts",
-    "lint": "oxlint -c ../../.oxlintrc.json .",
-    "format": "oxfmt -c ../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "test": "jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check"
   },
   "dependencies": {

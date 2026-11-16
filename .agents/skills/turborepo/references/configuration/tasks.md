@@ -4,7 +4,7 @@ Full docs: https://turborepo.dev/docs/reference/configuration#tasks
 
 ## command (Experimental)
 
-Native toolchain integrations provide fixed built-in task names, such as `build`, `test`, `lint`, `format`, and `dev`. The intended escape hatch for a different task name or a command override is the experimental `command` field. Enable `experimentalTaskCommand` in the root `turbo.json` before using it.
+Native toolchain integrations provide fixed built-in task names, such as `build`, `test`, `lint`, `format`, and `dev`. The intended escape hatch for a different task name or a command override is the experimental `command` field. Enable `experimentalTaskCommand` in the root `turbo.jsonc` before using it.
 
 For an unscoped root task, use a per-toolchain command map. Each value is an argument array that runs directly without a shell:
 
@@ -332,7 +332,7 @@ Environment variables available at runtime but NOT included in cache hash.
 Control task inheritance in Package Configurations.
 
 ```json
-// packages/ui/turbo.json
+// packages/ui/turbo.jsonc
 {
   "extends": ["//"],
   "tasks": {
@@ -345,5 +345,5 @@ Control task inheritance in Package Configurations.
 
 | Value            | Behavior                                                       |
 | ---------------- | -------------------------------------------------------------- |
-| `true` (default) | Inherit from root turbo.json                                   |
+| `true` (default) | Inherit from root turbo.jsonc                                   |
 | `false`          | Exclude task from package, or define fresh without inheritance |

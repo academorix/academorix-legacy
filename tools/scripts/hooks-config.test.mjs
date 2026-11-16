@@ -1,7 +1,7 @@
 // node --test tools/scripts/hooks-config.test.mjs  (pnpm hooks:test)
 //
 // The pre-commit hook (lefthook.yml) runs oxfmt and oxlint on the staged files only. A commit
-// that stages nothing those tools read (a regenerated client, which .oxlintrc.json ignores)
+// that stages nothing those tools read (a regenerated client, which .oxlintrc.jsonc ignores)
 // hands them no file they accept, and without --no-error-on-unmatched-pattern they fail the
 // commit for it (O8). The hook also only CHECKS: it never rewrites or re-stages, because
 // several sessions share one working tree.
@@ -44,7 +44,7 @@ test("pre-commit checks and never rewrites or re-stages", () => {
 test("the scan reads this file's shape (a planted command is found, a missing one fails)", () => {
   assert.equal(
     runOf("pre-commit", "oxlint"),
-    "pnpm exec oxlint -c .oxlintrc.json --no-error-on-unmatched-pattern {staged_files}",
+    "pnpm exec oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern {staged_files}",
   );
   assert.throws(() => runOf("pre-commit", "nope"));
 });

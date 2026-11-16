@@ -140,7 +140,6 @@ catalog:
   jose: 6.2.17
   jsonwebtoken: 9.0.3
   konva: 10.9.1
-  lefthook: 2.2.2
   lucide-react-native: 1.73.0
   maplibre-gl: 6.18.0
   moti: 0.30.0
@@ -150,8 +149,6 @@ catalog:
   next-themes: 0.4.6
   node-forge: 1.4.3
   openapi-typescript: 7.13.0
-  oxfmt: 0.79.0
-  oxlint: 1.94.0
   pg: 8.23.1
   postcss: 8.5.33
   posthog-js: 1.450.0
@@ -194,7 +191,6 @@ catalog:
   tailwind-variants: 4.0.2
   tailwindcss: 4.3.5
   tsdown: 0.23.7
-  turbo: 2.11.11
   typescript: 7.0.2
   uniwind: npm:uniwind-pro@1.9.2
   victory-native: 43.1.0
@@ -341,3 +337,20 @@ minimumReleaseAgeExclude:
   - victory-native@43.1.0
   - workerd@1.20261116.1
   - wrangler@4.163.0
+catalogs:
+  stackra:
+    "@stackra/commitlint-config": 0.33.0
+    "@stackra/cli": 0.33.0
+    "@stackra/oxlint-config": 0.33.0
+    "@stackra/typescript-config": 0.33.0
+  quality:
+    oxfmt: 0.79.0
+    oxlint: 1.94.0
+  release:
+    lefthook: 2.2.2
+    "@commitlint/cli": 21.2.4
+    "@commitlint/config-conventional": 21.2.4
+  build:
+    turbo: 2.11.11
+catalogMode: strict
+engineStrict: true

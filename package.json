@@ -58,18 +58,40 @@
     "new:package": "node tools/scripts/new-package.mjs",
     "ci:gate": "bash tools/ci/gate-local.sh",
     "catalog:fix": "node tools/scripts/catalogize.mjs",
-    "catalog:check": "node tools/scripts/catalogize.mjs --check"
+    "catalog:check": "node tools/scripts/catalogize.mjs --check",
+    "check": "turbo run format:check lint typecheck"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
-    "lefthook": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "turbo": "catalog:",
+    "@commitlint/cli": "catalog:release",
+    "@commitlint/config-conventional": "catalog:release",
+    "@stackra/commitlint-config": "catalog:stackra",
+    "lefthook": "catalog:release",
+    "oxfmt": "catalog:quality",
+    "oxlint": "catalog:quality",
+    "turbo": "catalog:build",
     "yaml": "catalog:"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24.0.0",
+    "pnpm": ">=12.0.0"
   },
-  "packageManager": "pnpm@12.16.1"
+  "packageManager": "pnpm@12.16.1",
+  "stackra": {
+    "layout": {
+      "allow": {
+        ".actrc": "act settings for running workflows locally (docs/staging.md, Local CI)",
+        ".easignore": "Expo EAS build upload ignore list (apps/mobile releases)",
+        "REMAINING-TASKS.md": "the product's task list that AGENTS.md tells every agent to read first",
+        "ci": "this repository's CI helper scripts and their tests (ci/scripts), run by the workflows",
+        "figentra.yaml": "Figentra platform gate member declaration",
+        "infra": "AWS CDK code for everything outside Encore (infra/platform, infra/video-analysis)",
+        "policy": "platform policy files read by the Figentra gate",
+        "policy.yaml": "platform policy entry read by the Figentra gate",
+        "tests": "cross-app Playwright journeys and API e2e (tests/e2e); unit tests sit beside their code",
+        "tools": "repository scripts and tooling (tools/scripts, tools/ci)",
+        "tsconfig.base.json": "shared compiler options until the members move to the @stackra/typescript-config role presets"
+      }
+    }
+  }
 }

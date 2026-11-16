@@ -98,6 +98,6 @@ const setMap = (key, obj) => { if (!Object.keys(obj).length) return; const map =
 const defaults = doc.get("catalog"); // keep the existing block's position and comments; rewrite its items sorted
 if (defaults) { defaults.items = []; for (const [k, v] of Object.entries(plan.default)) defaults.set(k, v); }
 const legacy = { ...(Object.keys(plan.legacy).length ? { legacy: plan.legacy } : {}), ...(Object.keys(plan.legacy2).length ? { legacy2: plan.legacy2 } : {}) };
-if (Object.keys(legacy).length) { const cs = new YAMLMap(); for (const [name, o] of Object.entries(legacy)) { const mm = new YAMLMap(); for (const [k, v] of Object.entries(o)) mm.set(k, v); cs.set(name, mm); } doc.set("catalogs", cs); }
+for (const [name, o] of Object.entries(legacy)) { const mm = new YAMLMap(); for (const [k, v] of Object.entries(o)) mm.set(k, v); doc.setIn(["catalogs", name], mm); }
 writeFileSync(wsPath, String(doc));
 console.log("written: package.json files and pnpm-workspace.yaml");

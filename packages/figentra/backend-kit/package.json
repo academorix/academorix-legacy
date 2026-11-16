@@ -27,9 +27,9 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src --passWithNoTests",
-    "lint": "oxlint -c ../../../.oxlintrc.json .",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "devDependencies": {
     "@types/node": "catalog:",

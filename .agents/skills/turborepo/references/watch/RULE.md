@@ -21,9 +21,9 @@ turbo watch build test lint
 turbo watch
 ```
 
-Tasks re-run in order configured in `turbo.json` when source files change.
+Tasks re-run in order configured in `turbo.jsonc` when source files change.
 
-By default, any file change in a package re-runs all of that package's tasks. Enable `futureFlags.watchUsingTaskInputs` in `turbo.json` to re-run only tasks whose `inputs` globs match the changed files.
+By default, any file change in a package re-runs all of that package's tasks. Enable `futureFlags.watchUsingTaskInputs` in `turbo.jsonc` to re-run only tasks whose `inputs` globs match the changed files.
 
 ## With Persistent Tasks
 

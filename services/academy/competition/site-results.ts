@@ -29,7 +29,7 @@ import {
 } from "./entities";
 import { context, type Caller, type Em } from "./model";
 import { getOrm } from "./orm";
-import { teamSiteChanged } from "./site-events";
+import { teamSiteChanged } from "./events";
 
 /*
  * Fixtures and results on the academy website (decision 06-E, recommended option; canvas

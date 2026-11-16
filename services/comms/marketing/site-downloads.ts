@@ -470,7 +470,13 @@ export const siteDownload = api.raw(
       if (req.method !== "GET" && req.method !== "HEAD") return writeNotFound(res);
       if (await refusedRaw(sendLimits, DOWNLOAD_IP, req.headers, res)) return;
       const u = new URL(req.url ?? "/", "http://api.invalid");
-      const key = decodeURIComponent(u.pathname.split("/").pop() ?? "");
+      // A malformed % sequence is a miss like any other (the same uniform 404, never a 500).
+      let key: string;
+      try {
+        key = decodeURIComponent(u.pathname.split("/").pop() ?? "");
+      } catch {
+        return writeNotFound(res);
+      }
       let retryAfter = 0;
       const r = await serveSiteDownload(
         { host: u.searchParams.get("host") ?? "", key },

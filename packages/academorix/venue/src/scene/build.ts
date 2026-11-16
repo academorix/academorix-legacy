@@ -15,11 +15,23 @@ import {
   buildStudio,
   basinOf,
 } from "./build-rooms";
+import {
+  buildCanopy,
+  buildCarPark,
+  buildGymnastics,
+  buildHandball,
+  buildMultiUse,
+  buildStand,
+  buildStore,
+  buildTrack,
+  buildVolleyball,
+} from "./build-kinds";
 import { buildSite } from "./build-site";
 import { buildBasketball, buildFootball, buildPadel, buildSlab, buildTennis } from "./build-sport";
 import {
   disposeObject,
   mrect,
+  type Brand,
   rectRing,
   type BuildCtx,
   type BuildingRec,
@@ -169,12 +181,28 @@ export interface BuildOptions {
   /** Reuse a material library across venues (the view keeps one). */
   materials?: Materials;
   shared?: Shared;
+  /** The academy's colours: an accent (hex like "#12ab34") for fascias, bollards, flags and signs, and its name for the main sign. Neutral when absent or not a hex. */
+  brand?: { accent: string; name?: string } | null;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Only a plain 6-digit hex is taken, so nothing else can reach a canvas colour. */
+export function cleanBrand(b: BuildOptions["brand"]): Brand | null {
+  if (!b || !HEX.test(b.accent)) return null;
+  const name = [...(b.name ?? "")]
+    .map((c) => (c.charCodeAt(0) < 32 ? " " : c))
+    .join("")
+    .trim()
+    .slice(0, 40);
+  return name ? { accent: b.accent.toLowerCase(), name } : { accent: b.accent.toLowerCase() };
 }
 
 export function buildVenueScene(model: VenueModel, opts: BuildOptions = {}): VenueScene {
   const painter = opts.painter ?? null;
   const M = opts.materials ?? createMaterials(painter);
   const shared = opts.shared ?? sharedAssets(painter);
+  const brand = cleanBrand(opts.brand);
+  M.setBrand(brand?.accent ?? null);
   const root = new THREE.Group();
   root.name = `venue:${model.name}`;
   const cx = model.plot.size[0] / 2;
@@ -193,6 +221,7 @@ export function buildVenueScene(model: VenueModel, opts: BuildOptions = {}): Ven
     lamps: [],
     signs: [],
     waterMat: null,
+    brand,
   };
   // pool basins at ground level are holes in the ground
   for (const s of model.spaces)
@@ -302,6 +331,33 @@ export function buildVenueScene(model: VenueModel, opts: BuildOptions = {}): Ven
         break;
       case "pickup":
         buildPickup(ctx, sp, g, r);
+        break;
+      case "volleyball":
+        buildVolleyball(ctx, sp, g, r, y0);
+        break;
+      case "handball":
+        buildHandball(ctx, sp, g, r, y0);
+        break;
+      case "gymnastics":
+        buildGymnastics(ctx, sp, g, r, y0);
+        break;
+      case "multi-use":
+        buildMultiUse(ctx, sp, g, r, y0);
+        break;
+      case "track":
+        buildTrack(ctx, sp, g, r);
+        break;
+      case "car-park":
+        buildCarPark(ctx, sp, g, r);
+        break;
+      case "stand":
+        buildStand(ctx, sp, g, r, y0);
+        break;
+      case "canopy":
+        buildCanopy(ctx, sp, g, r, y0);
+        break;
+      case "store":
+        buildStore(ctx, sp, g, r, y0);
         break;
       case "part":
         break; // drawn by its whole; it has its own click volume and outline below

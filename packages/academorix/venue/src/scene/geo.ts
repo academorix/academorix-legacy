@@ -328,6 +328,13 @@ export interface BuildCtx {
   lamps: Lamp[];
   signs: THREE.MeshStandardMaterial[];
   waterMat: THREE.Material | null;
+  /** The academy's colours (a validated hex accent and an optional name); null = the neutral look. */
+  brand: Brand | null;
+}
+
+export interface Brand {
+  accent: string;
+  name?: string;
 }
 
 export function disposeObject(o: THREE.Object3D) {

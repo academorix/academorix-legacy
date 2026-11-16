@@ -1,4 +1,21 @@
 import { flag, num, nums, specOf } from "./kinds";
+import {
+  BAY,
+  digitOps,
+  carParkLayout,
+  gymLayout,
+  HANDBALL,
+  handballCourt,
+  LANE,
+  multiUseSets,
+  ovalLoop,
+  standLayout,
+  trackLayout,
+  VOLLEYBALL,
+  volleyballCourt,
+  type Box,
+  type CourtSet,
+} from "./layouts";
 import type { Space, Vec2 } from "./model";
 
 /*
@@ -365,6 +382,165 @@ export function markingsOf(space: Pick<Space, "kind" | "spec" | "rect">): Markin
             });
       break;
     }
+    case "volleyball": {
+      const [x0, y0, cw, ch] = volleyballCourt(w, d);
+      lines = [x0, y0, cw, ch];
+      volleyLines(ops, x0, y0, cw, ch, "");
+      break;
+    }
+    case "handball": {
+      const [x0, y0, cw, ch] = handballCourt(w, d);
+      lines = [x0, y0, cw, ch];
+      handballLines(ops, x0, y0, cw, ch);
+      break;
+    }
+    case "gymnastics": {
+      const g = gymLayout(w, d);
+      const [fx, fy, fw, fh] = g.floor;
+      lines = g.floor;
+      rect(fx, fy, fw, fh);
+      ops.push({
+        t: "line",
+        pts: [
+          [fx, fy],
+          [fx + fw, fy + fh],
+        ],
+        w: 0.05,
+      });
+      ops.push({
+        t: "line",
+        pts: [
+          [fx + fw, fy],
+          [fx, fy + fh],
+        ],
+        w: 0.05,
+      });
+      for (const it of g.items) rect(it.rect[0], it.rect[1], it.rect[2], it.rect[3], { w: 0.06 });
+      break;
+    }
+    case "multi-use": {
+      const sets = multiUseSets(w, d);
+      for (const s of sets) setLines(ops, s);
+      if (sets[0]) lines = sets[0].rect;
+      break;
+    }
+    case "track": {
+      const t = trackLayout(w, d, num(sp, "lanes", 0));
+      lines = t.box;
+      if (t.mode === "straight") {
+        const [bx, by, bl, bw] = t.box;
+        for (let k = 0; k <= t.lanes; k++)
+          ops.push({
+            t: "line",
+            pts: [
+              [bx, by + k * LANE],
+              [bx + bl, by + k * LANE],
+            ],
+            w: 0.05,
+          });
+        // start and finish lines across the lanes, the numbers just after the start
+        for (const x of [bx + 0.5, bx + bl - 0.5])
+          ops.push({
+            t: "line",
+            pts: [
+              [x, by],
+              [x, by + bw],
+            ],
+            w: 0.1,
+          });
+        for (let k = 0; k < t.lanes; k++)
+          ops.push(...digitOps(k + 1, bx + 2.2, by + (k + 0.5) * LANE, Math.min(0.7, LANE * 0.6)));
+      } else {
+        for (let k = 0; k <= t.lanes; k++)
+          ops.push({
+            t: "line",
+            pts: ovalLoop(t, t.rIn + k * LANE),
+            closed: true,
+            w: k === 0 ? 0.08 : 0.05,
+          });
+        const fx = t.cx + t.straight / 2 - 2;
+        ops.push({
+          t: "line",
+          pts: [
+            [fx, t.cy + t.rIn],
+            [fx, t.cy + t.rIn + t.lanes * LANE],
+          ],
+          w: 0.1,
+        });
+        for (let k = 0; k < t.lanes; k++)
+          ops.push(
+            ...digitOps(
+              k + 1,
+              fx - 1.4,
+              t.cy + t.rIn + (k + 0.5) * LANE,
+              Math.min(0.7, LANE * 0.6),
+            ),
+          );
+      }
+      break;
+    }
+    case "car-park": {
+      const c = carParkLayout(w, d);
+      for (const r of c.rows) {
+        const back = r.open === 1 ? r.y : r.y + BAY.d;
+        ops.push({
+          t: "line",
+          pts: [
+            [c.x0, back],
+            [c.x0 + c.cols * BAY.w, back],
+          ],
+          w: 0.1,
+          c: "bay",
+        });
+        for (let i = 0; i <= c.cols; i++)
+          ops.push({
+            t: "line",
+            pts: [
+              [c.x0 + i * BAY.w, r.y],
+              [c.x0 + i * BAY.w, r.y + BAY.d],
+            ],
+            w: 0.1,
+            c: "bay",
+          });
+      }
+      for (const a of c.aisles)
+        ops.push({
+          t: "arrow",
+          from: [c.x0 + 2, a.y + a.h / 2],
+          to: [c.x0 + c.cols * BAY.w - 2, a.y + a.h / 2],
+        });
+      break;
+    }
+    case "stand": {
+      const st = standLayout(w, d, num(sp, "tiers", 0), num(sp, "facing", 0));
+      const vertical = st.facing <= 1;
+      for (let i = 1; i < st.tiers; i++) {
+        const at = i * st.tread;
+        ops.push({
+          t: "line",
+          pts: vertical
+            ? [
+                [0, at],
+                [w, at],
+              ]
+            : [
+                [at, 0],
+                [at, d],
+              ],
+          w: 0.06,
+        });
+      }
+      break;
+    }
+    case "canopy": {
+      const posts = canopyPosts(w, d);
+      for (const [px, py] of posts) ops.push({ t: "dot", c: [px, py], r: 0.18 });
+      break;
+    }
+    case "store": {
+      for (const s of shelfRuns(w, d)) rect(s[0], s[1], s[2], s[3], { w: 0.05 });
+      break;
+    }
     default:
       break;
   }
@@ -418,4 +594,191 @@ function shift(o: MarkOp, dx: number, dy: number): MarkOp {
     case "arrow":
       return { ...o, from: p(o.from), to: p(o.to) };
   }
+}
+
+// ---- court line sets (volleyball, handball, the sets of a multi-use hall) ------------------------------
+
+/** FIVB court: boundary, centre line, attack lines 3 m each side of it, the net across the centre. */
+function volleyLines(ops: MarkOp[], x0: number, y0: number, w: number, h: number, c: string) {
+  const cx = x0 + w / 2;
+  const line = (pts: Vec2[], closed = false, lw = LINE_W) =>
+    ops.push({ t: "line", pts, closed, w: lw, ...(c ? { c } : {}) });
+  line(
+    [
+      [x0, y0],
+      [x0 + w, y0],
+      [x0 + w, y0 + h],
+      [x0, y0 + h],
+    ],
+    true,
+  );
+  line([
+    [cx, y0],
+    [cx, y0 + h],
+  ]);
+  for (const s of [-1, 1])
+    line([
+      [cx + s * VOLLEYBALL.attack, y0],
+      [cx + s * VOLLEYBALL.attack, y0 + h],
+    ]);
+  ops.push({
+    t: "net",
+    pts: [
+      [cx, y0 - VOLLEYBALL.post],
+      [cx, y0 + h + VOLLEYBALL.post],
+    ],
+  });
+}
+
+const LINE_W = 0.05;
+
+/** A dashed arc: the 9 m free-throw line is broken. */
+function dashedArc(ops: MarkOp[], c: Vec2, r: number, a0: number, a1: number) {
+  const step = 0.4 / r;
+  for (let a = a0; a < a1 - 1e-6; a += step * 2)
+    ops.push({ t: "arc", c, r, a0: a, a1: Math.min(a1, a + step), w: 0.05 });
+}
+
+/** IHF court: boundary, centre line, goal areas (6 m), broken free-throw lines (9 m), 7 m and 4 m marks, two goals. */
+function handballLines(ops: MarkOp[], x0: number, y0: number, w: number, h: number) {
+  const cy = y0 + h / 2;
+  const cx = x0 + w / 2;
+  const g = HANDBALL.goal / 2;
+  const line = (pts: Vec2[], closed = false, lw = 0.05) =>
+    ops.push({ t: "line", pts, closed, w: lw });
+  line(
+    [
+      [x0, y0],
+      [x0 + w, y0],
+      [x0 + w, y0 + h],
+      [x0, y0 + h],
+    ],
+    true,
+    0.08,
+  );
+  line([
+    [cx, y0],
+    [cx, y0 + h],
+  ]);
+  for (const s of [1, -1]) {
+    const gx = s === 1 ? x0 : x0 + w;
+    const up: Vec2 = [gx, cy - g];
+    const down: Vec2 = [gx, cy + g];
+    const sa =
+      s === 1
+        ? [-Math.PI / 2, 0, 0, Math.PI / 2]
+        : [Math.PI, (3 * Math.PI) / 2, Math.PI / 2, Math.PI];
+    ops.push({ t: "arc", c: up, r: HANDBALL.area, a0: sa[0]!, a1: sa[1]!, w: 0.05 });
+    ops.push({ t: "arc", c: down, r: HANDBALL.area, a0: sa[2]!, a1: sa[3]!, w: 0.05 });
+    line([
+      [gx + s * HANDBALL.area, cy - g],
+      [gx + s * HANDBALL.area, cy + g],
+    ]);
+    dashedArc(ops, up, HANDBALL.free, sa[0]!, sa[1]!);
+    dashedArc(ops, down, HANDBALL.free, sa[2]!, sa[3]!);
+    // the dashed straight part of the free-throw line, in front of the goal
+    for (let y = cy - g; y < cy + g - 1e-6; y += 0.8)
+      line([
+        [gx + s * HANDBALL.free, y],
+        [gx + s * HANDBALL.free, Math.min(cy + g, y + 0.4)],
+      ]);
+    line([
+      [gx + s * HANDBALL.penalty, cy - 0.5],
+      [gx + s * HANDBALL.penalty, cy + 0.5],
+    ]);
+    line([
+      [gx + s * HANDBALL.keeper, cy - 0.075],
+      [gx + s * HANDBALL.keeper, cy + 0.075],
+    ]);
+    ops.push({
+      t: "goal",
+      rect: [s === 1 ? gx - HANDBALL.goalDepth : gx, cy - g, HANDBALL.goalDepth, HANDBALL.goal],
+    });
+  }
+}
+
+/** One of the hall's coloured sets: its boundary and centre line, and what is particular to the sport. */
+function setLines(ops: MarkOp[], s: CourtSet) {
+  const [x0, y0, w, h] = s.rect;
+  const cx = x0 + w / 2;
+  const cy = y0 + h / 2;
+  const line = (pts: Vec2[], closed = false, lw = 0.05) =>
+    ops.push({ t: "line", pts, closed, w: lw, c: s.c });
+  const box = (b: Box) =>
+    line(
+      [
+        [b[0], b[1]],
+        [b[0] + b[2], b[1]],
+        [b[0] + b[2], b[1] + b[3]],
+        [b[0], b[1] + b[3]],
+      ],
+      true,
+    );
+  box(s.rect);
+  switch (s.key) {
+    case "futsal":
+    case "basketball": {
+      line([
+        [cx, y0],
+        [cx, y0 + h],
+      ]);
+      ops.push({ t: "circle", c: [cx, cy], r: s.key === "futsal" ? 3 : 1.8, w: 0.05 });
+      const [kd, kw] = s.key === "futsal" ? [6, 10] : [5.8, 4.9];
+      box([x0, cy - kw / 2, kd, kw]);
+      box([x0 + w - kd, cy - kw / 2, kd, kw]);
+      break;
+    }
+    case "volleyball":
+      volleyLines(ops, x0, y0, w, h, s.c);
+      break;
+    case "badminton": {
+      // across the hall: net along the middle, short service lines 1.98 m each side, singles sidelines 0.46 m in
+      line([
+        [x0, cy],
+        [x0 + w, cy],
+      ]);
+      for (const k of [-1, 1])
+        line([
+          [x0, cy + k * 1.98],
+          [x0 + w, cy + k * 1.98],
+        ]);
+      for (const k of [0.46, w - 0.46])
+        line([
+          [x0 + k, y0],
+          [x0 + k, y0 + h],
+        ]);
+      line([
+        [cx, cy - 1.98],
+        [cx, y0],
+      ]);
+      line([
+        [cx, cy + 1.98],
+        [cx, y0 + h],
+      ]);
+      break;
+    }
+  }
+}
+
+/** Posts of a shade canopy: the four corners and one every 5 m along a long side. */
+export function canopyPosts(w: number, d: number): Vec2[] {
+  const ix = Math.min(0.5, w / 4);
+  const iy = Math.min(0.5, d / 4);
+  const nx = Math.max(1, Math.round((w - 2 * ix) / 5));
+  const out: Vec2[] = [];
+  for (let i = 0; i <= nx; i++) {
+    const x = ix + ((w - 2 * ix) * i) / nx;
+    out.push([x, iy], [x, d - iy]);
+  }
+  return out;
+}
+
+/** Shelf units of a store: along the back (top) wall and the left wall, 0.5 m deep. */
+export function shelfRuns(w: number, d: number): Box[] {
+  const out: Box[] = [];
+  const dep = 0.5;
+  if (w >= 3) out.push([0.3, 0.3, w - 0.6, dep]);
+  if (d >= 3) out.push([0.3, 0.3 + dep, dep, Math.max(0.5, d - 0.9 - dep)]);
+  if (w >= 6 && d >= 5) out.push([w - 0.3 - dep, 0.3 + dep, dep, Math.max(0.5, d - 0.9 - dep)]);
+  return out;
 }

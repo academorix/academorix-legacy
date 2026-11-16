@@ -273,7 +273,9 @@ function buildGate(ctx: BuildCtx, gateId: string, mid: Vec2) {
   if (!ctx.painter) return;
   const signMat = M.register(
     new THREE.MeshStandardMaterial({
-      map: toTexture(signCanvas(ctx.painter, g.name, g.note, 640, 160), { wrap: false }),
+      map: toTexture(signCanvas(ctx.painter, g.name, g.note, 640, 160, ctx.brand?.accent), {
+        wrap: false,
+      }),
       roughness: 0.5,
       emissive: 0xffffff,
       emissiveIntensity: 0,

@@ -3,6 +3,7 @@
 import { rectsMinus, rng } from "../geometry";
 import { levelsOf, type Building, type Rect } from "../model";
 import { Batch, type BuildCtx, type BuildingRec, type MRect } from "./geo";
+import { signCanvas, toTexture } from "./textures";
 import { THREE } from "./three";
 
 const T = 0.36;
@@ -308,7 +309,43 @@ export function buildBuilding(ctx: BuildCtx, bld: Building, rec: BuildingRec) {
         g.box("alu", Math.min(0.9, c.w * 0.6), 2.1, 0.06, c.x1 - 0.5, y0 + 1.05, c.z1 + 0.03);
       else g.box("galv", Math.min(1, c.w * 0.8), 2.1, 0.06, c.cx, y0 + 1.05, c.z1 + 0.03);
     }
+    // the academy's fascia: a band in its accent just under the roof edge, all round each enclosed volume
+    if (ctx.brand && k === last)
+      for (const er of enclose) {
+        const E = ctx.R(er);
+        const fy0 = y1 - 0.46;
+        const fy1 = y1 - 0.06;
+        const o = 0.05;
+        b.span("brand", E.x0 - o, fy0, E.z0 - o, E.x1 + o, fy1, E.z0);
+        b.span("brand", E.x0 - o, fy0, E.z1, E.x1 + o, fy1, E.z1 + o);
+        b.span("brand", E.x0 - o, fy0, E.z0, E.x0, fy1, E.z1);
+        b.span("brand", E.x1, fy0, E.z0, E.x1 + o, fy1, E.z1);
+      }
     b.flush(L.group, (key) => M.get(key), { cast: true, receive: true, name: `${bld.id}:L${k}` });
+    // the academy's name on the front of its first building (a painted sign, when there is a painter)
+    if (ctx.brand?.name && ctx.painter && k === last && ctx.model.buildings[0]?.id === bld.id) {
+      const E = ctx.R(enclose[0]!);
+      const sw = Math.min(8, Math.max(2, E.w * 0.6));
+      const signMat = M.register(
+        new THREE.MeshStandardMaterial({
+          map: toTexture(
+            signCanvas(ctx.painter, ctx.brand.name, undefined, 768, 128, ctx.brand.accent),
+            {
+              wrap: false,
+            },
+          ),
+          roughness: 0.5,
+          emissive: 0xffffff,
+          emissiveIntensity: 0,
+        }),
+      );
+      signMat.emissiveMap = signMat.map;
+      ctx.signs.push(signMat);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(sw, (sw * 128) / 768), signMat);
+      sg.position.set(E.cx, y1 - 1.05, E.z1 + 0.07);
+      sg.name = `brand-sign:${bld.id}`;
+      L.group.add(sg);
+    }
     g.flush(L.group, (key) => M.get(key), {
       castFor: { glass: false, balustrade: false },
       receive: false,

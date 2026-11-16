@@ -4,6 +4,7 @@
  */
 export {
   buildVenueScene,
+  cleanBrand,
   sceneCounts,
   sharedAssets,
   type BuildOptions,
@@ -11,6 +12,8 @@ export {
   type SpaceRecord,
   type VenueScene,
 } from "./build";
+export { fitDistance, SPACE_FILL } from "./camera";
+export type { Brand } from "./geo";
 export { createMaterials, type Materials } from "./materials";
 export { browserPainter, type Painter } from "./textures";
 export {

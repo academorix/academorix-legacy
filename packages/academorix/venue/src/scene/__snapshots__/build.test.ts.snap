@@ -37,10 +37,10 @@ exports[`the engine builds every sample venue (T1, G1) > object counts per sampl
   "campus": {
     "choosable": 30,
     "hitVolumes": 30,
-    "instances": 1044,
-    "lamps": 28,
-    "meshes": 351,
-    "triangles": 92442,
+    "instances": 1071,
+    "lamps": 30,
+    "meshes": 378,
+    "triangles": 98266,
   },
   "dojo": {
     "choosable": 1,

@@ -3,7 +3,13 @@
 // steps with a frame-rate guard (G10), label anchors, and the bench's checks (click test, frame rate).
 // No React: a thin wrapper mounts it. Returns null when the device offers no WebGL (G11: show the Plan).
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+import type { VenueLive, VenueLiveStatus } from "../live";
 import { choosableSpaces, type VenueModel } from "../model";
 import {
   buildVenueScene,
@@ -12,16 +18,21 @@ import {
   type SceneCounts,
   type VenueScene,
 } from "./build";
+import { fitDistance, SPACE_FILL } from "./camera";
 import { createLighting, type Place } from "./lighting";
 import { createMaterials } from "./materials";
 import { browserPainter, type Painter } from "./textures";
 import { THREE } from "./three";
 
 export type Quality = "high" | "medium" | "low";
-const QUALITY: Record<Quality, { shadow: number; pr: number; shadows: boolean }> = {
-  high: { shadow: 4096, pr: 2, shadows: true },
-  medium: { shadow: 2048, pr: 1.5, shadows: true },
-  low: { shadow: 1024, pr: 1, shadows: false },
+// high: ambient occlusion and bloom after the scene, 4096 shadows; medium: bloom only, 2048; low: no post, 1024, no shadows.
+const QUALITY: Record<
+  Quality,
+  { shadow: number; pr: number; shadows: boolean; post: boolean; ao: boolean; bloom: boolean }
+> = {
+  high: { shadow: 4096, pr: 2, shadows: true, post: true, ao: true, bloom: true },
+  medium: { shadow: 2048, pr: 1.5, shadows: true, post: true, ao: false, bloom: true },
+  low: { shadow: 1024, pr: 1, shadows: false, post: false, ao: false, bloom: false },
 };
 const ORDER: Quality[] = ["high", "medium", "low"];
 
@@ -38,6 +49,8 @@ export interface ViewOptions {
   frozen?: boolean;
   /** Which spaces have their lights on at an hour (default: from dusk to 22:00, every lit space). */
   lightsOn?: (spaceId: string, hour: number, dark: number) => boolean;
+  /** The academy's colours: an accent (hex) for fascias, bollards, flags and signs, and its name for the main sign. Neutral when absent. */
+  brand?: { accent: string; name?: string };
 }
 
 export interface LabelAnchor {
@@ -46,6 +59,8 @@ export interface LabelAnchor {
   y: number;
   /** In front of the camera and on a visible level. */
   visible: boolean;
+  /** The space's live status for a label chip; null while no live state is set. */
+  status: VenueLiveStatus | null;
 }
 
 export interface VenueView {
@@ -53,7 +68,13 @@ export interface VenueView {
   setModel(model: VenueModel): { buildMs: number; counts: SceneCounts };
   setPlace(place: Partial<Place>): void;
   setTime(hour: number): void;
+  /** Choose a space and fly to it (it fills about 60% of the view); `select(null)` returns to the overview. */
   select(spaceId: string | null, opts?: { fly?: boolean }): void;
+  /** Show what is on: outlines per status, floodlights from `lightsOn`. `null` clears it (the dusk rule applies again). */
+  setLive(live: VenueLive | null): void;
+  /** Wall mode (G9): a slow orbit with no controls and no picking; still under reduced motion. */
+  setWall(on: boolean): void;
+  readonly wall: boolean;
   hover(spaceId: string | null): void;
   /** Lift the levels of every building apart (or stack them), or show one level alone. */
   setLevels(mode: { explode: boolean; isolate: number | null }): void;
@@ -80,6 +101,9 @@ export interface VenueView {
 
 const ACCENT = new THREE.Color("#d4ff3a");
 const WHITE = new THREE.Color("#ffffff");
+const HIRED = new THREE.Color("#eef1e6");
+const DANGER = new THREE.Color("#ff4d4d");
+const CLOSED = new THREE.Color("#8a9099");
 
 export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): VenueView | null {
   const canvas = document.createElement("canvas");
@@ -120,7 +144,15 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   controls.screenSpacePanning = false;
   controls.minDistance = 6;
   controls.maxDistance = 900;
-  const reduce = opts.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduce = opts.reducedMotion ?? motionQuery.matches;
+  const onMotion = (e: MediaQueryListEvent) => {
+    if (opts.reducedMotion === undefined) {
+      reduce = e.matches;
+      controls.autoRotate = wall && !reduce;
+    }
+  };
+  motionQuery.addEventListener?.("change", onMotion);
 
   let venue: VenueScene | null = null;
   let counts: SceneCounts | null = null;
@@ -131,6 +163,10 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   let levelMode = { explode: false, isolate: null as number | null };
   let quality: Quality = opts.quality && opts.quality !== "auto" ? opts.quality : "high";
   let auto = !opts.quality || opts.quality === "auto";
+  let wall = false;
+  let live: VenueLive | null = null;
+  let liveLights: Set<string> | null = null;
+  const liveColors = new Map<string, THREE.Color>();
   let timeDirty = true;
   let disposed = false;
   let frameId = 0;
@@ -152,12 +188,90 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     resolve: (v: { median: number; worst: number; frames: number }) => void;
   } | null = null;
 
+  // ---- post: ambient occlusion, bloom and the output pass (ported from the design lab's buildComposer) ----
+  let composer: EffectComposer | null = null;
+  let gtao: GTAOPass | null = null;
+  let bloom: UnrealBloomPass | null = null;
+  function buildComposer() {
+    const w = Math.max(1, host.clientWidth);
+    const h = Math.max(1, host.clientHeight);
+    const pr = renderer.getPixelRatio();
+    const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    });
+    composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(pr);
+    composer.setSize(w, h);
+    composer.addPass(new RenderPass(scene, camera));
+    try {
+      gtao = new GTAOPass(scene, camera, w, h);
+      gtao.output = GTAOPass.OUTPUT.Default;
+      gtao.blendIntensity = 0.9;
+      gtao.updateGtaoMaterial({
+        radius: 1.3,
+        distanceExponent: 1.4,
+        thickness: 1.5,
+        scale: 1,
+        samples: 12,
+        distanceFallOff: 1,
+        screenSpaceRadius: false,
+      });
+      gtao.updatePdMaterial({
+        lumaPhi: 10,
+        depthPhi: 2,
+        normalPhi: 3,
+        radius: 4,
+        rings: 2,
+        samples: 16,
+      });
+      // Leave out what ambient occlusion would smear: sky, outlines, lines, sprites and anything see-through.
+      (
+        gtao as unknown as {
+          overrideVisibility: (this: {
+            scene: THREE.Scene;
+            _visibilityCache: Map<THREE.Object3D, boolean>;
+          }) => void;
+        }
+      ).overrideVisibility = function () {
+        const cache = this._visibilityCache;
+        this.scene.traverse((o) => {
+          cache.set(o, o.visible);
+          const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+          const pts = o as THREE.Points;
+          const ln = o as THREE.Line;
+          const sp = o as THREE.Sprite;
+          if (pts.isPoints || ln.isLine || sp.isSprite || o.userData.noAO || m?.transparent)
+            o.visible = false;
+        });
+      };
+      composer.addPass(gtao);
+    } catch {
+      gtao = null;
+    }
+    bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.5, 1.9);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+  }
+  function disposeComposer() {
+    if (!composer) return;
+    for (const p of composer.passes) (p as { dispose?: () => void }).dispose?.();
+    composer.dispose();
+    composer = null;
+    gtao = null;
+    bloom = null;
+  }
+
   function applyQuality(q: Quality) {
     quality = q;
     const Q = QUALITY[q];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
     renderer.shadowMap.enabled = Q.shadows;
     lighting.setShadowSize(Q.shadow);
+    if (Q.post && !composer) buildComposer();
+    if (!Q.post) disposeComposer();
+    if (gtao) gtao.enabled = Q.ao;
+    if (bloom) bloom.enabled = Q.bloom;
     guard.grace = 3;
     guard.low = 0;
     resize();
@@ -169,6 +283,10 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (composer) {
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(w, h);
+    }
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -186,6 +304,21 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       centre.z + dist * Math.sin(polar) * Math.cos(azimuth),
     );
     return { target: centre, pos };
+  }
+  /** A pose that leaves the box filling about 60% of the view (G5, G6). */
+  function poseForSpace(box: THREE.Box3, azimuth: number, polar: number) {
+    const centre = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const radius = Math.max(size.x, size.z, size.y) / 2;
+    const dist = Math.max(10, fitDistance(radius, camera.fov, camera.aspect, SPACE_FILL));
+    return {
+      target: centre,
+      pos: new THREE.Vector3(
+        centre.x + dist * Math.sin(polar) * Math.sin(azimuth),
+        centre.y + dist * Math.cos(polar),
+        centre.z + dist * Math.sin(polar) * Math.cos(azimuth),
+      ),
+    };
   }
   function flyTo(p: { target: THREE.Vector3; pos: THREE.Vector3 }, dur = 1) {
     if (reduce || dur <= 0) {
@@ -245,23 +378,76 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   function styleOutlines(dt: number) {
     if (!venue) return;
     const k = Math.min(1, dt * 12);
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.2);
+    const shared_ = shared.tex;
     for (const r of venue.spaces.values()) {
       if (!r.choosable) continue;
       const o = r.outline;
       const sel = selected === r.id;
       const hov = hovered === r.id;
       const onLevel = !r.building || r.levels.some((lv) => r.building!.levels[lv]!.solid);
-      const want = !onLevel
-        ? [0, 0, 0]
-        : sel
-          ? [1, 0.9, 0.12]
-          : hov
-            ? [0.9, 0.55, 0.06]
-            : [0, 0, 0];
-      o.op += (want[0]! - o.op) * k;
-      o.glowOp += (want[1]! - o.glowOp) * k;
-      o.fillOp += (want[2]! - o.fillOp) * k;
-      const col = sel ? ACCENT : WHITE;
+      let wantOp = 0;
+      let wantGlow = 0;
+      let wantFill = 0;
+      let col = WHITE;
+      let tex = shared_.solid;
+      if (onLevel) {
+        // what is on, by status (L1): live solid in the programme's colour, next dashed, hired fine dashed
+        // white, a clash red and pulsing, closed grey
+        const row = live ? live.spaces[r.id] : undefined;
+        if (row) {
+          const prog = liveColors.get(r.id) ?? ACCENT;
+          switch (row.status) {
+            case "live":
+              col = prog;
+              wantOp = 1;
+              wantGlow = 0.3;
+              wantFill = 0.08;
+              break;
+            case "next":
+              col = prog;
+              tex = shared_.dash;
+              wantOp = 0.9;
+              wantGlow = 0.18;
+              break;
+            case "hired":
+              col = HIRED;
+              tex = shared_.dashFine;
+              wantOp = 0.95;
+              wantGlow = 0.15;
+              wantFill = 0.05;
+              break;
+            case "clash":
+              col = DANGER;
+              wantOp = 1;
+              wantGlow = 0.55 + 0.35 * pulse;
+              wantFill = 0.12 + 0.05 * pulse;
+              break;
+            case "closed":
+              col = CLOSED;
+              wantOp = 0.6;
+              wantGlow = 0;
+              wantFill = 0.05;
+              break;
+            default:
+              break;
+          }
+        }
+        if (sel) {
+          col = ACCENT;
+          tex = shared_.solid;
+          wantOp = 1;
+          wantGlow = 0.9;
+          wantFill = Math.max(wantFill, 0.12);
+        } else if (hov) {
+          wantOp = Math.max(wantOp, 0.9);
+          wantGlow = Math.max(wantGlow, 0.55);
+          wantFill = Math.max(wantFill, 0.06);
+        }
+      }
+      o.op += (wantOp - o.op) * k;
+      o.glowOp += (wantGlow - o.glowOp) * k;
+      o.fillOp += (wantFill - o.fillOp) * k;
       o.matCore.color.copy(col);
       o.matGlow.color.copy(col).multiplyScalar(0.8);
       o.matFill.color.copy(col);
@@ -271,6 +457,10 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       o.core.visible = o.op > 0.01;
       o.glow.visible = o.glowOp > 0.01;
       o.fill.visible = o.fillOp > 0.01;
+      if (o.matCore.map !== tex) {
+        o.matCore.map = tex;
+        o.matCore.needsUpdate = true;
+      }
     }
   }
 
@@ -291,10 +481,12 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   let down: { x: number; y: number } | null = null;
   let moved = false;
   const onDown = (e: PointerEvent) => {
+    if (wall) return;
     down = { x: e.clientX, y: e.clientY };
     moved = false;
   };
   const onMove = (e: PointerEvent) => {
+    if (wall) return;
     if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) moved = true;
     if (e.buttons === 0 && e.pointerType !== "touch") {
       const id = pickAt(e.clientX, e.clientY);
@@ -313,7 +505,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     canvas.style.cursor = "";
   };
   const onUp = (e: PointerEvent) => {
-    if (!down) return;
+    if (!down || wall) return;
     const was = moved;
     down = null;
     if (was || e.button !== 0) return;
@@ -349,7 +541,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       camera.position.lerpVectors(tween.from.pos, tween.to.pos, e);
       if (t >= 1) tween = null;
     }
-    controls.update();
+    controls.update(dt);
     const dist = camera.position.distanceTo(controls.target);
     const near = Math.min(4, Math.max(0.25, dist * 0.02));
     if (Math.abs(near - camera.near) > 0.01) {
@@ -360,7 +552,10 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     timeDirty = false;
     shared.uniforms.time.value = opts.frozen ? 0 : elapsed;
     for (const l of venue.lamps) {
-      const want = lightsOn(l.spaceId, hour, L.lampDark) ? 1 : 0;
+      // with a live state the floodlights follow its list; without one, the dusk rule
+      const want = (liveLights ? liveLights.has(l.spaceId) : lightsOn(l.spaceId, hour, L.lampDark))
+        ? 1
+        : 0;
       l.level += (want - l.level) * Math.min(1, dt * 3.5);
       if (Math.abs(want - l.level) < 0.004) l.level = want;
       l.mat.emissiveIntensity = l.level * 9;
@@ -400,7 +595,8 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     shared.mats.contact.opacity = 0.34 + 0.2 * (1 - L.dark);
     for (const s of venue.signs) s.emissiveIntensity = L.lampDark * 0.8;
     styleOutlines(dt);
-    renderer.render(scene, camera);
+    if (composer && QUALITY[quality].post) composer.render(dt);
+    else renderer.render(scene, camera);
     framesSinceModel++;
     // frame rate: a smoothed figure, the measure in progress, and the guard that steps quality down
     if (dt > 0 && dt < 0.5) {
@@ -460,7 +656,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       selected = null;
       hovered = null;
       const t0 = performance.now();
-      venue = buildVenueScene(model, { painter, materials: M, shared });
+      venue = buildVenueScene(model, { painter, materials: M, shared, brand: opts.brand ?? null });
       const buildMs = performance.now() - t0;
       scene.add(venue.root);
       venue.root.traverse((o) => {
@@ -492,8 +688,42 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       applyLevels();
       if (o.fly === false) return;
       const box = id ? spaceBox(id) : null;
-      if (box) flyTo(poseFor(box, currentAzimuth(), (52 * Math.PI) / 180), 1);
+      if (box) flyTo(poseForSpace(box, currentAzimuth(), (52 * Math.PI) / 180), 1);
       else flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 1);
+    },
+    setLive(next) {
+      live = next;
+      liveLights = next ? new Set(next.lightsOn) : null;
+      liveColors.clear();
+      if (!next) return;
+      for (const [id, row] of Object.entries(next.spaces)) {
+        if (!row.programmeColor) continue;
+        const c = ACCENT.clone();
+        try {
+          c.setStyle(row.programmeColor);
+        } catch {
+          // not a colour: the accent stands
+        }
+        liveColors.set(id, c);
+      }
+    },
+    setWall(on) {
+      if (on === wall) return;
+      wall = on;
+      controls.enabled = !on;
+      controls.autoRotate = on && !reduce;
+      controls.autoRotateSpeed = 0.5; // one turn in two minutes
+      if (on) {
+        selected = null;
+        hovered = null;
+        down = null;
+        applyLevels();
+        canvas.style.cursor = "";
+        flyTo(poseFor(venueBox(), currentAzimuth(), (56 * Math.PI) / 180), 1.2);
+      }
+    },
+    get wall() {
+      return wall;
     },
     hover(id) {
       hovered = id;
@@ -622,7 +852,13 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
           ? r.building.levels[cut ? r.levels[0]! : r.building.levels.length - 1]!.offset
           : 0;
         const p = project(new THREE.Vector3(base.x, base.y + lift, base.z));
-        out.push({ id: r.id, x: p.x, y: p.y, visible: onLevel && p.front });
+        out.push({
+          id: r.id,
+          x: p.x,
+          y: p.y,
+          visible: onLevel && p.front,
+          status: live ? (live.spaces[r.id]?.status ?? "free") : null,
+        });
       }
       return out;
     },
@@ -631,6 +867,8 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       disposed = true;
       cancelAnimationFrame(frameId);
       ro.disconnect();
+      motionQuery.removeEventListener?.("change", onMotion);
+      disposeComposer();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);

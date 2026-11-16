@@ -3,6 +3,7 @@
 // materials are plain colours and the geometry is unchanged).
 import { rng } from "../geometry";
 import { num, specOf } from "../kinds";
+import { gymLayout, LANE, ovalDistance, trackLayout } from "../layouts";
 import { markingsOf, poolMarkings, type MarkOp } from "../markings";
 import type { Space } from "../model";
 import { THREE } from "./three";
@@ -428,10 +429,113 @@ export function surfaceCanvas(P: Painter, space: Space): Canvas2D | null {
     case "mat-hall":
       return matSurface(P, space);
     case "pickup":
+    case "car-park":
       return asphaltSurface(P, space);
+    case "volleyball":
+      return space.buildingId
+        ? hardSurface(P, space, [196, 148, 92], [58, 108, 168], "rgba(248,248,244,0.96)", 1)
+        : hardSurface(P, space, [228, 208, 162], [216, 194, 148], "rgba(36,70,150,0.95)", 1);
+    case "handball":
+      return hardSurface(P, space, [190, 140, 88], [62, 120, 100], "rgba(248,248,244,0.96)", 1);
+    case "gymnastics":
+      return gymSurface(P, space);
+    case "multi-use":
+      return multiUseSurface(P, space);
+    case "track":
+      return trackSurface(P, space);
     default:
       return null;
   }
+}
+
+function gymSurface(P: Painter, space: Space) {
+  const { ops, w, d: h } = markingsOf(space);
+  const ppm = pickPpm(w, h, 2048, 40);
+  const W = Math.round(w * ppm);
+  const H = Math.round(h * ppm);
+  const n = fbm(512, 19, [
+    [48, 0.5],
+    [96, 0.5],
+  ]);
+  const g = gymLayout(w, h);
+  const [fx, fy, fw, fh] = g.floor;
+  const inBox = (mx: number, my: number, b: number[]) =>
+    mx >= b[0]! && my >= b[1]! && mx <= b[0]! + b[2]! && my <= b[1]! + b[3]!;
+  const cv = fillPixels(P, W, H, (x, y) => {
+    const mx = x / ppm;
+    const my = y / ppm;
+    const k = 0.92 + 0.16 * n[(y & 511) * 512 + (x & 511)]!;
+    if (mx >= fx && my >= fy && mx <= fx + fw && my <= fy + fh) return [212 * k, 176 * k, 122 * k];
+    for (const it of g.items) {
+      const r = it.rect;
+      const pad: number[] = [r[0] - 0.8, r[1] - 0.8, r[2] + 1.6, r[3] + 1.6];
+      if (inBox(mx, my, pad)) return [58 * k, 96 * k, 156 * k];
+    }
+    return [162 * k, 146 * k, 124 * k];
+  });
+  paintOps(ctx2d(cv), ops, ppm, { line: "rgba(250,250,245,0.96)" });
+  return cv;
+}
+
+const SET_COLOURS = {
+  set1: "rgba(250,250,245,0.96)",
+  set2: "rgba(238,200,52,0.96)",
+  set3: "rgba(66,128,222,0.96)",
+  set4: "rgba(214,70,60,0.96)",
+  line: "rgba(250,250,245,0.96)",
+};
+function multiUseSurface(P: Painter, space: Space) {
+  const { ops, w, d: h } = markingsOf(space);
+  const ppm = pickPpm(w, h, 2048, 40);
+  const W = Math.round(w * ppm);
+  const H = Math.round(h * ppm);
+  const n = fbm(1024, 29, [
+    [128, 0.6],
+    [256, 0.4],
+  ]);
+  const plank = Math.max(3, Math.round(0.1 * ppm));
+  const r = rng(12);
+  const tones: number[] = [];
+  for (let k = 0; k < Math.ceil(H / plank); k++) tones.push(0.92 + 0.16 * r());
+  const cv = fillPixels(P, W, H, (x, y) => {
+    const row = Math.floor(y / plank);
+    let k = tones[row]! * (0.92 + 0.14 * n[(y & 1023) * 1024 + (x & 1023)]!);
+    if (y - row * plank === 0) k *= 0.82;
+    return [206 * k, 160 * k, 100 * k];
+  });
+  paintOps(ctx2d(cv), ops, ppm, SET_COLOURS);
+  return cv;
+}
+
+function trackSurface(P: Painter, space: Space) {
+  const { ops, w, d: h } = markingsOf(space);
+  const ppm = pickPpm(w, h, 2048, 20);
+  const W = Math.round(w * ppm);
+  const H = Math.round(h * ppm);
+  const t = trackLayout(w, h, num(specOf(space), "lanes", 0));
+  const n = fbm(512, 23, [
+    [32, 0.5],
+    [64, 0.5],
+  ]);
+  const cv = fillPixels(P, W, H, (x, y) => {
+    const mx = x / ppm;
+    const my = y / ppm;
+    const k = 0.9 + 0.2 * n[(y & 511) * 512 + (x & 511)]!;
+    let on: boolean;
+    let infield = false;
+    if (t.mode === "straight") {
+      on = my >= t.box[1] && my <= t.box[1] + t.box[3];
+    } else {
+      const r = ovalDistance(t, mx, my);
+      on = r >= t.rIn && r <= t.rIn + t.lanes * LANE;
+      infield = r < t.rIn;
+    }
+    if (on) return [170 * k, 80 * k, 58 * k];
+    if (infield) return [76 * k, 128 * k, 54 * k];
+    return t.mode === "straight" ? [150 * k, 148 * k, 140 * k] : [112 * k, 150 * k, 86 * k];
+  });
+  paintOps(ctx2d(cv), ops, ppm, { line: "rgba(246,244,236,0.95)", num: "rgba(246,244,236,0.95)" });
+  return cv;
 }
 
 export function poolFloorCanvas(P: Painter, pw: number, ph: number, lanes: number) {
@@ -789,12 +893,20 @@ export function flagCanvas(P: Painter) {
   }
   return c;
 }
-export function signCanvas(P: Painter, text: string, sub: string | undefined, w = 512, h = 128) {
+export function signCanvas(
+  P: Painter,
+  text: string,
+  sub: string | undefined,
+  w = 512,
+  h = 128,
+  /** The academy's accent (hex); the product's lime when none. */
+  accent = "#c8f23a",
+) {
   const c = P.canvas(w, h);
   const x = ctx2d(c);
   x.fillStyle = "#f2f0e8";
   x.fillRect(0, 0, w, h);
-  x.fillStyle = "#c8f23a";
+  x.fillStyle = accent;
   x.fillRect(0, 0, 14, h);
   x.fillStyle = "#16181a";
   x.textBaseline = "middle";

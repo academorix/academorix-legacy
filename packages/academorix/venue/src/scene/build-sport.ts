@@ -53,7 +53,7 @@ function fence(
   run(x0, z1, x0, z0);
 }
 
-function goal(
+export function goal(
   b: Batch,
   x: number,
   z: number,

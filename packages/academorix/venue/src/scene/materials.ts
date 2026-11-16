@@ -38,6 +38,8 @@ export interface Materials {
   surface(space: Space): THREE.MeshStandardMaterial;
   setEnv(k: number): void;
   setGlow(k: number): void;
+  /** The academy's accent for fascias, bollards and signs (hex), or null for the neutral colour. */
+  setBrand(hex: string | null): void;
   addGlow(mat: THREE.MeshStandardMaterial, scale: number): THREE.MeshStandardMaterial;
   register<M extends THREE.Material>(m: M): M;
   painter: Painter | null;
@@ -167,6 +169,8 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
         return std({ color: 0x2f3338, metalness: 0.7, roughness: 0.42 });
       case "wood":
         return std({ color: 0x8a6a46, roughness: 0.6 });
+      case "brand":
+        return std({ color: 0xb4b9c0, roughness: 0.5, metalness: 0.1 });
       case "lime":
         return std({ color: 0xc8f23a, roughness: 0.5, emissive: 0x3c4a0c, emissiveIntensity: 0.6 });
       case "fabric":
@@ -219,6 +223,12 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
     basketball: 0.42,
     "mat-hall": 0.7,
     pickup: 0.92,
+    volleyball: 0.55,
+    handball: 0.5,
+    gymnastics: 0.65,
+    "multi-use": 0.5,
+    track: 0.92,
+    "car-park": 0.95,
   };
   function surface(space: Space) {
     const cv = painter ? surfaceCanvas(painter, space) : null;
@@ -256,6 +266,12 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
     },
     setGlow: (k) => {
       for (const g of glow) g.mat.emissiveIntensity = k * g.scale;
+    },
+    setBrand: (hex) => {
+      const m = get("brand") as THREE.MeshStandardMaterial;
+      m.color.set(hex ?? "#b4b9c0");
+      m.emissive.set(hex ?? "#000000");
+      m.emissiveIntensity = hex ? 0.12 : 0;
     },
     addGlow: (mat, scale) => {
       if (mat.map) mat.emissiveMap = mat.map;

@@ -471,13 +471,21 @@ export function buildPickup(ctx: BuildCtx, sp: Space, parent: THREE.Group, r: MR
     b.box("steelDark", 0.08, 0.45, 0.4, x - 0.9, 0.25, zc0 + 0.6);
     b.box("steelDark", 0.08, 0.45, 0.4, x + 0.9, 0.25, zc0 + 0.6);
   }
-  for (let x = r.x0 + 2; x < r.x1; x += 5) b.cyl("lime", 0.07, 0.07, 0.8, x, 0.43, r.z1 + 0.5, 8);
+  for (let x = r.x0 + 2; x < r.x1; x += 5)
+    b.cyl(ctx.brand ? "brand" : "lime", 0.07, 0.07, 0.8, x, 0.43, r.z1 + 0.5, 8);
   b.flush(parent, (k) => ctx.M.get(k), { name: `pickup:${sp.id}` });
   if (!ctx.painter) return;
   const signMat = ctx.M.register(
     new THREE.MeshStandardMaterial({
       map: toTexture(
-        signCanvas(ctx.painter, "Pickup", "Wait here until you are called", 768, 128),
+        signCanvas(
+          ctx.painter,
+          "Pickup",
+          "Wait here until you are called",
+          768,
+          128,
+          ctx.brand?.accent,
+        ),
         { wrap: false },
       ),
       roughness: 0.5,

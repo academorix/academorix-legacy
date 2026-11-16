@@ -1,3 +1,4 @@
+import type { PasskeyAssertion, PasskeyAttestation, SessionAuth } from "./auth";
 import type {
   AdminArea,
   AdminLevel,
@@ -262,6 +263,8 @@ export interface OversightSession {
   setup: { done: number; of: number; firstFiguresAt: IsoDateTime } | null;
   /** The server's clock, so "updated 2 min ago" never depends on the device. */
   now: IsoDateTime;
+  /** How this session was made and when it ends (`./auth.ts`). */
+  auth: SessionAuth;
   /** Open counts for the rail's badges. `null` where the official may not see the queue. */
   counts: {
     alerts: { open: number; serious: number } | null;
@@ -359,6 +362,57 @@ export interface OversightDemoApi {
   signInAsAcademy(
     input: { academyId: string; role: "owner" | "admin" } & Idempotent,
   ): Promise<void>;
+  /**
+   * Moves the signed-in session through its lifetimes, for the states a test or a demo wants to
+   * see: how long it has left (`idleSecondsLeft`, `absoluteSecondsLeft`), whether the last
+   * step-up still counts (`stale` ages it so a write that needs one answers `reauth_required`;
+   * `fresh` goes back to the demo's default, where every sign-in counts as just verified), and
+   * `revokeCurrentSession` (as if ended from another device: the next call answers
+   * `session_revoked`).
+   */
+  setDemoAuth(
+    input: {
+      stepUp?: "fresh" | "stale";
+      idleSecondsLeft?: number;
+      absoluteSecondsLeft?: number;
+      revokeCurrentSession?: boolean;
+    } & Idempotent,
+  ): Promise<void>;
+  /**
+   * The demo's identity provider (and the academy's own sign-in for the portal's hand-off): what
+   * a real one answers in the browser's redirect. Takes the `state` a `redirect` or `handoff` step
+   * gave and answers the pair `completeSignIn` takes: `ok` signs the sample official in (the
+   * default one, or `officialId`; for the portal the sample academy owner, or `academyId` and
+   * `role`), `second_factor` signs in but asks for the second factor, `no_role` is an account
+   * no official or academy owner has, `failed` comes back with an error.
+   */
+  answerAsIdentityProvider(
+    input: {
+      state: string;
+      outcome?: "ok" | "second_factor" | "no_role" | "failed";
+      officialId?: string;
+      academyId?: string;
+      role?: "owner" | "admin";
+    } & Idempotent,
+  ): Promise<{ state: string; code?: string; error?: string }>;
+  /**
+   * The demo's authenticator: the assertion a browser would make for a `passkey` step (the sample
+   * official's own passkey, or one named by `credentialId`: an unknown id is refused by the sign-in).
+   */
+  simulateAuthenticator(
+    input: { state: string; officialId?: string; credentialId?: string } & Idempotent,
+  ): Promise<PasskeyAssertion>;
+  /** The demo's authenticator making a new passkey for a registration `state`. */
+  simulateNewPasskey(input: { state: string } & Idempotent): Promise<PasskeyAttestation>;
+  /**
+   * The sample codes and tokens the demo's identity provider, mailbox and invitations use: no
+   * secret, shown so a person trying the demo can type them. A real server has none of this.
+   */
+  getDemoAuthSamples(): Promise<{
+    secondFactorCode: string;
+    emailedCode: string;
+    invitations: { open: string; outside: string; expired: string; used: string };
+  }>;
   /** Forgets every demo write (approvals, plans, steps) and signs out. */
   resetDemoData(input: Idempotent): Promise<void>;
 }

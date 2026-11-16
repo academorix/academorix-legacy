@@ -3,6 +3,8 @@
  * screen handles a fixture error and a live error the same way. When the contract moves into
  * `@academorix/api` this file is replaced by that package's own export.
  */
+import type { AuthStep, SessionEndReason, StepUpPurpose } from "../contracts/auth";
+
 export type ApiErrorCode =
   | "unauthenticated"
   | "permission_denied"
@@ -194,4 +196,57 @@ export function apiErrorFromWire(
     requestId,
     retryAfterSeconds,
   );
+}
+
+/*
+ * The session's own errors (docs/specs/oversight-api.md 7.8). A 401 from any call means the person
+ * is signed out: the app shows sign-in in place and opens the same page after. The query client's
+ * default `onError` (wired by the app) asks `isUnauthenticated` and refreshes the session query.
+ */
+
+/** Any call answered 401: nobody is signed in (or the session ended). */
+export const isUnauthenticated = (e: unknown): e is ApiError => isApiError(e, "unauthenticated");
+
+/** Why the session ended, when the 401 says; `undefined` for a plain one. */
+export function sessionEndReason(e: unknown): SessionEndReason | undefined {
+  if (!isUnauthenticated(e)) return undefined;
+  return e.reason === "session_expired" ||
+    e.reason === "session_idle" ||
+    e.reason === "session_revoked"
+    ? e.reason
+    : undefined;
+}
+
+/** The call needs a step-up first (`beginStepUp`, `completeStepUp`), then the same call again. */
+export const isReauthRequired = (e: unknown): e is ApiError =>
+  isApiError(e, "failed_precondition") && e.reason === "reauth_required";
+
+const STEP_UP_PURPOSES: readonly StepUpPurpose[] = [
+  "named_record",
+  "approval",
+  "export_sensitive",
+  "security_setting",
+];
+
+/** What the step-up is for, from a `reauth_required` answer (its `purpose` detail). */
+export function reauthPurpose(e: unknown): StepUpPurpose | undefined {
+  if (!isReauthRequired(e)) return undefined;
+  const found = e.details.find((d) => d.field === "purpose")?.message;
+  return STEP_UP_PURPOSES.find((p) => p === found);
+}
+
+/**
+ * The sign-in step a 401 stands for, so the page that shows "Your session ended" draws it from the
+ * same union as every other step. `null` for any error that is not a 401.
+ */
+export function authStepFromError(
+  e: unknown,
+): Extract<AuthStep, { step: "session_expired" }> | null {
+  if (!isUnauthenticated(e)) return null;
+  const reason = sessionEndReason(e);
+  return {
+    step: "session_expired",
+    cause:
+      reason === "session_idle" ? "idle" : reason === "session_revoked" ? "revoked" : "absolute",
+  };
 }

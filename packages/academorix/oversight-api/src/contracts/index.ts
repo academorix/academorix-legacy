@@ -8,6 +8,7 @@ export * from "./alerts";
 export * from "./api";
 export * from "./appeals";
 export * from "./assistant";
+export * from "./auth";
 export * from "./audit";
 export * from "./calls";
 export * from "./cases";

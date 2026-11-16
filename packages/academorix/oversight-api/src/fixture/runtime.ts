@@ -1,9 +1,25 @@
 import type { OversightCalls } from "../contracts/api";
 import { EXPORT_MAX_ROWS } from "../contracts/exports";
+import {
+  OVERSIGHT_STEP_UP,
+  STEP_UP_FOLLOWS_POLICY,
+  type AuthMethod,
+  type StepUpPurpose,
+} from "../contracts/auth";
 import { ApiError, CancelledError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
-import { freshAdminState, type AdminState } from "./admin-state";
+import { adminOf, freshAdminState, type AdminState } from "./admin-state";
+import {
+  authStateOf,
+  currentSession,
+  freshAuthState,
+  sessionEnd,
+  startSession,
+  stepUpFresh,
+  touchSession,
+  type AuthState,
+} from "./auth-data";
 import { DEFAULT_OFFICIAL, type LeafSlot, type OfficialKey } from "./base";
 import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
@@ -49,6 +65,17 @@ export interface FixtureOptions {
    * moving this: sessions expire, locks end and rate limits reset by it.
    */
   clock?: () => number;
+  /**
+   * Whether the idle lifetime applies (default `true`). The app's demo wiring turns it off until its
+   * shell sends the keep-alive (`extendSession` on the person's activity): with it off the idle end
+   * is the absolute end, and everything else about sessions is unchanged.
+   */
+  idleTimeout?: boolean;
+  /**
+   * The host the call arrived on. Absent: the demo's own (any host the demo is opened on is the
+   * authority the demo menu shows). A host no authority serves answers `unknown_host`.
+   */
+  host?: string;
   /** The most rows an export holds before it fails with `too_many_rows` (default `EXPORT_MAX_ROWS`). */
   exportMaxRows?: number;
 }
@@ -112,6 +139,8 @@ export interface FixtureState {
   portalReport: StoredPortalReport | null;
   /** States the demo menu switched on (the first run and the others of canvas version 11). */
   shows: DemoShows;
+  /** Sessions, half-done sign-ins, locks, passkeys, invitations and the portal's session (AUTH). */
+  auth: AuthState;
   /** First run: the reminder sent to the academies that have not accepted, or `null`. */
   setupReminder: { by: string; on: string } | null;
   /**
@@ -193,6 +222,7 @@ const freshState = (authorityId?: string): FixtureState => ({
     betaGate: false,
     connectionLost: false,
   },
+  auth: freshAuthState(),
   setupReminder: null,
   assistantDraftsSent: {},
   admin: freshAdminState(),
@@ -257,6 +287,7 @@ export class FixtureRuntime {
           licencePlans: plans && typeof plans === "object" && !Array.isArray(plans) ? plans : {},
           // A demo stored before a state existed shows it switched off.
           shows: { ...fresh.shows, ...stored.shows },
+          auth: { ...fresh.auth, ...stored.auth },
         };
       }
     } catch {
@@ -293,11 +324,6 @@ export class FixtureRuntime {
     return this.options.exportMaxRows ?? EXPORT_MAX_ROWS;
   }
 
-  /** The fixture's clock in milliseconds (`FixtureOptions.clock`, the device's by default). */
-  nowMs(): number {
-    return this.options.clock ? this.options.clock() : Date.now();
-  }
-
   /** The host's authority (in production the host name decides it; here the demo menu does). */
   world(): World {
     const world = worldOf(this.state.authorityId);
@@ -332,27 +358,96 @@ export class FixtureRuntime {
     return draft;
   }
 
+  /** The fixture's clock in milliseconds (`FixtureOptions.clock`, the device's by default). */
+  nowMs(): number {
+    return this.options.clock ? this.options.clock() : Date.now();
+  }
+
+  /** Whether the idle lifetime applies (`FixtureOptions.idleTimeout`). */
+  get idleOn(): boolean {
+    return this.options.idleTimeout !== false;
+  }
+
+  /** The host the call arrived on, when the test names one (`FixtureOptions.host`). */
+  host(): string | undefined {
+    return this.options.host;
+  }
+
   /**
-   * The signed-in official, or `unauthenticated`. With `section`, also the server's check that
-   * this official may open it: hiding a section in the app is presentation, this is the rule.
+   * The signed-in official, or `unauthenticated`. The answer says why when the session ended:
+   * reason `session_expired` (absolute lifetime), `session_idle` (idle lifetime) or
+   * `session_revoked` (signed out from another device, or everywhere). With `section`, also the
+   * server's check that this official may open it: hiding a section in the app is presentation,
+   * this is the rule.
    */
   caller(section?: OversightSection): Caller {
     const world = this.world();
-    const official = world.officials.find((o) => o.id === this.state.officialId);
+    // A demo stored before sessions existed has an official and no session: it gets one.
+    if (this.state.officialId && !currentSession(this)) startSession(this, this.state.officialId);
+    const session = currentSession(this);
+    if (!session || !this.state.officialId)
+      throw new ApiError("unauthenticated", "Sign in to continue.");
+    const ended = sessionEnd(session, this.nowMs());
+    if (ended)
+      throw new ApiError(
+        "unauthenticated",
+        ended === "session_revoked"
+          ? "This session was ended. Sign in again."
+          : "Your session ended. Sign in again.",
+        [],
+        ended,
+      );
+    const official = world.officials.find((o) => o.id === session.officialId);
     if (!official) throw new ApiError("unauthenticated", "Sign in to continue.");
     if (section && !official.can.sections.includes(section))
       throw new ApiError("permission_denied", "Your role does not include this section.");
+    this.requireStepUp(session);
     return { world, official };
   }
 
-  signIn(officialId?: string): void {
+  /**
+   * A call that asks for a step-up (`OVERSIGHT_STEP_UP`) answers `reauth_required` while the
+   * last proof is older than the window. After the session and the section, before the call's own
+   * rules. Never in the demo's default mode (`stepUp: "demo_fresh"`), where every sign-in counts as
+   * just verified until a screen asks.
+   */
+  private requireStepUp(session: NonNullable<ReturnType<typeof currentSession>>): void {
+    const purpose = (OVERSIGHT_STEP_UP as Record<string, StepUpPurpose | undefined>)[
+      this.method ?? ""
+    ];
+    if (!purpose) return;
+    if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.reauthForRecords === false)
+      return;
+    if (stepUpFresh(this, session)) return;
+    throw new ApiError(
+      "failed_precondition",
+      "Sign in again to continue.",
+      [{ field: "purpose", message: purpose }],
+      "reauth_required",
+    );
+  }
+
+  /**
+   * Starts a session for an official (the default one without an id) and makes it current. The
+   * flows of the AUTH domain pass the method they used and whether a second factor was proven.
+   */
+  signIn(officialId?: string, options: { method?: AuthMethod; secondFactor?: boolean } = {}): void {
     const world = this.world();
     const official = officialId
       ? world.officials.find((o) => o.id === officialId)
       : world.official(DEFAULT_OFFICIAL);
     if (!official) throw new ApiError("not_found", "Not found.");
     this.state.officialId = official.id;
+    startSession(this, official.id, options);
     this.save();
+  }
+
+  /** Ends the current session (a plain sign-out): the cookie is gone. */
+  endCurrentSession(): void {
+    const session = currentSession(this);
+    if (session && session.endedAt === null) session.endedAt = this.nowMs();
+    authStateOf(this).currentSessionId = null;
+    this.state.officialId = null;
   }
 
   /**
@@ -402,7 +497,21 @@ export class FixtureRuntime {
   async read<T>(method: keyof OversightCalls, answer: () => T): Promise<T> {
     const signal = this.ambient;
     await this.settle(method, signal);
-    return clone(answer());
+    return clone(this.inCall(method, answer));
+  }
+
+  /**
+   * A call that is neither an idempotent write nor a pure read: it moves the session or a
+   * half-done sign-in (a step of a flow bound to its own `state`, the keep-alive). The answer is
+   * a copy and the change is kept.
+   */
+  async act<T>(method: keyof OversightCalls, apply: () => T): Promise<T> {
+    const signal = this.ambient;
+    await this.settle(method, signal);
+    if (signal?.aborted) throw new CancelledError();
+    const result = this.inCall(method, apply);
+    this.save();
+    return clone(result);
   }
 
   /** A write: the same, plus replay. The same key returns the first result and changes nothing. */
@@ -418,10 +527,26 @@ export class FixtureRuntime {
     if (!idempotencyKey) throw new ApiError("invalid_argument", "An idempotency key is required.");
     const replayKey = `${method}:${idempotencyKey}`;
     if (this.replays.has(replayKey)) return clone(this.replays.get(replayKey) as T);
-    const result = apply();
+    const result = this.inCall(method, apply);
     this.replays.set(replayKey, result);
+    // A person acted: the idle lifetime starts again (a read never does, so polling cannot keep
+    // a session open).
+    if (!method.startsWith("demo.")) touchSession(this);
     this.save();
     return clone(result);
+  }
+
+  /** The method of the call being applied, so `caller()` can tell which checks it owes. */
+  private method: string | undefined;
+
+  private inCall<T>(method: string, run: () => T): T {
+    const before = this.method;
+    this.method = method;
+    try {
+      return run();
+    } finally {
+      this.method = before;
+    }
   }
 }
 

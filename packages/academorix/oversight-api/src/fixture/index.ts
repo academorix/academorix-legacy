@@ -8,6 +8,7 @@ import { alertsFixture } from "./alerts";
 import { customChainsFixture } from "./customchains";
 import { customConnectionsFixture } from "./customconnections";
 import { assistantFixture } from "./assistant";
+import { authFixture } from "./auth";
 import { appealsFixture } from "./appeals";
 import { auditFixture } from "./audit";
 import { callsFixture } from "./calls";
@@ -54,6 +55,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
   const rt = new FixtureRuntime(options);
   const api: OversightApi = {
     ...sessionFixture(rt),
+    ...authFixture(rt),
     ...overviewFixture(rt),
     ...mapFixture(rt),
     ...locationAskFixture(rt),

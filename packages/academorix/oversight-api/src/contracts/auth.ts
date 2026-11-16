@@ -1,0 +1,503 @@
+import type { AcademyRef, Idempotent, IsoDateTime, LocalizedText, PersonPicture } from "./common";
+import type { OversightCalls } from "./api";
+import type { AuthorityBrand, OfficialRole } from "./session";
+
+/*
+ * AUTH and SESSION lifetime (docs/specs/oversight-api.md, SESSION and 7.8 "Session, sign-in and
+ * step-up"). The official's session is a host-only cookie the server owns; nothing here is a token
+ * a client can hold or send. What a screen gets is the session's shape (when it ends, how it was
+ * made, how recently the person proved who they are) and typed steps for every way into it.
+ *
+ * Nothing here names a country, an identity scheme, a provider or a device brand beyond the
+ * browser and system the server read from the request: the sign-in methods of an authority are the
+ * keys of its `JurisdictionProfile.signInMethods`.
+ */
+
+/** How a session was started. */
+export type AuthMethod = "sso" | "passkey" | "invitation" | "code";
+
+/**
+ * `standard` is a signed-in session; `elevated` is one whose holder proved who they are again
+ * within the step-up window (`stepUpUntil` is in the future). Writes that need it answer
+ * `reauth_required` while the level is `standard`.
+ */
+export type AuthLevel = "standard" | "elevated";
+
+export interface SessionDevice {
+  kind: "desktop" | "phone" | "tablet";
+  /** The browser as the server read it (`Chrome`, `Safari`). Never an address. */
+  browser: string;
+  /** The operating system as the server read it. */
+  os: string;
+}
+
+/** Why a session ended, from the reason a 401 carried. A 401 with none is a plain sign-out. */
+export type SessionEndReason = "session_expired" | "session_idle" | "session_revoked";
+
+/** The numbers every lifetime is made from. The authority sets them; these are the defaults. */
+export interface SessionLifetimes {
+  /** Signed out after this long without the person acting (`extendSession` moves it). */
+  idleSeconds: number;
+  /** Signed out this long after sign-in, whatever the person does (`SignInPolicy.sessionHours`). */
+  absoluteSeconds: number;
+  /** How long a step-up counts. */
+  stepUpSeconds: number;
+}
+
+/** What the session says about itself. Part of `OversightSession.auth`. */
+export interface SessionAuth {
+  /** The session's own id: what `listMySessions` and `revokeSession` call it. Opaque. */
+  sessionId: string;
+  method: AuthMethod;
+  /** A second factor (a code, or a passkey with user verification) was used to sign in. */
+  secondFactor: boolean;
+  signedInAt: IsoDateTime;
+  /** The end of the absolute lifetime. Never moves. */
+  expiresAt: IsoDateTime;
+  /** The end of the idle lifetime. Moves on `extendSession` and on every write. Never past `expiresAt`. */
+  idleExpiresAt: IsoDateTime;
+  /**
+   * The server's clock when this answer was made. The lifetimes above are in this clock, and a
+   * screen counts down from the difference to the device's clock (`useSessionExpiry`), so a wrong
+   * device clock changes nothing. It is `session.now` on a server; the demo's `session.now` is a
+   * fixed sample day, so read this one for anything about lifetimes.
+   */
+  serverNow: IsoDateTime;
+  lifetimes: SessionLifetimes;
+  authLevel: AuthLevel;
+  /** Until when the last step-up counts, or `null` when none counts. */
+  stepUpUntil: IsoDateTime | null;
+  device: SessionDevice;
+}
+
+/**
+ * The defaults of the authority's own settings and of the limits. The numbers the spec states
+ * (7.8) and the fixture uses; a server reads the authority's value where there is one.
+ */
+export const SESSION_DEFAULTS = {
+  idleMinutes: 30,
+  absoluteHours: 12,
+  stepUpMinutes: 10,
+  /** Wrong second-factor (or e-mailed) codes before the account locks. */
+  codeAttempts: 5,
+  lockMinutes: 15,
+  /** Calls to the sign-in endpoints per minute per address. */
+  signInPerMinute: 10,
+  /** A sign-in (its `state`) left unfinished is dropped after this long. */
+  pendingMinutes: 10,
+} as const;
+
+/**
+ * Why a person is asked to prove who they are again (step-up). The purposes that follow the
+ * authority's `reauthForRecords` switch are named record, approval and sensitive export;
+ * `security_setting` is always asked.
+ */
+export type StepUpPurpose = "named_record" | "approval" | "export_sensitive" | "security_setting";
+
+/** One of the signed-in official's own sessions (a device they are signed in on). */
+export interface MySession {
+  id: string;
+  /** The session that asked. It cannot be told from the others by anything else. */
+  current: boolean;
+  method: AuthMethod;
+  device: SessionDevice;
+  signedInAt: IsoDateTime;
+  /** The last time a person acted on it (a write, or `extendSession`). */
+  lastSeenAt: IsoDateTime;
+  expiresAt: IsoDateTime;
+}
+
+/* ---------------------------------------------------------------------------- the host */
+
+/** An authority as the public may see it: what a sign-in page and a public header need. */
+export interface AuthorityPublic {
+  shortName: string;
+  name: LocalizedText;
+  brand: AuthorityBrand;
+}
+
+/** What a host name stands for. */
+export type HostSurface = "officials" | "register" | "portal";
+
+export type HostLookup =
+  | {
+      outcome: "found";
+      /** Which of the authority's addresses this host is. */
+      surface: HostSurface;
+      authority: AuthorityPublic;
+      /** Language tags the authority works in, the first being its default. */
+      languages: readonly string[];
+      environment: "beta" | "staging" | "production";
+    }
+  /** No authority serves this host (never said which hosts exist). */
+  | { outcome: "unknown_host"; host: string };
+
+/* --------------------------------------------------------------------------- passkeys */
+
+/*
+ * WebAuthn level 3 JSON shapes (`PublicKeyCredential.parseRequestOptionsFromJSON` and friends).
+ * The app passes them to the browser untouched and sends back what `toJSON()` gives: it never
+ * reads a challenge. Binary values are base64url strings.
+ */
+
+export interface PasskeyDescriptor {
+  id: string;
+  type: "public-key";
+  transports?: readonly ("internal" | "hybrid" | "usb" | "nfc" | "ble")[];
+}
+
+export interface PasskeyRequestOptions {
+  challenge: string;
+  rpId: string;
+  timeout: number;
+  userVerification: "required" | "preferred" | "discouraged";
+  /** Empty for a discoverable credential (no address was given). */
+  allowCredentials: readonly PasskeyDescriptor[];
+}
+
+export interface PasskeyCreationOptions {
+  challenge: string;
+  rp: { id: string; name: string };
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: readonly { type: "public-key"; alg: number }[];
+  authenticatorSelection: {
+    residentKey: "required" | "preferred" | "discouraged";
+    userVerification: "required" | "preferred" | "discouraged";
+  };
+  excludeCredentials: readonly PasskeyDescriptor[];
+  timeout: number;
+  attestation: "none";
+}
+
+/** What `credential.toJSON()` gives after `navigator.credentials.get`. */
+export interface PasskeyAssertion {
+  id: string;
+  rawId: string;
+  type: "public-key";
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+    userHandle?: string | null;
+  };
+  clientExtensionResults?: Readonly<Record<string, unknown>>;
+}
+
+/** What `credential.toJSON()` gives after `navigator.credentials.create`. */
+export interface PasskeyAttestation {
+  id: string;
+  rawId: string;
+  type: "public-key";
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    transports?: readonly string[];
+  };
+  clientExtensionResults?: Readonly<Record<string, unknown>>;
+}
+
+export interface PasskeyRegistration {
+  /** Send it back with the attestation. */
+  state: string;
+  options: PasskeyCreationOptions;
+}
+
+export interface PasskeySummary {
+  id: string;
+  name: string;
+  createdAt: IsoDateTime;
+  lastUsedAt: IsoDateTime | null;
+}
+
+/* ------------------------------------------------------------------------- sign-in steps */
+
+/**
+ * Where a sign-in is. Every call that moves one (`beginSignIn`, `completeSignIn`, the passkey and
+ * second-factor calls, `acceptInvitation`) answers one of these, and the screen draws exactly that
+ * step. The refusals are answers, not errors: a person who is locked out or whose invitation ran
+ * out is not a failed call, and never `unauthenticated` (that means "signed out" everywhere).
+ * `state` is the handle of the half-done sign-in: send it back with the next call.
+ */
+export type AuthStep =
+  /** Go to the authority's sign-in provider; it comes back to `/auth/callback?state=&code=`. */
+  | { step: "redirect"; state: string; url: string; provider: string; expiresAt: IsoDateTime }
+  /** Ask the browser for a passkey with these options, then `finishPasskeyAuthentication`. */
+  | { step: "passkey"; state: string; options: PasskeyRequestOptions }
+  /** A code was sent to this (masked) address; type it, then `completeSignIn({ state, code })`. */
+  | {
+      step: "code";
+      state: string;
+      sentTo: string;
+      codeLength: number;
+      expiresAt: IsoDateTime;
+      attemptsLeft: number;
+      /** The code just typed was wrong. */
+      wrong?: boolean;
+    }
+  /** The provider knows the person; a second factor is still needed (`submitSecondFactor`). */
+  | {
+      step: "second_factor_required";
+      state: string;
+      codeLength: number;
+      attemptsLeft: number;
+      /** The code just typed was wrong. */
+      wrong?: boolean;
+    }
+  /** The session exists (the cookie was set); open `returnTo` if there is one. */
+  | { step: "signed_in"; returnTo?: string }
+  /** Too many wrong codes (or an administrator locked the account). Nothing works until `until`. */
+  | { step: "locked"; until: IsoDateTime; reason: "too_many_attempts" | "admin" }
+  | { step: "invitation_expired"; expiredOn: IsoDateTime; authority: AuthorityPublic }
+  | { step: "invitation_used" }
+  /** This host is not an authority's. */
+  | { step: "unknown_host"; host: string }
+  /** The provider signed the person in, but no official of this authority is that account. */
+  | { step: "not_an_official"; account: string }
+  /** The provider's answer did not check out (wrong state, refused, an error came back). */
+  | { step: "sso_failed"; reference: string }
+  | { step: "passkey_failed"; reference: string }
+  /** The sign-in itself ran out (left open too long), or the session it started has ended. */
+  | { step: "session_expired"; cause: "sign_in_timed_out" | "idle" | "absolute" | "revoked" };
+
+export type AuthStepKind = AuthStep["step"];
+
+/** The steps that end a sign-in with no session and no way on from this state. */
+export const AUTH_REFUSALS = [
+  "locked",
+  "invitation_expired",
+  "invitation_used",
+  "unknown_host",
+  "not_an_official",
+  "sso_failed",
+  "passkey_failed",
+  "session_expired",
+] as const satisfies readonly AuthStepKind[];
+
+export type AuthRefusal = Extract<AuthStep, { step: (typeof AUTH_REFUSALS)[number] }>;
+
+export const isAuthRefusal = (step: AuthStep): step is AuthRefusal =>
+  (AUTH_REFUSALS as readonly string[]).includes(step.step);
+
+export interface BeginSignInInput {
+  method: AuthMethod;
+  /** `sso`: one of the profile's sign-in methods (`signInMethods[].key`); the first when absent. */
+  provider?: string;
+  /** `code` and `passkey`: the person's address. */
+  email?: string;
+  /** `invitation`: the token of an accepted invitation. */
+  invitation?: string;
+  /** Where to open after signing in: a path of this app (`/requests`); anything else is dropped. */
+  returnTo?: string;
+}
+
+/* ----------------------------------------------------------------------- invitations */
+
+export interface InvitationView {
+  authority: AuthorityPublic;
+  role: OfficialRole;
+  allOfAuthority: boolean;
+  /** The offices the invited official works for (empty when `allOfAuthority`). */
+  offices: readonly { id: string; name: LocalizedText }[];
+  /** The domain of the invited address, and nothing else about the person. */
+  emailDomain: string;
+  /** The authority's own sign-in, or a code sent to the address (an outside reviewer). */
+  via: "directory" | "email_code";
+  expiresAt: IsoDateTime;
+  /** The invitation was accepted already and the sign-in is not finished. */
+  accepted: boolean;
+}
+
+export type InvitationLookup =
+  | { state: "open"; invitation: InvitationView }
+  | { state: "expired"; expiredOn: IsoDateTime; authority: AuthorityPublic }
+  | { state: "used" };
+
+/* ----------------------------------------------------------------------------- step-up */
+
+export type StepUpMethod = "code" | "passkey";
+
+export interface StepUpChallenge {
+  state: string;
+  purpose: StepUpPurpose;
+  /** What the caller may prove with. */
+  methods: readonly StepUpMethod[];
+  codeLength: number;
+  /** Options for `navigator.credentials.get`, when `passkey` is among `methods`. */
+  passkey: PasskeyRequestOptions | null;
+  expiresAt: IsoDateTime;
+  attemptsLeft: number;
+}
+
+export type StepUpResult =
+  | { outcome: "elevated"; authLevel: "elevated"; stepUpUntil: IsoDateTime }
+  | { outcome: "wrong_code"; attemptsLeft: number }
+  | { outcome: "locked"; until: IsoDateTime; reason: "too_many_attempts" | "admin" }
+  | { outcome: "failed"; reference: string };
+
+/**
+ * The calls that ask for a step-up and why. While `authLevel` is `standard` (the last proof is
+ * older than the window) they answer `409 failed_precondition`, reason `reauth_required`, with
+ * `details: [{ field: "purpose", message: <purpose> }]`; the app asks (`beginStepUp`,
+ * `completeStepUp`) and sends the call again. `named_record`, `approval` and `export_sensitive` are
+ * asked only while the authority's sign-in policy has `reauthForRecords` on; `security_setting`
+ * is always asked. (A screen that opens a named record, approves, exports the audit log or
+ * changes a security setting is what the policy's own words say: docs/specs/oversight-api.md 7.8.5.)
+ */
+export const OVERSIGHT_STEP_UP = {
+  getRequestView: "named_record",
+  openEvidenceDocument: "named_record",
+  openAcademyDocument: "named_record",
+  createRequest: "named_record",
+  approveRequest: "approval",
+  declineRequest: "approval",
+  approvePackPublication: "approval",
+  confirmAppealDecision: "approval",
+  recordAuditExport: "export_sensitive",
+  saveSignInPolicy: "security_setting",
+  beginPasskeyRegistration: "security_setting",
+  removePasskey: "security_setting",
+} as const satisfies Partial<Record<keyof OversightCalls, StepUpPurpose>>;
+
+/** Whether a purpose is asked only while the authority's `reauthForRecords` is on. */
+export const STEP_UP_FOLLOWS_POLICY: Record<StepUpPurpose, boolean> = {
+  named_record: true,
+  approval: true,
+  export_sensitive: true,
+  security_setting: false,
+};
+
+/* -------------------------------------------------------------------------- the portal */
+
+/**
+ * The academy's portal does not have a login of its own. A person signs in to **their academy's
+ * own Academorix sign-in**; the portal receives a hand-off from that identity carrying the
+ * academy and the role (owner or admin), checks the academy reports to this authority and opens a
+ * portal session. `via` is therefore always `academy_identity`.
+ */
+export interface PortalSession {
+  authority: AuthorityPublic;
+  academy: AcademyRef;
+  role: "owner" | "admin";
+  person: { name: LocalizedText; initials: string; picture?: PersonPicture };
+  via: "academy_identity";
+  signedInAt: IsoDateTime;
+  expiresAt: IsoDateTime;
+  idleExpiresAt: IsoDateTime;
+  serverNow: IsoDateTime;
+}
+
+export type PortalSignInStep =
+  /** Go to the academy's own sign-in; it comes back to `/auth/callback?state=&code=`. */
+  | { step: "handoff"; state: string; url: string; expiresAt: IsoDateTime }
+  | { step: "signed_in"; academy: AcademyRef; role: "owner" | "admin"; returnTo?: string }
+  | { step: "unknown_host"; host: string }
+  /** The account owns or administers no academy that reports to this authority. */
+  | { step: "not_an_academy_owner" }
+  | { step: "handoff_failed"; reference: string };
+
+/** The calls of the AUTH contract (they belong to the SESSION domain unless said otherwise). */
+export interface AuthApi {
+  /** What a host name stands for. Public, before any session: the sign-in page asks it first. */
+  getAuthorityByHost(input: { host: string }): Promise<HostLookup>;
+
+  /**
+   * Starts a sign-in with a method and answers the next step. Public. Rate limited (10 a minute
+   * per address): `resource_exhausted`, reason `sign_in_rate_limit`. A POST with no key: the
+   * half-done sign-in is its `state`.
+   */
+  beginSignIn(input: BeginSignInInput): Promise<AuthStep>;
+  /**
+   * The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed e-mailed code
+   * (`code` step). The same `state` answers its first outcome again while the session it made
+   * stands (a reload of the callback page). A state that is unknown, used up or for another kind of
+   * sign-in is `sso_failed`; one left open past ten minutes is `session_expired` (`sign_in_timed_out`).
+   * Wrong e-mailed codes count towards the lock (5, then 15 minutes).
+   */
+  completeSignIn(input: { state: string; code?: string; error?: string }): Promise<AuthStep>;
+  /**
+   * Starts a passkey sign-in: with an address the options list that person's passkeys (an address
+   * nobody uses answers the same, with none: no existence leak), without one the browser offers its
+   * discoverable credentials. Answers a `passkey` step, or `locked` / `unknown_host`.
+   */
+  beginPasskeyAuthentication(input?: { email?: string }): Promise<AuthStep>;
+  /** Checks the browser's answer: `signed_in`, or `passkey_failed`, `locked`, `session_expired`. */
+  finishPasskeyAuthentication(input: {
+    state: string;
+    credential: PasskeyAssertion;
+  }): Promise<AuthStep>;
+  /**
+   * The second factor of a sign-in that asked for one (`second_factor_required`). `attemptsLeft`
+   * counts down on every wrong code; the 5th wrong code locks the account for 15 minutes (`locked`).
+   * A `state` that is unknown or ran out is `failed_precondition`, reason `state_expired`.
+   */
+  submitSecondFactor(input: { state: string; code: string }): Promise<AuthStep>;
+
+  /**
+   * What an invitation link says, before anything is accepted. Public. A token nobody made is
+   * `not_found`; an expired or used one is a state of the answer, so the page can say so and offer
+   * a new one. Names no one but the authority: the invited address is only its domain.
+   */
+  getInvitation(input: { token: string }): Promise<InvitationLookup>;
+  /**
+   * Accepts an invitation and answers the first step of signing in with it (the authority's
+   * sign-in for a colleague, a code to the address for an outside reviewer). Idempotent: accepting
+   * again answers a fresh step of the same kind. `invitation_expired` and `invitation_used` are
+   * answers, not errors.
+   */
+  acceptInvitation(input: { token: string } & Idempotent): Promise<AuthStep>;
+  /**
+   * Asks the inviter for a new link to an invitation that expired. Answers when it was asked;
+   * `failed_precondition`: `invitation_open` (it has not expired), `invitation_used`,
+   * `already_requested`.
+   */
+  requestNewInvitation(
+    input: { token: string } & Idempotent,
+  ): Promise<{ requestedAt: IsoDateTime }>;
+
+  extendSession(): Promise<SessionAuth>;
+  signOutEverywhere(input: Idempotent): Promise<{ revoked: number }>;
+  listMySessions(): Promise<readonly MySession[]>;
+  revokeSession(
+    input: { sessionId: string } & Idempotent,
+  ): Promise<{ sessionId: string; current: boolean }>;
+
+  /** Options to add a passkey to the caller's account. Asks for a step-up (`security_setting`). */
+  beginPasskeyRegistration(): Promise<PasskeyRegistration>;
+  /** Saves the passkey the browser made. `invalid_argument` (field `name`, 1 to 40 characters). */
+  finishPasskeyRegistration(
+    input: { state: string; credential: PasskeyAttestation; name?: string } & Idempotent,
+  ): Promise<PasskeySummary>;
+  listMyPasskeys(): Promise<readonly PasskeySummary[]>;
+  /** Removes one of the caller's passkeys. `not_found` for anyone else's. Asks for a step-up. */
+  removePasskey(input: { passkeyId: string } & Idempotent): Promise<{ passkeyId: string }>;
+
+  /**
+   * Starts proving who the caller is again, for a reason (`StepUpPurpose`). Answers what may be
+   * used (a code, a passkey) and what the passkey needs. A POST with no key.
+   */
+  beginStepUp(input: { purpose: StepUpPurpose }): Promise<StepUpChallenge>;
+  /**
+   * Finishes it with a code or a passkey. `elevated` carries `stepUpUntil`; wrong codes share the
+   * second factor's counter and lock (5, then 15 minutes).
+   */
+  completeStepUp(input: {
+    state: string;
+    code?: string;
+    passkey?: PasskeyAssertion;
+  }): Promise<StepUpResult>;
+
+  /** The academy portal's session (`unauthenticated` when none). See `PortalSession`. Domain `portal`. */
+  getPortalSession(): Promise<PortalSession>;
+  /** Starts the hand-off from the academy's own sign-in. Public. Domain `portal`. */
+  beginPortalSignIn(input?: { returnTo?: string }): Promise<PortalSignInStep>;
+  /** The return of the hand-off (`?state=&code=`). Domain `portal`. */
+  completePortalSignIn(input: {
+    state: string;
+    code?: string;
+    error?: string;
+  }): Promise<PortalSignInStep>;
+  /** The portal's keep-alive: the same rules as `extendSession`, for the portal session. Domain `portal`. */
+  extendPortalSession(): Promise<PortalSession>;
+  /** Ends the portal session only; the academy's own sign-in is not touched. Domain `portal`. */
+  signOutPortal(input: Idempotent): Promise<void>;
+}

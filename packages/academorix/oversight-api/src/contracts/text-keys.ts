@@ -858,6 +858,12 @@ export const OVERSIGHT_TEXT_KEYS = {
     "warning_corrective",
     "late_report_notice",
     "renewal_reminder",
+    // AUTH (sessions, passkeys, step-up): kind `sign_in`.
+    "signed_out_everywhere",
+    "revoked_session",
+    "registered_passkey",
+    "locked_after_attempts",
+    "stepped_up",
   ],
   /** Every `TextRef` of the SETTINGS domain (`oversight.settings.text.<key>`). */
   settingsText: [

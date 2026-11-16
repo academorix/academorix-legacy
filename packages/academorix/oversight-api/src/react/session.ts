@@ -1,7 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import type { OversightCalls } from "../contracts/api";
+import type { SessionEndReason } from "../contracts/auth";
 import type { DemoShow } from "../contracts/session";
-import { isApiError } from "../core/errors";
+import { isUnauthenticated, sessionEndReason } from "../core/errors";
 import { useOversightApi } from "./context";
 import { oversightKey, useDemoWrite, useOversightRead, useOversightWrite } from "./hooks";
 
@@ -15,19 +17,32 @@ export const useSignInContext = () =>
  */
 export function useSession() {
   const api = useOversightApi();
-  return useQuery({
+  const qc = useQueryClient();
+  return useQuery(oversightSessionOptions(api, qc));
+}
+
+/** The react-query options of the session read, kept apart from the hook so they run without React. */
+export function oversightSessionOptions(api: OversightCalls, qc: QueryClient) {
+  const ended = oversightKey("session", "sessionEnded");
+  return {
     queryKey: oversightKey("session", "getSession"),
     queryFn: async () => {
       try {
-        return await api.getSession();
+        const session = await api.getSession();
+        qc.setQueryData<SessionEndReason | null>(ended, null);
+        return session;
       } catch (e) {
-        if (isApiError(e, "unauthenticated")) return null;
+        if (isUnauthenticated(e)) {
+          // Signed out: remember why a session ended (`useSessionEndReason`) for the sign-in page.
+          qc.setQueryData<SessionEndReason | null>(ended, sessionEndReason(e) ?? null);
+          return null;
+        }
         throw e;
       }
     },
     staleTime: 30_000,
     retry: false,
-  });
+  };
 }
 
 /** Start sign-in with one of the profile's methods. Everything is asked again afterwards. */

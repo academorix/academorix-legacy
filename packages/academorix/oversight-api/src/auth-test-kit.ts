@@ -1,0 +1,65 @@
+import { createFixtureOversightApi } from "./fixture/index";
+import type { FixtureOptions } from "./fixture/index";
+import { isApiError, type ApiError, type OversightApi } from "./index";
+
+/*
+ * Helpers of the AUTH contract tests (not a test file): a fixture adapter on a clock the test
+ * moves, and the small things every flow test does.
+ */
+
+export const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;
+
+/** 2026-11-16 09:00 UTC: a Monday morning. */
+export const START = Date.parse("2026-11-16T09:00:00Z");
+export const MINUTE = 60_000;
+export const HOUR = 3_600_000;
+export const DAY = 86_400_000;
+
+let counter = 0;
+export const key = () => `auth-test-${(counter += 1)}`;
+
+export function makeAuth(authorityId: string, options: FixtureOptions = {}) {
+  const clock = { now: START };
+  const api = createFixtureOversightApi({
+    latencyMs: 0,
+    authorityId,
+    clock: () => clock.now,
+    ...options,
+  });
+  return {
+    api,
+    clock,
+    advance: (ms: number) => void (clock.now += ms),
+    async signInAs(role: string, nth = 0) {
+      const official = (await api.demo!.listDemoOfficials()).filter((o) => o.role === role)[nth];
+      if (!official) throw new Error(`no sample official ${nth} with role ${role}`);
+      await api.demo!.signInAs({ officialId: official.id, idempotencyKey: key() });
+      return official;
+    },
+  };
+}
+
+export const failure = async (run: () => Promise<unknown>): Promise<unknown> => {
+  try {
+    await run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected the call to fail");
+};
+
+export const reasonOf = (error: unknown) => (error as { reason?: string }).reason;
+
+/** The `ApiError` a call fails with, narrowed. */
+export async function apiFailure(run: () => Promise<unknown>): Promise<ApiError> {
+  const error = await failure(run);
+  if (!isApiError(error)) throw error;
+  return error;
+}
+
+/** A write any head of licensing may make, to count as the person acting. */
+export async function act(api: OversightApi): Promise<void> {
+  const cat = await api.listReports();
+  const id = [...cat.composed, ...cat.groups.flatMap((g) => g.reports)][0]!.id;
+  await api.setReportStarred({ reportId: id, starred: true, idempotencyKey: key() });
+}

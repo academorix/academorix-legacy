@@ -1,5 +1,7 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
+import { authOf, authStateOf, currentSession } from "./auth-data";
+import { demoAuthFixture } from "./auth-flows";
 import { dismissedInDemo } from "./alerts-data";
 import { callAlerts } from "./calls-data";
 import { caseFigures } from "./cases-data";
@@ -52,6 +54,7 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
           environment: "beta",
           setup: rt.state.shows.firstRun ? setupOf(world) : null,
           now: world.now,
+          auth: authOf(rt, currentSession(rt)!),
           // On the first day nothing has arrived yet: every queue is empty.
           counts: rt.state.shows.firstRun
             ? {
@@ -94,13 +97,14 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
 
     signOut: ({ idempotencyKey }) =>
       rt.write("signOut", idempotencyKey, () => {
-        rt.state.officialId = null;
+        rt.endCurrentSession();
       }),
   };
 }
 
 export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
   return {
+    ...demoAuthFixture(rt),
     listDemoAuthorities: async () =>
       WORLDS.map(({ authority: a }) => ({
         id: a.id,
@@ -137,6 +141,36 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         rt.state.shows = { ...rt.state.shows, [show]: on === true };
         // Leaving the first run forgets what was done in it.
         if (show === "firstRun" && !on) rt.state.setupReminder = null;
+      }),
+    setDemoAuth: ({
+      stepUp,
+      idleSecondsLeft,
+      absoluteSecondsLeft,
+      revokeCurrentSession,
+      idempotencyKey,
+    }) =>
+      rt.write("demo.setDemoAuth", idempotencyKey, () => {
+        const auth = authStateOf(rt);
+        const session = currentSession(rt);
+        const now = rt.nowMs();
+        for (const [name, seconds] of [
+          ["idleSecondsLeft", idleSecondsLeft],
+          ["absoluteSecondsLeft", absoluteSecondsLeft],
+        ] as const)
+          if (seconds !== undefined && !(Number.isFinite(seconds) && seconds >= 0))
+            throw new ApiError("invalid_argument", "Use a number of seconds.", [
+              { field: name, message: "Use a number of seconds, 0 or more." },
+            ]);
+        if (!session) throw new ApiError("unauthenticated", "Sign in to continue.");
+        if (absoluteSecondsLeft !== undefined) session.expiresAt = now + absoluteSecondsLeft * 1000;
+        if (idleSecondsLeft !== undefined)
+          session.idleExpiresAt = Math.min(now + idleSecondsLeft * 1000, session.expiresAt);
+        if (stepUp === "fresh") auth.stepUp = "demo_fresh";
+        if (stepUp === "stale") {
+          auth.stepUp = "enforced";
+          session.stepUpUntil = now - 1000;
+        }
+        if (revokeCurrentSession) session.endedAt = now;
       }),
     resetDemoData: ({ idempotencyKey }) =>
       rt.write("demo.resetDemoData", idempotencyKey, () => rt.reset()),

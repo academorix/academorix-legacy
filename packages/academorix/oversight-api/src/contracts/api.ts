@@ -8,6 +8,7 @@ import type { AlertsApi } from "./alerts";
 import type { CustomChainsApi } from "./customchains";
 import type { CustomConnectionsApi } from "./customconnections";
 import type { AssistantApi } from "./assistant";
+import type { AuthApi } from "./auth";
 import type { AuditApi } from "./audit";
 import type { CallsApi } from "./calls";
 import type { CasesApi } from "./cases";
@@ -101,6 +102,7 @@ export type WithCallOptions<T> = {
 export interface OversightCallSet
   extends
     SessionApi,
+    AuthApi,
     OverviewApi,
     MapApi,
     LocationAskApi,
@@ -156,6 +158,30 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getSession: "session",
   startSignIn: "session",
   signOut: "session",
+  extendSession: "session",
+  signOutEverywhere: "session",
+  listMySessions: "session",
+  revokeSession: "session",
+  getAuthorityByHost: "session",
+  beginSignIn: "session",
+  completeSignIn: "session",
+  beginPasskeyAuthentication: "session",
+  finishPasskeyAuthentication: "session",
+  submitSecondFactor: "session",
+  getInvitation: "session",
+  acceptInvitation: "session",
+  requestNewInvitation: "session",
+  beginPasskeyRegistration: "session",
+  finishPasskeyRegistration: "session",
+  listMyPasskeys: "session",
+  removePasskey: "session",
+  beginStepUp: "session",
+  completeStepUp: "session",
+  getPortalSession: "portal",
+  beginPortalSignIn: "portal",
+  completePortalSignIn: "portal",
+  extendPortalSession: "portal",
+  signOutPortal: "portal",
   getWall: "overview",
   getOverview: "overview",
   getNational: "overview",
@@ -372,6 +398,13 @@ export const OVERSIGHT_METHOD_DOMAINS = {
 export const OVERSIGHT_WRITES = [
   "startSignIn",
   "signOut",
+  "signOutEverywhere",
+  "revokeSession",
+  "acceptInvitation",
+  "requestNewInvitation",
+  "finishPasskeyRegistration",
+  "removePasskey",
+  "signOutPortal",
   "saveLicencePlan",
   "askForLocation",
   "planInspection",

@@ -23,7 +23,10 @@ function demoStorage(): Storage | null {
 
 export const api: OversightApi = composeOversightApi(
   {
-    fixture: createFixtureOversightApi({ storage: demoStorage() }),
+    // The idle lifetime is off for the demo until the shell sends the keep-alive on the person's
+    // activity (`useExtendSession`, a later wave): a person reading the wall must not be signed
+    // out. The absolute lifetime (12 hours) applies.
+    fixture: createFixtureOversightApi({ storage: demoStorage(), idleTimeout: false }),
     http: createHttpOversightApi({ baseUrl: "/api" }),
   },
   readOversightSwitches(import.meta.env),

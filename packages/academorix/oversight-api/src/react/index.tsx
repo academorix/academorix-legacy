@@ -188,6 +188,45 @@ export { useDrawnArea } from "./coverage-draw";
 export { useAskForLocation } from "./location-ask";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
+export {
+  useAcceptInvitation,
+  useAuthCall,
+  useAuthorityByHost,
+  useBeginPasskeyAuthentication,
+  useBeginPasskeyRegistration,
+  useBeginPortalSignIn,
+  useBeginSignIn,
+  useBeginStepUp,
+  useCompletePortalSignIn,
+  useCompleteSignIn,
+  useCompleteStepUp,
+  useExtendPortalSession,
+  useExtendSession,
+  useFinishPasskeyAuthentication,
+  useFinishPasskeyRegistration,
+  useInvitation,
+  useMyPasskeys,
+  useMySessions,
+  usePortalSession,
+  useRemovePasskey,
+  useRequestNewInvitation,
+  useRevokeSession,
+  useSessionEndReason,
+  useSessionExpiry,
+  useSignOutEverywhere,
+  useSignOutPortal,
+  useStepUp,
+  useSubmitSecondFactor,
+} from "./auth";
+export type {
+  AuthStep,
+  PortalSignInStep,
+  SessionAuth,
+  StepUpChallenge,
+  StepUpPurpose,
+  StepUpResult,
+} from "../contracts/auth";
+export { sessionExpiry, type SessionExpiry } from "../core/session-expiry";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";
 export {
   useAccess,

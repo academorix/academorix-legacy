@@ -40,6 +40,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -219,6 +220,7 @@ function ComplaintForm({
   const [phone, setPhone] = useState("");
   const [told, setTold] = useState(false);
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [refused, setRefused] = useState<readonly string[]>([]);
   const authority = text(session.authority.name);
   const number = session.profile.emergencyNumbers[0]?.number ?? "";
   const reset = () => {
@@ -243,6 +245,7 @@ function ComplaintForm({
         onSubmit={(event) => {
           event.preventDefault();
           setErrors([]);
+          setRefused([]);
           log.mutate(
             {
               academyId: view.academy.id,
@@ -258,7 +261,8 @@ function ComplaintForm({
                 reset();
               },
               onError: (error) => {
-                if (isApiError(error, "invalid_argument"))
+                if (isPersonRefusal(error)) setRefused(error.details.map((d) => d.field));
+                else if (isApiError(error, "invalid_argument"))
                   setErrors(error.details.map((d) => d.field));
                 else notify.error(t("oversight.calls.complaint.error"));
               },
@@ -301,13 +305,20 @@ function ComplaintForm({
           counter={t("oversight.issue.counter", { count: n(body.length), max: n(TEXT_MAX) })}
           description={t("oversight.calls.complaint.textNote")}
           errorMessage={
-            errors.includes("text") ? t("oversight.calls.complaint.textError") : undefined
+            refused.includes("text")
+              ? t("oversight.person.refused")
+              : errors.includes("text")
+                ? t("oversight.calls.complaint.textError")
+                : undefined
           }
           label={t("oversight.calls.complaint.text")}
           max={TEXT_MAX}
           rows={4}
           value={body}
-          onChange={setBody}
+          onChange={(v) => {
+            setBody(v);
+            setRefused([]);
+          }}
         />
         <TextField
           fullWidth
@@ -460,6 +471,7 @@ function NoMatch({
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [bad, setBad] = useState(false);
+  const [person, setPerson] = useState(false);
   const [done, setDone] = useState(false);
   return (
     <Panel title={t("oversight.calls.none.title")}>
@@ -483,6 +495,7 @@ function NoMatch({
             onSubmit={(event) => {
               event.preventDefault();
               setBad(false);
+              setPerson(false);
               log.mutate(
                 { description, ...(phone.trim() ? { callbackNumber: phone } : {}) },
                 {
@@ -491,7 +504,8 @@ function NoMatch({
                     notify.success(t("oversight.calls.none.logged"));
                   },
                   onError: (error) => {
-                    if (isApiError(error, "invalid_argument")) setBad(true);
+                    if (isPersonRefusal(error)) setPerson(true);
+                    else if (isApiError(error, "invalid_argument")) setBad(true);
                     else notify.error(t("oversight.calls.complaint.error"));
                   },
                 },
@@ -503,12 +517,21 @@ function NoMatch({
                 count: n(description.length),
                 max: n(DESCRIPTION_MAX),
               })}
-              errorMessage={bad ? t("oversight.calls.complaint.textError") : undefined}
+              errorMessage={
+                person
+                  ? t("oversight.person.refused")
+                  : bad
+                    ? t("oversight.calls.complaint.textError")
+                    : undefined
+              }
               label={t("oversight.calls.none.description")}
               max={DESCRIPTION_MAX}
               rows={3}
               value={description}
-              onChange={setDescription}
+              onChange={(v) => {
+                setDescription(v);
+                setPerson(false);
+              }}
             />
             <TextField fullWidth value={phone} onChange={setPhone}>
               <FieldLabel optional>{t("oversight.calls.complaint.callback")}</FieldLabel>

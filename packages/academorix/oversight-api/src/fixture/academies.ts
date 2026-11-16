@@ -66,7 +66,6 @@ import {
   type StoredAddedAcademy,
 } from "./academies-added";
 import {
-  holdsAPerson,
   refuseAPerson,
   NOTE_LENGTH,
   nextNoteInstant,
@@ -1070,13 +1069,7 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
             { field: "note", message: "Write 3 to 500 characters." },
           ]);
         // The server refuses what it can recognise as a person: it never keeps it.
-        if (holdsAPerson(text))
-          throw new ApiError("invalid_argument", "A note never holds a person.", [
-            {
-              field: "note",
-              message: "A note never holds a child or a number that identifies someone.",
-            },
-          ]);
+        refuseAPerson("note", text);
         const stored: StoredAcademyNote = {
           id: `note_${(rt.state.academyNotes ?? []).length + 1}`,
           academy: a.id,

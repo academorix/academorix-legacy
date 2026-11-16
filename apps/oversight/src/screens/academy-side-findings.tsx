@@ -30,6 +30,7 @@ import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { Code } from "@/components/public-layout";
 
 /*
@@ -198,6 +199,7 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [person, setPerson] = useState(false);
   const authority = side.authority.shortName;
 
   const pick = (list: FileList) => {
@@ -226,12 +228,14 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
       setMissing(true);
       return;
     }
+    setPerson(false);
     reply.mutate(
       { findingId: finding.id, text: what, files },
       {
         onSuccess: () => notify.success(t("oversight.academySide.findings.reply.sent")),
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.reason === "person_in_photo")
+          if (isPersonRefusal(error)) setPerson(true);
+          else if (isApiError(error, "invalid_argument") && error.reason === "person_in_photo")
             setRefused("");
           else notify.error(t("oversight.state.error.title"));
         },
@@ -248,9 +252,11 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
           authority,
         })}
         errorMessage={
-          missing && what.trim() === ""
-            ? t("oversight.academySide.findings.reply.required")
-            : undefined
+          person
+            ? t("oversight.person.refused")
+            : missing && what.trim() === ""
+              ? t("oversight.academySide.findings.reply.required")
+              : undefined
         }
         label={t("oversight.academySide.findings.reply.label")}
         max={finding.maxLength}
@@ -258,6 +264,7 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
         onChange={(v) => {
           setWhat(v);
           setMissing(false);
+          setPerson(false);
         }}
       />
       <section aria-labelledby="finding-evidence" className="space-y-2">

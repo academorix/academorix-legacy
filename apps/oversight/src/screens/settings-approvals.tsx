@@ -38,6 +38,7 @@ import {
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Settings: approvals (design canvas, board CcApprovalChain). Who proposes, reviews and approves
@@ -74,11 +75,13 @@ function DelegateSheet({
   const [ends, setEnds] = useState("");
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [refused, setRefused] = useState<readonly string[]>([]);
   const chosen = options.to.find((o) => o.official.id === to);
   const me = text(session.official.name);
 
   const save = () => {
     setErrors([]);
+    setRefused([]);
     delegate.mutate(
       { toOfficialId: to ?? "", scopes, starts, ends, reason },
       {
@@ -93,7 +96,8 @@ function DelegateSheet({
           hide();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setRefused(error.details.map((d) => d.field));
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setErrors(error.details.map((d) => d.field));
           else fail(error);
         },
@@ -216,13 +220,20 @@ function DelegateSheet({
           max: n(200),
         })}
         errorMessage={
-          errors.includes("reason") ? t("oversight.access.delegate.reasonError") : undefined
+          refused.includes("reason")
+            ? t("oversight.person.refused")
+            : errors.includes("reason")
+              ? t("oversight.access.delegate.reasonError")
+              : undefined
         }
         label={t("oversight.access.delegate.reason")}
         max={200}
         rows={2}
         value={reason}
-        onChange={setReason}
+        onChange={(v) => {
+          setReason(v);
+          setRefused([]);
+        }}
       />
       <div>
         <p className="text-xs text-muted">{t("oversight.access.delegate.told")}</p>

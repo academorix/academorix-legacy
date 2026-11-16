@@ -38,6 +38,7 @@ import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -198,9 +199,11 @@ function RefusedNext({ request, academy }: { request: RequestRow; academy: strin
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [person, setPerson] = useState(false);
   const authority = session.data?.authority.shortName ?? "";
   const submit = () => {
     setError(null);
+    setPerson(false);
     if (how === null) return;
     close.mutate(
       {
@@ -212,7 +215,8 @@ function RefusedNext({ request, academy }: { request: RequestRow; academy: strin
       {
         onSuccess: () => notify.success(t("oversight.record.shared.closedDone")),
         onError: (e) => {
-          if (isApiError(e, "invalid_argument"))
+          if (isPersonRefusal(e)) setPerson(true);
+          else if (isApiError(e, "invalid_argument"))
             setError(t("oversight.record.shared.referenceError"));
           else notify.error(t("oversight.record.shared.closeError"));
         },
@@ -265,12 +269,16 @@ function RefusedNext({ request, academy }: { request: RequestRow; academy: strin
         <CountedText
           counter=""
           description={t("oversight.record.shared.noteHint", { authority })}
+          errorMessage={person ? t("oversight.person.refused") : undefined}
           isRequired={false}
           label={t("oversight.record.shared.note")}
           max={500}
           rows={3}
           value={note}
-          onChange={setNote}
+          onChange={(v) => {
+            setNote(v);
+            setPerson(false);
+          }}
         />
       ) : null}
       <div className="flex justify-end">

@@ -20,6 +20,7 @@ import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -62,6 +63,7 @@ function Form({
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<readonly Field[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [personFields, setPersonFields] = useState<readonly Field[]>([]);
 
   const dirty = standardKey !== null || origin !== null || grounds !== "" || ownerId !== null;
   useEffect(() => {
@@ -70,12 +72,17 @@ function Form({
   }, [dirty, onDirty]);
 
   const fieldError = (field: Field) =>
-    fieldErrors.includes(field) ? t(`oversight.openCase.error.field.${field}`) : undefined;
+    personFields.includes(field)
+      ? t("oversight.person.refused")
+      : fieldErrors.includes(field)
+        ? t(`oversight.openCase.error.field.${field}`)
+        : undefined;
   const ownerRefusal = refusal === "owner_not_allowed";
 
   // Nothing is checked here: the server answers what is missing, wrong or not allowed.
   const submit = () => {
     setFieldErrors([]);
+    setPersonFields([]);
     setRefusal(null);
     open.mutate(
       {
@@ -88,7 +95,13 @@ function Form({
       {
         onSuccess: onDone,
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error))
+            setPersonFields(
+              error.details
+                .map((d) => GROUNDS_FIELDS.find((f) => f === d.field))
+                .filter((f): f is Field => f !== undefined),
+            );
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(
               error.details
                 .map((d) => GROUNDS_FIELDS.find((f) => f === d.field))

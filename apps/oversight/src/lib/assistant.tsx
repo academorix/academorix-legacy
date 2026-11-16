@@ -29,6 +29,7 @@ import { useFmt } from "./format";
 import { useI18n } from "./i18n";
 import { useNames } from "./names";
 import { notify } from "./notify";
+import { isPersonRefusal } from "./person";
 import { useTextRef } from "./text-ref";
 
 /*
@@ -50,7 +51,7 @@ export interface AssistantTurn {
   answer: AssistantAnswer | null;
 }
 
-export type AssistantProblem = "length" | "assistant_off" | "permission_denied";
+export type AssistantProblem = "length" | "person" | "assistant_off" | "permission_denied";
 
 interface AssistantPanelState {
   /** The official's role includes the Assistant's section, so its entry points are shown. */
@@ -79,9 +80,11 @@ interface AssistantPanelState {
   askAction: (action: AssistantAction) => void;
   /**
    * The official sends a draft, after their yes. The draft of the conversation then says when
-   * it was sent. Resolves to whether it was sent; a failure is said in a toast.
+   * it was sent. Resolves to `true` once sent, `"person"` when the server refused the wording
+   * because it holds a person (the editor shows it at the field), and `false` for any other
+   * failure (said in a toast).
    */
-  sendDraft: (draftId: string, to: string, text?: string) => Promise<boolean>;
+  sendDraft: (draftId: string, to: string, text?: string) => Promise<true | "person" | false>;
   isSending: boolean;
 }
 
@@ -208,7 +211,8 @@ export function AssistantProvider({
           setTurns((prev) => prev.map((turn) => (turn.id === id ? { ...turn, answer } : turn))),
         onError: (error) => {
           setTurns((prev) => prev.filter((turn) => turn.id !== id));
-          if (isApiError(error, "invalid_argument")) setProblem("length");
+          if (isPersonRefusal(error)) setProblem("person");
+          else if (isApiError(error, "invalid_argument")) setProblem("length");
           else if (isApiError(error, "failed_precondition") && error.reason === "assistant_off")
             setProblem("assistant_off");
           else if (isApiError(error, "permission_denied")) setProblem("permission_denied");
@@ -240,11 +244,12 @@ export function AssistantProvider({
             ),
           );
           notify.success(t("oversight.assistant.draft.sentToast", { to }));
-          return true;
+          return true as const;
         },
-        () => {
+        (error: unknown) => {
+          if (isPersonRefusal(error)) return "person" as const;
           notify.error(t("oversight.assistant.draft.error.send"));
-          return false;
+          return false as const;
         },
       ),
     [sendDraftCall, t],

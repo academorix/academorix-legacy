@@ -11,6 +11,7 @@ import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Record an appeal (board CcAppeal's filing, standing in for the academy's portal in the demo):
@@ -38,7 +39,8 @@ export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: ()
       {
         onSuccess: (appeal) => setDone({ late: appeal.status === "late_waiting" }),
         onError: (error) => {
-          if (isApiError(error, "invalid_argument")) setFieldError("grounds");
+          if (isPersonRefusal(error)) setFieldError("person");
+          else if (isApiError(error, "invalid_argument")) setFieldError("grounds");
           else if (isApiError(error, "failed_precondition") && error.reason)
             notify.error(
               t(
@@ -105,11 +107,20 @@ export function AppealFileSheet({ view, onClose }: { view: CaseView; onClose: ()
           <CountedText
             counter={t("oversight.issue.counter", { count: n(grounds.length), max: n(MAX) })}
             description={t("oversight.appealFile.groundsNote")}
-            errorMessage={fieldError ? t("oversight.appealFile.error.grounds") : undefined}
+            errorMessage={
+              fieldError === "person"
+                ? t("oversight.person.refused")
+                : fieldError
+                  ? t("oversight.appealFile.error.grounds")
+                  : undefined
+            }
             label={t("oversight.appealFile.grounds")}
             max={MAX}
             value={grounds}
-            onChange={setGrounds}
+            onChange={(v) => {
+              setGrounds(v);
+              if (fieldError === "person") setFieldError(null);
+            }}
           />
           <ChoiceCards
             columns={3}

@@ -3801,6 +3801,7 @@
   "oversight.period.30d": "30 days",
   "oversight.period.term": "Term",
   "oversight.period.year": "Year",
+  "oversight.person.refused": "Never write a child's name, a reference to a child, a number that identifies someone or a date of birth.",
   "oversight.picker.chip": "{label}: {value}",
   "oversight.picker.choose": "Choose",
   "oversight.picker.noMatches": "No matches",

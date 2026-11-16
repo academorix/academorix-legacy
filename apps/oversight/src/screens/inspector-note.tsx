@@ -13,6 +13,7 @@ import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 import { PhoneBar } from "./inspector-visit";
 
@@ -49,6 +50,7 @@ function NoteForm({
   const [photo, setPhoto] = useState<string | null>(null);
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"visit" | "text">>(new Set());
+  const [person, setPerson] = useState(false);
 
   if (taking && visit)
     return (
@@ -82,6 +84,7 @@ function NoteForm({
     if (!visit) missing.add("visit");
     if (!body.trim()) missing.add("text");
     setErrors(missing);
+    setPerson(false);
     if (missing.size || !visit) return;
     save.mutate(
       { inspectionId: visit, text: body.trim(), photo: photo ?? undefined },
@@ -94,7 +97,10 @@ function NoteForm({
           );
           void navigate("/inspector");
         },
-        onError: () => notify.error(t("oversight.inspector.note.failed")),
+        onError: (error) =>
+          isPersonRefusal(error)
+            ? setPerson(true)
+            : notify.error(t("oversight.inspector.note.failed")),
       },
     );
   };
@@ -117,13 +123,20 @@ function NoteForm({
       <CountedText
         counter={t("oversight.inspector.note.counter", { count: n(body.length), max: n(TEXT_MAX) })}
         description={t("oversight.inspector.note.textHint")}
-        errorMessage={errors.has("text") ? t("oversight.inspector.note.error.text") : undefined}
+        errorMessage={
+          person
+            ? t("oversight.person.refused")
+            : errors.has("text")
+              ? t("oversight.inspector.note.error.text")
+              : undefined
+        }
         label={t("oversight.inspector.note.text")}
         max={TEXT_MAX}
         rows={5}
         value={body}
         onChange={(value) => {
           setBody(value);
+          setPerson(false);
           if (value.trim()) setErrors(new Set());
         }}
       />

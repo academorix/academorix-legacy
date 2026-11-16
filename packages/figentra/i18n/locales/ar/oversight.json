@@ -3801,6 +3801,7 @@
   "oversight.period.30d": "30 يومًا",
   "oversight.period.term": "الفصل",
   "oversight.period.year": "السنة",
+  "oversight.person.refused": "لا تكتب اسم طفل ولا إشارة إلى طفل ولا رقمًا يحدّد هوية شخص ولا تاريخ ميلاد.",
   "oversight.picker.chip": "{label}: {value}",
   "oversight.picker.choose": "اختر",
   "oversight.picker.noMatches": "لا نتائج",

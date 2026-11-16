@@ -52,6 +52,7 @@ import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { Code } from "@/components/public-layout";
 
 /*
@@ -358,6 +359,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
   const refuse = useRefuseRequest();
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [person, setPerson] = useState(false);
   const { min, max } = request.reasonLength;
   const authority = useAcademySideContext().authority.shortName;
   return (
@@ -372,6 +374,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
             variant="danger"
             onPress={() => {
               setInvalid(false);
+              setPerson(false);
               refuse.mutate(
                 { requestId: request.id, reason },
                 {
@@ -380,7 +383,8 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
                     onClose();
                   },
                   onError: (error) => {
-                    if (isApiError(error, "invalid_argument")) setInvalid(true);
+                    if (isPersonRefusal(error)) setPerson(true);
+                    else if (isApiError(error, "invalid_argument")) setInvalid(true);
                     else notify.error(t("oversight.state.error.title"));
                   },
                 },
@@ -403,9 +407,11 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
           authority,
         })}
         errorMessage={
-          invalid
-            ? t("oversight.academySide.requests.refuse.error", { min: n(min), max: n(max) })
-            : undefined
+          person
+            ? t("oversight.person.refused")
+            : invalid
+              ? t("oversight.academySide.requests.refuse.error", { min: n(min), max: n(max) })
+              : undefined
         }
         label={t("oversight.academySide.requests.refuse.label")}
         max={max}
@@ -413,6 +419,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
         onChange={(v) => {
           setReason(v);
           setInvalid(false);
+          setPerson(false);
         }}
       />
       <Notice title={t("oversight.academySide.requests.refuse.then", { authority })}>
@@ -428,6 +435,7 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
   const ask = useAskRequestQuestion();
   const [question, setQuestion] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [person, setPerson] = useState(false);
   const authority = useAcademySideContext().authority.shortName;
   return (
     <OverlaySheet
@@ -439,7 +447,8 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
             isPending={ask.isPending}
             size="sm"
             variant="primary"
-            onPress={() =>
+            onPress={() => {
+              setPerson(false);
               ask.mutate(
                 { requestId: request.id, question },
                 {
@@ -447,10 +456,10 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
                     notify.success(t("oversight.academySide.requests.question.done"));
                     onClose();
                   },
-                  onError: () => setInvalid(true),
+                  onError: (error) => (isPersonRefusal(error) ? setPerson(true) : setInvalid(true)),
                 },
-              )
-            }
+              );
+            }}
           >
             {t("oversight.academySide.requests.question.send")}
           </Button>
@@ -463,11 +472,12 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
       <TextField
         isRequired
         className="w-full"
-        isInvalid={invalid}
+        isInvalid={invalid || person}
         value={question}
         onChange={(v) => {
           setQuestion(v);
           setInvalid(false);
+          setPerson(false);
         }}
       >
         <Label>{t("oversight.academySide.requests.question.label")}</Label>
@@ -475,7 +485,11 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
         <Description>
           {t("oversight.academySide.requests.question.goes", { name: text(request.askedBy.name) })}
         </Description>
-        <FieldError>{t("oversight.academySide.requests.question.error")}</FieldError>
+        <FieldError>
+          {person
+            ? t("oversight.person.refused")
+            : t("oversight.academySide.requests.question.error")}
+        </FieldError>
       </TextField>
       <p className="text-sm text-muted">
         {request.answerBy

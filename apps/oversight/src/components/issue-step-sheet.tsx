@@ -19,6 +19,7 @@ import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Issue a step (design canvas, board CcCase "Issue a warning"): the step the ladder allows next,
@@ -82,6 +83,7 @@ export function IssueStepSheet({
   const [measureUntil, setMeasureUntil] = useState("");
   const [approverId, setApproverId] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<readonly string[]>([]);
+  const [personFields, setPersonFields] = useState<readonly string[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const stepWord = (k: IssueCaseStepKind) =>
@@ -100,14 +102,17 @@ export function IssueStepSheet({
           ? windows.fine
           : null;
   const fieldError = (field: string) =>
-    fieldErrors.includes(field)
-      ? td(`oversight.issue.error.field.${field}`, t("oversight.issue.error.generic"))
-      : undefined;
+    personFields.includes(field)
+      ? t("oversight.person.refused")
+      : fieldErrors.includes(field)
+        ? td(`oversight.issue.error.field.${field}`, t("oversight.issue.error.generic"))
+        : undefined;
   const approverRefusal = refusal !== null && APPROVER_REFUSALS.includes(refusal);
 
   // Nothing is checked here: the server answers what is missing, wrong or not allowed.
   const submit = () => {
     setFieldErrors([]);
+    setPersonFields([]);
     setRefusal(null);
     issue.mutate(
       {
@@ -142,7 +147,8 @@ export function IssueStepSheet({
           onIssued();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setPersonFields(error.details.map((d) => d.field));
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(error.details.map((d) => d.field));
           else if (isApiError(error, "failed_precondition") && error.reason)
             setRefusal(error.reason);

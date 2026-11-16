@@ -18,6 +18,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * What the Alerts page and an alert's drawer share (design canvas, board CcAlerts): the words of
@@ -144,10 +145,12 @@ export function DismissAlertSheet({
   const [note, setNote] = useState("");
   const [returns, setReturns] = useState<AlertReturnRule>("next_week");
   const [errors, setErrors] = useState<Partial<Record<"reason" | "note", true>>>({});
+  const [person, setPerson] = useState(false);
   const dirty = reason !== null || note !== "";
 
   const submit = () => {
     setErrors({});
+    setPerson(false);
     dismiss.mutate(
       {
         alertId: alert.id,
@@ -161,7 +164,9 @@ export function DismissAlertSheet({
           onClose();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument")) {
+          if (isPersonRefusal(error)) {
+            setPerson(true);
+          } else if (isApiError(error, "invalid_argument")) {
             const next: Partial<Record<"reason" | "note", true>> = {};
             for (const d of error.details) {
               if (d.field === "reason" || d.field === "note") next[d.field] = true;
@@ -245,13 +250,20 @@ export function DismissAlertSheet({
             count: n(note.trim().length),
           })}
           errorMessage={
-            errors.note ? t("oversight.alerts.dismiss.error.note", { min: n(NOTE_MIN) }) : undefined
+            person
+              ? t("oversight.person.refused")
+              : errors.note
+                ? t("oversight.alerts.dismiss.error.note", { min: n(NOTE_MIN) })
+                : undefined
           }
           label={t("oversight.alerts.dismiss.note")}
           max={NOTE_MAX}
           rows={4}
           value={note}
-          onChange={setNote}
+          onChange={(v) => {
+            setNote(v);
+            setPerson(false);
+          }}
         />
         <ChoiceCards
           columns={2}

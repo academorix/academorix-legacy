@@ -20,6 +20,7 @@ import { useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Ask for a record (design canvas, board CcRequestNew): one academy, one kind of record, the
@@ -81,15 +82,18 @@ function Form({
   const onlyApprover = options.approvers.length === 1 ? options.approvers[0]!.official.id : null;
   const [approverId, setApproverId] = useState<string | null>(onlyApprover);
   const [fieldErrors, setFieldErrors] = useState<readonly string[]>([]);
+  const [personFields, setPersonFields] = useState<readonly string[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const kindOption = options.recordKinds.find((k) => k.kind === kind);
   const scopes = kindOption?.scopes ?? [];
   const scope = scopes.length === 1 ? scopes[0]! : scopeKind;
   const fieldError = (field: string) =>
-    fieldErrors.includes(field)
-      ? td(`oversight.requestNew.error.field.${field}`, t("oversight.requestNew.error.generic"))
-      : undefined;
+    personFields.includes(field)
+      ? t("oversight.person.refused")
+      : fieldErrors.includes(field)
+        ? td(`oversight.requestNew.error.field.${field}`, t("oversight.requestNew.error.generic"))
+        : undefined;
   const approverRefusal = refusal !== null && APPROVER_REFUSALS.includes(refusal);
   const academyName =
     academies.data?.items.find((a) => a.academy.id === academyId)?.academy.name ?? null;
@@ -99,6 +103,7 @@ function Form({
 
   const submit = () => {
     setFieldErrors([]);
+    setPersonFields([]);
     setRefusal(null);
     create.mutate(
       {
@@ -119,7 +124,8 @@ function Form({
           void navigate(`/requests/${encodeURIComponent(row.id)}`, { replace: true });
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setPersonFields(error.details.map((d) => d.field));
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(error.details.map((d) => d.field));
           else if (isApiError(error, "failed_precondition") && error.reason)
             setRefusal(error.reason);

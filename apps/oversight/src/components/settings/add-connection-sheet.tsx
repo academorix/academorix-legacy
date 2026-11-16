@@ -10,6 +10,7 @@ import { Picker } from "@/components/picker";
 import { SubSheet, useFail, useSettingsStack } from "@/components/settings/parts";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Add a connection (board CcConnections, the button beside the title): another system or partner
@@ -26,9 +27,11 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
   const [purpose, setPurpose] = useState("");
   const [mode, setMode] = useState<CustomConnectionMode | null>(null);
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [refused, setRefused] = useState<readonly string[]>([]);
 
   const save = () => {
     setErrors([]);
+    setRefused([]);
     add.mutate(
       { name, purpose, mode: mode ?? ("" as CustomConnectionMode) },
       {
@@ -37,7 +40,8 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
           hide();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setRefused(error.details.map((d) => d.field));
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setErrors(error.details.map((d) => d.field));
           else fail(error);
         },
@@ -65,10 +69,13 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
       <TextField
         isRequired
         className="w-full"
-        isInvalid={errors.includes("name")}
+        isInvalid={errors.includes("name") || refused.includes("name")}
         maxLength={options.nameMax}
         value={name}
-        onChange={setName}
+        onChange={(v) => {
+          setName(v);
+          setRefused((r) => r.filter((f) => f !== "name"));
+        }}
       >
         <Label>{t("oversight.settings.connections.add.name")}</Label>
         <Input className="text-base sm:text-sm" />
@@ -76,16 +83,21 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
           {t("oversight.settings.connections.add.nameHint", { max: options.nameMax })}
         </Description>
         <FieldError>
-          {t("oversight.settings.connections.add.nameError", { max: options.nameMax })}
+          {refused.includes("name")
+            ? t("oversight.person.refused")
+            : t("oversight.settings.connections.add.nameError", { max: options.nameMax })}
         </FieldError>
       </TextField>
       <TextField
         isRequired
         className="w-full"
-        isInvalid={errors.includes("purpose")}
+        isInvalid={errors.includes("purpose") || refused.includes("purpose")}
         maxLength={options.purposeMax}
         value={purpose}
-        onChange={setPurpose}
+        onChange={(v) => {
+          setPurpose(v);
+          setRefused((r) => r.filter((f) => f !== "purpose"));
+        }}
       >
         <Label>{t("oversight.settings.connections.add.purpose")}</Label>
         <Input className="text-base sm:text-sm" />
@@ -93,7 +105,9 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
           {t("oversight.settings.connections.add.purposeHint", { max: options.purposeMax })}
         </Description>
         <FieldError>
-          {t("oversight.settings.connections.add.purposeError", { max: options.purposeMax })}
+          {refused.includes("purpose")
+            ? t("oversight.person.refused")
+            : t("oversight.settings.connections.add.purposeError", { max: options.purposeMax })}
         </FieldError>
       </TextField>
       <Picker

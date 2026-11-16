@@ -30,6 +30,7 @@ import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -359,6 +360,7 @@ function LateRuling({ view }: { view: AppealView }) {
   const [outcome, setOutcome] = useState<"accepted" | "declined" | null>(null);
   const [reason, setReason] = useState("");
   const [bad, setBad] = useState(false);
+  const [person, setPerson] = useState(false);
   const chair = view.committee.members.find((m) => m.seat === "chair");
   if (!view.can.decideLate)
     return (
@@ -374,11 +376,13 @@ function LateRuling({ view }: { view: AppealView }) {
         onSubmit={(event) => {
           event.preventDefault();
           setBad(false);
+          setPerson(false);
           decide.mutate(
             { caseId: view.caseId, outcome: outcome ?? ("" as "accepted"), reason },
             {
               onError: (error) => {
-                if (isApiError(error, "invalid_argument")) setBad(true);
+                if (isPersonRefusal(error)) setPerson(true);
+                else if (isApiError(error, "invalid_argument")) setBad(true);
                 else if (isApiError(error, "permission_denied"))
                   notify.error(t("oversight.appeal.late.error.permission_denied"));
                 else notify.error(t("oversight.appeal.late.error.generic"));
@@ -408,12 +412,21 @@ function LateRuling({ view }: { view: AppealView }) {
         <CountedText
           counter={t("oversight.issue.counter", { count: n(reason.length), max: n(LATE_MAX) })}
           description={t("oversight.appeal.late.note")}
-          errorMessage={bad ? t("oversight.appeal.late.error.reason") : undefined}
+          errorMessage={
+            person
+              ? t("oversight.person.refused")
+              : bad
+                ? t("oversight.appeal.late.error.reason")
+                : undefined
+          }
           label={t("oversight.appeal.late.reason")}
           max={LATE_MAX}
           rows={3}
           value={reason}
-          onChange={setReason}
+          onChange={(v) => {
+            setReason(v);
+            setPerson(false);
+          }}
         />
         <div className="flex justify-end">
           <Button isPending={decide.isPending} size="sm" type="submit" variant="primary">
@@ -566,6 +579,7 @@ function DecisionForm({ view }: { view: AppealView }) {
   const [outcome, setOutcome] = useState<AppealOutcome | null>(null);
   const [newEnd, setNewEnd] = useState("");
   const [reasons, setReasons] = useState("");
+  const [person, setPerson] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const measure = view.against.step === "measure";
   const effect = useAppealEffect(
@@ -583,6 +597,7 @@ function DecisionForm({ view }: { view: AppealView }) {
           onSubmit={(event) => {
             event.preventDefault();
             setFields({});
+            setPerson(false);
             propose.mutate(
               {
                 caseId: view.caseId,
@@ -592,7 +607,8 @@ function DecisionForm({ view }: { view: AppealView }) {
               },
               {
                 onError: (error) => {
-                  if (isApiError(error, "invalid_argument"))
+                  if (isPersonRefusal(error)) setPerson(true);
+                  else if (isApiError(error, "invalid_argument"))
                     setFields(Object.fromEntries(error.details.map((d) => [d.field, d.message])));
                   else if (isApiError(error, "permission_denied"))
                     notify.error(t("oversight.appeal.decision.error.permission_denied"));
@@ -648,11 +664,20 @@ function DecisionForm({ view }: { view: AppealView }) {
               max: n(REASONS_MAX),
             })}
             description={t("oversight.appeal.decision.reasonsNote")}
-            errorMessage={fields.reasons ? t("oversight.appeal.decision.error.reasons") : undefined}
+            errorMessage={
+              person
+                ? t("oversight.person.refused")
+                : fields.reasons
+                  ? t("oversight.appeal.decision.error.reasons")
+                  : undefined
+            }
             label={t("oversight.appeal.decision.reasons")}
             max={REASONS_MAX}
             value={reasons}
-            onChange={setReasons}
+            onChange={(v) => {
+              setReasons(v);
+              setPerson(false);
+            }}
           />
           <div className="flex justify-end">
             <Button isPending={propose.isPending} size="sm" type="submit" variant="primary">

@@ -12,7 +12,7 @@ import {
   useReturnEvidenceUnread,
 } from "@academorix/oversight-api/react";
 import { ChevronLeft, ChevronRight, CircleCheck, FileText, Lock } from "@gravity-ui/icons";
-import { Button, TextArea, TextField } from "@heroui/react";
+import { Button, FieldError, TextArea, TextField } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -38,6 +38,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -187,7 +188,9 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
   const name = sentence("oversight.evidence.", item.document);
 
   const failed = (error: unknown) => {
-    if (isApiError(error, "invalid_argument") && error.details.length)
+    // A refusal for a person in the words is kept as `person:<field>`, said at that field.
+    if (isPersonRefusal(error)) setFieldErrors(error.details.map((d) => `person:${d.field}`));
+    else if (isApiError(error, "invalid_argument") && error.details.length)
       setFieldErrors(error.details.map((d) => d.field));
     else if (isApiError(error, "failed_precondition") && error.reason === "already_decided")
       notify.error(t("oversight.evidence.decision.already"));
@@ -296,9 +299,11 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
             counter={t("oversight.issue.counter", { count: n(reason.length), max: n(REASON_MAX) })}
             description={t("oversight.evidence.decision.reasonHint")}
             errorMessage={
-              fieldErrors.includes("reason")
-                ? t("oversight.evidence.decision.reasonError")
-                : undefined
+              fieldErrors.includes("person:reason")
+                ? t("oversight.person.refused")
+                : fieldErrors.includes("reason")
+                  ? t("oversight.evidence.decision.reasonError")
+                  : undefined
             }
             label={t("oversight.evidence.decision.reason")}
             max={REASON_MAX}
@@ -308,10 +313,19 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
           />
         ) : null}
 
-        <TextField fullWidth className="w-full" value={note} onChange={setNote}>
+        <TextField
+          fullWidth
+          className="w-full"
+          isInvalid={fieldErrors.includes("person:note")}
+          value={note}
+          onChange={setNote}
+        >
           <FieldLabel optional>{t("oversight.evidence.decision.note")}</FieldLabel>
           <TextArea fullWidth className="text-base sm:text-sm" maxLength={REASON_MAX} rows={2} />
           <span className="text-xs text-muted">{t("oversight.evidence.decision.noteHint")}</span>
+          {fieldErrors.includes("person:note") ? (
+            <FieldError>{t("oversight.person.refused")}</FieldError>
+          ) : null}
         </TextField>
 
         {decision && decision !== "escalate" ? (

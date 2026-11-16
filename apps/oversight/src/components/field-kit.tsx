@@ -42,6 +42,7 @@ import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -365,9 +366,11 @@ export function ItemCard({
   const answer = useAnswerChecklistItem();
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState(item.note ?? "");
+  const [notePerson, setNotePerson] = useState(false);
   const name = words.item(item.textKey);
 
-  const send = (next: ChecklistAnswer, withNote?: string) =>
+  const send = (next: ChecklistAnswer, withNote?: string) => {
+    setNotePerson(false);
     answer.mutate(
       {
         inspectionId,
@@ -378,9 +381,13 @@ export function ItemCard({
       },
       {
         onSuccess: () => setNoting(false),
-        onError: (error) => notify.error(message(error, t("oversight.field.answer.failed"))),
+        onError: (error) =>
+          isPersonRefusal(error)
+            ? setNotePerson(true)
+            : notify.error(message(error, t("oversight.field.answer.failed"))),
       },
     );
+  };
 
   return (
     <li className="space-y-2.5 py-3.5 first:pt-0 last:pb-0" id={`item-${item.id}`}>
@@ -472,12 +479,16 @@ export function ItemCard({
           <CountedText
             counter={t("oversight.field.note.counter", { count: n(note.length), max: n(NOTE_MAX) })}
             description={t("oversight.field.note.hint")}
+            errorMessage={notePerson ? t("oversight.person.refused") : undefined}
             isRequired={false}
             label={t("oversight.field.note.label", { item: name })}
             max={NOTE_MAX}
             rows={3}
             value={note}
-            onChange={setNote}
+            onChange={(v) => {
+              setNote(v);
+              setNotePerson(false);
+            }}
           />
           <div className="flex flex-wrap justify-end gap-2">
             <Button
@@ -589,6 +600,7 @@ export function FindingForm({
   const [photos, setPhotos] = useState<string[]>([]);
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"item" | "what">>(new Set());
+  const [whatPerson, setWhatPerson] = useState(false);
   const item = checklist.sections.flatMap((s) => s.items).find((i) => i.id === chosen);
   const section = checklist.sections.find((s) => s.items.some((i) => i.id === chosen));
   const touch = () => onDirty?.(true);
@@ -612,6 +624,7 @@ export function FindingForm({
     if (!chosen) missing.add("item");
     if (!what.trim()) missing.add("what");
     setErrors(missing);
+    setWhatPerson(false);
     if (missing.size || !chosen) return;
     record.mutate(
       {
@@ -627,7 +640,10 @@ export function FindingForm({
           onDirty?.(false);
           onDone();
         },
-        onError: (error) => notify.error(message(error, t("oversight.field.finding.failed"))),
+        onError: (error) =>
+          isPersonRefusal(error)
+            ? setWhatPerson(true)
+            : notify.error(message(error, t("oversight.field.finding.failed"))),
       },
     );
   };
@@ -660,13 +676,20 @@ export function FindingForm({
           max: n(WHAT_MAX),
         })}
         description={t("oversight.field.finding.whatHint")}
-        errorMessage={errors.has("what") ? t("oversight.field.finding.error.what") : undefined}
+        errorMessage={
+          whatPerson
+            ? t("oversight.person.refused")
+            : errors.has("what")
+              ? t("oversight.field.finding.error.what")
+              : undefined
+        }
         label={t("oversight.field.finding.what")}
         max={WHAT_MAX}
         rows={4}
         value={what}
         onChange={(value) => {
           setWhat(value);
+          setWhatPerson(false);
           touch();
         }}
       />
@@ -757,13 +780,15 @@ export function CloseForm({
   const close = useCloseVisit();
   const [signature, setSignature] = useState<"signed" | "declined">("signed");
   const [note, setNote] = useState("");
+  const [notePerson, setNotePerson] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const all = checklist.sections.flatMap((s) => s.items);
   const counts = (a: ChecklistAnswer) => all.filter((i) => i.answer === a).length;
   const offline = checklist.device.offline;
   const academy = text(checklist.inspection.academy.name);
 
-  const send = () =>
+  const send = () => {
+    setNotePerson(false);
     close.mutate(
       {
         inspectionId: checklist.inspection.id,
@@ -779,12 +804,14 @@ export function CloseForm({
           onDone();
         },
         onError: (error) => {
-          if (isApiError(error, "failed_precondition") && error.reason === "items_unanswered")
+          if (isPersonRefusal(error)) setNotePerson(true);
+          else if (isApiError(error, "failed_precondition") && error.reason === "items_unanswered")
             setRefusal(t("oversight.field.close.error.items_unanswered"));
           else setRefusal(message(error, t("oversight.field.close.failed")));
         },
       },
     );
+  };
 
   const body = (
     <div className="space-y-5">
@@ -892,6 +919,7 @@ export function CloseForm({
         <CountedText
           counter={t("oversight.field.close.wordsCounter", { count: n(note.length), max: n(300) })}
           description={t("oversight.field.close.wordsHint")}
+          errorMessage={notePerson ? t("oversight.person.refused") : undefined}
           isRequired={false}
           label={t("oversight.field.close.words")}
           max={300}
@@ -899,6 +927,7 @@ export function CloseForm({
           value={note}
           onChange={(value) => {
             setNote(value);
+            setNotePerson(false);
             onDirty?.(true);
           }}
         />

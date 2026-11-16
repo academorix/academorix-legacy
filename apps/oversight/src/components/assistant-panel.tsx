@@ -389,6 +389,7 @@ function Draft({
   const [edited, setEdited] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [person, setPerson] = useState(false);
 
   const title = td(`oversight.assistantDraft.${draft.titleKey}`, draft.titleKey);
   const nameOf = (r: AssistantRecipient) =>
@@ -451,11 +452,15 @@ function Draft({
               count: (edited ?? "").length,
               max: DRAFT_MAX,
             })}
+            errorMessage={person ? t("oversight.person.refused") : undefined}
             label={t("oversight.assistant.draft.editLabel")}
             max={DRAFT_MAX}
             rows={12}
             value={edited ?? ""}
-            onChange={setEdited}
+            onChange={(v) => {
+              setEdited(v);
+              setPerson(false);
+            }}
           />
           <Button
             isDisabled={!(edited ?? "").trim()}
@@ -513,9 +518,15 @@ function Draft({
             onConfirm={() => {
               const draftId = draft.send?.draftId;
               if (!draftId) return;
-              void sendDraft(draftId, to, edited?.trim() || undefined).then(() =>
-                setConfirming(false),
-              );
+              setPerson(false);
+              void sendDraft(draftId, to, edited?.trim() || undefined).then((result) => {
+                setConfirming(false);
+                // The wording holds a person: back to the editor, with the refusal at its field.
+                if (result === "person") {
+                  setPerson(true);
+                  setEditing(true);
+                }
+              });
             }}
           />
         </div>
@@ -687,6 +698,7 @@ function useLookingAt(session: OversightSession): string {
 }
 
 const PROBLEM: Record<Exclude<AssistantProblem, "length">, AppKey> = {
+  person: "oversight.person.refused",
   assistant_off: "oversight.assistant.error.assistant_off",
   permission_denied: "oversight.assistant.error.permission_denied",
 };

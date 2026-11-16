@@ -27,6 +27,7 @@ import { SuccessState } from "@/components/success-state";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Add an academy (design canvas, board CcRegister "Add an academy"): the name as it will stand on
@@ -60,6 +61,7 @@ function Form({
   const [through, setThrough] = useState<ReportsThrough | null>(null);
   const [fieldErrors, setFieldErrors] = useState<readonly Field[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [personFields, setPersonFields] = useState<readonly Field[]>([]);
 
   const dirty = name !== "" || areaId !== null || sports.length > 0 || through !== null;
   useEffect(() => {
@@ -68,11 +70,16 @@ function Form({
   }, [dirty, onDirty]);
 
   const fieldError = (field: Field) =>
-    fieldErrors.includes(field) ? t(`oversight.addAcademy.error.field.${field}`) : undefined;
+    personFields.includes(field)
+      ? t("oversight.person.refused")
+      : fieldErrors.includes(field)
+        ? t(`oversight.addAcademy.error.field.${field}`)
+        : undefined;
 
   // Nothing is checked here: the server answers what is missing, wrong or not allowed.
   const submit = () => {
     setFieldErrors([]);
+    setPersonFields([]);
     setRefusal(null);
     add.mutate(
       {
@@ -84,7 +91,13 @@ function Form({
       {
         onSuccess: onDone,
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error))
+            setPersonFields(
+              error.details
+                .map((d) => FIELDS.find((f) => f === d.field))
+                .filter((f): f is Field => f !== undefined),
+            );
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(
               error.details
                 .map((d) => FIELDS.find((f) => f === d.field))

@@ -145,11 +145,13 @@ describe.each(AUTHORITIES)("free text holds no person (%s)", (authorityId) => {
     const { api, signInAs } = make(authorityId);
     await signInAs("head_of_licensing");
     const academy = (await api.listAcademies({ limit: 1 })).items[0]!.academy.id;
-    for (const [, text] of EVERY) {
+    for (const [name, text] of EVERY) {
       const error = await failure(() =>
         api.addAcademyNote({ academyId: academy, note: text, idempotencyKey: key() }),
       );
-      expect(isApiError(error, "invalid_argument")).toBe(true);
+      expect(isApiError(error, "invalid_argument"), name).toBe(true);
+      expect(reasonOf(error), name).toBe("person_in_text");
+      expect(fieldsOf(error), name).toContain("note");
     }
     await api.addAcademyNote({ academyId: academy, note: CLEAN, idempotencyKey: key() });
   });

@@ -53,6 +53,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -231,10 +232,12 @@ function NoteBox({ page, session }: { page: AcademyPage; session: OversightSessi
   const add = useAddAcademyNote();
   const [note, setNote] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [person, setPerson] = useState(false);
   const authority = session.authority.shortName;
   if (!page.can.addNote) return null;
   const submit = () => {
     setInvalid(false);
+    setPerson(false);
     add.mutate(
       { academyId: page.academy.id, note },
       {
@@ -243,7 +246,8 @@ function NoteBox({ page, session }: { page: AcademyPage; session: OversightSessi
           notify.success(t("oversight.academy.note.added"));
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument")) setInvalid(true);
+          if (isPersonRefusal(error)) setPerson(true);
+          else if (isApiError(error, "invalid_argument")) setInvalid(true);
           else notify.error(t("oversight.academy.note.error.generic"));
         },
       },
@@ -260,12 +264,13 @@ function NoteBox({ page, session }: { page: AcademyPage; session: OversightSessi
     >
       <TextField
         fullWidth
-        isInvalid={invalid}
+        isInvalid={invalid || person}
         maxLength={500}
         value={note}
         onChange={(value) => {
           setNote(value);
           if (invalid) setInvalid(false);
+          if (person) setPerson(false);
         }}
       >
         <Label className="sr-only">{t("oversight.academy.note.label", { authority })}</Label>
@@ -278,6 +283,7 @@ function NoteBox({ page, session }: { page: AcademyPage; session: OversightSessi
             {t("oversight.academy.note.add")}
           </Button>
         </div>
+        {person ? <FieldError>{t("oversight.person.refused")}</FieldError> : null}
         {invalid ? <FieldError>{t("oversight.academy.note.error.note")}</FieldError> : null}
       </TextField>
       <p className="text-xs text-muted">{t("oversight.academy.note.hint", { authority })}</p>

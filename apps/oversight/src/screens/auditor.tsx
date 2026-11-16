@@ -28,6 +28,7 @@ import { Block, Field, StateChip, useFail } from "@/components/settings/parts";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { settingsHref } from "@/lib/settings-window";
 import { Code } from "@/components/public-layout";
 
@@ -70,8 +71,10 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<"question" | "done">("question");
   const [invalid, setInvalid] = useState(false);
+  const [person, setPerson] = useState(false);
   const save = () => {
     setInvalid(false);
+    setPerson(false);
     add.mutate(
       { text, result },
       {
@@ -80,7 +83,11 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
           onClose();
         },
         onError: (error) =>
-          isApiError(error, "invalid_argument") ? setInvalid(true) : fail(error),
+          isPersonRefusal(error)
+            ? setPerson(true)
+            : isApiError(error, "invalid_argument")
+              ? setInvalid(true)
+              : fail(error),
       },
     );
   };
@@ -106,12 +113,21 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
           max: n(300),
         })}
         description={t("oversight.auditor.note.hint")}
-        errorMessage={invalid ? t("oversight.auditor.note.error") : undefined}
+        errorMessage={
+          person
+            ? t("oversight.person.refused")
+            : invalid
+              ? t("oversight.auditor.note.error")
+              : undefined
+        }
         label={t("oversight.auditor.note.text")}
         max={300}
         rows={4}
         value={text}
-        onChange={setText}
+        onChange={(v) => {
+          setText(v);
+          setPerson(false);
+        }}
       />
       <ChoiceCards
         columns={2}

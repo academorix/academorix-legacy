@@ -49,6 +49,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Corrective actions (design canvas, board CcCorrective): what academies must fix after a
@@ -228,6 +229,7 @@ function ActionBody({
   asking,
   message,
   missing,
+  person,
   onMessage,
   refusal,
 }: {
@@ -235,6 +237,8 @@ function ActionBody({
   asking: boolean;
   message: string;
   missing: boolean;
+  /** The server refused the message: it holds a person. */
+  person: boolean;
   onMessage: (value: string) => void;
   refusal: string | null;
 }) {
@@ -334,7 +338,13 @@ function ActionBody({
             max: n(MESSAGE_MAX),
           })}
           description={t("oversight.corrective.message.hint")}
-          errorMessage={missing ? t("oversight.corrective.message.required") : undefined}
+          errorMessage={
+            person
+              ? t("oversight.person.refused")
+              : missing
+                ? t("oversight.corrective.message.required")
+                : undefined
+          }
           label={t("oversight.corrective.message.label")}
           max={MESSAGE_MAX}
           rows={3}
@@ -356,12 +366,14 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState("");
   const [missing, setMissing] = useState(false);
+  const [person, setPerson] = useState(false);
   const [confirm, setConfirm] = useState<"accept" | "reopen" | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const data = action.data;
 
   const failed = (error: unknown) => {
-    if (isApiError(error, "failed_precondition") && error.reason === "wrong_status")
+    if (isPersonRefusal(error)) setPerson(true);
+    else if (isApiError(error, "failed_precondition") && error.reason === "wrong_status")
       setRefusal(t("oversight.corrective.error.wrong_status"));
     else if (isApiError(error, "failed_precondition") && error.reason === "no_case")
       setRefusal(t("oversight.corrective.error.no_case"));
@@ -370,7 +382,8 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
     else notify.error(t("oversight.corrective.failed"));
   };
 
-  const run = (decision: "accept" | "ask_again" | "reopen") =>
+  const run = (decision: "accept" | "ask_again" | "reopen") => {
+    setPerson(false);
     decide.mutate(
       { actionId, decision, message: decision === "ask_again" ? message.trim() : undefined },
       {
@@ -387,6 +400,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
         },
       },
     );
+  };
 
   const footer =
     data && (data.canDecide || data.canAddToCase) ? (
@@ -480,10 +494,12 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
               asking={asking}
               message={message}
               missing={missing}
+              person={person}
               refusal={refusal}
               onMessage={(value) => {
                 setMessage(value);
                 setMissing(false);
+                setPerson(false);
               }}
             />
           )}

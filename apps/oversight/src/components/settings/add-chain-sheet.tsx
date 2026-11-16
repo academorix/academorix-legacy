@@ -12,6 +12,7 @@ import { Picker } from "@/components/picker";
 import { SubSheet, useFail, useRoleName, useSettingsStack } from "@/components/settings/parts";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Add a chain (board CcApprovalChain, the button beside Export): an approval chain for an action
@@ -30,6 +31,7 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
     Array.from({ length: options.minSteps }, () => null),
   );
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [refused, setRefused] = useState<readonly string[]>([]);
 
   const stepName = (step: ChainStep) =>
     step === "appeals_committee" || step === "second_approver"
@@ -42,6 +44,7 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
 
   const save = () => {
     setErrors([]);
+    setRefused([]);
     add.mutate(
       { name, steps: steps.filter((s): s is ChainStep => s !== null) },
       {
@@ -50,7 +53,8 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
           hide();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setRefused(error.details.map((d) => d.field));
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setErrors(error.details.map((d) => d.field));
           else fail(error);
         },
@@ -75,10 +79,13 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
       <TextField
         isRequired
         className="w-full"
-        isInvalid={errors.includes("name")}
+        isInvalid={errors.includes("name") || refused.includes("name")}
         maxLength={options.nameMax}
         value={name}
-        onChange={setName}
+        onChange={(v) => {
+          setName(v);
+          setRefused([]);
+        }}
       >
         <Label>{t("oversight.access.addChain.name")}</Label>
         <Input className="text-base sm:text-sm" />
@@ -86,7 +93,9 @@ export function AddChainSheet({ options }: { options: ApprovalChainOptions }) {
           {t("oversight.access.addChain.nameHint", { max: options.nameMax })}
         </Description>
         <FieldError>
-          {t("oversight.access.addChain.nameError", { max: options.nameMax })}
+          {refused.includes("name")
+            ? t("oversight.person.refused")
+            : t("oversight.access.addChain.nameError", { max: options.nameMax })}
         </FieldError>
       </TextField>
       <fieldset className="space-y-3">

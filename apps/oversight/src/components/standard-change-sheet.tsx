@@ -16,6 +16,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -48,6 +49,7 @@ export function StandardChangeSheet({
   const [why, setWhy] = useState(saved?.why ?? "");
   const [fieldErrors, setFieldErrors] = useState<readonly string[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [person, setPerson] = useState(false);
 
   const differs = gate !== view.gate || grace !== "keep";
   const effect = useStandardChangeEffect(differs ? { standardId: view.id, gate, grace } : null);
@@ -56,6 +58,7 @@ export function StandardChangeSheet({
 
   const submit = () => {
     setFieldErrors([]);
+    setPerson(false);
     setRefusal(null);
     save.mutate(
       { standardId: view.id, gate, grace, why },
@@ -65,7 +68,8 @@ export function StandardChangeSheet({
           onClose();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setPerson(true);
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setFieldErrors(error.details.map((d) => d.field));
           else if (
             (isApiError(error, "invalid_argument") || isApiError(error, "failed_precondition")) &&
@@ -256,13 +260,20 @@ export function StandardChangeSheet({
             days: draft?.noticeDays ?? 0,
           })}
           errorMessage={
-            fieldErrors.includes("why") ? t("oversight.standards.change.error.why") : undefined
+            person
+              ? t("oversight.person.refused")
+              : fieldErrors.includes("why")
+                ? t("oversight.standards.change.error.why")
+                : undefined
           }
           label={t("oversight.standards.change.why")}
           max={WHY_MAX}
           rows={3}
           value={why}
-          onChange={setWhy}
+          onChange={(v) => {
+            setWhy(v);
+            setPerson(false);
+          }}
         />
       </form>
     </OverlaySheet>

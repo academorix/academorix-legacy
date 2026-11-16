@@ -23,6 +23,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -173,7 +174,8 @@ function Decision({ r }: { r: RequestEntity }) {
             ),
           ),
         onError: (error) => {
-          if (isApiError(error, "invalid_argument")) setProblem("reason");
+          if (isPersonRefusal(error)) setProblem("person");
+          else if (isApiError(error, "invalid_argument")) setProblem("reason");
           else if (isApiError(error, "failed_precondition") && error.reason)
             setProblem(error.reason);
           else if (isApiError(error, "permission_denied")) setProblem("permission_denied");
@@ -185,7 +187,7 @@ function Decision({ r }: { r: RequestEntity }) {
 
   return (
     <div className="space-y-4">
-      {problem && problem !== "reason" ? (
+      {problem && problem !== "reason" && problem !== "person" ? (
         <Notice
           kind="danger"
           role="alert"
@@ -199,13 +201,22 @@ function Decision({ r }: { r: RequestEntity }) {
       <CountedText
         counter={t("oversight.request.noteCounter", { count: n(note.length), max: n(NOTE_MAX) })}
         description={t("oversight.request.noteHint")}
-        errorMessage={problem === "reason" ? t("oversight.request.error.reason") : undefined}
+        errorMessage={
+          problem === "person"
+            ? t("oversight.person.refused")
+            : problem === "reason"
+              ? t("oversight.request.error.reason")
+              : undefined
+        }
         isRequired={false}
         label={t("oversight.request.note")}
         max={NOTE_MAX}
         rows={3}
         value={note}
-        onChange={setNote}
+        onChange={(v) => {
+          setNote(v);
+          if (problem === "person") setProblem(null);
+        }}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         {r.can.approve ? (

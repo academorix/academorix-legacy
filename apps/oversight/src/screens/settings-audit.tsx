@@ -39,6 +39,7 @@ import {
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * Settings: the audit log (design canvas, boards CcAudit and CcAuditor). Every opening, request,
@@ -59,9 +60,11 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
   const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [person, setPerson] = useState(false);
 
   const save = () => {
     setErrors([]);
+    setPerson(false);
     record.mutate(
       { from, to, format: "csv", reason },
       {
@@ -70,7 +73,8 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
           hide();
         },
         onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
+          if (isPersonRefusal(error)) setPerson(true);
+          else if (isApiError(error, "invalid_argument") && error.details.length)
             setErrors(error.details.map((d) => d.field));
           else fail(error);
         },
@@ -121,13 +125,20 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
         })}
         description={t("oversight.audit.export.reasonHint")}
         errorMessage={
-          errors.includes("reason") ? t("oversight.audit.export.reasonError") : undefined
+          person
+            ? t("oversight.person.refused")
+            : errors.includes("reason")
+              ? t("oversight.audit.export.reasonError")
+              : undefined
         }
         label={t("oversight.audit.export.reason")}
         max={200}
         rows={2}
         value={reason}
-        onChange={setReason}
+        onChange={(v) => {
+          setReason(v);
+          setPerson(false);
+        }}
       />
     </SubSheet>
   );

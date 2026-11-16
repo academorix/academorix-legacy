@@ -28,6 +28,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { isPersonRefusal } from "@/lib/person";
 
 /*
  * The academy's side: an inspection visit, before the day and on it (design canvas, board
@@ -108,6 +109,7 @@ function TaskSheet({
   const [what, setWhat] = useState("");
   const [who, setWho] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [person, setPerson] = useState(false);
   return (
     <OverlaySheet
       dirty={what !== ""}
@@ -120,6 +122,7 @@ function TaskSheet({
             variant="primary"
             onPress={() => {
               setInvalid(false);
+              setPerson(false);
               add.mutate(
                 { visitId: visit.id, text: what, assigneeIndex: Number(who ?? 0) },
                 {
@@ -127,7 +130,7 @@ function TaskSheet({
                     notify.success(t("oversight.academySide.visits.task.done"));
                     onClose();
                   },
-                  onError: () => setInvalid(true),
+                  onError: (error) => (isPersonRefusal(error) ? setPerson(true) : setInvalid(true)),
                 },
               );
             }}
@@ -143,17 +146,20 @@ function TaskSheet({
       <TextField
         isRequired
         className="w-full"
-        isInvalid={invalid}
+        isInvalid={invalid || person}
         value={what}
         onChange={(v) => {
           setWhat(v);
           setInvalid(false);
+          setPerson(false);
         }}
       >
         <Label>{t("oversight.academySide.visits.task.what")}</Label>
         <Input className="text-base sm:text-sm" maxLength={200} />
         <Description>{t("oversight.academySide.visits.task.hint")}</Description>
-        <FieldError>{t("oversight.academySide.visits.task.error")}</FieldError>
+        <FieldError>
+          {person ? t("oversight.person.refused") : t("oversight.academySide.visits.task.error")}
+        </FieldError>
       </TextField>
       <Picker
         isRequired

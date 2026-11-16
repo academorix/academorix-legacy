@@ -1,7 +1,6 @@
 import type { SiteTemplateColour, TemplateChange as TemplateChangeFact } from "@academorix/domain";
 
-import type { WordLocale } from "./words-text.ts";
-import { WORD_LOCALES } from "./words-text.ts";
+import { CORE_LOCALES, eachLocale, WORD_LOCALES, type WordLocale } from "./words-text.ts";
 
 /*
  * What the Starter templates screen shows (Ops → Website → Templates): the shapes the screen reads
@@ -59,6 +58,11 @@ export type CheckState = "ready" | "gap" | "warning";
  */
 export type TemplateCheck =
   | { state: "gap"; code: "language_gap"; locale: WordLocale; phrases: number; titles: number }
+  /**
+   * The languages beyond English, Arabic and Russian that have words missing: said once, and
+   * Publish stays open (each of those sites falls back to the default language's words).
+   */
+  | { state: "warning"; code: "languages_optional_gap"; locales: readonly WordLocale[] }
   | { state: "ready"; code: "languages_ready"; locales: readonly WordLocale[] }
   | { state: "gap"; code: "limits"; names: readonly string[] }
   | { state: "ready"; code: "limits_ok" }
@@ -136,6 +140,19 @@ export function countTemplates(cards: readonly TemplateCard[]): Record<TemplateF
 export const languageGaps = (c: Pick<TemplateCard, "ready">): WordLocale[] =>
   WORD_LOCALES.filter((l) => c.ready[l] < 100);
 
+/** The languages with every word written (the card's "12 of 15 languages ready"). */
+export const languagesReady = (c: Pick<TemplateCard, "ready">): WordLocale[] =>
+  WORD_LOCALES.filter((l) => c.ready[l] >= 100);
+
+/** How many of the cards are ready in each language (the language chips' counts). */
+export const readyCounts = (
+  cards: readonly Pick<TemplateCard, "ready">[],
+): Record<WordLocale, number> => eachLocale((l) => cards.filter((c) => c.ready[l] >= 100).length);
+
+/** The words of a template that a language still lacks, in the order the server lists them. */
+export const gapsIn = (c: Pick<TemplateCard, "gaps">, l: WordLocale): readonly string[] =>
+  c.gaps[l] ?? [];
+
 /** "Hero, Fixtures, Age groups, Coaches" and how many more there are (the card names four). */
 export function sectionsLine(sections: readonly string[], shown = 4) {
   return { names: sections.slice(0, shown), more: Math.max(0, sections.length - shown) };
@@ -180,6 +197,28 @@ export type TemplatesLoad =
       noteMax: number;
       actions: TemplatesActions;
     };
+
+/**
+ * What a template's draft still lacks in a language, as the server counts it: `name`,
+ * `description`, then each structural word by name (an empty text is a gap).
+ */
+export function draftGaps(d: TemplateDraft, l: WordLocale): string[] {
+  const gaps: string[] = [];
+  if (!d.name[l]?.trim()) gaps.push("name");
+  if (!d.description[l]?.trim()) gaps.push("description");
+  for (const [word, text] of Object.entries(d.words)) if (!text[l]?.trim()) gaps.push(word);
+  return gaps;
+}
+
+/** 0 to 100 per language for a draft being edited (rounded down; 100 only with no gap). */
+export function draftReadiness(d: TemplateDraft): Record<WordLocale, number> {
+  const total = 2 + Object.keys(d.words).length;
+  return eachLocale((l) => Math.floor(((total - draftGaps(d, l).length) / total) * 100));
+}
+
+/** Whether a draft can be saved: a name in each language a publish needs. */
+export const draftSavable = (d: TemplateDraft): boolean =>
+  CORE_LOCALES.every((l) => d.name[l]?.trim() !== "");
 
 /**
  * The two colours a miniature is drawn with: the accent (buttons, the picture, section edges) and

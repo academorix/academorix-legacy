@@ -5,6 +5,7 @@ import {
   useSupportSession,
 } from "@academorix/api/react";
 import {
+  policyLocalesToCheck,
   policyProblems,
   SITE_POLICY_SECTIONS_MAX,
   type SitePolicyContent,
@@ -19,7 +20,7 @@ import {
   type PolicyForm,
   type PolicyIssue,
 } from "./policies-view";
-import { WORD_LOCALES } from "./words-text";
+import { CORE_LOCALES } from "./words-text";
 
 /*
  * The Policy templates screen's data (Ops → Website → Policy templates): the server's answer over
@@ -30,9 +31,16 @@ import { WORD_LOCALES } from "./words-text";
 
 export const SECTIONS_MAX = SITE_POLICY_SECTIONS_MAX;
 
-/** What stops a publish: every language is checked, because a template is written in all three. */
-export const issuesOf = (f: PolicyForm): PolicyIssue[] =>
-  policyProblems(contentOf(f), WORD_LOCALES) as PolicyIssue[];
+/**
+ * What stops a publish, as the server decides it (`policyLocalesToCheck`): English, Arabic and
+ * Russian must be complete, and any other language the text has started must be finished too, so a
+ * language is never shown half written. A language with no words at all is optional: its page shows
+ * the default language's text.
+ */
+export const issuesOf = (f: PolicyForm): PolicyIssue[] => {
+  const content = contentOf(f);
+  return policyProblems(content, policyLocalesToCheck(content, CORE_LOCALES)) as PolicyIssue[];
+};
 
 export type PoliciesLoad =
   | { status: "loading" }

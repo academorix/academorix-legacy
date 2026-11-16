@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cutOff, diffWords, lengthOf } from "./words-text.ts";
+import {
+  CORE_LOCALES,
+  cutOff,
+  diffWords,
+  eachLocale,
+  isCoreLocale,
+  isWordLocale,
+  lengthOf,
+  pluralFormOf,
+  WORD_LOCALES,
+} from "./words-text.ts";
 
 test("length counts characters, trimmed", () => {
   assert.equal(lengthOf("Book your free trial"), 20);
@@ -35,4 +45,26 @@ test("the diff marks only the words that changed, per side", () => {
     ["same"],
   );
   assert.deepEqual(diffWords("", "new words", "draft"), [{ kind: "added", text: "new words" }]);
+});
+
+test("the fifteen languages, English first, each once", () => {
+  assert.equal(WORD_LOCALES.length, 15);
+  assert.equal(WORD_LOCALES[0], "en");
+  assert.equal(new Set(WORD_LOCALES).size, 15);
+  assert.equal(isWordLocale("zh-Hans"), true);
+  assert.equal(isWordLocale("pt-BR"), true);
+  assert.equal(isWordLocale("zh"), false);
+  assert.equal(Object.keys(eachLocale(() => 1)).length, 15);
+});
+
+test("English, Arabic and Russian are the languages a publish needs complete", () => {
+  assert.deepEqual([...CORE_LOCALES], ["en", "ar", "ru"]);
+  assert.equal(isCoreLocale("ru"), true);
+  assert.equal(isCoreLocale("hi"), false);
+});
+
+test("the plural form a key stands for", () => {
+  assert.equal(pluralFormOf("org.title.few"), "few");
+  assert.equal(pluralFormOf("live.groupsMany"), "many");
+  assert.equal(pluralFormOf("content.bookTrial"), null);
 });

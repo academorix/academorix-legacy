@@ -1,6 +1,7 @@
 import type { OpsWordRowView, OpsWordsDraftView, OpsWordVersionView } from "@academorix/api";
-import { isApiError } from "@academorix/api";
+import { isApiError, withIdempotencyKey } from "@academorix/api";
 import {
+  opsWebsiteKeys,
   useApi,
   useOpsApproveSiteWords,
   useOpsEditSiteWord,
@@ -18,10 +19,13 @@ import {
   useOpsWithdrawSiteWords,
   useSupportSession,
 } from "@academorix/api/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { checksOf, blockingOf } from "./words-check";
+import { planImport, readWordsFile } from "./words-import";
 import { placesOf } from "./words-places";
-import { WORD_LOCALES, type WordLocale } from "./words-text";
+import { eachLocale, WORD_LOCALES, type WordLocale } from "./words-text";
 import {
   PAGE_SIZE,
   rangeOf,
@@ -30,8 +34,11 @@ import {
   type WordGroup,
   type WordApprover,
   type WordOverrider,
+  languagesOf,
   type WordRow,
   type WordsActions,
+  type WordsImportPlan,
+  type WordsImportResult,
   type WordsDraft,
   type WordsPage,
   type WordsReseedPreview,
@@ -49,8 +56,7 @@ const CHIPS: readonly WordGroup[] = ["button", "eyebrow", "sticky", "form", "ema
 export const groupOf = (kind: string): WordGroup =>
   (CHIPS as readonly string[]).includes(kind) ? (kind as WordGroup) : "other";
 
-const each = <T>(f: (l: WordLocale) => T) =>
-  Object.fromEntries(WORD_LOCALES.map((l) => [l, f(l)])) as Record<WordLocale, T>;
+const each = eachLocale;
 
 export function rowOf(r: OpsWordRowView): WordRow {
   const text = r.draft ?? r.live;
@@ -62,7 +68,8 @@ export function rowOf(r: OpsWordRowView): WordRow {
     live: each((l) => r.live[l] ?? ""),
     limits: r.max,
     missing: r.missing,
-    usedIn: placesOf(r.usedIn),
+    // The catalogue stores the place ids; a row from an older server has only the source files.
+    usedIn: r.usedPlaces && r.usedPlaces.length > 0 ? [...r.usedPlaces] : placesOf(r.usedIn),
     overrides: r.overrides,
     edited: r.draft !== null,
   };
@@ -95,7 +102,13 @@ export function versionOf(v: OpsWordVersionView): WordsVersion {
   };
 }
 
-export type WordsQuery = { search: string; filter: WordFilter; page: number };
+export type WordsQuery = {
+  search: string;
+  filter: WordFilter;
+  page: number;
+  /** With the "missing" filter: only phrases lacking this language. */
+  missingIn: WordLocale | null;
+};
 
 export type WordsLoad =
   | { status: "loading" }
@@ -120,11 +133,23 @@ export type WordsLoad =
       actions: WordsActions;
     };
 
+/** Every phrase of the catalogue (live and draft), read in pages of 300. */
+async function allRows(api: ReturnType<typeof useApi>): Promise<OpsWordRowView[]> {
+  const rows: OpsWordRowView[] = [];
+  for (let offset = 0; ; offset += 300) {
+    const part = await api.opsSiteWords({ offset, limit: 300 });
+    rows.push(...part.rows);
+    if (rows.length >= part.total || part.rows.length === 0) break;
+  }
+  return rows;
+}
+
 /** A CSV cell: quoted, quotes doubled (the words hold commas and quotes). */
 const cell = (s: string) => `"${s.replaceAll('"', '""')}"`;
 
 export function useWordsLoad(q: WordsQuery): WordsLoad {
   const api = useApi();
+  const qc = useQueryClient();
   const session = useSupportSession();
   const allowed = session.data?.capabilities?.includes("website_content") ?? false;
   const page = Math.max(1, q.page);
@@ -134,6 +159,7 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
       ...(q.search.trim() ? { q: q.search.trim() } : {}),
       ...(kind ? { kind } : {}),
       ...(q.filter === "missing" ? { missing: true } : {}),
+      ...(q.filter === "missing" && q.missingIn ? { missingIn: q.missingIn } : {}),
       offset: (page - 1) * PAGE_SIZE,
       limit: PAGE_SIZE,
     },
@@ -170,12 +196,7 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
       reject: async (reason) => void (await reject.mutateAsync({ reason })),
       restore: async (version) => void (await restore.mutateAsync({ version })),
       exportWords: async () => {
-        const rows: OpsWordRowView[] = [];
-        for (let offset = 0; ; offset += 300) {
-          const part = await api.opsSiteWords({ offset, limit: 300 });
-          rows.push(...part.rows);
-          if (rows.length >= part.total || part.rows.length === 0) break;
-        }
+        const rows = await allRows(api);
         const head = [
           "key",
           "kind",
@@ -188,7 +209,9 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
               r.key,
               r.kind,
               ...WORD_LOCALES.map((l) => r.live[l] ?? ""),
-              ...WORD_LOCALES.map((l) => (r.draft ?? {})[l] ?? ""),
+              // The draft column is what the draft would publish: its words where it changes the
+              // phrase, the live words elsewhere, so a file can go out and come back as it is.
+              ...WORD_LOCALES.map((l) => (r.draft ?? r.live)[l] ?? ""),
             ]
               .map(cell)
               .join(","),
@@ -201,10 +224,63 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
         a.click();
         URL.revokeObjectURL(url);
       },
+      readImport: async (file) => {
+        const read = readWordsFile(await file.text());
+        if (!read.ok) return { ok: false, problem: read.problem };
+        const rows = await allRows(api);
+        const byKey = new Map(rows.map((r) => [r.key, r]));
+        const current = new Map(rows.map((r) => [r.key, r.draft ?? r.live]));
+        const planned = planImport(read.rows, current);
+        const refused: WordsImportPlan["refused"][number][] = [];
+        const change: WordsImportPlan["change"][number][] = [];
+        for (const c of planned.change) {
+          const row = byKey.get(c.key)!;
+          const merged = each((l) => c.text[l] ?? (row.draft ?? row.live)[l] ?? "");
+          // Only a problem in a language the file changes counts against the file.
+          const bad = blockingOf(checksOf(row.key, row.kind, merged, row.max)).find(
+            (p) => c.text[p.locale] !== undefined,
+          );
+          if (bad) refused.push({ key: c.key, problem: bad.problem, locale: bad.locale });
+          else change.push(c);
+        }
+        return {
+          ok: true,
+          plan: {
+            languages: read.languages,
+            change,
+            same: planned.same,
+            unknown: planned.unknown,
+            skipped: read.problems.length,
+            refused,
+          },
+        };
+      },
+      applyImport: async (plan, onProgress) => {
+        const failed: { key: string; message: string }[] = [];
+        let done = 0;
+        let changed = 0;
+        const queue = [...plan.change];
+        const worker = async () => {
+          for (let c = queue.shift(); c; c = queue.shift()) {
+            try {
+              await api.opsEditSiteWord(withIdempotencyKey({ key: c.key, text: c.text }));
+              changed++;
+            } catch (e) {
+              failed.push({ key: c.key, message: e instanceof Error ? e.message : String(e) });
+            }
+            onProgress?.(++done, plan.change.length);
+          }
+        };
+        // A few at a time: the server stores each phrase on its own, and the lists refresh once at the end.
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        await qc.invalidateQueries({ queryKey: opsWebsiteKeys.all });
+        const result: WordsImportResult = { changed, failed };
+        return result;
+      },
     }),
     // The mutation objects are stable enough: `mutateAsync` identities do not change per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [api],
+    [api, qc],
   );
 
   if (session.isPending) return { status: "loading" };
@@ -237,6 +313,7 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
       counts,
       draft: d.draft ? draftOf(d.draft) : null,
       liveVersion: d.liveVersion,
+      languages: languagesOf(d.counts.missingByLocale, {}),
     },
     range: rangeOf(d.total, page),
     versions: versions.data.versions.map(versionOf),

@@ -4,7 +4,7 @@ import type {
   SitePolicyRecordKind,
 } from "@academorix/domain";
 
-import { WORD_LOCALES, type WordLocale } from "./words-text.ts";
+import { eachLocale, isCoreLocale, WORD_LOCALES, type WordLocale } from "./words-text.ts";
 
 /*
  * What the Policy templates screen shows (Ops → Website → Policy templates): the platform's
@@ -58,8 +58,7 @@ export interface PolicyForm {
   sections: readonly PolicyFormSection[];
 }
 
-const each = <T>(f: (l: WordLocale) => T): Record<WordLocale, T> =>
-  Object.fromEntries(WORD_LOCALES.map((l) => [l, f(l)])) as Record<WordLocale, T>;
+const each = eachLocale;
 
 export const paragraphsText = (ps: readonly string[] | undefined): string =>
   (ps ?? []).join("\n\n");
@@ -81,14 +80,29 @@ export const formOf = (c: SitePolicyContent | null): PolicyForm => ({
   })),
 });
 
-export const contentOf = (f: PolicyForm): SitePolicyContent => ({
-  title: each((l) => f.title[l].trim()),
-  sections: f.sections.map((s) => ({
-    id: s.id.trim(),
-    heading: each((l) => s.heading[l].trim()),
-    paragraphs: each((l) => paragraphsOf(s.paragraphs[l])),
-  })),
-});
+/** Whether a language has any text in the form (a title, a heading or a paragraph). */
+const hasText = (f: PolicyForm, l: WordLocale): boolean =>
+  f.title[l].trim() !== "" ||
+  f.sections.some((s) => s.heading[l].trim() !== "" || s.paragraphs[l].trim() !== "");
+
+/**
+ * The content a form stands for. English, Arabic and Russian are always in it (a missing text is a
+ * problem the checks name); another language is in it only once it has some text, so a template
+ * written in three languages stays a template written in three.
+ */
+export const contentOf = (f: PolicyForm): SitePolicyContent => {
+  const present = WORD_LOCALES.filter((l) => isCoreLocale(l) || hasText(f, l));
+  const pick = <T>(make: (l: WordLocale) => T): Partial<Record<WordLocale, T>> =>
+    Object.fromEntries(present.map((l) => [l, make(l)])) as Partial<Record<WordLocale, T>>;
+  return {
+    title: pick((l) => f.title[l].trim()) as Record<WordLocale, string>,
+    sections: f.sections.map((s) => ({
+      id: s.id.trim(),
+      heading: pick((l) => s.heading[l].trim()) as Record<WordLocale, string>,
+      paragraphs: pick((l) => paragraphsOf(s.paragraphs[l])) as Record<WordLocale, string[]>,
+    })),
+  };
+};
 
 /** A section id that no other section has: `section-2`, `section-3` … */
 export function freshSectionId(existing: readonly { id: string }[]): string {
@@ -99,9 +113,32 @@ export function freshSectionId(existing: readonly { id: string }[]): string {
 export const blankSection = (existing: readonly { id: string }[]): PolicyFormSection => ({
   id: freshSectionId(existing),
   isNew: true,
-  heading: { en: "", ar: "", ru: "" },
-  paragraphs: { en: "", ar: "", ru: "" },
+  heading: each(() => ""),
+  paragraphs: each(() => ""),
 });
+
+/** What a language lacks in a policy: `title`, then the id of each section with no heading or no paragraph. */
+export function policyGaps(c: SitePolicyContent | null, l: WordLocale): string[] {
+  if (!c) return ["title"];
+  const gaps: string[] = [];
+  if (!c.title[l]?.trim()) gaps.push("title");
+  for (const s of c.sections) {
+    const ps = s.paragraphs[l] ?? [];
+    if (!s.heading[l]?.trim() || ps.length === 0 || ps.some((p) => !p.trim())) gaps.push(s.id);
+  }
+  return gaps;
+}
+
+/** Per language, how much of a policy is written (0 to 100, rounded down) and what it lacks. */
+export function policyReadiness(c: SitePolicyContent | null): {
+  percent: Record<WordLocale, number>;
+  gaps: Record<WordLocale, readonly string[]>;
+} {
+  const total = 1 + (c?.sections.length ?? 0);
+  const gaps = each((l) => policyGaps(c, l));
+  const percent = each((l) => Math.floor(((total - gaps[l].length) / total) * 100));
+  return { percent, gaps };
+}
 
 export interface PolicyIssue {
   problem: SitePolicyProblem;

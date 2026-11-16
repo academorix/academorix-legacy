@@ -9,7 +9,7 @@ import {
   type SiteWordKind,
 } from "@academorix/domain";
 
-import type { WordLocale } from "./words-text";
+import { WORD_LOCALES, type WordLocale } from "./words-text";
 
 /*
  * The rules a phrase's words must meet are the domain's (`site-words.ts`): the same functions the
@@ -35,10 +35,11 @@ export function checksOf(
 ): SiteWordCheck[] {
   const rules = checkPlatformWord(key, kind, text).filter((c) => c.problem !== "too_long");
   const long: SiteWordCheck[] = [];
-  for (const locale of ["en", "ar", "ru"] as const) {
-    const length = wordLength(text[locale]);
-    if (length > limits[locale])
-      long.push({ locale, problem: "too_long", limit: limits[locale], length });
+  for (const locale of WORD_LOCALES) {
+    const length = wordLength(text[locale] ?? "");
+    const limit = limits[locale];
+    if (limit !== undefined && length > limit)
+      long.push({ locale, problem: "too_long", limit, length });
   }
   return [...long, ...rules];
 }

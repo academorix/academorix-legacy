@@ -10,6 +10,8 @@ import {
   freshSectionId,
   issuesIn,
   paragraphsOf,
+  policyGaps,
+  policyReadiness,
   sameContent,
   type PolicyVersion,
 } from "./policies-view.ts";
@@ -86,4 +88,26 @@ test("sections stop at the limit the caller gives", () => {
   const f = formOf(content());
   assert.equal(canAddSection(f, 1), false);
   assert.equal(canAddSection(f, 2), true);
+});
+
+test("a language with no text stays out of the content; one with some text goes in whole", () => {
+  const f = formOf(content());
+  assert.deepEqual(Object.keys(contentOf(f).title).sort(), ["ar", "en", "ru"]);
+  const withHindi = { ...f, title: { ...f.title, hi: "गोपनीयता" } };
+  const c = contentOf(withHindi);
+  assert.deepEqual(Object.keys(c.title).sort(), ["ar", "en", "hi", "ru"]);
+  assert.deepEqual(c.sections[0]!.paragraphs.hi, []);
+});
+
+test("what a policy lacks per language, and how much of it is written", () => {
+  const c = content();
+  assert.deepEqual(policyGaps(c, "en"), []);
+  assert.deepEqual(policyGaps(c, "hi"), ["title", "collect"]);
+  const r = policyReadiness(c);
+  assert.equal(r.percent.en, 100);
+  assert.equal(r.percent.hi, 0);
+  assert.deepEqual(r.gaps.hi, ["title", "collect"]);
+  const half = { ...c, title: { ...c.title, hi: "गोपनीयता" } };
+  assert.equal(policyReadiness(half).percent.hi, 50);
+  assert.deepEqual(policyGaps(null, "en"), ["title"]);
 });

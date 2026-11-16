@@ -7,8 +7,67 @@ import type { SiteWordLocale } from "@academorix/domain";
  * for the screen and the server.
  */
 
-export const WORD_LOCALES = ["en", "ar", "ru"] as const satisfies readonly SiteWordLocale[];
+/**
+ * The fifteen languages of the platform's words, in the owner's order (English first, as the
+ * source). The list is the domain's `SITE_WORD_LOCALES` (a runtime import would stop the unit tests
+ * of this folder, which run without the package build), and the type below fails the build when
+ * the domain gains or loses one without this file following.
+ */
+export const WORD_LOCALES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const satisfies readonly SiteWordLocale[];
 export type WordLocale = (typeof WORD_LOCALES)[number];
+export const WORD_LOCALES_MATCH_DOMAIN: Exclude<SiteWordLocale, WordLocale> extends never
+  ? true
+  : never = true;
+
+/**
+ * The three languages every template, policy and phrase must be complete in before it can go live
+ * (the domain's `SITE_CORE_LOCALES`); the other twelve are optional and fall back to the default
+ * language's words while they have gaps.
+ */
+export const CORE_LOCALES = ["en", "ar", "ru"] as const satisfies readonly WordLocale[];
+
+/** Whether a language is one a publish needs complete. */
+export const isCoreLocale = (l: WordLocale): boolean =>
+  (CORE_LOCALES as readonly string[]).includes(l);
+
+/** English is the source every other language is translated from. */
+export const SOURCE_LOCALE: WordLocale = "en";
+
+/** Whether a string is one of the fifteen codes. */
+export const isWordLocale = (v: unknown): v is WordLocale =>
+  typeof v === "string" && (WORD_LOCALES as readonly string[]).includes(v);
+
+/** A record with one value per language. */
+export function eachLocale<T>(f: (l: WordLocale) => T): Record<WordLocale, T> {
+  return Object.fromEntries(WORD_LOCALES.map((l) => [l, f(l)])) as Record<WordLocale, T>;
+}
+
+/**
+ * The plural form a phrase's key stands for (`org.title.few` → "few", `live.groupsMany` → "many"),
+ * or null for a key that is not one form of a counted phrase. The domain's own reading of the key
+ * is private; this one says the same for the wording ("French needs the many form").
+ */
+export function pluralFormOf(key: string): string | null {
+  const dotted = /\.(zero|one|two|few|many|other)$/.exec(key)?.[1];
+  if (dotted) return dotted;
+  return /^live\.groups(Zero|One|Two|Few|Many|Other)$/.exec(key)?.[1]?.toLowerCase() ?? null;
+}
 
 /** Characters as a person counts them (a surrogate pair is one). */
 export const lengthOf = (text: string): number => Array.from(text.trim()).length;

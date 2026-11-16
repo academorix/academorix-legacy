@@ -31,7 +31,7 @@ import {
   type TemplatesLoad,
   type TemplateVersion,
 } from "./templates-view";
-import { WORD_LOCALES, type WordLocale } from "./words-text";
+import { eachLocale, WORD_LOCALES, type WordLocale } from "./words-text";
 
 /*
  * The Starter templates screen's data (Ops → Website → Templates): the server's answers over the
@@ -40,8 +40,7 @@ import { WORD_LOCALES, type WordLocale } from "./words-text";
  * decides nothing about permission.
  */
 
-const each = <T>(f: (l: WordLocale) => T) =>
-  Object.fromEntries(WORD_LOCALES.map((l) => [l, f(l)])) as Record<WordLocale, T>;
+const each = eachLocale;
 
 /** A name in this language, else English, else any language it has. */
 const nameIn = (text: Partial<Record<WordLocale, string>>, locale: string): string =>
@@ -76,6 +75,7 @@ export function cardOf(c: OpsTemplateCardView, locale: string): TemplateCard {
 export function planOf(d: OpsTemplateDetailView): PublishPlan {
   const checks: TemplateCheck[] = [];
   const done: WordLocale[] = [];
+  const optional: WordLocale[] = [];
   for (const c of d.checks) {
     if (c.check === "limits") {
       checks.push(
@@ -89,6 +89,9 @@ export function planOf(d: OpsTemplateDetailView): PublishPlan {
       checks.push({ state: other.ok ? "ready" : "gap", code: "other", name: other.check });
     } else if (c.ok) {
       done.push(c.locale);
+    } else if (c.optional) {
+      // A language beyond English, Arabic and Russian is optional: its gap is said, never a stop.
+      optional.push(c.locale);
     } else {
       checks.push({
         state: "gap",
@@ -99,6 +102,8 @@ export function planOf(d: OpsTemplateDetailView): PublishPlan {
       });
     }
   }
+  if (optional.length > 0)
+    checks.push({ state: "warning", code: "languages_optional_gap", locales: optional });
   if (done.length > 0) checks.unshift({ state: "ready", code: "languages_ready", locales: done });
   const live = d.versions.find((v) => d.card.live && v.version === d.card.live.version);
   return {
@@ -200,7 +205,10 @@ export function useTemplatesLoad(): TemplatesLoad {
       bringBack: async (id) => void (await bringBack.mutateAsync({ key: id })),
       copy: async (id, input) =>
         void (await create.mutateAsync({
-          name: input.names,
+          // A language with no name (the original had none) is left out, never sent empty.
+          name: Object.fromEntries(
+            Object.entries(input.names).filter(([, v]) => v.trim() !== ""),
+          ) as Partial<Record<WordLocale, string>>,
           suits: suitsOf(input.sport ? [input.sport] : []),
           copyOf: id,
         })),

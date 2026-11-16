@@ -4,13 +4,24 @@ import { test } from "node:test";
 import {
   canPublish,
   countTemplates,
+  draftGaps,
+  draftReadiness,
+  draftSavable,
   filterTemplates,
   languageGaps,
+  languagesReady,
+  readyCounts,
   sectionsLine,
   sportsOf,
   TEMPLATE_TINTS,
   type TemplateCard,
+  type TemplateDraft,
 } from "./templates-view.ts";
+import { eachLocale } from "./words-text.ts";
+
+/** Every language ready except the ones given (their percentage). */
+const readiness = (over: Record<string, number> = {}) =>
+  eachLocale((l) => over[l] ?? 100) as TemplateCard["ready"];
 
 const card = (id: string, over: Partial<TemplateCard>): TemplateCard => ({
   id,
@@ -18,13 +29,13 @@ const card = (id: string, over: Partial<TemplateCard>): TemplateCard => ({
   status: "live",
   sports: [],
   sections: ["Hero", "Fixtures", "Age groups", "Coaches", "Fees", "Contact"],
-  ready: { en: 100, ar: 100, ru: 100 },
-  gaps: { en: [], ar: [], ru: [] },
+  ready: readiness(),
+  gaps: eachLocale(() => []),
   version: 1,
   draft: null,
   at: "2026-11-10T10:00:00Z",
   usedBy: 0,
-  names: { en: id, ar: "", ru: "" },
+  names: eachLocale((l) => (l === "en" ? id : "")),
   colour: "green",
   ...over,
 });
@@ -32,11 +43,11 @@ const sportName = (k: string) => ({ football: "Football", swimming: "Swimming" }
 
 const cards = [
   card("Football club", { sports: ["football"] }),
-  card("Swim school", { sports: ["swimming"], ready: { en: 100, ar: 100, ru: 86 } }),
+  card("Swim school", { sports: ["swimming"], ready: readiness({ ru: 86 }) }),
   card("Racket sports", {
     status: "draft",
     sports: ["tennis"],
-    ready: { en: 100, ar: 100, ru: 0 },
+    ready: readiness({ ru: 0 }),
   }),
   card("Classic one page", { status: "retired" }),
 ];
@@ -88,6 +99,16 @@ test("publish is off while a check is a gap, a warning does not stop it", () => 
     }),
     false,
   );
+  // A gap in an optional language is said but never stops a publish.
+  assert.equal(
+    canPublish({
+      checks: [
+        { state: "warning", code: "languages_optional_gap", locales: ["hi", "ur"] },
+        { state: "ready", code: "limits_ok" },
+      ],
+    }),
+    true,
+  );
   // A text over its limit stops a publish too.
   assert.equal(
     canPublish({
@@ -117,4 +138,40 @@ test("every template colour has a tint", () => {
 
 test("the sport filter lists each sport once", () => {
   assert.deepEqual(sportsOf(cards), ["football", "swimming", "tennis"]);
+});
+
+test("the cards say how many of the fifteen languages are ready, and the chips count per language", () => {
+  assert.equal(languagesReady(cards[0]!).length, 15);
+  assert.equal(languagesReady(cards[1]!).length, 14);
+  const n = readyCounts(cards);
+  assert.equal(n.en, 4);
+  assert.equal(n.ru, 2);
+  assert.equal(n.hi, 4);
+});
+
+const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
+  name: eachLocale((l) => (["en", "ar", "ru"].includes(l) ? `Name ${l}` : "")),
+  description: eachLocale((l) => (l === "en" ? "About" : "")),
+  suits: [],
+  layout: "one",
+  needs: null,
+  colour: "green",
+  words: { home: eachLocale((l) => (l === "en" ? "Home" : "")) },
+  ...over,
+});
+
+test("a draft's gaps and percentages are counted per language as the server counts them", () => {
+  const d = draft();
+  assert.deepEqual(draftGaps(d, "en"), []);
+  assert.deepEqual(draftGaps(d, "hi"), ["name", "description", "home"]);
+  assert.deepEqual(draftGaps(d, "ar"), ["description", "home"]);
+  const r = draftReadiness(d);
+  assert.equal(r.en, 100);
+  assert.equal(r.hi, 0);
+  assert.equal(r.ar, 33);
+});
+
+test("a draft can be saved with a name in English, Arabic and Russian; the other twelve are optional", () => {
+  assert.equal(draftSavable(draft()), true);
+  assert.equal(draftSavable(draft({ name: eachLocale((l) => (l === "ar" ? "" : "Name")) })), false);
 });

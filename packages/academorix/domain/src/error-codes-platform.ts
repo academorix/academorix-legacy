@@ -198,6 +198,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sign_in_link_expired_sign",
   "identity_signup_closed_message",
   "identity_step_up_bad_code",
+  "identity_step_up_code_not_for_enrolled",
   "identity_step_up_code_not_for_operators",
   "identity_step_up_no_factor",
   "identity_support_access_has_expired",

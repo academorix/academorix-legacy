@@ -1,0 +1,190 @@
+# Academorix widgets. Beta: a draft, not yet read by a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: hi_IN\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr "आपकी अकादमी का %s इस पेज पर दिखाता है, अपने सुरक्षित फ्रेम में।"
+
+msgid "Academorix"
+msgstr "Academorix"
+
+msgid "Theme"
+msgstr "थीम"
+
+msgid "Visitor"
+msgstr "आगंतुक"
+
+msgid "Light"
+msgstr "हल्का"
+
+msgid "Dark"
+msgstr "गहरा"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "Follow the page"
+msgstr "पेज के अनुसार"
+
+msgid "Branch key, optional"
+msgstr "शाखा कुंजी, वैकल्पिक"
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr "यह विजेट दिखाने के लिए सेटिंग्स, Academorix में अपनी अकादमी को कनेक्ट करें।"
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr "यह साइट कुंजी की अनुमत साइटों में नहीं है। आगंतुकों को विजेट की जगह आपकी वेबसाइट का लिंक दिखेगा।"
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr "कुंजी %s को रद्द कर दी गई थी। विजेट दिखाने के लिए फिर से कनेक्ट करें।"
+
+msgid "Fix in Academorix"
+msgstr "Academorix में ठीक करें"
+
+msgid "Connect"
+msgstr "कनेक्ट करें"
+
+msgid "Add Academorix widget"
+msgstr "Academorix विजेट जोड़ें"
+
+msgid "Insert"
+msgstr "डालें"
+
+msgid "Academorix widgets"
+msgstr "Academorix विजेट"
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr "अपनी Academorix साइट का पता लिखें, https:// से शुरू करते हुए।"
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr "यह प्रकाशन-योग्य कुंजी नहीं है। यह pk_live_ या pk_test_ से शुरू होती है।"
+
+msgid "You do not have permission to change these settings."
+msgstr "आपको ये सेटिंग्स बदलने की अनुमति नहीं है।"
+
+msgid "Connected. This site can now show your widgets."
+msgstr "कनेक्ट हो गया। अब यह साइट आपके विजेट दिखा सकती है।"
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr "यहाँ से डिस्कनेक्ट हो गया। इसे पूरी तरह बंद करने के लिए Academorix में कुंजी से यह साइट हटाएँ।"
+
+msgid "This connection request expired or was already used. Start again."
+msgstr "यह कनेक्शन अनुरोध समाप्त हो गया है या पहले ही इस्तेमाल हो चुका है। फिर से शुरू करें।"
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr "अपनी अकादमी का बुकिंग फ़ॉर्म, टाइमटेबल और दूसरे विजेट किसी भी पेज पर ब्लॉक के रूप में लगाएँ। हर विजेट अपने सुरक्षित फ्रेम में चलता है।"
+
+msgid "Connected"
+msgstr "कनेक्टेड"
+
+msgid "Key saved"
+msgstr "कुंजी सहेजी गई"
+
+msgid "Key"
+msgstr "कुंजी"
+
+msgid "This site"
+msgstr "यह साइट"
+
+msgid "On the key's allowed sites"
+msgstr "कुंजी की अनुमत साइटों में है"
+
+msgid "Connected by"
+msgstr "कनेक्ट करने वाले"
+
+msgid "Check connection"
+msgstr "कनेक्शन जाँचें"
+
+msgid "Manage widgets in Academorix"
+msgstr "Academorix में विजेट प्रबंधित करें"
+
+msgid "Disconnect"
+msgstr "डिस्कनेक्ट करें"
+
+msgid "Connect your academy"
+msgstr "अपनी अकादमी को कनेक्ट करें"
+
+msgid "Connect in Academorix"
+msgstr "Academorix में कनेक्ट करें"
+
+msgid "Academy site address"
+msgstr "अकादमी की साइट का पता"
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr "आपकी Academorix साइट का पता, https:// से शुरू होकर"
+
+msgid "Publishable key"
+msgstr "प्रकाशन-योग्य कुंजी"
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr "प्रकाशन-योग्य कुंजी जानबूझकर सार्वजनिक होती है। यह सिर्फ़ आपके विजेट को इस साइट पर खुलने देती है। यहाँ कुछ भी गोपनीय नहीं डाला जाता।"
+
+msgid "Loader version"
+msgstr "लोडर संस्करण"
+
+msgid "Latest, gets fixes"
+msgstr "नवीनतम, सुधार मिलते रहते हैं"
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr "%s पर तय, कभी नहीं बदलता"
+
+msgid "Save settings"
+msgstr "सेटिंग्स सहेजें"
+
+msgid "Trial booking"
+msgstr "ट्रायल बुकिंग"
+
+msgid "Timetable"
+msgstr "टाइमटेबल"
+
+msgid "Next open day"
+msgstr "अगला ओपन डे"
+
+msgid "Branches map"
+msgstr "शाखाओं का नक्शा"
+
+msgid "Programmes"
+msgstr "प्रोग्राम"
+
+msgid "Registration start"
+msgstr "रजिस्ट्रेशन की शुरुआत"
+
+msgid "Enquiry form"
+msgstr "पूछताछ फ़ॉर्म"
+
+msgid "Fixtures and results"
+msgstr "मैच और नतीजे"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr "हमारी वेबसाइट पर %s खोलें"
+
+msgid "Waiting for an admin in Academorix"
+msgstr "Academorix में किसी एडमिन के जवाब का इंतज़ार है"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "That took too long. Connect again."
+msgstr "इसमें बहुत समय लग गया। फिर से कनेक्ट करें।"
+
+msgid "Academorix could not be reached. Try again."
+msgstr "Academorix तक पहुँचा नहीं जा सका। फिर से कोशिश करें।"

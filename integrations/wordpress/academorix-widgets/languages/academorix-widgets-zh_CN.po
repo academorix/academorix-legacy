@@ -1,0 +1,190 @@
+# Academorix widgets. Beta: a draft, not yet read by a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr "在此页面显示您学院的%s，运行在它自己的隔离框架中。"
+
+msgid "Academorix"
+msgstr "Academorix"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Visitor"
+msgstr "访客"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Follow the page"
+msgstr "跟随页面"
+
+msgid "Branch key, optional"
+msgstr "分部密钥，可选"
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr "请在“设置”的 Academorix 页面连接您的学院，以显示此小组件。"
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr "此网站不在密钥的允许网站列表中。访客将看到指向您网站的链接。"
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr "密钥已于 %s 被撤销。请重新连接以显示小组件。"
+
+msgid "Fix in Academorix"
+msgstr "在 Academorix 中修复"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Add Academorix widget"
+msgstr "添加 Academorix 小组件"
+
+msgid "Insert"
+msgstr "插入"
+
+msgid "Academorix widgets"
+msgstr "Academorix 小组件"
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr "请输入您的 Academorix 网站地址，以 https:// 开头。"
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr "这不是可公开的密钥。可公开密钥以 pk_live_ 或 pk_test_ 开头。"
+
+msgid "You do not have permission to change these settings."
+msgstr "您无权更改这些设置。"
+
+msgid "Connected. This site can now show your widgets."
+msgstr "已连接。此网站现在可以显示您的小组件。"
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr "已在此处断开。要彻底关闭，请在 Academorix 中从密钥里移除此网站。"
+
+msgid "This connection request expired or was already used. Start again."
+msgstr "此连接请求已过期或已被使用。请重新开始。"
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr "将学院的预约表单、课表和其他小组件作为区块放到任意页面。每个小组件都运行在自己的隔离框架中。"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Key saved"
+msgstr "密钥已保存"
+
+msgid "Key"
+msgstr "密钥"
+
+msgid "This site"
+msgstr "此网站"
+
+msgid "On the key's allowed sites"
+msgstr "在密钥的允许网站中"
+
+msgid "Connected by"
+msgstr "连接人"
+
+msgid "Check connection"
+msgstr "检查连接"
+
+msgid "Manage widgets in Academorix"
+msgstr "在 Academorix 中管理小组件"
+
+msgid "Disconnect"
+msgstr "断开连接"
+
+msgid "Connect your academy"
+msgstr "连接您的学院"
+
+msgid "Connect in Academorix"
+msgstr "在 Academorix 中连接"
+
+msgid "Academy site address"
+msgstr "学院网站地址"
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr "您的 Academorix 网站地址，以 https:// 开头"
+
+msgid "Publishable key"
+msgstr "可公开密钥"
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr "可公开密钥本来就是公开的，它只允许您的小组件在此网站上打开。这里不要填写任何机密内容。"
+
+msgid "Loader version"
+msgstr "加载器版本"
+
+msgid "Latest, gets fixes"
+msgstr "最新版，持续获得修复"
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr "固定为 %s，永不改变"
+
+msgid "Save settings"
+msgstr "保存设置"
+
+msgid "Trial booking"
+msgstr "试训预约"
+
+msgid "Timetable"
+msgstr "课表"
+
+msgid "Next open day"
+msgstr "下次开放日"
+
+msgid "Branches map"
+msgstr "分部地图"
+
+msgid "Programmes"
+msgstr "项目"
+
+msgid "Registration start"
+msgstr "开始报名"
+
+msgid "Enquiry form"
+msgstr "咨询表单"
+
+msgid "Fixtures and results"
+msgstr "赛程与结果"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr "在我们的网站上打开%s"
+
+msgid "Waiting for an admin in Academorix"
+msgstr "正在等待管理员在 Academorix 中确认"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "That took too long. Connect again."
+msgstr "等待时间过长。请重新连接。"
+
+msgid "Academorix could not be reached. Try again."
+msgstr "无法连接到 Academorix。请重试。"

@@ -1,0 +1,63 @@
+.academorix-widgets .academorix-card {
+  max-width: 720px;
+  margin-block: 16px;
+  padding: 4px 20px 16px;
+  border: 1px solid #c3c4c7;
+  border-radius: 6px;
+  background: #fff;
+}
+.academorix-widgets .academorix-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px 8px;
+}
+.academorix-widgets .academorix-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid #c3c4c7;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.academorix-widgets .academorix-chip-ok {
+  border-color: #00a32a;
+  background: #edfaef;
+  color: #007017;
+}
+.academorix-widgets .academorix-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin-block: 8px 16px;
+}
+.academorix-widgets .academorix-kv dt {
+  color: #646970;
+}
+.academorix-widgets .academorix-kv dd {
+  margin: 0;
+}
+.academorix-widgets .academorix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.academorix-classic {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+}
+.academorix-widgets .academorix-live:empty {
+  display: none;
+}
+.academorix-widgets .academorix-live {
+  margin-block: 8px;
+  font-weight: 600;
+}
+.academorix-widgets .button-link.academorix-connect {
+  vertical-align: baseline;
+}

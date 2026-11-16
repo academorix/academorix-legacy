@@ -334,3 +334,15 @@ For the owner (only if the lanes cannot answer): none yet.
 > never animates; reduced motion shows the settled state. Safeguarding, medical, incident and account-deletion
 > screens take no poster and no motion beyond loading and the success tick. Story, highlights, live video,
 > camera and scanner screens are always dark.
+
+## 7. Answers received
+
+**Design lane, 16 Nov (to the five questions in section 5):**
+1. No notes exist for `MobileFamilyHousehold` and `AthleteCharactersPhone`. Work from the captions and
+   `rules/ATHLETE-CHARACTERS-DAY1.md`; the design lane will write both files and say when they are in the folder.
+2. Build the standard's picker. No frame needs a raw select.
+3. Keep the Desk tab for people with that grant; the board shows a staff member without it.
+4. The "Coming" marks on the shop boards are stale. Shop is live at launch; build it live once the catalogue
+   contract exists.
+5. Who may post a story or a clip goes to the owner. Until he answers: staff post; families and athletes view,
+   react and save; the permission is read from the server so it can widen without a screen change.

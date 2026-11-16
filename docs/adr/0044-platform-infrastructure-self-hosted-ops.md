@@ -1,6 +1,7 @@
 # 0044 — Platform infrastructure as code: self-hosted support, CRM and error tracking in the UAE, security baseline, upload scanning, status page and CI cache
 
 - Status: Proposed
+- Superseded by: ADR 0055 (the support part), 2026-11-16
 - Date: 2026-11-13 (revised the same day after the #887 review and the owner's Lean decision)
 - Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
   deploys", the Lean cost profile), Claude (design)

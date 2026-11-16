@@ -1,6 +1,7 @@
 # 0019 — `defineEndpoint()` + one endpoint registry, emitted by encore-compose
 
 - Status: Proposed (accept with rows 14.17 and 14.22)
+- Superseded by: ADR 0050, 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept), CI agent (encore-compose owner); drafted by Claude
 - Design brief: [`docs/plans/define-app.md`](../plans/define-app.md), worked example

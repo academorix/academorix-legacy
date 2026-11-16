@@ -1,6 +1,8 @@
 # Package standard
 
-Decision: [ADR 0010](../adr/0010-package-and-service-structure.md). Scaffold with
+Decision: [ADR 0010](../adr/0010-package-and-service-structure.md), decisions 2, 3 and 6 superseded by
+[ADR 0051](../adr/0051-service-and-package-structure.md) (services stay flat; `@academorix/domain` splits by
+folder behind a re-export, not into packages). Scaffold with
 `node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>"`; check with
 `node tools/scripts/check-package-shape.mjs` (warnings today, a CI failure once every package complies).
 
@@ -8,13 +10,20 @@ Decision: [ADR 0010](../adr/0010-package-and-service-structure.md). Scaffold wit
 
 | Code | Package |
 | --- | --- |
-| Pure rules both apps and services need | `packages/academorix/domain/<group>` → `@academorix/domain-<group>` |
+| Pure rules both apps and services need | `packages/academorix/domain/src/<group>/`, exported from `@academorix/domain` |
 | Pure server helpers two or more services need | `packages/figentra/backend-kit` → `@academorix/backend-kit` |
-| Pure logic only one service needs | not a package: the service's `domain/` folder |
+| Pure logic only one service needs | not a package: a file in the service |
 | A database, endpoint, event, cache, auth context | not a package: the service |
 
 Groups: `core`, `platform`, `academy`, `coaching`, `care`, `money`, `comms`, `insights` — the same as
-`services/<group>/`. A group package imports only `@academorix/domain-core`, never another group.
+`services/<group>/`. A group folder of `@academorix/domain` imports only `core`, never another group (report-only
+check, ADR 0051).
+
+The packages today: `packages/figentra/` holds `analytics`, `audit`, `backend-kit`, `collaboration`, `db`,
+`forms`, `i18n`, `iam`, `identity`, `pdf`, `settings`, `tenancy`, `theming`, `workflows` (product-free in intent,
+named `@academorix/*`, kept in this repository by ADR 0052); `packages/academorix/` holds `api`, `brand`, `domain`,
+`emails`, `footbar`. No package depends on `@stackra/*` or `@stackra-pro/*`; a file copied from elsewhere names
+its source path, commit and licence in the package's `NOTICE`.
 Packages never import from `services/`, `apps/` or another package's `src/` (only its `exports`).
 
 ## Layout
@@ -84,7 +93,10 @@ Dependencies come from the catalog (`"zod": "catalog:"`). A literal product valu
 locale list, a URL) is a finding in a shared package: expose a `define*()` factory and let the app hold the
 definition.
 
-## Services (target layout, adopted per group in v1.1)
+## Services (superseded: services stay flat, ADR 0051)
+
+New services are scaffolded with `node tools/scripts/new-service.mjs <group>/<name>`, and its `--check` reports
+drift from the template. The layout below was ADR 0010's target and is kept for the record only.
 
 ```
 services/<group>/<service>/

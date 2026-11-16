@@ -52,7 +52,8 @@ services/<group>/<service>/
 2. **A module imports no Encore.** Not `encore.dev`, not `~encore/*`. What a use-case needs from Encore
    comes in as a port.
 3. **A module never opens a connection, sets the tenant or reads AuthData.** The service opens the tenant
-   transaction (`withTenant`) and passes ports bound to it. A repository port takes no tenant id.
+   transaction (`withTenant`) and passes the `EntityManager` bound to it, plus ports for what is outside the
+   service (ADR 0051 change 1). Nothing a module receives takes a tenant id.
 4. **One use-case, one transaction.** Audit and events are staged through the port in that transaction (the
    outbox), never published from the use-case.
 5. **Import another module through its `.` export only.** Never its `./node`, never a deep `src/` path.
@@ -70,6 +71,42 @@ services/<group>/<service>/
     generated client, an unchanged API inventory.
 11. **`@academorix/domain` keeps re-exporting** what moved out of it. Do not rewrite importers as part of a
     move.
+
+## The endpoint declaration (ADR 0050, ADR 0051 change 2)
+
+An exposed endpoint is declared once and run by one runner, so the steps happen in one order everywhere:
+
+```ts
+export const subdivide = defineEndpoint(
+  {
+    method: "POST",
+    path: "/facilities/:resourceId/subdivide",
+    expose: true,
+    auth: true,
+    permission: "facilities.manage", // checked before an idempotent replay is answered
+    risk: "L2",
+    actors: ["user"],
+    idempotency: "required",
+    audit: "facility.subdivided",
+    resource: "facilities",
+    invalidates: ["facilities"],
+    app: null, // an ADR 0053 app key gates the endpoint through `assertApp`
+    live: true,
+    tool: { name: "facilities_subdivide", default: false },
+  },
+  handler,
+);
+```
+
+`run(declaration, req)` in `services/lib/endpoint/` applies: caller and tenant, permission, the app gate,
+idempotency, `withTenant`, the handler (a use-case given the tenant-bound `em`), audit, live announce, and a
+typed failure turned into `APIError`. The literal `api()` call stays in the service (written by
+`tools/scripts/gen-service-api.mjs`, or by hand beside the declaration) so Encore's parser sees it. New endpoints
+are born this way (`tools/scripts/new-endpoint.mjs`); existing ones move one service per pull request, each
+proven by `pnpm api:compat` showing zero wire differences.
+
+A use-case takes the tenant-bound `EntityManager` for its own service's tables (ADR 0051 change 1); ports stay
+for what is outside the service: the publisher, the clock, other services, providers.
 
 ## Checklist for a new or converted module
 

@@ -3,6 +3,7 @@
 - Status: Proposed. The owner decided the vocabulary, the add-on test, the never-gated list, the own-domain
   price and the two new add-ons on 2026-11-15 (sections 1 to 3, 7 and 8). The catalogue index and the gate
   (sections 4 to 6) are a design; nothing in them is built.
+- Superseded by: ADR 0053 (sections 4 to 6), 2026-11-16
 - Date: 2026-11-15
 - Deciders: the owner (decisions of 2026-11-13 to 2026-11-15); Claude (design)
 - Builds on: pricing decisions D1 to D29 (`packages/academorix/domain/src/pricing-catalogue.ts`), row 20.40

@@ -32,9 +32,7 @@ export function missingFieldsLine(
   for (const f of fields) counts.set(f, (counts.get(f) ?? 0) + 1);
   const items = [...counts].map(([f, n]) => (n > 1 ? `${word(f)} (${n})` : word(f)));
   // The list's own separator: Arabic writes its comma, not a Latin one.
-  return locale
-    ? new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(items)
-    : items.join(", ");
+  return items.join(locale && /^(ar|ur|fa)/.test(locale) ? "\u060C " : ", ");
 }
 
 export function PublishLanguages({

@@ -63,11 +63,18 @@ describe("tenancy migrations", () => {
     // founding_offer_grants: who holds a founding offer place (L13): offer key, academy public id,
     // invite id, granter's user id; global so the cap of 10 is counted across academies under one
     // advisory lock (founding-grants.ts). Read and written by tenancy only, code-enforced.
+    // authorities / realm_hosts / realm_sign_in_profiles: sign-in by realm (realms.ts). An
+    // authority is not a tenant; hosts are routing data read before anyone signs in; profiles
+    // belong to an organization or an authority. Every read is filtered on a realm the caller
+    // administers, or is the presentation-safe sign-in context (realms.test.ts).
     expect(global).toEqual(
       [
         "academy_invites",
         "account_members",
         "accounts",
+        "authorities",
+        "realm_hosts",
+        "realm_sign_in_profiles",
         "custom_domain_index",
         "demo_seed_runs",
         "founding_offer_grants",

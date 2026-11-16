@@ -381,6 +381,13 @@ export const ID_PREFIX = {
   apiKey: "apk",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
+  // --- sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md) ---
+  /** Tenancy: an Oversight authority (a realm, not a tenant: it holds no academy data). */
+  authority: "aut",
+  /** Identity: an invitation for an official to join an authority. */
+  authorityInvitation: "aiv",
+  /** Identity: a single-sign-on connection (SAML or OIDC) of an organization, authority or academy. */
+  ssoConnection: "sso",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
   /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */

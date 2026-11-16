@@ -74,6 +74,7 @@ export * from "./pricing-catalogue";
 export * from "./resident-pricing";
 export * from "./signup";
 export * from "./organizations";
+export * from "./signin-realm";
 export * from "./assistant";
 export * from "./ai-provider-status";
 export * from "./assistant-ask";

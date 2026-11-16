@@ -1,0 +1,375 @@
+/*
+ * Sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md).
+ *
+ * The HOST a person came from decides which realm they sign in to (platform, academy,
+ * organization, authority, ops), and from it the sign-in page, the methods and the policy. Never
+ * anything the visitor types. This file holds the pure parts: host classification, the method
+ * words, the sign-in policy shape with its defaults, floors and validator. Services own storage.
+ */
+
+export type RealmKind = "platform" | "academy" | "organization" | "authority" | "ops";
+export const REALM_KINDS: readonly RealmKind[] = [
+  "platform",
+  "academy",
+  "organization",
+  "authority",
+  "ops",
+];
+
+/** Realms that keep a sign-in profile of their own outside the settings service. */
+export type ProfiledRealmKind = "organization" | "authority";
+export const PROFILED_REALM_KINDS: readonly ProfiledRealmKind[] = ["organization", "authority"];
+
+/** Which of an authority's addresses a host is (the Oversight contract's `HostSurface`). */
+export type RealmSurface = "console" | "officials" | "register" | "portal";
+export const REALM_SURFACES: readonly RealmSurface[] = [
+  "console",
+  "officials",
+  "register",
+  "portal",
+];
+
+/** Every way into a session. `sso` means the realm's own SAML or OIDC connection. */
+export type SignInMethod =
+  | "email_link"
+  | "email_code"
+  | "password"
+  | "passkey"
+  | "google"
+  | "apple"
+  | "uae_pass"
+  | "sso";
+export const SIGN_IN_METHODS: readonly SignInMethod[] = [
+  "email_link",
+  "email_code",
+  "password",
+  "passkey",
+  "google",
+  "apple",
+  "uae_pass",
+  "sso",
+];
+
+export const isSignInMethod = (v: unknown): v is SignInMethod =>
+  typeof v === "string" && (SIGN_IN_METHODS as readonly string[]).includes(v);
+
+/* ------------------------------------------------------------------------------- hosts */
+
+/** The environment's host map (ADR 0014 §1), from the service's EnvConfig. */
+export interface HostMap {
+  /** The apex `<slug>.` hosts live under (`academorix.com`); "" = slug hosts are not offered. */
+  apex: string;
+  /** Hosts of the platform realm (`app.`, `auth.`, `console.`). */
+  platformHosts: readonly string[];
+  /** The Ops host (`ops.`); "" = none. */
+  opsHost: string;
+}
+
+/** A hostname as a browser sends it: lower case, no port, no trailing dot; null when not one. */
+export function cleanHostname(input: string | null | undefined): string | null {
+  if (typeof input !== "string") return null;
+  const h = input
+    .trim()
+    .toLowerCase()
+    .replace(/:\d{1,5}$/, "")
+    .replace(/\.$/, "");
+  if (h === "localhost") return h;
+  return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) ? h : null;
+}
+
+/** The host part of an origin or URL (`https://app.academorix.com` → `app.academorix.com`). */
+export function hostOfUrl(url: string): string | null {
+  try {
+    return cleanHostname(new URL(url).host);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a host is before any database read:
+ * - `platform` / `ops`: one of the environment's own hosts;
+ * - `slug`: one label under the apex (`kouta.academorix.com` → `kouta`), an academy or an
+ *   organization; the registry decides which;
+ * - `custom`: anything else that is a hostname, a registered custom host or nothing;
+ * - null: not a hostname.
+ */
+export type HostClass =
+  | { kind: "platform"; host: string }
+  | { kind: "ops"; host: string }
+  | { kind: "slug"; host: string; slug: string }
+  | { kind: "custom"; host: string };
+
+export function classifyHost(input: string | null | undefined, map: HostMap): HostClass | null {
+  const host = cleanHostname(input);
+  if (!host) return null;
+  if (map.platformHosts.includes(host)) return { kind: "platform", host };
+  if (map.opsHost && host === map.opsHost) return { kind: "ops", host };
+  const apex = map.apex.toLowerCase();
+  if (apex && host.endsWith(`.${apex}`)) {
+    const label = host.slice(0, -(apex.length + 1));
+    // One level only (ADR 0014 §2): `a.b.academorix.com` is nobody's.
+    if (label && !label.includes(".")) return { kind: "slug", host, slug: label };
+  }
+  if (apex && host === apex) return null; // the landing, never a sign-in realm
+  return { kind: "custom", host };
+}
+
+/* ------------------------------------------------------------------------------ policy */
+
+export type SecondFactorRule = "off" | "staff" | "everyone";
+
+export interface SignInPolicy {
+  methods: {
+    /** Methods offered on this realm's hosts. */
+    allowed: SignInMethod[];
+    /**
+     * When set, a session for this realm must have been made with one of these (for example
+     * `["sso"]`); null = any allowed method. Always a subset of `allowed`.
+     */
+    required: SignInMethod[] | null;
+  };
+  secondFactor: SecondFactorRule;
+  session: { idleMinutes: number; absoluteHours: number };
+  stepUp: { minutes: number; forRecords: boolean };
+  invitations: {
+    /** Invitations go only to these email domains; null = any. */
+    emailDomains: string[] | null;
+    expiresDays: number;
+    whoMayInvite: "admins" | "managers";
+  };
+  sso: {
+    /** Verified domains of this realm's connection must sign in through it. */
+    required: boolean;
+    /** Make an account at the first single sign-on (just in time). */
+    jit: boolean;
+  };
+}
+
+/** Floors and ceilings every realm's values are clamped to (stricter-only above the floor). */
+export const SIGN_IN_POLICY_LIMITS = {
+  idleMinutes: { min: 5, max: 7 * 24 * 60 },
+  absoluteHours: { min: 1, max: 30 * 24 },
+  stepUpMinutes: { min: 1, max: 60 },
+  invitationDays: { min: 1, max: 30 },
+  emailDomains: 50,
+} as const;
+
+const ALL_BUT_SSO: SignInMethod[] = SIGN_IN_METHODS.filter((m) => m !== "sso");
+
+/** Defaults per realm kind. Officials may use passwords too (owner, 16 Nov 2026). */
+export function defaultSignInPolicy(kind: RealmKind): SignInPolicy {
+  if (kind === "authority")
+    return {
+      methods: {
+        allowed: ["email_link", "email_code", "password", "passkey", "sso"],
+        required: null,
+      },
+      secondFactor: "everyone",
+      session: { idleMinutes: 30, absoluteHours: 12 },
+      stepUp: { minutes: 10, forRecords: true },
+      invitations: { emailDomains: null, expiresDays: 7, whoMayInvite: "admins" },
+      sso: { required: false, jit: false },
+    };
+  if (kind === "ops")
+    return {
+      methods: { allowed: ["email_link", "email_code", "passkey"], required: null },
+      secondFactor: "everyone",
+      session: { idleMinutes: 30, absoluteHours: 12 },
+      stepUp: { minutes: 10, forRecords: true },
+      invitations: { emailDomains: null, expiresDays: 7, whoMayInvite: "admins" },
+      sso: { required: false, jit: false },
+    };
+  return {
+    methods: {
+      allowed: kind === "organization" ? [...ALL_BUT_SSO, "sso"] : [...ALL_BUT_SSO],
+      required: null,
+    },
+    secondFactor: "off",
+    session: { idleMinutes: 7 * 24 * 60, absoluteHours: 30 * 24 },
+    stepUp: { minutes: 10, forRecords: false },
+    invitations: { emailDomains: null, expiresDays: 14, whoMayInvite: "managers" },
+    sso: { required: false, jit: kind === "organization" },
+  };
+}
+
+export interface PolicyProblem {
+  field: string;
+  message: string;
+}
+
+const EMAIL_DOMAIN = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+const int = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) ? v : null;
+
+/**
+ * Check a policy a realm's administrator sends. Answers the cleaned policy, or the problems (each
+ * names its field). Unknown fields are dropped; nothing is guessed.
+ */
+export function parseSignInPolicy(
+  input: unknown,
+  kind: RealmKind,
+): { ok: true; policy: SignInPolicy } | { ok: false; problems: PolicyProblem[] } {
+  const d = defaultSignInPolicy(kind);
+  const p = (input ?? {}) as Partial<Record<keyof SignInPolicy, unknown>>;
+  const problems: PolicyProblem[] = [];
+  const L = SIGN_IN_POLICY_LIMITS;
+
+  const m = (p.methods ?? d.methods) as { allowed?: unknown; required?: unknown };
+  const allowed = Array.isArray(m.allowed) ? [...new Set(m.allowed)] : null;
+  if (!allowed || !allowed.length || !allowed.every(isSignInMethod))
+    problems.push({ field: "methods.allowed", message: "choose at least one known method" });
+  let required: SignInMethod[] | null = null;
+  if (m.required !== null && m.required !== undefined) {
+    const r = Array.isArray(m.required) ? [...new Set(m.required)] : null;
+    if (!r || !r.length || !r.every(isSignInMethod))
+      problems.push({ field: "methods.required", message: "choose known methods or none" });
+    else if (allowed && !r.every((x) => allowed.includes(x)))
+      problems.push({ field: "methods.required", message: "a required method must be allowed" });
+    else required = r as SignInMethod[];
+  }
+
+  const sf = p.secondFactor ?? d.secondFactor;
+  if (sf !== "off" && sf !== "staff" && sf !== "everyone")
+    problems.push({ field: "secondFactor", message: "off, staff or everyone" });
+
+  const s = (p.session ?? d.session) as { idleMinutes?: unknown; absoluteHours?: unknown };
+  const idle = int(s.idleMinutes);
+  const abs = int(s.absoluteHours);
+  if (idle === null || idle < L.idleMinutes.min || idle > L.idleMinutes.max)
+    problems.push({
+      field: "session.idleMinutes",
+      message: `between ${L.idleMinutes.min} and ${L.idleMinutes.max}`,
+    });
+  if (abs === null || abs < L.absoluteHours.min || abs > L.absoluteHours.max)
+    problems.push({
+      field: "session.absoluteHours",
+      message: `between ${L.absoluteHours.min} and ${L.absoluteHours.max}`,
+    });
+  if (idle !== null && abs !== null && idle > abs * 60)
+    problems.push({ field: "session.idleMinutes", message: "not longer than the session itself" });
+
+  const su = (p.stepUp ?? d.stepUp) as { minutes?: unknown; forRecords?: unknown };
+  const sum = int(su.minutes);
+  if (sum === null || sum < L.stepUpMinutes.min || sum > L.stepUpMinutes.max)
+    problems.push({
+      field: "stepUp.minutes",
+      message: `between ${L.stepUpMinutes.min} and ${L.stepUpMinutes.max}`,
+    });
+  if (typeof su.forRecords !== "boolean")
+    problems.push({ field: "stepUp.forRecords", message: "yes or no" });
+
+  const inv = (p.invitations ?? d.invitations) as {
+    emailDomains?: unknown;
+    expiresDays?: unknown;
+    whoMayInvite?: unknown;
+  };
+  let domains: string[] | null = null;
+  if (inv.emailDomains !== null && inv.emailDomains !== undefined) {
+    const list = Array.isArray(inv.emailDomains)
+      ? [
+          ...new Set(
+            inv.emailDomains.map((x) => (typeof x === "string" ? x.trim().toLowerCase() : "")),
+          ),
+        ]
+      : null;
+    if (
+      !list ||
+      !list.length ||
+      list.length > L.emailDomains ||
+      !list.every((x) => EMAIL_DOMAIN.test(x))
+    )
+      problems.push({ field: "invitations.emailDomains", message: "list of email domains" });
+    else domains = list;
+  }
+  const days = int(inv.expiresDays);
+  if (days === null || days < L.invitationDays.min || days > L.invitationDays.max)
+    problems.push({
+      field: "invitations.expiresDays",
+      message: `between ${L.invitationDays.min} and ${L.invitationDays.max}`,
+    });
+  if (inv.whoMayInvite !== "admins" && inv.whoMayInvite !== "managers")
+    problems.push({ field: "invitations.whoMayInvite", message: "admins or managers" });
+
+  const sso = (p.sso ?? d.sso) as { required?: unknown; jit?: unknown };
+  if (typeof sso.required !== "boolean" || typeof sso.jit !== "boolean")
+    problems.push({ field: "sso", message: "yes or no" });
+  if (sso.required === true && allowed && !allowed.includes("sso"))
+    problems.push({ field: "sso.required", message: "allow single sign-on first" });
+
+  if (problems.length) return { ok: false, problems };
+  return {
+    ok: true,
+    policy: {
+      methods: { allowed: allowed as SignInMethod[], required },
+      secondFactor: sf as SecondFactorRule,
+      session: { idleMinutes: idle!, absoluteHours: abs! },
+      stepUp: { minutes: sum!, forRecords: su.forRecords as boolean },
+      invitations: {
+        emailDomains: domains,
+        expiresDays: days!,
+        whoMayInvite: inv.whoMayInvite as "admins" | "managers",
+      },
+      sso: { required: sso.required as boolean, jit: sso.jit as boolean },
+    },
+  };
+}
+
+/** Whether an email's domain may be invited under the policy. */
+export function emailDomainAllowed(policy: SignInPolicy, email: string): boolean {
+  const list = policy.invitations.emailDomains;
+  if (!list) return true;
+  const at = email.lastIndexOf("@");
+  const domain =
+    at > 0
+      ? email
+          .slice(at + 1)
+          .trim()
+          .toLowerCase()
+      : "";
+  return !!domain && list.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
+/** Whether a session made with `method` satisfies the policy's required methods. */
+export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | null): boolean {
+  if (!method || !policy.methods.allowed.includes(method)) return false;
+  return !policy.methods.required || policy.methods.required.includes(method);
+}
+
+/* ------------------------------------------------------------------------- public context */
+
+/** Presentation-safe sign-in context of a host. No ids, counts, plans or statuses. */
+export interface SignInContext {
+  outcome: "found";
+  realm: {
+    kind: RealmKind;
+    /** The realm's display name ("Elite Sports Group"). */
+    name: string;
+    shortName: string | null;
+    /** For an authority host: which of its addresses this is. */
+    surface: RealmSurface | null;
+  };
+  brand: {
+    accent: string | null;
+    logoUrl: string | null;
+    logoDarkUrl: string | null;
+  };
+  copy: { heading: string | null; welcome: string | null };
+  languages: string[];
+  defaultLocale: string | null;
+  methods: {
+    allowed: SignInMethod[];
+    required: SignInMethod[] | null;
+    /** Single-sign-on buttons: a label and a protocol, never an issuer, client id or URL. */
+    sso: { key: string; label: string; protocol: "saml" | "oidc" }[];
+  };
+  /** Run email-first home-realm discovery after the email is typed. */
+  discovery: boolean;
+  legal: { privacyUrl: string | null; termsUrl: string | null };
+  environment: "beta" | "staging" | "production" | null;
+  /** The cleaned host the context is for; the auth page returns there after sign-in. */
+  host: string;
+}
+
+export type SignInContextAnswer = SignInContext | { outcome: "unknown_host" };

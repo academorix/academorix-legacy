@@ -42,13 +42,21 @@ export async function slugHeld(
   slug: string,
   exceptId?: string,
   now = new Date(),
+  opts: { ignoreOrganizations?: boolean } = {},
 ): Promise<boolean> {
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,
     $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: now } }],
   });
-  return row !== null;
+  if (row !== null) return true;
+  if (opts.ignoreOrganizations) return false;
+  // Sign-in by realm: an organization's address shares the one-label namespace (realms.ts).
+  const [org] = await em.execute<{ id: string }[]>(
+    `SELECT id FROM accounts WHERE slug = ? LIMIT 1`,
+    [slug],
+  );
+  return org !== undefined;
 }
 
 /** The redirect window that starts at `now`. */

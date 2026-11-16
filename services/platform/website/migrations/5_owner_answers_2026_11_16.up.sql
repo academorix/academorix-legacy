@@ -36,7 +36,8 @@ UPDATE website_promotions
 -- will contain them and the price book must say so"). The price book is the build lane's: until it
 -- says `live`, this record is what the site reads (the website status endpoint wins over the price
 -- book on the landing: apps/web `addon-status-overlay.ts`). One chip per add-on page, keyed by its
--- address. None of these keys has a code ceiling (status-rule.ts ADD_ON_CHIPS), on purpose.
+-- address. The code ceiling (status-rule.ts) honours this as an explicit override list, OWNER_LIVE_OVERRIDES, for
+-- exactly these four keys; the list is deleted once the price book says `live` (its test says when).
 INSERT INTO website_status_chips (key, label, kind, status, notes, changed_by, changed_at, reason) VALUES
   ('/pricing/add-ons/own-domain',  'Add-on: Own domain',      'page', 'live', '{}', NULL, now(), NULL),
   ('/pricing/add-ons/payroll-wps', 'Add-on: Payroll and WPS', 'page', 'live', '{}', NULL, now(), NULL),

@@ -1,11 +1,12 @@
-import { withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { website } from "~encore/clients";
+import { support, website } from "~encore/clients";
 
 import { authAs, idem } from "../../lib/testing";
-import { runDuePages } from "./content-pages";
-import { fakeContent, resetFakeContent } from "./content-store";
+import { purgeCounts } from "./content-activity";
+import { publishPage, runDuePages } from "./content-pages";
+import { fakeContent, resetFakeContent, type ContentStore } from "./content-store";
 import type { NavDoc } from "./content-structure";
 import { getOrm } from "./orm";
 import { REASON, websiteWorld, type WebsiteWorld } from "./test-world";
@@ -405,6 +406,87 @@ describe("website content bridge", () => {
         { authData: W.a },
       );
       expect(act.entries[0]).toMatchObject({ actorUserId: W.b.userID, subject: "/pricing" });
+    });
+
+    it("a scheduled publish runs as the operator who scheduled it, and is in the history and the operator trail", async () => {
+      const soon = new Date(Date.now() + 3_600_000).toISOString();
+      await website.scheduleWebsitePage(
+        { ...pricing, idempotencyKey: idem(), at: soon },
+        { authData: W.a },
+      );
+      expect(await runDuePages(new Date(Date.now() + 2 * 3_600_000))).toMatchObject({
+        due: 1,
+        published: 1,
+        dropped: 0,
+      });
+      const act = await website.websiteActivity(
+        { result: "scheduled_publish", since: "24h" },
+        { authData: W.a },
+      );
+      expect(act.entries[0]).toMatchObject({
+        actorUserId: W.a.userID,
+        subject: "/pricing",
+        fields: ["ru"],
+      });
+      const { entries } = await support.operatorTrail({ limit: 100 }, { authData: W.roster });
+      const mine = entries.filter(
+        (e) => e.action === "website.page_scheduled_publish" && e.body.includes("/pricing"),
+      );
+      expect(mine.length).toBeGreaterThanOrEqual(1);
+      expect(mine[0]!.body).toContain("run by the schedule");
+      expect(mine[0]!.body).not.toContain("new words");
+    });
+
+    it("a schedule whose operator no longer holds `website` is dropped, not published, and says so", async () => {
+      // A user who is not on the roster (any more) scheduled this page.
+      const gone = fromPublicId("user", newPublicId("user"));
+      await withGlobal(await getOrm(), (em) =>
+        em.execute(
+          `INSERT INTO website_page_schedules (doc_type, slug, publish_at, locales, scheduled_by, scheduled_at)
+           VALUES (?, ?, ?, ARRAY['ru']::text[], ?, now())`,
+          ["page", "pricing", new Date(Date.now() - 1000), gone],
+        ),
+      );
+      expect(await runDuePages(new Date())).toMatchObject({ due: 1, published: 0, dropped: 1 });
+      expect(fakeContent().has("drafts.page-pricing-ru")).toBe(true);
+      const act = await website.websiteActivity(
+        { result: "schedule_dropped", since: "24h" },
+        { authData: W.a },
+      );
+      expect(act.entries[0]).toMatchObject({ subject: "page:pricing", to: null });
+      expect((await website.websitePages({ status: "scheduled" }, { authData: W.a })).total).toBe(
+        0,
+      );
+    });
+
+    it("a publish the content engine refuses leaves its history row AND a correcting one, and the draft", async () => {
+      const real = fakeContent();
+      const failing = Object.assign(Object.create(real) as ContentStore, {
+        commit: async () => {
+          throw new Error("engine said no");
+        },
+      });
+      await expect(
+        publishPage(failing, {
+          type: "page",
+          slug: "pricing",
+          locales: [],
+          userId: W.a.userID,
+          reason: null,
+          action: "publish",
+        }),
+      ).rejects.toThrow("engine said no");
+      expect(real.has("drafts.page-pricing-ru")).toBe(true);
+      const act = await website.websiteActivity({ type: "page", since: "24h" }, { authData: W.a });
+      const mine = mineOnly(act.entries).filter((e) => e.subject === "/pricing");
+      expect(mine.map((e) => e.action)).toEqual(
+        expect.arrayContaining(["publish", "publish_failed"]),
+      );
+      expect(mine.find((e) => e.action === "publish_failed")).toMatchObject({
+        from: "draft",
+        to: "draft",
+        fields: ["ru"],
+      });
     });
   });
 
@@ -955,6 +1037,23 @@ describe("website content bridge", () => {
       expect(found).toMatchObject({ kind: "words", visitorsSee: "english_only", locale: null });
       expect(r.oldestSince).toBe(r.items[0]!.since);
       expect(JSON.stringify(r)).not.toMatch(/\b(usr|per|ath|tnt)_[0-9a-z]{20,}\b/);
+    });
+
+    it("the counters the public site writes are kept 90 days, then purged", async () => {
+      await withGlobal(await getOrm(), (em) =>
+        em.execute(
+          `INSERT INTO website_content_counts (kind, path, locale, day, hits, first_at, last_at)
+           VALUES ('fallback_prices', '/purge-old', '-', current_date - 120, 3, now(), now()),
+                  ('fallback_prices', '/purge-new', '-', current_date - 10, 3, now(), now())`,
+        ),
+      );
+      expect((await purgeCounts()).purged).toBeGreaterThanOrEqual(1);
+      const left = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ path: string }[]>(
+          `SELECT path FROM website_content_counts WHERE path IN ('/purge-old', '/purge-new')`,
+        ),
+      );
+      expect(left.map((r) => r.path)).toEqual(["/purge-new"]);
     });
 
     it("the overview: counts, structure, redirects, fallbacks, recent; last known counts while the engine is down", async () => {

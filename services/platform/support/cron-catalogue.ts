@@ -495,4 +495,16 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     schedule: "45 3 * * *",
     service: "platform/webhooks",
   },
+  {
+    name: "website-content-counts-retention",
+    title: "Purge website redirect and fallback counters older than 90 days",
+    schedule: "20 3 * * *",
+    service: "platform/website",
+  },
+  {
+    name: "website-publish-due-pages",
+    title: "Publish the website pages that were scheduled",
+    schedule: "every 1m",
+    service: "platform/website",
+  },
 ];

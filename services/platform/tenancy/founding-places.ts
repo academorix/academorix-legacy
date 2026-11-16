@@ -27,13 +27,7 @@ export const foundingPlaces = api(
       const o = foundingOffer(req.key);
       if (!o) return { key: req.key, maxGrants: null, held: null, left: null, open: false };
       const open = offerNow().getTime() <= new Date(o.grantableUntil).getTime();
-      const tx = await db.begin();
-      let held: number;
-      try {
-        held = await offersHeld(tx, req.key);
-      } finally {
-        await tx.rollback();
-      }
+      const held = await offersHeld(db, req.key);
       return {
         key: req.key,
         maxGrants: o.maxGrants,

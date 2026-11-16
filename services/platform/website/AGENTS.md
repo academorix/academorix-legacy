@@ -1,33 +1,64 @@
 # website — agent notes
 
-Ops > Website: what a visitor reads on academorix.com that is not page words (those stay in Sanity,
-opened from Ops). Promotions, status chips, providers and the versioned price catalogue. Plan:
-`.claude/worktrees/OPS-WEBSITE-CONTROL-PLAN.md`.
+Ops > Website: what a visitor reads on academorix.com, controlled from Ops (owner, 15 Nov 2026: "control all
+things from ops, no hard coding or code level content access"). Promotions, status chips, providers and the
+versioned price catalogue are records here; page words, sections, menus and redirects stay in Sanity (the
+content engine BEHIND Ops) and are read and published through the content bridge (`content-*.ts`, see README).
+The owner signs in to Ops only. Rules the design rests on:
+
+- Ops is the one door: nothing a visitor reads is fixed in code. A fallback the site served is reported
+  (`/website/public/fallback-report`) and listed in Ops.
+- Writes need the roster capability `website`. Prices and promotions also need a SECOND operator's approval.
+- Sport facts, product screens in frames, form behaviour and legal approval stay in code on purpose.
 
 - Every table is GLOBAL by design (Academorix's own site, no tenant, no RLS), like `founding_offer_grants`
   and the support roster. Access is code-enforced: operator endpoints need the roster capability
   `website` to write (`authority.ts`); every operator may read (`canEdit` says whether they can write).
   The public endpoints (`public.ts`) have no sign-in and return only visitor-safe fields.
-- Writes: capability `website`, an `Idempotency-Key`, a typed reason (10-500) where a visitor's view
-  changes, and a fresh second factor (step-up) on approve, pause, resume, end, schedule, cancel, status
-  and provider changes. Approval of a promotion or a catalogue version must come from a DIFFERENT
-  operator than the submitter (`website_second_operator_needed`).
+- Writes: capability `website`, an `Idempotency-Key` and, on most of them, a fresh second factor (step-up).
+  Reason and second operator are NOT uniform; they follow what the change does:
+  - Promotions, prices (catalogue versions), status chips and providers: a typed reason (10-500) is REQUIRED
+    on the changes that alter what visitors see or are charged (approve, reject, pause, resume, end, schedule,
+    cancel, status set, provider edit). Approving a promotion or a catalogue version must come from a DIFFERENT
+    operator than the submitter (`website_second_operator_needed`): these go live for everyone at once, and the
+    price book is what billing will charge. (Owner plan, 15 Nov.)
+  - Pages (publish, schedule, unschedule), structure publish and redirects (add, edit, remove, import): step-up
+    only; the reason is OPTIONAL (kept in the history when given), and there is no second operator. Why: the
+    words are drafted in the editor (Sanity) and Ops publishes them behind the checks (no broken link, required
+    fields, no price typed into words); a redirect cannot loop; each is one operator's reversible content
+    edit, not a price or a promise. Restore of a page version is the exception: a reason is required.
+  - A scheduled page publish runs as the operator who scheduled it, but only while that operator still holds
+    `website` (`runDuePages` re-reads the roster capability; otherwise the schedule is dropped with a history
+    row `schedule_dropped`). It is recorded like a manual publish: `website_changes` row (action
+    `scheduled_publish`) and an operator-trail line through `support.recordScheduledOperatorAction`.
+  - A page publish writes its history row FIRST (its own transaction), then commits to the content engine; if
+    the engine refuses, a correcting row `publish_failed` is added (the history is append-only).
 - Audit: every write adds a row to `website_changes` (append-only trigger) and a line in the operator
   trail (`support.recordOperatorAction`): ids, states, field names, version numbers. Never wording,
   amounts or notes. A trail failure is logged, never thrown.
+- Public endpoints: `limit.ts` / `limit-rule.ts` (per visitor, 429 with `Retry-After`; the two POST beacons are
+  tighter and only count: fixed path/kind/locale shapes, at most 300 paths per day, rows purged after 90 days by
+  the cron `website-content-counts-retention`). The landing's edge proof is not required on them yet
+  (`BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`): the counters are indicative until it is.
+- Crons live in `jobs.ts` (and are listed in `platform/support/cron-catalogue.ts`).
+- Secret: `SanityOpsToken` (Editor token for the content engine), read only through `readAppSecret`; unset =
+  the bridge answers `website_content_unavailable` (503). Value set by the owner, never in a file.
 - Pure rules (no Encore): `promotion-rule.ts`, `catalogue-rule.ts`, `status-rule.ts`, `provider-rule.ts`,
-  `provider-catalogue.ts`, `placeholders.ts`, `catalogue-wire.ts`, `canonical.ts`. Test them directly.
+  `provider-catalogue.ts`, `placeholders.ts`, `catalogue-wire.ts`, `canonical.ts`, `content-rule.ts`, `limit-rule.ts`. Test them directly.
 - Encore's parser refuses `(typeof X)[number]` and `ReturnType<...>` in API types: declare unions and
   interfaces explicitly, and give each public response its own interface with `cacheControl`.
 - jsonb reorders object keys: compare stored JSON with `sameJson` / `canonical`, never `JSON.stringify`.
 - Money is integer minor units; the formatted strings come from `catalogue-wire.ts` (`formatFixed`, always
-  two decimals). Yearly amounts come from `quotedPeriodMinor` (what billing charges), never a multiplication.
+  two decimals: `formatMoney` drops the decimals of a whole amount, which the public price book must not). Yearly amounts come from `quotedPeriodMinor` (what billing charges), never a multiplication.
 - THE one resolver: `catalogueInForce` (`catalogue-resolver.ts`). Flag `billing.catalogue.fromRecord` OFF
   (default everywhere) = the code price book; ON = the approved version in force. The public catalogue and
   the promotions' `{price}` / `{months}` read only it. Billing is NOT rewired: see README "Before the flag".
   Until then `chargedFromCodeProblems` keeps plan prices, founding terms and the trial of a version equal to
   what is charged; flip `BILLING_READS_RESOLVER` in the change that rewires billing.
-- A status chip tied to an add-on that is not on sale (`launchState` soon / after_launch) can only be Coming.
+- A status chip tied to an add-on that is not on sale (`launchState` soon / after_launch) can only be Coming,
+  except the explicit owner override list `OWNER_LIVE_OVERRIDES` (`status-rule.ts`: own domain, payroll and
+  WPS, Shop, Operations are Live by the owner's decision of 2026-11-16). Delete an entry once the price book
+  says `live` (`staleOverrides()`; its test fails until you do).
   A provider's product status is read from the code (`INTEGRATIONS` or a status declared next to its proof);
   an operator edits only site fields.
 
@@ -41,3 +72,7 @@ opened from Ops). Promotions, status chips, providers and the versioned price ca
 | Provider site wording, subprocessor flag, processing location, purpose | `website_providers` | public | feeds the trust pages; the product status is not stored |
 | Price catalogue versions (the whole catalogue as JSON) | `website_catalogue_versions` | internal until approved, public once in force | integer minor units per currency; version 1 is imported by an operator, never by a migration |
 | Change history (subject, key, states, field names, version numbers, reason) | `website_changes` | internal | append-only; never wording, amounts or notes |
+| Redirects (paths, who added: operator user id) | `website_redirects` | public once served | the landing edge reads paths only |
+| Fallback and redirect-use counts (kind, path, language, day) | `website_content_counts` | internal | no visitor id, IP or user agent; purged after 90 days |
+| A scheduled publish (page, languages, time, operator user id) | `website_page_schedules` | internal | removed when it runs or is dropped |
+| Page words and the navigation | the content engine (Sanity), not here | public once published | Ops reads and writes them through the Ops token; only ids and field names are kept in Ops |

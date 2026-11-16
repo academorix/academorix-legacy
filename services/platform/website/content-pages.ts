@@ -1,8 +1,7 @@
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
-import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
-import { error as logError } from "encore.dev/log";
+import { error as logError, warn as logWarn } from "encore.dev/log";
+import { support } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -27,6 +26,7 @@ import {
   baseId,
   canPublish,
   changeSummary,
+  countsOf,
   draftId,
   factsOf,
   idsOf,
@@ -49,7 +49,6 @@ import type {
   LocaleStatus,
   PageKind,
   PageLanguages,
-  WebsitePageCounts,
   WebsitePageDetail,
   WebsitePageRow,
   WebsitePageVersion,
@@ -94,24 +93,6 @@ const parseLocales = (v: string | undefined): ContentLocale[] =>
     .filter(isLocale);
 
 // --- list ----------------------------------------------------------------------------------------
-
-export function countsOf(
-  groups: readonly PageGroup[],
-  scheduled: ReadonlySet<string>,
-): WebsitePageCounts {
-  let changes = 0;
-  let missing = 0;
-  let drafts = 0;
-  let sched = 0;
-  for (const g of groups) {
-    const f = factsOf(g);
-    if (f.changesWaiting) changes++;
-    if (f.missing.length > 0) missing++;
-    if (f.neverPublished && g.docs.en.draft) drafts++;
-    if (scheduled.has(pageKey(g.type, g.slug))) sched++;
-  }
-  return { all: groups.length, changes, missingLanguage: missing, scheduled: sched, drafts };
-}
 
 export const websitePages = api(
   { expose: true, auth: true, method: "GET", path: "/website/operator/pages" },
@@ -386,12 +367,13 @@ export interface PublishArgs {
 
 /**
  * Publishes the drafts of a page: each language's draft becomes the live document and the draft is
- * removed, in one transaction at the content engine; then the history row. Refuses (`blocked`) with the
- * checks that fail, and (`state`) when there is nothing to publish.
+ * removed, in one transaction at the content engine; the history row is written FIRST and committed on its
+ * own, so a page can never be live without a history row. If the engine then refuses, a compensating
+ * `publish_failed` row (append-only history, so a new row, never an edit) says the earlier one did not
+ * happen. Refuses (`blocked`) with the checks that fail, and (`state`) when there is nothing to publish.
  */
 export async function publishPage(
   store: ContentStore,
-  em: EntityManager,
   a: PublishArgs,
 ): Promise<{
   published: ContentLocale[];
@@ -415,21 +397,48 @@ export async function publishPage(
     mutations.push({ createOrReplace: { ...draft, _id: baseId(draft._id) } });
     mutations.push({ delete: { id: draftId(draft._id) } });
   }
-  await store.commit(mutations);
-  addContentChange(em, a.userId, {
-    subject: "page",
+  const change = {
+    subject: "page" as const,
     key: g.address,
-    action: a.action,
     from: "draft",
-    to: "published",
-    fields: preview.locales,
+    fields: preview.locales as string[],
     reason: a.reason,
+  };
+  // 1. The history first (committed on its own): the live page is never without it.
+  await withGlobal(await getOrm(), async (em) => {
+    addContentChange(em, a.userId, { ...change, action: a.action, to: "published" });
+    await em.flush();
   });
-  await em.execute(`DELETE FROM website_page_schedules WHERE doc_type = ? AND slug = ?`, [
-    g.type,
-    g.slug,
-  ]);
-  await em.flush();
+  // 2. The content engine.
+  try {
+    await store.commit(mutations);
+  } catch (e) {
+    await withGlobal(await getOrm(), async (em) => {
+      addContentChange(em, a.userId, { ...change, action: `${a.action}_failed`, to: "draft" });
+      await em.flush();
+    }).catch((err: unknown) =>
+      logError("website: a page publish failed and its correcting history row was not written", {
+        type: a.type,
+        slug: a.slug,
+        error: err instanceof Error ? err.name : "unknown",
+      }),
+    );
+    throw e;
+  }
+  // 3. The schedule goes. A failure leaves a stale schedule that the cron later drops ("no changes
+  //    waiting"); it never undoes the publish.
+  await withGlobal(await getOrm(), (em) =>
+    em.execute(`DELETE FROM website_page_schedules WHERE doc_type = ? AND slug = ?`, [
+      g.type,
+      g.slug,
+    ]),
+  ).catch((err: unknown) =>
+    logWarn("website: a published page's schedule was not removed", {
+      type: a.type,
+      slug: a.slug,
+      error: err instanceof Error ? err.name : "unknown",
+    }),
+  );
   return { published: preview.locales, changes: preview.changes, address: g.address };
 }
 
@@ -456,16 +465,14 @@ export const publishWebsitePage = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const done = await withGlobal(await getOrm(), (em) =>
-            publishPage(store, em, {
-              type: req.docType,
-              slug: req.slug,
-              locales,
-              userId: o.userId,
-              reason,
-              action: "publish",
-            }),
-          );
+          const done = await publishPage(store, {
+            type: req.docType,
+            slug: req.slug,
+            locales,
+            userId: o.userId,
+            reason,
+            action: "publish",
+          });
           await contentTrail(o, {
             subject: "page",
             key: done.address,
@@ -706,7 +713,55 @@ export interface DueResult {
   retry: number;
 }
 
-/** Publishes every scheduled page whose time has come. A blocked page is dropped from the schedule and says so in the history. */
+/**
+ * The operator trail for a scheduled run (a cron has no session): recorded as the operator who set the
+ * schedule up, through support's `recordScheduledOperatorAction`. Ids, languages and the action only; a
+ * failure is logged, never thrown (the change is committed).
+ */
+async function scheduledTrail(
+  userId: string,
+  action: string,
+  key: string,
+  fields: readonly string[],
+  note?: string,
+): Promise<void> {
+  try {
+    await support.recordScheduledOperatorAction({
+      operatorUserId: userId,
+      action: `website.page_${action}`.replace(/[^a-z0-9_.]/g, "_"),
+      body: [`page ${key}`, fields.length ? `fields: ${fields.join(", ")}` : null, note]
+        .filter(Boolean)
+        .join("; ")
+        .slice(0, 1800),
+      key: "website.page",
+    });
+  } catch (e) {
+    logError("website: a scheduled run is not in the operator trail", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+  }
+}
+
+/**
+ * Whether the operator who scheduled still holds `website` (the roster capability, read now from support,
+ * as every operator write does). "unknown" = support did not answer: the page stays scheduled and the
+ * cron tries again next minute.
+ */
+export async function schedulerStillAllowed(userId: string): Promise<"yes" | "no" | "unknown"> {
+  try {
+    const { capabilities } = await support.operatorCapabilities({ userId });
+    return capabilities.includes("website") ? "yes" : "no";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Publishes every scheduled page whose time has come, as the operator who scheduled it, but ONLY while
+ * that operator still holds `website`: otherwise the schedule is dropped with a history row
+ * (`schedule_dropped`) and an operator-trail entry. A blocked page is dropped the same way
+ * (`schedule_failed`). Both the publish and the drops are in the history and in the operator trail.
+ */
 export async function runDuePages(
   now: Date,
   store: ContentStore = contentStore(),
@@ -720,26 +775,70 @@ export async function runDuePages(
   );
   const due = dueRaw.map((s) => ({ ...s, publish_at: asDate(s.publish_at) }));
   const out: DueResult = { due: due.length, published: 0, dropped: 0, retry: 0 };
+  /** Removes the schedule and says why, in the history and in the operator trail. */
+  const drop = async (
+    s: (typeof due)[number],
+    userId: string,
+    action: "schedule_failed" | "schedule_dropped",
+    note: string,
+  ) => {
+    out.dropped++;
+    await withGlobal(await getOrm(), async (em) => {
+      await em.execute(`DELETE FROM website_page_schedules WHERE doc_type = ? AND slug = ?`, [
+        s.doc_type,
+        s.slug,
+      ]);
+      addContentChange(em, userId, {
+        subject: "page",
+        key: `${s.doc_type}:${s.slug}`,
+        action,
+        from: s.publish_at.toISOString(),
+        to: null,
+      });
+      await em.flush();
+    });
+    await scheduledTrail(userId, action, `${s.doc_type}:${s.slug}`, [], note);
+  };
   for (const s of due) {
-    try {
-      await withGlobal(await getOrm(), (em) =>
-        publishPage(store, em, {
+    const userId = toPublicId("user", s.scheduled_by) as string;
+    const allowed = await schedulerStillAllowed(userId);
+    if (allowed === "unknown") {
+      out.retry++;
+      continue;
+    }
+    if (allowed === "no") {
+      logError(
+        "website: a scheduled page was not published: its scheduler no longer holds website",
+        {
           type: s.doc_type,
           slug: s.slug,
-          locales: asList(s.locales).filter(isLocale),
-          userId: toPublicId("user", s.scheduled_by) as string,
-          reason: null,
-          action: "scheduled_publish",
-        }),
+        },
       );
+      await drop(
+        s,
+        userId,
+        "schedule_dropped",
+        "the operator who scheduled it no longer holds website",
+      );
+      continue;
+    }
+    try {
+      const done = await publishPage(store, {
+        type: s.doc_type,
+        slug: s.slug,
+        locales: asList(s.locales).filter(isLocale),
+        userId,
+        reason: null,
+        action: "scheduled_publish",
+      });
       out.published++;
+      await scheduledTrail(userId, "scheduled_publish", done.address, done.published);
     } catch (e) {
       const unavailable = e instanceof Error && e.name === "ContentUnavailable";
       if (unavailable) {
         out.retry++;
         continue;
       }
-      out.dropped++;
       logError(
         "website: a scheduled page could not be published and was removed from the schedule",
         {
@@ -748,20 +847,7 @@ export async function runDuePages(
           error: e instanceof Error ? e.name : "unknown",
         },
       );
-      await withGlobal(await getOrm(), async (em) => {
-        await em.execute(`DELETE FROM website_page_schedules WHERE doc_type = ? AND slug = ?`, [
-          s.doc_type,
-          s.slug,
-        ]);
-        addContentChange(em, toPublicId("user", s.scheduled_by) as string, {
-          subject: "page",
-          key: `${s.doc_type}:${s.slug}`,
-          action: "schedule_failed",
-          from: s.publish_at.toISOString(),
-          to: null,
-        });
-        await em.flush();
-      });
+      await drop(s, userId, "schedule_failed", "it could not be published");
     }
   }
   return out;
@@ -770,12 +856,5 @@ export async function runDuePages(
 export const publishDueWebsitePages = api({}, async (): Promise<DueResult> =>
   guard(async () => runDuePages(new Date())),
 );
-
-const _cron = new CronJob("website-publish-due-pages", {
-  title: "Publish the website pages that were scheduled",
-  every: "1m",
-  endpoint: publishDueWebsitePages,
-});
-void _cron;
 
 export { groupOf, historyOf, publishPreview };

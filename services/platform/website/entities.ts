@@ -131,7 +131,66 @@ export const CatalogueVersionRow = defineEntity({
   },
 });
 
-export const ENTITIES = [PromotionRow, StatusChipRow, ProviderRow, ChangeRow, CatalogueVersionRow];
+/**
+ * The redirects the landing edge applies (migration 4). The content endpoints read and write them with
+ * raw SQL (a conflict-tolerant import, counters joined in one statement); the entity is here so the
+ * schema-drift test covers the table. Ids are raw UUIDv7 (`uuidv7()`), never shown outside the service.
+ */
+export const RedirectDbRow = defineEntity({
+  name: "RedirectDbRow",
+  tableName: "website_redirects",
+  properties: {
+    id: p.uuid().primary(),
+    fromPath: p.text(),
+    toPath: p.text(),
+    status: p.integer(),
+    locales: p.boolean(),
+    createdBy: p.uuid().nullable(),
+    createdAt: ts(),
+    updatedBy: p.uuid().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** What the public site reports without personal data: fallbacks served and redirects used, per day (migration 4). */
+export const ContentCountRow = defineEntity({
+  name: "ContentCountRow",
+  tableName: "website_content_counts",
+  properties: {
+    kind: p.text().primary(),
+    path: p.text().primary(),
+    locale: p.text().primary(),
+    day: p.date().primary(),
+    hits: p.integer(),
+    firstAt: ts(),
+    lastAt: ts(),
+  },
+});
+
+/** A page publish an operator scheduled; the cron publishes what is due (migration 4). */
+export const PageScheduleRow = defineEntity({
+  name: "PageScheduleRow",
+  tableName: "website_page_schedules",
+  properties: {
+    docType: p.text().primary(),
+    slug: p.text().primary(),
+    publishAt: ts(),
+    locales: p.array().columnType("text[]"),
+    scheduledBy: p.uuid(),
+    scheduledAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  PromotionRow,
+  StatusChipRow,
+  ProviderRow,
+  ChangeRow,
+  CatalogueVersionRow,
+  RedirectDbRow,
+  ContentCountRow,
+  PageScheduleRow,
+];
 
 export type PromotionEntity = InferEntity<typeof PromotionRow>;
 export type CatalogueVersionEntity = InferEntity<typeof CatalogueVersionRow>;

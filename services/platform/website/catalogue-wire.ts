@@ -21,7 +21,14 @@ import { LOCALES, type Locale } from "./promotion-rule";
  * One builder for both sources, so the code book and a record version answer in the same shape.
  */
 
-/** Always two decimals (three for BHD / KWD / OMR), in the visitor's locale: "AED 449.00". */
+/**
+ * Always two decimals (three for BHD / KWD / OMR), in the visitor's locale: "AED 449.00".
+ *
+ * Why not `formatMoney` (`@academorix/domain`, AGENTS.md rule 3): that one drops the decimals of a whole
+ * amount ("AED 449"), and the owner's rule for the public price book is the fixed form on every price, so a
+ * list never mixes "449" and "449.50". It uses the same `currencyExponent` and integer minor units; if
+ * `formatMoney` gains a "fixed decimals" option this becomes a one-line call to it.
+ */
 export function formatFixed(amountMinor: number, currency: string, locale: Locale): string {
   const exp = currencyExponent(currency);
   return new Intl.NumberFormat(locale, {

@@ -5,7 +5,7 @@ import {
   PRICING_DECIDED_ON,
   type CatalogueBook,
 } from "@academorix/domain";
-import { error as logError } from "encore.dev/log";
+import { error as logError, warn as logWarn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
@@ -36,7 +36,14 @@ export async function fromRecordOn(): Promise<boolean> {
       { authData: authAs({ tenantID: null, name: "Academorix website catalogue" }) },
     )
     .then((r) => r.on)
-    .catch(() => false);
+    .catch((e: unknown) => {
+      // The flag service did not answer: the code price book is served (the safe default). Say so, value-free.
+      logWarn("website: the catalogue flag could not be read; serving the code price book", {
+        flag: CATALOGUE_FROM_RECORD_FLAG,
+        error: e instanceof Error ? e.name : "unknown",
+      });
+      return false;
+    });
 }
 
 export interface InForce {

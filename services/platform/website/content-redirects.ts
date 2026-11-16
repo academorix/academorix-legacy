@@ -1,14 +1,11 @@
-import { randomUUID } from "node:crypto";
-
-import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, uuidv7, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { clientIp, hit, skipIp } from "../../lib/rate-limit";
 import { operatorToRead, operatorToWrite, reasonOf } from "./authority";
-import { idempotencyStore, publicLimits } from "./cache";
+import { idempotencyStore } from "./cache";
 import { addContentChange, contentTrail } from "./content-authority";
 import { contentError, contentGuard } from "./content-errors";
 import { asRedirectRow, checkOf, loadGroups, loadRedirectRows, pageReach } from "./content-load";
@@ -33,6 +30,8 @@ import type {
   WebsiteRedirectRef,
   WebsiteRedirectsList,
 } from "./content-wire";
+import { limited, limitedBeacon } from "./limit";
+import { BEACON_RULE, CONTENT_PUBLIC_RULE } from "./limit-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -255,7 +254,7 @@ export const createWebsiteRedirect = api(
         async () => {
           const { from, to } = await mustBeSavable(req.from, req.to);
           const status = statusOfKind(req.kind, 301);
-          const id = randomUUID();
+          const id = uuidv7();
           try {
             await withGlobal(await getOrm(), async (em) => {
               await em.execute(
@@ -503,7 +502,7 @@ export const importWebsiteRedirects = api(
                 `INSERT INTO website_redirects (id, from_path, to_path, status, locales, created_by, created_at, updated_by, updated_at)
                  VALUES (?, ?, ?, ?, true, ?, now(), ?, now()) ON CONFLICT (from_path) DO NOTHING`,
                 [
-                  randomUUID(),
+                  uuidv7(),
                   r.from,
                   r.to,
                   r.status,
@@ -535,30 +534,11 @@ export const importWebsiteRedirects = api(
 
 // --- public: the document the landing edge reads, and the use counter ---------------------------
 
-const PUBLIC_RULE = { bucket: "website-content-public", max: 120, windowMs: 60_000 };
-const BEACON_RULE = { bucket: "website-content-beacon", max: 120, windowMs: 60_000 };
-
-export async function limited(rule: {
-  bucket: string;
-  max: number;
-  windowMs: number;
-}): Promise<void> {
-  const ip = (() => {
-    try {
-      return clientIp();
-    } catch {
-      return "unknown";
-    }
-  })();
-  if (skipIp(ip)) return;
-  await hit(publicLimits, rule, ip);
-}
-
 export const publicWebsiteRedirects = api(
   { expose: true, auth: false, method: "GET", path: "/website/public/redirects" },
   async (): Promise<PublicRedirects> =>
     guard(async () => {
-      await limited(PUBLIC_RULE);
+      await limited(CONTENT_PUBLIC_RULE);
       const rows = await loadRedirectRows();
       const newest = rows.reduce((m, r) => Math.max(m, r.updated_at.getTime()), 0);
       return {
@@ -580,7 +560,7 @@ export const publicWebsiteRedirectHit = api(
   { expose: true, auth: false, method: "POST", path: "/website/public/redirect-hit" },
   async (req: { from: string }): Promise<PublicRedirectHitCounted> =>
     guard(async () => {
-      await limited(BEACON_RULE);
+      await limitedBeacon(BEACON_RULE);
       const from = normalizeFrom(req.from);
       if (from === null)
         throw coded.invalidArgument(

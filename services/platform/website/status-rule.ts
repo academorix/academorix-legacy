@@ -6,6 +6,8 @@ import { ADD_ONS, type AddOnId } from "@academorix/domain";
  * `launchState` (pricing-catalogue.ts): only `live` is sold today; `soon` / `after_launch` are not
  * built. A chip that stands for such an add-on may never be set to Live or Beta; keys with no
  * code evidence have no ceiling (the operator decides).
+ *
+ * One exception, written down: `OWNER_LIVE_OVERRIDES` (owner decision, 2026-11-16).
  */
 
 export type ChipStatus = "live" | "beta_invite" | "coming";
@@ -17,10 +19,36 @@ export const ADD_ON_CHIPS: Readonly<Record<string, AddOnId>> = {
   "/white-label#own-email-sender": "email_sender",
   "/product/setup#guided-onboarding": "guided_onboarding",
   "/product/marketing#ads": "ads_connector",
+  "/pricing/add-ons/own-domain": "own_domain",
+  "/pricing/add-ons/payroll-wps": "payroll",
 };
+
+/**
+ * Owner decision 2026-11-16: these add-on pages say Live ("the release will contain them and the price
+ * book must say so"). The code price book still has `launchState: "soon"` for `own_domain` and `payroll`
+ * and no add-on at all for Shop and Operations, so the ceiling would otherwise force Coming. The ceiling
+ * honours this list instead of ignoring the keys: migration 5 seeds these chips Live, and an operator may
+ * keep them Live. When the build lane sets `launchState: "live"` (and adds Shop / Operations to the price
+ * book) the entry is redundant: `staleOverrides()` names it and status-rule.test.ts fails until the entry
+ * is deleted. Delete the whole list then; nothing else changes.
+ */
+export const OWNER_LIVE_OVERRIDES: Readonly<Record<string, { addOn: AddOnId | null }>> = {
+  "/pricing/add-ons/own-domain": { addOn: "own_domain" },
+  "/pricing/add-ons/payroll-wps": { addOn: "payroll" },
+  "/pricing/add-ons/shop": { addOn: null },
+  "/pricing/add-ons/operations": { addOn: null },
+};
+
+/** Override keys whose add-on the code now sells (`live`): the override is no longer needed, delete it. */
+export function staleOverrides(): string[] {
+  return Object.entries(OWNER_LIVE_OVERRIDES)
+    .filter(([, o]) => o.addOn !== null && ADD_ONS[o.addOn].launchState === "live")
+    .map(([k]) => k);
+}
 
 /** `coming` when the code marks the thing not built; null when the code has no opinion. */
 export function codeCeiling(key: string): "coming" | null {
+  if (key in OWNER_LIVE_OVERRIDES) return null;
   const id = ADD_ON_CHIPS[key];
   if (!id) return null;
   const s = ADD_ONS[id].launchState;

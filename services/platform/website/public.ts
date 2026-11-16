@@ -3,10 +3,10 @@ import { CATALOGUE_CURRENCIES, type CatalogueCurrency } from "@academorix/domain
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
-import { clientIp, hit, skipIp } from "../../lib/rate-limit";
-import { publicLimits } from "./cache";
 import { catalogueWire, type CatalogueWire } from "./catalogue-wire";
 import { catalogueInForce } from "./catalogue-resolver";
+import { limited } from "./limit";
+import { PUBLIC_RULE } from "./limit-rule";
 import { ProviderRow, PromotionRow, StatusChipRow } from "./entities";
 import { getOrm } from "./orm";
 import { PROVIDERS, PROVIDER_GROUPS, productStatus, subprocessorOf } from "./provider-catalogue";
@@ -30,20 +30,6 @@ import {
  */
 
 const CACHE = "public, max-age=60";
-/** Per visitor per minute. The edge caches these, so a real visitor stays far under it. */
-const PUBLIC_RULE = { bucket: "website-public", max: 120, windowMs: 60_000 };
-
-async function limited(): Promise<void> {
-  const ip = (() => {
-    try {
-      return clientIp();
-    } catch {
-      return "unknown";
-    }
-  })();
-  if (skipIp(ip)) return;
-  await hit(publicLimits, PUBLIC_RULE, ip);
-}
 
 // --- promotions ----------------------------------------------------------------------------------
 
@@ -158,7 +144,7 @@ export const publicWebsitePromotions = api(
     currency?: Query<string>;
   }): Promise<PublicPromotions> =>
     guard(async () => {
-      await limited();
+      await limited(PUBLIC_RULE);
       const path = normalizePath(req.path ?? "");
       if (!path)
         throw coded.invalidArgument(
@@ -188,7 +174,7 @@ export const publicWebsiteCatalogue = api(
   { expose: true, auth: false, method: "GET", path: "/website/public/catalogue" },
   async (): Promise<PublicCatalogue> =>
     guard(async () => {
-      await limited();
+      await limited(PUBLIC_RULE);
       const now = new Date();
       const { book, meta } = await catalogueInForce(now);
       // Places left: only a number the founding count returns (tenancy), never a guess.
@@ -217,7 +203,7 @@ export const publicWebsiteStatuses = api(
   { expose: true, auth: false, method: "GET", path: "/website/public/status" },
   async (): Promise<PublicStatuses> =>
     guard(async () => {
-      await limited();
+      await limited(PUBLIC_RULE);
       const rows = await withGlobal(await getOrm(), (em) =>
         em.find(StatusChipRow, {}, { orderBy: { key: "asc" } }),
       );
@@ -257,7 +243,7 @@ export const publicWebsiteProviders = api(
   { expose: true, auth: false, method: "GET", path: "/website/public/providers" },
   async (): Promise<PublicProviders> =>
     guard(async () => {
-      await limited();
+      await limited(PUBLIC_RULE);
       const rows = await withGlobal(await getOrm(), (em) => em.find(ProviderRow, {}));
       const site = new Map(rows.map((r) => [r.key, r]));
       const groups = PROVIDER_GROUPS.map((group) => ({

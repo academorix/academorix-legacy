@@ -1,14 +1,16 @@
 import { appMeta } from "encore.dev";
 
-import { assertFakesAllowed, providerEnvKind } from "../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders, providerEnvKind } from "../../lib/provider-mode";
 import { SanityContentStore } from "./content-sanity";
 import { fakeContent, type ContentStore } from "./content-store";
 
 /*
  * Which content engine this process talks to, by the provider-mode convention
- * (`services/lib/provider-mode.ts`): the in-memory fake in tests, local work and preview environments;
- * Sanity everywhere else (development, staging, production), where a missing `SanityOpsToken` answers
- * "not configured" (a 503 with a stable code) instead of falling back to anything.
+ * (`services/lib/provider-mode.ts`, which says local = live): the in-memory fake only where fakes are
+ * allowed and selected, that is `encore test` and preview environments (`fakeProviders()`); Sanity
+ * everywhere else (local, development, staging, production), where a missing `SanityOpsToken` answers
+ * "not configured" (a 503 with a stable code) instead of falling back to anything. For local work either
+ * set the token for the local environment (Infisical, then the repo's sync script) or use a preview.
  */
 
 let override: ContentStore | null = null;
@@ -16,8 +18,7 @@ let sanity: SanityContentStore | null = null;
 
 export function contentStore(): ContentStore {
   if (override) return override;
-  const kind = providerEnvKind(appMeta().environment);
-  if (kind === "local" || kind === "test" || kind === "preview") return fakeContent();
+  if (providerEnvKind(appMeta().environment) === "test" || fakeProviders()) return fakeContent();
   return (sanity ??= new SanityContentStore());
 }
 

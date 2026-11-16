@@ -424,6 +424,44 @@ export const recordOperatorAction = api(
     }),
 );
 
+/**
+ * The operator trail for work that runs unattended ON BEHALF of an operator who set it up: the website
+ * service's scheduled page publish (a cron has no session, so `recordOperatorAction` cannot be used).
+ * Only for a user who is on the roster (anyone else records nothing), only a platform-wide entry
+ * (`tenantId` is always null here), and the action must be a `website.` one: this is not a general
+ * way to write a trail row as someone else. The row says in its body that a schedule ran it.
+ */
+export const recordScheduledOperatorAction = api(
+  { expose: false, method: "POST", path: "/internal/support/trail/record-scheduled" },
+  async (req: {
+    operatorUserId: string;
+    action: string;
+    body: string;
+    key?: string;
+  }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      if (
+        !/^website\.[a-z][a-z0-9_.]{2,70}$/.test(req.action) ||
+        !req.body.trim() ||
+        req.body.length > 1900
+      )
+        throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
+      if (!req.operatorUserId.startsWith("usr_")) return { recorded: false };
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(OperatorRosterRow, { userId: req.operatorUserId as never }),
+      );
+      if (!row) return { recorded: false };
+      await logOperatorAction(
+        { userID: req.operatorUserId, displayName: row.name || "Operator" },
+        null,
+        req.action,
+        `${req.body.trim()} (run by the schedule this operator set)`,
+        req.key ? { key: req.key } : undefined,
+      );
+      return { recorded: true };
+    }),
+);
+
 export const listOperators = api(
   { expose: false, method: "POST", path: "/internal/support/roster/list" },
   async (): Promise<{ operators: { userId: string; name: string; capabilities: string[] }[] }> =>

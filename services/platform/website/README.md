@@ -1,7 +1,9 @@
 # website
 
-Ops > Website backend: promotions, status chips, providers and the versioned price catalogue, plus the
-public read endpoints the marketing site uses. See `AGENTS.md` for the rules and `migrations/` for the tables.
+Ops > Website backend: promotions, status chips, providers and the versioned price catalogue, the content
+bridge (pages, structure, redirects, activity, fallbacks) over Sanity, and the public endpoints the marketing
+site uses. See `AGENTS.md` for the rules (and the PII table) and `migrations/` for the tables. Owner runbook:
+`docs/runbooks/website-control.md`.
 
 ## Operator endpoints (auth: operator, second factor; read = any operator, write = capability `website`)
 
@@ -29,6 +31,72 @@ public read endpoints the marketing site uses. See `AGENTS.md` for the rules and
 | POST `.../versions/:version/submit`, `/approve`, `/reject`, `/schedule`, `/cancel` | the state machine | approve, schedule, cancel | approve, reject, schedule, cancel |
 | GET `/website/operator/catalogue/history` | change history | | |
 
+## Content bridge: the content engine (Sanity)
+
+- `content-store.ts`: the one interface (`ContentStore`) and the in-memory `FakeContentStore`.
+- `content-sanity.ts`: Sanity over HTTP, token = Encore secret `SanityOpsToken` (an **Editor** token, created and
+  set by the owner; no value is ever in this repo), read only through `readAppSecret`.
+- `content-source.ts`: provider-mode convention (`lib/provider-mode.ts`: local = live). Only `encore test` and
+  preview environments use the fake (`content-fixture.ts`: a hand-kept sample of the landing snapshot's
+  documents, ids and addresses; not generated). Local, development, staging and production use Sanity; without
+  the token the bridge answers `website_content_unavailable` (503), it never falls back to the fake there. For
+  local work set the token for the local environment, or use a preview.
+- Sanity facts it relies on: page documents are `page | sport | solution | resource | legal`, ids
+  `<type>-<slug>` (`-ar`, `-ru` for translations), `language` on each, drafts are `drafts.<id>`; the navigation
+  is the singleton `navigation-<language>` (`menus[]`, `productBar[]`, `footer`, `ctas`).
+
+## Content operator endpoints (same auth as above)
+
+| Method + path | Purpose | Step-up | Reason |
+| --- | --- | --- | --- |
+| GET `/website/operator/content-overview` | Website overview: page counts, structure, redirects, fallbacks, recent | | |
+| GET `/website/operator/pages` | list with languages and status; filters `q type language languageStatus status editedBy`, `limit`, `cursor` | | |
+| GET `/website/operator/pages/:docType/:slug` | sections in order, history, what a publish would do | | |
+| GET `.../pages/:docType/:slug/publish-preview?locales=` | summary of changes and the checks | | |
+| POST `.../publish` | make the drafts live (`locales`, `reason`) | yes | optional |
+| POST `.../restore` | a published version becomes a new draft (`locale`, `revision`, `reason`) | yes | required |
+| POST `.../schedule`, `.../unschedule` | publish at a time (`at`); the cron publishes what is due | yes | optional |
+| GET `/website/operator/redirects` | list with checks, 30-day hits, counts; filters `q filter` | | |
+| GET `.../redirects/check?from&to&excludeId` | the live checks as you type | | |
+| POST `.../redirects`, PUT/DELETE `.../redirects/:id` | add, edit, remove | yes | optional |
+| POST `.../redirects/import-preview`, `.../redirects/import` | CSV `from,to[,type]` | import | optional |
+| GET `/website/operator/structure`, `.../structure/check` | the site map, link check | | |
+| PUT `.../structure` | save edits to a DRAFT of the navigation | | |
+| POST `.../structure/publish` | publish the draft; refused while a link reaches nothing | yes | optional |
+| POST `.../structure/discard` | drop the draft | | |
+| GET `/website/operator/activity` | who changed or published what; filters `type actor result q since` | | |
+| GET `/website/operator/fallbacks` | "served from fallback" report | | |
+
+Public (no sign-in, rate limited): GET `/website/public/redirects` (the document the landing edge reads, cached
+60 s), POST `/website/public/redirect-hit {from}`, POST `/website/public/fallback-report {kind, path, locale?}`.
+The two POSTs are counted per path and day with no personal data. They accept only short, fixed shapes
+(`from`/`path` at most 200 characters of `[a-z0-9/_-.~%]`, `kind` from a closed list, `locale` en/ar/ru), keep at
+most 300 paths per kind and day (the rest count under `/other`), and the rows are purged after 90 days
+(cron `website-content-counts-retention`). The landing's edge proof (`x-academorix-edge-proof`) is not required
+on them yet (`BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, off): the counters are indicative until the landing
+sends it on both POSTs and the constant is turned on. They are not in `services/endpoints.json` (the hooks
+registry): every registry write must carry an idempotency key (`hooks-generator.mjs`), a counting beacon does
+not, and no screen calls them (the landing edge uses plain `fetch`).
+
+## Rules
+
+- Publish is refused (`website_content_blocked`) while a link in the draft reaches nothing (an internal link
+  must be a published page, a redirect source or an app route: `APP_ROUTE_PREFIXES`), a required field is empty
+  (title, seo title and description, a hero's title) or a price is typed into the words (a currency next to
+  digits). "All three languages have the same sections" only informs. Nothing to publish = `website_content_state`.
+- Redirects: a loop cannot be saved; a repeated `from` is refused; a chain or an unpublished target only warns
+  (the check returns `suggestedTo`, the end of the chain).
+- Structure: a link that reaches nothing blocks the publish; a page with no product bar, beside pages of its
+  menu that have one, only warns.
+- Audit: `website_changes` (subjects `page`, `structure`, `redirect`) and the operator trail: the address,
+  languages, field names, version numbers and the typed reason. Never words. The Activity feed merges those
+  with the content engine's own history; the Ops token's own writes are not repeated from the engine.
+  A page publish writes its history row first, then commits to Sanity; a refusal adds `publish_failed`.
+- Scheduled publish (cron `website-publish-due-pages`, every minute, `jobs.ts`): runs as the operator who
+  scheduled, only while they still hold `website` (else the schedule is dropped: `schedule_dropped`), and is
+  recorded in the history and the operator trail like a manual publish (`scheduled_publish`). A blocked page is
+  dropped with `schedule_failed`.
+
 ## The six publish checks (price catalogue)
 
 1. complete: every plan, add-on, pack, meter, trial and founding offer is present, in whole minor units.
@@ -43,9 +111,10 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
 ## Public endpoints (no sign-in, `Cache-Control: public, max-age=60`, rate limited per visitor)
 
 `GET /website/public/promotions?path=&locale=&currency=`, `GET /website/public/catalogue`,
-`GET /website/public/status`, `GET /website/public/providers`.
+`GET /website/public/status`, `GET /website/public/providers`, plus the redirects document and the two
+counting POSTs described under the content bridge. The PII table (including the content tables) is in `AGENTS.md`.
 
-## Owner steps
+## Owner steps (the click-by-click version is `docs/runbooks/website-control.md`)
 
 1. Put an operator on the roster with `website` (Ops > Roster; the roster capability list now has it).
 2. The seeded promotion `founding_announcement` is a DRAFT with no start date. To show it: an operator with
@@ -62,8 +131,10 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
    Coming, Google Calendar is Live, Intercom is a Coming support desk (never a provider or subprocessor of
    ours). Fill the locations from Ops.
 6. Add-ons that say Live (migration 5): chips `/pricing/add-ons/{own-domain,payroll-wps,shop,operations}` are
-   seeded Live (and `/product/shop`). The landing reads them over the price book (the price book is the build
-   lane's; when it says `live` for them the two agree). The founding bar never shows on the page its link
+   seeded Live (and `/product/shop`) by the owner's decision of 2026-11-16, and `OWNER_LIVE_OVERRIDES`
+   (`status-rule.ts`) lets the ceiling guard honour that while the price book still says `soon` (own domain,
+   payroll) or has no add-on (Shop, Operations). When the build lane sets `launchState: "live"` the entry is
+   redundant: `status-rule.test.ts` fails until it is deleted. The landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
 ## Before the flag (billing is NOT rewired)
@@ -83,3 +154,18 @@ new Stripe prices (lookup keys carry version and amount); it never edits one.
 Stripe sync (not built): `stripeCatalogueObjects(book, version)` builds the objects; `catalogueStripeDryRun`
 reports what would be created. The real sync would create them through the billing provider
 (`tenancy/billing-provider.ts`, next to `price()`), on approval or at the effective date.
+
+## Content-engine owner steps
+
+7. `SanityOpsToken`: sanity.io/manage -> project `8h1qe8ww` -> API -> Tokens -> Add API token, name `Academorix
+   Ops`, permission **Editor**. Put it in Infisical first, then run the repo's sync script (never a direct
+   `encore secret set`); local work and tests do not need it. Unset = the Pages, Structure and Redirects
+   screens answer "the content engine is not set up".
+8. Keep the Sanity webhook of the landing (`/api/revalidate`) on create, update and delete: a publish from Ops
+   changes the dataset like a publish from the Studio, so the landing refreshes the same way.
+9. The landing edge (apps/web) reads `GET /website/public/redirects`, counts uses with `redirect-hit` and says it
+   served a fallback with `fallback-report`. The 12 redirects of `apps/web/next.config.mjs` that do not use
+   patterns are seeded (migration 4); the pattern ones (`case-studies/*`, `webinars/*`, `help/*`, host
+   redirects, `/en` prefix) stay in `next.config.mjs`.
+10. The dataset must hold the redesign's documents and `productBar` before the structure link check can pass
+    (the landing still serves some pages from its snapshot until the seed is imported).

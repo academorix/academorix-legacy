@@ -9,7 +9,7 @@ services/
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
-                        wallet, webhooks
+                        wallet, webhooks, website
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
@@ -179,6 +179,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
 | `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
 | `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
+| `SanityOpsToken` | website | optional (content bridge) | Sanity **Editor** token (project `8h1qe8ww`, dataset `production`) the Ops > Website Pages / Structure / Redirects screens read and publish with; unset = those screens answer `website_content_unavailable` (503), the public site is unaffected; local work and tests use no token |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 

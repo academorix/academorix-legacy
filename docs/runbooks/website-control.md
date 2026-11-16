@@ -1,0 +1,92 @@
+# Website control from Ops — owner runbook
+
+What this covers: the Ops > Website section (promotions, status chips, providers, the price catalogue, pages,
+structure, redirects, activity, fallbacks). The service is `services/platform/website` (its `README.md` and
+`AGENTS.md` have the rules). Values of secrets are never written here: names only.
+
+## 1. Who can do what (the roster capability)
+
+Reading any Website screen needs only to be an operator (roster, second factor on this sign-in). **Changing**
+anything needs the roster capability `website`, and most changes ask for a fresh second factor again.
+
+1. Ops console -> **Roster** -> pick the person (or **Add**) -> tick **website** -> give a reason -> Save.
+2. The two people who approve each other's prices and promotions both need `website` (the approver must be a
+   different operator than the one who submitted).
+3. Remove the capability the same way. A page publish someone scheduled is refused if they no longer hold it
+   when its time comes (the schedule is dropped and the history says so).
+
+## 2. The Sanity token (`SanityOpsToken`)
+
+Needed only for Pages, Structure and Redirects (they read and publish the site's words in Sanity). Without it
+those screens say "the content engine is not set up"; the public site and the other screens are unaffected.
+
+1. <https://www.sanity.io/manage> -> project **8h1qe8ww** -> **API** -> **Tokens** -> **Add API token**.
+2. Name `Academorix Ops`, permission **Editor**. Copy the token once.
+3. **Infisical first:** <https://eu.infisical.com> -> environment (`staging`, then `prod`) -> path
+   `/services/backend` -> add secret `SanityOpsToken`.
+4. Then the repo's sync script, from the repository root (never `encore secret set` by hand):
+   `bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types> SanityOpsToken`
+   (`staging env=staging`, `prod prod`). Check names and format (no values shown):
+   `bash tools/scripts/secrets/check-secrets.sh <env>`.
+5. It reaches running code after the next deploy. Rotate by creating a new token, updating Infisical, syncing,
+   then revoking the old one in Sanity.
+
+## 3. Promotions: the approval flow
+
+1. Ops > Website > **Promotions** -> a draft (the seeded `founding_announcement` is a draft with no start date).
+2. An operator with `website` edits the words (English, Arabic, Russian), the target pages, the start and end,
+   then **Submit for approval**.
+3. A **different** operator opens Ops > Website > **Approvals**, reads the before / after, **Approve** (second
+   factor, reason of 10-500 characters) or **Reject** (reason).
+4. It goes live at its start date on the pages it targets. **Pause**, **Resume** and **End** also need the second
+   factor and a reason. Editing a live promotion makes a new draft revision; the live one keeps running.
+5. The announcement bar never shows on the page its own link leads to (the founding bar is hidden on `/founding`).
+
+## 4. The price catalogue: import, approve, schedule
+
+1. Ops > Website > **Prices** -> **Import version 1 from the price book** (an operator; nothing is imported by a
+   migration). It arrives as a draft.
+2. Edit the draft if needed (a new draft from the current version: **New version**), then **Submit**. The checks
+   (complete, governance, charged-equals-billing, Stripe dry run) must pass.
+3. A **different** operator **Approves** (second factor, reason).
+4. **Schedule** an effective date: the 1st of a month at 00:00 Dubai time, at least 30 days away (all six checks).
+5. Until the flag below is on, the site and billing both read the code price book.
+
+## 5. The flag and "Before the flag"
+
+`billing.catalogue.fromRecord` is OFF everywhere. Billing is **not** rewired to the catalogue yet. Do not turn the
+flag on in production until the list "Before the flag" in `services/platform/website/README.md` is done: each
+billing reader must take its prices from the catalogue resolver and the price-book version numbering on
+subscriptions must be reconciled. Turning it on early changes only the public site and the promotions'
+placeholders, not what billing charges, so the site and the invoice could disagree.
+
+## 6. Pages, structure, redirects
+
+- **Pages:** drafts are written in Sanity (**Open in editor**). Ops shows the languages, the checks and what a
+  publish would change; **Publish** (second factor) makes the drafts live, **Schedule** publishes at a time,
+  **Restore** turns an old version into a new draft (reason required). A publish is refused while a link reaches
+  nothing, a required field is empty or a price is typed into the words.
+- **Structure:** edits go to a draft of the navigation; **Publish** is refused while a link reaches nothing.
+- **Redirects:** add, edit, import (CSV `from,to[,type]`). A loop cannot be saved; a repeat is refused; a chain or
+  an unpublished target warns and suggests the fix.
+
+## 6a. Add-on pages that say Live
+
+Own domain, payroll and WPS, Shop and Operations are seeded Live by your decision of 2026-11-16, ahead of the price
+book (it still says "soon"). When the build lane marks them live in the price book, the explicit override list in
+`status-rule.ts` is deleted (its test reminds them).
+
+## 7. Served from fallback
+
+Ops > Website > **Fallbacks** lists what the public site served from a fallback in the last 7 days (the code price
+book, the last known places left, English words on a page with no Arabic or Russian) plus pages Ops can see are
+missing a language. Counts carry no visitor data and are kept 90 days. They are indicative until the landing
+sends its edge proof on the two counting calls (see below).
+
+## 8. Open items for others
+
+- Landing (`apps/web`): send the header `x-academorix-edge-proof` (value of `EdgeWorkerSharedSecret`) on
+  `POST /website/public/redirect-hit` and `POST /website/public/fallback-report`; then turn on
+  `BEACON_NEEDS_EDGE_PROOF` in `services/platform/website/limit-rule.ts`.
+- Provider locations for Stripe and Cloudflare are not known yet: fill them in Ops > Website > **Providers**
+  (they stay in the "owner gaps" report until then).

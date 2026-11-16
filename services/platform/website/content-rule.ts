@@ -10,6 +10,7 @@ import type {
   VersionAction,
   WebsiteCheck,
   WebsiteCheckProblem,
+  WebsitePageCounts,
   WebsiteChangeSummary,
   LocaleStatus,
 } from "./content-wire";
@@ -832,4 +833,23 @@ export function judgeImport(
     out.push({ line: r.line, from, to, status, state: "ready" });
   }
   return out;
+}
+
+/** The tab counts of the Pages list (and the overview): one reading of the groups, wherever it is shown. */
+export function countsOf(
+  groups: readonly PageGroup[],
+  scheduled: ReadonlySet<string>,
+): WebsitePageCounts {
+  let changes = 0;
+  let missing = 0;
+  let drafts = 0;
+  let sched = 0;
+  for (const g of groups) {
+    const f = factsOf(g);
+    if (f.changesWaiting) changes++;
+    if (f.missing.length > 0) missing++;
+    if (f.neverPublished && g.docs.en.draft) drafts++;
+    if (scheduled.has(pageKey(g.type, g.slug))) sched++;
+  }
+  return { all: groups.length, changes, missingLanguage: missing, scheduled: sched, drafts };
 }

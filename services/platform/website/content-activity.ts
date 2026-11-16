@@ -13,10 +13,12 @@ import {
   pageReach,
 } from "./content-load";
 import { loadNav, structureView } from "./content-structure-api";
-import { limited } from "./content-redirects";
+import { limitedBeacon } from "./limit";
+import { COUNTS_RETENTION_DAYS, FALLBACK_RULE } from "./limit-rule";
 import {
   actionOf,
   baseId,
+  countsOf,
   factsOf,
   idsOf,
   isLocale,
@@ -41,7 +43,6 @@ import type {
 } from "./content-wire";
 import { ChangeRow } from "./entities";
 import { getOrm } from "./orm";
-import { countsOf } from "./content-pages";
 
 /*
  * Activity (who changed or published what), the "served from fallback" report, the Website overview and the
@@ -298,7 +299,6 @@ export const websiteFallbacks = api(
     }),
 );
 
-const FALLBACK_RULE = { bucket: "website-fallback-report", max: 60, windowMs: 60_000 };
 /** More distinct (kind, path) rows than this in one day count under `/other` (a flood cannot grow the table). */
 const MAX_PATHS_PER_DAY = 300;
 
@@ -311,7 +311,7 @@ export const publicWebsiteFallbackReport = api(
   { expose: true, auth: false, method: "POST", path: "/website/public/fallback-report" },
   async (req: { kind: string; path: string; locale?: string }): Promise<PublicFallbackCounted> =>
     guard(async () => {
-      await limited(FALLBACK_RULE);
+      await limitedBeacon(FALLBACK_RULE);
       if (!(FALLBACK_KINDS as readonly string[]).includes(req.kind))
         throw coded.invalidArgument(
           "website_path_invalid",
@@ -352,6 +352,28 @@ export const publicWebsiteFallbackReport = api(
         count: rows[0]!.hits,
       };
     }),
+);
+
+/**
+ * The daily retention of the counters above (`website_content_counts`): rows whose day is older than
+ * `COUNTS_RETENTION_DAYS` go. The reports read 7 and 30 days, so nothing a screen shows is lost.
+ */
+export async function purgeCounts(now: Date = new Date()): Promise<{ purged: number }> {
+  const cutoff = new Date(now.getTime() - COUNTS_RETENTION_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ n: number }[]>(
+      `WITH gone AS (DELETE FROM website_content_counts WHERE day < ?::date RETURNING 1)
+       SELECT count(*)::int AS n FROM gone`,
+      [cutoff],
+    ),
+  );
+  return { purged: rows[0]?.n ?? 0 };
+}
+
+export const purgeWebsiteContentCounts = api({}, async (): Promise<{ purged: number }> =>
+  guard(async () => purgeCounts()),
 );
 
 // --- overview ------------------------------------------------------------------------------------

@@ -60,6 +60,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "RecordQrSigningKey",
   "ResendApiKey",
   "ResendWebhookSecret",
+  "SanityOpsToken",
   "ScanAwsAccessKeyId",
   "ScanAwsSecretAccessKey",
   "SeedKey",

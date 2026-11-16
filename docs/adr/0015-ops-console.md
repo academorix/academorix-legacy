@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-17
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record)
 - Deciders: pending owner review (owner asks 2026-10-17 §4 recommended it; architecture-guardian check below)
 - Supersedes: REMAINING-TASKS 2.9 (operator UI for `/internal/config/*`) and 2.30 (operator console); row 20.19
 - Builds on: spec 046 (operator roster, Operator Flag, second factor, support grants), ADR-0014 (`ops.` host, separate operator session)

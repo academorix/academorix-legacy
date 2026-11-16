@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-17
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record)
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
 

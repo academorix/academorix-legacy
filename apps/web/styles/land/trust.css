@@ -1435,6 +1435,27 @@
     flex-direction: column;
     gap: 4px;
   }
+  .tm-pop-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tm-pop-facts li {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .tm-pop-facts svg {
+    inline-size: 14px;
+    block-size: 14px;
+    margin-block-start: 2px;
+    flex: none;
+    color: var(--mark);
+  }
   /* the arc to the open point brightens: an overlay fades in (opacity only) */
   .tm-arc-hi {
     fill: none;
@@ -1594,5 +1615,63 @@
     max-inline-size: 100%;
     padding-block: 4px;
     white-space: normal;
+  }
+
+  /* v52: "Who can see it" centred with four checks in a row; the questions as stacked cards */
+  .tr-centre {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+    text-align: center;
+  }
+  .tr-who4 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+  }
+  @media (min-width: 768px) {
+    .tr-who4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px;
+    }
+  }
+  .tr-who4 li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .tr-who4 li svg {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex: none;
+    color: var(--mark);
+  }
+  .tr-qa-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .tr-qa-split {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 96px;
+    }
+  }
+  .tr-qa-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 }

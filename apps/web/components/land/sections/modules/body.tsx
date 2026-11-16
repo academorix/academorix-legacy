@@ -32,18 +32,10 @@ import { InverseStage } from "../../kit/inverse-stage";
 import { Faq } from "../../kit/faq";
 import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
+import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import {
-  ANCHOR_CLASS,
-  CheckList,
-  Figure,
-  Guides,
-  Label,
-  MarkTitle,
-  momentClass,
-  Scene,
-} from "./parts";
+import { ANCHOR_CLASS, CheckList, Figure, Label, MarkTitle, momentClass, Scene } from "./parts";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -67,17 +59,15 @@ function HeadWipe({
   );
 }
 
-/** The frame of a template section: anchor (offset for the header and the product bar), tone, guides. */
+/** The frame of a template section: anchor (offset for the header and the product bar), tone. */
 function Band({
   section,
-  guides,
   className,
   wrapClassName,
   children,
   label,
 }: {
   section: SectionBase & { look?: ModuleLook };
-  guides?: boolean;
   className?: string;
   wrapClassName?: string;
   children: ReactNode;
@@ -100,7 +90,6 @@ function Band({
       )}
       id={id}
     >
-      {guides ? <Guides /> : null}
       <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
     </Frame>
   );
@@ -207,7 +196,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
       </>
     ) : null;
   return (
-    <Band guides={section.guides} section={section}>
+    <Band section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
       <div className={cn("mod-figs", `is-${layout}`)}>
         {section.figures.map((f, i) => (
@@ -234,17 +223,38 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
 /* -------------------------------------------------------------------------------- cards */
 
 export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>) {
+  const cards = (
+    <div className="mod-cards" {...motion("stagger")}>
+      {section.cards.map((c) => (
+        <div key={c.title} className="mod-card">
+          <h3 className="ld-h4">{c.title}</h3>
+          <CheckList items={c.items} settings={site.settings} />
+        </div>
+      ))}
+    </div>
+  );
+  // the head at the start, the cards stacked beside it (the board's `lm-duo`, 5 to 7)
+  if (section.headLayout === "duo")
+    return (
+      <Band section={section}>
+        <div className="mod-duo">
+          <HeadWipe className="mod-duo-t">
+            {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+            <H2 section={section} />
+            <Lede
+              className="ld-lead text-muted"
+              phone={(section as PhoneWords).phoneLede}
+              text={section.lede}
+            />
+          </HeadWipe>
+          {cards}
+        </div>
+      </Band>
+    );
   return (
-    <Band guides={section.guides} section={section}>
+    <Band section={section}>
       <ModHead layout={section.headLayout} section={section} />
-      <div className="mod-cards" {...motion("stagger")}>
-        {section.cards.map((c) => (
-          <div key={c.title} className="mod-card">
-            <h3 className="ld-h4">{c.title}</h3>
-            <CheckList items={c.items} settings={site.settings} />
-          </div>
-        ))}
-      </div>
+      {cards}
     </Band>
   );
 }
@@ -253,7 +263,9 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
 
 export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>) {
   const id = section.anchor ?? section._key;
-  const bleed = (section.scene ?? "bleed") === "bleed" && !section.card;
+  const kind = section.scene ?? "bleed";
+  const bleed = kind === "bleed" && !section.card;
+  const tablet = kind === "tablet" && !section.card;
   const words = (
     <div className="mod-split-t">
       {section.eyebrow || section.title ? (
@@ -291,6 +303,16 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       {section.checks?.length ? (
         <CheckList items={section.checks.map((text) => ({ text }))} settings={site.settings} />
       ) : null}
+      {section.groups?.length ? (
+        <div className="mod-split-groups">
+          {section.groups.map((g) => (
+            <div key={g.title} className="mod-ck-col">
+              <h3 className="ld-label">{g.title}</h3>
+              <CheckList items={g.items} settings={site.settings} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
     </div>
   );
@@ -313,20 +335,37 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       ) : null}
     </div>
   ) : null;
+  // a tablet is the kit's own tablet frame (a thin neutral edge), drawn bare: no tray around it
   const scene = section.shot ? (
-    <div
-      className={cn("mod-split-s", bleed ? "is-bleed" : "is-tray")}
-      style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
-    >
-      <Scene
-        className={cn(section.phoneShot && "max-md:hidden")}
-        shot={section.shot}
-        sizes="(max-width: 767px) 100vw, 820px"
-      />
-      {section.phoneShot ? (
-        <Scene className="md:hidden" shot={section.phoneShot} sizes="100vw" />
-      ) : null}
-    </div>
+    tablet ? (
+      <div className="mod-split-s is-tablet">
+        <Wipe bg={GROUND} className={cn(section.phoneShot && "max-md:hidden")}>
+          <Shot caption={false} shot={section.shot} sizes="(max-width: 767px) 100vw, 640px" />
+        </Wipe>
+        {section.phoneShot ? (
+          <Wipe bg={GROUND} className="md:hidden">
+            <Shot caption={false} shot={section.phoneShot} sizes="100vw" />
+          </Wipe>
+        ) : null}
+      </div>
+    ) : (
+      <div
+        className={cn(
+          "mod-split-s",
+          bleed ? "is-bleed" : kind === "plain" ? "is-plain" : "is-tray",
+        )}
+        style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
+      >
+        <Scene
+          className={cn(section.phoneShot && "max-md:hidden")}
+          shot={section.shot}
+          sizes="(max-width: 767px) 100vw, 820px"
+        />
+        {section.phoneShot ? (
+          <Scene className="md:hidden" shot={section.phoneShot} sizes="100vw" />
+        ) : null}
+      </div>
+    )
   ) : null;
   return (
     <section
@@ -341,8 +380,13 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       )}
       id={id}
     >
-      {section.guides ? <Guides split /> : null}
-      <div className={cn("ld-wrap mod-split-g relative", section.flip && "is-flip")}>
+      <div
+        className={cn(
+          "ld-wrap mod-split-g relative",
+          section.flip && "is-flip",
+          tablet && "is-duo",
+        )}
+      >
         {words}
         {card ?? scene}
       </div>
@@ -413,7 +457,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
   const marker = section.marker ?? "slash";
   if (rows)
     return (
-      <Band guides={section.guides} section={section}>
+      <Band section={section}>
         <HeadWipe as="header" className="mod-head is-stack">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
           <H2 section={section} />
@@ -442,7 +486,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
       </Band>
     );
   return (
-    <Band guides={section.guides} section={section}>
+    <Band section={section}>
       <div className="mod-ck">
         <HeadWipe className="flex flex-col gap-4">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
@@ -470,38 +514,46 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
 
 export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
   const id = section.anchor ?? section._key;
+  const phone = section.phoneShot;
   return (
-    <Band guides={section.guides} section={section} wrapClassName="flex flex-col gap-8">
-      <HeadWipe as="header" className="flex max-w-[720px] flex-col gap-4">
+    <Band section={section}>
+      <HeadWipe as="header" className="mod-stage-h">
         {section.eyebrow ? <Label note={section.eyebrowNote}>{section.eyebrow}</Label> : null}
         <H2 section={section} />
       </HeadWipe>
-      {/* the card is the live moment: its screen plays while its steps lift in turn */}
+      {/* the card is the live moment: its screen plays while its steps lift in turn. It is always a
+          light card when it sits on the page's inverse stage (tone night). */}
       <article
         aria-labelledby={`${id}-case`}
-        className={cn("mod-case", momentClass(section.shot.src))}
+        className={cn(
+          "mod-case",
+          section.tone === "night" && "light",
+          momentClass(section.shot.src),
+        )}
         {...(momentClass(section.shot.src) ? motion("live") : {})}
       >
         <div className="mod-case-t">
-          <Status className="self-start" kind="sample">
-            {section.sample}
-          </Status>
-          <p className="ld-fine">
-            <b className="font-semibold text-foreground">{section.kicker}</b>
-            {section.kickerNote ? (
-              <>
-                <span aria-hidden="true"> · </span>
-                {section.kickerNote}
-              </>
-            ) : null}
-          </p>
-          <h3
-            className={section.caseStyle === "display" ? "ld-h2" : "mod-case-h"}
-            id={`${id}-case`}
-          >
-            {section.caseTitle}
-          </h3>
-          {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+          <div className="mod-case-top">
+            <Status className="self-start" kind="sample">
+              {section.sample}
+            </Status>
+            <p className="ld-fine">
+              <b className="font-semibold text-foreground">{section.kicker}</b>
+              {section.kickerNote ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {section.kickerNote}
+                </>
+              ) : null}
+            </p>
+            <h3
+              className={section.caseStyle === "display" ? "ld-h2" : "mod-case-h"}
+              id={`${id}-case`}
+            >
+              {section.caseTitle}
+            </h3>
+            {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+          </div>
           <ol
             className={cn("mod-steps", section.steps.some((s) => s.time) && "is-timed")}
             style={{ "--n": section.steps.length } as CSSProperties}
@@ -519,13 +571,23 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
         <div className="mod-case-s">
           <Scene
             bg="var(--surface-secondary)"
+            className={cn(phone && "max-md:hidden")}
             live={false}
             shot={section.shot}
             sizes="(max-width: 767px) 94vw, 700px"
           />
+          {phone ? (
+            <Scene
+              bg="var(--surface-secondary)"
+              className="md:hidden"
+              live={false}
+              shot={phone}
+              sizes="94vw"
+            />
+          ) : null}
         </div>
       </article>
-      {section.footnote ? <p className="ld-cap">{section.footnote}</p> : null}
+      {section.footnote ? <p className="ld-cap mod-stage-cap">{section.footnote}</p> : null}
     </Band>
   );
 }

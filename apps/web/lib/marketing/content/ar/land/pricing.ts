@@ -418,6 +418,8 @@ export const STRINGS: Record<string, string> = {
   "Not sure which plan fits?": "لست متأكدا أي خطة تناسبك؟",
   "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
     "أخبرنا برياضاتك وفروعك وحجمك. نجهّز أكاديمية تجريبية ونريك الخطة والإضافات التي ستدفع مقابلها.",
+  "How it works": "كيف تعمل",
+  "How {name} works": "كيف تعمل {name}",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

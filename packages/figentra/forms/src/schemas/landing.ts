@@ -388,8 +388,31 @@ export const contactForm = defineForm({
 
 // --- newsletter (/resources, articles, /resources/changelog) -----------------------------
 
-/** The two lists a visitor can join: the monthly academy letter, or an email per release. */
-export const NEWSLETTER_LISTS = ["letter", "releases"] as const;
+/** The add-on pages' "Tell me when it is ready" lists: one per add-on, `addon-<slug>`. */
+export const ADDON_NOTIFY_LISTS = [
+  "addon-own-domain",
+  "addon-white-label",
+  "addon-email-sender",
+  "addon-whatsapp-number",
+  "addon-sms-sender",
+  "addon-store-app",
+  "addon-video-analysis",
+  "addon-payroll-wps",
+  "addon-e-signatures",
+  "addon-developer-api",
+  "addon-live-streaming",
+  "addon-ads-connector",
+  "addon-background-check",
+  "addon-showcase-studio",
+  "addon-shop",
+  "addon-operations",
+] as const;
+
+/**
+ * The lists a visitor can join: the monthly academy letter, an email per release, or the one
+ * email the day a Coming add-on opens (`addon-<slug>`, from that add-on's page).
+ */
+export const NEWSLETTER_LISTS = ["letter", "releases", ...ADDON_NOTIFY_LISTS] as const;
 
 /**
  * A newsletter sign-up: the address and the list. Joining is the visitor's own opt-in (they

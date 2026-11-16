@@ -281,6 +281,26 @@ export const STRINGS: Record<string, string> = {
   "See the latest release in a demo": "شاهد آخر إصدار في عرض توضيحي",
   "We show you what changed this month on your own timetable, fees and registers.":
     "نعرض لك ما تغير هذا الشهر على جدولك ورسومك وسجلات حضورك أنت.",
+  Subscribing: "جارٍ الاشتراك",
+  "You are on the list": "أنت في القائمة",
+  "You are already subscribed": "أنت مشترك بالفعل",
+  "{email} is on the list. Nothing more to do.": "{email} في القائمة. لا شيء آخر عليك فعله.",
+  "We couldn't subscribe you just now. Try again in a moment.":
+    "تعذّر الاشتراك الآن. حاول مرة أخرى بعد قليل.",
+  "Check the spelling or try fewer words. These may be what you were after:":
+    "تحقق من الإملاء أو جرّب كلمات أقل. قد يكون هذا ما تبحث عنه:",
+  'Nothing found for "{query}"': "لا نتائج لـ «{query}»",
+  "Clear the search": "امسح البحث",
+  "{kind}, {detail}": "{kind}، {detail}",
+  "{n} of {total} · {title}": "{n} من {total} · {title}",
+  "{ext} · {size}": "{ext} · {size}",
+  "{n} KB": "{n} ك.ب",
+  "{n} MB": "{n} م.ب",
+  "Opens a copy": "يفتح نسخة",
+  "Thanks, we will tell you": "شكراً، سنخبرك",
+  "Enter an email address like name@academy.example":
+    "أدخل بريداً إلكترونياً مثل name@academy.example",
+  Sending: "جارٍ الإرسال",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

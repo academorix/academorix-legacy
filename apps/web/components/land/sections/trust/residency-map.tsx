@@ -321,6 +321,7 @@ export function ResidencyMap({
               id={popId}
               kind={place.kind}
               name={place.name}
+              facts={place.facts}
               provider={place.providerRegion ?? place.where}
               onClose={close}
             />

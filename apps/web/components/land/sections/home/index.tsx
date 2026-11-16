@@ -24,12 +24,14 @@ import { HomeCta } from "./home-cta";
 import { HomeHero } from "./hero";
 import { PersonaCards } from "./persona-cards";
 import { HomePlatform } from "./platform";
-import { PlayerCardHolo } from "./player-card-holo";
 import { HomePricing, PricingTeaser } from "./pricing";
 import { SolutionIndex } from "./solution-index";
 import { SportGrid } from "./sport-grid";
 import { SportSwitcher } from "./sport-switcher";
-import { HomeSports } from "./sports";
+import { HomeLanguages } from "./languages";
+import { HomeSportCards } from "./sport-cards";
+import { HomeThread } from "./thread";
+import { HomeWebsites } from "./websites";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homeCta: HomeCta,
@@ -37,7 +39,10 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homeFacts: HomeFacts,
   homePlatform: HomePlatform,
   homeDay: HomeDay,
-  homeSports: HomeSports,
+  homeThread: HomeThread,
+  homeSportCards: HomeSportCards,
+  homeLanguages: HomeLanguages,
+  homeWebsites: HomeWebsites,
   homeSafety: HomeSafety,
   homeFeature: HomeFeature,
   homeDataBand: HomeDataBand,
@@ -54,7 +59,6 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homeApps: HomeApps,
   pricingTeaser: PricingTeaser,
   homePricing: HomePricing,
-  playerCardHolo: PlayerCardHolo,
   personaCards: PersonaCards,
   homeCapabilities: HomeCapabilities,
 } as Record<string, ComponentType<SectionProps<never>>>;

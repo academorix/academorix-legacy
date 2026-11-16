@@ -25,7 +25,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { AoOpsDeskSection, AoOpsHeroSection } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { MotionRuntime, Roll } from "../../../kit/motion";
+import { Roll } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 
@@ -63,7 +63,6 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
   const at = order(r);
   return (
     <AddOnHeroShell className="ao-ops-hero" section={s} site={site}>
-      <MotionRuntime />
       <div className="ao-ops-wrap">
         <div aria-label={s.alt} className="ao-ops-board light" role="img">
           <div aria-hidden="true" className="contents">

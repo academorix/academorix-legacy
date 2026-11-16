@@ -82,12 +82,18 @@ export interface AoNotify {
   label: string;
   placeholder: string;
   submit: string;
-  /** The thank-you line (the form gives way to it). */
+  /** The thank-you title (the form gives way to it). */
+  doneTitle: string;
+  /** Under the thank-you title; `{email}` is the address ("One email to {email} when Live streaming is ready."). */
   done: string;
   invalid: string;
+  /** The button after a server error. */
+  retry: string;
+  /** For assistive technology while the address goes. */
+  sending: string;
   close: string;
   /** The newsletter list the address joins (`/api/forms/newsletter`). */
-  list: "releases" | "letter";
+  list: `addon-${AddOnSlugKey}`;
 }
 
 /** The page's sub-navigation: it takes the header's place once the hero has scrolled away. */

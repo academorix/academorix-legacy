@@ -60,10 +60,33 @@ export interface ContactFormCopy {
   /** Beside the button; `{email}` becomes the address as a mail link ("Or write to {email}"). */
   alternative: string;
   alternativeEmail: string;
+  /** `{name}` is the sender's first word of the name. */
   successTitle: string;
   /** `{email}` is the sender's address. */
   successBody: string;
   errors: { topic: string; message: string };
+  /** The states beyond the fields (board LandFormStates): sent, server error, too many tries. */
+  states: ContactFormStates;
+}
+
+/** The words of the contact form's states. */
+export interface ContactFormStates {
+  /** `{ref}`: the request's reference when the endpoint gives one (the line is left out else). */
+  reference: string;
+  /** Where "Sent" leads on ("Explore the product"). */
+  next: LinkRef;
+  errorTitle: string;
+  /** Under the title; the visitor's text is still in the fields. */
+  errorBody: string;
+  retry: string;
+  /** `{email}` becomes the mail link ("Still stuck? Write to {email}."). */
+  stuck: string;
+  limitTitle: string;
+  limitBody: string;
+  /** `{time}`: the wait left as m:ss ("Try again in 0:42"). */
+  retryIn: string;
+  /** For assistive technology while the message goes ("Sending your message"). */
+  sending: string;
 }
 
 /**

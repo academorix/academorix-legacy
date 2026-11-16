@@ -243,6 +243,143 @@ export const siteSettings = defineType({
     ),
 
     obj(
+      "states",
+      [
+        group(
+          "notFound",
+          "404 page",
+          [
+            ...strings(
+              [
+                "eyebrow",
+                "title",
+                "titleMark",
+                "body",
+                "home",
+                "tellBefore",
+                "tellLink",
+                "tellAfter",
+                "tellHref",
+              ],
+              { titleMark: "A substring of the title, painted on the lime marker." },
+              ["body"],
+            ),
+          ],
+          false,
+        ),
+        group(
+          "serverError",
+          "500 page and error boundary",
+          strings(
+            [
+              "eyebrow",
+              "title",
+              "titleMark",
+              "body",
+              "home",
+              "reference",
+              "writeBefore",
+              "writeLink",
+              "writeAfter",
+              "writeHref",
+              "retry",
+            ],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["body"],
+          ),
+        ),
+        group(
+          "search",
+          "Search field of the error pages",
+          strings(["label", "placeholder", "submit", "href", "key"], {
+            href: "Where the search goes: a site path.",
+            key: "The one key that focuses the field; printed in it.",
+          }),
+        ),
+        group(
+          "couldNotLoad",
+          "A section could not load",
+          strings(
+            ["eyebrow", "title", "titleMark", "cardTitle", "cardBody", "retry", "home"],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["cardBody"],
+          ),
+        ),
+        group(
+          "draftTranslation",
+          "Draft translation (a visitor's view)",
+          strings(
+            [
+              "title",
+              "titleMark",
+              "body",
+              "readEnglish",
+              "home",
+              "englishStatus",
+              "translationStatus",
+              "homeHref",
+            ],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["body"],
+          ),
+        ),
+        group(
+          "preview",
+          "Preview bar (an editor's view)",
+          strings(["region", "chip", "who", "whoUnknown", "role", "leave"], {
+            who: "{name} and {role}, filled when the editor is known.",
+          }),
+        ),
+        group(
+          "consent",
+          "Cookie banner, preferences and confirmation",
+          strings(
+            [
+              "region",
+              "title",
+              "body",
+              "bodyNoAds",
+              "readThe",
+              "policyLink",
+              "essentialOn",
+              "analyticsOn",
+              "analyticsOff",
+              "advertisingOn",
+              "advertisingOff",
+              "onlyNeeded",
+              "allowAll",
+              "choose",
+              "save",
+              "sheetTitle",
+              "sheetBody",
+              "close",
+              "essential",
+              "essentialBody",
+              "alwaysOn",
+              "analytics",
+              "analyticsBody",
+              "advertising",
+              "advertisingBody",
+              "on",
+              "off",
+              "savedTitle",
+              "savedBody",
+              "savedClose",
+            ],
+            {},
+            ["body", "bodyNoAds", "sheetBody", "essentialBody", "analyticsBody", "advertisingBody"],
+          ),
+        ),
+      ],
+      {
+        title: "States (errors, cookies, preview)",
+        description:
+          'The 404 and 500 pages, the "could not load" card, the cookie banner with its preferences, the preview bar and the draft-translation page (boards LandErrorPages, LandConsent, LandPreviewBanner). "Only what is needed" stays as easy to press as "Allow all".',
+        group: "notices",
+      },
+    ),
+
+    obj(
       "forms",
       [
         group("common", "Shared", [

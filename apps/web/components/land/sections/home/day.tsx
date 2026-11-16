@@ -8,7 +8,6 @@ import { BrowserFrame, Lift, PhoneCrop } from "../../kit/frames";
 import { MotionRuntime, WipeBars, motion } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { DayScene, type DaySceneStep } from "./day-scene";
-import { DayThread } from "./day-thread";
 import { ShotScreen } from "./shot-parts";
 
 /** The time a frame of the scene stands for: "17:02 Register", on the brand's slanted bar. */
@@ -26,7 +25,7 @@ function TimeChip({ chip, className }: { chip: HomeTimeChip; className: string }
  * `homeDay` — a day at the academy (direction A of the home hero, LandHomeHeroA, made a section,
  * with the day thread of LandHome): the head, the busiest hour as one scene (the console's
  * register at 17:02, the kiosk at 16:58, the family's pickup at 18:05 with the code lifted out in
- * front of the zoomed phone), then the whole day as one thread of stops.
+ * front of the zoomed phone). The day thread is its own section (`homeThread`) after it.
  */
 export function HomeDay({ section }: SectionProps<HomeDaySection>) {
   const id = section.anchor ?? section._key;
@@ -100,7 +99,6 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
           </DayScene>
           {scene.caption ? <Cap>{scene.caption}</Cap> : null}
         </figure>
-        <DayThread labels={section.labels} open={section.open} stops={section.stops} />
       </div>
     </section>
   );

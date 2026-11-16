@@ -21,10 +21,10 @@ import type { CSSProperties } from "react";
 
 import type { AoSmsHeroSection, AoSmsRequestSection } from "@/lib/marketing/content";
 
-import { Chip, Head, Marked } from "../../../kit/base";
-import { MotionRuntime } from "../../../kit/motion";
+import { Chip, Head } from "../../../kit/base";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { AoMarked } from "../shared/marked";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -41,7 +41,7 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
   const heading = parts ? (
     <>
       <span className="ao-sms-l">
-        <Marked mark={s.titleMark} title={parts[0]} />
+        <AoMarked mark={s.titleMark} title={parts[0]} />
       </span>
       <span className="ao-sms-r">{parts[1]}</span>
     </>
@@ -54,7 +54,6 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
       section={s}
       site={site}
     >
-      <MotionRuntime />
       <div aria-label={s.alt} className="ao-sms-phone" role="img">
         <div aria-hidden="true" className="ao-sms-screen">
           <span className="ao-sms-bars">

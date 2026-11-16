@@ -175,7 +175,7 @@ export function BriefingForm({
       <div
         ref={successRef}
         aria-live="polite"
-        className="ld-form ov-form gap-5! focus:outline-none"
+        className="ld-form ov-form light gap-5! focus:outline-none"
         role="status"
         tabIndex={-1}
       >
@@ -209,7 +209,7 @@ export function BriefingForm({
   return (
     <Form
       aria-labelledby={labelledBy}
-      className="ld-form ov-form relative gap-5!"
+      className="ld-form ov-form light relative gap-5!"
       validationBehavior="aria"
       onSubmit={onSubmit}
     >

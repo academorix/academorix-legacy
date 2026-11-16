@@ -20,8 +20,8 @@ import { More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { DocCard, DotLine } from "./cards";
 import { Cover } from "./cover";
-import { coverOf, kitOf, playbookSteps, taskCount } from "./data";
-import { HubControls } from "./hub-controls";
+import { coverOf, kitOf, pagesLabel, playbookSteps, taskCount } from "./data";
+import { HubControls, type HubSuggestion } from "./hub-controls";
 import { loadCollection } from "./list";
 
 export async function LibraryHubTop({ section, site, doc }: SectionProps<LibraryHubTopSection>) {
@@ -40,6 +40,36 @@ export async function LibraryHubTop({ section, site, doc }: SectionProps<Library
     .map((s) => posts.find((p) => p.slug === s))
     .filter((p): p is PostDoc => Boolean(p));
   const w = kit.words;
+  // What to offer when a search finds nothing: the first template and the first article.
+  const suggestions: HubSuggestion[] = [];
+  const tpl = templates[0];
+  if (tpl) {
+    const pages = kit.templates.find((x) => x.slug === tpl.slug)?.pages;
+    suggestions.push({
+      key: tpl._id,
+      href: localePath(libraryPath(tpl), locale),
+      title: tpl.title,
+      meta: fill(section.suggestMeta, {
+        kind: w.template,
+        detail: pages
+          ? pagesLabel(kit, pages)
+          : tpl._type === "template"
+            ? tpl.category
+            : w.template,
+      }),
+    });
+  }
+  const art = side[0] ?? featured;
+  if (art)
+    suggestions.push({
+      key: art._id,
+      href: localePath(libraryPath(art), locale),
+      title: art.title,
+      meta: fill(section.suggestMeta, {
+        kind: w.article,
+        detail: fill(labels.readingTime, { minutes: art.readingMinutes }),
+      }),
+    });
   const steps = featured ? playbookSteps(featured, kit.playbook.stepN).steps : [];
   return (
     <section aria-labelledby="rs-h" className="rs-top">
@@ -50,6 +80,7 @@ export async function LibraryHubTop({ section, site, doc }: SectionProps<Library
             <p>{section.body}</p>
           </div>
           <HubControls
+            suggestions={suggestions}
             counts={{
               articles: blog.length,
               playbooks: guides.length,
@@ -58,6 +89,8 @@ export async function LibraryHubTop({ section, site, doc }: SectionProps<Library
             words={{
               search: section.search,
               searchEmpty: section.searchEmpty,
+              emptyTitle: section.emptyTitle,
+              clear: section.clear,
               filters: section.filters,
               all: section.all,
               articles: w.articles,
@@ -66,6 +99,8 @@ export async function LibraryHubTop({ section, site, doc }: SectionProps<Library
             }}
           />
         </div>
+        {/* The empty search draws here (hub-controls.tsx); the slot keeps no height until it does. */}
+        <div aria-live="polite" className="rs-empty-slot" id="rs-empty-slot" />
         <div className="rs-lead" data-rs-sec="">
           {featured ? (
             <Link

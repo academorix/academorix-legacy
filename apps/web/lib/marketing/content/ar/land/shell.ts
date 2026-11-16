@@ -328,6 +328,74 @@ export const STRINGS: Record<string, string> = {
   Guides: "الأدلة",
   Assessments: "التقييمات",
   Sidekick: "Sidekick",
+  // States: error pages, consent, preview, draft translation (boards LandErrorPages, LandConsent, LandPreviewBanner).
+  "Error 404": "خطأ 404",
+  "Error 500": "خطأ 500",
+  "We can't find that page": "لم نعثر على هذه الصفحة",
+  "The address may have changed, or the page may have moved. Nothing is wrong on your side.":
+    "ربما تغيّر العنوان أو انتقلت الصفحة. لا شيء خاطئ من جهتك.",
+  "Back to home": "العودة إلى الرئيسية",
+  "If you followed a link from our site,": "إذا وصلت عبر رابط من موقعنا،",
+  "tell us which one": "أخبرنا أيّ رابط",
+  "and we will fix it.": "وسنصلحه.",
+  "Something went wrong on our side": "حدث خطأ من جهتنا",
+  "Your request did not go through and nothing was lost. We have been told and are looking at it.":
+    "لم يكتمل طلبك ولم يضع شيء. أُبلغنا بالأمر ونعمل عليه.",
+  "Error reference": "مرجع الخطأ",
+  "Quote it if you": "اذكره عندما",
+  "write to us": "تكتب إلينا",
+  "Search the site": "ابحث في الموقع",
+  "Guides and templates": "الأدلة والقوالب",
+  "This page could not load": "تعذّر تحميل هذه الصفحة",
+  "The list of guides did not arrive. The rest of the page works, and nothing you typed is lost.":
+    "لم تصل قائمة الأدلة. بقية الصفحة تعمل كالمعتاد، ولم يضع شيء مما كتبته.",
+  "This page is still a draft in this language": "هذه الصفحة ما زالت مسودة بالعربية",
+  "We are working on the translation and it is not published yet. You can read it in English now, or carry on from the home page.":
+    "نعمل على ترجمتها ولم تُنشر بعد. يمكنك قراءتها الآن بالإنجليزية، أو متابعة التصفح من الصفحة الرئيسية.",
+  "Read in English": "اقرأ بالإنجليزية",
+  "Published in English": "منشورة بالإنجليزية",
+  "Draft in this language": "مسودة بالعربية",
+  "Draft, not published": "مسودة، غير منشورة",
+  "Previewing as {name}, {role}": "تعاين الصفحة بصفة {name}، {role}",
+  "Previewing as an editor": "تعاين الصفحة بصفة محرّر",
+  editor: "محرّر",
+  "Leave preview": "مغادرة المعاينة",
+  "Cookies, in plain words": "ملفات تعريف الارتباط، ببساطة",
+  "We use what is needed to run the site. With your yes, we also measure how pages are used and how well our own ads work. Never children's details.":
+    "نستخدم ما يلزم لتشغيل الموقع. وبموافقتك نقيس أيضًا كيف تُستخدم الصفحات، ونقيس أثر إعلاناتنا. لا نستخدم أبدًا بيانات الأطفال.",
+  "We use what is needed to run the site. With your yes, we also measure how pages are used. Never children's details.":
+    "نستخدم ما يلزم لتشغيل الموقع. وبموافقتك نقيس أيضًا كيف تُستخدم الصفحات. لا نستخدم أبدًا بيانات الأطفال.",
+  "Read the": "اقرأ",
+  "privacy notice": "إشعار الخصوصية",
+  "Essential, always on": "أساسية، مفعّلة دائمًا",
+  "Analytics, on": "التحليلات، مفعّلة",
+  "Analytics, off": "التحليلات، متوقفة",
+  "Advertising, on": "الإعلانات، مفعّلة",
+  "Advertising, off": "الإعلانات، متوقفة",
+  "Only what is needed": "ما يلزم فقط",
+  "Allow all": "السماح للكل",
+  Choose: "خيارات",
+  "Save my choices": "حفظ خياراتي",
+  "Your choices": "خياراتك",
+  "Choose what we measure. You can change it any time from Privacy choices at the foot of the page.":
+    "اختر ما نقيسه. يمكنك تغيير ذلك في أي وقت من «خيارات الخصوصية» أسفل الصفحة.",
+  Essential: "أساسية",
+  "Runs the site: sign-in, security and remembering this choice.":
+    "يشغّل الموقع: تسجيل الدخول والأمان وتذكّر هذا الاختيار.",
+  "Counts visits and which pages help, so we can improve them. No names and no children's details.":
+    "يحصي الزيارات والصفحات المفيدة لنحسّنها. بلا أسماء وبلا بيانات الأطفال.",
+  "Measures which of our ads brought an academy to sign up. Only if you say yes.":
+    "يقيس أيّ إعلاناتنا أوصلت أكاديمية إلى التسجيل. فقط إذا وافقت.",
+  On: "مفعّل",
+  Off: "متوقف",
+  "Your choices are saved": "تم حفظ خياراتك",
+  "Change them any time from Privacy choices at the foot of every page.":
+    "غيّرها في أي وقت من «خيارات الخصوصية» أسفل كل صفحة.",
 };
 
-export const MARKS: Record<string, string> = {};
+export const MARKS: Record<string, string> = {
+  "We can't find that page": "هذه",
+  "Something went wrong on our side": "خطأ",
+  "Guides and templates": "والقوالب",
+  "This page is still a draft in this language": "مسودة",
+};

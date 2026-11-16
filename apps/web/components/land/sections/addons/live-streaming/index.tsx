@@ -39,7 +39,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { LiveMoment, MotionRuntime, Roll } from "../../../kit/motion";
+import { LiveMoment, Roll } from "../../../kit/motion";
 import { Rail } from "../../../kit/rail";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -95,7 +95,6 @@ export function LiveHero({ section: s, site }: SectionProps<AoLiveHeroSection>) 
       section={s}
       site={site}
     >
-      <MotionRuntime />
       <div className="ao-ls-stage">
         <LiveMoment className="ao-ls-live" duration={4800} label={s.alt}>
           <div className="ao-ls-player" style={{ "--p": pct } as Vars}>

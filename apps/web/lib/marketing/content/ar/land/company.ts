@@ -256,6 +256,19 @@ export const STRINGS: Record<string, string> = {
   "Press contact": "جهة الاتصال للصحافة",
   "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":
     "المقابلات وأسئلة المنتج وصور المقالات. يردّ عليك شخص خلال يوم عمل واحد، من الأحد إلى الخميس.",
+  "Thanks, {name}. Your message is with us.": "شكراً يا {name}. رسالتك وصلت إلينا.",
+  "A person on our team replies within one working day, to {email}.":
+    "سيردّ عليك شخص من فريقنا خلال يوم عمل واحد على {email}.",
+  "Reference {ref}": "المرجع {ref}",
+  "We couldn't send that just now.": "تعذّر إرسال رسالتك الآن.",
+  "Your message is still here. Try again in a moment.":
+    "رسالتك ما زالت هنا. حاول مرة أخرى بعد قليل.",
+  "Still stuck? Write to {email}.": "ما زالت المشكلة قائمة؟ اكتب إلى {email}.",
+  "Too many tries.": "محاولات كثيرة.",
+  "Please wait a minute, then try again. Your message is kept.":
+    "انتظر دقيقة ثم حاول مرة أخرى. رسالتك محفوظة.",
+  "Try again in {time}": "حاول مرة أخرى بعد {time}",
+  "Sending your message": "جارٍ إرسال رسالتك",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

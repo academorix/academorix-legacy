@@ -108,6 +108,8 @@ export interface ResidencyPin {
   happens?: string;
   /** The provider and its region, for the popover ("Amazon Web Services, me-central-1"). */
   providerRegion?: string;
+  /** The popover's short checks, one line each (LandTrustMapStates v52). */
+  facts?: string[];
 }
 
 /**
@@ -152,12 +154,16 @@ export interface ResidencyHeroSection extends SectionBase {
 export interface TrustChecksSection extends SectionBase {
   _type: "trustChecks";
   checks: string[];
+  /** `centre`: the head centred, the checks in a row under it (LandDataResidency v52). */
+  layout?: "split" | "centre";
 }
 
 /** `trustQa` — questions with their answers, all open, side by side ("What procurement teams ask first"). */
 export interface TrustQaSection extends SectionBase {
   _type: "trustQa";
   items: { q: string; a: string }[];
+  /** `split`: the head on the start side, the answers stacked as cards on the end side (4 to 8). */
+  layout?: "row" | "split";
 }
 
 /**
@@ -233,6 +239,8 @@ export interface TrustPlace {
   happens?: string;
   /** The provider and its region ("Amazon Web Services, {cloudRegion}"); `{cloudRegion}` is filled from the registry. */
   providerRegion?: string;
+  /** The popover's short checks, one line each (LandTrustMapStates v52). */
+  facts?: string[];
 }
 
 /** The words of the residency map: places, legend, controls and the list under it. */

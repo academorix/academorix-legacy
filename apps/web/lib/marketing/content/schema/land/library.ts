@@ -237,6 +237,8 @@ export interface LibraryKitSection extends SectionBase {
   };
   article: {
     contents: string;
+    /** On a phone the contents list folds: `{n}`, `{total}` and `{title}` of the section being read. */
+    contentsNow: string;
     /** `{percent}` and `{minutes}`. */
     progress: string;
     readingProgress: string;
@@ -333,7 +335,19 @@ export interface LibraryKitSection extends SectionBase {
      * The buttons for a template's files (`TemplateDoc.files`), in this order: Word ("Download for
      * Word"), Google Docs, PDF; and the accessible name of the group.
      */
-    files?: { label: string; word: string; googleDocs: string; pdf: string };
+    files?: {
+      label: string;
+      word: string;
+      googleDocs: string;
+      pdf: string;
+      /** `{ext}` and `{size}` under a button's format ("{ext} · {size}"). */
+      meta: string;
+      /** `{n}`: a file's size in kilobytes / megabytes. */
+      kb: string;
+      mb: string;
+      /** Under "Google Docs", which has no file ("Opens a copy"). */
+      googleDocsMeta: string;
+    };
   };
   templates: LibraryTemplateExtra[];
   changelog: {
@@ -357,8 +371,14 @@ export interface LibraryHubTopSection extends SectionBase {
   title: string;
   body: string;
   search: string;
-  /** Shown when a search matches nothing. */
+  /** Under the "nothing found" title: what to try, then the suggestions follow. */
   searchEmpty: string;
+  /** `{query}`: the title of the empty search ("Nothing found for \"{query}\""). */
+  emptyTitle: string;
+  /** The one press that clears the search (also the clear button's accessible name). */
+  clear: string;
+  /** `{kind}` and `{detail}` under a suggestion ("Template, 3 pages"). */
+  suggestMeta: string;
   /** The filters' group name ("Show resources"); the first chip's word ("All"). */
   filters: string;
   all: string;
@@ -414,6 +434,22 @@ export interface LibrarySubscribeWords {
   done: string;
   /** Under the field when the address is not one. */
   invalid: string;
+  /** The states beyond the field (board LandFormStates 9 to 13). */
+  states: LibrarySubscribeStates;
+}
+
+/** The words of an email sign-up's states: sent, already on the list, an error. */
+export interface LibrarySubscribeStates {
+  /** For assistive technology while the address goes ("Subscribing"). */
+  sending: string;
+  /** The title of the sent line (its body is `done`). */
+  sentTitle: string;
+  alreadyTitle: string;
+  /** `{email}` is the address. */
+  alreadyBody: string;
+  /** Under the field when the server could not take it. */
+  error: string;
+  retry: string;
 }
 
 /**

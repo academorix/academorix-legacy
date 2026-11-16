@@ -37,6 +37,7 @@ export interface HeroPoint {
   flag?: FlagCode;
   happens?: string;
   providerRegion?: string;
+  facts?: readonly string[];
   /** The point in the 235 × 80 space of the dotted map. */
   x: number;
   y: number;
@@ -191,6 +192,7 @@ export function ResidencyHeroMap({
                 id={popId}
                 kind={point.kind}
                 name={point.name}
+                facts={point.facts}
                 provider={point.providerRegion}
                 onClose={close}
               />

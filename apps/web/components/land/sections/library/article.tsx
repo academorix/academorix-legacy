@@ -207,6 +207,7 @@ export function ArticlePage({
               <Contents
                 items={sections.map((s, i) => ({ id: sectionId(i), label: s.heading }))}
                 minutes={minutes}
+                now={a.contentsNow}
                 progress={a.progress}
                 title={a.contents}
               />

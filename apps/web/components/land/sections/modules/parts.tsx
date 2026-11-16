@@ -232,7 +232,15 @@ export function Figure({
       )}
       id={figure.anchor}
     >
-      <Scene className="mod-tray" delay={delay} shot={figure.shot} sizes={sizes} />
+      <Scene
+        className={cn("mod-tray", figure.phoneShot && "max-md:hidden")}
+        delay={delay}
+        shot={figure.shot}
+        sizes={sizes}
+      />
+      {figure.phoneShot ? (
+        <Scene className="mod-tray md:hidden" delay={delay} shot={figure.phoneShot} sizes="94vw" />
+      ) : null}
       {figure.title || figure.body ? (
         <figcaption>
           {figure.title ? (
@@ -251,7 +259,10 @@ export function Figure({
   );
 }
 
-/** Hairline column guides behind a band: the wrap's edges and its thirds (or a 5 to 7 split). */
+/**
+ * Hairline column guides behind a band. The capability template no longer draws them (PAGE-TYPES
+ * 17 and 20: no rule lines down a page); the tours area still imports this.
+ */
 export function Guides({ split }: { split?: boolean }) {
   return (
     <span aria-hidden="true" className={cn("mod-guides", split && "is-split")}>

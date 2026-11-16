@@ -9,7 +9,6 @@
  * `siteSettings.forms.common`; the rest from the section. "Send message" is the page's one lime
  * action.
  */
-import { CircleCheck } from "@gravity-ui/icons";
 import {
   Button,
   FieldError,
@@ -23,15 +22,24 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
 import { HONEYPOT } from "@/lib/forms/schemas";
-import { localeOfPath } from "@/lib/i18n/locale";
+import { localeOfPath, localePath } from "@/lib/i18n/locale";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { ContactFormCopy, FormCommonCopy, FormServerCopy } from "@/lib/marketing/content";
 
-import { FormAlert, Honeypot } from "../../util/honeypot";
+import { More } from "../../kit/base";
+import {
+  clock,
+  FieldNote,
+  FormBanner,
+  postForm,
+  RetryIcon,
+  StateTile,
+  useCountdown,
+} from "../../kit/form-states";
+import { Honeypot } from "../../util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,53 +62,32 @@ function validate(v: Values, common: FormCommonCopy, copy: ContactFormCopy): Err
   return e;
 }
 
-type Result =
-  | { ok: true }
-  | { ok: false; errors?: Record<string, string>; failure: keyof FormServerCopy };
-
-const FAILURES: Record<string, keyof FormServerCopy> = {
-  rate_limited: "rateLimited",
-  unavailable: "unavailable",
-  delivery_failed: "deliveryFailed",
-};
-
-async function post(values: Record<string, unknown>): Promise<Result> {
-  try {
-    const res = await fetch("/api/forms/contact", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      errors?: Record<string, string>;
-    };
-    if (res.ok && body.ok) return { ok: true };
-    const failure =
-      FAILURES[body.error ?? ""] ??
-      (res.status === 404 || res.status >= 500 ? "unavailable" : "invalid");
-    return { ok: false, errors: body.errors, failure };
-  } catch {
-    return { ok: false, failure: "offline" };
-  }
-}
-
 const fieldCls = "flex min-w-0 flex-col gap-1.5";
 
 export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: FormCommonCopy }) {
   const titleId = useId();
+  const bannerId = useId();
+  const st = copy.states;
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [done, setDone] = useState<Values | null>(null);
+  const [done, setDone] = useState<{ values: Values; reference?: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const [alert, setAlert] = useState<string | null>(null);
+  /** A server error: the words to show under the title (the visitor's text stays below). */
+  const [failure, setFailure] = useState<keyof FormServerCopy | null>(null);
+  /** A rate limit: the seconds the server asked to wait, and a key so a second limit restarts. */
+  const [limit, setLimit] = useState<{ seconds: number; key: number } | null>(null);
   const [trap, setTrap] = useState("");
   const successRef = useRef<HTMLDivElement>(null);
+  const left = useCountdown(limit?.seconds ?? null, limit?.key);
+  const limited = limit !== null && left > 0;
+  // The wait is over: the form is ready again (the visitor's text was never lost).
+  useEffect(() => {
+    if (limit && left === 0) setLimit(null);
+  }, [limit, left]);
+
+  const resting = pending || limited;
+  const untouched = !submitted && !values.name && !values.email && !values.topic && !values.message;
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     const next = { ...values, [k]: val };
@@ -121,57 +108,77 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
 
   const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
-    if (pending) return;
+    if (resting) return;
     const form = ev.currentTarget;
     setSubmitted(true);
-    setAlert(null);
+    setFailure(null);
     const e = validate(values, common, copy);
     setErrors(e);
     if (focusFirst(form, e)) return;
     setPending(true);
-    const res = await post({ ...values, [HONEYPOT]: trap });
+    const res = await postForm("/api/forms/contact", { ...values, [HONEYPOT]: trap });
     setPending(false);
-    if (!res.ok) {
+    if (res.kind === "sent" || res.kind === "already") {
+      setDone({ values, reference: res.kind === "sent" ? res.reference : undefined });
+      requestAnimationFrame(() => successRef.current?.focus());
+      return;
+    }
+    if (res.kind === "limit") {
+      setLimit({ seconds: res.retryAfter, key: Date.now() });
+      return;
+    }
+    if (res.kind === "invalid") {
       const server: Errors = {};
-      for (const [k, v] of Object.entries(res.errors ?? {})) server[k as keyof Values] = v;
+      for (const [k, v] of Object.entries(res.errors)) server[k as keyof Values] = v;
       setErrors(server);
-      setAlert(common.server[res.failure]);
+      setFailure("invalid");
       focusFirst(form, server);
       return;
     }
-    setDone(values);
-    requestAnimationFrame(() => successRef.current?.focus());
+    setFailure(res.failure);
   };
 
   const head = (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h2 className="text-base font-semibold" id={titleId}>
-        {done ? copy.successTitle : copy.title}
+        {copy.title}
       </h2>
       <span className="ld-small text-muted">{copy.reply}</span>
     </div>
   );
 
-  // Both states keep the same box (the form's height), so nothing below moves.
+  // Both states keep the form's box, so nothing below moves.
   if (done) {
     return (
       <div
         ref={successRef}
         aria-labelledby={titleId}
         aria-live="polite"
-        className="co-form flex flex-col gap-4 focus:outline-none"
+        className="co-form fs-sent flex flex-col gap-4 focus:outline-none"
         role="status"
         tabIndex={-1}
       >
         {head}
-        <p className="ld-body flex items-start gap-2 text-muted">
-          <CircleCheck aria-hidden="true" className="mt-1 size-5 flex-none text-mark" />
-          <span>
-            {fillNodes(copy.successBody, {
-              email: <strong className="text-foreground">{done.email.trim()}</strong>,
-            })}
-          </span>
+        <StateTile tone="ok" />
+        <p className="fs-sent-t">
+          {fill(copy.successTitle, { name: firstName(done.values.name) })}
         </p>
+        <p className="ld-body text-muted">
+          {fillNodes(copy.successBody, {
+            email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
+          })}
+        </p>
+        {done.reference ? (
+          <p className="fs-ref" dir="ltr">
+            {fill(st.reference, { ref: done.reference })}
+          </p>
+        ) : null}
+        <More
+          className="self-start"
+          href={localePath(st.next.href, localeOfPath(window.location.pathname))}
+        >
+          {st.next.label}
+        </More>
         <Button
           className="self-start rounded-(--radius)"
           variant="ghost"
@@ -180,6 +187,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
             setValues(EMPTY);
             setErrors({});
             setSubmitted(false);
+            setFailure(null);
           }}
         >
           {common.sendAnother}
@@ -190,9 +198,21 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
 
   const errorCount = Object.keys(errors).length;
   const [before, after] = copy.alternative.split("{email}");
+  const [stuckBefore, stuckAfter] = st.stuck.split("{email}");
+  const failed = failure !== null && failure !== "invalid";
+  const mail = (
+    <a
+      className="font-medium text-foreground underline-offset-3 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      dir="ltr"
+      href={`mailto:${copy.alternativeEmail}`}
+    >
+      {copy.alternativeEmail}
+    </a>
+  );
 
   return (
     <Form
+      aria-busy={pending || undefined}
       aria-labelledby={titleId}
       className="co-form relative flex flex-col gap-4"
       validationBehavior="aria"
@@ -200,13 +220,25 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
     >
       {head}
       <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
-      <FormAlert message={alert} />
+      {limited ? (
+        <FormBanner id={bannerId} title={st.limitTitle} tone="limit">
+          {st.limitBody}
+        </FormBanner>
+      ) : failed ? (
+        <FormBanner id={bannerId} title={st.errorTitle} tone="error">
+          {failure === "deliveryFailed" ? st.errorBody : common.server[failure]}
+        </FormBanner>
+      ) : failure === "invalid" ? (
+        <FormBanner id={bannerId} title={common.server.invalid} tone="error" />
+      ) : null}
       <p aria-live="polite" className="sr-only">
-        {submitted && errorCount > 0
-          ? errorCount === 1
-            ? common.attentionOne
-            : fill(common.attentionMany, { count: errorCount })
-          : ""}
+        {pending
+          ? st.sending
+          : submitted && errorCount > 0
+            ? errorCount === 1
+              ? common.attentionOne
+              : fill(common.attentionMany, { count: errorCount })
+            : ""}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
@@ -214,6 +246,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
           autoComplete="name"
           className={fieldCls}
           data-field="name"
+          isDisabled={resting}
           isInvalid={Boolean(errors.name)}
           name="name"
           value={values.name}
@@ -222,13 +255,14 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         >
           <Label>{copy.name}</Label>
           <Input placeholder={copy.namePlaceholder} />
-          <FieldError>{errors.name}</FieldError>
+          <FieldError>{errors.name ? <FieldNote>{errors.name}</FieldNote> : null}</FieldError>
         </TextField>
         <TextField
           isRequired
           autoComplete="email"
           className={fieldCls}
           data-field="email"
+          isDisabled={resting}
           isInvalid={Boolean(errors.email)}
           name="email"
           type="email"
@@ -237,14 +271,16 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
           onChange={(v) => set("email", v)}
         >
           <Label>{copy.email}</Label>
-          <Input placeholder={copy.emailPlaceholder} />
-          <FieldError>{errors.email}</FieldError>
+          {/* An address reads left to right in every language. */}
+          <Input dir="ltr" placeholder={copy.emailPlaceholder} />
+          <FieldError>{errors.email ? <FieldNote>{errors.email}</FieldNote> : null}</FieldError>
         </TextField>
       </div>
       <Select
         isRequired
         className={fieldCls}
         data-field="topic"
+        isDisabled={resting}
         isInvalid={Boolean(errors.topic)}
         placeholder={common.chooseOne}
         selectedKey={values.topic}
@@ -256,7 +292,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
           <Select.Value />
           <Select.Indicator />
         </Select.Trigger>
-        <FieldError>{errors.topic}</FieldError>
+        <FieldError>{errors.topic ? <FieldNote>{errors.topic}</FieldNote> : null}</FieldError>
         <Select.Popover>
           <ListBox>
             {copy.topics.map((t) => (
@@ -272,6 +308,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         isRequired
         className={fieldCls}
         data-field="message"
+        isDisabled={resting}
         isInvalid={Boolean(errors.message)}
         name="message"
         value={values.message}
@@ -280,35 +317,65 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
       >
         <Label>{copy.message}</Label>
         <TextArea placeholder={copy.messagePlaceholder} rows={2} />
-        <FieldError>{errors.message}</FieldError>
+        <FieldError>{errors.message ? <FieldNote>{errors.message}</FieldNote> : null}</FieldError>
       </TextField>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {/* loading: the spinner takes the label's place and the button keeps its size */}
-        <Button
-          className="relative rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
-          data-volt=""
-          isPending={pending}
-          type="submit"
-        >
-          <span className={cn(pending && "invisible")}>{copy.submit}</span>
-          {pending ? (
-            <span className="absolute inset-0 flex items-center justify-center">
-              <Spinner color="current" size="sm" />
-            </span>
-          ) : null}
-        </Button>
-        <span className="ld-small text-muted">
-          {before}
-          <a
-            className="font-medium text-foreground underline-offset-3 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            dir="ltr"
-            href={`mailto:${copy.alternativeEmail}`}
+        {/*
+          Ready: the page's one lime action (disabled until something is typed). After a server
+          error it steps down to "Try again"; while a limit lasts it counts the wait.
+          Sending: the spinner takes the label's place and the button keeps its size.
+        */}
+        {limited ? (
+          <Button isDisabled className="rounded-(--radius)" type="submit" variant="secondary">
+            {fill(st.retryIn, { time: clock(left) })}
+          </Button>
+        ) : failed ? (
+          <Button
+            className="rounded-(--radius) active:scale-[0.98] motion-reduce:active:scale-100"
+            isPending={pending}
+            type="submit"
+            variant="secondary"
           >
-            {copy.alternativeEmail}
-          </a>
-          {after}
+            <RetryIcon />
+            {st.retry}
+          </Button>
+        ) : (
+          <Button
+            className="relative rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
+            data-volt=""
+            isDisabled={untouched}
+            isPending={pending}
+            type="submit"
+          >
+            <span className={cn(pending && "invisible")}>{copy.submit}</span>
+            {pending ? (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <Spinner color="current" size="sm" />
+              </span>
+            ) : null}
+          </Button>
+        )}
+        <span className="ld-small text-muted">
+          {failed ? (
+            <>
+              {stuckBefore}
+              {mail}
+              {stuckAfter}
+            </>
+          ) : (
+            <>
+              {before}
+              {mail}
+              {after}
+            </>
+          )}
         </span>
       </div>
     </Form>
   );
+}
+
+/** The first word of a name ("Khalid Al Mansoori" is "Khalid"). */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? "";
 }

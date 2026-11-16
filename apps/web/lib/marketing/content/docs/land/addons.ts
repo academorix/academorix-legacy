@@ -1631,7 +1631,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. On Starter and Pro, Shop is AED 99.00 a month. On Business and Enterprise it is included.",
+        text: "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1691,7 +1691,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "When is it ready, and what will it cost?",
-        a: "Shop is Coming. We have no date yet. It is AED 99.00 a month on Starter and Pro, and included on Business and Enterprise.",
+        a: "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
     related: ["store-app", "own-domain", "operations"],
@@ -1709,7 +1709,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. On Starter and Pro, Operations is AED 79.00 a month. On Business and Enterprise it is included.",
+        text: "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1769,10 +1769,10 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "When is it ready, and what will it cost?",
-        a: "Operations is Coming. We have no date yet. It is AED 79.00 a month on Starter and Pro, and included on Business and Enterprise.",
+        a: "Operations is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
-    related: ["background-check", "payroll-and-wps", "shop"],
+    related: ["background-check", "payroll-wps", "shop"],
   },
 ];
 

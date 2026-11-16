@@ -38,10 +38,11 @@ import { Cta } from "../../kit/cta";
 import { Shot } from "../../kit/shot";
 import { PrevNextFor } from "../../shell/product-bar";
 import type { SectionProps } from "../types";
+import { InverseStage } from "../../kit/inverse-stage";
 import { Flag, isFlagCode } from "./flag";
 import { ProviderName } from "./provider-name";
 
-const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "dark ld-band" };
+const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };
 
 /** One section of these pages: anchor, tone, the hairline between sections and the 1200 wrap. */
 function Sec({
@@ -62,12 +63,14 @@ function Sec({
   className?: string;
   children: ReactNode;
 }) {
+  // a Night section is the page's inverse stage (PAGE-TYPES 18): Night on a light page, Paper on a dark one
+  const Tag = tone === "night" ? InverseStage : "section";
   return (
-    <section
+    <Tag
       aria-labelledby={labelled ? `${id}-heading` : undefined}
       className={cn(
         "ld-sec tr-sec tr-anchor",
-        guides && "tr-guides",
+        guides && tone !== "night" && "tr-guides",
         tight && "tight",
         TONE[tone ?? "default"],
         className,
@@ -75,7 +78,7 @@ function Sec({
       id={id}
     >
       <div className="ld-wrap">{children}</div>
-    </section>
+    </Tag>
   );
 }
 
@@ -679,6 +682,30 @@ export function RegionCells({ section }: SectionProps<RegionCellsSection>) {
 /** `trustChecks` — the head on the start side, a list of checks on the end side ("Who can see it"). */
 export function TrustChecks({ section }: SectionProps<TrustChecksSection>) {
   const id = section.anchor ?? section._key;
+  if (section.layout === "centre")
+    return (
+      <Sec id={id} tone={section.tone}>
+        <div className="tr-centre">
+          <div className="flex min-w-0 max-w-[62ch] flex-col items-center gap-4">
+            <Words
+              eyebrow={section.eyebrow}
+              id={id}
+              lede={section.lede}
+              mark={section.titleMark}
+              title={section.title}
+            />
+          </div>
+          <ul className="tr-who4">
+            {section.checks.map((c) => (
+              <li key={c}>
+                <Check aria-hidden="true" />
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Sec>
+    );
   return (
     <Sec id={id} tone={section.tone}>
       <div className="tr-split">
@@ -709,6 +736,30 @@ export function TrustChecks({ section }: SectionProps<TrustChecksSection>) {
 /** `trustQa` — questions with their answers, all open, side by side. */
 export function TrustQa({ section }: SectionProps<TrustQaSection>) {
   const id = section.anchor ?? section._key;
+  if (section.layout === "split")
+    return (
+      <Sec id={id} tone={section.tone}>
+        <div className="tr-qa-split">
+          <div className="flex min-w-0 flex-col items-start gap-4">
+            <Words
+              eyebrow={section.eyebrow}
+              id={id}
+              lede={section.lede}
+              mark={section.titleMark}
+              title={section.title}
+            />
+          </div>
+          <ul className="tr-qa-stack">
+            {section.items.map((it) => (
+              <li key={it.q} className="tr-step">
+                <h3 className="ld-h4">{it.q}</h3>
+                <p className="ld-small text-muted">{it.a}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Sec>
+    );
   return (
     <Sec id={id} tone={section.tone}>
       <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">

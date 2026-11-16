@@ -111,7 +111,8 @@ export function AddOnPricing({ section: s }: SectionProps<AddOnPricingSection>) 
     >
       <div className="ld-wrap">
         <AoHead id={id} label={s.label} mark={s.titleMark} title={s.title ?? ""} />
-        <div className="ao-table-wrap">
+        {/* a scrolling region on a phone: focusable so a keyboard can scroll it */}
+        <div aria-label={s.table.caption} className="ao-table-wrap" role="region" tabIndex={0}>
           <table className="ld-compare ao-table">
             <caption className="sr-only">{s.table.caption}</caption>
             <thead>

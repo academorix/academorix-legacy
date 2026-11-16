@@ -35,7 +35,6 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { MotionRuntime } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
@@ -49,7 +48,6 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
   let yes = -1;
   return (
     <AddOnHeroShell className="ao-ad-hero" section={s} site={site}>
-      <MotionRuntime />
       <div className="ld-wrap">
         <div aria-label={s.alt} className="ao-ad-flow" role="img">
           <div aria-hidden="true" className="contents">

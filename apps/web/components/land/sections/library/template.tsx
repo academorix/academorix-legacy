@@ -5,7 +5,8 @@
  * headings); how to use it; the same job in Academorix with its screen; more templates; the
  * closing band. The template's text stays in its document; the pages are its printed form.
  */
-import { Calendar, CircleInfo, Clock, FileText } from "@gravity-ui/icons";
+import { ArrowDownToLine, Calendar, CircleInfo, Clock, FileText } from "@gravity-ui/icons";
+import { buttonVariants, cn } from "@heroui/styles";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type {
@@ -18,7 +19,7 @@ import type {
 import { fill } from "@/lib/marketing/copy";
 
 import { Checks, More, Picto, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
+import { SiteLink } from "../../kit/link";
 import { TemplateCard } from "./cards";
 import { CutShot, Picture } from "./cover";
 import { pagesLabel, splitSections } from "./data";
@@ -39,31 +40,80 @@ function gist(blocks: TemplateDoc["body"]): string {
     .join(" · ");
 }
 
+/** A file's size for its button: "86 KB", or "1.4 MB" from a megabyte up (digits stay Latin). */
+function sizeLabel(bytes: number, w: NonNullable<LibraryKitSection["template"]["files"]>): string {
+  return bytes >= 1024 * 1024
+    ? fill(w.mb, { n: (bytes / (1024 * 1024)).toFixed(1) })
+    : fill(w.kb, { n: Math.max(1, Math.round(bytes / 1024)) });
+}
+
+interface Download {
+  key: string;
+  href: string;
+  label: string;
+  /** Under the format: ".docx · 86 KB", or "Opens a copy". */
+  meta?: string;
+  /** Saves a file, rather than opening a page. */
+  file: boolean;
+}
+
 /**
  * The download buttons, one per file the template has: Word, Google Docs, PDF (board
- * LandTemplateDetail), else the earlier single file as "Download for {format}". A file in our
- * storage downloads (`?dl=`); the Google Docs link opens Google's "make a copy".
+ * LandResourceStates 3 and 4), else the earlier single file as "Download for {format}". Each says
+ * its format and its size before the click. A file in our storage downloads (`?dl=`); the Google
+ * Docs link opens Google's "make a copy" in a new tab.
  */
-function templateDownloads(
-  doc: TemplateDoc,
-  t: LibraryKitSection["template"],
-): { key: string; href: string; label: string }[] {
+function templateDownloads(doc: TemplateDoc, t: LibraryKitSection["template"]): Download[] {
   const f = doc.files;
   const words = t.files;
-  if (f && words && (f.word || f.googleDocs || f.pdf))
+  if (f && words && (f.word || f.googleDocs || f.pdf)) {
+    const meta = (ext: string, bytes?: number) =>
+      fill(words.meta, { ext, size: bytes ? sizeLabel(bytes, words) : "" })
+        .replace(/\s*·\s*$/, "")
+        .trim();
     return [
-      ...(f.word ? [{ key: "word", href: `${f.word}?dl=`, label: words.word }] : []),
-      ...(f.googleDocs
-        ? [{ key: "google-docs", href: f.googleDocs, label: words.googleDocs }]
+      ...(f.word
+        ? [
+            {
+              key: "word",
+              href: `${f.word}?dl=`,
+              label: words.word,
+              meta: meta(".docx", f.sizes?.word),
+              file: true,
+            },
+          ]
         : []),
-      ...(f.pdf ? [{ key: "pdf", href: `${f.pdf}?dl=`, label: words.pdf }] : []),
+      ...(f.googleDocs
+        ? [
+            {
+              key: "google-docs",
+              href: f.googleDocs,
+              label: words.googleDocs,
+              meta: words.googleDocsMeta,
+              file: false,
+            },
+          ]
+        : []),
+      ...(f.pdf
+        ? [
+            {
+              key: "pdf",
+              href: `${f.pdf}?dl=`,
+              label: words.pdf,
+              meta: meta(".pdf", f.sizes?.pdf),
+              file: true,
+            },
+          ]
+        : []),
     ];
+  }
   return doc.fileUrl
     ? [
         {
           key: "file",
           href: `${doc.fileUrl}?dl=`,
           label: fill(t.downloadFor, { format: doc.format }),
+          file: true,
         },
       ]
     : [];
@@ -154,17 +204,25 @@ export function TemplatePage({
                   className="flex flex-wrap gap-2.5"
                   role={downloads.length > 1 ? "group" : undefined}
                 >
-                  {downloads.map((d) => (
-                    <Cta
+                  {downloads.map((d, i) => (
+                    // One lime action: the first format (Word, the one most people want).
+                    <SiteLink
                       key={d.key}
+                      className={cn(
+                        String(
+                          buttonVariants({ variant: i === 0 ? "primary" : "outline", size: "lg" }),
+                        ),
+                        "fs-fmt h-12 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                        i === 0 && "shadow-[0_0_0_1.5px_var(--keyline)]",
+                      )}
+                      data-cta="library.template.download"
+                      data-volt={i === 0 ? "" : undefined}
                       href={d.href}
-                      size="lg"
-                      track="library.template.download"
-                      variant="outline"
                     >
-                      <FileText aria-hidden="true" />
-                      {d.label}
-                    </Cta>
+                      {d.file ? <ArrowDownToLine aria-hidden="true" /> : null}
+                      <b>{d.label}</b>
+                      {d.meta ? <small>{d.meta}</small> : null}
+                    </SiteLink>
                   ))}
                 </span>
               ) : (

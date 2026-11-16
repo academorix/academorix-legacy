@@ -162,6 +162,16 @@ const HELP_CTA: CtaSection = {
   secondary: { label: "Contact us", href: "/contact" },
 };
 
+/** The states of an email sign-up (board LandFormStates 9 to 13), shared by both sign-ups. */
+const SUBSCRIBE_STATES = {
+  sending: "Subscribing",
+  sentTitle: "You are on the list",
+  alreadyTitle: "You are already subscribed",
+  alreadyBody: "{email} is on the list. Nothing more to do.",
+  error: "We couldn't subscribe you just now. Try again in a moment.",
+  retry: "Try again",
+};
+
 /** The changelog's own page (board LandResourcesChangelog). */
 const CHANGELOG_SECTIONS: ResourceDoc["sections"] = [
   {
@@ -176,6 +186,7 @@ const CHANGELOG_SECTIONS: ResourceDoc["sections"] = [
       fine: "One email per release. Unsubscribe in one click.",
       done: "Thank you. The next release reaches you by email.",
       invalid: "Enter an email address, like you@academy.com.",
+      states: SUBSCRIBE_STATES,
     },
   },
   {
@@ -302,6 +313,7 @@ const KIT: LibraryKitSection = {
   },
   article: {
     contents: "On this page",
+    contentsNow: "{n} of {total} · {title}",
     progress: "{percent}% read · {minutes} min left",
     readingProgress: "Reading progress",
     share: "Share",
@@ -524,9 +536,13 @@ const KIT: LibraryKitSection = {
     downloadFor: "Download for {format}",
     files: {
       label: "Download the template",
-      word: "Download for Word",
+      word: "Word",
       googleDocs: "Google Docs",
       pdf: "PDF",
+      meta: "{ext} · {size}",
+      kb: "{n} KB",
+      mb: "{n} MB",
+      googleDocsMeta: "Opens a copy",
     },
   },
   templates: [
@@ -731,7 +747,10 @@ const RESOURCES_HUB: PageDoc = {
       title: "Resources",
       body: "Playbooks, templates and articles for the people who run academies, and every change to Academorix as it ships.",
       search: "Search resources",
-      searchEmpty: "Nothing matches that search. Try another word, or show every resource.",
+      searchEmpty: "Check the spelling or try fewer words. These may be what you were after:",
+      emptyTitle: 'Nothing found for "{query}"',
+      clear: "Clear the search",
+      suggestMeta: "{kind}, {detail}",
       filters: "Show resources",
       all: "All",
       featured: {
@@ -839,6 +858,7 @@ const RESOURCES_HUB: PageDoc = {
       fine: "Unsubscribe in one click. We never share your address.",
       done: "Thank you. The first letter reaches you next month.",
       invalid: "Enter an email address, like you@academy.com.",
+      states: SUBSCRIBE_STATES,
     },
     {
       _type: "cta",

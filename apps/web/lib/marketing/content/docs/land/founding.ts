@@ -75,8 +75,8 @@ const FOUNDING: PageDoc = {
         note: "Starts with the {trialDays}-day free trial. No card needed.",
       },
       photos: [
-        { photo: "img-008", caption: "Evening session" },
-        { photo: "img-039", caption: "Swim school lanes" },
+        { photo: "img-131", caption: "Evening session" },
+        { photo: "img-012", caption: "Swim school lanes" },
         { photo: "img-032", caption: "Indoor court" },
       ],
       photosLabel: "Academies like yours",

@@ -44,7 +44,11 @@ const checks = (name: string, required = true) =>
   );
 
 const guides = () =>
-  bool("guides", { fieldset: "display", description: "Draw the hairline column guides." });
+  bool("guides", {
+    fieldset: "display",
+    description: "No longer drawn (no rule lines down a page). Kept so old documents still load.",
+    hidden: true,
+  });
 
 /** Shorter words the phone board uses in place of the title and the lede (below 768 px). */
 const phoneWords = () => [
@@ -97,6 +101,10 @@ export const moduleHero = defineSection(
       description: "How much of the scene shows before the hero ends (board px at 1200 wide).",
     }),
     shot("phoneShot", { description: "The phone composition of the scene." }),
+    bool("bleed", {
+      description:
+        "The scene runs to the window's edges (the shot is the whole 1440 px window width). The phone composition stays in the column.",
+    }),
   ],
   { requireTitle: true, description: "The page's own hero, with its scene." },
 );
@@ -115,18 +123,20 @@ const figure = objList(
     }),
     str("plan", { description: 'A plan chip, e.g. "Pro and up".' }),
     shot("shot", { required: true }),
+    shot("phoneShot", { description: "The phone board's own crop of this screen (below 768 px)." }),
     bool("phoneHide", { description: "Leave this figure out at phone width." }),
   ],
   { required: true },
 );
 
 /** How a section's head is shaped; sections of one page should not repeat a shape (PAGE-TYPES 20). */
-const headLayoutField = () =>
+const headLayoutField = (extra: { title: string; value: string }[] = []) =>
   str("headLayout", {
     list: [
       { title: "Title and lede side by side", value: "split" },
       { title: "Stacked at the start", value: "stack" },
       { title: "Centred", value: "center" },
+      ...extra,
     ],
     radio: true,
   });
@@ -160,7 +170,9 @@ export const moduleCards = defineSection(
   "moduleCards",
   "Capability cards (points)",
   [
-    headLayoutField(),
+    headLayoutField([
+      { title: "Head at the start, cards stacked beside it (5 to 7)", value: "duo" },
+    ]),
     objList("cards", "moduleCard3", [str("title", req), checks("items")], {
       required: true,
       max: 3,
@@ -192,11 +204,16 @@ export const moduleSplit = defineSection(
       text("body", { required: true, rows: 2 }),
     ]),
     strList("checks", { title: "Points" }),
+    objList("groups", "moduleSplitGroup", [str("title", req), checks("items")], {
+      description: "Groups of points under a small uppercase title each.",
+    }),
     typed("link", "linkRef"),
     str("scene", {
       list: [
         { title: "Bleeds off the edge", value: "bleed" },
         { title: "In a tray", value: "tray" },
+        { title: "Plain, in its column", value: "plain" },
+        { title: "On a tablet", value: "tablet" },
       ],
       radio: true,
     }),
@@ -312,6 +329,7 @@ export const moduleCase = defineSection(
       { required: true },
     ),
     shot("shot", { required: true }),
+    shot("phoneShot", { description: "The phone board's crop of the screen (below 768 px)." }),
     text("footnote", { rows: 2 }),
     guides(),
     look(),

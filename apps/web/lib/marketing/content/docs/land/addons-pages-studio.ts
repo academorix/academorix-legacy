@@ -362,7 +362,7 @@ const ROTA: AoOpsHeroSection["rota"] = {
     title: "Open shifts",
     none: "None open",
     leaveWord: "Annual leave",
-    offWord: "Off",
+    offWord: "Day off",
     openWord: "Open",
   },
   openShift: {
@@ -481,39 +481,3 @@ export const OWN_PAGES_STUDIO: Partial<Record<string, (base: AoHeroWords) => Sec
   shop,
   operations,
 };
-
-/* ─── prices the price book does not hold ─────────────────────────────────────────────────── */
-
-/**
- * The content files of Shop and Operations quote "AED 99.00 / AED 79.00 a month on Starter and Pro".
- * The price book does not price either add-on (the capsule and the table say "Price shown at
- * checkout"), so those sentences are not shown: the same fact is said without the figure. The
- * difference is in `scripts/land-addons-price-report.json` for the design lane.
- */
-const UNPRICED: Record<string, [string, string][]> = {
-  shop: [
-    [
-      "On Starter and Pro, Shop is AED 99.00 a month. On Business and Enterprise it is included.",
-      "On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
-    ],
-    [
-      "It is AED 99.00 a month on Starter and Pro, and included on Business and Enterprise.",
-      "It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
-    ],
-  ],
-  operations: [
-    [
-      "On Starter and Pro, Operations is AED 79.00 a month. On Business and Enterprise it is included.",
-      "On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
-    ],
-    [
-      "It is AED 79.00 a month on Starter and Pro, and included on Business and Enterprise.",
-      "It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
-    ],
-  ],
-};
-
-/** A sentence of a content file without the price the price book does not hold. */
-export function unpriced(slug: string, text: string): string {
-  return (UNPRICED[slug] ?? []).reduce((t, [from, to]) => t.replace(from, to), text);
-}

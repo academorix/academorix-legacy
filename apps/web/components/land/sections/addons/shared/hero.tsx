@@ -22,11 +22,12 @@ import type { ReactNode } from "react";
 
 import type { AoHeroBase } from "@/lib/marketing/content";
 
-import { Chip, Marked, More, Picto, Status } from "../../../kit/base";
+import { Chip, More, Picto, Status } from "../../../kit/base";
 import { Cta } from "../../../kit/cta";
 import { SiteLink } from "../../../kit/link";
 import { Roll } from "../../../kit/motion";
 import type { SiteContext } from "../../types";
+import { AoMarked } from "./marked";
 import { AddOnNotify } from "./notify";
 import { AddOnSubnav } from "./subnav";
 import type { IconKey } from "@/lib/marketing/content";
@@ -105,17 +106,23 @@ export function AddOnHeroShell({
             </div>
           </div>
           <h1 className="ld-hero-t ao-h1" id={id}>
-            {heading ?? <Marked mark={s.titleMark} title={s.title} />}
+            {heading ?? <AoMarked mark={s.titleMark} title={s.title} />}
           </h1>
           <p className="ld-lead text-muted ao-lead">{s.body}</p>
         </div>
         <div className="ao-cap">
           <div className="ao-cap-p">
             <span className="ao-cap-big">
-              {/* One left-to-right run in every language: "AED 79.00", code first (PAGE-TYPES 25). */}
-              <bdi dir="ltr">
-                <Roll value={s.capsule.lead} />
-              </bdi>
+              {/* A price is one left-to-right run in every language: "AED 79.00", code first
+                  (PAGE-TYPES 25), and its digits roll. A word lead ("Included", "Price shown at
+                  checkout") is plain text in the page's own direction: it wraps and never rolls. */}
+              {/\d/.test(s.capsule.lead) ? (
+                <bdi dir="ltr">
+                  <Roll value={s.capsule.lead} />
+                </bdi>
+              ) : (
+                s.capsule.lead
+              )}
             </span>
             {s.capsule.leadNote ? <p className="ao-cap-l">{s.capsule.leadNote}</p> : null}
           </div>

@@ -196,6 +196,18 @@ export const homeDay = defineSection(
       ],
       { required: true, description: "The busiest hour: the register, the kiosk, the pickup." },
     ),
+  ],
+  { description: "Home: the busiest hour as one scene. The day thread is its own section." },
+);
+
+export const homeThread = defineSection(
+  "homeThread",
+  "The day thread (home)",
+  [
+    str("groupLabel", {
+      required: true,
+      description: "The thread's name for assistive technology.",
+    }),
     objList(
       "stops",
       "homeDayStop",
@@ -204,11 +216,11 @@ export const homeDay = defineSection(
         str("time", { required: true }),
         str("title", { required: true }),
         str("who", { required: true }),
+        str("label", { required: true, description: '"Registration · Guardian, in the app".' }),
         text("body", { required: true, rows: 2 }),
       ],
       { required: true, preview: { select: { title: "title", subtitle: "time" } } },
     ),
-    num("open", { description: "The stop open at first (index from 0)." }),
     obj(
       "labels",
       [
@@ -222,23 +234,28 @@ export const homeDay = defineSection(
       { required: true },
     ),
   ],
-  { description: "Home: the busiest hour as one scene, then the day as one thread of stops." },
+  {
+    description:
+      "Home: the day, 09:12 to 21:14. The runner fills the line stop by stop every 4 s, one pass, then rests on the first stop.",
+  },
 );
 
-export const homeSports = defineSection(
-  "homeSports",
-  "Every sport (home)",
+export const homeSportCards = defineSection(
+  "homeSportCards",
+  "Every sport, one card (home)",
   [
     objList(
       "cards",
-      "homeSportsCard",
+      "homeSportCardsCard",
       [
         obj("card", playerCardFields(), { required: true }),
-        str("venue", { required: true, description: '"Court 1 · 17:00".' }),
+        str("venue", { required: true, description: '"Pool lanes 3 to 4".' }),
+        str("time", { required: true, description: '"17:00".' }),
+        str("what", { required: true, description: 'Under the large card: "Times and splits".' }),
       ],
       {
         required: true,
-        description: "Five player cards from five sports, fanned, each with today's venue.",
+        description: "Ten cards from ten sports, in the order the shelf shows them.",
         preview: { select: { title: "card.name", subtitle: "venue" } },
       },
     ),
@@ -247,8 +264,164 @@ export const homeSports = defineSection(
       description: "The words every player card shares.",
     }),
     typed("link", "linkRef", { description: '"Explore every sport".' }),
+    obj(
+      "labels",
+      [
+        str("shelf", { required: true }),
+        str("previous", { required: true }),
+        str("next", { required: true }),
+        str("pickCard", { required: true, description: '"Show {name}\'s {sport} card".' }),
+        str("hint", { required: true }),
+        str("hintTouch", { required: true }),
+        str("showBack", { required: true }),
+        str("showFront", { required: true }),
+        str("pause", { required: true }),
+        str("play", { required: true }),
+        str("pauseShort", { required: true }),
+        str("playShort", { required: true }),
+      ],
+      { required: true },
+    ),
   ],
-  { description: "Home: every sport keeps its own score, five cards from five sports." },
+  {
+    description:
+      "Home: the only card section. A shelf of ten cards and one large card; one loop, then it rests.",
+  },
+);
+
+export const homeLanguages = defineSection(
+  "homeLanguages",
+  "One academy, every family's language (home)",
+  [
+    objList(
+      "languages",
+      "homeLanguage",
+      [
+        str("code", { required: true, description: 'lang attribute: "en", "ar", "ru".' }),
+        str("dir", { required: true, list: ["ltr", "rtl"] }),
+        strList("language", {
+          required: true,
+          description:
+            "The notice in this language, in a fixed order (see the type in the site code). Never translated by the site.",
+        }),
+      ],
+      { required: true, min: 3, preview: { select: { title: "code" } } },
+    ),
+    obj(
+      "labels",
+      [
+        str("console", { required: true }),
+        str("phones", { required: true }),
+        str("switch", { required: true }),
+        str("proofs", { required: true }),
+      ],
+      { required: true },
+    ),
+    objList(
+      "proofs",
+      "homeLanguageProof",
+      [
+        str("key", { required: true, list: ["mirror", "pick", "digits", "money"] }),
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+      ],
+      { required: true, min: 4, max: 4, preview: { select: { title: "title" } } },
+    ),
+    obj(
+      "demo",
+      [
+        str("latin", { required: true }),
+        str("eastern", { required: true }),
+        str("latinNote", { required: true }),
+        str("easternNote", { required: true }),
+        str("amount", { required: true }),
+        strList("currencies", { required: true, min: 3, max: 3 }),
+        str("ownWord", { required: true }),
+      ],
+      { required: true },
+    ),
+  ],
+  {
+    description:
+      "Home: a notice leaves a console frame and lands on three phones; a switch turns the console to a language; four proofs. Claims only for languages that ship.",
+  },
+);
+
+export const homeWebsites = defineSection(
+  "homeWebsites",
+  "Academy websites (home)",
+  [
+    text("body", { rows: 3 }),
+    objList(
+      "checks",
+      "homeWebsitesCheck",
+      [
+        str("text", { required: true }),
+        str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped part." }),
+      ],
+      { preview: { select: { title: "text", subtitle: "status" } } },
+    ),
+    typed("link", "linkRef"),
+    text("alt", { required: true, rows: 3 }),
+    str("caption"),
+    objList(
+      "academies",
+      "homeAcademySite",
+      [
+        str("key", { required: true }),
+        str("name", { required: true }),
+        str("host", { required: true }),
+        str("initials", { required: true }),
+        str("crest", { required: true, list: ["shield", "roundel", "diamond"] }),
+        str("ground", { required: true, description: "oklch value." }),
+        str("accent", { required: true, description: "oklch value." }),
+        str("button", { required: true, description: "oklch value (ink type on it)." }),
+        str("lines", { required: true, list: ["pool", "court", "mat"] }),
+        str("headline", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        str("cta", { required: true }),
+        objList(
+          "rows",
+          "homeAcademyRow",
+          [
+            str("time", { required: true }),
+            str("name", { required: true }),
+            str("place", { required: true }),
+            str("color", { required: true, description: "oklch value." }),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "time" } } },
+        ),
+        str("sport", { required: true }),
+        strList("slots", { required: true, min: 2, max: 2 }),
+        strList("branches", { required: true }),
+        str("contact", { required: true }),
+      ],
+      {
+        required: true,
+        min: 3,
+        description: "Three invented academies. None belongs to a real club.",
+        preview: { select: { title: "name", subtitle: "host" } },
+      },
+    ),
+    obj(
+      "words",
+      [
+        str("timetable", { required: true }),
+        str("branches", { required: true }),
+        str("seeTimetable", { required: true }),
+        str("thisWeek", { required: true }),
+        str("sport", { required: true }),
+        str("directions", { required: true }),
+        str("poweredBy", { required: true }),
+        str("bookSlot", { required: true, description: '"Book {slot}".' }),
+      ],
+      { required: true },
+    ),
+  ],
+  {
+    description:
+      "Home: words beside an academy site that changes academy every 4 s (three changes, then rests on the first).",
+  },
 );
 
 export const homeSafety = defineSection(
@@ -421,7 +594,7 @@ export function playerCardLabelFields() {
 
 /**
  * One child's player card (`HoloCardData`): the child, the coach's values and the words on the
- * back. Shared by `playerCardHolo` and the athlete's scene of `personaHero`.
+ * back. Used by the athlete's scene of `personaHero`.
  */
 export const holoCardFields = () => [
   str("key", { required: true, description: 'Stable id, e.g. "zayd".' }),
@@ -500,66 +673,6 @@ export const holoLabelFields = () => [
   text("srTimes", { required: true, rows: 2 }),
   text("srLevel", { required: true, rows: 2 }),
 ];
-
-export const playerCardHolo = defineSection(
-  "playerCardHolo",
-  "Player card (interactive)",
-  [
-    strList("points"),
-    typedList("links", "linkRef"),
-    objList("cards", "playerCard", playerCardFields(), {
-      required: true,
-      description: "The ten cards, one per sport, in the order the stage plays them.",
-      preview: { select: { title: "name", subtitle: "sport" } },
-    }),
-    obj("cardLabels", playerCardLabelFields(), {
-      required: true,
-      description: "The words every player card shares.",
-    }),
-    obj(
-      "labels",
-      [
-        str("showBack", { required: true }),
-        str("showFront", { required: true }),
-        str("hint", { required: true }),
-        str("hintTouch"),
-        str("auto", {
-          required: true,
-          description: 'The play control\'s name: "Play through the sports".',
-        }),
-        str("autoShort", { required: true, description: 'Its visible word: "Auto".' }),
-        str("autoOn", { required: true }),
-        str("autoPaused", { required: true }),
-        str("autoOff", { required: true }),
-        str("pickTitle", { required: true }),
-        text("pickBody", { rows: 2 }),
-        str("pickCard", { required: true, description: '"Show {name}\'s {sport} card".' }),
-        str("shelfPrevious", { required: true }),
-        str("shelfNext", { required: true }),
-        str("ladderTitle", { required: true }),
-        text("ladderBody", { rows: 2 }),
-        obj(
-          "tierRules",
-          [
-            str("bronze", { required: true }),
-            str("silver", { required: true }),
-            str("gold", { required: true }),
-            str("elite", { required: true }),
-          ],
-          {
-            required: true,
-            description: "{silver}, {gold} and {elite} are the registry's thresholds.",
-          },
-        ),
-      ],
-      { required: true, description: "Words of the stage, the shelf and the ladder." },
-    ),
-  ],
-  {
-    description:
-      "A card worth earning: the showcase plays through the ten sports, a shelf of ten cards to pick from, and the tier ladder.",
-  },
-);
 
 const personaCardFields = () => [
   str("role", { required: true }),
@@ -732,13 +845,15 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   homeFacts,
   homePlatform,
   homeDay,
-  homeSports,
+  homeThread,
+  homeSportCards,
+  homeLanguages,
+  homeWebsites,
   homeSafety,
   homeFeature,
   homeDataBand,
   homePricing,
   homeApps,
-  playerCardHolo,
   personaCards,
   homeCapabilities,
 ];

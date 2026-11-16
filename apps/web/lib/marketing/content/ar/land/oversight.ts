@@ -261,6 +261,8 @@ export const STRINGS: Record<string, string> = {
   "Choose what you oversee.": "اختاروا ما تشرفون عليه.",
   "Tick the box so we may contact you about this request.":
     "فعّلوا الخانة لنتمكن من التواصل معكم بشأن هذا الطلب.",
+  "Previous cards": "البطاقات السابقة",
+  "Next cards": "البطاقات التالية",
 };
 
 export const MARKS: Record<string, string> = {

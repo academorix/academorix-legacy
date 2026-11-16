@@ -200,6 +200,7 @@ export const residencyHero = defineSection(
             str("providerRegion", {
               description: 'The provider and its region, e.g. "Amazon Web Services, me-central-1".',
             }),
+            strList("facts", { description: "The popover's short checks, one line each." }),
           ],
           { required: true, preview: { select: { title: "name", subtitle: "key" } } },
         ),
@@ -235,7 +236,15 @@ export const residencyHero = defineSection(
 export const trustChecks = defineSection(
   "trustChecks",
   "Head beside a list of checks",
-  [strList("checks", { required: true })],
+  [
+    strList("checks", { required: true }),
+    str("layout", {
+      list: [
+        { title: "Split: head beside the checks", value: "split" },
+        { title: "Centre: head centred, the checks in a row", value: "centre" },
+      ],
+    }),
+  ],
   { requireTitle: true },
 );
 
@@ -249,6 +258,12 @@ export const trustQa = defineSection(
       [str("q", { required: true }), text("a", { required: true, rows: 3 })],
       { required: true, preview: { select: { title: "q", subtitle: "a" } } },
     ),
+    str("layout", {
+      list: [
+        { title: "Row: answers side by side under the head", value: "row" },
+        { title: "Split: head on the start side, answers stacked on the end side", value: "split" },
+      ],
+    }),
   ],
   { requireTitle: true },
 );
@@ -348,6 +363,7 @@ export const residencyMapField = obj(
         str("providerRegion", {
           description: "The provider and its region. {cloudRegion} is filled from the registry.",
         }),
+        strList("facts", { description: "The popover's short checks, one line each." }),
       ],
       { required: true, preview: { select: { title: "name", subtitle: "kind" } } },
     ),

@@ -334,6 +334,74 @@ export const STRINGS: Record<string, string> = {
   Guides: "Руководства",
   Assessments: "Оценки",
   Sidekick: "Sidekick",
+  // States: error pages, consent, preview, draft translation (boards LandErrorPages, LandConsent, LandPreviewBanner).
+  "Error 404": "Ошибка 404",
+  "Error 500": "Ошибка 500",
+  "We can't find that page": "Мы не нашли эту страницу",
+  "The address may have changed, or the page may have moved. Nothing is wrong on your side.":
+    "Адрес мог измениться, или страница переехала. С вашей стороны всё в порядке.",
+  "Back to home": "На главную",
+  "If you followed a link from our site,": "Если вы перешли по ссылке с нашего сайта,",
+  "tell us which one": "сообщите нам, по какой",
+  "and we will fix it.": "и мы всё исправим.",
+  "Something went wrong on our side": "Что-то пошло не так на нашей стороне",
+  "Your request did not go through and nothing was lost. We have been told and are looking at it.":
+    "Запрос не выполнен, но ничего не потеряно. Мы уже знаем об этом и разбираемся.",
+  "Error reference": "Код ошибки",
+  "Quote it if you": "Назовите его, если",
+  "write to us": "напишете нам",
+  "Search the site": "Поиск по сайту",
+  "Guides and templates": "Руководства и шаблоны",
+  "This page could not load": "Эту страницу не удалось загрузить",
+  "The list of guides did not arrive. The rest of the page works, and nothing you typed is lost.":
+    "Список руководств не пришёл. Остальная часть страницы работает, и ничего из введённого вами не потеряно.",
+  "This page is still a draft in this language": "Эта страница на русском пока черновик",
+  "We are working on the translation and it is not published yet. You can read it in English now, or carry on from the home page.":
+    "Мы работаем над переводом, он ещё не опубликован. Сейчас страницу можно прочитать на английском или продолжить с главной.",
+  "Read in English": "Читать на английском",
+  "Published in English": "Опубликована на английском",
+  "Draft in this language": "Черновик на русском",
+  "Draft, not published": "Черновик, не опубликован",
+  "Previewing as {name}, {role}": "Предпросмотр от имени {name}, {role}",
+  "Previewing as an editor": "Предпросмотр от имени редактора",
+  editor: "редактор",
+  "Leave preview": "Выйти из предпросмотра",
+  "Cookies, in plain words": "Cookie простыми словами",
+  "We use what is needed to run the site. With your yes, we also measure how pages are used and how well our own ads work. Never children's details.":
+    "Мы используем то, что нужно для работы сайта. С вашего согласия мы также измеряем, как используются страницы и как работает наша реклама. Никаких данных о детях.",
+  "We use what is needed to run the site. With your yes, we also measure how pages are used. Never children's details.":
+    "Мы используем то, что нужно для работы сайта. С вашего согласия мы также измеряем, как используются страницы. Никаких данных о детях.",
+  "Read the": "Прочитайте",
+  "privacy notice": "уведомление о конфиденциальности",
+  "Essential, always on": "Необходимые, всегда включены",
+  "Analytics, on": "Аналитика, включена",
+  "Analytics, off": "Аналитика, выключена",
+  "Advertising, on": "Реклама, включена",
+  "Advertising, off": "Реклама, выключена",
+  "Only what is needed": "Только необходимое",
+  "Allow all": "Разрешить всё",
+  Choose: "Выбрать",
+  "Save my choices": "Сохранить мой выбор",
+  "Your choices": "Ваш выбор",
+  "Choose what we measure. You can change it any time from Privacy choices at the foot of the page.":
+    "Выберите, что мы измеряем. Изменить это можно в любой момент через «Настройки конфиденциальности» внизу страницы.",
+  Essential: "Необходимые",
+  "Runs the site: sign-in, security and remembering this choice.":
+    "Обеспечивает работу сайта: вход, безопасность и запоминание этого выбора.",
+  "Counts visits and which pages help, so we can improve them. No names and no children's details.":
+    "Считает визиты и полезные страницы, чтобы мы могли их улучшать. Без имён и без данных о детях.",
+  "Measures which of our ads brought an academy to sign up. Only if you say yes.":
+    "Измеряет, какая из наших реклам привела академию к регистрации. Только если вы согласны.",
+  On: "Вкл.",
+  Off: "Выкл.",
+  "Your choices are saved": "Ваш выбор сохранён",
+  "Change them any time from Privacy choices at the foot of every page.":
+    "Изменить его можно в любой момент через «Настройки конфиденциальности» внизу каждой страницы.",
 };
 
-export const MARKS: Record<string, string> = {};
+export const MARKS: Record<string, string> = {
+  "We can't find that page": "эту",
+  "Something went wrong on our side": "не так",
+  "Guides and templates": "шаблоны",
+  "This page is still a draft in this language": "черновик",
+};

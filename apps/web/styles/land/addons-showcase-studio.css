@@ -375,11 +375,6 @@
     font-size: 30px;
     line-height: 1.02;
   }
-  .ao-ss-hero .ao-cap-big .ld-roll,
-  .ao-sh-hero .ao-cap-big .ld-roll,
-  .ao-ops-hero .ao-cap-big .ld-roll {
-    white-space: normal;
-  }
   .ao-ss-hero .ao-cap-f {
     padding: 14px 24px;
     border-inline-start: 0;
@@ -2433,17 +2428,7 @@
     font-size: clamp(40px, 13.4vw, 54px);
     margin-block-start: 0;
   }
-  /* the marked phrase is longer than a phone line: it wraps, one slab per line (no lean here) */
-  .ao-sh-hero .ao-h1 .ld-hl {
-    white-space: normal;
-    background: var(--accent);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    padding-inline: 0.12em;
-  }
-  .ao-sh-hero .ao-h1 .ld-hl::before {
-    content: none;
-  }
+  /* the marked phrase wraps on a phone: the shared `.ld-hl[data-wrap]` variant (addons.css) */
   .ao-sh-hero .ao-lead {
     font-size: 17px;
     line-height: 26px;
@@ -3350,12 +3335,4 @@
   to {
     opacity: 1;
   }
-}
-
-/* Outside any layer on purpose: motion.css sets `.ld-roll { white-space: nowrap }` unlayered, which
-   beats a layered rule. A text lead of the price capsule ("Price shown at checkout") must wrap. */
-.ao-ss-hero .ao-cap-big .ld-roll,
-.ao-sh-hero .ao-cap-big .ld-roll,
-.ao-ops-hero .ao-cap-big .ld-roll {
-  white-space: normal;
 }

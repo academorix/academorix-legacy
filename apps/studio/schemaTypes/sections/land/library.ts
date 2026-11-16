@@ -166,6 +166,10 @@ export const libraryKit = defineSection(
     ]),
     obj("article", [
       str("contents", { required: true }),
+      str("contentsNow", {
+        required: true,
+        description: "{n}, {total} and {title} of the section being read (phones).",
+      }),
       str("progress", { required: true, description: "{percent} and {minutes}" }),
       str("readingProgress", { required: true }),
       str("share", { required: true }),
@@ -288,6 +292,10 @@ export const libraryKit = defineSection(
           str("word", { required: true, description: '"Download for Word".' }),
           str("googleDocs", { required: true }),
           str("pdf", { required: true }),
+          str("meta", { required: true, description: "{ext} and {size}" }),
+          str("kb", { required: true, description: "{n}" }),
+          str("mb", { required: true, description: "{n}" }),
+          str("googleDocsMeta", { required: true }),
         ],
         { description: "The buttons for a template's files, one per format." },
       ),
@@ -361,7 +369,10 @@ export const libraryHubTop = defineSection(
     str("title", { required: true }),
     text("body", { required: true, rows: 2 }),
     str("search", { required: true }),
-    str("searchEmpty", { required: true }),
+    str("searchEmpty", { required: true, description: "Under the empty search's title." }),
+    str("emptyTitle", { required: true, description: "{query}" }),
+    str("clear", { required: true }),
+    str("suggestMeta", { required: true, description: "{kind} and {detail}" }),
     str("filters", { required: true }),
     str("all", { required: true }),
     obj("featured", [
@@ -418,8 +429,20 @@ const subscribeWords = [
   str("placeholder", { required: true }),
   str("submit", { required: true }),
   str("fine", { required: true }),
-  str("done", { required: true }),
+  str("done", { required: true, description: "The sent line's body." }),
   str("invalid", { required: true }),
+  obj(
+    "states",
+    [
+      str("sending", { required: true, description: "For assistive technology." }),
+      str("sentTitle", { required: true }),
+      str("alreadyTitle", { required: true }),
+      str("alreadyBody", { required: true, description: "{email}" }),
+      str("error", { required: true }),
+      str("retry", { required: true }),
+    ],
+    { description: "Sent, already on the list, error." },
+  ),
 ];
 
 export const libraryNewsletter = defineSection(

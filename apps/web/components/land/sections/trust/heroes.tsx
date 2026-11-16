@@ -254,6 +254,7 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
             flag: p.flag,
             happens: p.happens,
             providerRegion: p.providerRegion,
+            facts: p.facts,
             x: p.geo.x,
             y: p.geo.y,
             c: p.geo.c,

@@ -607,6 +607,7 @@ export const STRINGS: Record<string, string> = {
   "PostHog, European Union": "PostHog، الاتحاد الأوروبي",
   "Nothing is stored here yet. It opens after its sign-off.":
     "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
+  "Data centre: AWS UAE region me-central-1.": "مركز البيانات: منطقة AWS في الإمارات me-central-1.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

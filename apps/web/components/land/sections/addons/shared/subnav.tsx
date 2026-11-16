@@ -12,11 +12,13 @@
  * section is current. The action is the page's lime one (`data-volt`, so the header's own action
  * steps down while this bar shows); on a Coming add-on it is the "Tell me when it is ready" button.
  */
+import { cn } from "@heroui/styles";
 import { useEffect, useRef, useState } from "react";
 
 import type { AoSubnav } from "@/lib/marketing/content";
 
 import { Cta } from "../../../kit/cta";
+import { useStageTone } from "../../../shell/stage-tone";
 import { AddOnNotifyOpen } from "./notify";
 
 /** The anchors the bar links to, in page order. */
@@ -36,6 +38,10 @@ export function AddOnSubnav({
   const nav = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
+  // The stage under the bar decides Paper or Night (shell/stage-tone.ts, as the header does). The
+  // bar lives inside the hero, which may be a Night stage, so with no stage found it is Paper: an
+  // explicit tone class resets the hero's tokens and the labels never read dark on dark.
+  const tone = useStageTone(nav, shown);
 
   // Shown once the hero's action row is above the top of the window.
   useEffect(() => {
@@ -85,7 +91,7 @@ export function AddOnSubnav({
       ref={nav}
       aria-label={words.label}
       aria-hidden={shown ? undefined : true}
-      className="lk-pbar is-stuck ao-subnav"
+      className={cn("lk-pbar is-stuck ao-subnav", shown && (tone === "dark" ? "dark" : "light"))}
       data-shown={shown ? "" : undefined}
       // `inert` keeps the hidden bar out of the tab order until it shows.
       inert={shown ? undefined : true}

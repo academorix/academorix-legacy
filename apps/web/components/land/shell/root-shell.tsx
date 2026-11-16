@@ -11,6 +11,7 @@ import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
+import { MotionRuntime } from "../kit/motion";
 import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
 import { AnnouncementBar } from "./announcement-bar";
@@ -128,6 +129,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 settings={settings}
               />
               <HelpChat />
+              <MotionRuntime />
               <JsonLd data={organizationLd(settings, areaServed)} />
               <JsonLd
                 data={websiteLd({

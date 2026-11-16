@@ -266,10 +266,37 @@ export const addOnsLand = obj(
           description: "The featured card's price line, from the pricing catalogue.",
         }),
         str("summary", { description: "The featured card's one sentence." }),
+        str("slug", {
+          description: 'The add-on page slug, e.g. "own-domain": the card links to it.',
+        }),
+        obj(
+          "moment",
+          [
+            str("alt", {
+              required: true,
+              description: "What the strip shows, for a screen reader.",
+            }),
+            objList(
+              "words",
+              "pricingAddOnMomentWord",
+              [str("key", { required: true }), str("text", { required: true })],
+              { preview: { select: { title: "key", subtitle: "text" } } },
+            ),
+          ],
+          { description: "The card's drawn moment strip." },
+        ),
       ],
       { required: true, preview: { select: { title: "id", subtitle: "status" } } },
     ),
     str("more", { description: '"See every add-on".' }),
+    obj(
+      "how",
+      [
+        str("label", { required: true, description: '"How it works".' }),
+        str("aria", { required: true, description: 'Accessible name, "How {name} works".' }),
+      ],
+      { description: "The card's link to the add-on's own page." },
+    ),
     typed("link", "linkRef"),
     str("href", {
       description:

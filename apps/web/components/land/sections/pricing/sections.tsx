@@ -8,6 +8,7 @@
 import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import type {
   PricingAddOnsSection,
@@ -46,6 +47,7 @@ import { OfferGate } from "../founding/gate";
 import { foundingNow } from "../founding/load";
 import { CLOSES_AT } from "../founding/offer";
 import { ShipChip } from "../land-core";
+import { AddOnMoment } from "./addon-moments";
 import type { SectionProps } from "../types";
 import { PricingComparison } from "./comparison";
 import { PricingCurrencies } from "./currencies";
@@ -147,35 +149,35 @@ function Included({ section, site }: SectionProps<PricingIncludedSection>) {
   );
 }
 
-/** `pricingBand` — a dark band: the claim on the start side, the sentence and chips beside it. */
+/**
+ * `pricingBand` — "Safety is never counted" (LandPricing v52): centred on the page's ground, no
+ * stage (the page's one inverse stage is "Never blocked"): the claim, the sentence, the chips in a
+ * row and the fine note.
+ */
 function Band({ section, site }: SectionProps<PricingBandSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec tight dark ld-band" id={id}>
-      <div className="ld-wrap grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="flex flex-col items-start gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <ShipChip settings={site.settings} status={section.status} />
-          </div>
-          <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
-            {section.title}
-          </Title>
+    <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
+      <div className="ld-wrap flex flex-col items-center gap-5 text-center">
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <ShipChip settings={site.settings} status={section.status} />
         </div>
-        <div className="flex flex-col gap-5">
-          <p className="ld-lead">{section.body}</p>
-          {section.chips?.length ? (
-            <ul className="flex flex-wrap gap-2">
-              {section.chips.map((c) => (
-                <li key={c} className="ld-chip">
-                  <Check aria-hidden="true" className="text-mark" />
-                  {c}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {section.note ? <p className="ld-small text-muted">{section.note}</p> : null}
-        </div>
+        <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+          {section.title}
+        </Title>
+        <p className="ld-lead max-w-[56ch] text-muted">{section.body}</p>
+        {section.chips?.length ? (
+          <ul className="flex flex-wrap justify-center gap-2">
+            {section.chips.map((c) => (
+              <li key={c} className="ld-chip">
+                <Check aria-hidden="true" className="text-mark" />
+                {c}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {section.note ? <p className="ld-small max-w-[56ch] text-muted">{section.note}</p> : null}
       </div>
     </section>
   );
@@ -231,6 +233,8 @@ function Enterprise({ section, doc }: SectionProps<PricingEnterpriseSection>) {
   );
 }
 
+const ADD_ONS_PATH = "/pricing/add-ons";
+
 /**
  * `pricingAddOns` — on `/pricing` (`land.href`) the teaser: the featured add-ons, each a card that
  * links to `/pricing/add-ons` with its price line and one sentence, and the link beside the head.
@@ -266,7 +270,7 @@ function AddOns({ section, site }: SectionProps<PricingAddOnsSection>) {
           </div>
         ) : null}
         <ul className="ld-fgrid">
-          {items.map((a) => {
+          {items.map((a, index) => {
             const m = meta(a.id);
             const top = (
               <span className="flex w-full items-start justify-between gap-3">
@@ -288,22 +292,44 @@ function AddOns({ section, site }: SectionProps<PricingAddOnsSection>) {
                 </li>
               );
             }
+            // the full catalogue (LandPricingAddOns v52): a card with its moment strip, a pictogram
+            // beside the title, the same facts and a link to the add-on's own page
+            const soon = m?.status === "coming";
+            const how = land?.how;
             return (
-              <li key={a.id} className="ld-feat">
-                {top}
-                {/* Under the hero (no head of its own) the names are the page's next level. */}
-                <Name className="ld-h3">{a.name}</Name>
-                <p className="ld-small min-[900px]:min-h-[2lh]">{a.body}</p>
-                {m?.facts?.length ? (
-                  <dl className="pr-facts">
-                    {m.facts.map((f) => (
-                      <div key={f.label} className="contents">
-                        <dt>{f.label}</dt>
-                        <dd>{f.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+              <li
+                key={a.id}
+                className={cn("ld-feat am-card", soon && "am-soon")}
+                style={{ "--n": index } as CSSProperties}
+              >
+                {m?.moment ? (
+                  <AddOnMoment alt={m.moment.alt} id={a.id} words={m.moment.words} />
                 ) : null}
+                <div className="am-body">
+                  <div className="am-head">
+                    <Picto icon={m?.icon} pictogram={m?.icon ? undefined : a.pictogram} />
+                    {/* under the hero (no head of its own) the names are the page's next level */}
+                    <Name className="ld-h3">{a.name}</Name>
+                    <ShipChip settings={site.settings} status={m?.status} />
+                  </div>
+                  <p className="ld-small am-lede">{a.body}</p>
+                  {m?.facts?.length ? (
+                    <dl className="pr-facts">
+                      {m.facts.map((f) => (
+                        <div key={f.label} className="contents">
+                          <dt>{f.label}</dt>
+                          <dd>{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {m?.slug && how ? (
+                    <More className="am-how" href={`${ADD_ONS_PATH}/${m.slug}`}>
+                      <span aria-hidden="true">{how.label}</span>
+                      <span className="sr-only">{how.aria.replace("{name}", a.name)}</span>
+                    </More>
+                  ) : null}
+                </div>
               </li>
             );
           })}
@@ -334,7 +360,7 @@ function BestPrice({ section, site }: SectionProps<PricingBestPriceSection>) {
           </Title>
           <p className="ld-lead">{section.body}</p>
         </div>
-        <div className="overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+        <div className="light overflow-hidden rounded-(--radius-lg) bg-surface text-foreground shadow-(--surface-shadow)">
           <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
             <h3 className="ld-h4">{ex.title}</h3>
             {ex.note ? <span className="text-xs text-muted">{ex.note}</span> : null}

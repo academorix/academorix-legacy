@@ -6,7 +6,7 @@
  * every section carries the dark tokens whatever the visitor's theme. Styles:
  * styles/land/oversight.css (`ov-*`).
  */
-import { House, Layers, ListCheck, Lock, Persons, Shield } from "@gravity-ui/icons";
+import { Bell, House, Layers, ListCheck, Lock, Persons, Shield } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
@@ -23,6 +23,7 @@ const ICONS: Record<OvsIconKey, ComponentType<SVGProps<SVGSVGElement>>> = {
   persons: Persons,
   shield: Shield,
   lock: Lock,
+  bell: Bell,
 };
 
 /** One of the page's icons. Decorative: the words beside it say what it means. */

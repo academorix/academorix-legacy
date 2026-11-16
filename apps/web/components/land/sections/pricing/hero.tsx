@@ -13,7 +13,7 @@ import Link from "next/link";
 
 import type { Cta as CtaRef, PricingHeroSection } from "@/lib/marketing/content";
 
-import { Eyebrow, Title } from "../../kit/base";
+import { Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
@@ -85,11 +85,17 @@ export async function PricingHero({ section, doc, site }: SectionProps<PricingHe
           <p className="ld-lead max-w-[46ch] text-muted">{section.body}</p>
           {section.ctas?.length ? (
             <Actions>
-              {section.ctas.map((c) => (
-                <Cta key={c.href} href={c.href} size="lg" variant={variantOf(c)}>
-                  {c.label}
-                </Cta>
-              ))}
+              {section.ctas.map((c) =>
+                c.variant === "tertiary" ? (
+                  <More key={c.href} href={c.href}>
+                    {c.label}
+                  </More>
+                ) : (
+                  <Cta key={c.href} href={c.href} size="lg" variant={variantOf(c)}>
+                    {c.label}
+                  </Cta>
+                ),
+              )}
             </Actions>
           ) : null}
           {section.chips?.length ? (

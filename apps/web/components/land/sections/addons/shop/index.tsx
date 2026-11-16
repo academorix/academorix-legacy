@@ -29,10 +29,10 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../../brand/icon";
-import { Head, Marked, Status } from "../../../kit/base";
-import { MotionRuntime } from "../../../kit/motion";
+import { Head, Status } from "../../../kit/base";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { AoMarked } from "../shared/marked";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -49,7 +49,6 @@ export function ShopHero({ section: s, site }: SectionProps<AoShopHeroSection>) 
   const n = s.products.length;
   return (
     <AddOnHeroShell className="ao-sh-hero" section={s} site={site}>
-      <MotionRuntime />
       <div aria-label={s.alt} className="ao-sh-acad" role="img">
         <div aria-hidden="true" className="contents">
           <div className="ao-sh-bar">
@@ -125,7 +124,7 @@ export function ShopHero({ section: s, site }: SectionProps<AoShopHeroSection>) 
       </div>
       <div className="ao-sh-paid">
         <h2>
-          <Marked mark={s.paid.mark} title={s.paid.title} />
+          <AoMarked mark={s.paid.mark} title={s.paid.title} />
         </h2>
         <p>{s.paid.text}</p>
       </div>

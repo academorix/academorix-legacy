@@ -16,7 +16,6 @@ import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 import type { AoSignHeroSection, AoSignRecordSection } from "@/lib/marketing/content";
 
 import { Chip, Head } from "../../../kit/base";
-import { MotionRuntime } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { SignMark } from "./sign-mark";
@@ -25,7 +24,6 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
   const d = s.doc;
   return (
     <AddOnHeroShell className="ao-es-hero" section={s} site={site}>
-      <MotionRuntime />
       <div aria-label={s.alt} className="ao-es-doc" role="img">
         <div aria-hidden="true" className="contents">
           <div className="ao-es-sheet">

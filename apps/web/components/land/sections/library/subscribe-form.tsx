@@ -4,24 +4,25 @@
  * An email sign-up (the academy letter, each release by email): one field and a button. The
  * address goes to `/api/forms/newsletter` with the list's name and the page's language, through
  * the same plumbing as the site's other forms (honeypot, rate limit, server words for a failure).
- * Once it is in, the form gives way to a thank-you line of the same height.
+ * States (board LandFormStates 9 to 13): the field; sending (the button's spinner place, fields
+ * at rest); sent and already subscribed (the endpoint's idempotent answer), each a tile with a
+ * title and a line of the same height; an error under the field with the button turned into
+ * "Try again". The address the visitor typed is never thrown away.
  */
+import { Spinner } from "@heroui/react";
 import { buttonVariants, cn } from "@heroui/styles";
 import { useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
 import { HONEYPOT } from "@/lib/forms/schemas";
-import { localeOfPath } from "@/lib/i18n/locale";
+import { fill } from "@/lib/marketing/copy";
 import type { FormServerCopy, LibrarySubscribeWords } from "@/lib/marketing/content";
+
+import { FieldNote, postForm, RetryIcon, StateTile } from "../../kit/form-states";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const FAILURES: Record<string, keyof FormServerCopy> = {
-  rate_limited: "rateLimited",
-  unavailable: "unavailable",
-  delivery_failed: "deliveryFailed",
-};
+type State = "idle" | "sending" | "sent" | "already";
 
 export function SubscribeForm({
   words,
@@ -41,49 +42,73 @@ export function SubscribeForm({
   const id = useId();
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "done">("idle");
+  const [state, setState] = useState<State>("idle");
   const [error, setError] = useState<string | null>(null);
+  /** The last try failed on the server: the button reads "Try again". */
+  const [retry, setRetry] = useState(false);
+  const st = words.states;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (state === "sending") return;
     if (!EMAIL.test(email.trim())) {
       setError(words.invalid);
+      setRetry(false);
       return;
     }
     setError(null);
     setState("sending");
-    try {
-      const res = await fetch("/api/forms/newsletter", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-        },
-        body: JSON.stringify({ email: email.trim(), list, [HONEYPOT]: trap }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (res.ok && body.ok) {
-        setState("done");
-        return;
-      }
-      const failure =
-        FAILURES[body.error ?? ""] ?? (res.status >= 500 ? "deliveryFailed" : "invalid");
-      setError(failure === "invalid" ? words.invalid : server[failure]);
-    } catch {
-      setError(navigator.onLine === false ? server.offline : server.deliveryFailed);
+    const res = await postForm("/api/forms/newsletter", {
+      email: email.trim(),
+      list,
+      [HONEYPOT]: trap,
+    });
+    if (res.kind === "sent") {
+      setState("sent");
+      return;
     }
+    if (res.kind === "already") {
+      setState("already");
+      return;
+    }
+    setRetry(true);
+    setError(
+      res.kind === "invalid"
+        ? words.invalid
+        : res.kind === "limit"
+          ? server.rateLimited
+          : res.failure === "deliveryFailed"
+            ? st.error
+            : server[res.failure],
+    );
     setState("idle");
   }
 
-  if (state === "done")
+  if (state === "sent" || state === "already")
     return (
-      <p className={cn("min-h-12 text-base font-medium", className)} role="status">
-        {words.done}
-      </p>
+      <div
+        className={cn("fs-line", className)}
+        data-tone={state === "sent" ? "ok" : "info"}
+        role="status"
+      >
+        <StateTile size="sm" tone={state === "sent" ? "ok" : "info"} />
+        <div>
+          <p className="fs-line-t">{state === "sent" ? st.sentTitle : st.alreadyTitle}</p>
+          <p className="fs-line-b">
+            {state === "sent" ? words.done : fill(st.alreadyBody, { email: email.trim() })}
+          </p>
+        </div>
+      </div>
     );
 
+  const sending = state === "sending";
   return (
-    <form noValidate className={cn("rs-form relative", className)} onSubmit={submit}>
+    <form
+      noValidate
+      aria-busy={sending || undefined}
+      className={cn("rs-form relative", className)}
+      onSubmit={submit}
+    >
       <div className="rs-field">
         <label className={showLabel ? "text-sm font-medium" : "sr-only"} htmlFor={`${id}-e`}>
           {words.label}
@@ -92,6 +117,8 @@ export function SubscribeForm({
           aria-describedby={error ? `${id}-err` : undefined}
           aria-invalid={error ? true : undefined}
           autoComplete="email"
+          dir="ltr"
+          disabled={sending}
           id={`${id}-e`}
           inputMode="email"
           name="email"
@@ -102,22 +129,33 @@ export function SubscribeForm({
         />
         {error ? (
           <p className="rs-err" id={`${id}-err`} role="alert">
-            {error}
+            <FieldNote>{error}</FieldNote>
           </p>
         ) : null}
+        <span aria-live="polite" className="sr-only">
+          {sending ? st.sending : ""}
+        </span>
       </div>
       <Honeypot label={words.label} value={trap} onChange={setTrap} />
       <button
-        aria-busy={state === "sending" || undefined}
+        aria-busy={sending || undefined}
         className={cn(
           String(buttonVariants({ variant: "secondary", size: "lg" })),
-          "h-12 flex-none rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          "relative h-12 flex-none rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
           showLabel && "min-[768px]:mt-[26px]",
         )}
-        disabled={state === "sending"}
+        disabled={sending}
         type="submit"
       >
-        {words.submit}
+        <span className={cn("inline-flex items-center gap-2", sending && "invisible")}>
+          {retry ? <RetryIcon /> : null}
+          {retry ? st.retry : words.submit}
+        </span>
+        {sending ? (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner color="current" size="sm" />
+          </span>
+        ) : null}
       </button>
     </form>
   );

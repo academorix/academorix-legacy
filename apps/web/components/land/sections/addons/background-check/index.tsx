@@ -26,7 +26,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { LiveMoment, MotionRuntime } from "../../../kit/motion";
+import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
@@ -103,7 +103,6 @@ function ShieldBg() {
 export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {
   return (
     <AddOnHeroShell bg={<ShieldBg />} className="ao-bg-hero" section={s} site={site}>
-      <MotionRuntime />
       <div className="ld-wrap ao-bg-stage">
         <LiveMoment className="ao-bg-scene" duration={4800} label={s.alt}>
           <div aria-hidden="true" className="contents">

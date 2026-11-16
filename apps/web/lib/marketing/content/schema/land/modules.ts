@@ -18,12 +18,12 @@
  *                     or stacks them; optional `link`, `status` + `statusNote` after the lede, a
  *                     `footnote` under the figures. A figure may carry its own `anchor`.
  * - `moduleCards`     three cards, each a title and a list of points (`ModuleCheck`: words, a
- *                     Coming chip, a plan chip, provider tiles).
+ *                     Coming chip, a plan chip, provider tiles); `headLayout: "duo"` puts the head
+ *                     at the start and the cards stacked beside it (5 to 7).
  * - `moduleSplit`     words beside a scene that bleeds off the band's far edge (`scene: "bleed"`)
  *                     or sits in a tray (`scene: "tray"`): a problem line (`quote`, `quoteStyle`
  *                     pain or quote), body, points with an icon, checks, a link, or a `card`
- *                     (pictogram, title, status, body, link) instead of a scene. `guides` draws the
- *                     hairline column guides; `flip` puts the scene first.
+ *                     (pictogram, title, status, body, link) instead of a scene. `flip` puts the scene first.
  * - `moduleSays`      three statements under hairlines (a big display title and a line each), with
  *                     a sample-data note above.
  * - `modulePlans`     plan cards (words written from the price book) and an `extra` add-on row.
@@ -44,7 +44,7 @@
  * Phone words on the body types: `phoneTitle`, `phoneLede` (and `phoneBody` on a split) replace the
  * words below 768 px where the phone board shortens them; a figure's `phoneHide` leaves it out there.
  *
- * Display fields on the body types: `guides` (hairline column guides) and `look` (`standard` or
+ * Display fields on the body types: `look` (`standard` or
  * `bold`, see `ModuleLook`; use the look the page's board draws, the same on every body section).
  *
  * Prices, allowances and counts in any of these words are written in the document from the price
@@ -91,6 +91,11 @@ export interface ModuleFigure {
   /** A plan chip beside the title, e.g. "Pro and up". */
   plan?: string;
   shot: ProductShot;
+  /**
+   * The phone board's own crop of this screen (below 768 px). Leave empty where the desktop
+   * picture is already about phone width.
+   */
+  phoneShot?: ProductShot;
   /** Left out at phone width (the phone board shows fewer figures). */
   phoneHide?: boolean;
 }
@@ -120,10 +125,20 @@ export interface ModuleHeroSection extends SectionBase {
   sceneHeight?: number;
   /** The phone composition of the scene (shown below 768 px). */
   phoneShot?: ProductShot;
+  /**
+   * The scene runs to the window's edges (the board's `lm-bleed`): the shot is the whole 1440 px
+   * window width, drawn 1 to 1 up to 1440 px and centred beyond, and the hero cuts it at the
+   * bottom. Unset: the scene sits in the page column. The phone composition always sits in the
+   * column.
+   */
+  bleed?: boolean;
 }
 
 /** The shape of a section's head: title and lede side by side, stacked at the start, or centred. */
 export type ModuleHeadLayout = "split" | "stack" | "center";
+
+/** Cards also take `duo`: the head (label, title, lede) at the start, the cards stacked beside it. */
+export type ModuleCardsHeadLayout = ModuleHeadLayout | "duo";
 
 export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
   _type: "moduleOverview";
@@ -135,14 +150,16 @@ export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
   statusNote?: string;
   figures: ModuleFigure[];
   footnote?: string;
+  /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;
 }
 
 export interface ModuleCardsSection extends SectionBase, ModulePhoneWords {
   _type: "moduleCards";
-  headLayout?: ModuleHeadLayout;
+  headLayout?: ModuleCardsHeadLayout;
   cards: { title: string; items: ModuleCheck[] }[];
+  /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;
 }
@@ -156,8 +173,15 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
   phoneBody?: string;
   points?: { icon?: IconKey; title: string; body: string }[];
   checks?: string[];
+  /** Groups of points under a small uppercase title each (the kiosk's "At the door", "Locked down"). */
+  groups?: { title: string; items: ModuleCheck[] }[];
   link?: LinkRef;
-  scene?: "bleed" | "tray";
+  /**
+   * `bleed`: the scene runs off the band's far edge. `tray`: in a tray. `plain`: bare in its
+   * column, no tray and no bleed (lifted cards whose own shadows are the frame). `tablet`: the
+   * `shot` (frame `tablet`) in the kit's tablet frame, centred in its column.
+   */
+  scene?: "bleed" | "tray" | "plain" | "tablet";
   /** A tray scene narrower than its column: its width on the board (px), set at the far edge. */
   sceneWidth?: number;
   shot?: ProductShot;
@@ -171,6 +195,7 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
     link?: LinkRef;
   };
   flip?: boolean;
+  /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;
 }
@@ -206,6 +231,7 @@ export interface ModuleChecklistSection extends SectionBase, ModulePhoneWords {
   layout?: "columns" | "rows";
   marker?: "slash" | "check";
   groups: { title: string; note?: string; items: ModuleCheck[] }[];
+  /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;
 }
@@ -224,7 +250,10 @@ export interface ModuleCaseSection extends SectionBase, ModulePhoneWords {
   body?: string;
   steps: { time?: string; lead: string; text: string }[];
   shot: ProductShot;
+  /** The phone board's crop of the screen (below 768 px). */
+  phoneShot?: ProductShot;
   footnote?: string;
+  /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;
 }

@@ -29,7 +29,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { LiveMoment, MotionRuntime, Roll } from "../../../kit/motion";
+import { LiveMoment, Roll } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
@@ -63,7 +63,6 @@ export function DevApiHero({ section: s, site }: SectionProps<AoDevApiHeroSectio
       section={s}
       site={site}
     >
-      <MotionRuntime />
       <div className="ld-wrap ao-dx-stage">
         <LiveMoment className="ao-dx-win" duration={4000} label={s.alt}>
           <div aria-hidden="true" className="contents" dir="ltr">

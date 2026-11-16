@@ -2669,7 +2669,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How academies sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-004"),
+      art: scene("img-304"),
     },
     {
       _type: "painOutcome",
@@ -2907,7 +2907,7 @@ const CLUBS: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How clubs sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-032"),
+      art: scene("img-136"),
     },
     {
       _type: "painOutcome",
@@ -3141,7 +3141,7 @@ const SWIM_SCHOOLS: SolutionDoc = {
         { label: "See swimming", href: "/sports/swimming", variant: "secondary" },
         { label: "How swim schools sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-009"),
+      art: scene("img-206"),
     },
     {
       _type: "painOutcome",
@@ -3373,7 +3373,7 @@ const MULTI_SPORT_CENTRES: SolutionDoc = {
         { label: "Browse sports", href: "/sports", variant: "secondary" },
         { label: "How centres sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-020"),
+      art: scene("img-175"),
     },
     {
       _type: "painOutcome",

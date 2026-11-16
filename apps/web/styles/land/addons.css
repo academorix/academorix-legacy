@@ -243,7 +243,14 @@
     padding-block: clamp(40px, 5vw, 64px);
   }
   .ao-table-wrap {
+    min-inline-size: 0;
+    max-inline-size: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .ao-table-wrap:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .ao-table {
     min-width: 560px;
@@ -1275,19 +1282,27 @@
   .ao-pw-ledger :is(th, td):last-child {
     padding-inline-end: 16px;
   }
+  /* The table keeps its own width and scrolls inside its wrapper (the page never scrolls
+     sideways); the row label stays in view on the start side while the plans scroll. */
   .ao-table {
-    min-width: 0;
+    min-inline-size: 520px;
     font-size: 13px;
   }
   .ao-table th,
   .ao-table td {
     height: auto;
-    padding: 10px 3px;
+    padding: 10px 10px;
   }
   .ao-table th:first-child,
   .ao-table td:first-child {
-    inline-size: 96px;
+    inline-size: 112px;
     padding-inline-start: 0;
+  }
+  .ao-table tbody th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--background);
   }
   .ao-table thead th {
     font-size: 15px;
@@ -1596,5 +1611,31 @@
   92%,
   100% {
     transform: scaleY(1);
+  }
+}
+
+/* ── a long marked phrase on a phone ─────────────────────────────────────────────────────────────
+   The kit's `.ld-hl` is one nowrap word with a slanted slab behind it (::before), so a phrase longer
+   than a phone line runs off the edge. `AoMarked` (shared/marked.tsx) tags a marked phrase of more
+   than one word with `data-wrap`; on a phone that phrase wraps and draws one slab per line as a
+   background that is cloned onto every line box. The slab is straight-edged (a slanted one cannot
+   be cloned per line); it stays inside the column, so no line is ever cut by the column or the
+   edge of the window. Right to left needs nothing: the background follows the line boxes. The
+   marker sweep's copy of the word (`::after`, motion.css) is one line by construction, so it is
+   off here; the phrase simply shows, settled. The kit and motion.css are not edited. */
+@media (max-width: 639px) {
+  .ld-hl[data-wrap] {
+    white-space: normal;
+    background: var(--accent);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding-inline: 0.12em;
+  }
+  .ld-hl[data-wrap]::before {
+    content: none;
+  }
+  /* important: motion.css draws the copy with a rule of higher specificity than any class here */
+  .ld-hl[data-wrap]::after {
+    content: none !important;
   }
 }

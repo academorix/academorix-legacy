@@ -725,7 +725,7 @@ const ADD_ON_ITEMS = [
 const AT_CHECKOUT = "Price shown at checkout";
 
 /** How each add-on card is drawn: icon, status chip and short facts (numbers from code). */
-const ADD_ON_FACTS: PricingAddOnsLand["items"] = [
+const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "own_domain",
     icon: "globe",
@@ -918,6 +918,173 @@ const ADD_ON_FACTS: PricingAddOnsLand["items"] = [
   },
 ];
 
+/**
+ * Each card's link target and its "moment" strip (LandPricingAddOns v52): the sample words of a
+ * small drawn piece of the real interface. Sample data, not prices: the add-ons' own prices stay in
+ * the facts above (from the price book). Read by key in `addon-moments.tsx`.
+ */
+const moment = (alt: string, words: Record<string, string>) => ({
+  alt,
+  words: Object.entries(words).map(([key, text]) => ({ key, text })),
+});
+const ACADEMY = "Elite Sports Academy";
+const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "moment">> = {
+  own_domain: {
+    slug: "own-domain",
+    moment: moment(
+      "The address console.elitesports.ae in a browser address bar with a lock, marked Verified",
+      {
+        url: "console.elitesports.ae",
+        chip: "Verified",
+        note: "Sign-in and family sign-up open at your address",
+      },
+    ),
+  },
+  white_label: {
+    slug: "white-label",
+    moment: moment("A sign-in card with the academy crest and name and no Powered by line", {
+      academy: ACADEMY,
+      field: "Email address",
+      button: "Sign in",
+    }),
+  },
+  email_sender: {
+    slug: "email-sender",
+    moment: moment(
+      "An email header from Elite Sports Academy, hello@elitesports.ae, subject Term 2 timetable",
+      {
+        academy: ACADEMY,
+        address: "hello@elitesports.ae",
+        time: "09:10",
+        subject: "Term 2 timetable",
+      },
+    ),
+  },
+  whatsapp_number: {
+    slug: "whatsapp-number",
+    moment: moment(
+      "A WhatsApp message from Elite Sports Academy with a business tick: Session moved to 17:30",
+      { academy: ACADEMY, tag: "Business", message: "Session moved to 17:30", time: "16:05" },
+    ),
+  },
+  "sms-sender": {
+    slug: "sms-sender",
+    moment: moment("A text message preview whose sender reads ELITESPORT", {
+      sender: "ELITESPORT",
+      kind: "Text message",
+      message: "Orange belts are at 17:30 today. See you at the hall.",
+    }),
+  },
+  branded_app: {
+    slug: "store-app",
+    moment: moment(
+      "A phone home-screen row of three app icons; the middle one is the academy crest with Elite Sports Academy under it",
+      { first: "Calendar", own: ACADEMY, third: "Notes" },
+    ),
+  },
+  "video-analysis": {
+    slug: "video-analysis",
+    moment: moment("A clip frame with a pitch, three tracked dots and a Sprints 14 chip", {
+      chip: "Sprints 14",
+    }),
+  },
+  payroll: {
+    slug: "payroll-wps",
+    moment: moment(
+      "Two payslip rows with masked bank details such as AE07 •••• 3456 and a WPS file ready status",
+      {
+        name1: "Mariam Saleh",
+        iban1: "AE07 •••• 3456",
+        pay1: "AED 4,200.00",
+        name2: "Omar Haddad",
+        iban2: "AE07 •••• 8841",
+        pay2: "AED 3,650.00",
+        ready: "WPS file ready",
+        count: "2 payslips",
+      },
+    ),
+  },
+  e_signatures: {
+    slug: "e-signatures",
+    moment: moment("A signature line with a drawn signature and the words Signed 14 Nov, 16:32", {
+      doc: "Pickup permission, guardian",
+      signed: "Signed",
+      when: "Signed 14 Nov, 16:32",
+    }),
+  },
+  developer_api: {
+    slug: "developer-api",
+    moment: moment(
+      "A three-line code block: a GET request, an authorization line and a 200 status",
+      {
+        method: "GET",
+        path: "/v1/sessions?date=today",
+        auth: "Authorization: Bearer ••••••••",
+        ok: "200 OK  4 sessions",
+      },
+    ),
+  },
+  live_streaming: {
+    slug: "live-streaming",
+    moment: moment("A video tile with a Live status and a viewer count chip, 42 watching", {
+      live: "Live",
+      watching: "42 watching",
+    }),
+  },
+  ads_connector: {
+    slug: "ads-connector",
+    moment: moment(
+      "A Trial booked row flowing to two connector chips, Meta and Google, sent with consent",
+      { trial: "Trial booked", one: "Meta", two: "Google", sent: "Sent with consent" },
+    ),
+  },
+  background_checks: {
+    slug: "background-check",
+    moment: moment(
+      "A staff row with the status Clear, valid to Nov 2027 and the last four of a reference",
+      {
+        initials: "MS",
+        name: "Mariam Saleh",
+        role: "Coach",
+        ref: "Ref •••• 4821",
+        status: "Clear, valid to Nov 2027",
+      },
+    ),
+  },
+  showcase: {
+    slug: "showcase-studio",
+    moment: moment("A small reel frame with a caption bar and an Export button", {
+      caption: "Player of the week",
+      title: "Week 6 reel",
+      sub: "Portrait, 0:12",
+      button: "Export",
+    }),
+  },
+  shop: {
+    slug: "shop",
+    moment: moment(
+      "A product tile for a training top at AED 120.00 and a basket with a count of 2",
+      { item: "Training top", price: "AED 120.00", basket: "Basket, 2 items", count: "2" },
+    ),
+  },
+  operations: {
+    slug: "operations",
+    moment: moment(
+      "A staff checklist with two tasks done and one waiting, and the person on duty",
+      {
+        t1: "Open the hall",
+        t2: "Count the balls",
+        t3: "Lock up",
+        duty: "On duty: Mariam Saleh",
+      },
+    ),
+  },
+};
+const ADD_ON_FACTS: PricingAddOnsLand["items"] = ADD_ON_FACTS_BASE.map((f) => ({
+  ...f,
+  ...DECOR[f.id],
+}));
+
 /** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
 const closing = (
   key: string,
@@ -957,7 +1124,11 @@ const PRICING: PageDoc = {
       title: "A bill you can read first",
       titleMark: "read first",
       body: `Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start ${TRIAL_DAYS} days of every ${TRIAL_PLAN_NAME} feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.`,
-      ctas: [TRIAL_CTA, { label: "Talk to sales", href: "/contact", variant: "secondary" }],
+      ctas: [
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        TRIAL_CTA,
+        { label: "Talk to sales", href: "/contact", variant: "tertiary" },
+      ],
       chips: ["No card needed", "No setup fee", "No VAT charged"],
       chipsLabel: "The trial",
       picker: {
@@ -1042,7 +1213,7 @@ const PRICING: PageDoc = {
       _type: "featureRow",
       _key: "never-blocked",
       anchor: "never-blocked",
-      tone: "muted",
+      tone: "night",
       flip: true,
       eyebrow: "Never blocked",
       title: "Grow past a plan without hitting a wall",
@@ -1245,7 +1416,11 @@ const PRICING_ADD_ONS: PageDoc = {
       title: "Every extra, one honest price",
       titleMark: "honest price",
       body: "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.",
-      ctas: [TRIAL_CTA, { label: "Compare plans", href: "#compare", variant: "secondary" }],
+      ctas: [
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        TRIAL_CTA,
+        { label: "Compare plans", href: "#compare", variant: "tertiary" },
+      ],
       chips: ["Bought in Apps, in the console", "AED, no VAT charged"],
       chipsLabel: "How add-ons are bought",
       shot: {
@@ -1270,7 +1445,11 @@ const PRICING_ADD_ONS: PageDoc = {
       anchor: "all-add-ons",
       items: ADD_ON_ITEMS,
       note: "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.",
-      land: { label: "Add-ons", items: ADD_ON_FACTS },
+      land: {
+        label: "Add-ons",
+        items: ADD_ON_FACTS,
+        how: { label: "How it works", aria: "How {name} works" },
+      },
     },
     {
       _type: "pricingBestPrice",

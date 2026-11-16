@@ -4,7 +4,8 @@
  * tag, sentence with the placeholders already filled, link, dismiss label, aria label and
  * `dismissKey`); when the endpoint returns none, nothing is drawn. Only when it does not answer is
  * the founding offer's wording of the page document drawn (while the offer is open), so the bar
- * never disappears silently; that fallback is recorded (`lib/website/client.ts`).
+ * never disappears silently; that fallback is recorded (`lib/website/client.ts`). In draft mode the
+ * preview bar (`../states/preview-banner.tsx`) is drawn instead.
  *
  * The shell renders once for every page and cannot know the path, so the server draws the two
  * answers every page needs (the home page, and a page with no promotion of its own) and the client
@@ -12,12 +13,22 @@
  * (one cached call, `announcement-action.ts`). The pages stay static with the 60 s revalidation.
  */
 import type { Locale } from "@/lib/i18n/locale";
+import { getSiteSettings } from "@/lib/marketing/content";
+import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
+import { PreviewBanner } from "../states/preview-banner";
 import { announcementFor, SITEWIDE_PATH } from "../sections/founding/announcement";
 import { AnnouncementBarView } from "./announcement-bar-client";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
 
 export async function AnnouncementBar({ locale }: { locale: Locale }) {
+  // While a draft is previewed the preview bar takes this place: two bars never show (board
+  // LandPreviewBanner). It needs the editor's words; without them (an older dataset) the
+  // announcement draws as usual.
+  if (await visualEditingEnabled()) {
+    const { states } = await getSiteSettings(locale);
+    if (states) return <PreviewBanner copy={states.preview} />;
+  }
   const [home, sitewide] = await Promise.all([
     announcementFor("/", locale),
     announcementFor(SITEWIDE_PATH, locale),

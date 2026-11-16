@@ -36,7 +36,7 @@ const prices = await import("../lib/marketing/content/docs/land/addons-prices.ts
 const { ADDON_SLUGS } = prices;
 
 /** A related slug in a content file that is not a page's slug. */
-const SLUG_ALIAS = { "branded-app": "store-app" };
+const SLUG_ALIAS = { "branded-app": "store-app", "payroll-and-wps": "payroll-wps" };
 
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 const fix = (s) => str(s).replace(/\s+/g, " ");
@@ -297,6 +297,36 @@ function slip(name, role, net, fixed, session, ded, bank, mol) {
   };
 }
 
+/**
+ * Sentences of a content file that quote a price the price book does not hold. Shop and Operations
+ * are not priced there (their capsule and table say "Price shown at checkout"), so the content
+ * files' "AED 99.00 / AED 79.00 a month on Starter and Pro" is replaced by the same fact without
+ * the figure, here at the source. The difference stays in the price report for the design lane.
+ */
+const SOURCE_FIXES = {
+  shop: [
+    [
+      "On Starter and Pro, Shop is AED 99.00 a month. On Business and Enterprise it is included.",
+      "On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
+    ],
+    [
+      "It is AED 99.00 a month on Starter and Pro, and included on Business and Enterprise.",
+      "It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+    ],
+  ],
+  operations: [
+    [
+      "On Starter and Pro, Operations is AED 79.00 a month. On Business and Enterprise it is included.",
+      "On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
+    ],
+    [
+      "It is AED 79.00 a month on Starter and Pro, and included on Business and Enterprise.",
+      "It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+    ],
+  ],
+};
+const sourceFix = (slug, t) => (SOURCE_FIXES[slug] ?? []).reduce((a, [f, r]) => a.replace(f, r), t);
+
 /* ─── read the content files ───────────────────────────────────────────────────────────────────── */
 
 const words = [];
@@ -310,7 +340,11 @@ for (const slug of ADDON_SLUGS) {
   const name = fix(j.title ?? j.name);
   const status = FALLBACK_STATUS[j.status ?? j.state] ?? "coming";
   const { needs, warnings } = normaliseNeeds(j.needs ?? {});
-  const questions = (j.questions ?? j.faq ?? []).map((x) => ({ q: fix(x.q), a: fix(x.a) }));
+  if (needs.plan) needs.plan.text = sourceFix(slug, needs.plan.text);
+  const questions = (j.questions ?? j.faq ?? []).map((x) => ({
+    q: fix(x.q),
+    a: sourceFix(slug, fix(x.a)),
+  }));
   const closingRaw = j.closing;
   const closing = closingRaw
     ? {

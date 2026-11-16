@@ -13,7 +13,14 @@ import type { Cta, SectionBase } from "../core";
 import type { ProductShot, ShipStatus } from "../land";
 
 /** The page's own small icon set (UI icons from @gravity-ui, mapped in the area's components). */
-export type OvsIconKey = "layers" | "checklist" | "building" | "persons" | "shield" | "lock";
+export type OvsIconKey =
+  | "layers"
+  | "checklist"
+  | "building"
+  | "persons"
+  | "shield"
+  | "lock"
+  | "bell";
 
 /** The small label over a title: a slanted mark, the strong words, then muted words. */
 export interface OvsLabel {
@@ -66,20 +73,29 @@ export interface OvsCard {
   title: string;
   body: string;
   shot: ProductShot;
+  /** The `stage` shape's list draws this icon in a tile beside the title. */
+  icon?: OvsIconKey;
 }
 
 /**
  * `ovsCards` — label and title beside a sentence, then three framed crops with words. `shape`
  * (PAGE-TYPES 20, sections change shape): `row` (the default) a centred head over three cards;
  * `shelf` the head beside its sentence over a full-bleed shelf that runs to the window's end edge;
- * `stack` the head on the start side (sticky) and the cards stacked on the end side, 5 to 7.
+ * `stack` the head on the start side (sticky) and the cards stacked on the end side, 5 to 7;
+ * `stage` (LandOversight v52) the page's one inverse stage: a Paper panel on this dark page, the
+ * words and the cards' titles as a list on the start side and `stageShot` (the command centre
+ * with its lifted scorecard) on the end side.
  */
 export interface OvsCardsSection extends SectionBase {
   _type: "ovsCards";
   label: OvsLabel;
   title: string;
   cards: OvsCard[];
-  shape?: "row" | "shelf" | "stack";
+  shape?: "row" | "shelf" | "stack" | "stage";
+  /** The `stage` shape's picture (a light frame; the cards' own crops are not drawn). */
+  stageShot?: ProductShot;
+  /** The `shelf` shape's arrows: accessible names of the row and its previous / next buttons. */
+  rail?: { region: string; previous: string; next: string };
 }
 
 /**

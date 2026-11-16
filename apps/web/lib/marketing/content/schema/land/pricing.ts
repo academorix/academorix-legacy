@@ -185,7 +185,17 @@ export interface PricingAddOnsLand {
     summary?: string;
     /** Shown first; the others open under `more`. */
     featured?: boolean;
+    /** The add-on page's slug (`/pricing/add-ons/<slug>`): the card's "How it works" link. */
+    slug?: string;
+    /**
+     * The card's 136 px "moment" strip (LandPricingAddOns v52): a small drawn piece of the real
+     * interface. `alt` names it for a screen reader; `words` are the sample texts it shows, read
+     * by key in `components/land/sections/pricing/addon-moments.tsx`.
+     */
+    moment?: { alt: string; words: { key: string; text: string }[] };
   }[];
+  /** The card's link to the add-on's own page: "How it works", and its accessible name ({name}). */
+  how?: { label: string; aria: string };
   /** The disclosure that shows the other add-ons ("See every add-on"). */
   more?: string;
   /** A link beside the head ("See every add-on and compare plans" → `/pricing/add-ons`). */

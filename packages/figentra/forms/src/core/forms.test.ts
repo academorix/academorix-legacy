@@ -313,12 +313,19 @@ describe("landing schemas (shared with the route handlers)", () => {
     expect(contactSchema.safeParse({ ...valid, message: "x".repeat(2001) }).success).toBe(false);
   });
 
-  it("newsletter: an address and one of the two lists, nothing else kept", () => {
+  it("newsletter: an address and one of the lists (two, and one per add-on), nothing else kept", () => {
     expect(
       newsletterSchema.parse({ email: " a@example.com ", list: "letter", website: "" }),
     ).toEqual({ email: "a@example.com", list: "letter" });
     expect(newsletterSchema.safeParse({ email: "a@example.com", list: "releases" }).success).toBe(
       true,
+    );
+    expect(newsletterSchema.parse({ email: "a@example.com", list: "addon-payroll-wps" })).toEqual({
+      email: "a@example.com",
+      list: "addon-payroll-wps",
+    });
+    expect(newsletterSchema.safeParse({ email: "a@example.com", list: "addon-pay" }).success).toBe(
+      false,
     );
     const e = zodIssuesToFieldErrors(
       newsletterSchema.safeParse({ email: "nope", list: "weekly" }).error!.issues,

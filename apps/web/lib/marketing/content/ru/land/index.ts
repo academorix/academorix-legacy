@@ -25,6 +25,7 @@ import * as modules from "./modules";
 import * as oversight from "./oversight";
 import * as integrations from "./integrations";
 import * as helpChat from "./help-chat";
+import * as addons from "./addons";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,
@@ -51,4 +52,5 @@ export const LAND_PARTS: DictionaryPart[] = [
   oversight,
   integrations,
   helpChat,
+  addons,
 ];

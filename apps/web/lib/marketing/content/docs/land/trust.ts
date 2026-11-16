@@ -1092,38 +1092,53 @@ const DATA_RESIDENCY: PageDoc = {
             name: "United Arab Emirates",
             chip: "Live",
             body: "AWS me-central-1. Records, files, video and backups.",
-            happens: "Stored here: records, files, video, backups and activity logs.",
-            providerRegion: "Amazon Web Services, me-central-1",
+            happens:
+              "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.",
+            providerRegion: "Data centre: AWS UAE region me-central-1.",
+            facts: [
+              "Encrypted in transit and at rest",
+              "Each academy isolated in the app, and again by the database",
+              "Backed up automatically in the UAE, with point-in-time recovery",
+            ],
           },
           {
             key: "ksa",
             name: "Saudi Arabia",
             chip: "Coming",
             body: "Its own cell. Target: December 2026.",
-            happens: "Nothing is stored here yet. It opens after its sign-off.",
-            providerRegion: "A region of its own",
+            happens:
+              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
           },
           {
             key: "se-ai",
             name: "EU, Stockholm",
             flag: "EU",
             body: "The Assistant only, when it is on.",
-            happens:
-              "Processed only, not kept: the answer comes back and the records stay in the UAE.",
-            providerRegion: "Amazon Bedrock, Stockholm",
+            providerRegion:
+              "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.",
+            facts: [
+              "Processed, not used to train models",
+              "Not used to train models by the provider",
+              "Same rules as the US: contact details removed, never medical or safeguarding records",
+            ],
           },
           {
             key: "us-ai",
             name: "United States",
             flag: "US",
             body: "The Assistant only, when it is on. Not used to train models.",
-            happens:
-              "Processed only, not kept: the answer comes back and the records stay in the UAE.",
-            providerRegion: "Anthropic, through its API, United States",
+            providerRegion: "AI processing: Anthropic, through its API.",
+            facts: [
+              "Only when an academy turns AI on. Off until an owner or admin switches it on",
+              "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
+              "A child's data only with their family's AI consent",
+              "Not used to train AI models",
+              "The answer comes back. Your academy's records stay stored in the UAE. Turning the Assistant off stops all AI processing outside the UAE.",
+            ],
           },
         ],
         card: {
-          happensLabel: "What happens here",
+          happensLabel: "Stored here",
           providerLabel: "Provider and region",
           link: { label: "Read the Trust page", href: "/trust" },
           close: "Close",
@@ -1164,6 +1179,7 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "where-it-lives",
       anchor: "where-it-lives",
       eyebrow: "Where each kind is kept",
+      tone: "night",
       title: "Shown in your own settings, checked daily",
       lede: "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.",
       checks: [
@@ -1266,6 +1282,13 @@ const DATA_RESIDENCY: PageDoc = {
           whereNote: "Own provider free to connect",
         },
         {
+          title: "Error reports",
+          body: "What went wrong, with no personal data attached.",
+          providers: ["Sentry"],
+          where: "United States",
+          whereNote: "No personal data",
+        },
+        {
           title: "Product analytics",
           body: "Opaque ids and usage events with consent; children's personal data never.",
           providers: ["PostHog"],
@@ -1285,6 +1308,7 @@ const DATA_RESIDENCY: PageDoc = {
       _type: "trustChecks",
       _key: "who-can-see-it",
       anchor: "who-can-see-it",
+      layout: "centre",
       eyebrow: "Who can see it",
       title: "Only people with a role in your academy",
       lede: "Each person opens only what their role allows, and every read of a child's sensitive record is logged with a reason. Academorix staff open an academy only through a support session that the academy grants.",
@@ -1337,7 +1361,6 @@ const DATA_RESIDENCY: PageDoc = {
       _type: "trustCards",
       _key: "your-tools",
       anchor: "your-tools",
-      layout: "below",
       eyebrow: "Your data, your tools",
       title: "Take it, check it, or close it",
       lede: "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.",
@@ -1369,6 +1392,7 @@ const DATA_RESIDENCY: PageDoc = {
       _type: "trustQa",
       _key: "questions",
       anchor: "questions",
+      layout: "split",
       eyebrow: "Questions",
       title: "What procurement teams ask first",
       items: [
@@ -1393,11 +1417,12 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "details",
       eyebrow: "Data residency",
       title: "Ask us for the details",
-      primary: { label: "Book a demo", href: DEMO_HREF, variant: "secondary" },
+      // on the lime slab the primary is the slab's ink button, the trial an ink ring (PAGE-TYPES 11)
+      primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: {
         label: `Start ${TRIAL_DAYS}-day free trial`,
         href: START_TRIAL_HREF,
-        variant: "tertiary",
+        variant: "secondary",
       },
       fine: "The trial needs no card. No VAT charged on Academorix prices.",
     },

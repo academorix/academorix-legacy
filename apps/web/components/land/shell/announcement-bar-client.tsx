@@ -1,12 +1,13 @@
 "use client";
 
-import { Xmark } from "@gravity-ui/icons";
+import { ArrowRight, Xmark } from "@gravity-ui/icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 
-import { More } from "../kit/base";
+import { isExternal } from "../kit/link-host";
+import { ExternalMark, SiteLink } from "../kit/link";
 import type { BarWords } from "../sections/founding/announcement";
 import { announcementForPath } from "./announcement-action";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
@@ -119,9 +120,21 @@ export function AnnouncementBarView({
           {bar.text}
           {bar.places ? <b> {bar.places}</b> : null}
         </span>
-        <More className="ld-annc-more" href={bar.link.href} track="announcement.link">
-          {bar.link.label}
-        </More>
+        {/* The link says "See the offer" beside the sentence; on a phone the sentence drops and the
+            link carries the message (CSS swaps the two spans). Its name is the label either way. */}
+        <SiteLink
+          aria-label={bar.link.label}
+          className={`ld-more ld-annc-more${isExternal(bar.link.href) ? " is-ext" : ""}`}
+          data-cta="announcement.link"
+          href={bar.link.href}
+          mark={false}
+        >
+          <span className="ld-annc-l-d">{bar.link.label}</span>
+          <span aria-hidden="true" className="ld-annc-l-p">
+            {bar.text}
+          </span>
+          {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
+        </SiteLink>
       </p>
       <button
         aria-label={bar.dismiss}

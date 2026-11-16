@@ -1085,4 +1085,206 @@
   [lang="ar"] .ov-seg-c {
     font-family: var(--font-arabic);
   }
+
+  /* ── v52 (landing canvas, 16 Nov): the hero's audience as tiles, a Paper stage for "Know", a rail
+     for "Act", four centred checks for "Cases", lime numerals, the lime closing slab ─────────────── */
+  .ov-aud {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 40px;
+    border-top: 0;
+  }
+  @media (min-width: 768px) {
+    .ov-aud {
+      display: grid;
+    }
+  }
+  .ov-aud > li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 2px 16px;
+    align-items: start;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .ov-aud-i {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--mark);
+  }
+  .ov-aud b {
+    font-size: 17px;
+  }
+  .ov-aud > li > span:last-child {
+    font-size: 15px;
+  }
+
+  /* the one inverse stage: a Paper panel on the dark page (the panel itself is land.css 0d) */
+  .ov-stage {
+    padding: 48px var(--ld-gutter);
+    overflow: clip;
+  }
+  @media (min-width: 768px) {
+    .ov-stage {
+      padding-block: 96px;
+    }
+  }
+  .ov-stage-g {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .ov-stage-g {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 64px;
+    }
+  }
+  .ov-stage-words {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .ov-feats {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ov-feats li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+  .ov-feat-i {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .ov-feat-i svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ov-feats h3 {
+    margin: 0;
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .ov-feats p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  [lang="ar"] .ov-feats :is(h3, p) {
+    font-family: var(--font-arabic);
+  }
+  .ov-stage-shot {
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    /* the frame bleeds off the stage's end edge, as the board draws it */
+    .ov-stage-shot {
+      margin-inline-end: calc(var(--ld-gutter) * -1);
+    }
+  }
+
+  /* "Act": the kit's rail, cards the width of the board's shelf */
+  .ov-rail .ld-rail-item {
+    flex: 0 0 min(460px, 82vw);
+  }
+  .ov-rail .ov-card {
+    height: 100%;
+  }
+
+  /* "Cases": the head centred, then four checks in a row, each with its check over the words */
+  .ov-cmp-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .ov-cmp-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 12px;
+    }
+  }
+  .ov-cmp-list li {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    font-size: 15px;
+  }
+  @media (max-width: 767px) {
+    .ov-cmp-list li {
+      flex-direction: row;
+      align-items: flex-start;
+      text-align: start;
+    }
+  }
+
+  /* "How it starts": big numerals, lime where the step is live */
+  .ov-st {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .ov-st.on {
+    border-top-color: transparent;
+  }
+  .ov-st-n {
+    font-size: 44px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ov-st.on .ov-st-n {
+    color: var(--mark);
+  }
+  @media (min-width: 768px) {
+    .ov-st-n {
+      font-size: 64px;
+    }
+  }
+
+  /* "Request a briefing": the lime closing slab (`.lk-cta` brings the ink-on-lime tokens and the panel,
+     land.css 0d) with a Paper form card; the card's own button stays ink as the slab's (PAGE-TYPES 11) */
+  .ov-slab {
+    padding: 48px var(--ld-gutter);
+    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+  }
+  @media (min-width: 768px) {
+    .ov-slab {
+      padding-block: 96px;
+    }
+  }
+  .ov-slab .ov-form {
+    --accent: var(--ink);
+    --accent-foreground: var(--chalk);
+    box-shadow: 0 24px 48px -24px color-mix(in oklch, var(--ink) 40%, transparent);
+  }
+
+  /* the page is dark by rule: the ground between a panel and the window (the Paper stage, the slab)
+     is Night too, not the visitor's theme */
+  #main:has(> .ov-hero) {
+    background: var(--night);
+  }
+  .ov-slab .ov-form [type="submit"] {
+    background: var(--ink);
+    color: var(--chalk);
+    box-shadow: none;
+  }
 }

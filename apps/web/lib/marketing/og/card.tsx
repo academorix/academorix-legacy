@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
-import type { CSSProperties } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 
-import { rtlWords } from "./arabic-shape";
 import { ogAssets } from "./assets";
+import { OgFrame, type OgFrameInput } from "./frames";
+import { markIndex, Words } from "./text";
 import { OG_COLORS, OG_SIZE } from "./tokens";
 
 export interface OgCardInput {
@@ -15,10 +15,14 @@ export interface OgCardInput {
   subtitle?: string;
   /** A pill next to the eyebrow ("New", "Live"). */
   badge?: string;
-  /** The inline-end edge stripe: volt, or a sport's programme colour. */
+  /** The small bar before the eyebrow: volt, or a sport's programme colour. */
   tint?: string;
-  /** Bottom inline-end line; defaults to the site's host name. */
+  /** Under the wordmark; defaults to the site's host name ("academorix.com/product/schedule"). */
   footnote?: string;
+  /** The title's one word on the lime marker (the hero's `titleMark`); the last word when absent. */
+  mark?: string;
+  /** A product frame on the inline end: a part of the product, never a name (PAGE-TYPES 22). */
+  frame?: Omit<OgFrameInput, "locale">;
 }
 
 /**
@@ -39,58 +43,41 @@ export function clip(text: string, max: number): string {
   return `${(at > max * 0.5 ? room.slice(0, at) : room).replace(/[\s,.;:–—،؛-]+$/u, "")}…`;
 }
 
-/** Title size by length: short titles shout, long ones still fit three lines. */
-function titleSize(title: string, rtl: boolean): number {
+/** Title size by length: short titles shout, long ones still fit three or four lines. */
+function titleSize(title: string, rtl: boolean, framed: boolean): number {
   const n = title.length;
-  const steps = rtl ? [88, 76, 64, 54] : [112, 96, 80, 66];
+  const steps = framed
+    ? rtl
+      ? [84, 72, 62, 54]
+      : [104, 90, 78, 66]
+    : rtl
+      ? [88, 76, 64, 54]
+      : [112, 96, 80, 66];
   return n <= 20 ? steps[0]! : n <= 34 ? steps[1]! : n <= 52 ? steps[2]! : steps[3]!;
 }
 
 /**
- * A run of text. Latin renders as-is. Arabic is pre-shaped and laid out one word per flex
- * item in `row-reverse` (see `arabic-shape.ts`) — Satori has no bidi of its own.
- */
-function Words({ text, rtl, style }: { text: string; rtl: boolean; style: CSSProperties }) {
-  if (!rtl) return <div style={{ display: "flex", ...style }}>{text}</div>;
-  const gap = Math.round(Number(style.fontSize ?? 30) * 0.28);
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "row-reverse",
-        flexWrap: "wrap",
-        columnGap: gap,
-        ...style,
-      }}
-    >
-      {rtlWords(text).map((pieces, i) => (
-        <div key={i} style={{ display: "flex", whiteSpace: "nowrap" }}>
-          {pieces.map((p, j) => (
-            <span key={j}>{p}</span>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/**
- * The brand share card, 1200×630: night ground with the slash-field pattern fading in toward
- * the inline end, a volt speed bar and eyebrow, the title in Barlow Condensed (Changa on
- * `/ar`, right-aligned), the description, the locale's wordmark and a tint stripe on the
- * inline-end edge. Text and brand marks only — never a photo, so never a child's image.
+ * The brand share card, 1200x630 (board LandOgTemplates): Night ground with the slash-field
+ * pattern, a small lime bar and the eyebrow, the title in Barlow Condensed (Changa on `/ar`,
+ * right-aligned) with one word on the lime marker, the wordmark with the address under it, and
+ * optionally a Paper product frame on the inline end cut by the bottom edge. Text and brand
+ * marks only: never a photo and never a person's name, so never a child's.
  */
 export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
   const { locale, badge, tint = OG_COLORS.volt } = input;
   const rtl = locale === "ar";
+  const framed = Boolean(input.frame);
   const assets = await ogAssets(locale);
   const title = clip(input.title, 90);
-  const subtitle = input.subtitle ? clip(input.subtitle, rtl ? 130 : 150) : undefined;
+  const subtitle = input.subtitle && !framed ? clip(input.subtitle, rtl ? 130 : 150) : undefined;
   const eyebrow = clip(input.eyebrow, 48);
   const row = rtl ? "row-reverse" : "row";
   const start = rtl ? "flex-end" : "flex-start";
   const body = rtl ? "Tajawal" : "Barlow, Roboto";
+  const display = rtl ? "Changa" : "Barlow Condensed, Roboto Condensed";
   const wordmarkHeight = rtl ? 56 : 46;
+  const shown = rtl ? title : title.toUpperCase();
+  const textWidth = framed ? 600 : 1000;
 
   return new ImageResponse(
     <div
@@ -127,20 +114,37 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
           backgroundImage: `linear-gradient(${rtl ? "to left" : "to right"}, ${OG_COLORS.night} 30%, rgba(9, 11, 8, 0.72) 62%, rgba(9, 11, 8, 0.25) 100%)`,
         }}
       />
-      {/* Tint stripe on the inline-end edge. Satori lays out physically, so every direction in
-          this card is chosen per locale (`rtl`) rather than written as a logical property. */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          // rtl-physical: Satori has no logical insets; the side is picked per locale.
-          [rtl ? "left" : "right"]: 0,
-          width: 20,
-          background: tint,
-          display: "flex",
-        }}
-      />
+      {/* Satori lays out physically, so every direction in this card is chosen per locale
+          (`rtl`) rather than written as a logical property. */}
+      {framed ? (
+        <OgFrame body={body} display={display} input={{ ...input.frame!, locale }} />
+      ) : (
+        // Three speed bars on the lean, top inline end: the picture's only decoration.
+        <div
+          style={{
+            position: "absolute",
+            top: 56,
+            [rtl ? "left" : "right"]: 64,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: rtl ? "flex-start" : "flex-end",
+            gap: 10,
+          }}
+        >
+          {[220, 160, 100].map((w) => (
+            <div
+              key={w}
+              style={{
+                width: w,
+                height: 9,
+                background: OG_COLORS.volt,
+                transform: "skewX(-12deg)",
+                display: "flex",
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div
         style={{
           position: "relative",
@@ -153,12 +157,12 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
           padding: rtl ? "64px 84px 56px 76px" : "64px 76px 56px 84px",
         }}
       >
-        <div style={{ display: "flex", flexDirection: row, alignItems: "center", gap: 20 }}>
+        <div style={{ display: "flex", flexDirection: row, alignItems: "center", gap: 16 }}>
           <div
             style={{
-              width: 20,
-              height: 40,
-              background: OG_COLORS.volt,
+              width: 12,
+              height: 28,
+              background: tint,
               transform: "skewX(-12deg)",
               display: "flex",
             }}
@@ -167,26 +171,26 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
             text={rtl ? eyebrow : eyebrow.toUpperCase()}
             rtl={rtl}
             style={{
-              fontSize: rtl ? 30 : 26,
+              fontSize: rtl ? 28 : 24,
               fontWeight: 700,
               letterSpacing: rtl ? 0 : 4,
-              color: OG_COLORS.volt,
+              color: OG_COLORS.muted,
             }}
           />
-          {badge ? (
+          {badge && framed ? (
             <div
               style={{
                 display: "flex",
                 background: OG_COLORS.volt,
                 color: OG_COLORS.ink,
-                padding: "6px 16px",
+                padding: "4px 14px",
                 borderRadius: 999,
               }}
             >
               <Words
                 text={rtl ? badge : badge.toUpperCase()}
                 rtl={rtl}
-                style={{ fontSize: 22, fontWeight: 700, letterSpacing: rtl ? 0 : 2 }}
+                style={{ fontSize: 20, fontWeight: 700, letterSpacing: rtl ? 0 : 2 }}
               />
             </div>
           ) : null}
@@ -198,20 +202,22 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
             flexDirection: "column",
             alignItems: start,
             gap: 22,
-            width: 1000,
+            width: textWidth,
           }}
         >
           <Words
-            text={rtl ? title : title.toUpperCase()}
+            mark={markIndex(shown, input.mark)}
+            text={shown}
             rtl={rtl}
             style={{
-              fontFamily: rtl ? "Changa" : "Barlow Condensed, Roboto Condensed",
+              fontFamily: display,
               fontWeight: 800,
               fontStyle: rtl ? "normal" : "italic",
-              fontSize: titleSize(title, rtl),
-              lineHeight: rtl ? 1.25 : 0.95,
+              fontSize: titleSize(title, rtl, framed),
+              lineHeight: rtl ? 1.25 : 0.98,
               letterSpacing: rtl ? 0 : -1,
-              width: 1000,
+              width: textWidth,
+              rowGap: rtl ? 0 : 6,
             }}
           />
           {subtitle ? (
@@ -233,29 +239,48 @@ export async function renderOgCard(input: OgCardInput): Promise<ImageResponse> {
           style={{
             display: "flex",
             flexDirection: row,
-            alignItems: "center",
+            alignItems: "flex-end",
             justifyContent: "space-between",
             width: "100%",
           }}
         >
-          <img
-            alt=""
-            src={assets.wordmark}
-            height={wordmarkHeight}
-            width={Math.round(wordmarkHeight * assets.wordmarkRatio)}
-          />
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Barlow, Roboto",
-              fontSize: 24,
-              fontWeight: 500,
-              letterSpacing: 1,
-              color: OG_COLORS.muted,
-            }}
-          >
-            {input.footnote ?? "academorix.com"}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: start, gap: 10 }}>
+            <img
+              alt=""
+              src={assets.wordmark}
+              height={wordmarkHeight}
+              width={Math.round(wordmarkHeight * assets.wordmarkRatio)}
+            />
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Barlow, Roboto",
+                fontSize: 24,
+                fontWeight: 500,
+                letterSpacing: 1,
+                color: OG_COLORS.muted,
+              }}
+            >
+              {input.footnote ?? "academorix.com"}
+            </div>
           </div>
+          {badge && !framed ? (
+            <div
+              style={{
+                display: "flex",
+                border: `2px solid ${OG_COLORS.muted}`,
+                color: OG_COLORS.chalk,
+                padding: "6px 18px",
+                borderRadius: 999,
+              }}
+            >
+              <Words
+                text={badge}
+                rtl={rtl}
+                style={{ fontSize: 24, fontWeight: 700, letterSpacing: rtl ? 0 : 1 }}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>,

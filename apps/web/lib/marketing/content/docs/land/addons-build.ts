@@ -32,7 +32,7 @@ import {
   type AddOnSlug,
 } from "./addons-prices";
 import { OWN_PAGES_D } from "./addons-pages-d";
-import { OWN_PAGES_STUDIO, unpriced } from "./addons-pages-studio";
+import { OWN_PAGES_STUDIO } from "./addons-pages-studio";
 import { BRAND_CLOSING, brandNeeds, OWN_PAGES_BRAND } from "./addons-pages-brand";
 import { OWN_PAGES_B, needsB } from "./addons-pages-b";
 
@@ -72,24 +72,20 @@ export interface AddOnWords {
   };
 }
 
-/**
- * The newsletter list a "Tell me when it is ready" address joins. The forms package accepts two
- * lists today ("letter", "releases"); one list per add-on (`addon-<slug>`) needs
- * `NEWSLETTER_LISTS` in `packages/figentra/forms/src/schemas/landing.ts` to take them (reported).
- */
-const NOTIFY_LIST: AoNotify["list"] = "releases";
-
-const notifyWords = (name: string): AoNotify => ({
+const notifyWords = (name: string, slug: AddOnSlug): AoNotify => ({
   button: "Tell me when it is ready",
   title: "Tell me when it is ready",
   body: `Leave your email and we write to you once, the day ${name} opens. We charge nothing before then.`,
   label: "Email address",
   placeholder: "name@example.com",
   submit: "Tell me",
-  done: "Thank you. We will write the day it opens.",
-  invalid: "Enter an email address, like name@example.com.",
+  doneTitle: "Thanks, we will tell you",
+  done: `One email to {email} when ${name} is ready.`,
+  invalid: "Enter an email address like name@academy.example",
+  retry: "Try again",
+  sending: "Sending",
   close: "Close",
-  list: NOTIFY_LIST,
+  list: `addon-${slug}`,
 });
 
 const lastWord = (s: string) =>
@@ -147,7 +143,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       capsule,
       ...(coming
         ? {
-            notify: notifyWords(titleFor(slug)),
+            notify: notifyWords(titleFor(slug), slug),
             comingNote: "We are building it and have no date to share yet.",
           }
         : { action: { label: "Book a demo", href: DEMO_HREF, variant: "primary" as const } }),
@@ -201,7 +197,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       anchor: "need",
       label: "What you need",
       title: w.needs.heading || "What you need",
-      plan: { ...w.needs.plan, text: unpriced(slug, w.needs.plan.text) },
+      plan: w.needs.plan,
       plans: plansOf(slug),
       ...(w.needs.steps ? { steps: w.needs.steps } : {}),
       ...(w.needs.third ? { third: w.needs.third } : {}),
@@ -223,7 +219,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       label: "Questions",
       title: "Plain answers",
       titleMark: "answers",
-      items: w.questions.map((x) => ({ ...x, a: unpriced(slug, x.a) })),
+      items: w.questions,
     });
     const related = relatedOf(all, w);
     if (related.length)

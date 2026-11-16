@@ -23,33 +23,38 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
   const split = section.layout === "split";
   // the hero's own ground where the scene starts: the wipe's tail
   const ground = split ? "var(--mod-hero-ground)" : "var(--mod-hero-ground-end)";
+  const bleed = !split && section.bleed === true;
+  const desktop = (
+    <Scene
+      bg={ground}
+      className={cn(section.phoneShot && "max-md:hidden")}
+      delay={160}
+      priority
+      shot={section.shot}
+      sizes={bleed ? "(max-width: 1439px) 100vw, 1440px" : "(max-width: 1279px) 94vw, 1200px"}
+    />
+  );
+  const phone = section.phoneShot ? (
+    <Scene
+      bg={ground}
+      className="md:hidden"
+      delay={160}
+      priority
+      shot={section.phoneShot}
+      sizes="94vw"
+    />
+  ) : null;
   const scene = (
     <div
       className={cn("mod-hero-scene", split && "is-split")}
       style={
-        !split && section.sceneHeight
+        !split && !bleed && section.sceneHeight
           ? ({ "--mod-scene-ratio": `1200 / ${section.sceneHeight}` } as CSSProperties)
           : undefined
       }
     >
-      <Scene
-        bg={ground}
-        className={cn(section.phoneShot && "max-md:hidden")}
-        delay={160}
-        priority
-        shot={section.shot}
-        sizes="(max-width: 1279px) 94vw, 1200px"
-      />
-      {section.phoneShot ? (
-        <Scene
-          bg={ground}
-          className="md:hidden"
-          delay={160}
-          priority
-          shot={section.phoneShot}
-          sizes="94vw"
-        />
-      ) : null}
+      {desktop}
+      {phone}
     </div>
   );
   return (
@@ -99,7 +104,19 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
         </div>
         {split ? scene : null}
       </div>
-      {split ? null : <div className="ld-wrap">{scene}</div>}
+      {split ? null : bleed ? (
+        <>
+          {/* runs to the window's edges, 1 to 1 up to 1440 px; the phone composition stays in the column */}
+          <div className="mod-hero-scene is-bleed max-md:hidden">{desktop}</div>
+          {phone ? (
+            <div className="ld-wrap md:hidden">
+              <div className="mod-hero-scene">{phone}</div>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="ld-wrap">{scene}</div>
+      )}
     </section>
   );
 }

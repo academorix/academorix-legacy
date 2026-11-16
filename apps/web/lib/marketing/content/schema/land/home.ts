@@ -144,14 +144,15 @@ export interface HomeDayStop {
   title: string;
   /** "Coach · offline". */
   who: string;
+  /** The label above the sentence: "Registration · Guardian, in the app". */
+  label: string;
   body: string;
 }
 
 /**
- * `homeDay` — a day at the academy (boards LandHomeHeroA, as a section, and the day thread of
- * LandHome): the busiest hour as one scene (the console's register at 17:02, the kiosk at 16:58,
- * the family's pickup at 18:05 with the code lifted out), then the day as one thread of stops a
- * visitor can step through.
+ * `homeDay` — a day at the academy (board LandHomeHeroA, as a section): the busiest hour as one
+ * scene (the console's register at 17:02, the kiosk at 16:58, the family's pickup at 18:05 with the
+ * code lifted out). The day as one thread of stops is its own section, `homeThread`, after it.
  */
 export interface HomeDaySection extends SectionBase {
   _type: "homeDay";
@@ -165,9 +166,18 @@ export interface HomeDaySection extends SectionBase {
     kiosk: { shot: ProductShot; chip: HomeTimeChip };
     phone: { shot: ProductShot; chip: HomeTimeChip; lift?: ProductShot };
   };
+}
+
+/**
+ * `homeThread` — the day thread, 09:12 to 21:14 (PAGE-TYPES 13): the line draws, a runner fills it to
+ * the next stop every 4 s, the stop's square turns lime and its sentence changes below; one pass,
+ * then it rests on the first stop; it stops when the visitor presses a stop, Previous or Next.
+ */
+export interface HomeThreadSection extends SectionBase {
+  _type: "homeThread";
+  /** The whole thread's name for assistive technology: "One child's day in six stops, from 09:12 to 21:14". */
+  groupLabel: string;
   stops: HomeDayStop[];
-  /** The stop open at first (index), the board's 17:05 attendance. */
-  open?: number;
   labels: {
     /** The list's name: "The day, stop by stop". */
     list: string;
@@ -183,18 +193,50 @@ export interface HomeDaySection extends SectionBase {
 }
 
 /**
- * `homeSports` — every sport (board LandHomeHeroB, as a section): the headline, the sentence and
- * five player cards from five sports fanned over their surfaces, each with where it trains today.
- * The cards are the one player card (`components/land/kit/player-card.tsx`, PAGE-TYPES 15).
+ * `homeSportCards` — "Every sport, one card" (board LandHomeV3P2, PAGE-TYPES 13 and 14): the ONLY
+ * card section of the home. A shelf of ten sport cards that scrolls sideways (the kit's Rail) and
+ * one large interactive card beside it. The shelf moves on one card every 3.5 s through the ten
+ * sports while the large card changes to that sport with the tier-up wipe; one loop, then it rests
+ * on the first card; it stops when the visitor drags, scrolls, picks a card or presses pause.
+ * The cards are the one player card (`components/land/kit/player-card.tsx`).
  */
-export interface HomeSportsSection extends SectionBase {
-  _type: "homeSports";
-  /** The five cards, each with today's venue tag under it ("Court 1 · 17:00"). */
-  cards: { card: PlayerCardData; venue: string }[];
+export interface HomeSportCardsSection extends SectionBase {
+  _type: "homeSportCards";
+  /** The ten cards in the order the shelf shows them, each with where it trains today. */
+  cards: {
+    card: PlayerCardData;
+    /** "Pool lanes 3 to 4". */
+    venue: string;
+    /** "17:00". */
+    time: string;
+    /** Under the large card: "Times and splits". */
+    what: string;
+  }[];
   /** The words every card shares. */
   cardLabels: PlayerCardLabels;
   /** "Explore every sport". */
   link?: LinkRef;
+  labels: {
+    /** The shelf's name: "Player cards from ten sports at Elite Sports Academy". */
+    shelf: string;
+    /** The shelf's arrows. */
+    previous: string;
+    next: string;
+    /** A shelf card as a button: "Show {name}'s {sport} card". */
+    pickCard: string;
+    /** Under the large card on a pointer device / on touch. */
+    hint: string;
+    hintTouch: string;
+    /** The turn control. */
+    showBack: string;
+    showFront: string;
+    /** The pause control's names: "Pause the sports", "Play the sports". */
+    pause: string;
+    play: string;
+    /** Shown on the control: "Pause" / "Play". */
+    pauseShort: string;
+    playShort: string;
+  };
 }
 
 /** `homeSafety` — guardian safety on night: `safetyHighlight` with the zoomed phone and its lift. */
@@ -406,44 +448,33 @@ export interface PlayerCardLabels {
 }
 
 /**
- * `playerCardHolo` — "A card worth earning" (board LandPlayerCardHolo, drawn with the one player
- * card): the words and points, the showcase stage that plays through the ten sports (3.5 s each,
- * the tier-up wipe between) until the visitor picks a card, the shelf of ten cards to pick from,
- * and the tier ladder from the registry's thresholds.
+ * `PlayerCardHoloSection` is no longer a section of the home (the home's one card section is
+ * `homeSportCards`). Only its `labels` shape stays: the athlete's scene of `personaHero`
+ * (`../home.ts`) still reads the interactive card's words from it.
  */
 export interface PlayerCardHoloSection extends SectionBase {
   _type: "playerCardHolo";
   points?: string[];
   links?: LinkRef[];
-  /** The ten cards, one per sport, in the order the stage plays them. */
   cards: PlayerCardData[];
   cardLabels: PlayerCardLabels;
   labels: {
-    /** The toggle: "Show the back" / "Show the front". */
     showBack: string;
     showFront: string;
-    /** Beside the toggle: "Point at the card to tilt it. Press it to turn it over." */
     hint: string;
-    /** On a touch screen: "Drag across the card to tilt it. Tap it to turn it over." */
     hintTouch?: string;
-    /** The play control's name: "Play through the sports". */
     auto: string;
-    /** Its visible word: "Auto". */
     autoShort: string;
-    /** Its state: on, paused, off. */
     autoOn: string;
     autoPaused: string;
     autoOff: string;
     pickTitle: string;
     pickBody?: string;
-    /** A card on the shelf, as a button: "Show {name}'s {sport} card". */
     pickCard: string;
-    /** The shelf's arrows: "Earlier cards" / "More cards". */
     shelfPrevious: string;
     shelfNext: string;
     ladderTitle: string;
     ladderBody?: string;
-    /** Tier rules; `{silver}`, `{gold}`, `{elite}` are the registry's thresholds. */
     tierRules: { bronze: string; silver: string; gold: string; elite: string };
   };
 }
@@ -594,17 +625,141 @@ export interface HomeCtaSection extends Omit<CtaSection, "_type"> {
   _type: "homeCta";
 }
 
+/* ----------------------------------------------------------------------- the languages */
+
+/**
+ * One language of the demo, written in that language. `language` holds the notice's lines in a fixed
+ * order, as plain strings that a site translation never touches (the key is one of the translator's
+ * technical keys, `translate.ts`): the three screens are written by hand in each language and must
+ * not follow the page's locale. The order:
+ *
+ * 0 name in its own script (the switch) · 1 crumb ("Messages") · 2 page ("New notice") · 3 chip
+ * ("Draft") · 4 "To" · 5 the recipients · 6 "Notice" · 7 the notice's title · 8 date and time ·
+ * 9 fee line · 10 "Delivered" · 11 "14 of 14" · 12 "Back" · 13 the send button · 14 the phone's
+ * title ("Notices") · 15 the notice's label ("Notice") · 16 the sender · 17 the body · 18 the
+ * phone's fee line.
+ */
+export interface HomeLanguage {
+  /** `lang` attribute: "en", "ar", "ru". */
+  code: string;
+  dir: "ltr" | "rtl";
+  language: string[];
+}
+
+/** One of the four proofs under the switch: a small moving demo and its sentence. */
+export interface HomeLanguageProof {
+  key: "mirror" | "pick" | "digits" | "money";
+  title: string;
+  body: string;
+}
+
+/**
+ * `homeLanguages` — "One academy, every family's language" (PAGE-TYPES 24, board LandHomeV3P3): a
+ * notice from the academy leaves a console frame and lands on three phones at once, a three-way
+ * language switch turns the console frame to that language in place, and four proofs play as small
+ * demos. Claims come from the product: the languages that ship, right to left, the digits rule and
+ * the currency codes. The fifteen-language claim stays out until the product has them.
+ */
+export interface HomeLanguagesSection extends SectionBase {
+  _type: "homeLanguages";
+  /** English, العربية, Русский: the notice in each. */
+  languages: HomeLanguage[];
+  labels: {
+    /** The console frame's name for assistive technology. */
+    console: string;
+    /** The three phones' group name. */
+    phones: string;
+    /** The switch's name: "Language of the console screen". */
+    switch: string;
+    /** The proofs' list name. */
+    proofs: string;
+  };
+  proofs: HomeLanguageProof[];
+  /** The demos' own words: the digits proof and the money proof. */
+  demo: {
+    /** "AED 450.00" and its Eastern Arabic twin. */
+    latin: string;
+    eastern: string;
+    /** "Latin, the default" / "Chosen by the person". */
+    latinNote: string;
+    easternNote: string;
+    /** The amount of the money proof: "3,299.00". */
+    amount: string;
+    /** The currency codes the money proof cycles: "AED", "SAR", "USD". */
+    currencies: string[];
+    /** The academy's own word that stays its own: "Level 4 gymnastics". */
+    ownWord: string;
+  };
+}
+
+/* ----------------------------------------------------------------------- academy websites */
+
+/** One of the three invented academies the website frame cycles through. */
+export interface HomeAcademySite {
+  key: string;
+  name: string;
+  /** The address in the frame: "elitesports.sites.academorix.com". */
+  host: string;
+  initials: string;
+  crest: "shield" | "roundel" | "diamond";
+  /** The hero's ground, the accent and the button colour, as oklch values. */
+  ground: string;
+  accent: string;
+  button: string;
+  /** Lines on the hero ground: pool lanes, court lines, mat tiles. */
+  lines: "pool" | "court" | "mat";
+  headline: string;
+  body: string;
+  cta: string;
+  /** "This week": time, class, branch. */
+  rows: { time: string; name: string; place: string; color: string }[];
+  sport: string;
+  slots: [string, string];
+  branches: string[];
+  contact: string;
+}
+
+/**
+ * `homeWebsites` — "Academy websites" (board LandHomeV3P4): words beside one academy site in a
+ * browser frame that changes academy every 4 s across three invented academies (crest, colours, hero
+ * ground and button colour change together); three changes, then it rests on the first; it stops on
+ * hover and focus. None of the names, crests or colours belongs to a real club.
+ */
+export interface HomeWebsitesSection extends SectionBase {
+  _type: "homeWebsites";
+  body?: string;
+  checks?: { text: string; status?: ShipStatus }[];
+  link?: LinkRef;
+  /** What the whole frame shows, for assistive technology. */
+  alt: string;
+  caption?: string;
+  academies: HomeAcademySite[];
+  /** The site's own fixed words: "Timetable", "Branches", "This week", "Directions", "Powered by". */
+  words: {
+    timetable: string;
+    branches: string;
+    seeTimetable: string;
+    thisWeek: string;
+    sport: string;
+    directions: string;
+    poweredBy: string;
+    bookSlot: string;
+  };
+}
+
 export type LandHomeSection =
   | HomeCtaSection
   | HomePricingSection
   | HomeAppsSection
-  | PlayerCardHoloSection
   | PersonaCardsSection
   | HomeCapabilitiesSection
   | HomeHeroSection
   | HomePlatformSection
   | HomeDaySection
-  | HomeSportsSection
+  | HomeThreadSection
+  | HomeSportCardsSection
+  | HomeLanguagesSection
+  | HomeWebsitesSection
   | HomeSafetySection
   | HomeFactsSection
   | HomeFeatureSection

@@ -7,7 +7,7 @@
  * the close button closes it (the map gives focus back to the point). Words come from the trust
  * documents (`card` and the place's `happens` and `providerRegion`); nothing is typed here.
  */
-import { Xmark } from "@gravity-ui/icons";
+import { Check, Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { Ref } from "react";
 
@@ -26,6 +26,7 @@ export function PointPopover({
   chip,
   happens,
   provider,
+  facts,
   card,
   onClose,
   closeRef,
@@ -41,6 +42,8 @@ export function PointPopover({
   happens?: string;
   /** The provider and its region. */
   provider?: string;
+  /** Short checks under the text, one line each. */
+  facts?: readonly string[];
   card: TrustMapCard;
   onClose: () => void;
   closeRef?: Ref<HTMLButtonElement>;
@@ -81,17 +84,24 @@ export function PointPopover({
           <PlaceChip kind={kind}>{chip}</PlaceChip>
         </p>
       ) : null}
+      {provider ? <p className="ld-small text-muted">{provider}</p> : null}
       {happens ? (
         <div className="tm-pop-f">
-          <span className="ld-label text-muted">{card.happensLabel}</span>
+          {kind === "stored" ? (
+            <span className="ld-label text-muted">{card.happensLabel}</span>
+          ) : null}
           <p className="ld-small">{happens}</p>
         </div>
       ) : null}
-      {provider ? (
-        <div className="tm-pop-f">
-          <span className="ld-label text-muted">{card.providerLabel}</span>
-          <p className="ld-small">{provider}</p>
-        </div>
+      {facts?.length ? (
+        <ul className="tm-pop-facts">
+          {facts.map((f) => (
+            <li key={f}>
+              <Check aria-hidden="true" />
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
       ) : null}
       <More href={card.link.href}>{card.link.label}</More>
     </div>

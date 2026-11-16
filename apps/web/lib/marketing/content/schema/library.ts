@@ -76,6 +76,8 @@ export interface TemplateFiles {
   googleDocs?: string;
   /** The PDF for printing, resolved from the `files.pdf` asset in GROQ. */
   pdf?: string;
+  /** Each file's size in bytes (the asset's `size`), shown on its button before the click. */
+  sizes?: { word?: number; pdf?: number };
 }
 
 /** `/resources/templates/[slug]` — the template as rich text, plus its files. */

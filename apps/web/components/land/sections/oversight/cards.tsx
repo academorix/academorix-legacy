@@ -7,12 +7,21 @@
  * - `row` (default)  a centred head over three cards;
  * - `shelf`          the head beside its sentence, then a full-bleed shelf that starts at the
  *                    column and runs to the window's end edge (a region the visitor can scroll);
- * - `stack`          the head on the start side (sticky) and the cards stacked on the end side.
+ * - `stack`          the head on the start side (sticky) and the cards stacked on the end side;
+ * - `stage`          the page's one inverse stage (PAGE-TYPES 18): a Paper panel on this dark page,
+ *                    the words and a list on the start side, one light frame (the command centre
+ *                    with its lifted scorecard) on the end side.
+ *
+ * The `shelf` runs in the kit's `Rail` (fade mask, arrows that dim at the ends, one nudge).
  */
+import { cn } from "@heroui/styles";
+
+import { Rail } from "../../kit/rail";
+import { Shot } from "../../kit/shot";
 import type { OvsCardsSection } from "@/lib/marketing/content";
 
 import type { SectionProps, SiteContext } from "../types";
-import { OvsLabelLine, OvsPanel, OvsSec, anchorOf } from "./parts";
+import { OvsIcon, OvsLabelLine, OvsPanel, OvsSec, anchorOf } from "./parts";
 
 function Card({
   card,
@@ -48,6 +57,46 @@ export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
     </div>
   );
 
+  if (shape === "stage") {
+    // A Paper panel on the dark page: `data-ld-stage` makes it a panel (land.css 0d); it is not an
+    // `ov-sec`, which is the dark ground. The `light` class brings the Paper tokens.
+    return (
+      <section
+        aria-labelledby={headingId}
+        className="ld-band light ov-stage"
+        data-ld-stage="inverse"
+        id={id}
+      >
+        <div className="ld-wrap ov-stage-g">
+          <div className="ov-stage-words">
+            {head}
+            {section.lede ? <p className="ov-lead">{section.lede}</p> : null}
+            <ul className="ov-feats">
+              {section.cards.map((card) => (
+                <li key={card.title}>
+                  <span className="ov-feat-i">
+                    {card.icon ? <OvsIcon name={card.icon} /> : null}
+                  </span>
+                  <h3>{card.title}</h3>
+                  <p>{card.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {section.stageShot ? (
+            <div className="ov-stage-shot">
+              <Shot
+                caption={false}
+                shot={section.stageShot}
+                sizes="(max-width: 767px) 92vw, 700px"
+              />
+            </div>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
   if (shape === "stack") {
     return (
       <OvsSec id={id} labelledBy={headingId} wrapClassName="ov-act">
@@ -62,18 +111,31 @@ export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
   }
 
   if (shape === "shelf") {
+    const cards = section.cards.map((card) => (
+      <Card key={card.title} card={card} site={site} sizes="(max-width: 767px) 82vw, 460px" />
+    ));
     return (
       <OvsSec id={id} labelledBy={headingId}>
         <div className="ov-ovh">
           {head}
           {section.lede ? <p className="ov-lead">{section.lede}</p> : null}
         </div>
-        {/* a region that scrolls sideways: focusable so the keyboard can reach the cards beyond the edge */}
-        <div aria-labelledby={headingId} className="ov-shelf" role="region" tabIndex={0}>
-          {section.cards.map((card) => (
-            <Card key={card.title} card={card} site={site} sizes="(max-width: 767px) 82vw, 460px" />
-          ))}
-        </div>
+        {section.rail ? (
+          <Rail
+            bleed
+            className="ov-rail"
+            gap={16}
+            itemClassName="ov-rail-item"
+            labels={section.rail}
+          >
+            {cards}
+          </Rail>
+        ) : (
+          /* a region that scrolls sideways: focusable so the keyboard can reach the cards beyond the edge */
+          <div aria-labelledby={headingId} className={cn("ov-shelf")} role="region" tabIndex={0}>
+            {cards}
+          </div>
+        )}
       </OvsSec>
     );
   }

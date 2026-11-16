@@ -14,6 +14,7 @@ const ICONS = [
   { title: "People (federations)", value: "persons" },
   { title: "Shield (safeguarding)", value: "shield" },
   { title: "Lock (privacy)", value: "lock" },
+  { title: "Bell (alerts)", value: "bell" },
 ] as const;
 
 const STATUS = [
@@ -110,6 +111,7 @@ export const ovsCards = defineSection(
         { title: "Row: a centred head over three cards", value: "row" },
         { title: "Shelf: a full-bleed shelf to the window's end edge", value: "shelf" },
         { title: "Stack: head on the start side, cards stacked on the end side", value: "stack" },
+        { title: "Stage: a Paper panel, a list beside one light frame", value: "stage" },
       ],
       description: "How the section is shaped. Sections of one page should not repeat a shape.",
     }),
@@ -120,8 +122,26 @@ export const ovsCards = defineSection(
         str("title", { required: true }),
         text("body", { required: true, rows: 2 }),
         shot("shot", true, "A part of a screen in its tray, as the board crops it."),
+        icon(false),
       ],
       { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+    shot(
+      "stageShot",
+      false,
+      "The stage shape's one light frame (the command centre with its lifted scorecard).",
+    ),
+    obj(
+      "rail",
+      [
+        str("region", {
+          required: true,
+          description: 'The shelf\'s accessible name, e.g. "Inspections".',
+        }),
+        str("previous", { required: true }),
+        str("next", { required: true }),
+      ],
+      { description: "The shelf shape's previous / next buttons." },
     ),
   ],
   { requireTitle: true },

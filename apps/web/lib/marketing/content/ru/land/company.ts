@@ -261,6 +261,19 @@ export const STRINGS: Record<string, string> = {
   "Press contact": "Контакт для прессы",
   "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":
     "Интервью, вопросы о продукте и изображения для статей. Человек ответит в течение одного рабочего дня, с воскресенья по четверг.",
+  "Thanks, {name}. Your message is with us.": "Спасибо, {name}. Ваше сообщение у нас.",
+  "A person on our team replies within one working day, to {email}.":
+    "Сотрудник нашей команды ответит в течение одного рабочего дня на {email}.",
+  "Reference {ref}": "Номер обращения {ref}",
+  "We couldn't send that just now.": "Не удалось отправить сообщение.",
+  "Your message is still here. Try again in a moment.":
+    "Ваш текст сохранён. Попробуйте ещё раз через минуту.",
+  "Still stuck? Write to {email}.": "Не получается? Напишите на {email}.",
+  "Too many tries.": "Слишком много попыток.",
+  "Please wait a minute, then try again. Your message is kept.":
+    "Подождите минуту и повторите. Ваш текст сохранён.",
+  "Try again in {time}": "Повторить через {time}",
+  "Sending your message": "Отправляем сообщение",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

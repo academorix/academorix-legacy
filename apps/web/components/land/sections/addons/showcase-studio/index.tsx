@@ -30,7 +30,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head, Picto } from "../../../kit/base";
-import { LiveMoment, MotionRuntime } from "../../../kit/motion";
+import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 
@@ -93,7 +93,6 @@ export function ShowcaseHero({ section: s, site }: SectionProps<AoShowcaseHeroSe
       section={s}
       site={site}
     >
-      <MotionRuntime />
       <LiveMoment className="ao-ss-stage" duration={5000} label={s.alt}>
         <div aria-hidden="true" className="contents">
           <div className="ao-ss-pzw">

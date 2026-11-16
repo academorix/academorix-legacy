@@ -287,6 +287,27 @@ export const STRINGS: Record<string, string> = {
   "See the latest release in a demo": "Посмотрите последний релиз на демо",
   "We show you what changed this month on your own timetable, fees and registers.":
     "Покажем, что изменилось в этом месяце в вашем расписании, оплате и журналах посещаемости.",
+  Subscribing: "Оформляем подписку",
+  "You are on the list": "Вы в списке",
+  "You are already subscribed": "Вы уже подписаны",
+  "{email} is on the list. Nothing more to do.":
+    "{email} уже в списке. Больше ничего делать не нужно.",
+  "We couldn't subscribe you just now. Try again in a moment.":
+    "Не удалось оформить подписку. Попробуйте ещё раз через минуту.",
+  "Check the spelling or try fewer words. These may be what you were after:":
+    "Проверьте написание или введите меньше слов. Возможно, вы искали это:",
+  'Nothing found for "{query}"': "По запросу «{query}» ничего не найдено",
+  "Clear the search": "Очистить поиск",
+  "{kind}, {detail}": "{kind}, {detail}",
+  "{n} of {total} · {title}": "{n} из {total} · {title}",
+  "{ext} · {size}": "{ext} · {size}",
+  "{n} KB": "{n} КБ",
+  "{n} MB": "{n} МБ",
+  "Opens a copy": "Открывает копию",
+  "Thanks, we will tell you": "Спасибо, мы сообщим вам",
+  "Enter an email address like name@academy.example":
+    "Введите адрес почты, например name@academy.example",
+  Sending: "Отправляем",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

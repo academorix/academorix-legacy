@@ -32,7 +32,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Eyebrow, Head, Title } from "../../../kit/base";
-import { MotionRuntime, Roll } from "../../../kit/motion";
+import { Roll } from "../../../kit/motion";
 import { Shot } from "../../../kit/shot";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -304,7 +304,6 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
       section={s}
       site={site}
     >
-      <MotionRuntime />
       <div className="ao-va-hud" data-motion="live">
         <div className="ao-va-hud-h">
           <span className="ao-va-rec">

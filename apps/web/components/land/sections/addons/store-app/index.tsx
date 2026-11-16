@@ -44,7 +44,6 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Chip, Eyebrow, Head, Title } from "../../../kit/base";
-import { MotionRuntime } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 
@@ -90,7 +89,6 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
   const after = h.apps.slice(5);
   return (
     <AddOnHeroShell className="ao-sa-hero" section={s} site={site}>
-      <MotionRuntime />
       <div className="ao-sa-stage">
         <div aria-label={s.alt} className="ao-sa-pwrap" role="img">
           <div aria-hidden="true" className="ao-sa-phone">

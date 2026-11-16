@@ -6,9 +6,11 @@
  * link; the others are plain links) and "Was this useful?". Each keeps its box from the first
  * paint: only a width, a mark and a word change.
  */
-import { Check, Envelope, Link as LinkIcon, LogoLinkedin } from "@gravity-ui/icons";
+import { Check, ChevronDown, Envelope, Link as LinkIcon, LogoLinkedin } from "@gravity-ui/icons";
 import { buttonVariants, cn } from "@heroui/styles";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
+
+import { fill } from "@/lib/marketing/copy";
 
 import { SiteLink } from "../../kit/link";
 import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";
@@ -61,21 +63,31 @@ export function ReadingBar({ label }: { label: string }) {
   );
 }
 
-/** The contents: one link per section, the one being read marked, and the time left. */
+/**
+ * The contents: one link per section, the one being read marked, and the time left. Beside the
+ * text it is the sticky list; on a phone (board LandResourceStates 1 and 2) it folds into one
+ * line, "On this page" with the section being read ("2 of 6 · Count spaces before sessions"),
+ * a thin bar of how far the reader is, and opens to the numbered list with the time left.
+ */
 export function Contents({
   items,
   title,
+  now,
   progress,
   minutes,
 }: {
   items: { id: string; label: string }[];
   title: string;
+  /** `{n}`, `{total}` and `{title}` of the section being read (the folded line). */
+  now: string;
   /** `{percent}` and `{minutes}`. */
   progress: string;
   minutes: number;
 }) {
   const share = useReadShare();
   const [current, setCurrent] = useState(items[0]?.id);
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   useEffect(() => {
     const heads = items
       .map((i) => document.getElementById(i.id))
@@ -94,25 +106,73 @@ export function Contents({
     for (const h of heads) io.observe(h);
     return () => io.disconnect();
   }, [items]);
+  // Escape folds the list again and gives focus back to its button.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      document.getElementById(`${listId}-btn`)?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, listId]);
   const pct = Math.round(share * 100);
   const left = Math.max(Math.ceil(minutes * (1 - share)), 0);
+  const at = Math.max(
+    items.findIndex((i) => i.id === current),
+    0,
+  );
+  const line = progress.replace("{percent}", String(pct)).replace("{minutes}", String(left));
   return (
-    <nav aria-label={title} className="rs-toc">
-      <p className="ld-label">{title}</p>
-      <ol>
-        {items.map((i) => (
+    <nav
+      aria-label={title}
+      className="rs-toc"
+      data-open={open || undefined}
+      style={{ ["--rs-read" as string]: share } as CSSProperties}
+    >
+      <p className="ld-label rs-toc-t">{title}</p>
+      <button
+        aria-controls={listId}
+        aria-expanded={open}
+        className="fs-toc-btn"
+        id={`${listId}-btn`}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="fs-toc-txt">
+          <span className="fs-toc-k">{title}</span>
+          <span className="fs-toc-now">
+            {fill(now, { n: at + 1, total: items.length, title: items[at]?.label ?? "" })}
+          </span>
+        </span>
+        <ChevronDown aria-hidden="true" className="fs-toc-chev" />
+      </button>
+      <span aria-hidden="true" className="fs-toc-bar">
+        <i />
+      </span>
+      <ol className="fs-toc-list" id={listId}>
+        {items.map((i, n) => (
           <li key={i.id}>
-            <a aria-current={current === i.id ? "true" : undefined} href={`#${i.id}`}>
-              {i.label}
+            <a
+              aria-current={current === i.id ? "true" : undefined}
+              href={`#${i.id}`}
+              onClick={() => setOpen(false)}
+            >
+              <i aria-hidden="true" className="fs-toc-n">
+                {n + 1}
+              </i>
+              <span>{i.label}</span>
             </a>
           </li>
         ))}
       </ol>
-      <div className="rs-left" style={{ ["--rs-read" as string]: share } as CSSProperties}>
+      <div className="fs-toc-foot">{line}</div>
+      <div className="rs-left">
         <span aria-hidden="true" className="rs-bar">
           <i />
         </span>
-        <span>{progress.replace("{percent}", String(pct)).replace("{minutes}", String(left))}</span>
+        <span>{line}</span>
       </div>
     </nav>
   );

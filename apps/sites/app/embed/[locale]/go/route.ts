@@ -10,7 +10,7 @@ import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import type { NextRequest } from "next/server";
 
-import { embedGoOf, reportEmbedView, widgetsOn } from "@/lib/embed";
+import { edgeOf, embedGoOf, reportEmbedView, widgetsOn } from "@/lib/embed";
 import { normalizeHost } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,12 @@ export async function GET(req: NextRequest): Promise<Response> {
       resolveAppEnv(process.env.ACADEMORIX_APP_ENV),
     );
     if (mode.mode === "http")
-      await reportEmbedView(mode.baseURL, { host, ...go.count, event: "book" });
+      await reportEmbedView(
+        mode.baseURL,
+        { host, ...go.count, event: "book" },
+        undefined,
+        edgeOf(req, { EDGE_WORKER_SHARED_SECRET: process.env.EDGE_WORKER_SHARED_SECRET }),
+      );
   }
   // Relative to this host: the browser stays on the academy's own site.
   return new Response(null, { status: 302, headers: { ...NO_STORE, Location: go.to } });

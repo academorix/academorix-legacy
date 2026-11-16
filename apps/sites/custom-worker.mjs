@@ -43,6 +43,7 @@ import {
 import {
   accessCache,
   apiAccess,
+  edgeOf,
   embedEventOf,
   embedKeyOf,
   embedWidgetOf,
@@ -60,9 +61,9 @@ export * from "./.open-next/worker.js";
 
 /** Publishable keys' allowed sites, per site host and key, for a minute (per isolate). */
 let keyAccess = null;
-const accessFor = (env, host, key) => {
-  keyAccess ??= accessCache((h, k) => apiAccess(env.ACADEMORIX_API_URL)(h, k));
-  return keyAccess(host, key);
+const accessFor = (env, host, key, edge) => {
+  keyAccess ??= accessCache((h, k, e) => apiAccess(env.ACADEMORIX_API_URL)(h, k, e));
+  return keyAccess(host, key, edge);
 };
 
 export default {
@@ -106,7 +107,10 @@ export default {
         withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
         env.SITES_EMBED_FRAMING,
         {
-          access: key && res.status === 200 ? await accessFor(env, url.hostname, key) : null,
+          access:
+            key && res.status === 200
+              ? await accessFor(env, url.hostname, key, edgeOf(request, env))
+              : null,
           console: (origin) => isConsoleOrigin(origin, env.ACADEMORIX_APP_ENV),
         },
       );
@@ -114,13 +118,18 @@ export default {
       const widget = embedWidgetOf(path);
       if (key && parent && widget && res.status === 200)
         ctx.waitUntil(
-          reportEmbedView(env.ACADEMORIX_API_URL, {
-            host: url.hostname,
-            key,
-            widget,
-            parent,
-            event: embedEventOf(url.searchParams),
-          }),
+          reportEmbedView(
+            env.ACADEMORIX_API_URL,
+            {
+              host: url.hostname,
+              key,
+              widget,
+              parent,
+              event: embedEventOf(url.searchParams),
+            },
+            undefined,
+            edgeOf(request, env),
+          ),
         );
       return out;
     }

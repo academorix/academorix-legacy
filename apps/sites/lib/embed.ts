@@ -22,6 +22,7 @@
  */
 
 import { LOCALE_ALT } from "./locales.ts";
+import { apiRequestHeaders } from "./site-image.ts";
 
 /** The widget's public address: `~embed/` right after the host or a language prefix. */
 export const EMBED_PATH = new RegExp(`^/(?:(?:${LOCALE_ALT})/)?~embed/`);
@@ -252,20 +253,40 @@ export const embedWidgetOf = (pathname: string): string | null =>
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
+ * Who is asking, for the API's per-visitor limits: the visitor's address (`cf-connecting-ip`) and
+ * the Worker's proof (`EDGE_WORKER_SHARED_SECRET`). The API trusts the address only with the proof
+ * (lib/site.ts, the picture route do the same). Without them every visitor would share one bucket
+ * keyed on the Worker's egress address, and a busy platform would be capped as one visitor.
+ */
+export interface EdgeIdentity {
+  ip?: string | null;
+  proof?: string | null;
+}
+
+/** The visitor's identity for the API from a request and the Worker's env (nothing else is forwarded). */
+export const edgeOf = (
+  request: { headers: { get(name: string): string | null } },
+  env: { EDGE_WORKER_SHARED_SECRET?: string | null } | null | undefined,
+): EdgeIdentity => ({
+  ip: request.headers.get("cf-connecting-ip"),
+  proof: env?.EDGE_WORKER_SHARED_SECRET,
+});
+
+/**
  * Reads a key's allowed sites from the API: `GET <api>/sites/widget-access?host=&key=`. A 404,
  * any other answer, a malformed body, a timeout (2 s) or a network error is null (a miss).
  */
 export function apiAccess(
   apiUrl: string | null | undefined,
   fetchImpl: Fetch = fetch,
-): (host: string, key: string) => Promise<EmbedAccess | null> {
+): (host: string, key: string, edge?: EdgeIdentity) => Promise<EmbedAccess | null> {
   const base = String(apiUrl ?? "").replace(/\/+$/, "");
-  return async (host, key) => {
+  return async (host, key, edge) => {
     if (!base || !host || !EMBED_KEY.test(key)) return null;
     try {
       const q = new URLSearchParams({ host, key });
       const res = await fetchImpl(`${base}/sites/widget-access?${q.toString()}`, {
-        headers: { accept: "application/json" },
+        headers: { accept: "application/json", ...apiRequestHeaders(edge?.ip, edge?.proof) },
         signal: AbortSignal.timeout(2000),
       });
       return res.status === 200 ? accessFrom(await res.json()) : null;
@@ -281,19 +302,19 @@ export function apiAccess(
  * fails is not remembered.
  */
 export function accessCache(
-  read: (host: string, key: string) => Promise<EmbedAccess | null>,
+  read: (host: string, key: string, edge?: EdgeIdentity) => Promise<EmbedAccess | null>,
   opts: { ttlMs?: number; missMs?: number; max?: number; now?: () => number } = {},
-): (host: string, key: string) => Promise<EmbedAccess | null> {
+): (host: string, key: string, edge?: EdgeIdentity) => Promise<EmbedAccess | null> {
   const ttl = opts.ttlMs ?? 60_000;
   const miss = opts.missMs ?? 15_000;
   const max = opts.max ?? 500;
   const now = opts.now ?? Date.now;
   const memo = new Map<string, { at: number; value: EmbedAccess | null }>();
-  return async (host, key) => {
+  return async (host, key, edge) => {
     const id = `${host}\n${key}`;
     const hit = memo.get(id);
     if (hit && now() - hit.at < (hit.value ? ttl : miss)) return hit.value;
-    const value = await read(host, key);
+    const value = await read(host, key, edge);
     memo.delete(id);
     if (memo.size >= max) memo.delete(memo.keys().next().value!);
     memo.set(id, { at: now(), value });
@@ -311,19 +332,24 @@ export const embedEventOf = (search: URLSearchParams): EmbedEvent =>
 /**
  * Counts one frame render (or a filter, or a press on Book) on the embedding site
  * (`POST <api>/sites/widget-seen`): the site host, the key, the widget word and the parent origin.
- * Nothing about the visitor. Never throws.
+ * Nothing about the visitor in the body; the API gets the visitor's address and the Worker's proof
+ * in headers (`edge`) so its per-visitor limit counts visitors, not our egress. Never throws.
  */
 export async function reportEmbedView(
   apiUrl: string | null | undefined,
   input: { host: string; key: string; widget: string; parent: string; event?: EmbedEvent },
   fetchImpl: Fetch = fetch,
+  edge?: EdgeIdentity,
 ): Promise<void> {
   const base = String(apiUrl ?? "").replace(/\/+$/, "");
   if (!base) return;
   try {
     await fetchImpl(`${base}/sites/widget-seen`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...apiRequestHeaders(edge?.ip, edge?.proof),
+      },
       body: JSON.stringify({ ...input, event: input.event ?? "view" }),
       signal: AbortSignal.timeout(2000),
     });

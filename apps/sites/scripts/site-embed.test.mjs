@@ -23,6 +23,7 @@ import {
   EMBED_WIDGETS,
   accessAllows,
   accessCache,
+  edgeOf,
   accessFrom,
   apiAccess,
   embedEventOf,
@@ -381,6 +382,49 @@ test("the key's API read: one GET, a checked answer, a miss on anything else", a
   });
 });
 
+test("the API calls of the Worker carry the visitor's address and the Worker's proof, never a cookie", async () => {
+  const seen = [];
+  const spy = async (url, init) => {
+    seen.push({ url, headers: init.headers });
+    return new Response(JSON.stringify(ACCESS), { status: 200 });
+  };
+  const edge = { ip: " 203.0.113.9 ", proof: "proof-value" };
+  await apiAccess("https://api.example", spy)("elite.sites.academorix.com", KEY, edge);
+  await reportEmbedView(
+    "https://api.example",
+    { host: "elite.sites.academorix.com", key: KEY, widget: "trial", parent: SITE },
+    spy,
+    edge,
+  );
+  for (const call of seen) {
+    assert.equal(call.headers["X-Forwarded-For"], "203.0.113.9");
+    assert.equal(call.headers["X-Academorix-Edge-Proof"], "proof-value");
+    assert.equal(call.headers.cookie, undefined);
+    assert.equal(call.headers.authorization, undefined);
+  }
+  // no proof (local development), no address: nothing is forwarded (the API would ignore it anyway)
+  seen.length = 0;
+  await apiAccess("https://api.example", spy)("h", KEY, { ip: "203.0.113.9", proof: undefined });
+  await apiAccess("https://api.example", spy)("h", KEY);
+  assert.deepEqual(Object.keys(seen[0].headers), ["accept"]);
+  assert.deepEqual(Object.keys(seen[1].headers), ["accept"]);
+  // the identity comes from cf-connecting-ip and the env's secret only
+  const req = new Request("https://elite.sites.academorix.com/~embed/trial", {
+    headers: { "cf-connecting-ip": "198.51.100.4", "x-forwarded-for": "10.0.0.1", cookie: "a=b" },
+  });
+  assert.deepEqual(edgeOf(req, { EDGE_WORKER_SHARED_SECRET: "s" }), {
+    ip: "198.51.100.4",
+    proof: "s",
+  });
+  // the memory passes the identity to the read on a miss
+  let got;
+  await accessCache(async (_h, _k, e) => {
+    got = e;
+    return ACCESS;
+  })("a", KEY, edge);
+  assert.equal(got, edge);
+});
+
 test("the key's short memory: a minute per host and key, a miss for 15 s, bounded", async () => {
   let t = 0;
   let asked = 0;
@@ -471,10 +515,12 @@ test("the Worker sends embed paths to their own branch, before any not-found vie
   assert.match(branch, /const key = embedKeyOf\(url\.searchParams\);/);
   assert.match(
     branch,
-    /access: key && res\.status === 200 \? await accessFor\(env, url\.hostname, key\) : null/,
+    /access:\s*key && res\.status === 200\s*\? await accessFor\(env, url\.hostname, key, edgeOf\(request, env\)\)\s*: null/,
   );
   assert.match(branch, /console: \(origin\) => isConsoleOrigin\(origin, env\.ACADEMORIX_APP_ENV\)/);
   assert.match(branch, /ctx\.waitUntil\(\s*reportEmbedView\(/);
+  // Both calls to the API carry the visitor's address and the Worker's proof (audit w12, r-security).
+  assert.match(branch, /undefined,\s*edgeOf\(request, env\),\s*\),\s*\);/);
   assert.match(branch, /return out;/);
   // Every other path keeps its headers: the exception is applied nowhere else.
   assert.equal(entry.match(/withEmbedHeaders\(/g)?.length, 1);
@@ -735,7 +781,7 @@ test("a press on a booking button: counted through /~embed/go, never leaving the
   assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\)/);
   assert.match(
     route,
-    /reportEmbedView\(mode\.baseURL, \{ host, \.\.\.go\.count, event: "book" \}\)/,
+    /reportEmbedView\(\s*mode\.baseURL,\s*\{ host, \.\.\.go\.count, event: "book" \},\s*undefined,\s*edgeOf\(req, \{ EDGE_WORKER_SHARED_SECRET: process\.env\.EDGE_WORKER_SHARED_SECRET \}\),?\s*\)/,
   );
   assert.match(route, /status: 302, headers: \{ \.\.\.NO_STORE, Location: go\.to \}/);
   // A filter chip's render counts as a filter; anything else as a view.

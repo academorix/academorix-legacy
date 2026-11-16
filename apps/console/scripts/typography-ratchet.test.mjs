@@ -12,6 +12,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { ALLOW_LIST, countTree } from "./radius-codemod.mjs";
+
 const src = new URL("../src", import.meta.url).pathname;
 const files = (dir) =>
   readdirSync(dir).flatMap((n) => {
@@ -27,7 +29,17 @@ const count = (re) =>
 // (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role; 1 on 2026-11-13
 // (welcome-tour.tsx no longer has one; inline-help.tsx keeps its override).
 const RAW_TEXT_SIZES = 1;
-const ARBITRARY_RADII = 0;
+// Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
+// `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
+// `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
+// out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with
+// `node scripts/radius-codemod.mjs --summary` on 2026-11-16 (R1-02): 475 other classes, 101
+// `rounded-full`. A PR that removes classes lowers the number in the same PR; nobody raises it.
+// ARBITRARY_RADII was 0 with a pattern that missed side forms; with them counted it is 1
+// (`rounded-b-[inherit]` in dashboard/settings/kit.tsx).
+const OTHER_CORNERS = 475;
+const PILLS = 101;
+const ARBITRARY_RADII = 1;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {
   const n = count(/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g);
@@ -35,6 +47,27 @@ test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {
 });
 
 test("arbitrary radii don't grow (use the theme radius tokens)", () => {
-  const n = count(/\brounded-\[[^\]]+\]/g);
-  assert.ok(n <= ARBITRARY_RADII, `${n} rounded-[…] radii (ceiling ${ARBITRARY_RADII})`);
+  // side forms (`rounded-e-[4px]`, `rounded-b-[inherit]`) count too
+  const { arbitrary } = countTree(src, ALLOW_LIST);
+  assert.ok(
+    arbitrary <= ARBITRARY_RADII,
+    `${arbitrary} rounded-[…] radii (ceiling ${ARBITRARY_RADII})`,
+  );
+});
+
+test("hand-typed corner classes don't grow (write rounded-control, rounded-surface or rounded-full)", () => {
+  const { other } = countTree(src, ALLOW_LIST);
+  assert.ok(
+    other <= OTHER_CORNERS,
+    `${other} corner classes other than rounded-control / -surface / -full (ceiling ${OTHER_CORNERS}): ` +
+      "run `node scripts/radius-codemod.mjs --dry-run` for the plan",
+  );
+});
+
+test("rounded-full doesn't grow (pill, switch, count or round avatar only)", () => {
+  const { full } = countTree(src, ALLOW_LIST);
+  assert.ok(
+    full <= PILLS,
+    `${full} rounded-full (ceiling ${PILLS}): a pill is a chip, a switch, a count or an avatar`,
+  );
 });

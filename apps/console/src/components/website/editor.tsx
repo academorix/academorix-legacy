@@ -23,7 +23,7 @@ import {
 import { useNavigate } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -36,7 +36,7 @@ import {
 import { EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
-import { EditorTabs } from "./editor-bits";
+import { EditorDrawer, EditorTabs } from "./editor-bits";
 import { EditorPreviewBar } from "./editor-preview-bar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
 import { DraftDocContext, SectionStatus } from "./panel-bits";
@@ -655,11 +655,11 @@ function EditorBody({
             size="md"
             onOpenChange={(open) => !open && setSelection(null)}
           >
-            <ResourceDrawer hideCancel title={t("console.website.panel.end")}>
+            <EditorDrawer hideCancel title={t("console.website.panel.end")}>
               <div className={clsx(paused && "opacity-50")} inert={paused}>
                 {endPanel}
               </div>
-            </ResourceDrawer>
+            </EditorDrawer>
           </OverlaySheet>
         ) : null}
 

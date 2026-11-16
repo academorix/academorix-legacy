@@ -167,7 +167,7 @@ export function AppSettings({
     );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <p className="type-small text-muted">{t("console.website.app.intro")}</p>
       <div className="flex flex-col gap-6 xl:flex-row">
         <div className="grid min-w-0 flex-1 gap-4">

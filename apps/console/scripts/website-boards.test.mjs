@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/*
+ * The Website editor follows the canvas boards (owner, 15 Nov: 100%, no shifting). This pins the
+ * pieces that make it so, so a later edit cannot quietly put the shared look back:
+ *   - the tabs, the segments and every drawer come from editor-bits.tsx (the board's underline tabs,
+ *     bordered groups with a tinted chosen item, the stacked drawer header with its crumb);
+ *   - the editor's own corner and field scale lives in editor-theme.css, scoped to the editor, its
+ *     drawers and its dialogs, never global;
+ *   - no class that the console does not define (`type-h4`, `rounded-surface`, `rounded-control`), and no
+ *     `font-*` utility that a `type-*` utility silently beats.
+ */
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { test } from "node:test";
+
+const root = new URL("../src/components/website/", import.meta.url);
+const files = (dir = root, base = "") =>
+  readdirSync(dir).flatMap((f) => {
+    const url = new URL(f + (statSync(new URL(f, dir)).isDirectory() ? "/" : ""), dir);
+    return f.endsWith("/") || statSync(url).isDirectory()
+      ? files(url, `${base}${f}/`)
+      : f.endsWith(".tsx")
+        ? [`${base}${f}`]
+        : [];
+  });
+const read = (p) => readFileSync(new URL(p, root), "utf8");
+const all = files();
+
+test("no website screen draws a ViewSegment or a ResourceDrawer: the board's pieces are used", () => {
+  for (const f of all) {
+    const t = read(f);
+    assert.doesNotMatch(t, /<ViewSegment\b/, `${f} draws a pill segment`);
+    assert.doesNotMatch(t, /<ResourceDrawer\b/, `${f} draws the shared drawer header`);
+  }
+});
+
+test("every drawer's header is the board's: back, a crumb over the title, width and close", () => {
+  const bits = read("editor-bits.tsx");
+  assert.match(bits, /export function EditorDrawer/);
+  assert.match(bits, /data-editor-drawer/);
+  assert.match(bits, /console\.website\.drawer\.position/);
+  assert.match(bits, /export function EditorSegment/);
+  assert.match(bits, /export function EditorTabs/);
+  assert.match(bits, /variant="secondary"/);
+  for (const f of ["settings-drawer.tsx", "words-drawer.tsx", "history.tsx", "forms-settings.tsx"])
+    assert.match(read(f), /<EditorDrawer\b/, `${f} lacks the board's drawer`);
+});
+
+test("the editor's corner and field scale is scoped, never global", () => {
+  const css = read("editor-theme.css");
+  assert.match(css, /\[data-testid="website-editor"\]/);
+  assert.match(css, /\[data-overlay-floating\]:has\(\[data-editor-drawer\]\)/);
+  assert.match(css, /\[data-editor-modal\]/);
+  assert.match(css, /--field-radius: 0\.25rem/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /^:root|^body|^html/m);
+});
+
+test("no class the console does not define, and no weight a type-* utility beats", () => {
+  for (const f of all) {
+    const t = read(f);
+    assert.doesNotMatch(
+      t,
+      /\btype-h4\b|rounded-surface|rounded-control/,
+      `${f} uses an undefined class`,
+    );
+    for (const m of t.matchAll(/"[^"\n]*"/g)) {
+      const s = m[0];
+      if (!/\btype-(small|caption|body|body-lg|label|h[1-3]|data)\b/.test(s)) continue;
+      assert.doesNotMatch(
+        s,
+        /(^|[\s"])font-(mono|semibold|medium|bold|normal)(?![\w!-])/,
+        `${f}: ${s} needs the important form (font-x!), the type utility sets the whole font`,
+      );
+    }
+  }
+});
+
+test("the chosen row in the editor lists is the board's tint alone, 2 px apart", () => {
+  const list = read("section-list.tsx");
+  assert.match(list, /gap-0\.5 p-1\.5/);
+  assert.match(list, /export function RowMark\(\) \{\s*return null;/);
+  assert.match(read("pages-tab.tsx"), /gap-0\.5 p-1\.5/);
+});

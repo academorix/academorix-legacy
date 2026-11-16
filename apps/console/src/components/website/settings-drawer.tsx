@@ -232,7 +232,7 @@ function WholeSite({
         refs.current[j] = el;
       }}
       aria-labelledby={`${base}-${j}`}
-      className="grid scroll-mt-4 gap-3"
+      className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-3"
       data-jump={j}
     >
       <h3 className="text-sm leading-snug font-semibold" id={`${base}-${j}`}>
@@ -243,7 +243,7 @@ function WholeSite({
   );
 
   return (
-    <div className="grid min-h-full grid-cols-[176px_minmax(0,1fr)] max-md:grid-cols-1">
+    <div className="grid min-h-full w-full min-w-0 grid-cols-[176px_minmax(0,1fr)] max-md:grid-cols-1">
       <div className="border-e border-separator max-md:hidden">
         <nav
           aria-label={t("console.website.settings.jump")}
@@ -253,7 +253,7 @@ function WholeSite({
             <Button
               key={j}
               aria-current={current === j ? "true" : undefined}
-              className="h-8 min-h-8 justify-start rounded-[4px] px-2.5 text-[13.5px] font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
+              className="h-auto min-h-8 justify-start rounded-[4px] px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
               data-current={current === j}
               size="sm"
               variant="ghost"
@@ -268,7 +268,7 @@ function WholeSite({
           ))}
         </nav>
       </div>
-      <div className="grid min-w-0 content-start gap-8 px-6 py-5">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 px-6 py-5">
         {part(
           "seo",
           t("console.settings.website.seo"),

@@ -4553,6 +4553,14 @@
     "limit": 80
   },
   {
+    "key": "kinds.postGone",
+    "en": "This post is no longer available on {service}. We kept the title below.",
+    "ar": "لم يعد هذا المنشور متاحًا على {service}. أبقينا العنوان أدناه.",
+    "ru": "Эта публикация больше недоступна на {service}. Заголовок мы оставили ниже.",
+    "where": ["sections/social"],
+    "limit": 160
+  },
+  {
     "key": "kinds.qrFor",
     "en": "QR code for the {app} app",
     "ar": "رمز QR لتحميل تطبيق {app}",
@@ -5374,6 +5382,30 @@
     "ru": "{n} групп",
     "where": ["live/timetable"],
     "limit": 40
+  },
+  {
+    "key": "live.latestDrew",
+    "en": "Latest: drew {us} to {them} on {date}",
+    "ar": "آخر نتيجة: تعادل {us} مقابل {them} في {date}",
+    "ru": "Последний матч: ничья {us}:{them}, {date}",
+    "where": ["live/programme-card"],
+    "limit": 60
+  },
+  {
+    "key": "live.latestLost",
+    "en": "Latest: lost {us} to {them} on {date}",
+    "ar": "آخر نتيجة: خسارة {us} مقابل {them} في {date}",
+    "ru": "Последний матч: поражение {us}:{them}, {date}",
+    "where": ["live/programme-card"],
+    "limit": 60
+  },
+  {
+    "key": "live.latestWon",
+    "en": "Latest: won {us} to {them} on {date}",
+    "ar": "آخر نتيجة: فوز {us} مقابل {them} في {date}",
+    "ru": "Последний матч: победа {us}:{them}, {date}",
+    "where": ["live/programme-card"],
+    "limit": 60
   },
   {
     "key": "live.mapOf",

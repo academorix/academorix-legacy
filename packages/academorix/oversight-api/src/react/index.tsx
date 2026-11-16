@@ -19,7 +19,7 @@ export {
   useOpenAcademyDocument,
   useRemindAcademyLink,
 } from "./academy-record";
-export { useAlertRules } from "./alertrules";
+export { useAlertRules, usePreviewAlertRule, useSaveAlertRule } from "./alertrules";
 export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export {

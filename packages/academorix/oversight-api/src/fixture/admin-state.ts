@@ -83,6 +83,16 @@ export interface StoredCustomConnection {
   at: string;
 }
 
+/** A change to an alert rule (ALERTS domain), by signal: only what differs from the platform's own. */
+export interface StoredAlertRule {
+  threshold?: number;
+  enabled?: boolean;
+  audience?: string[];
+  by: OfficialKey;
+  /** Local instant. */
+  at: string;
+}
+
 export interface AdminState {
   invites: StoredInvite[];
   /** The day a reminder went to an official who cannot sign in, by official id. */
@@ -106,6 +116,8 @@ export interface AdminState {
   /** Chains and connections an official added (boards CcApprovalChain, CcConnections). */
   customChains: StoredCustomChain[];
   customConnections: StoredCustomConnection[];
+  /** Alert rules an official changed, by signal (board CcAlerts). */
+  alertRules: Record<string, StoredAlertRule>;
 }
 
 export const freshAdminState = (): AdminState => ({
@@ -125,6 +137,7 @@ export const freshAdminState = (): AdminState => ({
   boundaries: [],
   customChains: [],
   customConnections: [],
+  alertRules: {},
 });
 
 /** The demo's admin state, whole even when it was stored before a field existed. */

@@ -1,6 +1,8 @@
 import { newPublicId } from "@academorix/db";
 import {
+  SITE_LOCALES,
   publicSiteView,
+  siteLanguageReadiness,
   sitePublishProblems,
   siteSafetyProblems,
   type SiteDocumentV2,
@@ -21,6 +23,7 @@ import {
   seriesOf,
   type SiteIds,
 } from "./site-seed";
+import { withLanguages } from "./site-content-languages";
 import { SITE_ACADEMIES, type SiteAcademySpec } from "./site-world";
 
 /*
@@ -63,14 +66,16 @@ function fakeIds(spec: SiteAcademySpec): SiteIds {
   };
 }
 
-const texts = (doc: unknown): Record<string, string>[] => {
+const texts = (doc: unknown, ownOnly = false): Record<string, string>[] => {
   const out: Record<string, string>[] = [];
   const walk = (x: unknown) => {
     if (Array.isArray(x)) x.forEach(walk);
     else if (x && typeof x === "object") {
       const o = x as Record<string, unknown>;
+      // A chosen record (`ref`) carries the academy's own record name, never a page text.
+      if (ownOnly && "ref" in o) return;
       const keys = Object.keys(o);
-      if (keys.length && keys.every((k) => ["en", "ar", "ru"].includes(k)))
+      if (keys.length && keys.every((k) => (SITE_LOCALES as readonly string[]).includes(k)))
         out.push(o as Record<string, string>);
       else Object.values(o).forEach(walk);
     }
@@ -78,6 +83,10 @@ const texts = (doc: unknown): Record<string, string>[] => {
   walk(doc);
   return out;
 };
+
+const CORE = new Set<string>(["en", "ar", "ru"]);
+/** The new languages each demo academy offers (a few pages written, the rest falls back). */
+const EXTRA_LANGUAGES: Record<string, string[]> = { elite: ["hi", "ur"], ace: ["fr", "de"] };
 
 describe.each(SITE_ACADEMIES.map((s) => [s.slug, s] as const))("the %s website", (_slug, spec) => {
   const doc = buildSiteDocument(spec, fakeIds(spec), NOW);
@@ -94,9 +103,31 @@ describe.each(SITE_ACADEMIES.map((s) => [s.slug, s] as const))("the %s website",
     expect(doc.pages.filter((p) => p.hidden).map((p) => p.path)).toEqual(["/trial", "/register"]);
   });
 
-  it("writes every text in every language the site offers", () => {
+  it("writes every text in every language the site offers: the shipped three everywhere, the new languages on the home page", () => {
+    const shipped = doc.locales.filter((l) => CORE.has(l));
     for (const t of texts(doc))
-      for (const l of doc.locales) expect(t[l], JSON.stringify(t)).toBeTruthy();
+      for (const l of shipped) expect(t[l], JSON.stringify(t)).toBeTruthy();
+    // A language beyond English, Arabic and Russian is written where the academy chose to write it:
+    // the home page and what every page shows. Any other page has no text in it (the site falls
+    // back to its default language there).
+    const extra = doc.locales.filter((l) => !CORE.has(l));
+    expect(extra).toEqual(EXTRA_LANGUAGES[spec.slug] ?? []);
+    const home = doc.pages.find((p) => p.path === "/")!;
+    const frame = [doc.announcement, doc.header, doc.footer, doc.seo];
+    for (const t of [...texts(frame, true), ...texts(home, true)])
+      for (const l of extra) expect(t[l], `${l} ${JSON.stringify(t)}`).toBeTruthy();
+    for (const p of doc.pages.filter((x) => x.path !== "/"))
+      for (const t of texts(p))
+        for (const l of extra) expect(t[l], `${p.path} ${l}`).toBeUndefined();
+    // The academy confirmed each Beta language once; the home page is ready in each.
+    for (const l of extra) expect(doc.betaConfirmed).toContain(l);
+    for (const r of siteLanguageReadiness({ ...doc, pages: [home] }, extra).slice(1))
+      expect(r, r.locale).toMatchObject({
+        ready: true,
+        percent: 100,
+        beta: true,
+        betaConfirmed: true,
+      });
   });
 
   it("fills every live section from the academy's records", () => {
@@ -289,5 +320,57 @@ describe("the step's helpers", () => {
     expect(kinds(doc).has("openday")).toBe(true);
     expect(kinds(coreOnly(doc)).has("openday")).toBe(false);
     expect(kinds(coreOnly(doc)).has("gallery")).toBe(true);
+  });
+});
+
+describe("withLanguages (pure)", () => {
+  const base = {
+    schema: 2 as const,
+    defaultLocale: "en" as const,
+    locales: ["en" as const],
+    design: { preset: "bold" as const, mode: "system" as const },
+    announcement: null,
+    header: { links: [], button: null },
+    footer: { links: [] },
+    seo: { title: { en: "Name" } },
+    pages: [
+      {
+        id: "home",
+        path: "/",
+        title: { en: "Home" },
+        sections: [
+          { id: "n", kind: "numbers", items: [{ value: { en: "1:10" }, label: { en: "Ratio" } }] },
+        ],
+      },
+      { id: "about", path: "/about", title: { en: "About" }, sections: [] },
+    ],
+  };
+
+  it("adds the texts to the named pages and the frame, keeps digits, joins the locales, confirms Beta", () => {
+    const out = withLanguages(
+      base as never,
+      { fr: { Name: "Nom", Home: "Accueil", Ratio: "Ratio" } },
+      ["/"],
+    );
+    expect(out.locales).toEqual(["en", "fr"]);
+    expect(out.betaConfirmed).toEqual(["fr"]);
+    expect(out.seo.title).toEqual({ en: "Name", fr: "Nom" });
+    expect(out.pages[0]!.title).toEqual({ en: "Home", fr: "Accueil" });
+    expect(JSON.stringify(out.pages[0]!.sections)).toContain('"value":{"en":"1:10","fr":"1:10"}');
+    // The page not named keeps its English only.
+    expect(out.pages[1]!.title).toEqual({ en: "About" });
+  });
+
+  it("refuses a missing translation and a stale one, so the demo cannot drift", () => {
+    expect(() => withLanguages(base as never, { fr: { Name: "Nom" } }, ["/"])).toThrow(
+      /no fr text for "Home"/,
+    );
+    expect(() =>
+      withLanguages(
+        base as never,
+        { fr: { Name: "Nom", Home: "Accueil", Ratio: "R", Old: "Vieux" } },
+        ["/"],
+      ),
+    ).toThrow(/nothing uses: "Old"/);
   });
 });

@@ -497,9 +497,13 @@ export function withBookingPages(
   );
   const have = new Set(doc.pages.map((p) => p.path));
   const pages = [...doc.pages];
+  // A hidden page needs a title only in the languages written in all of the site (English, Arabic
+  // and Russian); a language added later (Hindi, French ...) falls back to the default's.
   const title = (en: string, ar: string, ru: string): SiteText =>
     Object.fromEntries(
-      doc.locales.map((l) => [l, l === "ar" ? ar : l === "ru" ? ru : en]),
+      doc.locales
+        .filter((l) => l === "en" || l === "ar" || l === "ru")
+        .map((l) => [l, l === "ar" ? ar : l === "ru" ? ru : en]),
     ) as SiteText;
   if (linked.has("/trial") && !have.has("/trial"))
     pages.push({

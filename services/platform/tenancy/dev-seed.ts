@@ -26,6 +26,7 @@ import {
   type DemoWorldPart,
   type DemoWorldResult,
 } from "./dev-seed-world";
+import { seedDemoOrganization, type OrganizationSeedResult } from "./dev-seed-organization";
 import { seedDemoWebsite } from "./dev-seed-website";
 import { seedLocalOperator } from "./local-operator";
 import { publishScope } from "./tree";
@@ -102,6 +103,8 @@ export interface SeedResult {
   world: DemoWorldResult | null;
   /** Each academy's website step (lib/seed/site-seed.ts). */
   websites: WebsiteSeedResult[];
+  /** The demo organisation and its website hub (dev-seed-organization.ts), after the websites. */
+  organization?: OrganizationSeedResult;
 }
 
 export const seed = api(
@@ -434,6 +437,10 @@ export async function seedDemoTenancy(
           }),
         ),
       );
+  // The demo organisation holds the academies together once their websites exist (idempotent: a
+  // step that sees only some of them leaves the hub waiting).
+  if (!opts.review && opts.websites !== false && lastSlice && sites.length)
+    out.organization = await seedDemoOrganization({ world, userIds, isDemo: isDemoTenantRow });
   return out;
 }
 

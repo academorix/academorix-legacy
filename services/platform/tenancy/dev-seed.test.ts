@@ -61,7 +61,56 @@ describe("dev seed", () => {
     );
     await expectWebsites();
 
+    // The demo organisation: Elite and Ace under one account named for the board's hub, Reem its
+    // owner and Farah an admin, the hub saved and published at a free address (owner, 16 Nov 2026).
+    expect(first.organization).toMatchObject({
+      organization: "Horizon Sports Group",
+      hub: "saved",
+      slug: "horizon",
+      failures: [],
+    });
+    const accountId = first.organization!.accountId!;
+    const owned = await withGlobal(orm, (em) =>
+      em.find(TenantRow, { accountId: accountId as never }),
+    );
+    expect(owned.map((t) => t.slug).sort()).toEqual(["ace", "elite"]);
+    const asReem = authAs({
+      tenantID: elite.tenantId,
+      userID: reem.userId,
+      name: "Reem Aziz",
+      grants: [grant("owner", "elite")],
+    });
+    const hub = await tenancy.orgSiteHub({ id: accountId }, { authData: asReem });
+    expect(hub).toMatchObject({
+      organization: { name: "Horizon Sports Group" },
+      enabled: true,
+      slug: "horizon",
+      mode: "hub",
+      canEdit: true,
+    });
+    expect(hub.academies.map((a) => [a.listed, a.published])).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+    const farah = first.users.find((u) => u.email === "farah@elite.academy")!;
+    const asFarah = authAs({
+      tenantID: elite.tenantId,
+      userID: farah.userId,
+      name: "Farah Al Nuaimi",
+      grants: [grant("admin", "elite")],
+    });
+    expect((await tenancy.orgSiteHub({ id: accountId }, { authData: asFarah })).enabled).toBe(true);
+    // A parent of the academy is not a member of the organisation: not found, no leak.
+    const sara = first.users.find((u) => u.email === "sara@elite.academy")!;
+    await expect(
+      tenancy.orgSiteHub(
+        { id: accountId },
+        { authData: authAs({ tenantID: elite.tenantId, userID: sara.userId, name: "Sara" }) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+
     const again = await tenancy.seed({});
+    expect(again.organization).toMatchObject({ hub: "saved", moved: [], accountId });
     expect(again.tenants.every((t) => !t.created)).toBe(true);
     // A second run changes nothing: the websites are left as they are.
     expect(again.websites.map((x) => [x.slug, x.site, x.failures])).toEqual(

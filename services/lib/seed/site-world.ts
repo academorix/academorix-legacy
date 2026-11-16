@@ -3,6 +3,13 @@ import type { SiteImagePeople, SiteText, SiteTrialTerms, SportKey } from "@acade
 import { ACE_NEWS, ACE_SITE } from "./site-content-ace";
 import { DUNES_NEWS, DUNES_SITE } from "./site-content-dunes";
 import {
+  ACE_TRANSLATED_PAGES,
+  ACE_TRANSLATIONS,
+  ELITE_TRANSLATED_PAGES,
+  ELITE_TRANSLATIONS,
+  withLanguages,
+} from "./site-content-languages";
+import {
   ELITE_NEWS,
   ELITE_SITE,
   type SeedNewsPost,
@@ -770,7 +777,8 @@ const ELITE: SiteAcademySpec = {
     { asset: "coach-omar", people: "staff" },
     { asset: "coach-lina", people: "staff" },
   ],
-  content: ELITE_SITE,
+  // Hindi and Urdu on the home page: the path that offers a language the site has few words in.
+  content: withLanguages(ELITE_SITE, ELITE_TRANSLATIONS, ELITE_TRANSLATED_PAGES),
   news: ELITE_NEWS,
   choose: {
     progs: "programmes",
@@ -1001,7 +1009,8 @@ const ACE: SiteAcademySpec = {
   ],
   branches: [],
   pictures: [{ asset: "coach-faisal", people: "staff" }],
-  content: ACE_SITE,
+  // French and German on the home page.
+  content: withLanguages(ACE_SITE, ACE_TRANSLATIONS, ACE_TRANSLATED_PAGES),
   news: ACE_NEWS,
   choose: {
     progs: "programmes",

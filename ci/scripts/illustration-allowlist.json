@@ -10,6 +10,7 @@
   "apps/console/src/components/dashboard/player-card/sport-surface.tsx": "player card surface from the sport registry",
   "apps/console/src/components/dashboard/role-avatar.tsx": "renderer of the brand avatars",
   "apps/console/src/components/dashboard/spot-illustration.tsx": "renderer of the brand illustration set",
+  "apps/console/src/components/dashboard/venue/venue-plan.tsx": "the venue's plan drawn to scale from its shape model (data, Venue in 3D)",
   "apps/console/src/components/dashboard/video/moment.tsx": "a match moment's pitch drawn from tracked positions (data)",
   "apps/console/src/components/dashboard/wordmark.tsx": "the brand wordmark",
   "apps/console/src/components/platform/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",

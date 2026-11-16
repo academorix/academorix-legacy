@@ -1,0 +1,382 @@
+import { z } from "zod";
+
+/*
+ * The venue model (schema 1): everything the plan and the 3D scene are generated from. ADR 0058.
+ *
+ * Units are metres. The plan frame: x grows to the right, y grows down the page (as on paper and in
+ * SVG). `plot.bearingDeg` says where true north is: the compass bearing of the plan's "up" (0 = north
+ * is up). Rectangles are [x, y, width, depth] in that frame.
+ *
+ * The model holds places only. There is no field for a person, a booking or a count: live state is
+ * passed to the view separately and never stored here (D7, L2).
+ */
+
+export type Vec2 = [number, number];
+/** [x, y, width, depth] in metres, plan frame. */
+export type Rect = [number, number, number, number];
+
+export interface GeoPin {
+  lat: number;
+  lng: number;
+}
+
+export interface Plot {
+  /** The drawing's extent in metres; the outline sits inside it. */
+  size: Vec2;
+  /** The plot boundary, a closed polygon (the last point joins the first), clockwise on the plan. */
+  outline: Vec2[];
+  /** The venue's pin on the map (the sun and the satellite picture need it). */
+  pin: GeoPin | null;
+  /** Compass bearing of the plan's up, degrees clockwise from true north. */
+  bearingDeg: number;
+  /** The boundary wall, or none (a fence or nothing). */
+  wall: { height: number; thickness: number } | null;
+  /** A public road along one edge of the outline (index into the outline's edges). */
+  road: { edge: number; width: number } | null;
+  /** Landscape: how many palms and shrubs, placed by a seeded generator (same seed, same places). */
+  planting: { palms: number; shrubs: number; seed: number } | null;
+}
+
+export type OpeningType = "door" | "glass" | "glassfront" | "gap";
+export type Side = "N" | "S" | "E" | "W";
+
+export interface Opening {
+  /** Side of the building's rectangle on the plan (N = the top edge of the plan). */
+  side: Side;
+  level: number;
+  /** From and to, as fractions 0 to 1 along the side (left to right, top to bottom). */
+  a: number;
+  b: number;
+  type: OpeningType;
+  sill?: number;
+  head?: number;
+}
+
+export interface Level {
+  id: string;
+  name: string;
+  /** What the floor rail shows: G, 1, 2. */
+  short: string;
+  /** Floor to floor height in metres. */
+  height: number;
+  /** Enclosed volumes on this level (default: the whole footprint). Absolute plan rectangles. */
+  enclose?: Rect[];
+  /** Holes in this level's slab (a double-height space below). */
+  voids?: Rect[];
+  /** An open roof deck on this level. */
+  deck?: Rect | null;
+}
+
+export interface Building {
+  id: string;
+  name: string;
+  /** Footprint, absolute plan rectangle (schema 1: buildings are rectangles, not rotated). */
+  rect: Rect;
+  roof: { type: "flat" | "gable"; rise: number };
+  levels: Level[];
+  cores: { id: string; kind: "stairs" | "lift"; rect: Rect }[];
+  openings: Opening[];
+}
+
+export interface Space {
+  id: string;
+  /** The scheduling resource this shape draws (`res_…`), or null while it is not linked. */
+  resourceId: string | null;
+  name: string;
+  /** A kind from the catalogue (`KINDS`); an unknown kind draws as a plain slab with its name. */
+  kind: string;
+  /** What it is used for, one line ("Football, 7-a-side"). */
+  use?: string;
+  rect: Rect;
+  /** Degrees clockwise on the plan, about the rectangle's centre. Outdoor spaces only in schema 1. */
+  rotation: number;
+  buildingId: string | null;
+  /** Index into the building's levels (null outdoors). */
+  level: number | null;
+  /** A double-height space: every level it spans (includes `level`). */
+  levels?: number[];
+  /** A part of another space (a half pitch, a lane): drawn as an outline over its parent. */
+  parentId?: string | null;
+  /** A whole that is booked through its parts: not clickable itself, its parts are. */
+  group?: boolean;
+  /** Kind-specific numbers; missing ones take the kind's defaults (`specOf`). */
+  spec?: Record<string, number | boolean | number[]>;
+}
+
+export interface PathShape {
+  id: string;
+  width: number;
+  points: Vec2[];
+}
+
+export interface Gate {
+  id: string;
+  name: string;
+  note?: string;
+  /** Edge of the plot outline (edge i runs from point i to point i + 1). */
+  edge: number;
+  /** Distance from the edge's start to the gate's centre, metres. */
+  at: number;
+  width: number;
+}
+
+export type FixtureKind = "floodlight" | "first-aid" | "defibrillator";
+export interface Fixture {
+  id: string;
+  kind: FixtureKind;
+  at: Vec2;
+  name?: string;
+}
+
+export interface VenueModel {
+  schema: 1;
+  name: string;
+  plot: Plot;
+  buildings: Building[];
+  spaces: Space[];
+  paths: PathShape[];
+  gates: Gate[];
+  fixtures: Fixture[];
+}
+
+// --- the schema (one source of truth for the service and the editor) -----------------------------
+
+const LIMIT = {
+  size: 2000,
+  text: 80,
+  note: 160,
+  spaces: 300,
+  buildings: 50,
+  levels: 12,
+  points: 200,
+};
+const metres = z.number().finite().min(-LIMIT.size).max(LIMIT.size);
+const positive = z.number().finite().positive().max(LIMIT.size);
+const vec2 = z.tuple([metres, metres]);
+const rect = z.tuple([metres, metres, positive, positive]);
+const id = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_.:-]+$/, "use letters, digits, - _ . or :");
+const text = z.string().trim().min(1).max(LIMIT.text);
+
+const levelSchema = z.object({
+  id,
+  name: text,
+  short: z.string().trim().min(1).max(4),
+  height: z.number().finite().min(2).max(30),
+  enclose: z.array(rect).max(20).optional(),
+  voids: z.array(rect).max(20).optional(),
+  deck: rect.nullable().optional(),
+});
+
+const buildingSchema = z.object({
+  id,
+  name: text,
+  rect,
+  roof: z.object({ type: z.enum(["flat", "gable"]), rise: z.number().finite().min(0).max(20) }),
+  levels: z.array(levelSchema).min(1).max(LIMIT.levels),
+  cores: z
+    .array(z.object({ id, kind: z.enum(["stairs", "lift"]), rect }))
+    .max(20)
+    .default([]),
+  openings: z
+    .array(
+      z.object({
+        side: z.enum(["N", "S", "E", "W"]),
+        level: z.number().int().min(0).max(LIMIT.levels),
+        a: z.number().min(0).max(1),
+        b: z.number().min(0).max(1),
+        type: z.enum(["door", "glass", "glassfront", "gap"]),
+        sill: z.number().min(0).max(30).optional(),
+        head: z.number().min(0).max(30).optional(),
+      }),
+    )
+    .max(200)
+    .default([]),
+});
+
+const specValue = z.union([z.number().finite(), z.boolean(), z.array(z.number().finite()).max(64)]);
+
+const spaceSchema = z.object({
+  id,
+  resourceId: z
+    .string()
+    .regex(/^res_[A-Za-z0-9]+$/)
+    .nullable(),
+  name: text,
+  kind: z
+    .string()
+    .min(1)
+    .max(32)
+    .regex(/^[a-z0-9-]+$/),
+  use: z.string().trim().max(LIMIT.note).optional(),
+  rect,
+  rotation: z.number().finite().min(-360).max(360).default(0),
+  buildingId: id.nullable(),
+  level: z.number().int().min(0).max(LIMIT.levels).nullable(),
+  levels: z.array(z.number().int().min(0).max(LIMIT.levels)).max(LIMIT.levels).optional(),
+  parentId: id.nullable().optional(),
+  group: z.boolean().optional(),
+  spec: z.record(z.string().max(32), specValue).optional(),
+});
+
+export const venueModelSchema = z
+  .object({
+    schema: z.literal(1),
+    name: text,
+    plot: z.object({
+      size: z.tuple([positive, positive]),
+      outline: z.array(vec2).min(3).max(LIMIT.points),
+      pin: z
+        .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+        .nullable(),
+      bearingDeg: z.number().finite().min(-360).max(360),
+      wall: z
+        .object({
+          height: z.number().finite().min(0.3).max(10),
+          thickness: z.number().finite().min(0.05).max(2),
+        })
+        .nullable(),
+      road: z
+        .object({ edge: z.number().int().min(0), width: z.number().finite().min(3).max(60) })
+        .nullable(),
+      planting: z
+        .object({
+          palms: z.number().int().min(0).max(400),
+          shrubs: z.number().int().min(0).max(800),
+          seed: z.number().int().min(1).max(2_147_483_647),
+        })
+        .nullable(),
+    }),
+    buildings: z.array(buildingSchema).max(LIMIT.buildings),
+    spaces: z.array(spaceSchema).max(LIMIT.spaces),
+    paths: z
+      .array(
+        z.object({
+          id,
+          width: z.number().finite().min(0.5).max(30),
+          points: z.array(vec2).min(2).max(LIMIT.points),
+        }),
+      )
+      .max(LIMIT.points),
+    gates: z
+      .array(
+        z.object({
+          id,
+          name: text,
+          note: z.string().trim().max(LIMIT.note).optional(),
+          edge: z.number().int().min(0),
+          at: z.number().finite().min(0).max(LIMIT.size),
+          width: z.number().finite().min(0.8).max(40),
+        }),
+      )
+      .max(50),
+    fixtures: z
+      .array(
+        z.object({
+          id,
+          kind: z.enum(["floodlight", "first-aid", "defibrillator"]),
+          at: vec2,
+          name: z.string().trim().max(LIMIT.text).optional(),
+        }),
+      )
+      .max(200),
+  })
+  .superRefine((m, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: "custom", path, message });
+    const ids = new Set<string>();
+    for (const [i, s] of m.spaces.entries()) {
+      if (ids.has(s.id)) issue(["spaces", i, "id"], `two spaces share the id "${s.id}"`);
+      ids.add(s.id);
+    }
+    const resources = new Set<string>();
+    for (const [i, s] of m.spaces.entries()) {
+      if (s.resourceId) {
+        if (resources.has(s.resourceId))
+          issue(["spaces", i, "resourceId"], "a resource is drawn by one space only");
+        resources.add(s.resourceId);
+      }
+      if (s.parentId && !ids.has(s.parentId))
+        issue(["spaces", i, "parentId"], `no space "${s.parentId}" to be a part of`);
+      if (s.buildingId) {
+        const b = m.buildings.find((x) => x.id === s.buildingId);
+        if (!b) issue(["spaces", i, "buildingId"], `no building "${s.buildingId}"`);
+        else {
+          if (s.level === null || s.level >= b.levels.length)
+            issue(["spaces", i, "level"], `${b.name} has no level ${s.level ?? "(none)"}`);
+          for (const k of s.levels ?? [])
+            if (k >= b.levels.length) issue(["spaces", i, "levels"], `${b.name} has no level ${k}`);
+          if (s.rotation % 360 !== 0)
+            issue(["spaces", i, "rotation"], "a space inside a building cannot be turned yet");
+        }
+      } else if (s.level !== null) issue(["spaces", i, "level"], "an outdoor space has no level");
+    }
+    const bids = new Set<string>();
+    for (const [i, b] of m.buildings.entries()) {
+      if (bids.has(b.id)) issue(["buildings", i, "id"], `two buildings share the id "${b.id}"`);
+      bids.add(b.id);
+    }
+    const edges = m.plot.outline.length;
+    for (const [i, g] of m.gates.entries())
+      if (g.edge >= edges) issue(["gates", i, "edge"], `the plot has ${edges} edges`);
+    if (m.plot.road && m.plot.road.edge >= edges)
+      issue(["plot", "road", "edge"], `the plot has ${edges} edges`);
+  });
+
+export type VenueModelInput = z.input<typeof venueModelSchema>;
+
+/** Parse untrusted input into a model; the error lists every problem with its path. */
+export function parseVenueModel(
+  input: unknown,
+): { ok: true; model: VenueModel } | { ok: false; problems: string[] } {
+  const r = venueModelSchema.safeParse(input);
+  if (r.success) return { ok: true, model: r.data as VenueModel };
+  return {
+    ok: false,
+    problems: r.error.issues
+      .slice(0, 20)
+      .map((i) => `${i.path.length ? i.path.join(".") + ": " : ""}${i.message}`),
+  };
+}
+
+// --- small helpers every consumer needs --------------------------------------------------------
+
+export const spaceById = (m: VenueModel, spaceId: string) => m.spaces.find((s) => s.id === spaceId);
+export const buildingById = (m: VenueModel, buildingId: string) =>
+  m.buildings.find((b) => b.id === buildingId);
+
+/** The levels a space occupies (empty outdoors). */
+export const levelsOf = (s: Space): number[] =>
+  s.buildingId === null || s.level === null ? [] : (s.levels ?? [s.level]);
+
+/** The spaces people can choose: not a group that is booked through its parts. */
+export const choosableSpaces = (m: VenueModel) => m.spaces.filter((s) => !s.group);
+
+/** Base height of each level of a building (the ground slab sits at 0.15 m). */
+export function levelBases(b: Building, start = 0.15): number[] {
+  const out: number[] = [];
+  let y = start;
+  for (const l of b.levels) {
+    out.push(y);
+    y += l.height;
+  }
+  return out;
+}
+
+/** Edge i of the outline, from point i to point i + 1 (wrapping). */
+export function outlineEdge(m: VenueModel, i: number): [Vec2, Vec2] {
+  const o = m.plot.outline;
+  return [o[i % o.length]!, o[(i + 1) % o.length]!];
+}
+
+/** A gate's two end points on its edge. */
+export function gateEnds(m: VenueModel, g: Gate): { a: Vec2; b: Vec2; centre: Vec2; dir: Vec2 } {
+  const [p, q] = outlineEdge(m, g.edge);
+  const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  const dir: Vec2 = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
+  const at = (d: number): Vec2 => [p[0] + dir[0] * d, p[1] + dir[1] * d];
+  return { a: at(g.at - g.width / 2), b: at(g.at + g.width / 2), centre: at(g.at), dir };
+}

@@ -35,6 +35,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["events"],
     ["event"],
     ["admin", "events"],
+    ["facilities", "venues"], // the live Venue page: what is on now
     ["admin", "overview"],
     ["coachToday"],
     ["team"],

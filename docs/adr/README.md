@@ -58,3 +58,4 @@ Decision, Consequences, Revival trigger.
 | [0053](0053-apps-catalogue-row-and-gate.md) | Apps and add-ons: generated facts plus a hand-written decision manifest, the catalogue row and one server gate `assertApp` (supersedes 0047 sections 4 to 6, 0049 section 1) | Accepted (path A) |
 | [0054](0054-ai-agent-tools-and-approvals-as-built.md) | AI writes behind approval cards; tools a closed list; generated tools from the catalogue, off by default, never special-category (supersedes 0007 decision 4; accepts 0016, 0037, 0038, 0043 as built) | Accepted (path A) |
 | [0055](0055-support-stack-chatwoot-twenty.md) | Support stack: Chatwoot and Twenty, no Intercom (supersedes 0044 support part, spec 046 Intercom parts) | Accepted |
+| [0058](0058-venue-shape-model-and-3d-engine.md) | Venue shape model (one JSON document per venue, draft and published versions in facilities) and the 3D engine `@academorix/venue` on three.js, loaded only when 3D opens | Proposed |

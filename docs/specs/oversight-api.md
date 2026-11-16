@@ -160,7 +160,7 @@ name as the fallback; a sport's own words (`terminology`) are the domain's and a
 | `appealWindowDays` | `{ warning, fine, measure }`: days an academy has to appeal a step, counted from the day the step is issued (NYSA: 14, 14, 30; owner decision of 15 Nov 2026: a fine is appealed within 14 days). Read wherever a deadline to appeal is worked out or printed; never a literal in a screen or a message |
 | `appealDecisionDays` | days the appeal committee has to decide, counted from the filing (30) |
 | `enforcement` | `{ measureMaxMonths { pause, suspension, ban }, fineSchedule { minMinor, maxMinor, repeatMultiplier, repeatWithinMonths, capMinor } or null }`: the authority's own limits, shown on the ladder page |
-| `dataRegion` | where the authority's data is kept |
+| `dataRegion` | where the authority's data is kept: a region id of the platform registry (ADR 0046: `uae`, `ksa`, `bhr`) and its name, never free text |
 | `map` | default centre and zoom |
 | `sports`, `ages` | the jurisdiction's sports and age range |
 | `assistant` | `{ enabled, processedIn }`: the Assistant is on only when the authority has agreed in writing to where AI may process its figures; `processedIn` says where, in the authority's own words |

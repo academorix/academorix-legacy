@@ -1,3 +1,4 @@
+import type { DataRegionId } from "@academorix/domain";
 import type { DemoApprovalsState } from "./approvals";
 import type { PasskeyAssertion, PasskeyAttestation, SessionAuth } from "./auth";
 import type {
@@ -114,8 +115,13 @@ export interface JurisdictionProfile {
       capMinor: number;
     } | null;
   };
-  /** Where the authority's data is kept. */
-  dataRegion: { key: string; label: LocalizedText };
+  /**
+   * Where the authority's data is kept: a region of the platform's registry (ADR 0046,
+   * `DATA_REGION_REGISTRY` in `@academorix/domain`: `uae`, `ksa`, `bhr`), never free text. The
+   * label is the registry's own name, in the languages the registry carries. An authority and
+   * every academy that reports to it live in one region (spec rule 8).
+   */
+  dataRegion: { key: DataRegionId; label: LocalizedText };
   map: { centre: LngLat; zoom: number };
   sports: readonly SportKey[] | "all";
   ages: { from: number; to: number };

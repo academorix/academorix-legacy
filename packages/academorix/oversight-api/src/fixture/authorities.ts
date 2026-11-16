@@ -1,3 +1,4 @@
+import { dataRegion, type DataRegionId } from "@academorix/domain";
 import type { IssueCaseStepKind } from "../contracts/cases";
 import type { LngLat, LocalizedText, SportKey } from "../contracts/common";
 import type { DrawnCharacterKey } from "../people";
@@ -41,6 +42,13 @@ const ALL_LANGUAGES = [
   "de",
   "tr",
 ] as const;
+
+/** An authority's data region from the platform registry: its id and the registry's own names. */
+function registryRegion(id: DataRegionId): JurisdictionProfile["dataRegion"] {
+  const region = dataRegion(id);
+  if (!region) throw new Error(`unknown data region ${id}`);
+  return { key: region.id, label: { en: region.name.en, ar: region.name.ar } };
+}
 
 export interface AuthorityDefinition {
   authority: Authority;
@@ -306,10 +314,7 @@ const NYSA: AuthorityDefinition = {
         capMinor: 15_000_000,
       },
     },
-    dataRegion: {
-      key: "uae",
-      label: { en: "United Arab Emirates", ar: "الإمارات العربية المتحدة" },
-    },
+    dataRegion: registryRegion("uae"),
     map: { centre: [55.15, 24.95], zoom: 7.2 },
     sports: "all",
     ages: { from: 4, to: 17 },
@@ -948,7 +953,10 @@ const CRYSO: AuthorityDefinition = {
         capMinor: 4_000_000,
       },
     },
-    dataRegion: { key: "eu", label: { en: "European Union" } },
+    // A sample. The registry has no European region (ADR 0046: `uae`, `ksa`, `bhr`), so this invented
+    // coastal authority is hosted where Academorix hosts today. Whether an authority outside the
+    // Gulf can be served, and from where, is an open question in docs/policies/dpia-oversight.md.
+    dataRegion: registryRegion("uae"),
     map: { centre: [-8.7, 39.4], zoom: 6.1 },
     sports: "all",
     ages: { from: 4, to: 17 },

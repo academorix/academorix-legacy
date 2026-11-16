@@ -21932,6 +21932,15 @@
     "D"
    ]
   },
+  "DataRegionId": {
+   "type": "string",
+   "enum": [
+    "uae",
+    "ksa",
+    "bhr"
+   ],
+   "description": "A region id. A literal union so Encore's parser can read it on wire types."
+  },
   "DecideApplicationInput": {
    "type": "object",
    "properties": {
@@ -28055,7 +28064,7 @@
      "type": "object",
      "properties": {
       "key": {
-       "type": "string"
+       "$ref": "#/$defs/DataRegionId"
       },
       "label": {
        "$ref": "#/$defs/LocalizedText"
@@ -28066,7 +28075,7 @@
       "label"
      ],
      "additionalProperties": false,
-     "description": "Where the authority's data is kept."
+     "description": "Where the authority's data is kept: a region of the platform's registry (ADR 0046,\n`DATA_REGION_REGISTRY` in `@academorix/domain`: `uae`, `ksa`, `bhr`), never free text. The\nlabel is the registry's own name, in the languages the registry carries. An authority and\nevery academy that reports to it live in one region (spec rule 8)."
     },
     "map": {
      "type": "object",

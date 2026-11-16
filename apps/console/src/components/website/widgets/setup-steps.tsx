@@ -61,6 +61,7 @@ import { useTheme } from "@/lib/theme";
 
 import { LookMini, ModeMini, WidgetMini } from "./minis";
 import { PictureChoices } from "./picture-choices";
+import { ShopifySteps } from "./shopify-steps";
 import { useWidgetT, type WidgetKey } from "./strings";
 import {
   choiceLabel,
@@ -953,13 +954,14 @@ export function CodeStep({
               <span>{w("console.website.widgets.code.twoWidgets")}</span>
             </p>
           </Tabs.Panel>
-          {(["wordpress", "shopify"] as const).map((id) => (
-            <Tabs.Panel key={id} className="pt-3" id={id}>
-              <NotYet title={w(`console.website.widgets.code.${id}.title`)}>
-                <p>{w(`console.website.widgets.code.${id}.body`)}</p>
-              </NotYet>
-            </Tabs.Panel>
-          ))}
+          <Tabs.Panel className="pt-3" id="wordpress">
+            <NotYet title={w("console.website.widgets.code.wordpress.title")}>
+              <p>{w("console.website.widgets.code.wordpress.body")}</p>
+            </NotYet>
+          </Tabs.Panel>
+          <Tabs.Panel className="pt-3" id="shopify">
+            <ShopifySteps origin={origin} />
+          </Tabs.Panel>
         </EditorTabs>
       </div>
 

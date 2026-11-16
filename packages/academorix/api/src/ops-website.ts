@@ -288,6 +288,8 @@ export interface OpsTemplatesQuery {
 /** A roster administrator, named so the no-permission screen can say "Ask <name> for access". */
 export interface OpsRosterAdminView {
   name: string;
+  /** The operator's work address, for "Ask <name> for access" as a mail link; null when unknown. */
+  email: string | null;
 }
 
 export interface OpsWebsiteApi {

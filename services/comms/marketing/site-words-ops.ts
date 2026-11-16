@@ -938,12 +938,12 @@ export const opsReseedSiteWords = api(
 );
 
 /**
- * "Ask <name> for access": the operators who administer the roster, by name. Any signed-in operator
- * may read it, with or without `website_content` (the no-permission screen needs it); nobody else
- * gets an answer. Names only, never an address or a capability list.
+ * "Ask <name> for access": the operators who administer the roster, by name and work address. Any
+ * signed-in operator may read it, with or without `website_content` (the no-permission screen needs
+ * it, with a mail link); nobody else gets an answer. Never a capability list.
  */
 export const opsRosterAdmins = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/ops/roster-admins" },
-  async (): Promise<{ admins: { name: string }[] }> =>
+  async (): Promise<{ admins: { name: string; email: string | null }[] }> =>
     opsGuard(async () => ({ admins: await rosterAdmins(await anyOperator()) })),
 );

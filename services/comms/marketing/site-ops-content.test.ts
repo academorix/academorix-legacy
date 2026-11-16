@@ -228,7 +228,15 @@ describe("who to ask, and the request id", () => {
   it("names the roster administrators for any operator, and nobody else", async () => {
     const r = await marketing.opsRosterAdmins({ authData: outsider });
     expect(r.admins.length).toBeGreaterThanOrEqual(1);
-    expect(r.admins.every((a) => Object.keys(a).join() === "name" && a.name.length > 0)).toBe(true);
+    // The name and the work address (null when the account has none): never a capability list.
+    expect(
+      r.admins.every(
+        (a) =>
+          Object.keys(a).sort().join() === "email,name" &&
+          a.name.length > 0 &&
+          (a.email === null || /^\S+@\S+$/.test(a.email)),
+      ),
+    ).toBe(true);
     const member = authAs({ tenantID: null, name: "A member" });
     expect(await code(marketing.opsRosterAdmins({ authData: member }))).toBe(
       "marketing_site_not_found",
@@ -302,6 +310,15 @@ describe("the starter templates in Ops", () => {
     expect(same.changes).toEqual([]);
     expect(same.ready).toBe(true);
     expect(same.checks.filter((c) => c.check === "language_ready")).toHaveLength(3);
+    // The checks a server can make: every picture described, the starting site builds and is safe.
+    expect(same.checks.find((c) => c.check === "pictures_described")).toMatchObject({
+      ok: true,
+      missing: [],
+    });
+    expect(same.checks.find((c) => c.check === "preview")).toMatchObject({
+      ok: true,
+      problems: [],
+    });
     await marketing.opsEditSiteTemplate(
       {
         idempotencyKey: idem(),

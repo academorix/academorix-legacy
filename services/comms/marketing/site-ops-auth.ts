@@ -56,14 +56,34 @@ export async function anyOperator(): Promise<WebsiteOperator> {
   return { auth: a, userId: a.userID, name: a.displayName };
 }
 
-/** Who administers the roster (capability `roster`), by name, oldest first. */
+/**
+ * Who administers the roster (capability `roster`), oldest first: the name and the work address the
+ * operator signed up with ("Ask Omar Saleh for access", a mail link). Read only for a signed-in
+ * operator (`anyOperator`); the address is the account's own, `null` when it cannot be read.
+ */
 export async function rosterAdmins(
   _op: Pick<WebsiteOperator, "userId">,
-): Promise<{ name: string }[]> {
+): Promise<{ name: string; email: string | null }[]> {
   const { operators } = await support.listOperators();
   const admins = operators.filter((o) => o.capabilities.includes("roster"));
-  const names = await operatorNames(admins);
-  return admins.map((o) => ({ name: names.get(o.userId)! }));
+  const [names, emails] = await Promise.all([operatorNames(admins), operatorEmails(admins)]);
+  return admins.map((o) => ({ name: names.get(o.userId)!, email: emails.get(o.userId) ?? null }));
+}
+
+/** The account address of each operator (the identity directory's); missing when unreadable. */
+async function operatorEmails(
+  operators: readonly { userId: string }[],
+): Promise<Map<string, string>> {
+  if (!operators.length) return new Map();
+  return identity
+    .userDirectory({ userIds: operators.map((o) => o.userId) })
+    .then(
+      (r) =>
+        new Map(
+          r.users.flatMap((u) => (u.email?.trim() ? [[u.userId, u.email.trim()] as const] : [])),
+        ),
+    )
+    .catch(() => new Map<string, string>());
 }
 
 /** One line in the operator trail (`action` like `site_words.approved`; the body names what, never a text). */

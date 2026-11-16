@@ -217,6 +217,7 @@ function PillarGroup({
 }) {
   const { t } = useI18n();
   const { n } = useFmt();
+  const navigate = useNavigate();
   const name = group.pillar ? t(`oversight.pillar.${group.pillar}`) : "";
   return (
     <Disclosure
@@ -244,7 +245,9 @@ function PillarGroup({
             columns={columns}
             getRowId={(s) => s.id}
             minWidth={880}
+            rowOpens={(s) => s.canOpen}
             rows={rows}
+            onRowAction={(s) => void navigate(`/standards/${encodeURIComponent(s.id)}`)}
           />
         </Disclosure.Body>
       </Disclosure.Content>
@@ -505,7 +508,9 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
             columns={columns}
             getRowId={(s) => s.id}
             minWidth={820}
+            rowOpens={(s) => s.canOpen}
             rows={groups[0]!.rows}
+            onRowAction={(s) => void navigate(`/standards/${encodeURIComponent(s.id)}`)}
           />
         ) : (
           <div className="space-y-2">

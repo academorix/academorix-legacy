@@ -15,7 +15,7 @@ import { useMemo, type ReactNode } from "react";
 import { DataTable, type Column } from "@/components/data-table";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { StandardsTabs } from "@/components/standards-kit";
 import { Ltr } from "@/components/case-kit";
 import { AsOfLine, Panel, QueryState } from "@/components/kit";
 import { ActionLink } from "@/components/pressable";
@@ -464,30 +464,32 @@ export function GisRulesScreen({ session }: { session: OversightSession }) {
   const authority = session.authority.shortName;
   return (
     <PageShell variant="list">
-      <SubPageHeader fallback="/map" title={t("oversight.gisRules.nav")} />
       <PageHeader
         description={t("oversight.gisRules.heading", { authority })}
-        title={t("oversight.gisRules.title")}
+        title={t("oversight.gisRules.nav")}
       />
-      <QueryState query={rules} rows={10}>
-        {(data) => (
-          <div className="space-y-4">
-            <Layers authority={authority} rules={data} />
-            <div className="grid gap-4 xl:grid-cols-2">
-              <Steps authority={authority} rules={data} />
-              <Example authority={authority} rules={data} />
+      <StandardsTabs current="maps">
+        <QueryState query={rules} rows={10}>
+          {(data) => (
+            <div className="space-y-4">
+              <h2 className="type-section-title">{t("oversight.gisRules.title")}</h2>
+              <Layers authority={authority} rules={data} />
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Steps authority={authority} rules={data} />
+                <Example authority={authority} rules={data} />
+              </div>
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Never ids={data.never} />
+                <Tiles authority={authority} />
+              </div>
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Exchange authority={authority} rules={data} />
+                <AssistantRules authority={authority} ids={data.assistant} />
+              </div>
             </div>
-            <div className="grid gap-4 xl:grid-cols-2">
-              <Never ids={data.never} />
-              <Tiles authority={authority} />
-            </div>
-            <div className="grid gap-4 xl:grid-cols-2">
-              <Exchange authority={authority} rules={data} />
-              <AssistantRules authority={authority} ids={data.assistant} />
-            </div>
-          </div>
-        )}
-      </QueryState>
+          )}
+        </QueryState>
+      </StandardsTabs>
     </PageShell>
   );
 }

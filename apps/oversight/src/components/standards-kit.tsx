@@ -12,6 +12,7 @@ import { useNavigate } from "react-router";
 import { ToneChip } from "@/components/kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useSessionContext } from "@/lib/session";
 
 /*
  * Words and marks the standards screens share (design canvas, boards CcStandards, CcStandard,
@@ -68,16 +69,25 @@ export function useStandardWords() {
 }
 
 /**
- * Packs and Rulebook: two parts of the Standards section, each with its own address (ui.md
- * "Tabs or segments": tabs move between parts and change the address).
+ * Packs, Rulebook and Map rules: the parts of the Standards section, each with its own address
+ * (ui.md "Tabs or segments": tabs move between parts and change the address). A part shows only
+ * for a role whose sections include it: Map rules is the map section's page, so it has no entry
+ * in the rail of its own.
  */
+
+const TAB_ADDRESS = {
+  packs: "/standards",
+  rulebook: "/rulebook",
+  maps: "/standards/maps",
+} as const;
+type StandardsTab = keyof typeof TAB_ADDRESS;
 export function StandardsTabs({
   current,
   packs,
   rules,
   children,
 }: {
-  current: "packs" | "rulebook";
+  current: StandardsTab;
   packs?: number;
   rules?: number;
   children: ReactNode;
@@ -85,27 +95,39 @@ export function StandardsTabs({
   const { t } = useI18n();
   const { n } = useFmt();
   const navigate = useNavigate();
+  const sections = useSessionContext().can.sections;
+  const standards = sections.includes("standards");
   const count = (value: number | undefined) =>
     value === undefined ? null : <span className="ms-1.5 text-muted tabular-nums">{n(value)}</span>;
   return (
     <Tabs
       selectedKey={current}
       onSelectionChange={(key) => {
-        if (key !== current) void navigate(key === "rulebook" ? "/rulebook" : "/standards");
+        if (key !== current) void navigate(TAB_ADDRESS[String(key) as StandardsTab]);
       }}
     >
       <Tabs.ListContainer className="max-w-full overflow-x-auto">
         <Tabs.List aria-label={t("oversight.standards.tabs")}>
-          <Tabs.Tab id="packs">
-            {t("oversight.standards.tab.packs")}
-            {count(packs)}
-            <Tabs.Indicator />
-          </Tabs.Tab>
-          <Tabs.Tab id="rulebook">
-            {t("oversight.standards.tab.rulebook")}
-            {count(rules)}
-            <Tabs.Indicator />
-          </Tabs.Tab>
+          {standards ? (
+            <Tabs.Tab id="packs">
+              {t("oversight.standards.tab.packs")}
+              {count(packs)}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ) : null}
+          {standards ? (
+            <Tabs.Tab id="rulebook">
+              {t("oversight.standards.tab.rulebook")}
+              {count(rules)}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ) : null}
+          {sections.includes("map") ? (
+            <Tabs.Tab id="maps">
+              {t("oversight.gisRules.nav")}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ) : null}
         </Tabs.List>
       </Tabs.ListContainer>
       <Tabs.Panel className="space-y-5 px-0 pt-4" id={current}>

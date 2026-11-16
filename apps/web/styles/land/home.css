@@ -2073,7 +2073,9 @@
 }
 .h3l-pic {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1.6fr);
+  /* the console takes what the three zoomed phones leave (they are drawn larger than the board's
+     small ones: the real-size phone, cut by the stage; PAGE-TYPES 7.6) */
+  grid-template-columns: minmax(340px, 1fr) auto auto;
   gap: 20px;
   align-items: center;
   width: 100%;
@@ -2233,8 +2235,8 @@
 }
 .h3l-phones {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 270px));
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
@@ -2250,14 +2252,17 @@
   min-width: 0;
 }
 .h3l-ps {
+  /* the full phone screen (its height from the screen's own ratio, like a shot), so the zoomed
+     phone's crop cuts it; the status line and island sit over its top */
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 36px 10px 10px;
-  height: 100%;
+  padding: 16cqw 4.5cqw 4.5cqw;
+  aspect-ratio: 1020 / 2208;
+  overflow: hidden;
   background: var(--background);
   color: var(--foreground);
-  font: 400 12px/1.35 var(--font-sans);
+  font: 400 clamp(11px, 4.9cqw, 14px) / 1.4 var(--font-sans);
 }
 .h3l-ps[lang="ar"] {
   font-family: var(--font-arabic);
@@ -2272,9 +2277,9 @@
 .h3l-note {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border-radius: 10px;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--surface-shadow);
 }
@@ -2283,7 +2288,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .h3l-nl i {
   width: 3px;
@@ -2292,7 +2297,7 @@
   transform: skewX(calc(var(--lean, 12deg) * -1));
 }
 .h3l-nt {
-  font-size: 14px;
+  font-size: clamp(14px, 6cqw, 18px);
   line-height: 1.25;
 }
 .h3l-nb {
@@ -2300,7 +2305,14 @@
 }
 .h3l-nf {
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: 12.5px;
+}
+.h3l-note2 {
+  height: 22cqw;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+  opacity: 0.7;
 }
 .h3l-pl {
   display: inline-flex;
@@ -2680,10 +2692,17 @@
     opacity: 1;
   }
 }
-@media (max-width: 1099px) {
+@media (max-width: 1179px) {
   .h3l-pic {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+  }
+  .h3l-con {
+    width: 100%;
+    max-width: 560px;
+  }
+  .h3l-phones {
+    grid-template-columns: repeat(3, minmax(0, 290px));
   }
   .h3l-flow {
     flex-direction: row;
@@ -2698,7 +2717,8 @@
     gap: 24px;
   }
   .h3l-phones {
-    grid-template-columns: repeat(3, 210px);
+    grid-template-columns: repeat(3, 250px);
+    max-width: 100%;
     overflow-x: auto;
     padding-block-end: 8px;
     scrollbar-width: none;

@@ -93,7 +93,7 @@ function Phone({ l, i }: { l: Language; i: number }) {
   return (
     <div className="h3l-pw" style={{ "--i": i } as CSSProperties}>
       <div aria-label={sentence} className="h3l-ph" dir={l.dir} lang={l.code} role="img">
-        <PhoneCrop show={0.62} theme="light" width={210}>
+        <PhoneCrop show={0.62} theme="light" width={270}>
           <div aria-hidden="true" className="h3l-ps" dir={l.dir} lang={l.code}>
             <span className="h3l-pn">
               {/* rtl-mirrored: .h3l-dirx in home.css */}
@@ -109,6 +109,8 @@ function Phone({ l, i }: { l: Language; i: number }) {
               <span className="h3l-nb">{line(l, L.body)}</span>
               <span className="h3l-nf">{line(l, L.pfee)}</span>
             </span>
+            {/* the next notice in the list, drawn faded (decorative, no words) */}
+            <span className="h3l-note2" />
           </div>
         </PhoneCrop>
       </div>

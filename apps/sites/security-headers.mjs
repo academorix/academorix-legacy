@@ -10,7 +10,9 @@ import { LOCALE_ALT } from "./locale-codes.mjs";
  * the browser would attach the session cookie). Why each source is there:
  *   script-src 'unsafe-inline'  Next writes the page's data as inline scripts; JSON-LD is inline
  *   style-src 'unsafe-inline'   the brand colour is a style attribute on <html>
- *   img-src https: data:        the academy's logo, favicon and share image are https URLs
+ *   img-src https: data:        the academy's logo, favicon and share image are https URLs (the page's
+ *                               own pictures are same-origin, `/~img`; the logo's host is the academy's
+ *                               own, which a static policy can not name: kept wide, listed in the audit)
  *   font-src 'self'             no web font is loaded (system fonts)
  */
 export const CONTENT_SECURITY_POLICY = [
@@ -73,6 +75,10 @@ export const SECURITY_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  // No page of a site uses the camera, microphone, location or a payment sheet: off for the page and
+  // every frame it holds (audit w12). A page that is opened by another window can not reach it back.
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
 };
 
 /** Outside production nothing may be listed, even a URL a crawler never fetched the HTML of. */

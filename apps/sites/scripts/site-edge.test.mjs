@@ -191,6 +191,10 @@ test("every answer carries a CSP that keeps a page from calling the API (review 
   assert.match(CONTENT_SECURITY_POLICY, /script-src 'self' 'unsafe-inline'/);
   assert.match(SECURITY_HEADERS["Strict-Transport-Security"], /^max-age=\d{8,}/);
   assert.equal(SECURITY_HEADERS["X-Content-Type-Options"], "nosniff");
+  // Powerful features off, and no window that opened a page keeps a handle on it (audit w12).
+  for (const f of ["camera", "microphone", "geolocation", "payment"])
+    assert.match(SECURITY_HEADERS["Permissions-Policy"], new RegExp(`${f}=\\(\\)`), f);
+  assert.equal(SECURITY_HEADERS["Cross-Origin-Opener-Policy"], "same-origin");
 });
 
 test("the Worker sets the headers on every answer; noindex outside production (review C4)", () => {
@@ -222,6 +226,8 @@ test("pages and static assets get the same headers", () => {
     "Strict-Transport-Security",
     "Referrer-Policy",
     "X-Frame-Options",
+    "Permissions-Policy",
+    "Cross-Origin-Opener-Policy",
   ])
     assert.ok(file.includes(`  ${name}: ${SECURITY_HEADERS[name]}`), name);
   // Assets are the frame's own files (never academy content): not listed in search in any

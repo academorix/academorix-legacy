@@ -8,9 +8,12 @@ import { CircleCheck, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button, Label, Switch } from "@heroui/react";
 
 import { formatShortDate } from "@/components/dashboard/format";
+import { frameVars } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+
+import { useStagedTheme } from "./samples";
 
 /*
  * The Teams page's website switches (board TeamWebsiteSwitches): one table, a switch for each thing
@@ -220,9 +223,11 @@ function CoachCell({
         isSelected={row.next.showCoach && yes && !off}
         onChange={(on) => onStage({ teamId: row.teamId, showCoach: on })}
       >
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
+        <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+        </Switch.Content>
       </Switch>
       <span className="flex items-start gap-2">
         <StaffAvatar
@@ -269,6 +274,7 @@ function CoachCell({
  */
 export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: string | null }) {
   const t = useT();
+  const { output } = useStagedTheme("light");
   const rows = view.teams.filter((r) => r.next.onSite);
   return (
     <section
@@ -289,10 +295,13 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
             {host ? `${host}/teams` : "/teams"}
           </span>
         </div>
-        <div className="grid gap-3 bg-white p-5 text-neutral-900">
+        <div
+          className="light grid gap-3 bg-background p-5 text-foreground"
+          style={output ? frameVars(output, "light") : undefined}
+        >
           <div className="grid gap-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-[#0e7c66] uppercase">
-              <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-[#0e7c66]" />
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-mark uppercase">
+              <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-mark" />
               {t("console.website.teams.publicEyebrow")}
             </span>
             <h3 className="font-display text-2xl leading-none font-black uppercase italic">
@@ -308,10 +317,10 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
             return (
               <div
                 key={r.teamId}
-                className="grid gap-1.5 rounded-[4px] border border-neutral-300 p-3"
+                className="grid gap-1.5 rounded-[4px] border border-separator p-3"
               >
                 <b className="text-[13px] leading-tight">{r.name}</b>
-                <span className="text-xs text-neutral-600">
+                <span className="text-xs text-muted">
                   {[ages, r.branchName].filter(Boolean).join(" · ")}
                 </span>
                 {coach ? (

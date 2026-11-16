@@ -8,7 +8,8 @@ import { jsonEqual } from "./keyed-doc";
  * (`keyed-doc.ts`) one level deeper:
  *
  *   doc.getMap("fields")     schema, defaultLocale, locales, design, announcement, header,
- *                            footer, seo                     each one value, last writer wins
+ *                            footer, seo, generated, appBanner, betaConfirmed
+ *                            each one value, last writer wins
  *   doc.getMap("pages")      page id → Y.Map { __o, path, hidden, seo, title }
  *   doc.getMap("sections")   section id → Y.Map { __p (its page id), __o, kind, …props }
  *
@@ -38,6 +39,11 @@ export const SITE_FIELDS = [
   "header",
   "footer",
   "seo",
+  // The document's other top-level values: a field missing here is dropped by every snapshot of the
+  // shared draft (the toggles of the generated pages, the app banner, the Beta confirmation).
+  "generated",
+  "appBanner",
+  "betaConfirmed",
 ] as const;
 
 /** Page and section properties that hold a text per language (`SiteText`). */

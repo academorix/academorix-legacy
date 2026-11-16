@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, DAY, key, makeAuth, START } from "./auth-test-kit";
+import { apiFailure, AUTHORITIES, DAY, hostsOf, key, makeAuth, START } from "./auth-test-kit";
 import type { AuthStep } from "./index";
 
 /*
@@ -42,10 +42,7 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     await t.signInAs("head_of_licensing");
     const profile = (await t.api.getSession()).profile;
     const office = profile.organisation.offices[0]!;
-    const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
-      /^oversight\./,
-      "",
-    );
+    const domain = hostsOf(authorityId).officials.replace(/^oversight\./, "");
     const invited = await t.api.inviteOfficial({
       email: `new.person@${domain}`,
       role: "inspector",

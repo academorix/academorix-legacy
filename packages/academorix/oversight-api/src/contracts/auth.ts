@@ -124,18 +124,74 @@ export interface AuthorityPublic {
 /** What a host name stands for. */
 export type HostSurface = "officials" | "register" | "portal";
 
-export type HostLookup =
-  | {
-      outcome: "found";
-      /** Which of the authority's addresses this host is. */
-      surface: HostSurface;
-      authority: AuthorityPublic;
-      /** Language tags the authority works in, the first being its default. */
-      languages: readonly string[];
-      environment: "beta" | "staging" | "production";
-    }
-  /** No authority serves this host (never said which hosts exist). */
-  | { outcome: "unknown_host"; host: string };
+/** A way of signing in that the sign-in page may draw. Never a password (7.8.2). */
+export type SignInMethodKey = "sso" | "passkey";
+
+/** One single sign-on button: its label and protocol, never an issuer, a client id or an address. */
+export interface SsoButton {
+  /** The provider's key in the authority's connection. */
+  key: string;
+  label: LocalizedText;
+  protocol: "saml" | "oidc";
+}
+
+/**
+ * What the Academorix sign-in host (and the page) knows about a host before anyone is known: the
+ * answer of `GET /public/sign-in/context?host=` (tenancy, ADR 0056). **Presentation-safe fields only**: no
+ * jurisdiction profile (the floor, the appeal days, the fine schedule and where the Assistant
+ * processes stay behind the session: `getSession().profile`), no id, no member count, no status.
+ * `unknown_host` is a result, not an error, and says nothing about which hosts exist: its other
+ * fields are all `null`.
+ */
+export interface SignInContextFound {
+  outcome: "found";
+  realm: {
+    kind: "authority";
+    name: LocalizedText;
+    shortName: string;
+    /** Which of the authority's addresses this host is. */
+    surface: HostSurface;
+  };
+  brand: {
+    /** `#rrggbb`, or `null` while the authority has not published its brand (the Academorix look). */
+    accent: string | null;
+    /** The crest for light pages and for dark ones; `null` while there is none or it is not published. */
+    logoUrl: string | null;
+    logoDarkUrl: string | null;
+  };
+  copy: { heading: LocalizedText; welcome: LocalizedText };
+  /** Language tags the authority works in, the first being its default. */
+  languages: readonly string[];
+  defaultLocale: string;
+  methods: {
+    allowed: readonly SignInMethodKey[];
+    /** When not `null`, only these are offered. Single sign-on is required where one is connected. */
+    required: readonly SignInMethodKey[] | null;
+    sso: readonly SsoButton[];
+  };
+  /** Whether e-mail-first discovery runs (the address decides single sign-on or a passkey). */
+  discovery: boolean;
+  legal: readonly { key: string; label: LocalizedText; url: string }[];
+  environment: "beta" | "staging" | "production";
+  /** The cleaned host this answer is for. */
+  host: string;
+}
+
+export interface SignInContextUnknown {
+  outcome: "unknown_host";
+  realm: null;
+  brand: null;
+  copy: null;
+  languages: null;
+  defaultLocale: null;
+  methods: null;
+  discovery: null;
+  legal: null;
+  environment: null;
+  host: null;
+}
+
+export type SignInContext = SignInContextFound | SignInContextUnknown;
 
 /* --------------------------------------------------------------------------- passkeys */
 
@@ -439,8 +495,12 @@ export type PortalSignInStep =
 
 /** The calls of the AUTH contract (they belong to the SESSION domain unless said otherwise). */
 export interface AuthApi {
-  /** What a host name stands for. Public, before any session: the sign-in page asks it first. */
-  getAuthorityByHost(input: { host: string }): Promise<HostLookup>;
+  /**
+   * What a host name stands for, for the sign-in page: the authority's name, brand, copy, languages,
+   * methods and legal links, presentation-safe only (`GET /public/sign-in/context?host=`, tenancy).
+   * Public, before any session; rate limited per address. `unknown_host` is a result, never a 404.
+   */
+  getSignInContext(input: { host: string }): Promise<SignInContext>;
 
   /**
    * **Provider-side** (the sign-in conversation lives on the Academorix sign-in host: the HTTP

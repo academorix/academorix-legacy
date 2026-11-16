@@ -1,5 +1,6 @@
 import { createFixtureOversightApi } from "./fixture/index";
 import type { FixtureOptions } from "./fixture/index";
+import { WORLDS } from "./fixture/world";
 import { isApiError, type ApiError, type OversightApi } from "./index";
 
 /*
@@ -14,6 +15,13 @@ export const START = Date.parse("2026-11-16T09:00:00Z");
 export const MINUTE = 60_000;
 export const HOUR = 3_600_000;
 export const DAY = 86_400_000;
+
+/**
+ * What the sample authority is, for a test that has no session to ask (the public sign-in context
+ * is presentation-safe and the profile is behind the session): its hosts, profile and brand.
+ */
+export const worldOf = (authorityId: string) => WORLDS.find((w) => w.authority.id === authorityId)!;
+export const hostsOf = (authorityId: string) => worldOf(authorityId).authority.hosts;
 
 let counter = 0;
 export const key = () => `auth-test-${(counter += 1)}`;

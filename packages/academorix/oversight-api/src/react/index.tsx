@@ -231,7 +231,6 @@ export {
 export {
   useAcceptInvitation,
   useAuthCall,
-  useAuthorityByHost,
   useBeginPasskeyAuthentication,
   useBeginPasskeyRegistration,
   useBeginPortalSignIn,

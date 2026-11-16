@@ -323,7 +323,7 @@ describe.each(AUTHORITIES)("export jobs (%s)", (authorityId) => {
   it("cuts a small count in the file as the screen cuts it, and never prints it", async () => {
     const t = make(authorityId);
     await t.official("chairman");
-    const profile = (await t.api.getSignInContext()).profile;
+    const profile = (await t.api.getSession()).profile;
     const floor = Math.max(6, profile.minCount);
     // The register's athletes column: every number is at the floor or above, or the words.
     const register = parseCsv(
@@ -360,7 +360,7 @@ describe.each(AUTHORITIES)("export jobs (%s)", (authorityId) => {
   it("makes the catalogue reports as files too, small counts cut, in csv and as a workbook", async () => {
     const t = make(authorityId);
     await t.official("chairman");
-    const floor = Math.max(6, (await t.api.getSignInContext()).profile.minCount);
+    const floor = Math.max(6, (await t.api.getSession()).profile.minCount);
     for (const reportId of ["participation_sport_age", "retention_12_months", "girls_in_sport"]) {
       const csv = await t.made({ surface: reportId, format: "csv" });
       const rows = parseCsv(decode(csv.bytes));

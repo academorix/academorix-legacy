@@ -96,7 +96,7 @@ describe("mock server: the same answers as the fixture, domain by domain", () =>
   it("answers the public reads without a session", async () => {
     const t = make();
     for (const [method, input] of [
-      ["getSignInContext", {}],
+      ["getSignInContext", { host: "localhost" }],
       ["getRegisterContext", {}],
       ["searchRegister", { limit: 5 }],
       ["getPortalApiGuide", {}],
@@ -263,10 +263,10 @@ describe("mock server: writes", () => {
 
   it("sets the session cookie on a sign-in and uses it afterwards", async () => {
     const t = make();
-    const { profile } = await t.api.getSignInContext();
+    const context = await t.api.getSignInContext({ host: "localhost" });
     expect((await t.send("getSession")).status).toBe(401);
     const res = await t.send("startSignIn", {
-      method: profile.signInMethods[0]!.key,
+      method: context.methods!.sso[0]!.key,
       idempotencyKey: key(),
     });
     expect(res.status).toBe(200);

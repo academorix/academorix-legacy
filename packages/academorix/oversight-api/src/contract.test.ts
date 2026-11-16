@@ -118,25 +118,33 @@ for (const adapter of ADAPTERS) {
         await expect(api.getWall()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
       });
 
-      it("gives the sign-in page the authority and its profile without a session", async () => {
-        const { api } = adapter.make();
-        const ctx = await api.getSignInContext();
-        expect(ctx.authority.shortName).toBeTruthy();
-        expect(ctx.profile.signInMethods.length).toBeGreaterThan(0);
-        expect(ctx.profile.levels.length).toBeGreaterThan(0);
-        expect(ctx.profile.minCount).toBeGreaterThanOrEqual(6);
+      it("gives the sign-in page the host's presentation-safe context without a session, and the profile only behind one", async () => {
+        const t = adapter.make();
+        const ctx = await t.api.getSignInContext({ host: "localhost" });
+        if (ctx.outcome !== "found") throw new Error("unreachable");
+        expect(ctx.realm.shortName).toBeTruthy();
+        expect(ctx.methods.sso.length).toBeGreaterThan(0);
+        expect("profile" in ctx).toBe(false);
+        await expect(t.api.getSession()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
+        await t.signInAs("head_of_licensing");
+        const session = await t.api.getSession();
+        expect(session.profile.levels.length).toBeGreaterThan(0);
+        expect(session.profile.minCount).toBeGreaterThanOrEqual(6);
+        expect(session.profile.signInMethods.map((m) => m.key)).toEqual(
+          ctx.methods.sso.map((m) => m.key),
+        );
       });
 
       it("signs in with a method of the profile, and refuses one that is not", async () => {
         const { api } = adapter.make();
-        const { profile } = await api.getSignInContext();
+        const ctx = await api.getSignInContext({ host: "localhost" });
         await expect(
           api.startSignIn({ method: "not-a-method", idempotencyKey: key() }),
         ).rejects.toSatisfy((e) => isApiError(e, "invalid_argument"));
-        await api.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+        await api.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
         const session = await api.getSession();
         expect(session.official.name.en).toBeTruthy();
-        expect(session.profile.country).toBe(profile.country);
+        expect(session.profile.country).toBeTruthy();
         await api.signOut({ idempotencyKey: key() });
         await expect(api.getSession()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
       });
@@ -158,9 +166,9 @@ for (const adapter of ADAPTERS) {
 
       it("replays a write with the same idempotency key instead of doing it twice", async () => {
         const { api } = adapter.make();
-        const { profile } = await api.getSignInContext();
+        const ctx = await api.getSignInContext({ host: "localhost" });
         const idempotencyKey = key();
-        const method = profile.signInMethods[0]!.key;
+        const method = ctx.methods!.sso[0]!.key;
         const first = await api.startSignIn({ method, idempotencyKey });
         await api.signOut({ idempotencyKey: key() });
         const replay = await api.startSignIn({ method, idempotencyKey });
@@ -3330,8 +3338,9 @@ for (const adapter of ADAPTERS) {
       });
 
       it("takes true numbers, shows what the authority will see, and then says the report is in review", async () => {
-        const { api } = adapter.make();
-        const { profile } = await api.getSignInContext();
+        const { api, signInAs } = adapter.make();
+        await signInAs("head_of_licensing");
+        const { profile } = await api.getSession();
         const good = await report(api);
         const idempotencyKey = key();
         const receipt = await api.submitPortalReport({ ...good, idempotencyKey });
@@ -3702,7 +3711,8 @@ for (const adapter of ADAPTERS) {
     describe("real people, never stand-ins", () => {
       it("draws every named adult in every answer: an approved portrait, or a character from their stable id", async () => {
         const t = adapter.make();
-        const { authority } = await t.api.getSignInContext();
+        await t.signInAs("head_of_licensing");
+        const { authority } = await t.api.getSession();
         const def = AUTHORITY_DEFINITIONS.find((d) => d.authority.id === authority.id)!;
         const people = new Set(
           [
@@ -3890,9 +3900,13 @@ describe("jurisdiction: the same product for any authority", () => {
   it("re-words and re-structures the same world for the second authority", async () => {
     const api = createFixtureOversightApi({ latencyMs: 0 });
     const [first, second] = await api.demo!.listDemoAuthorities();
-    const a = await api.getSignInContext();
+    await api.demo!.signInAs({
+      officialId: (await api.demo!.listDemoOfficials())[0]!.id,
+      idempotencyKey: key(),
+    });
+    const a = await api.getSession();
     await api.demo!.switchAuthority({ authorityId: second!.id, idempotencyKey: key() });
-    const b = await api.getSignInContext();
+    const b = await api.getSession();
     expect(a.authority.id).toBe(first!.id);
     expect(b.authority.id).toBe(second!.id);
     expect(b.profile.country).not.toBe(a.profile.country);
@@ -3974,8 +3988,8 @@ describe("switches and the HTTP stub", () => {
       { overview: "http" },
     );
     expect(api.demo).not.toBeNull();
-    const { profile } = await api.getSignInContext();
-    await api.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+    const ctx = await api.getSignInContext({ host: "localhost" });
+    await api.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
     expect(requests).toEqual([]);
     await expect(api.getWall()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
     expect(requests).toEqual(["GET /api/oversight/wall"]);
@@ -4003,8 +4017,8 @@ describe("switches and the HTTP stub", () => {
       removeItem: (k: string) => void store.delete(k),
     };
     const first = createFixtureOversightApi({ latencyMs: 0, storage });
-    const { profile } = await first.getSignInContext();
-    await first.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+    const ctx = await first.getSignInContext({ host: "localhost" });
+    await first.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
     const again = createFixtureOversightApi({ latencyMs: 0, storage });
     expect((await again.getSession()).official.id).toBeTruthy();
     await again.demo!.resetDemoData({ idempotencyKey: key() });
@@ -4020,8 +4034,8 @@ describe("switches and the HTTP stub", () => {
       removeItem: (k: string) => void store.delete(k),
     };
     const first = createFixtureOversightApi({ latencyMs: 0, storage });
-    const { profile } = await first.getSignInContext();
-    await first.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+    const ctx = await first.getSignInContext({ host: "localhost" });
+    await first.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
     const target = (await first.getRiskList()).find((r) => r.next === null && r.canPlan)!;
     const options = await first.getInspectionPlanOptions({ academyId: target.academy.id });
     const planned = await first.planInspection({
@@ -4069,7 +4083,7 @@ describe("switches and the HTTP stub", () => {
     expect((await again.getCase({ caseId: notice.id })).step).toBe("closed");
     await again.demo!.resetDemoData({ idempotencyKey: key() });
     const fresh = createFixtureOversightApi({ latencyMs: 0, storage });
-    await fresh.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+    await fresh.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
     expect((await fresh.listCases()).summary.open).toBe(14);
     expect(
       (await fresh.listInspections({ from: "2026-11-01", to: "2026-11-30" })).summary.total,
@@ -4178,8 +4192,8 @@ describe("switches and the HTTP stub", () => {
 
   it("can be asked to fail a call, with the same error model as the server", async () => {
     const api = createFixtureOversightApi({ latencyMs: 0, failures: { getWall: "unavailable" } });
-    const { profile } = await api.getSignInContext();
-    await api.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
+    const ctx = await api.getSignInContext({ host: "localhost" });
+    await api.startSignIn({ method: ctx.methods!.sso[0]!.key, idempotencyKey: key() });
     await expect(api.getWall()).rejects.toSatisfy((e) => isApiError(e, "unavailable"));
   });
 });

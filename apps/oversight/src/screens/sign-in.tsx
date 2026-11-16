@@ -1,6 +1,11 @@
-import { isApiError, type EmailSignInResult, type SignInContext } from "@academorix/oversight-api";
+import {
+  isApiError,
+  type EmailSignInResult,
+  type SignInContextFound,
+} from "@academorix/oversight-api";
 import {
   useAskForAccess,
+  useRegisterContext,
   useSignInHelp,
   useSignInRedirect,
   useStartEmailSignIn,
@@ -42,11 +47,16 @@ type Panel =
     }
   | { kind: "failed"; reference: string | null };
 
-/** The authority's areas as dots with their names: the brand panel's own picture of its country. */
-function AreaDots({ context }: { context: SignInContext }) {
+/**
+ * The authority's areas as dots with their names: the brand panel's own picture of its country. The
+ * sign-in context holds no geography (presentation-safe fields only), so the picture is drawn from
+ * the public register's own facts, and not at all until they arrive.
+ */
+function AreaDots() {
   const { text } = useI18n();
+  const areas = useRegisterContext().data?.profile.areas;
   const dots = useMemo(() => {
-    const areas = context.profile.areas;
+    if (!areas?.length) return [];
     const level = Math.max(...areas.map((a) => a.level));
     const shown = areas.filter((a) => a.level === level).slice(0, 10);
     const lngs = shown.map((a) => a.centre[0]);
@@ -64,7 +74,8 @@ function AreaDots({ context }: { context: SignInContext }) {
       x: 110 + (a.centre[0] - (w + e) / 2) * k * scale,
       y: 60 - (a.centre[1] - (south + north) / 2) * scale,
     }));
-  }, [context.profile.areas, text]);
+  }, [areas, text]);
+  if (!dots.length) return null;
   return (
     <div aria-hidden className="w-full max-w-sm opacity-80" dir="ltr">
       <svg className="h-auto w-full" viewBox="0 0 220 120">
@@ -87,14 +98,15 @@ function AreaDots({ context }: { context: SignInContext }) {
   );
 }
 
-export function SignInScreen({ context }: { context: SignInContext }) {
+export function SignInScreen({ context }: { context: SignInContextFound }) {
   const { t, text, td } = useI18n();
   const start = useStartSignIn();
   const redirect = useSignInRedirect();
   const startEmail = useStartEmailSignIn();
   const askForAccess = useAskForAccess();
   const help = useSignInHelp();
-  const { authority, profile } = context;
+  const { realm, methods } = context;
+  const authority = { shortName: realm.shortName, name: realm.name };
   const product = t("oversight.shell.product", { authority: authority.shortName });
   const [email, setEmail] = useState("");
   const [panel, setPanel] = useState<Panel>({ kind: "start" });
@@ -160,7 +172,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
         aria-hidden
         className="inline-grid size-12 shrink-0 place-items-center rounded-control bg-accent-foreground text-base font-semibold tracking-wide text-accent"
       >
-        {authority.brand.markInitials}
+        {realm.shortName.slice(0, 2).toUpperCase()}
       </span>
       <div className="min-w-0 leading-tight">
         <p className="font-semibold">{authority.shortName}</p>
@@ -176,7 +188,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
         <aside className="flex flex-col justify-between gap-10 bg-accent p-8 text-accent-foreground sm:p-12">
           {header}
           <div className="space-y-6">
-            <AreaDots context={context} />
+            <AreaDots />
             <div className="max-w-md space-y-4">
               <p className="type-page-title text-4xl">{product}</p>
               <p className="text-lg opacity-90">
@@ -185,7 +197,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
             </div>
           </div>
           <p className="text-sm opacity-90" dir="ltr">
-            {authority.hosts.officials}
+            {context.host}
           </p>
         </aside>
 
@@ -302,7 +314,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
                 </div>
 
                 <div className={ownDomain ? "hidden" : "space-y-3"}>
-                  {profile.signInMethods.map((method, i) => (
+                  {methods.sso.map((method, i) => (
                     <Button
                       key={method.key}
                       fullWidth
@@ -369,9 +381,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
                       >
                         <ArrowRightToSquare aria-hidden className="size-4 rtl:-scale-x-100" />
                         {t("oversight.signIn.continueWith", {
-                          method: profile.signInMethods[0]
-                            ? text(profile.signInMethods[0].label)
-                            : "",
+                          method: methods.sso[0] ? text(methods.sso[0].label) : "",
                         })}
                       </Button>
                       <Button fullWidth size="lg" variant="tertiary" onPress={() => setEmail("")}>

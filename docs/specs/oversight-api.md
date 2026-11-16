@@ -30,7 +30,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 <!-- gen:routes:start contents -->
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 25 | 8 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 24 | 8 |
 | OVERVIEW | 3 | 0 |
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
@@ -57,7 +57,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 5 | 4 |
 | EXPORTS (section 8.2) | 4 | 3 |
-| **All** | **281** | **139** |
+| **All** | **280** | **139** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -197,7 +197,7 @@ How the generated parts work is in "The generated parts" at the end of this sect
 <!-- gen:routes:start session -->
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `getSignInContext()` | `GET /oversight/sign-in-context` | A | public | no | 200; session none | the host's authority (name, brand, hosts) and profile |
+| `getSignInContext({ host })` | `GET /public/sign-in/context` | A | public | no | 200; session none; query `host`; service tenancy | what a host name stands for, before any session: `found` with the realm (`kind` authority, name, short name, `surface`: officials, register or portal), the brand (`accent`, `logoUrl`, `logoDarkUrl`; `null` until the brand is published), the sign-in copy, the languages and default locale, the methods (`allowed`, `required`, the single sign-on buttons with label and protocol), `discovery`, the legal links, the environment and the cleaned host; or `unknown_host` with every other field `null` (a result, not a 404). **Presentation-safe only**: no jurisdiction profile, id or count (the profile is `getSession().profile`). Rate limited per address |
 | `getSession()` | `GET /oversight/session` | B | signed-in official | no | 200; session official | authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended |
 | `startSignIn({ method })` | `POST /oversight/sign-in/start` | - | public | yes | 200; session none; body `method`; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | `method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none |
 | `signOut()` | `POST /oversight/sign-out` | - | signed-in official | yes | 204; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) |  |
@@ -205,7 +205,6 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `signOutEverywhere()` | `POST /oversight/session/sign-out-everywhere` | - | signed-in official | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) | ends every session of the caller, this one included; answers `{ revoked }`; one audit line (kind `sign_in`, `signed_out_everywhere`, count) |
 | `listMySessions()` | `GET /oversight/session/devices` | B | signed-in official | no | 200; session official; service identity; path is a placeholder (`TODO(signin-session)`) | the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first |
 | `revokeSession({ sessionId })` | `DELETE /oversight/session/devices/:sessionId` | - | signed-in official | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) | ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`) |
-| `getAuthorityByHost({ host })` | `GET /oversight/hosts/:host` | A | public | no | 200; session none | what a host name stands for, before any session: `found` with `surface` (`officials`, `register` or `portal`), the authority's public profile (short name, name, brand with its crest), its languages and the environment; or `unknown_host` (a result, not a 404, so the page can draw its own state). Names no official, reach or capability |
 | `getLiveStatus()` | `GET /oversight/live/status` | A | session | no | 200; session official | per surface the official may open (`rail_counts`, `alerts`, `requests`, `approvals`, `cases`, `evidence`, `calls`, `wall`): `asOf`, `staleAfterSeconds`, `connection` (`live`, `delayed`, `offline`), the server's `serverNow` and `retryAfterSeconds`. Section 10.8. Does not move the idle lifetime |
 | `listChanges({ sinceCursor?, limit? })` | `GET /oversight/live/changes` | A | session | no | 200; session official; query `sinceCursor`, `limit` | a small typed feed (`alert.created`, `approval.requested`, `request.updated`, `case.updated`, `count.changed`), each with the domain roots it makes stale (`refresh`) and never a record; cut to the caller's sections. `cursor` to send back, `hasMore`, `reset`, `retryAfterSeconds`. Section 10.8; a server-sent stream can later use the same shapes |
 | `beginSignIn({ method, provider?, email?, recover?, invitation?, returnTo? })` | `POST /oversight/sign-in` | - | public | no, no `Idempotency-Key` | 200; session none; body `method`, `provider`, `email`, `recover`, `invitation`, `returnTo`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Provider-side** (the sign-in conversation lives on `auth.`; the HTTP adapter offers `buildSignInRedirect` instead). **Write:** no, no `Idempotency-Key` (its `state` is the handle). `method` is `sso` or `passkey` (never a password); `recover` with an address sends a code that enrols a new passkey (7.8.2); answers an `AuthStep`. Rate limited |
@@ -224,8 +223,11 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `completeStepUp({ code })` | `POST /identity/me/step-up` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `code`; `X-Oversight-Request`; service identity | **Write:** no (the code is the proof). the second-factor code (`POST /identity/me/step-up { code }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up |
 <!-- gen:routes:end -->
 
-Officials sign in on the authority's own directory (SAML or OIDC) or a national identity scheme,
-with a second factor, on Oversight's own host and session; never the academy console's session.
+Officials sign in with the authority's own single sign-on (SAML or OIDC) or a passkey, with a second factor
+unless the provider proved one, on the authority's own host and its own host-only session; never the academy
+console's session, never a password (7.8). The calls of this domain that belong to the sign-in session are
+marked by their `service` (`identity` or `tenancy`) in the Wire column; the sign-in conversation is the
+identity provider's (`provider side`).
 
 The demo extension (`api.demo`: list sample authorities and officials, sign in as one, switch
 authority, reset) exists only on the fixture adapter. It is not part of this contract and must
@@ -1925,12 +1927,22 @@ academy reports to this authority (else `not_an_academy_owner`) and sets the por
 `academy_identity`. The portal session and the officials' session are separate: signing out of one
 does not touch the other, and neither host ever sees the other's cookie.
 
-#### 7.8.7 A host's authority
+#### 7.8.7 A host's sign-in context
 
-`getAuthorityByHost(host)` is public and runs before any session: the page asks it first. An
-authority's three addresses (officials, register, portal) and its verified custom domains are
-`found`, with the authority's public profile; anything else is `unknown_host` (never says which hosts
-exist). Every other call on an unknown host answers `unknown_host` too where it has a step to say it.
+`getSignInContext({ host })` (`GET /public/sign-in/context?host=`, tenancy, ADR 0056) is public and runs before
+any session: the Academorix sign-in host asks it first to draw the authority's page, and so does the app's
+sign-in screen. An authority's three addresses (officials, register, portal) and its verified custom domains
+are `found`; anything else is `{ outcome: "unknown_host" }` with every other field `null` (never says which
+hosts exist, a result and not a 404). The answer is **presentation-safe**: `realm` (`kind: "authority"`,
+`name`, `shortName`, `surface`), `brand` (`accent`, `logoUrl`, `logoDarkUrl`, all `null` until the authority
+publishes its brand), `copy` (`heading`, `welcome`), `languages` and `defaultLocale`, `methods` (`allowed`,
+`required`, the single sign-on buttons `sso: [{ key, label, protocol }]`; never a password, an issuer, an
+address or a secret), `discovery`, `legal`, `environment` and the cleaned `host`. It carries **no
+jurisdiction profile**: the floor, the appeal windows, the fine schedule, where the Assistant processes, the
+areas, offices and emergency numbers stay behind the session (`getSession().profile`), and the public register
+and portal carry their own public part (`RegisterContext.profile`). The app reads the host from the page it is
+served on (`window.location.host`), never from what a visitor types. Every other call on an unknown host
+answers `unknown_host` too where it has a step to say it.
 
 #### 7.8.8 Reasons of the session domain
 

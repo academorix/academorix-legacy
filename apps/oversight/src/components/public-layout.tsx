@@ -17,7 +17,7 @@ import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
 import { isCode } from "@/lib/record-code";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, usePublishProfile } from "@/lib/i18n";
 import { usePublicWords } from "@/lib/public";
 
 /*
@@ -306,6 +306,8 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   useEffect(() => preferMode("light"), [preferMode]);
 
   const data = context.data;
+  // The register and the portal read the authority's words from their own public profile.
+  usePublishProfile(data?.profile);
   const shortName = data?.authority.shortName;
   useEffect(() => {
     if (!shortName) return;

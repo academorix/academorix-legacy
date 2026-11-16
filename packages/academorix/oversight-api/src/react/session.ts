@@ -7,9 +7,13 @@ import { isUnauthenticated, sessionEndReason } from "../core/errors";
 import { useOversightApi } from "./context";
 import { oversightKey, useDemoWrite, useOversightRead, useOversightWrite } from "./hooks";
 
-/** The host's authority and jurisdiction profile, before sign-in. */
-export const useSignInContext = () =>
-  useOversightRead("session", "getSignInContext", undefined, { staleTime: 60_000 });
+/**
+ * What the host stands for, before sign-in: the authority's name, brand, languages, methods and
+ * legal links, presentation-safe only (`unknown_host` is a state of the answer). The jurisdiction
+ * profile is `useSession().data.profile`, behind the session.
+ */
+export const useSignInContext = (host: string) =>
+  useOversightRead("session", "getSignInContext", { host }, { staleTime: 60_000 });
 
 /**
  * The signed-in official, their authority's profile, reach and capabilities. `data` is `null`

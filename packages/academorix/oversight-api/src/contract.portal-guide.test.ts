@@ -33,7 +33,10 @@ describe.each(AUTHORITIES)("the import API's guide (%s)", (authorityId) => {
   it("takes the floor and the rate base from the authority's profile", async () => {
     const api = make();
     const guide = await api.getPortalApiGuide();
-    const context = await api.getSignInContext();
+    // The profile is behind the session (the public sign-in context carries none of it).
+    const official = (await api.demo!.listDemoOfficials())[0]!;
+    await api.demo!.signInAs({ officialId: official.id, idempotencyKey: "portal-guide-profile" });
+    const context = await api.getSession();
     expect(guide.floor).toBe(context.profile.minCount);
     expect(guide.rateBase).toBe(context.profile.rateBase);
   });

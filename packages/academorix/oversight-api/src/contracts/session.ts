@@ -281,22 +281,17 @@ export interface OversightSession {
   };
 }
 
-/** What the sign-in page shows before anyone is signed in (public facts of the host). */
-export interface SignInContext {
-  authority: Authority;
-  /** Languages, sign-in methods, emergency numbers and the rest are public facts of the host. */
-  profile: JurisdictionProfile;
-  environment: OversightSession["environment"];
-}
-
 export interface SessionApi {
-  /** The host's authority and its jurisdiction profile. Public. */
-  getSignInContext(): Promise<SignInContext>;
-  /** The signed-in official. `unauthenticated` when nobody is signed in. */
+  /**
+   * The signed-in official, with their authority, its full jurisdiction profile, reach and
+   * capabilities. The profile is behind the session (the public sign-in context carries none of
+   * it). `unauthenticated` when nobody is signed in.
+   */
   getSession(): Promise<OversightSession>;
   /**
-   * Starts sign-in with one of the profile's methods. The real server answers with the identity
-   * provider's address; the demo adapter signs the sample official in and answers with none.
+   * The demo's stand-in for starting a sign-in with one of the profile's methods (provider-side:
+   * the real conversation is the identity provider's, and the page redirects with
+   * `buildSignInRedirect`). The demo adapter signs the sample official in and answers with none.
    */
   startSignIn(input: { method: string } & Idempotent): Promise<{ redirectUrl: string | null }>;
   signOut(input: Idempotent): Promise<void>;

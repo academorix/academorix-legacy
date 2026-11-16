@@ -21,16 +21,6 @@ import { WORLDS } from "./world";
 
 export function sessionFixture(rt: FixtureRuntime): SessionApi {
   return {
-    getSignInContext: () =>
-      rt.read("getSignInContext", () => {
-        const world = rt.world();
-        return {
-          authority: world.authority,
-          profile: world.profile,
-          environment: "beta" as const,
-        };
-      }),
-
     getSession: () =>
       rt.read("getSession", (): OversightSession => {
         const { world, official } = rt.caller();

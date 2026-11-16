@@ -131,15 +131,24 @@
   }
  ],
  "paths": {
-  "/oversight/sign-in-context": {
+  "/public/sign-in/context": {
    "get": {
     "operationId": "getSignInContext",
     "tags": [
-     "session"
+     "session",
+     "service:tenancy"
     ],
-    "summary": "The host's authority and its jurisdiction profile.",
-    "description": "the host's authority (name, brand, hosts) and profile\n\nContract: The host's authority and its jurisdiction profile. Public.\n\nWho: public. Levels: A.",
+    "summary": "What a host name stands for, for the sign-in page: the authority's name, brand, copy, languages, methods and legal links, presentation-sa...",
+    "description": "what a host name stands for, before any session: `found` with the realm (`kind` authority, name, short name, `surface`: officials, register or portal), the brand (`accent`, `logoUrl`, `logoDarkUrl`; `null` until the brand is published), the sign-in copy, the languages and default locale, the methods (`allowed`, `required`, the single sign-on buttons with label and protocol), `discovery`, the legal links, the environment and the cleaned host; or `unknown_host` with every other field `null` (a result, not a 404). **Presentation-safe only**: no jurisdiction profile, id or count (the profile is `getSession().profile`). Rate limited per address\n\nContract: What a host name stands for, for the sign-in page: the authority's name, brand, copy, languages, methods and legal links, presentation-safe only (`GET /public/sign-in/context?host=`, tenancy). Public, before any session; rate limited per address. `unknown_host` is a result, never a 404.\n\nWho: public. Levels: A.",
     "parameters": [
+     {
+      "name": "host",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
      {
       "$ref": "#/components/parameters/RequestId"
      },
@@ -176,7 +185,7 @@
      "session": "none",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "tenancy"
     }
    }
   },
@@ -186,8 +195,8 @@
     "tags": [
      "session"
     ],
-    "summary": "The signed-in official.",
-    "description": "authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended\n\nContract: The signed-in official. `unauthenticated` when nobody is signed in.\n\nWho: signed-in official. Levels: B.",
+    "summary": "The signed-in official, with their authority, its full jurisdiction profile, reach and capabilities.",
+    "description": "authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended\n\nContract: The signed-in official, with their authority, its full jurisdiction profile, reach and capabilities. The profile is behind the session (the public sign-in context carries none of it). `unauthenticated` when nobody is signed in.\n\nWho: signed-in official. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -246,8 +255,8 @@
      "session",
      "service:identity"
     ],
-    "summary": "Starts sign-in with one of the profile's methods.",
-    "description": "`method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none\n\nContract: Starts sign-in with one of the profile's methods. The real server answers with the identity provider's address; the demo adapter signs the sample official in and answers with none.\n\nWho: public. Levels: -.",
+    "summary": "The demo's stand-in for starting a sign-in with one of the profile's methods (provider-side: the real conversation is the identity provid...",
+    "description": "`method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none\n\nContract: The demo's stand-in for starting a sign-in with one of the profile's methods (provider-side: the real conversation is the identity provider's, and the page redirects with `buildSignInRedirect`). The demo adapter signs the sample official in and answers with none.\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -725,66 +734,6 @@
      "stepUp": null,
      "service": "identity",
      "placeholder": "session-path"
-    }
-   }
-  },
-  "/oversight/hosts/{host}": {
-   "get": {
-    "operationId": "getAuthorityByHost",
-    "tags": [
-     "session"
-    ],
-    "summary": "What a host name stands for.",
-    "description": "what a host name stands for, before any session: `found` with `surface` (`officials`, `register` or `portal`), the authority's public profile (short name, name, brand with its crest), its languages and the environment; or `unknown_host` (a result, not a 404, so the page can draw its own state). Names no official, reach or capability\n\nContract: What a host name stands for. Public, before any session: the sign-in page asks it first.\n\nWho: public. Levels: A.",
-    "parameters": [
-     {
-      "name": "host",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "$ref": "#/components/parameters/RequestId"
-     },
-     {
-      "$ref": "#/components/parameters/AcceptLanguage"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The call's result, no envelope.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HostLookup"
-        }
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Error400"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
-     "429": {
-      "$ref": "#/components/responses/Error429"
-     },
-     "5XX": {
-      "$ref": "#/components/responses/Error5XX"
-     }
-    },
-    "security": [],
-    "x-oversight": {
-     "level": "A",
-     "levels": "A",
-     "who": "public",
-     "session": "none",
-     "idempotent": false,
-     "stepUp": null,
-     "service": "oversight"
     }
    }
   },
@@ -20192,10 +20141,10 @@
        "type": "string",
        "enum": [
         "academies",
+        "authority",
         "officials",
         "report",
         "pack",
-        "authority",
         "hosting"
        ]
       }
@@ -20227,10 +20176,10 @@
           "type": "string",
           "enum": [
            "academies",
+           "authority",
            "officials",
            "report",
            "pack",
-           "authority",
            "hosting"
           ]
          },
@@ -45729,63 +45678,6 @@
     ],
     "additionalProperties": false
    },
-   "HostLookup": {
-    "anyOf": [
-     {
-      "type": "object",
-      "properties": {
-       "outcome": {
-        "const": "found"
-       },
-       "surface": {
-        "$ref": "#/components/schemas/HostSurface"
-       },
-       "authority": {
-        "$ref": "#/components/schemas/AuthorityPublic"
-       },
-       "languages": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        },
-        "description": "Language tags the authority works in, the first being its default."
-       },
-       "environment": {
-        "type": "string",
-        "enum": [
-         "beta",
-         "staging",
-         "production"
-        ]
-       }
-      },
-      "required": [
-       "outcome",
-       "surface",
-       "authority",
-       "languages",
-       "environment"
-      ],
-      "additionalProperties": false
-     },
-     {
-      "type": "object",
-      "properties": {
-       "outcome": {
-        "const": "unknown_host"
-       },
-       "host": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "outcome",
-       "host"
-      ],
-      "additionalProperties": false
-     }
-    ]
-   },
    "HostSurface": {
     "type": "string",
     "enum": [
@@ -47854,8 +47746,8 @@
    "LinkKind": {
     "type": "string",
     "enum": [
-     "federation",
-     "authority"
+     "authority",
+     "federation"
     ]
    },
    "LinkState": {
@@ -54263,10 +54155,10 @@
          "type": "string",
          "enum": [
           "academies",
+          "authority",
           "officials",
           "report",
           "pack",
-          "authority",
           "hosting"
          ]
         },
@@ -54290,10 +54182,10 @@
       "type": "string",
       "enum": [
        "academies",
+       "authority",
        "officials",
        "report",
        "pack",
-       "authority",
        "hosting"
       ]
      },
@@ -61150,9 +61042,9 @@
    "RequirementGroupKey": {
     "type": "string",
     "enum": [
+     "authority",
      "safety",
      "federation",
-     "authority",
      "payments",
      "law"
     ]
@@ -62742,10 +62634,10 @@
       "type": "string",
       "enum": [
        "academies",
+       "authority",
        "officials",
        "report",
        "pack",
-       "authority",
        "hosting"
       ],
       "description": "The step the person leaves, and whether it is finished."
@@ -62757,10 +62649,10 @@
       "type": "string",
       "enum": [
        "academies",
+       "authority",
        "officials",
        "report",
        "pack",
-       "authority",
        "hosting"
       ],
       "description": "The step to open next."
@@ -65937,13 +65829,177 @@
     "additionalProperties": false
    },
    "SignInContext": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/SignInContextFound"
+     },
+     {
+      "$ref": "#/components/schemas/SignInContextUnknown"
+     }
+    ]
+   },
+   "SignInContextFound": {
     "type": "object",
     "properties": {
-     "authority": {
-      "$ref": "#/components/schemas/Authority"
+     "outcome": {
+      "const": "found"
      },
-     "profile": {
-      "$ref": "#/components/schemas/JurisdictionProfile"
+     "realm": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "authority"
+       },
+       "name": {
+        "$ref": "#/components/schemas/LocalizedText"
+       },
+       "shortName": {
+        "type": "string"
+       },
+       "surface": {
+        "$ref": "#/components/schemas/HostSurface"
+       }
+      },
+      "required": [
+       "kind",
+       "name",
+       "shortName",
+       "surface"
+      ],
+      "additionalProperties": false
+     },
+     "brand": {
+      "type": "object",
+      "properties": {
+       "accent": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "`#rrggbb`, or `null` while the authority has not published its brand (the Academorix look)."
+       },
+       "logoUrl": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "The crest for light pages and for dark ones; `null` while there is none or it is not published."
+       },
+       "logoDarkUrl": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "accent",
+       "logoUrl",
+       "logoDarkUrl"
+      ],
+      "additionalProperties": false
+     },
+     "copy": {
+      "type": "object",
+      "properties": {
+       "heading": {
+        "$ref": "#/components/schemas/LocalizedText"
+       },
+       "welcome": {
+        "$ref": "#/components/schemas/LocalizedText"
+       }
+      },
+      "required": [
+       "heading",
+       "welcome"
+      ],
+      "additionalProperties": false
+     },
+     "languages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Language tags the authority works in, the first being its default."
+     },
+     "defaultLocale": {
+      "type": "string"
+     },
+     "methods": {
+      "type": "object",
+      "properties": {
+       "allowed": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SignInMethodKey"
+        }
+       },
+       "required": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/SignInMethodKey"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When not `null`, only these are offered. Single sign-on is required where one is connected."
+       },
+       "sso": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SsoButton"
+        }
+       }
+      },
+      "required": [
+       "allowed",
+       "required",
+       "sso"
+      ],
+      "additionalProperties": false
+     },
+     "discovery": {
+      "type": "boolean",
+      "description": "Whether e-mail-first discovery runs (the address decides single sign-on or a passkey)."
+     },
+     "legal": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string"
+        },
+        "label": {
+         "$ref": "#/components/schemas/LocalizedText"
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "key",
+        "label",
+        "url"
+       ],
+       "additionalProperties": false
+      }
      },
      "environment": {
       "type": "string",
@@ -65952,15 +66008,79 @@
        "staging",
        "production"
       ]
+     },
+     "host": {
+      "type": "string",
+      "description": "The cleaned host this answer is for."
      }
     },
     "required": [
-     "authority",
-     "profile",
-     "environment"
+     "outcome",
+     "realm",
+     "brand",
+     "copy",
+     "languages",
+     "defaultLocale",
+     "methods",
+     "discovery",
+     "legal",
+     "environment",
+     "host"
     ],
     "additionalProperties": false,
-    "description": "What the sign-in page shows before anyone is signed in (public facts of the host)."
+    "description": "What the Academorix sign-in host (and the page) knows about a host before anyone is known: the\nanswer of `GET /public/sign-in/context?host=` (tenancy, ADR 0056). **Presentation-safe fields only**: no\njurisdiction profile (the floor, the appeal days, the fine schedule and where the Assistant\nprocesses stay behind the session: `getSession().profile`), no id, no member count, no status.\n`unknown_host` is a result, not an error, and says nothing about which hosts exist: its other\nfields are all `null`."
+   },
+   "SignInContextUnknown": {
+    "type": "object",
+    "properties": {
+     "outcome": {
+      "const": "unknown_host"
+     },
+     "realm": {
+      "type": "null"
+     },
+     "brand": {
+      "type": "null"
+     },
+     "copy": {
+      "type": "null"
+     },
+     "languages": {
+      "type": "null"
+     },
+     "defaultLocale": {
+      "type": "null"
+     },
+     "methods": {
+      "type": "null"
+     },
+     "discovery": {
+      "type": "null"
+     },
+     "legal": {
+      "type": "null"
+     },
+     "environment": {
+      "type": "null"
+     },
+     "host": {
+      "type": "null"
+     }
+    },
+    "required": [
+     "outcome",
+     "realm",
+     "brand",
+     "copy",
+     "languages",
+     "defaultLocale",
+     "methods",
+     "discovery",
+     "legal",
+     "environment",
+     "host"
+    ],
+    "additionalProperties": false
    },
    "SignInHelp": {
     "type": "object",
@@ -66026,6 +66146,14 @@
      "label"
     ],
     "additionalProperties": false
+   },
+   "SignInMethodKey": {
+    "type": "string",
+    "enum": [
+     "passkey",
+     "sso"
+    ],
+    "description": "A way of signing in that the sign-in page may draw. Never a password (7.8.2)."
    },
    "SignInPolicy": {
     "type": "object",
@@ -66814,6 +66942,32 @@
      "gymnastics",
      "generic"
     ]
+   },
+   "SsoButton": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "description": "The provider's key in the authority's connection."
+     },
+     "label": {
+      "$ref": "#/components/schemas/LocalizedText"
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "saml",
+       "oidc"
+      ]
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "protocol"
+    ],
+    "additionalProperties": false,
+    "description": "One single sign-on button: its label and protocol, never an issuer, a client id or an address."
    },
    "StaffRoleKey": {
     "type": "string",

@@ -6,8 +6,21 @@
   "getSignInContext": {
    "deprecated": false,
    "inputOptional": false,
-   "inputFields": null,
-   "input": null,
+   "inputFields": {
+    "host": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "host": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "host"
+    ],
+    "additionalProperties": false
+   },
    "output": {
     "$ref": "#/$defs/SignInContext"
    }
@@ -156,28 +169,6 @@
      "current"
     ],
     "additionalProperties": false
-   }
-  },
-  "getAuthorityByHost": {
-   "deprecated": false,
-   "inputOptional": false,
-   "inputFields": {
-    "host": true
-   },
-   "input": {
-    "type": "object",
-    "properties": {
-     "host": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "host"
-    ],
-    "additionalProperties": false
-   },
-   "output": {
-    "$ref": "#/$defs/HostLookup"
    }
   },
   "getLiveStatus": {
@@ -26353,63 +26344,6 @@
    ],
    "additionalProperties": false
   },
-  "HostLookup": {
-   "anyOf": [
-    {
-     "type": "object",
-     "properties": {
-      "outcome": {
-       "const": "found"
-      },
-      "surface": {
-       "$ref": "#/$defs/HostSurface"
-      },
-      "authority": {
-       "$ref": "#/$defs/AuthorityPublic"
-      },
-      "languages": {
-       "type": "array",
-       "items": {
-        "type": "string"
-       },
-       "description": "Language tags the authority works in, the first being its default."
-      },
-      "environment": {
-       "type": "string",
-       "enum": [
-        "beta",
-        "staging",
-        "production"
-       ]
-      }
-     },
-     "required": [
-      "outcome",
-      "surface",
-      "authority",
-      "languages",
-      "environment"
-     ],
-     "additionalProperties": false
-    },
-    {
-     "type": "object",
-     "properties": {
-      "outcome": {
-       "const": "unknown_host"
-      },
-      "host": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "outcome",
-      "host"
-     ],
-     "additionalProperties": false
-    }
-   ]
-  },
   "HostSurface": {
    "type": "string",
    "enum": [
@@ -28478,8 +28412,8 @@
   "LinkKind": {
    "type": "string",
    "enum": [
-    "federation",
-    "authority"
+    "authority",
+    "federation"
    ]
   },
   "LinkState": {
@@ -34887,10 +34821,10 @@
         "type": "string",
         "enum": [
          "academies",
+         "authority",
          "officials",
          "report",
          "pack",
-         "authority",
          "hosting"
         ]
        },
@@ -34914,10 +34848,10 @@
      "type": "string",
      "enum": [
       "academies",
+      "authority",
       "officials",
       "report",
       "pack",
-      "authority",
       "hosting"
      ]
     },
@@ -41774,9 +41708,9 @@
   "RequirementGroupKey": {
    "type": "string",
    "enum": [
+    "authority",
     "safety",
     "federation",
-    "authority",
     "payments",
     "law"
    ]
@@ -43366,10 +43300,10 @@
      "type": "string",
      "enum": [
       "academies",
+      "authority",
       "officials",
       "report",
       "pack",
-      "authority",
       "hosting"
      ],
      "description": "The step the person leaves, and whether it is finished."
@@ -43381,10 +43315,10 @@
      "type": "string",
      "enum": [
       "academies",
+      "authority",
       "officials",
       "report",
       "pack",
-      "authority",
       "hosting"
      ],
      "description": "The step to open next."
@@ -46561,13 +46495,177 @@
    "additionalProperties": false
   },
   "SignInContext": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/SignInContextFound"
+    },
+    {
+     "$ref": "#/$defs/SignInContextUnknown"
+    }
+   ]
+  },
+  "SignInContextFound": {
    "type": "object",
    "properties": {
-    "authority": {
-     "$ref": "#/$defs/Authority"
+    "outcome": {
+     "const": "found"
     },
-    "profile": {
-     "$ref": "#/$defs/JurisdictionProfile"
+    "realm": {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "authority"
+      },
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "shortName": {
+       "type": "string"
+      },
+      "surface": {
+       "$ref": "#/$defs/HostSurface"
+      }
+     },
+     "required": [
+      "kind",
+      "name",
+      "shortName",
+      "surface"
+     ],
+     "additionalProperties": false
+    },
+    "brand": {
+     "type": "object",
+     "properties": {
+      "accent": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`#rrggbb`, or `null` while the authority has not published its brand (the Academorix look)."
+      },
+      "logoUrl": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The crest for light pages and for dark ones; `null` while there is none or it is not published."
+      },
+      "logoDarkUrl": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "accent",
+      "logoUrl",
+      "logoDarkUrl"
+     ],
+     "additionalProperties": false
+    },
+    "copy": {
+     "type": "object",
+     "properties": {
+      "heading": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "welcome": {
+       "$ref": "#/$defs/LocalizedText"
+      }
+     },
+     "required": [
+      "heading",
+      "welcome"
+     ],
+     "additionalProperties": false
+    },
+    "languages": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Language tags the authority works in, the first being its default."
+    },
+    "defaultLocale": {
+     "type": "string"
+    },
+    "methods": {
+     "type": "object",
+     "properties": {
+      "allowed": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SignInMethodKey"
+       }
+      },
+      "required": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/SignInMethodKey"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "When not `null`, only these are offered. Single sign-on is required where one is connected."
+      },
+      "sso": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SsoButton"
+       }
+      }
+     },
+     "required": [
+      "allowed",
+      "required",
+      "sso"
+     ],
+     "additionalProperties": false
+    },
+    "discovery": {
+     "type": "boolean",
+     "description": "Whether e-mail-first discovery runs (the address decides single sign-on or a passkey)."
+    },
+    "legal": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "label": {
+        "$ref": "#/$defs/LocalizedText"
+       },
+       "url": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "label",
+       "url"
+      ],
+      "additionalProperties": false
+     }
     },
     "environment": {
      "type": "string",
@@ -46576,15 +46674,79 @@
       "staging",
       "production"
      ]
+    },
+    "host": {
+     "type": "string",
+     "description": "The cleaned host this answer is for."
     }
    },
    "required": [
-    "authority",
-    "profile",
-    "environment"
+    "outcome",
+    "realm",
+    "brand",
+    "copy",
+    "languages",
+    "defaultLocale",
+    "methods",
+    "discovery",
+    "legal",
+    "environment",
+    "host"
    ],
    "additionalProperties": false,
-   "description": "What the sign-in page shows before anyone is signed in (public facts of the host)."
+   "description": "What the Academorix sign-in host (and the page) knows about a host before anyone is known: the\nanswer of `GET /public/sign-in/context?host=` (tenancy, ADR 0056). **Presentation-safe fields only**: no\njurisdiction profile (the floor, the appeal days, the fine schedule and where the Assistant\nprocesses stay behind the session: `getSession().profile`), no id, no member count, no status.\n`unknown_host` is a result, not an error, and says nothing about which hosts exist: its other\nfields are all `null`."
+  },
+  "SignInContextUnknown": {
+   "type": "object",
+   "properties": {
+    "outcome": {
+     "const": "unknown_host"
+    },
+    "realm": {
+     "type": "null"
+    },
+    "brand": {
+     "type": "null"
+    },
+    "copy": {
+     "type": "null"
+    },
+    "languages": {
+     "type": "null"
+    },
+    "defaultLocale": {
+     "type": "null"
+    },
+    "methods": {
+     "type": "null"
+    },
+    "discovery": {
+     "type": "null"
+    },
+    "legal": {
+     "type": "null"
+    },
+    "environment": {
+     "type": "null"
+    },
+    "host": {
+     "type": "null"
+    }
+   },
+   "required": [
+    "outcome",
+    "realm",
+    "brand",
+    "copy",
+    "languages",
+    "defaultLocale",
+    "methods",
+    "discovery",
+    "legal",
+    "environment",
+    "host"
+   ],
+   "additionalProperties": false
   },
   "SignInHelp": {
    "type": "object",
@@ -46650,6 +46812,14 @@
     "label"
    ],
    "additionalProperties": false
+  },
+  "SignInMethodKey": {
+   "type": "string",
+   "enum": [
+    "passkey",
+    "sso"
+   ],
+   "description": "A way of signing in that the sign-in page may draw. Never a password (7.8.2)."
   },
   "SignInPolicy": {
    "type": "object",
@@ -47438,6 +47608,32 @@
     "gymnastics",
     "generic"
    ]
+  },
+  "SsoButton": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "description": "The provider's key in the authority's connection."
+    },
+    "label": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "protocol": {
+     "type": "string",
+     "enum": [
+      "saml",
+      "oidc"
+     ]
+    }
+   },
+   "required": [
+    "key",
+    "label",
+    "protocol"
+   ],
+   "additionalProperties": false,
+   "description": "One single sign-on button: its label and protocol, never an issuer, a client id or an address."
   },
   "StaffRoleKey": {
    "type": "string",

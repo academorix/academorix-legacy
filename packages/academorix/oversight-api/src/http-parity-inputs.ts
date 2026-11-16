@@ -159,10 +159,11 @@ const POLYGON = [
 
 export const CASES: Partial<Record<OversightMethod, Case>> = {
   /* ---- session and sign-in ---- */
+  getSignInContext: { as: PUBLIC, input: () => ({ host: "localhost" }) },
   startSignIn: {
     as: PUBLIC,
     input: async (w, key) => ({
-      method: (await w.api.getSignInContext()).profile.signInMethods[0]!.key,
+      method: (await w.api.getSignInContext({ host: "localhost" })).methods!.sso[0]!.key,
       idempotencyKey: key,
     }),
   },

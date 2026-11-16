@@ -94,10 +94,6 @@ export function useAuthCall<K extends Call>(
 
 /* ---- Before a session --------------------------------------------------------------------- */
 
-/** What a host name stands for (the authority's public profile, or `unknown_host`). Public. */
-export const useAuthorityByHost = (host: string, enabled = true) =>
-  useOversightRead("session", "getAuthorityByHost", { host }, { staleTime: 60_000, enabled });
-
 /** Starts a sign-in and answers its first step. */
 export const useBeginSignIn = () => useAuthCall("beginSignIn");
 /** The provider's return, or the typed e-mailed code. A signed-in answer asks everything again. */

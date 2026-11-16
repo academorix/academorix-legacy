@@ -4,7 +4,8 @@ import {
   type AuthMethod,
   type AuthStep,
   type AuthorityPublic,
-  type HostLookup,
+  type HostSurface,
+  type SignInContext,
   type InvitationLookup,
   type InvitationView,
   type PasskeyAssertion,
@@ -75,32 +76,88 @@ const publicOf = (world: World): AuthorityPublic => ({
   brand: world.authority.brand,
 });
 
-/** What a host stands for: an authority's own address, or any host the demo is opened on. */
-export function lookupHost(rt: FixtureRuntime, rawHost: string): HostLookup {
-  const host = rawHost.trim().toLowerCase().replace(/:\d+$/, "");
+/** The authority a host stands for, and which of its addresses it is: or `null` (an unknown host). */
+function resolveHost(
+  rt: FixtureRuntime,
+  rawHost: string,
+): { world: World; surface: HostSurface; host: string } | null {
+  const host = rawHost.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
   const current = rt.world();
   for (const w of WORLDS) {
     const hosts = w.authority.hosts;
     const surface = (["officials", "register", "portal"] as const).find((s) => hosts[s] === host);
     if (!surface) continue;
-    const world = w.authority.id === current.authority.id ? current : worldFor(rt, w.authority.id);
     return {
-      outcome: "found",
+      world: w.authority.id === current.authority.id ? current : worldFor(rt, w.authority.id),
       surface,
-      authority: publicOf(world),
-      languages: world.profile.languages,
-      environment: "beta",
+      host,
     };
   }
   if (host && (DEMO_HOST.test(host) || host === "127.0.0.1"))
-    return {
-      outcome: "found",
-      surface: "officials",
-      authority: publicOf(current),
-      languages: current.profile.languages,
-      environment: "beta",
-    };
-  return { outcome: "unknown_host", host: rawHost };
+    return { world: current, surface: "officials", host };
+  return null;
+}
+
+const NO_CONTEXT: SignInContext = {
+  outcome: "unknown_host",
+  realm: null,
+  brand: null,
+  copy: null,
+  languages: null,
+  defaultLocale: null,
+  methods: null,
+  discovery: null,
+  legal: null,
+  environment: null,
+  host: null,
+};
+
+/**
+ * What the sign-in page may know before anyone is known (`GET /public/sign-in/context?host=`):
+ * presentation-safe fields only. The jurisdiction profile (the floor, the appeal days, the fine
+ * schedule, where the Assistant processes) is not here: it stays behind the session.
+ */
+export function signInContext(rt: FixtureRuntime, rawHost: string): SignInContext {
+  const found = resolveHost(rt, rawHost);
+  if (!found) return NO_CONTEXT;
+  const { world, surface, host } = found;
+  const { authority, profile } = world;
+  const brand = authority.brand;
+  const sso = profile.signInMethods
+    .filter((m) => m.kind === "saml" || m.kind === "oidc")
+    .map((m) => ({ key: m.key, label: m.label, protocol: m.kind as "saml" | "oidc" }));
+  const label = sso[0]?.label;
+  return {
+    outcome: "found",
+    realm: { kind: "authority", name: authority.name, shortName: authority.shortName, surface },
+    brand: {
+      // Until the authority publishes its brand, the page keeps the Academorix look.
+      accent: brand.published ? brand.colour : null,
+      logoUrl: brand.published ? (brand.crest?.light ?? null) : null,
+      logoDarkUrl: brand.published ? (brand.crest?.dark ?? null) : null,
+    },
+    copy: {
+      heading: { en: `Sign in to ${authority.shortName} Oversight` },
+      welcome: label
+        ? { en: `Continue with ${label.en}.`, ...(label["ar"] ? { ar: label["ar"] } : {}) }
+        : { en: "Sign in with a passkey." },
+    },
+    languages: profile.languages,
+    defaultLocale: profile.languages[0] ?? "en",
+    methods: {
+      // Officials never use passwords: single sign-on where it is connected, otherwise a passkey.
+      allowed: sso.length ? ["sso", "passkey"] : ["passkey"],
+      required: sso.length ? ["sso"] : null,
+      sso,
+    },
+    discovery: sso.length > 0,
+    legal: [
+      { key: "terms", label: { en: "Terms of use" }, url: "https://academorix.com/legal/terms" },
+      { key: "privacy", label: { en: "Privacy" }, url: "https://academorix.com/legal/privacy" },
+    ],
+    environment: "beta",
+    host,
+  };
 }
 
 const worldFor = (rt: FixtureRuntime, authorityId: string): World =>
@@ -110,8 +167,7 @@ const worldFor = (rt: FixtureRuntime, authorityId: string): World =>
 function unknownHost(rt: FixtureRuntime): { step: "unknown_host"; host: string } | null {
   const host = rt.host();
   if (host === undefined) return null;
-  const found = lookupHost(rt, host);
-  return found.outcome === "unknown_host" ? { step: "unknown_host", host } : null;
+  return resolveHost(rt, host) ? null : { step: "unknown_host", host };
 }
 
 /* ------------------------------------------------------------------------- shared helpers */
@@ -590,7 +646,7 @@ function inviteStep(rt: FixtureRuntime, r: InviteRecord, returnTo?: string): Aut
 
 type Calls = Pick<
   AuthApi,
-  | "getAuthorityByHost"
+  | "getSignInContext"
   | "beginSignIn"
   | "completeSignIn"
   | "beginPasskeyAuthentication"
@@ -617,8 +673,8 @@ const PURPOSES: readonly StepUpPurpose[] = [
 
 export function authFlowsFixture(rt: FixtureRuntime): Calls {
   return {
-    getAuthorityByHost: ({ host }) =>
-      rt.read("getAuthorityByHost", () => lookupHost(rt, String(host ?? ""))),
+    getSignInContext: ({ host }) =>
+      rt.read("getSignInContext", () => signInContext(rt, String(host ?? ""))),
 
     beginSignIn: (input) =>
       rt.act("beginSignIn", (): AuthStep => {

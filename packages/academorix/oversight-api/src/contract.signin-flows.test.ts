@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, key, makeAuth, MINUTE, START } from "./auth-test-kit";
+import {
+  apiFailure,
+  AUTHORITIES,
+  hostsOf,
+  key,
+  makeAuth,
+  MINUTE,
+  START,
+  worldOf,
+} from "./auth-test-kit";
 import { AUTH_REFUSALS, isAuthRefusal, type AuthStep, type OversightApi } from "./index";
 
 /*
@@ -30,7 +39,7 @@ describe.each(AUTHORITIES)("sign-in by the authority's provider (%s)", (authorit
     expect(redirect.url).toMatch(/^https:\/\/sso\./);
     expect(redirect.url).toContain(`state=${redirect.state}`);
     expect(redirect.url).toContain(encodeURIComponent("/auth/callback"));
-    const profile = (await t.api.getSignInContext()).profile;
+    const profile = worldOf(authorityId).profile;
     expect(profile.signInMethods.some((m) => m.key === redirect.provider)).toBe(true);
     const back = await t.api.demo!.answerAsIdentityProvider({
       state: redirect.state,
@@ -287,10 +296,7 @@ describe.each(AUTHORITIES)("sign-in with a passkey (%s)", (authorityId) => {
     const officials = await t.api.demo!.listDemoOfficials();
     const target = officials.find((o) => o.role === "head_of_licensing")!;
     // The sample's work address is first.last at the authority's domain.
-    const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
-      /^oversight\./,
-      "",
-    );
+    const domain = hostsOf(authorityId).officials.replace(/^oversight\./, "");
     expect(domain).toContain(".example");
     const known = step(
       await t.api.beginSignIn({
@@ -379,10 +385,7 @@ describe.each(AUTHORITIES)(
       const t = makeAuth(authorityId);
       const officials = await t.api.demo!.listDemoOfficials();
       const target = officials.find((o) => o.role === "analyst")!;
-      const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
-        /^oversight\./,
-        "",
-      );
+      const domain = hostsOf(authorityId).officials.replace(/^oversight\./, "");
       const email = `${target.name.en
         .toLowerCase()
         .split(/\s+/)
@@ -474,10 +477,7 @@ describe.each(AUTHORITIES)(
       const t = makeAuth(authorityId);
       const officials = await t.api.demo!.listDemoOfficials();
       const target = officials.find((o) => o.role === "analyst")!;
-      const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
-        /^oversight\./,
-        "",
-      );
+      const domain = hostsOf(authorityId).officials.replace(/^oversight\./, "");
       const email = `${target.name.en
         .toLowerCase()
         .split(/\s+/)
@@ -538,8 +538,7 @@ describe.each(AUTHORITIES)("limits and hosts (%s)", (authorityId) => {
 
   it("opens on the authority's own host", async () => {
     const t = makeAuth(authorityId);
-    const ctx = await t.api.getSignInContext();
-    const own = makeAuth(authorityId, { host: ctx.authority.hosts.officials });
+    const own = makeAuth(authorityId, { host: hostsOf(authorityId).officials });
     expect((await own.api.beginSignIn({ method: "sso" })).step).toBe("redirect");
   });
 
@@ -562,43 +561,136 @@ describe.each(AUTHORITIES)("limits and hosts (%s)", (authorityId) => {
   });
 });
 
-describe.each(AUTHORITIES)("a host's authority (%s)", (authorityId) => {
+describe.each(AUTHORITIES)("a host's sign-in context (%s)", (authorityId) => {
   it("names the authority a host serves, and which of its addresses it is", async () => {
     const t = makeAuth(authorityId);
-    const ctx = await t.api.getSignInContext();
+    const world = worldOf(authorityId);
     for (const surface of ["officials", "register", "portal"] as const) {
-      const found = await t.api.getAuthorityByHost({ host: ctx.authority.hosts[surface] });
+      const found = await t.api.getSignInContext({ host: world.authority.hosts[surface] });
       expect(found.outcome).toBe("found");
       if (found.outcome !== "found") throw new Error("unreachable");
-      expect(found.surface).toBe(surface);
-      expect(found.authority.shortName).toBe(ctx.authority.shortName);
-      expect(found.authority.brand.markInitials).toBe(ctx.authority.brand.markInitials);
-      expect(found.languages).toEqual(ctx.profile.languages);
-      // Public facts only: no official, reach or capability.
-      expect(JSON.stringify(found)).not.toMatch(/"can"|"reach"|"official"/);
+      expect(found.realm).toEqual({
+        kind: "authority",
+        name: world.authority.name,
+        shortName: world.authority.shortName,
+        surface,
+      });
+      expect(found.host).toBe(world.authority.hosts[surface]);
+      expect(found.languages).toEqual(world.profile.languages);
+      expect(found.defaultLocale).toBe(world.profile.languages[0]);
+      expect(found.environment).toBe("beta");
     }
   });
 
-  it("answers unknown_host, the host as asked, for a host no authority serves", async () => {
+  it("carries presentation-safe fields only: no jurisdiction profile, no official, no id", async () => {
     const t = makeAuth(authorityId);
-    const none = await t.api.getAuthorityByHost({ host: "nobody.example" });
-    expect(none).toEqual({ outcome: "unknown_host", host: "nobody.example" });
+    const world = worldOf(authorityId);
+    const found = await t.api.getSignInContext({ host: world.authority.hosts.officials });
+    if (found.outcome !== "found") throw new Error("unreachable");
+    expect(Object.keys(found).sort()).toEqual(
+      [
+        "brand",
+        "copy",
+        "defaultLocale",
+        "discovery",
+        "environment",
+        "host",
+        "languages",
+        "legal",
+        "methods",
+        "outcome",
+        "realm",
+      ].sort(),
+    );
+    const text = JSON.stringify(found);
+    // The profile stays behind the session: the floor, the appeal windows, the fine schedule, the
+    // Assistant's processing, the areas, the offices, the emergency numbers.
+    for (const word of [
+      "minCount",
+      "rateBase",
+      "appealWindowDays",
+      "appealDecisionDays",
+      "fineSchedule",
+      "fineCurrency",
+      "processedIn",
+      "assistant",
+      "emergencyNumbers",
+      "dataRegion",
+      "areas",
+      "offices",
+      "organisation",
+    ])
+      expect(text, word).not.toContain(`"${word}"`);
+    expect(text).not.toMatch(/"can"|"reach"|"official"|"id"/);
+    expect(JSON.stringify(world.profile.enforcement.fineSchedule)).not.toBe("null");
+    expect(found.realm.shortName).toBe(world.authority.shortName);
+    // Methods: single sign-on buttons by label and protocol, never an issuer, address or secret.
+    expect(found.methods.allowed).toEqual(["sso", "passkey"]);
+    expect(found.methods.required).toEqual(["sso"]);
+    expect(found.methods.sso).toEqual(
+      world.profile.signInMethods.map((m) => ({ key: m.key, label: m.label, protocol: m.kind })),
+    );
+    // Officials never use passwords: no such method is offered or can be required.
+    expect(JSON.stringify(found.methods)).not.toMatch(/password|code|link|google|apple/i);
+    expect(found.discovery).toBe(true);
+    expect(found.copy.heading.en).toContain(world.authority.shortName);
+    expect(found.legal.length).toBeGreaterThan(0);
   });
 
-  it("serves another authority's own host with that authority's profile", async () => {
+  it("gives the accent and the crest only once the brand is published", async () => {
+    const t = makeAuth(authorityId);
+    const world = worldOf(authorityId);
+    const host = world.authority.hosts.officials;
+    const published = await t.api.getSignInContext({ host });
+    if (published.outcome !== "found") throw new Error("unreachable");
+    expect(published.brand.accent).toBe(world.authority.brand.colour);
+    expect(published.brand.logoUrl).toBe(world.authority.brand.crest?.light ?? null);
+    expect(published.brand.logoDarkUrl).toBe(world.authority.brand.crest?.dark ?? null);
+    await t.api.demo!.setDemoShow({ show: "brandNotPublished", on: true, idempotencyKey: key() });
+    const draft = await t.api.getSignInContext({ host });
+    if (draft.outcome !== "found") throw new Error("unreachable");
+    // Until the authority publishes, the page keeps the Academorix look.
+    expect(draft.brand).toEqual({ accent: null, logoUrl: null, logoDarkUrl: null });
+  });
+
+  it("answers unknown_host with every other field null, for a host no authority serves", async () => {
+    const t = makeAuth(authorityId);
+    const none = await t.api.getSignInContext({ host: "nobody.example" });
+    expect(none).toEqual({
+      outcome: "unknown_host",
+      realm: null,
+      brand: null,
+      copy: null,
+      languages: null,
+      defaultLocale: null,
+      methods: null,
+      discovery: null,
+      legal: null,
+      environment: null,
+      host: null,
+    });
+    // It never says which hosts exist: an empty and a malformed host answer the same.
+    expect(await t.api.getSignInContext({ host: "" })).toEqual(none);
+  });
+
+  it("serves another authority's own host with that authority's words, cleaned of case and port", async () => {
     const t = makeAuth(authorityId);
     const other = AUTHORITIES.find((a) => a !== authorityId)!;
-    const o = makeAuth(other);
-    const host = (await o.api.getSignInContext()).authority.hosts.officials;
-    const found = await t.api.getAuthorityByHost({ host: host.toUpperCase() + ":443" });
-    expect(found.outcome).toBe("found");
+    const host = hostsOf(other).officials;
+    const found = await t.api.getSignInContext({ host: `${host.toUpperCase()}:443` });
     if (found.outcome !== "found") throw new Error("unreachable");
-    expect(found.authority.shortName).toBe((await o.api.getSignInContext()).authority.shortName);
+    expect(found.realm.shortName).toBe(worldOf(other).authority.shortName);
+    expect(found.host).toBe(host);
   });
 
-  it("needs no session", async () => {
+  it("needs no session, and the profile is behind one", async () => {
     const t = makeAuth(authorityId);
-    expect((await t.api.getAuthorityByHost({ host: "localhost:3400" })).outcome).toBe("found");
+    expect((await t.api.getSignInContext({ host: "localhost:3400" })).outcome).toBe("found");
     expect((await apiFailure(() => t.api.getSession())).code).toBe("unauthenticated");
+    await t.signInAs("head_of_licensing");
+    const session = await t.api.getSession();
+    expect(session.profile.minCount).toBeGreaterThanOrEqual(6);
+    expect(session.profile.appealWindowDays.fine).toBeGreaterThan(0);
+    expect(session.profile.enforcement.measureMaxMonths.ban).toBeGreaterThan(0);
   });
 });

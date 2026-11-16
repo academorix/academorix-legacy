@@ -6346,6 +6346,8 @@
   "oversight.signIn.pitch": "{Licences}, standards, {inspections} and the picture of youth sport, for {authority} officials. Children appear only as numbers.",
   "oversight.signIn.recorded": "For authorised users only. Every sign-in is recorded.",
   "oversight.signIn.title": "Sign in to {product}",
+  "oversight.signIn.unknownHost.body": "This address is not one of Oversight's. Check the link you were given, or ask your administrator for the right one.",
+  "oversight.signIn.unknownHost.title": "This address isn't served here",
   "oversight.signIn.who": "For {authority} officials and the reviewers {authority} invites.",
   "oversight.source.declaration": "Declaration",
   "oversight.source.document": "Document",

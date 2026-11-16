@@ -6346,6 +6346,8 @@
   "oversight.signIn.pitch": "{theLicences} والمعايير و{theInspections} وصورة رياضة الناشئين، لموظفي {authority}. يظهر الأطفال أعدادًا فقط.",
   "oversight.signIn.recorded": "للمستخدمين المصرّح لهم فقط. كل تسجيل دخول يُسجَّل.",
   "oversight.signIn.title": "تسجيل الدخول إلى {product}",
+  "oversight.signIn.unknownHost.body": "هذا العنوان ليس من عناوين منصة الرقابة. تحقق من الرابط الذي وصلك أو اطلب العنوان الصحيح من مسؤولك.",
+  "oversight.signIn.unknownHost.title": "هذا العنوان غير متاح هنا",
   "oversight.signIn.who": "لموظفي {authority} والمراجعين الذين تدعوهم.",
   "oversight.source.declaration": "إقرار",
   "oversight.source.document": "وثيقة",

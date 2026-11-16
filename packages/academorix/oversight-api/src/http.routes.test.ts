@@ -24,7 +24,9 @@ describe("route table helpers", () => {
 
   it("ignores a query string, decodes parameters and answers null for a stranger", () => {
     expect(matchRoute("GET", "/oversight/academies?q=a")?.method).toBe("listAcademies");
-    expect(matchRoute("GET", "/oversight/hosts/a%20b")?.params).toEqual({ host: "a b" });
+    expect(matchRoute("GET", "/public/authority/invitations/a%20b")?.params).toEqual({
+      token: "a b",
+    });
     expect(matchRoute("GET", "/oversight/nothing")).toBeNull();
     expect(matchRoute("DELETE", "/oversight/academies")).toBeNull();
   });

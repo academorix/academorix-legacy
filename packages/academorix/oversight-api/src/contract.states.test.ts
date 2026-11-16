@@ -137,19 +137,20 @@ describe.each(AUTHORITIES)("the register before the first full cycle (%s)", (aut
 
 describe.each(AUTHORITIES)("a brand that is not published (%s)", (authorityId) => {
   it("is published for both sample authorities", async () => {
-    const { api } = make(authorityId);
-    expect((await api.getSignInContext()).authority.brand.published).toBe(true);
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    expect((await api.getSession()).authority.brand.published).toBe(true);
   });
 
   it("says so on every answer that carries the authority", async () => {
     const { api, signInAs, show } = make(authorityId);
     await signInAs("head_of_licensing");
     await show("brandNotPublished");
-    expect((await api.getSignInContext()).authority.brand.published).toBe(false);
+    expect((await api.getSession()).authority.brand.published).toBe(false);
     expect((await api.getSession())!.authority.brand.published).toBe(false);
     expect((await api.getRegisterContext()).authority.brand.published).toBe(false);
     await show("brandNotPublished", false);
-    expect((await api.getSignInContext()).authority.brand.published).toBe(true);
+    expect((await api.getSession()).authority.brand.published).toBe(true);
   });
 
   it("refuses a state the demo does not know", async () => {

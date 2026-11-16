@@ -210,7 +210,7 @@ describe("the adapter's shape", () => {
         throw new TypeError("Failed to fetch");
       }) as unknown as typeof fetch,
     });
-    const e = await api.getSignInContext().catch((x) => x);
+    const e = await api.getSignInContext({ host: "localhost" }).catch((x) => x);
     expect(isNetworkError(e)).toBe(true);
     expect(e).toBeInstanceOf(ApiError);
   });
@@ -499,7 +499,7 @@ describe("a 401 reaches the app once per burst", () => {
     });
     const e = await api.getSession().catch((x) => x);
     expect(isApiError(e, "unauthenticated")).toBe(true);
-    await api.getSignInContext();
+    await api.getSignInContext({ host: "localhost" });
     expect(calls).toEqual([]);
     // A call that needs a session does.
     await api.getWall().catch(() => undefined);

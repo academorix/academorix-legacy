@@ -111,25 +111,63 @@ function saved(): PickerLocale {
   }
 }
 
-const ProfileContext = createContext<JurisdictionProfile | null>(null);
+/**
+ * What the words and names need of a jurisdiction profile: the terms, the languages, the time zone
+ * and the region. A signed-in session has the whole profile; before sign-in the app has only the
+ * host's presentation-safe context (languages), and the public register and portal only the public
+ * part of the profile their own context carries. Every other field is optional for that reason.
+ */
+export type ProfileFacts = Pick<
+  JurisdictionProfile,
+  "country" | "terms" | "languages" | "calendars" | "timeZone"
+> &
+  Partial<JurisdictionProfile>;
+
+const ProfileContext = createContext<ProfileFacts | null>(null);
+/** The host's languages from the public sign-in context (before any profile is known). */
+const HostLanguagesContext = createContext<readonly string[] | null>(null);
+
+/** The public register and portal hand the host the public part of their authority's profile. */
+const PublishProfileContext = createContext<(profile: ProfileFacts | null) => void>(() => {});
+
+/**
+ * Publishes the public profile of the page to the host (terms, region, time zone) for as long as
+ * the page is mounted, while no session holds the whole one.
+ */
+export function usePublishProfile(profile: ProfileFacts | null | undefined): void {
+  const publish = useContext(PublishProfileContext);
+  useEffect(() => {
+    if (!profile) return undefined;
+    publish(profile);
+    return () => publish(null);
+  }, [profile, publish]);
+}
 
 /** The languages of a profile that the picker offers (all fifteen with the dev flag). */
-function offeredFor(profile: JurisdictionProfile | null): readonly PickerLocale[] {
+function offeredFor(
+  profile: ProfileFacts | null,
+  languages: readonly string[] | null = null,
+): readonly PickerLocale[] {
   return offeredLocales({
-    profileLanguages: profile?.languages ?? null,
+    profileLanguages: profile?.languages ?? languages,
     coverage: COVERAGE,
     all: allLocales(),
   });
 }
 
 export function OversightI18n({
-  profile,
+  profile: sessionProfile,
+  languages = null,
   children,
 }: {
-  /** The host authority's profile, or `null` before it is known. */
+  /** The signed-in session's whole profile, or `null` before sign-in. */
   profile: JurisdictionProfile | null;
+  /** The host's languages from the public sign-in context, for the page before any session. */
+  languages?: readonly string[] | null;
   children: ReactNode;
 }) {
+  const [published, publish] = useState<ProfileFacts | null>(null);
+  const profile: ProfileFacts | null = sessionProfile ?? published;
   const [chosen, setChosen] = useState<PickerLocale>(saved);
   // A catalogue per language that has finished loading (`null`: no file, or it failed: English shows).
   const [catalogs, setCatalogs] = useState<Record<string, Record<string, string> | null>>({
@@ -137,7 +175,7 @@ export function OversightI18n({
   });
 
   // A language the authority does not offer is not used: fall back to its first one we have.
-  const offered = useMemo(() => offeredFor(profile), [profile]);
+  const offered = useMemo(() => offeredFor(profile, languages), [profile, languages]);
   const locale: PickerLocale = offered.includes(chosen) ? chosen : (offered[0] ?? "en");
   const catalog = catalogOf(locale);
 
@@ -172,29 +210,37 @@ export function OversightI18n({
   );
 
   return (
-    <ProfileContext.Provider value={profile}>
-      <I18nProvider
-        syncDocument
-        gregorianOnly
-        catalogs={providerCatalogs}
-        locale={ready ? locale : "en"}
-        locales={OVERSIGHT_LOCALES}
-        // Latin digits in every language; the profile's region only when it gives one.
-        region={profile?.country ?? null}
-        timeZone={profile?.timeZone ?? null}
-        onLocaleChange={setLocale}
-      >
-        {/* React Aria's own words (Dismiss, the drop zone) follow the language; digits stay Latin. */}
-        <AriaLocale locale={ariaTag(ready ? locale : "en", profile?.country)}>
-          {children}
-        </AriaLocale>
-      </I18nProvider>
-    </ProfileContext.Provider>
+    <PublishProfileContext.Provider value={publish}>
+      <HostLanguagesContext.Provider value={languages}>
+        <ProfileContext.Provider value={profile}>
+          <I18nProvider
+            syncDocument
+            gregorianOnly
+            catalogs={providerCatalogs}
+            locale={ready ? locale : "en"}
+            locales={OVERSIGHT_LOCALES}
+            // Latin digits in every language; the profile's region only when it gives one.
+            region={profile?.country ?? null}
+            timeZone={profile?.timeZone ?? null}
+            onLocaleChange={setLocale}
+          >
+            {/* React Aria's own words (Dismiss, the drop zone) follow the language; digits stay Latin. */}
+            <AriaLocale locale={ariaTag(ready ? locale : "en", profile?.country)}>
+              {children}
+            </AriaLocale>
+          </I18nProvider>
+        </ProfileContext.Provider>
+      </HostLanguagesContext.Provider>
+    </PublishProfileContext.Provider>
   );
 }
 
-/** The host authority's jurisdiction profile (`null` only before the first answer). */
-export function useProfile(): JurisdictionProfile | null {
+/**
+ * The jurisdiction profile the words and names read: the whole one once signed in, the public part
+ * on the register and the portal, `null` on the sign-in page (which needs none: its context carries
+ * the languages, the brand and the methods).
+ */
+export function useProfile(): ProfileFacts | null {
   return useContext(ProfileContext);
 }
 
@@ -204,7 +250,8 @@ export function useProfile(): JurisdictionProfile | null {
  */
 export function useOfferedLocales(): readonly PickerLocale[] {
   const profile = useProfile();
-  return useMemo(() => offeredFor(profile), [profile]);
+  const hostLanguages = useContext(HostLanguagesContext);
+  return useMemo(() => offeredFor(profile, hostLanguages), [profile, hostLanguages]);
 }
 
 const lower = lowerInSentence;
@@ -219,7 +266,7 @@ const lower = lowerInSentence;
  * authority's grouping.
  */
 function termValues(
-  profile: JurisdictionProfile | null,
+  profile: ProfileFacts | null,
   locale: PickerLocale,
   word: (key: string, fallback: string) => string,
 ): MessageValues {
@@ -259,17 +306,17 @@ function termValues(
   out.Licensed = word(`oversight.term.licence.${terms.licence}.doneCap`, "Licensed");
   out.licensing = word(`oversight.term.licence.${terms.licence}.field`, "licensing");
 
-  const leaf = profile?.levels[profile.levels.length - 1];
+  const leaf = profile?.levels?.[profile.levels.length - 1];
   const area = leaf ? text(leaf.label) : word("oversight.term.area.one", "area");
   const areas = leaf ? text(leaf.labelPlural) : word("oversight.term.area.many", "areas");
   out.area = lower(area, locale);
   out.areas = lower(areas, locale);
   out.Area = area;
   out.Areas = areas;
-  const unit = profile
+  const unit = profile?.organisation
     ? text(profile.organisation.unitLabel)
     : word("oversight.term.unit.one", "office");
-  const units = profile
+  const units = profile?.organisation
     ? text(profile.organisation.unitLabelPlural)
     : word("oversight.term.unit.many", "offices");
   out.unit = lower(unit, locale);

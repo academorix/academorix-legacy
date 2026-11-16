@@ -1,4 +1,9 @@
-import type { OversightApi, OversightSession } from "@academorix/oversight-api";
+import type {
+  AuthorityBrand,
+  OversightApi,
+  OversightSession,
+  SignInContext,
+} from "@academorix/oversight-api";
 import {
   OversightApiProvider,
   refreshOversight,
@@ -8,7 +13,7 @@ import {
 } from "@academorix/oversight-api/react";
 import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createBrowserRouter,
   Navigate,
@@ -33,6 +38,7 @@ import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
 import { NotInBetaScreen } from "./screens/not-in-beta";
 import { SignInScreen } from "./screens/sign-in";
+import { UnknownHostScreen } from "./screens/unknown-host";
 
 // Each section is its own chunk, so the sign-in page loads without the charts and the map.
 const CommandCentreScreen = lazy(async () => ({
@@ -247,12 +253,45 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
 });
 
-/** The authority's look and words around everything, as soon as the host's profile is known. */
+/** The host the page is served on: the authority is the host's, never what a visitor types. */
+const pageHost = () => window.location.host;
+
+/**
+ * The brand the public sign-in context gives (an accent and a crest, only once published): enough to
+ * paint the sign-in page in the authority's colour. A session brings the whole brand (heading face
+ * included) from the next answer.
+ */
+function brandOfContext(context: SignInContext | undefined): AuthorityBrand | null {
+  if (!context || context.outcome !== "found") return null;
+  const { brand, realm } = context;
+  const accent = brand.accent;
+  if (accent === null) return null;
+  return {
+    colour: accent,
+    markInitials: realm.shortName.slice(0, 2).toUpperCase(),
+    ...(brand.logoUrl
+      ? { crest: { light: brand.logoUrl, dark: brand.logoDarkUrl ?? brand.logoUrl } }
+      : {}),
+    published: true,
+    headingFont: "academorix-display",
+  };
+}
+
+/**
+ * The authority's look and words around everything: before sign-in the host's public context (brand,
+ * languages), once signed in the session's own brand and whole profile.
+ */
 function Host({ children }: { children: ReactNode }) {
-  const context = useSignInContext();
+  const context = useSignInContext(pageHost());
+  const session = useSession();
+  const found = context.data?.outcome === "found" ? context.data : null;
+  const brand = useMemo(
+    () => session.data?.authority.brand ?? brandOfContext(context.data),
+    [session.data, context.data],
+  );
   return (
-    <BrandProvider brand={context.data?.authority.brand ?? null}>
-      <OversightI18n profile={context.data?.profile ?? null}>
+    <BrandProvider brand={brand}>
+      <OversightI18n languages={found?.languages ?? null} profile={session.data?.profile ?? null}>
         <LocalizedAriaDefaults />
         {children}
       </OversightI18n>
@@ -285,7 +324,7 @@ function Splash({ children }: { children: ReactNode }) {
 
 /** Signed out: the sign-in. Signed in: the session, handed to every screen below. */
 function Gate() {
-  const context = useSignInContext();
+  const context = useSignInContext(pageHost());
   const session = useSession();
   const beta = useBetaAccess();
   const { preferMode } = useMode();
@@ -315,7 +354,13 @@ function Gate() {
         <BetaAccessScreen />
       </Suspense>
     );
-  if (!session.data) return <SignInScreen context={context.data} />;
+  // A host no authority serves is a state of the answer, not an error: the plain page says so.
+  if (!session.data)
+    return context.data.outcome === "found" ? (
+      <SignInScreen context={context.data} />
+    ) : (
+      <UnknownHostScreen />
+    );
   return <Outlet context={session.data} />;
 }
 

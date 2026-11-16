@@ -51,12 +51,12 @@ const STEP_ORDER = [
 function useAreaWords() {
   const profile = useProfile();
   const { text } = useI18n();
-  const top = profile?.levels.find((l) => l.level === 1);
+  const top = profile?.levels?.find((l) => l.level === 1);
   return {
     /** The widest level's word, as the authority's profile gives it. */
     top: top ? text(top.label) : "",
     level: (n: number | undefined) => {
-      const hit = profile?.levels.find((l) => l.level === n);
+      const hit = profile?.levels?.find((l) => l.level === n);
       return hit ? text(hit.label) : "";
     },
   };

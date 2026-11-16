@@ -9,8 +9,8 @@ export function useNames() {
   const profile = useProfile();
   const { text } = useI18n();
   return useMemo(() => {
-    const areas = new Map(profile?.areas.map((a) => [a.id, a]));
-    const offices = new Map(profile?.organisation.offices.map((o) => [o.id, o]));
+    const areas = new Map(profile?.areas?.map((a) => [a.id, a]));
+    const offices = new Map(profile?.organisation?.offices.map((o) => [o.id, o]));
     return {
       area: (id: string) => {
         const a = areas.get(id);

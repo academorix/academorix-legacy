@@ -28,10 +28,12 @@ describe("an authority's data region", () => {
     }
   });
 
-  it("is what the sign-in context and the session answer", async () => {
+  it("is what the session answers (the public sign-in context does not carry the profile)", async () => {
     for (const { authority, profile } of AUTHORITY_DEFINITIONS) {
       const api = createFixtureOversightApi({ latencyMs: 0, authorityId: authority.id });
-      const context = await api.getSignInContext();
+      const official = (await api.demo!.listDemoOfficials())[0]!;
+      await api.demo!.signInAs({ officialId: official.id, idempotencyKey: "region-session" });
+      const context = await api.getSession();
       expect(context.profile.dataRegion).toEqual(profile.dataRegion);
     }
   });

@@ -58,9 +58,11 @@ done later (row 21.9, deferred on 16 Nov).
 ## Consequences
 
 - A new authority is data and words, not code; the contract test keeps the guarantee.
-- The profile is large and partly public: the contract sends the whole of it in the public `getSignInContext`,
-  while ADR 0056's public sign-in context carries presentation-safe fields only. They must be reconciled
-  before real data (open question 1).
+- The profile is large and partly public. **Reconciled (16 Nov, A2):** the public `getSignInContext({ host })`
+  carries ADR 0056's presentation-safe fields only (realm name, brand accent and crest, copy, languages, methods,
+  legal links, environment); the whole profile (floor, appeal days, fine schedule, where the Assistant
+  processes, areas, offices, emergency numbers) is the signed-in `getSession().profile`, and the public register
+  and portal carry their own public part (`RegisterContext.profile`).
 - English wording must stay generic enough to read in every jurisdiction; reviewers check the catalogue.
 - Beta languages show a chip until read; offering a language the owner has not read is impossible by rule.
 
@@ -79,6 +81,6 @@ An authority whose law fits no preset in a way `termOverrides` cannot carry; a s
 
 ## Open questions for the owner
 
-1. Should the public sign-in context carry the whole profile (floor, appeal days, fine schedule), or only names,
-   languages, brand and sign-in method keys? (Recommended: the second.)
+1. ~~Should the public sign-in context carry the whole profile?~~ Answered: no, only names, languages, brand and
+   sign-in methods (above).
 2. When is the translation run commissioned, and who reads each language before Beta is lifted (row 21.9)?

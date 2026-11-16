@@ -5,6 +5,7 @@ import type {
   SignInContext,
 } from "@academorix/oversight-api";
 import {
+  noteSessionEnded,
   OversightApiProvider,
   refreshOversight,
   useBetaAccess,
@@ -815,7 +816,10 @@ export function App({ api }: { api: OversightApi }) {
   // A 401 on any call (once per burst) means the session ended: ask for it again, the gate answers
   // "signed out" and the sign-in shows in place, on the address the person was on.
   useEffect(() => {
-    setUnauthenticatedHandler(() => void refreshOversight(queryClient, ["session"]));
+    setUnauthenticatedHandler((reason) => {
+      noteSessionEnded(queryClient, reason);
+      void refreshOversight(queryClient, ["session"]);
+    });
     return () => setUnauthenticatedHandler(() => undefined);
   }, []);
   return (

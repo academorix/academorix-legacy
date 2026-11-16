@@ -41,13 +41,28 @@ const authHeaders = (token: string) => ({
   "x-oversight-request": "1",
 });
 
-/** Every session of the account as the API lists it, or null when the bearer is not a session (401). */
-async function listAll(token: string, api: string, f: typeof fetch): Promise<ApiSession[] | null> {
+/** Every session of the account as the API lists it, or the API's own refusal (a 401 says why). */
+async function listAll(
+  token: string,
+  api: string,
+  f: typeof fetch,
+): Promise<{ rows: ApiSession[] } | { refusal: Response }> {
   const res = await f(`${api}/auth/list-sessions`, { headers: authHeaders(token) });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const body = await res.text();
+    return {
+      refusal: new Response(body, {
+        status: res.status === 401 ? 401 : 503,
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      }),
+    };
+  }
   const rows = (await res.json().catch(() => null)) as unknown;
-  return Array.isArray(rows) ? (rows as ApiSession[]) : null;
+  return Array.isArray(rows) ? { rows: rows as ApiSession[] } : { refusal: unavailable() };
 }
+
+const unavailable = (): Response =>
+  json(503, { code: "unavailable", message: "try again", details: null });
 
 /** This authority's sessions of the account, and which one is the caller's. */
 export function ofThisRealm(
@@ -64,12 +79,14 @@ export function ofThisRealm(
   };
 }
 
-export function mySession(s: ApiSession, current: boolean) {
+export function mySession(s: ApiSession, current: boolean, userAgent?: string | null) {
   return {
     id: s.id,
     current,
     method: s.signInMethod === "sso" ? "sso" : "passkey",
-    device: deviceOf(s.userAgent),
+    // The sign-in host's exchange is made by the Worker, so a host session records no browser: the one
+    // browser the Worker can name is the caller's own, from this very request.
+    device: deviceOf(current ? (userAgent ?? s.userAgent) : s.userAgent),
     signedInAt: s.createdAt,
     lastSeenAt: s.lastActiveAt ?? s.updatedAt ?? s.createdAt,
     expiresAt: s.expiresAt,
@@ -93,19 +110,15 @@ export async function deviceSessions(
   f: typeof fetch = fetch,
 ): Promise<Response> {
   const all = await listAll(token, api, f);
-  const here = all ? ofThisRealm(all, token) : null;
+  if ("refusal" in all) return all.refusal;
+  const here = ofThisRealm(all.rows, token);
+  // A session of the sign-in host, or one of another realm, is not this host's: it is not a session here.
   if (!here)
-    return json(
-      401,
-      {
-        code: "unauthenticated",
-        message: "the request does not have valid authentication credentials for the operation",
-        details: {
-          fields: [{ field: "code", message: "identity_invalid_or_missing_credentials" }],
-        },
-      },
-      { "set-cookie": clearCookie(SESSION_COOKIE) },
-    );
+    return json(401, {
+      code: "unauthenticated",
+      message: "the request does not have valid authentication credentials for the operation",
+      details: { fields: [{ field: "code", message: "identity_invalid_or_missing_credentials" }] },
+    });
   const { current, sessions } = here;
 
   if (path === "/auth/list-sessions")
@@ -117,7 +130,7 @@ export async function deviceSessions(
             Number(b.id === current.id) - Number(a.id === current.id) ||
             Date.parse(b.createdAt) - Date.parse(a.createdAt),
         )
-        .map((s) => mySession(s, s.id === current.id)),
+        .map((s) => mySession(s, s.id === current.id, req.headers.get("user-agent"))),
     );
 
   if (path === "/auth/revoke-other-sessions") {
@@ -151,7 +164,6 @@ export async function deviceSessions(
       { "set-cookie": clearCookie(SESSION_COOKIE) },
     );
   }
-  if (!(await revokeByToken(target.token, token, api, f)))
-    return json(503, { code: "unavailable", message: "try again", details: null });
+  if (!(await revokeByToken(target.token, token, api, f))) return unavailable();
   return json(200, { sessionId: target.id, current: false });
 }

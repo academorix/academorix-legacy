@@ -478,21 +478,28 @@ describe("/api proxy", () => {
     const res = await call("/api/oversight/session", { cookies: [SESSION] }, f);
     assert.deepEqual(setCookies(res), []);
   });
-  it("a 401 or a successful sign-out clears the session cookie", async () => {
+  it("a successful sign-out clears the session cookie; a 401 does not (the page asks again to learn why)", async () => {
     const dead = await call(
       "/api/oversight/session",
       { cookies: [SESSION] },
       fakeApi(() => new Response("{}", { status: 401 })).f,
     );
-    assert.ok(
-      setCookies(dead).some((c) => c.startsWith(`${SESSION_COOKIE}=;`) && c.includes("Max-Age=0")),
-    );
+    assert.equal(dead.status, 401);
+    assert.deepEqual(setCookies(dead), []);
     const out = await call(
       "/api/auth/sign-out",
       { method: "POST", body: "{}", cookies: [SESSION], headers: { "x-oversight-request": "1" } },
       fakeApi(() => Response.json({ success: true })).f,
     );
-    assert.ok(setCookies(out).some((c) => c.startsWith(`${SESSION_COOKIE}=;`)));
+    assert.ok(
+      setCookies(out).some((c) => c.startsWith(`${SESSION_COOKIE}=;`) && c.includes("Max-Age=0")),
+    );
+    const failed = await call(
+      "/api/auth/sign-out",
+      { method: "POST", body: "{}", cookies: [SESSION], headers: { "x-oversight-request": "1" } },
+      fakeApi(() => new Response("{}", { status: 500 })).f,
+    );
+    assert.deepEqual(setCookies(failed), []);
   });
 });
 
@@ -578,6 +585,23 @@ describe("the devices of the person (the page never holds a token)", () => {
     assert.deepEqual(list[1]!.device, { kind: "desktop", browser: "Unknown", os: "Unknown" });
     assert.ok(!/token|PARENT|OTHERtoken|CURRENTtoken/.test(text), "no bearer in the answer");
   });
+  it("names the current device from this request's own user agent (the host sessions record none)", async () => {
+    const { f } = api();
+    const res = await handle(
+      new Request(`https://${HOST}/api/auth/list-sessions`, {
+        headers: {
+          cookie: cookieHeader(SESSION),
+          "user-agent":
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit Version/17.0 Mobile/15E148 Safari/604.1",
+        },
+      }),
+      env,
+      f,
+    );
+    const list = (await res.json()) as { current: boolean; device: unknown }[];
+    assert.deepEqual(list[0]!.device, { kind: "phone", browser: "Safari", os: "iOS" });
+    assert.deepEqual(list[1]!.device, { kind: "desktop", browser: "Unknown", os: "Unknown" });
+  });
   it("ends one session by its id, resolving the token on the server", async () => {
     const { f, revoked } = api();
     const res = await call("/api/auth/revoke-session", { token: "s-other" }, f);
@@ -602,14 +626,29 @@ describe("the devices of the person (the page never holds a token)", () => {
     assert.deepEqual(await res.json(), { revoked: 1 });
     assert.deepEqual(revoked, ["OTHERtokenOTHERtokenOTHERtoken12345"]);
   });
-  it("a session the API does not know is 401 and the cookie goes", async () => {
+  it("the API's own 401 is passed on, with its reason, and the cookie stays", async () => {
+    const ended = {
+      code: "unauthenticated",
+      message: "the session ended; sign in again",
+      details: { fields: [{ field: "code", message: "identity_session_ended" }] },
+    };
     const res = await call(
       "/api/auth/list-sessions",
       undefined,
-      fakeApi(() => new Response("{}", { status: 401 })).f,
+      fakeApi(() => Response.json(ended, { status: 401 })).f,
     );
     assert.equal(res.status, 401);
-    assert.ok(setCookies(res).some((c) => c.startsWith(`${SESSION_COOKIE}=;`)));
+    assert.deepEqual(await res.json(), ended);
+    assert.deepEqual(setCookies(res), []);
+  });
+  it("a session of the sign-in host (no realm) is not a session of this host", async () => {
+    const parentOnly = [row("s-parent", "CURRENTtokenCURRENTtokenCURRENT12", null)];
+    const res = await call(
+      "/api/auth/list-sessions",
+      undefined,
+      fakeApi(() => Response.json(parentOnly)).f,
+    );
+    assert.equal(res.status, 401);
   });
   it("without a cookie it is 401 and asks nothing of the API", async () => {
     const { f, calls } = api();

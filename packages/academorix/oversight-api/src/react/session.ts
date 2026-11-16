@@ -37,8 +37,13 @@ export function oversightSessionOptions(api: OversightCalls, qc: QueryClient) {
         return session;
       } catch (e) {
         if (isUnauthenticated(e)) {
-          // Signed out: remember why a session ended (`useSessionEndReason`) for the sign-in page.
-          qc.setQueryData<SessionEndReason | null>(ended, sessionEndReason(e) ?? null);
+          // Signed out: remember why a session ended (`useSessionEndReason`) for the sign-in page. A real
+          // server says why only to the first call after the end (`noteSessionEnded`): that reason stays
+          // when the probe that follows it has none, until the next sign-in.
+          qc.setQueryData<SessionEndReason | null>(
+            ended,
+            (previous) => sessionEndReason(e) ?? previous ?? null,
+          );
           return null;
         }
         throw e;
@@ -47,6 +52,16 @@ export function oversightSessionOptions(api: OversightCalls, qc: QueryClient) {
     staleTime: 30_000,
     retry: false,
   };
+}
+
+/**
+ * Remembers why a session ended, from the 401 of any call (the transport's `onUnauthenticated`): the
+ * identity service names the reason only on the first call after the end, and the session read that
+ * follows (`getAuthorityPrincipal`) finds none. `useSessionEndReason` then answers it on the sign-in page.
+ */
+export function noteSessionEnded(qc: QueryClient, reason: SessionEndReason | undefined): void {
+  if (reason)
+    qc.setQueryData<SessionEndReason | null>(oversightKey("session", "sessionEnded"), reason);
 }
 
 /** Start sign-in with one of the profile's methods. Everything is asked again afterwards. */

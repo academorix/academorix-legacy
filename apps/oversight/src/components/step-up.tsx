@@ -1,5 +1,10 @@
 import { isApiError } from "@academorix/oversight-api";
-import { refreshOversight, useCompleteStepUp, useSession } from "@academorix/oversight-api/react";
+import {
+  refreshOversight,
+  useCompleteStepUp,
+  useSession,
+  useSignInContext,
+} from "@academorix/oversight-api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@heroui/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -55,7 +60,10 @@ function StepUpSheet({ why, onClose }: { why: StepUpWhy; onClose: () => void }) 
   const [state, setState] = useState<CodeState>("idle");
   const [attempt, setAttempt] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const authority = session?.authority.shortName ?? "";
+  // The authority's name comes from the host's own context: the step-up can be asked before any session read worked.
+  const context = useSignInContext(window.location.hostname).data;
+  const authority =
+    (context?.outcome === "found" ? context.realm.shortName : session?.authority.shortName) ?? "";
 
   const submit = (code: string) => {
     if (code.length !== CODE_LENGTH || step.isPending) return;

@@ -46,6 +46,7 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
       renderTrigger={(open) => (
         <Button
           aria-label={rail ? `${t("oversight.shell.account")}: ${name}, ${role}` : undefined}
+          data-testid="account-menu"
           className={
             rail
               ? "h-auto w-full justify-center px-0 py-1.5"

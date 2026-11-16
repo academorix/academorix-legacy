@@ -223,6 +223,7 @@ export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from 
 export {
   useDemo,
   useSession,
+  noteSessionEnded,
   useSignInContext,
   useSignInRedirect,
   useSignOut,

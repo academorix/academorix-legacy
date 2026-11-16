@@ -142,8 +142,10 @@ export async function proxyApi(
   const out = new Response(res.body, res);
   out.headers.delete("set-cookie");
   for (const [k, v] of Object.entries(noStore)) out.headers.set(k, v);
-  // The session ended or was ended (sign-out, revoked, policy): the dead token goes.
-  if (token && (res.status === 401 || (path === "/auth/sign-out" && res.ok)))
+  // A sign-out ends the session: the token goes. A 401 does not clear it: the API says why a session ended
+  // (`identity_session_ended`) only on the first call after it did, and the page asks again right after a 401
+  // to learn who it is now; the next sign-in sets a new cookie over the dead one.
+  if (token && path === "/auth/sign-out" && res.ok)
     out.headers.append("set-cookie", clearCookie(SESSION_COOKIE));
   return out;
 }

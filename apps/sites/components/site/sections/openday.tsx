@@ -49,11 +49,11 @@ export function OpenDaySection({
   const d = dateBlock(s.date, ctx.locale);
   const hours =
     s.startTime && s.endTime
-      ? fill(w.openDayHours, { start: s.startTime, end: s.endTime })
+      ? fill(w.openDayHours, { start: s.startTime, end: s.endTime }, ctx.locale)
       : s.startTime
-        ? fill(w.openDayFrom, { start: s.startTime })
+        ? fill(w.openDayFrom, { start: s.startTime }, ctx.locale)
         : s.endTime
-          ? fill(w.openDayUntil, { end: s.endTime })
+          ? fill(w.openDayUntil, { end: s.endTime }, ctx.locale)
           : "";
   const place = t(ctx, s.place?.label);
   const meta = [d.long, hours, place].filter(Boolean).join(" · ");

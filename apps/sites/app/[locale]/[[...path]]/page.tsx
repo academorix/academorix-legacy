@@ -17,6 +17,7 @@ import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
 import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
+import { exactLocale } from "@/lib/locales";
 import { LANGUAGE_NAMES, wordsFor } from "@/lib/words";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
@@ -241,6 +242,17 @@ function ldNodes(r: Resolved, now: Date): object[] {
 }
 
 export default async function SitePageRoute({ params, searchParams }: PageProps) {
+  // A language code in another case (`/zh-hans`, `/PT-BR`) is a permanent redirect to the exact
+  // code (the Worker answers it first in production, lib/edge-request.ts `canonicalLocalePath`).
+  const { locale: asked, path: rest } = await params;
+  const exact = exactLocale(asked);
+  if (exact) {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries((await searchParams) ?? {}))
+      for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) query.append(k, one);
+    const qs = query.toString();
+    permanentRedirect(`/${exact}${rest?.length ? `/${rest.join("/")}` : ""}${qs ? `?${qs}` : ""}`);
+  }
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
   const view = await notFoundView(params, searchParams);
   // A page the site still explains, drawn into the Worker's 404 answer.

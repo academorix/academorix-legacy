@@ -31,10 +31,10 @@ export function AppBand({
     kind === "trial"
       ? own
         ? w.doneTrialOwn
-        : fill(w.doneTrialShared, { academy })
+        : fill(w.doneTrialShared, { academy }, ctx.locale)
       : own
         ? w.doneRegOwn
-        : fill(w.doneRegShared, { academy });
+        : fill(w.doneRegShared, { academy }, ctx.locale);
   const sms = view.channel === "sms";
   const signIn =
     kind === "trial"

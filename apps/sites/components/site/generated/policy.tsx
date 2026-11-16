@@ -112,7 +112,7 @@ export const policyPage: GeneratedPage = {
           <div className="st-sec-h">
             <h1 className="st-h1 st-doc-h">{hit.title}</h1>
             <p className="st-small st-muted">
-              {fill(w.policyVersion, { version: hit.policy.version, date: published })}
+              {fill(w.policyVersion, { version: hit.policy.version, date: published }, ctx.locale)}
             </p>
           </div>
           <BlocksSheet />

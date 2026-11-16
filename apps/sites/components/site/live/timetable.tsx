@@ -126,7 +126,7 @@ export function WeekGrid({
           const rows = dayRows(items, d.weekday, label);
           const on = d.date === today.date;
           const groups = new Set(rows.map((r) => r.item.key)).size;
-          const count = fill(w[GROUPS[plural.select(groups)]], { n: groups });
+          const count = fill(w[GROUPS[plural.select(groups)]], { n: groups }, ctx.locale);
           return (
             <section
               aria-labelledby={`${dayId(d.weekday)}-h`}
@@ -171,7 +171,9 @@ export function WeekGrid({
                         <span className="st-tnum">
                           <span className="st-slot-de">{clockSpan(start, end, ctx.locale)}</span>
                           <span className="st-slot-ps">{start}</span>
-                          <small className="st-slot-ph">{fill(w.until, { time: end })}</small>
+                          <small className="st-slot-ph">
+                            {fill(w.until, { time: end }, ctx.locale)}
+                          </small>
                         </span>
                         <span className="st-slot-b">
                           <b>{label(r.item)}</b>

@@ -9,7 +9,7 @@ import { RouteEffects } from "@/components/site/route-effects";
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
 import { appleBanner } from "@/lib/app-links";
-import { firstPaintFonts, scriptSheetHref } from "@/lib/locales";
+import { exactLocale, firstPaintFonts, scriptSheetHref } from "@/lib/locales";
 import { localeEnabled, siteIcon, siteOrigin } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
@@ -66,7 +66,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteRootLayout({ children, params }: Props) {
   const { locale: segment } = await params;
   const found = await currentSite();
-  const asked = found ? localeFor(segment, found.site.defaultLocale) : null;
+  // A code in another case (`/zh-hans`) draws in the language it names; the page redirects it to the
+  // exact code (the Worker does so first, in production).
+  const exact = exactLocale(segment);
+  const asked = found ? localeFor(exact ?? segment, found.site.defaultLocale) : null;
   if (!found || !asked) notFound();
   // A revamped site serves only the languages its document enables (`doc.locales`): the page itself
   // answers 404 for any other, and that 404 is drawn in the site's own language, in its own frame.

@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { EmbedOptions, EmbedWidget } from "@/lib/embed";
 import { siteTheme } from "@/lib/site-theme";
 import { liveItems } from "@/lib/v2-view";
-import type { SiteWordsData } from "@/lib/words";
+import { fill, type SiteWordsData } from "@/lib/words";
 
 import { ctxWords, type SiteQuery } from "../ctx";
 import { Ic } from "../icons";
@@ -180,7 +180,8 @@ export function EmbedFrame(props: {
               </span>
             ) : null
           }
-          title={w.title[widget].replace("{name}", academy.name)}
+          locale={locale}
+          title={fill(w.title[widget], { name: academy.name }, locale)}
         >
           {body}
         </WidgetShell>

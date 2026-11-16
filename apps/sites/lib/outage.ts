@@ -14,7 +14,7 @@ import { LOCALES, LOCALE_PREFIX, isRtl } from "./locales.ts";
  * indexed, with no script, cookie or third-party file: it carries its own small style.
  */
 
-/** Any of the fifteen: the shipped copy has three, the catalogue's last good copy has more. */
+/** Any of the fifteen: the build ships a minimal copy in each, the catalogue's last good copy replaces it. */
 export type OutageLocale = (typeof LOCALES)[number];
 /** The languages the build ships a minimal copy in (outage/words.json). */
 type ShippedLocale = keyof typeof shipped.title;
@@ -60,8 +60,8 @@ export function outageLocale(pathname: string, acceptLanguage: string | null): O
 
 /**
  * The outage words in `locale`, and the language they are really in (`lang`): the catalogue's last good
- * copy, else the minimal copy shipped for en, ar and ru, else English (a language of the fifteen that
- * has neither: its words come with the catalogue once one has been read).
+ * copy, else the minimal copy shipped in each of the fifteen languages, else English (never reached for
+ * a language of the fifteen; kept for a code the list does not know).
  */
 export function outageText(locale: OutageLocale) {
   const held = (globalThis as { __sitesOutageWords?: Phrases }).__sitesOutageWords;

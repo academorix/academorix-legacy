@@ -1,3 +1,4 @@
+import { isolateLatin } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 
 import { formsConfig, handleOf, viewForm } from "../booking-forms/api";
@@ -52,7 +53,9 @@ export async function EnquiryWidgetBody({
           <h2 className="st-h3">{s.eqDoneTitle}</h2>
           <p className="st-small">
             {section?.doneText ||
-              s.eqDoneBody.replace("{name}", ctx.academy.name).replace("{ref}", v.reference ?? "")}
+              s.eqDoneBody
+                .replace("{name}", isolateLatin(ctx.academy.name, ctx.locale))
+                .replace("{ref}", v.reference ?? "")}
           </p>
           <a className="st-link" href={localizeHref(base, ctx.locale, ctx.fallback)}>
             {s.askAnother}
@@ -67,7 +70,10 @@ export async function EnquiryWidgetBody({
           back={localizeHref(base, ctx.locale, ctx.fallback)}
           callHref={links.callHref}
           compact
-          confirmNote={s.regConfirmNote.replace("{name}", ctx.academy.name)}
+          confirmNote={s.regConfirmNote.replace(
+            "{name}",
+            isolateLatin(ctx.academy.name, ctx.locale),
+          )}
           handle={handle}
           hidden={postFields(ctx, base)}
           locale={ctx.locale}
@@ -107,7 +113,10 @@ export async function EnquiryWidgetBody({
       hidden={{ ...postFields(ctx, base), kind: "enquiry" }}
       locale={ctx.locale}
       look={section ? "section" : "widget"}
-      note={(section ? s.sectionNote : s.formNoteSelf).replace("{name}", ctx.academy.name)}
+      note={(section ? s.sectionNote : s.formNoteSelf).replace(
+        "{name}",
+        isolateLatin(ctx.academy.name, ctx.locale),
+      )}
       programmes={programmes}
       phone={links.phone}
       privacyHref={links.privacy}

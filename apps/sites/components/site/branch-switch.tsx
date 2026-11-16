@@ -45,7 +45,10 @@ export function BranchSwitch({ ctx }: { ctx: SiteCtx }) {
   if (!c) return null;
   return (
     <details className="st-branchpop">
-      <summary className="st-branchsw" aria-label={fill(ctx.frame.branchIs, { name: c.name })}>
+      <summary
+        className="st-branchsw"
+        aria-label={fill(ctx.frame.branchIs, { name: c.name }, ctx.locale)}
+      >
         <Ic name="pin" />
         {c.name}
         <Ic className="st-branchsw-v" name="chevronDown" />
@@ -77,7 +80,10 @@ export function BranchRow({ ctx }: { ctx: SiteCtx }) {
   if (!c) return null;
   return (
     <details className="st-menu-br">
-      <summary className="st-menu-i" aria-label={fill(ctx.frame.branchIs, { name: c.name })}>
+      <summary
+        className="st-menu-i"
+        aria-label={fill(ctx.frame.branchIs, { name: c.name }, ctx.locale)}
+      >
         <Ic name="pin" />
         <span>{c.name}</span>
         <span className="st-menu-end">{ctx.frame.changeBranch}</span>

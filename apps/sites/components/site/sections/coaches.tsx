@@ -106,7 +106,12 @@ export function CoachCard({
         <span className="w9-av">
           {item.photo ? (
             <>
-              <SiteImg alt={fill(c.photoOfName, { name })} avatar img={item.photo} sizes="88px" />
+              <SiteImg
+                alt={fill(c.photoOfName, { name }, ctx.locale)}
+                avatar
+                img={item.photo}
+                sizes="88px"
+              />
               <span aria-label={c.verifiedPhoto} className="w4-ver" role="img">
                 <Ic name="check" />
               </span>
@@ -114,7 +119,7 @@ export function CoachCard({
           ) : (
             <StaffCharacter
               kitColour={ctx.academy.brand}
-              label={fill(c.drawnCharacter, { name })}
+              label={fill(c.drawnCharacter, { name }, ctx.locale)}
               seed={item.key}
             />
           )}

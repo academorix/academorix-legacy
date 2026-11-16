@@ -11,8 +11,8 @@ import { PopEnhance } from "./pop-enhance";
 /*
  * The language switcher when a site offers more than four languages (owner, 16 Nov 2026: fifteen
  * languages; no board draws it, so it follows ui.md "Where a menu opens" and the branch switcher's
- * pattern). Four languages or fewer stay as the frame draws them: a link to the other language in the
- * header, every language in the footer and side by side in the phone menu.
+ * pattern). The header shows the menu from three languages (two languages are one link to the other);
+ * the footer and the phone menu list up to four side by side and open the menu above that.
  *
  *   header   a button with the visited language written in itself (globe, name, chevron) that opens a
  *            small menu 8 px below it, aligned to its end edge (the end half of the bar; mirrored in
@@ -28,8 +28,18 @@ import { PopEnhance } from "./pop-enhance";
  * the site's own sheet keeps its budget.
  */
 
-/** More languages than this make a menu. */
+/** More languages than this make a menu in the footer and the phone menu (they list four side by side). */
 export const INLINE_LANGUAGES = 4;
+
+/**
+ * More languages than this make a menu in the header, which has room for one "other language" link
+ * only: with a third language the header would name just one of them, so it opens the full list.
+ */
+export const HEADER_INLINE_LANGUAGES = 2;
+
+/** True when the header's language switch is a menu (three languages or more). */
+export const headerLangsAreMenu = (ctx: Pick<SiteCtx, "languages">): boolean =>
+  ctx.languages.length > HEADER_INLINE_LANGUAGES;
 
 /** True when the site's languages are a menu rather than links. */
 export const langsAreMenu = (ctx: Pick<SiteCtx, "languages">): boolean =>

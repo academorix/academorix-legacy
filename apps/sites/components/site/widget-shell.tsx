@@ -1,3 +1,4 @@
+import type { SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { fill } from "@/lib/words";
@@ -18,6 +19,7 @@ export type WidgetLook = "card" | "plain" | "compact";
 export function WidgetShell({
   title,
   academy,
+  locale,
   look = "card",
   siteAddress,
   poweredBy,
@@ -28,6 +30,8 @@ export function WidgetShell({
   /** The widget's job in words ("Book a free trial"): its heading and accessible name. */
   title: string;
   academy: { name: string; logo: string | null };
+  /** The widget's language, so the academy's name keeps its order inside a right-to-left name. */
+  locale?: SiteLocale;
   look?: WidgetLook;
   /** The academy's public site host, shown at the foot (`elite.sites.academorix.com`). */
   siteAddress: string | null;
@@ -46,7 +50,10 @@ export function WidgetShell({
     .filter(Boolean)
     .join(" ");
   return (
-    <main aria-label={fill("{title} · {name}", { title, name: academy.name })} className={cls}>
+    <main
+      aria-label={fill("{title} · {name}", { title, name: academy.name }, locale)}
+      className={cls}
+    >
       <div className="st-widget-h">
         <Crest logo={academy.logo} name={academy.name} size="sm" />
         <span className="col grow" style={{ gap: 0 }}>

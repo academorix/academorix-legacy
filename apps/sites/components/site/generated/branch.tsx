@@ -132,12 +132,12 @@ function weekLine(ctx: SiteCtx, items: readonly SiteLiveItem[]): string {
           ? fill(c.daysSpan, {
               from: first,
               to: weekdayName(r.days[r.days.length - 1]!, ctx.locale, "long"),
-            })
+            }, ctx.locale)
           : first;
       const time = fill(c.timeRange, {
         start: timeText(r.start, ctx.locale),
         end: timeText(r.end, ctx.locale),
-      });
+      }, ctx.locale);
       return `${days} ${time}`;
     }),
   );
@@ -158,8 +158,8 @@ function answerLine(ctx: SiteCtx, it: SiteLiveItem, groups: Group[], timed: Site
             sports: list.format(sports),
             min: Math.min(...mins),
             max: Math.max(...maxs),
-          })
-        : fill(c.sportsOnly, { sports: list.format(sports) }),
+          }, ctx.locale)
+        : fill(c.sportsOnly, { sports: list.format(sports) }, ctx.locale),
     );
   const week = weekLine(ctx, timed);
   if (week) out.push(`${week}.`);
@@ -172,7 +172,7 @@ function answerLine(ctx: SiteCtx, it: SiteLiveItem, groups: Group[], timed: Site
   ) {
     const low = fees.reduce((a, b) => (b!.amountMinor < a!.amountMinor ? b : a), first);
     const text = feeText(ctx, low);
-    if (text && low!.amountMinor > 0) out.push(fill(c.fromFee, { fee: text }));
+    if (text && low!.amountMinor > 0) out.push(fill(c.fromFee, { fee: text }, ctx.locale));
   }
   return out.join(" ");
 }
@@ -187,7 +187,7 @@ function lengthLine(ctx: SiteCtx, timed: readonly SiteLiveItem[]): string {
   if (!lens.length) return "";
   const lo = Math.min(...lens);
   const hi = Math.max(...lens);
-  return lo === hi ? fill(c.sessionsLastOne, { min: lo }) : fill(c.sessionsLast, { min: lo, max: hi });
+  return lo === hi ? fill(c.sessionsLastOne, { min: lo }, ctx.locale) : fill(c.sessionsLast, { min: lo, max: hi }, ctx.locale);
 }
 
 /** The group by weekday table (canvas SiteBranch "Training times each week"). */
@@ -198,7 +198,7 @@ function WeekTable({ ctx, items, label }: { ctx: SiteCtx; items: SiteLiveItem[];
   const at = (d: number) => (d === today ? "st-today" : undefined);
   return (
     <table className="w4-tt st-ltt">
-      <caption className="sr">{fill(c.weeklyAt, { branch: label })}</caption>
+      <caption className="sr">{fill(c.weeklyAt, { branch: label }, ctx.locale)}</caption>
       <thead>
         <tr>
           <th scope="col">{c.group}</th>
@@ -298,7 +298,7 @@ export const branchPage: GeneratedPage = {
                   timeZone: "UTC",
                 }).format(new Date(`${next.startsAt.slice(0, 10)}T12:00:00Z`)),
                 time: timeText(next.startsAt.slice(11, 16), ctx.locale),
-              })
+              }, ctx.locale)
             : "";
           const bookHere = book ? (
             <Btn ctx={ctx} link={book} look="ghost">
@@ -430,7 +430,7 @@ export const branchPage: GeneratedPage = {
                                 ctx.locale,
                                 "long",
                               ),
-                            }),
+                            }, ctx.locale),
                             lengthLine(ctx, timed),
                           ]
                             .filter(Boolean)

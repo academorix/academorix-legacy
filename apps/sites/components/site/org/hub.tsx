@@ -63,8 +63,8 @@ export function hubLead(ctx: SiteCtx, hub: PublicOrgHub): string {
   );
   const list = listOf(ctx);
   if (sports && towns.length)
-    return fill(w.leadSportsCities, { sports, cities: list.format(towns) });
-  if (sports) return fill(w.leadSports, { sports });
+    return fill(w.leadSportsCities, { sports, cities: list.format(towns) }, ctx.locale);
+  if (sports) return fill(w.leadSports, { sports }, ctx.locale);
   return w.leadOnly;
 }
 
@@ -79,11 +79,11 @@ export function cardMeta(ctx: SiteCtx, a: PublicOrgHubAcademy): string {
   const towns = a.cities.flatMap((id) => townName(id, ctx.locale) ?? []);
   const ages =
     a.minAge != null && a.maxAge != null
-      ? fill(w.ages, { min: a.minAge, max: a.maxAge })
+      ? fill(w.ages, { min: a.minAge, max: a.maxAge }, ctx.locale)
       : a.minAge != null
-        ? fill(w.agesFrom, { min: a.minAge })
+        ? fill(w.agesFrom, { min: a.minAge }, ctx.locale)
         : a.maxAge != null
-          ? fill(w.agesTo, { max: a.maxAge })
+          ? fill(w.agesTo, { max: a.maxAge }, ctx.locale)
           : "";
   return [
     a.branches ? plural(ctx.locale, w.branches, a.branches) : "",
@@ -141,7 +141,7 @@ function AcademyCard({ ctx, a, n }: { ctx: SiteCtx; a: PublicOrgHubAcademy; n: n
           <ExtLink
             className="st-btn st-btn-sm st-btn-ghost"
             href={`${origin}/`}
-            label={fill(w.visitOf, { name: a.name })}
+            label={fill(w.visitOf, { name: a.name }, ctx.locale)}
             rel="noopener"
             v2={ctx.v2}
           >
@@ -151,7 +151,7 @@ function AcademyCard({ ctx, a, n }: { ctx: SiteCtx; a: PublicOrgHubAcademy; n: n
             <ExtLink
               className="st-link"
               href={`${origin}${a.trialPath}`}
-              label={fill(w.trialAt, { name: a.name })}
+              label={fill(w.trialAt, { name: a.name }, ctx.locale)}
               rel="noopener"
               v2={ctx.v2}
             >
@@ -175,7 +175,7 @@ export function OrgHubPage({ ctx, hub }: { ctx: SiteCtx; hub: PublicOrgHub }) {
         <div className="st-wrap">
           <SiteNavLink
             ctx={ctx}
-            aria-label={fill(ctx.frame.homeOf, { name: hub.name })}
+            aria-label={fill(ctx.frame.homeOf, { name: hub.name }, ctx.locale)}
             className="st-logo"
             href={localizeHref("/", ctx.locale, ctx.fallback)}
           >
@@ -223,7 +223,11 @@ export function OrgHubPage({ ctx, hub }: { ctx: SiteCtx; hub: PublicOrgHub }) {
         <div className="st-wrap">
           <div className="st-foot-bottom">
             <span>
-              {fill(ctx.frame.copyright, { year: ctx.now.getUTCFullYear(), name: hub.name })}
+              {fill(
+                ctx.frame.copyright,
+                { year: ctx.now.getUTCFullYear(), name: hub.name },
+                ctx.locale,
+              )}
             </span>
             <nav aria-label={w.policies} className="row g12">
               <ExtLink href={hub.policies.privacy} rel="noopener" v2={ctx.v2}>

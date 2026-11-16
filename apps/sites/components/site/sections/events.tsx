@@ -142,7 +142,9 @@ function EventCard({ e, ctx, level: H }: { e: SiteEventItem; ctx: SiteCtx; level
               link={{ label: { [ctx.locale]: book }, href: e.bookingUrl }}
             >
               <span aria-hidden="true">{book}</span>
-              <span className="sr">{fill(words.actionFor, { action: book, title })}</span>
+              <span className="sr">
+                {fill(words.actionFor, { action: book, title }, ctx.locale)}
+              </span>
             </SiteLink>
           ) : null}
           {address ? (
@@ -170,9 +172,13 @@ function dateBlock(e: SiteEventItem, locale: SiteLocale, words: SectionStrings) 
   return {
     top: f({ month: "short" }, a),
     day,
-    end: fill(words.until, {
-      day: sameMonth ? f({ day: "numeric" }, b) : f({ day: "numeric", month: "short" }, b),
-    }),
+    end: fill(
+      words.until,
+      {
+        day: sameMonth ? f({ day: "numeric" }, b) : f({ day: "numeric", month: "short" }, b),
+      },
+      locale,
+    ),
   };
 }
 
@@ -203,7 +209,7 @@ function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings):
         DAY,
     ) + 1;
   const rule = new Intl.PluralRules(intl(locale)).select(days);
-  const count = fill(words.days[rule] ?? words.days.other, { n: days });
+  const count = fill(words.days[rule] ?? words.days.other, { n: days }, locale);
   // The daily hours: the first day's start to the last day's end, as clock times.
   const clock = (d: Date) => new Date(Date.UTC(1970, 0, 1, d.getUTCHours(), d.getUTCMinutes()));
   const from = clock(a);
@@ -211,7 +217,7 @@ function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings):
   const lines = [joinParts([count, date.formatRange(a, b)], locale)];
   if (to > from)
     lines.push(
-      fill(words.eachDay, { time: clockSpan(time.format(from), time.format(to), locale) }),
+      fill(words.eachDay, { time: clockSpan(time.format(from), time.format(to), locale) }, locale),
     );
   return lines;
 }

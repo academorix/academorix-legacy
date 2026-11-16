@@ -80,6 +80,16 @@ export const LOCALE_VIEW: Record<SiteLocale, LocaleView> = {
 export const isLocale = (v: unknown): v is SiteLocale =>
   typeof v === "string" && (LOCALES as readonly string[]).includes(v);
 
+/**
+ * The exact code (`zh-Hans`, `pt-BR`) a segment names when it is written in another case
+ * (`zh-hans`, `PT-BR`, `HI`), else null: the address of a language is its exact code, and any other
+ * case of it is answered with a permanent redirect to it (`canonicalLocalePath`, lib/edge-request.ts).
+ */
+export const exactLocale = (segment: string): SiteLocale | null => {
+  const lower = segment.toLowerCase();
+  return LOCALES.find((code) => code !== segment && code.toLowerCase() === lower) ?? null;
+};
+
 /** The view of a language; an unknown code reads as English. */
 export const viewOf = (locale: SiteLocale | string): LocaleView =>
   LOCALE_VIEW[locale as SiteLocale] ?? LOCALE_VIEW.en;
@@ -111,6 +121,17 @@ export const spellsOut = (locale: SiteLocale | string): boolean =>
  */
 export const isolate = (value: string, locale: SiteLocale | string): string =>
   isRtl(locale) ? `\u2068${value}\u2069` : value;
+
+/**
+ * A text written in Latin letters (an academy, branch, team or programme name) set inside a right-to-left
+ * sentence, isolated like a phone number (`isolate`) so it keeps its own order and the sentence's
+ * punctuation stays where the sentence puts it. A text with no Latin letter, one already isolated, and
+ * every left-to-right language get it back unchanged.
+ */
+export const isolateLatin = (value: string, locale: SiteLocale | string): string =>
+  isRtl(locale) && /[A-Za-z]/.test(value) && !/[\u2066-\u2069]/.test(value)
+    ? isolate(value, locale)
+    : value;
 
 /** The comma between two parts of a line in the visited language. */
 export const commaOf = (locale: SiteLocale | string): string => viewOf(locale).comma;

@@ -36,8 +36,8 @@ export function AppSheet() {
 export const getAppTitle = (ctx: SiteCtx, app: PublicSiteApp): string => {
   const w = appWords(ctx);
   return app.which === "own"
-    ? fill(w.getOwn, { app: app.name })
-    : fill(w.getShared, { academy: ctx.academy.name });
+    ? fill(w.getOwn, { app: app.name }, ctx.locale)
+    : fill(w.getShared, { academy: ctx.academy.name }, ctx.locale);
 };
 
 /** The app's icon: the academy's crest (its own app) or the Academorix bars (the shared app). */
@@ -59,7 +59,7 @@ export function AppIcon({
     .filter(Boolean)
     .join(" ");
   return (
-    <span aria-label={fill(w.appIcon, { app: app.name })} className={cls} role="img">
+    <span aria-label={fill(w.appIcon, { app: app.name }, ctx.locale)} className={cls} role="img">
       {app.which === "own" ? (
         <Crest logo={ctx.academy.logo} name={ctx.academy.name} />
       ) : (
@@ -159,7 +159,11 @@ export function AppQr({
   const href = appHref(ctx, app);
   return (
     <div className={layout === "v" ? "ap-qr ap-v" : "ap-qr ap-sm"}>
-      <span aria-label={label ?? fill(w.qrFor, { app: app.name })} className="code" role="img">
+      <span
+        aria-label={label ?? fill(w.qrFor, { app: app.name }, ctx.locale)}
+        className="code"
+        role="img"
+      >
         <QrCode text={href} />
       </span>
       <span className="t">
@@ -226,7 +230,7 @@ export function AppPhone({ ctx, app }: { ctx: SiteCtx; app: PublicSiteApp }) {
   const p = appWords(ctx).phone;
   const tabs = ["home", "calendar", "pay", "message", "person"] as const;
   return (
-    <div aria-label={fill(p.label, { app: app.name })} className="fr-iphone" role="img">
+    <div aria-label={fill(p.label, { app: app.name }, ctx.locale)} className="fr-iphone" role="img">
       <span aria-hidden="true" className="fr-btns">
         <i />
         <i />

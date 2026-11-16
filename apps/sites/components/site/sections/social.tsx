@@ -38,7 +38,7 @@ export function SocialSection({
         </div>
         <div className="st-unavail">
           <Ic name="info" />
-          <span>{fill(w.postGone, { service })}</span>
+          <span>{fill(w.postGone, { service }, ctx.locale)}</span>
         </div>
         {title ? (
           <b className="st-h4 sx-gone-t">
@@ -57,7 +57,7 @@ export function SocialSection({
       <ExtLink
         className="st-card sx-post"
         href={s.url}
-        label={fill(w.postAria, { title: title || service, service })}
+        label={fill(w.postAria, { title: title || service, service }, ctx.locale)}
         mark={false}
         v2={ctx.v2}
       >
@@ -82,7 +82,7 @@ export function SocialSection({
             </span>
           ) : null}
           <span className="st-meta st-outline">
-            <span>{fill(w.opensOn, { service })}</span>
+            <span>{fill(w.opensOn, { service }, ctx.locale)}</span>
             <ExtMark />
           </span>
         </span>

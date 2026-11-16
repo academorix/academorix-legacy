@@ -114,7 +114,7 @@ export function renderTrial(input: GeneratedInput) {
           <Picked change={TRIAL_BASE} ctx={ctx} icon="calendar" s={s}>
             {[when(ctx, picked), t(ctx, picked.item.label), place].filter(Boolean).join(" · ")}
           </Picked>
-          <FormNote>{fill(s.trialHandOff, { name, date: when(ctx, picked) })}</FormNote>
+          <FormNote>{fill(s.trialHandOff, { name, date: when(ctx, picked) }, ctx.locale)}</FormNote>
           <HandOffNav back={TRIAL_BASE} ctx={ctx} link={pickedLink} s={s} />
         </div>
       </>,
@@ -124,14 +124,14 @@ export function renderTrial(input: GeneratedInput) {
   const anyLink = !!picks?.some((p) => linkOf(p)) || (!picks && !!fallbackLink);
   const head = (
     <StepHead
-      lead={anyLink ? fill(s.trialLead, { name }) : null}
+      lead={anyLink ? fill(s.trialLead, { name }, ctx.locale) : null}
       s={s}
       step={anyLink && picks ? { n: 1, total: 2, name: s.stepPickDate } : null}
       title={s.trialTitle}
     />
   );
   const noLink = anyLink ? null : (
-    <Notice>{fill(ways ? s.byContact : s.notOnline, { name })}</Notice>
+    <Notice>{fill(ways ? s.byContact : s.notOnline, { name }, ctx.locale)}</Notice>
   );
 
   // The live list could not be read: say so, and still offer the academy's own link.
@@ -175,7 +175,11 @@ export function renderTrial(input: GeneratedInput) {
                 key="all"
                 meta={
                   <span className="st-meta">
-                    {fill(s.nextDate, { date: longDate(picks[0]!.item.startsAt, ctx.locale) })}
+                    {fill(
+                      s.nextDate,
+                      { date: longDate(picks[0]!.item.startsAt, ctx.locale) },
+                      ctx.locale,
+                    )}
                   </span>
                 }
                 selected={!at}
@@ -189,7 +193,7 @@ export function renderTrial(input: GeneratedInput) {
                   lead={<Ic name="pin" size={18} />}
                   meta={
                     <span className="st-meta">
-                      {fill(s.nextDate, { date: longDate(p.next, ctx.locale) })}
+                      {fill(s.nextDate, { date: longDate(p.next, ctx.locale) }, ctx.locale)}
                     </span>
                   }
                   selected={at?.key === p.key}
@@ -203,7 +207,7 @@ export function renderTrial(input: GeneratedInput) {
           anyLink ? (
             <Choices
               id="bk-dates"
-              title={at ? fill(s.datesAt, { place: t(ctx, at.label) }) : s.dates}
+              title={at ? fill(s.datesAt, { place: t(ctx, at.label) }, ctx.locale) : s.dates}
             >
               {[
                 ...shown.map((p) => (
@@ -230,7 +234,7 @@ export function renderTrial(input: GeneratedInput) {
           ) : (
             <section aria-labelledby="bk-dates" className="bk-choice">
               <h2 className="bk-legend" id="bk-dates">
-                {at ? fill(s.datesAt, { place: t(ctx, at.label) }) : s.dates}
+                {at ? fill(s.datesAt, { place: t(ctx, at.label) }, ctx.locale) : s.dates}
               </h2>
               <ul className="bk-trials">
                 {shown.map((p) => (
@@ -316,7 +320,7 @@ export function trialMetadata(input: GeneratedInput): Metadata | null {
   return bookingMetadata(input, {
     base: TRIAL_BASE,
     title: s.trialTitle,
-    description: fill(s.trialDescription, { name: input.found.academy.name }),
+    description: fill(s.trialDescription, { name: input.found.academy.name }, input.locale),
     real: !!m.picks?.length,
     atBase: m.view.view === "list",
   });

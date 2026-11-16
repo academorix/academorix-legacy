@@ -31,7 +31,7 @@ export function AppSection({ s, ctx, first }: { s: SiteAppSection; ctx: SiteCtx;
   const lead = t(ctx, s.intro) ? (
     <W ctx={ctx} v={s.intro} />
   ) : (
-    fill(w.leadOwn, { academy: ctx.academy.name })
+    fill(w.leadOwn, { academy: ctx.academy.name }, ctx.locale)
   );
   return (
     <Section className="sx-adsec" ctx={ctx} label={undefined} s={s} tone="alt">

@@ -195,7 +195,7 @@ export function AuthorLine({
         {author.photo ? (
           <>
             <SiteImg
-              alt={fill(w.photoOf, { name })}
+              alt={fill(w.photoOf, { name }, ctx.locale)}
               avatar
               img={{ ...author.photo, focal: null }}
               sizes="44px"
@@ -208,7 +208,7 @@ export function AuthorLine({
           <StaffCharacter
             className="w9-nav"
             kitColour={ctx.academy.brand}
-            label={fill(w.drawnCharacter, { name })}
+            label={fill(w.drawnCharacter, { name }, ctx.locale)}
             seed={author.key}
           />
         )}

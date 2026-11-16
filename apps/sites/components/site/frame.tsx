@@ -10,7 +10,7 @@ import { timeText } from "@/lib/v2-view";
 import { BranchRow, BranchSwitch } from "./branch-switch";
 import { t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
-import { langHref, LangMenu, LangRow, langsAreMenu } from "./lang-menu";
+import { headerLangsAreMenu, langHref, LangMenu, LangRow, langsAreMenu } from "./lang-menu";
 import { Btn, hrefIn, isOutbound, SiteLink, SiteNavLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
@@ -145,7 +145,7 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
         ) : null}
         <div className="st-headtools">
           <BranchSwitch ctx={ctx} />
-          {langsAreMenu(ctx) ? (
+          {headerLangsAreMenu(ctx) ? (
             <LangMenu ctx={ctx} />
           ) : other ? (
             <LangLink className="st-lang" ctx={ctx} to={other} />
@@ -319,17 +319,21 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
           <b className="st-h4">{ctx.frame.stickyTitle}</b>
           {ctx.terms.trial?.kind === "priced" ? (
             <span className="st-meta">
-              {fill(ctx.frame.stickyPrice, {
-                price: siteMoney({
-                  amountMinor: ctx.terms.trial.priceMinor,
-                  currency: ctx.terms.trial.currency,
-                }),
-              })}
+              {fill(
+                ctx.frame.stickyPrice,
+                {
+                  price: siteMoney({
+                    amountMinor: ctx.terms.trial.priceMinor,
+                    currency: ctx.terms.trial.currency,
+                  }),
+                },
+                ctx.locale,
+              )}
             </span>
           ) : null}
           {next ? (
             <time className="st-meta" dateTime={next.at}>
-              {fill(ctx.frame.stickyNext, { date: next.date, time: next.time })}
+              {fill(ctx.frame.stickyNext, { date: next.date, time: next.time }, ctx.locale)}
             </time>
           ) : null}
         </span>
@@ -425,7 +429,11 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
         <FootAppLine ctx={ctx} />
         <div className="st-foot-bottom">
           <span>
-            {fill(ctx.frame.copyright, { year: ctx.now.getUTCFullYear(), name: ctx.academy.name })}
+            {fill(
+              ctx.frame.copyright,
+              { year: ctx.now.getUTCFullYear(), name: ctx.academy.name },
+              ctx.locale,
+            )}
           </span>
           <span className="st-powered" lang="en">
             <span lang={ctx.locale}>{ctx.frame.poweredBy}</span> <b>Academorix</b>

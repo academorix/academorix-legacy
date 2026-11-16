@@ -25,12 +25,15 @@
 //        when one of the frame's own filter chips asked for it (`by=filter`); a press on a
 //        booking button is counted by the `/~embed/go` route on its way to the academy's page.
 //        Every other path is answered as before.
+//   case   a language code written in another case (`/zh-hans`, `/PT-BR`) answers 308 to the exact
+//        code (lib/edge-request.ts `canonicalLocaleRedirect`), query kept, before anything else.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
 import {
   asNotFound,
   asRscAnswer,
+  canonicalLocaleRedirect,
   isNotFoundViewPath,
   isRscRequest,
   notFoundViewRequest,
@@ -66,6 +69,10 @@ export default {
   async fetch(request, env, ctx) {
     // One fetch for every path, always through the credential-stripping wrapper.
     const path = new URL(request.url).pathname;
+    // A language code in another case (`/zh-hans`, `/PT-BR`) moves permanently to its exact code,
+    // for every path (a page, a preview, a widget frame), before the app runs.
+    const moved = canonicalLocaleRedirect(request);
+    if (moved) return withResponseHeaders(moved, env.ACADEMORIX_APP_ENV, path);
     const served = openNext.fetch(withoutCredentials(request), env, ctx);
     let res = await served.catch(() => new Response(null, { status: 500 }));
     // Soft navigation (the client's data request for a page): see the header. Before the steps

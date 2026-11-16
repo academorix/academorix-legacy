@@ -716,6 +716,7 @@ html.ax{scroll-padding-top:16px}
 .ax [dir="rtl"] .st-ltr,.ax [lang="ar"] .st-ltr{white-space:nowrap}
 .ax :is(h1,h2,h3,h4,p,dd,li,.st-h4){overflow-wrap:break-word}
 .ax [lang="ru"] :is(p,dd,.st-lead,.st-small,.st-meta){hyphens:auto}
+.ax [lang="ar"] *,.ax[lang="ar"] *{hyphens:manual}
 .ax .st-btn-ghost:active,.ax .st-btn-quiet:active,.ax .st-nav a:active,.ax .st-lang:active,.ax .st-menu a:active,.ax .st-menubtn:active,.ax .st-q>summary:active,.ax .st-daypick>a:active,.ax a.chip:not(.on):active,.ax a.st-slot:active{background:color-mix(in oklab,var(--foreground) 10%,var(--st-ground))}
 .ax .st-foot-links a:active,.ax .st-langs a:active,.ax .st-crumbs a:active,.ax a.st-link:active{text-decoration:underline;text-underline-offset:3px}
 @media (hover: hover){.ax .st-menu .st-menu-langs>a:hover{background:var(--st-ground-2)}.ax .st-menu a[aria-current]:hover{background:var(--accent-soft)}.ax .st-phone .st-lweek a.st-slot:hover{background:var(--st-ground-2)}.ax .st-menu a:hover,.ax .st-menu .st-menu-i:hover{background:var(--st-ground-2)}.ax .st-foot-bottom a:hover,.ax .w9-lb a:hover{text-decoration:underline;text-underline-offset:3px}.ax a.st-badge:hover{filter:brightness(0.94)}.ax .w9-gal a:hover{box-shadow:0 0 0 2px var(--link)}.ax .st-logo:hover b{text-decoration:underline;text-underline-offset:3px}}

@@ -1,6 +1,6 @@
 import type { SiteLocale, SiteWordsPayload } from "@academorix/domain";
 
-import { LOCALES, LOCALE_VIEW, viewOf } from "./locales.ts";
+import { LOCALES, LOCALE_VIEW, isolateLatin, viewOf } from "./locales.ts";
 import type {
   BookingStrings,
   ContentStrings,
@@ -85,9 +85,23 @@ export const LANGUAGE_NAMES: Record<SiteLocale, string> = Object.fromEntries(
   LOCALES.map((l) => [l, LOCALE_VIEW[l].native]),
 ) as Record<SiteLocale, string>;
 
-/** `{key}` placeholders filled from `vars`. */
-export const fill = (s: string, vars: Record<string, string | number>): string =>
-  s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+/**
+ * `{key}` placeholders filled from `vars`. Given the visited `locale`, a right-to-left language
+ * (Arabic, Urdu, Persian) isolates a text value that holds Latin letters (an academy, branch, team or
+ * programme name written in English) the way a phone number is isolated (`isolate`, lib/locales.ts): the
+ * name keeps its own order and the punctuation after it stays where the sentence puts it. Numbers and
+ * texts with no Latin letter are left as they are, and a left-to-right language gets the plain text.
+ */
+export const fill = (
+  s: string,
+  vars: Record<string, string | number>,
+  locale?: SiteLocale | string,
+): string =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = vars[k];
+    if (v === undefined || v === null) return "";
+    return locale && typeof v === "string" ? isolateLatin(v, locale) : String(v);
+  });
 
 /** A counted word: one text per plural form of the language. */
 export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };

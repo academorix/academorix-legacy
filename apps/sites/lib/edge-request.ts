@@ -12,7 +12,7 @@
  * token, so it keeps `Authorization` (never `Cookie`).
  */
 
-import { LOCALE_PREFIX } from "./locales.ts";
+import { LOCALE_PREFIX, exactLocale } from "./locales.ts";
 
 /** Request headers an academy site never needs. */
 export const CREDENTIAL_HEADERS: readonly string[] = ["cookie", "authorization"];
@@ -164,4 +164,31 @@ export function asRscAnswer(res: Response): Response {
   const cc = (res.headers.get("cache-control") ?? "").toLowerCase();
   if (!/\b(private|no-store)\b/.test(cc)) out.headers.set("cache-control", "private, no-store");
   return out;
+}
+
+/**
+ * The address a path in the wrong case of a language code moves to (`/zh-hans/programmes` →
+ * `/zh-Hans/programmes`, `/PT-BR` → `/pt-BR`), or null when the path needs no move. The fifteen codes
+ * are served by their exact spelling only; every other case would be a second address for the same
+ * page, so it is a permanent redirect (the Worker entry answers 308, with the query kept).
+ */
+export function canonicalLocalePath(pathname: string): string | null {
+  const segment = /^\/([^/]+)(?=\/|$)/.exec(pathname)?.[1];
+  const exact = segment ? exactLocale(segment) : null;
+  return segment && exact ? `/${exact}${pathname.slice(segment.length + 1)}` : null;
+}
+
+/**
+ * The permanent redirect to the exact language code for a GET or HEAD request in another case of
+ * it, else null. Same host, query kept; nothing else of the request is read.
+ */
+export function canonicalLocaleRedirect(req: Request): Response | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const url = new URL(req.url);
+  const to = canonicalLocalePath(url.pathname);
+  if (!to) return null;
+  return new Response(null, {
+    status: 308,
+    headers: { location: `${to}${url.search}`, "cache-control": "public, max-age=3600" },
+  });
 }

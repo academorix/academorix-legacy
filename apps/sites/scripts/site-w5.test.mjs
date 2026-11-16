@@ -89,7 +89,7 @@ test("the announcement bar and the phone's sticky bar are landmarks; the logo's 
 
 test("the widget frame is its own document: one main, one h1", () => {
   const shell = read("components", "site", "widget-shell.tsx");
-  assert.match(shell, /<main aria-label=\{fill\("\{title\} · \{name\}"/);
+  assert.match(shell, /<main\s+aria-label=\{fill\("\{title\} · \{name\}"/);
   assert.match(shell, /<h1 className="st-h4">\{title\}<\/h1>/);
   assert.equal(/role="region"|<h2/.test(shell), false);
 });

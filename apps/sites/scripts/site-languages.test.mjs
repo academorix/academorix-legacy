@@ -20,8 +20,10 @@ import {
   LOCALE_PREFIX,
   LOCALE_VIEW,
   commaOf,
+  exactLocale,
   firstPaintFonts,
   isLocale,
+  isolateLatin,
   isRtl,
   scriptSheet,
   scriptSheetHref,
@@ -36,7 +38,8 @@ import {
 } from "../lib/seo.ts";
 import { dirFor, localeFor, localizeHref } from "../lib/site-url.ts";
 import { clockSpan, whenLine } from "../lib/v2-view.ts";
-import { LANGUAGE_NAMES, plural } from "../lib/words.ts";
+import { canonicalLocalePath, canonicalLocaleRedirect } from "../lib/edge-request.ts";
+import { LANGUAGE_NAMES, fill, plural } from "../lib/words.ts";
 import { SAMPLE_LOCALES, sampleText, withSampleText } from "./fixtures/sample-text.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -558,7 +561,10 @@ test("more than four languages are a menu (header, footer, phone), four or fewer
   assert.match(menu, /<Ic name="check"/);
   assert.equal(/flag|emoji|🇦|🇬/i.test(menu.replace(/\/\*[\s\S]*?\*\//g, "")), false);
   const frame = read("components", "site", "frame.tsx");
-  assert.match(frame, /langsAreMenu\(ctx\) \? \(\s*<LangMenu ctx=\{ctx\} \/>/);
+  // the header opens the menu from the third language; the footer and the phone menu from the fifth
+  assert.match(menu, /HEADER_INLINE_LANGUAGES = 2/);
+  assert.match(frame, /headerLangsAreMenu\(ctx\) \? \(\s*<LangMenu ctx=\{ctx\} \/>/);
+  assert.match(frame, /langsAreMenu\(ctx\) \? \(\s*<LangRow ctx=\{ctx\} \/>/);
   assert.match(frame, /<LangMenu ctx=\{ctx\} up \/>/);
   assert.match(frame, /<LangRow ctx=\{ctx\} \/>/);
   // the menu's sheet is its own file, linked by the menu: the one sheet keeps its budget
@@ -573,6 +579,123 @@ test("more than four languages are a menu (header, footer, phone), four or fewer
     css,
     /\.st-langpop-up \.st-langmenu\{inset-block-start:auto;inset-block-end:calc\(100% \+ 8px\)/,
   );
+});
+
+test("a language code in another case is a permanent redirect to the exact code, for every language", () => {
+  for (const code of LOCALES) {
+    for (const wrong of new Set([code.toLowerCase(), code.toUpperCase()])) {
+      if (wrong === code) {
+        assert.equal(canonicalLocalePath(`/${wrong}/trial`), null, `${wrong} needs no move`);
+        continue;
+      }
+      assert.equal(exactLocale(wrong), code, wrong);
+      assert.equal(canonicalLocalePath(`/${wrong}`), `/${code}`, wrong);
+      assert.equal(
+        canonicalLocalePath(`/${wrong}/programmes/u10`),
+        `/${code}/programmes/u10`,
+        wrong,
+      );
+    }
+  }
+  assert.equal(canonicalLocalePath("/zh-hans"), "/zh-Hans");
+  assert.equal(canonicalLocalePath("/pt-br/trial"), "/pt-BR/trial");
+  assert.equal(canonicalLocalePath("/PT-BR/"), "/pt-BR/");
+  // only the first segment is a language; no page, asset or look-alike moves
+  for (const path of [
+    "/",
+    "/about/zh-hans",
+    "/hindi",
+    "/zh-hans-x",
+    "/zh",
+    "/_next/static/x.js",
+    "/~preview/abc/zh-hans",
+  ])
+    assert.equal(canonicalLocalePath(path), null, path);
+  const res = canonicalLocaleRedirect(
+    new Request("https://elite.sites.example/zh-hans/timetable?branch=a&x=1"),
+  );
+  assert.equal(res.status, 308);
+  assert.equal(res.headers.get("location"), "/zh-Hans/timetable?branch=a&x=1");
+  assert.equal(
+    canonicalLocaleRedirect(new Request("https://elite.sites.example/pt-br", { method: "HEAD" }))
+      .status,
+    308,
+  );
+  assert.equal(canonicalLocaleRedirect(new Request("https://elite.sites.example/pt-BR")), null);
+  assert.equal(
+    canonicalLocaleRedirect(new Request("https://elite.sites.example/pt-br", { method: "POST" })),
+    null,
+  );
+  assert.equal(res.headers.has("set-cookie"), false);
+  // the Worker answers it before the app runs; the page route and the layout do the same under next dev
+  assert.match(
+    read("custom-worker.mjs"),
+    /canonicalLocaleRedirect\(request\)[\s\S]*?const served = openNext\.fetch/,
+  );
+  assert.match(
+    read("app", "[locale]", "[[...path]]", "page.tsx"),
+    /exactLocale\(asked\)[\s\S]*?permanentRedirect\(/,
+  );
+  assert.match(read("app", "[locale]", "layout.tsx"), /exactLocale\(segment\)/);
+});
+
+test("an academy's Latin name inside a right-to-left sentence is isolated like a phone number; left to right is untouched", () => {
+  const FSI = "\u2068";
+  const PDI = "\u2069";
+  for (const l of ["ar", "ur", "fa"]) {
+    assert.equal(isolateLatin("Elite Sports", l), `${FSI}Elite Sports${PDI}`, l);
+    assert.equal(
+      fill("© {year} {name}", { year: 2026, name: "Elite Sports" }, l),
+      `© 2026 ${FSI}Elite Sports${PDI}`,
+      l,
+    );
+  }
+  // no Latin letter (an Arabic name, digits, a time), a number, an already isolated text, no language
+  assert.equal(fill("{name}", { name: "نادي النخبة" }, "ar"), "نادي النخبة");
+  assert.equal(fill("{a} {n}", { a: "09:00", n: 4 }, "ur"), "09:00 4");
+  assert.equal(fill("{name}", { name: `${FSI}Elite${PDI}` }, "fa"), `${FSI}Elite${PDI}`);
+  assert.equal(fill("{name}", { name: "Elite" }), "Elite");
+  assert.equal(fill("{name} {gone}", { name: "Elite" }, "ar"), `${FSI}Elite${PDI} `);
+  for (const l of LOCALES.filter((c) => !isRtl(c))) {
+    assert.equal(fill("{name}", { name: "Elite Sports" }, l), "Elite Sports", l);
+    assert.equal(isolateLatin("Elite Sports", l), "Elite Sports", l);
+  }
+  // the places that write a name by hand take the same path
+  for (const f of [
+    "booking-forms/trial.tsx",
+    "booking-forms/register.tsx",
+    "widgets/forms-register.tsx",
+    "widgets/forms-enquiry.tsx",
+  ])
+    assert.doesNotMatch(
+      read("components", "site", f),
+      /\.replace\("\{(name|group|place|what|academy)\}", (?!isolateLatin)/,
+      f,
+    );
+});
+
+test("hyphenation: Indic, Arabic-script and Chinese text is never hyphenated (manual, at the script's own rule)", () => {
+  for (const [sheet, lang] of [
+    ["script-deva", "hi"],
+    ["script-beng", "bn"],
+    ["script-mlym", "ml"],
+    ["script-arab", "ur"],
+    ["script-arab", "fa"],
+    ["script-hans", "zh-Hans"],
+  ])
+    assert.match(
+      read("public", "v3", "generated", `${sheet}.css`),
+      new RegExp(`\\[lang="${lang}"\\][^}]*hyphens:manual`),
+      lang,
+    );
+  // Arabic in the site sheet itself, after the heading rule that turns hyphenation on
+  const site = read("public", "v3", "site.css");
+  const on =
+    site.indexOf(".st-h4{hyphens:auto}") >= 0
+      ? site.indexOf(".st-h4{hyphens:auto}")
+      : site.indexOf("hyphens:auto");
+  const ar = site.indexOf('[lang="ar"] *');
+  assert.ok(ar > on && on >= 0, "Arabic is set to manual after the rule that hyphenates headings");
 });
 
 // --- the stand-in -------------------------------------------------------------------------------------------

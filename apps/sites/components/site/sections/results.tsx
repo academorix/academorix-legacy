@@ -103,7 +103,9 @@ function ResultsPage({
   const team = teams.find((x) => x.key === asked) ?? null;
   const intro =
     t(ctx, s.intro) ||
-    (teams.length === 1 ? w.leadOne : fill(w.lead, { count: countWord(ctx, teams.length) }));
+    (teams.length === 1
+      ? w.leadOne
+      : fill(w.lead, { count: countWord(ctx, teams.length) }, ctx.locale));
   const head = (
     <div className="st-sec-h st-res-top">
       {ctx.page.path !== "/" ? (
@@ -204,7 +206,11 @@ function ResultsPage({
               </h2>
               {team ? null : (
                 <p className="st-lead st-muted">
-                  {fill(w.recentLead, { count: countWord(ctx, SITE_RESULTS_LIMITS.recent) })}
+                  {fill(
+                    w.recentLead,
+                    { count: countWord(ctx, SITE_RESULTS_LIMITS.recent) },
+                    ctx.locale,
+                  )}
                 </p>
               )}
             </div>
@@ -223,7 +229,9 @@ function ResultsPage({
       <section aria-labelledby={`${id}-tm-h`} className="st-sec">
         <div className="st-wrap">
           <div className="st-sec-h">
-            <span className="st-eyebrow">{fill(w.season, { season: siteSeasonName(today) })}</span>
+            <span className="st-eyebrow">
+              {fill(w.season, { season: siteSeasonName(today) }, ctx.locale)}
+            </span>
             <h2 className="st-h2" id={`${id}-tm-h`}>
               {w.ourTeams}
             </h2>
@@ -389,7 +397,7 @@ function ResultsCompact({
                 </div>
                 {m.state !== "played" ? (
                   <span className="st-small st-muted">
-                    {fill(w.kickOff, { time: kickOff(ctx, m) })}
+                    {fill(w.kickOff, { time: kickOff(ctx, m) }, ctx.locale)}
                   </span>
                 ) : m.score && m.opponent ? (
                   <ScoreBoxes ctx={ctx} m={m} />

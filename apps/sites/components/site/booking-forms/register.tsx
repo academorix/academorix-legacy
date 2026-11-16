@@ -1,6 +1,7 @@
 import { birthYears, type SiteFormView } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
+import { isolateLatin } from "@/lib/locales";
 import { wordsFor, type FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 import { daysLine } from "@/lib/v2-view";
@@ -89,7 +90,10 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
           againWord={s.registerAgain}
           back={at(REGISTER_BASE)}
           callHref={links.callHref}
-          confirmNote={s.regConfirmNote.replace("{name}", ctx.academy.name)}
+          confirmNote={s.regConfirmNote.replace(
+            "{name}",
+            isolateLatin(ctx.academy.name, ctx.locale),
+          )}
           handle={handle ?? "x".repeat(32)}
           hidden={postFields(ctx, REGISTER_BASE)}
           locale={ctx.locale}
@@ -264,7 +268,7 @@ function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price:
     <div className="bf-main">
       <DoneHead
         lead={copiesLine(s, v)}
-        title={s.doneTitle.replace("{name}", ctx.academy.name)}
+        title={s.doneTitle.replace("{name}", isolateLatin(ctx.academy.name, ctx.locale))}
         words={formDoneWords(ctx, "register")}
       />
       <AppBand ctx={ctx} kind="register" view={v} />
@@ -272,7 +276,7 @@ function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price:
         <NextSteps
           steps={[
             s.regNext1,
-            label ? s.regNext2.replace("{group}", label) : s.regNext2Any,
+            label ? s.regNext2.replace("{group}", isolateLatin(label, ctx.locale)) : s.regNext2Any,
             s.regNext3,
           ]}
           title={s.next}

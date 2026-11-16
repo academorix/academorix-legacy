@@ -115,7 +115,7 @@ export function ProgrammeCard({
             {coach.photo ? (
               <>
                 <SiteImg
-                  alt={fill(ctx.words.kinds.photoOf, { name: coachName })}
+                  alt={fill(ctx.words.kinds.photoOf, { name: coachName }, ctx.locale)}
                   avatar
                   img={coach.photo}
                   sizes="28px"
@@ -128,7 +128,9 @@ export function ProgrammeCard({
               <StaffCharacter kitColour={ctx.academy.brand} label={coachName} seed={coach.key} />
             )}
           </span>
-          <span className="st-small">{fill(ctx.words.content.coachLine, { name: coachName })}</span>
+          <span className="st-small">
+            {fill(ctx.words.content.coachLine, { name: coachName }, ctx.locale)}
+          </span>
         </div>
       ) : null}
       {about ? <p className="st-small st-muted">{about}</p> : null}
@@ -148,7 +150,7 @@ export function ProgrammeCard({
           {details ? (
             <SiteNavLink
               ctx={ctx}
-              aria-label={fill(w.detailsOf, { name: label })}
+              aria-label={fill(w.detailsOf, { name: label }, ctx.locale)}
               className="st-link"
               href={generatedHref(ctx, "programme", item.key)}
             >

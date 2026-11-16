@@ -139,10 +139,14 @@ export function ProgrammesSection({
   const shownSports = sportsOf(shown);
   const countLine =
     shownSports.length >= 2
-      ? fill(c.programmesIn, {
-          programmes: count(shown.length),
-          sports: plural(ctx.locale, c.sportsCount, shownSports.length),
-        })
+      ? fill(
+          c.programmesIn,
+          {
+            programmes: count(shown.length),
+            sports: plural(ctx.locale, c.sportsCount, shownSports.length),
+          },
+          ctx.locale,
+        )
       : count(shown.length);
   return (
     <Section ctx={ctx} s={s}>

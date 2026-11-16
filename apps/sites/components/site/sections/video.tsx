@@ -41,10 +41,10 @@ export function VideoSection({
         ctx={ctx}
         href={s.url}
         img={s.image}
-        label={fill(w.playOn, { title: title || w.video, service })}
+        label={fill(w.playOn, { title: title || w.video, service }, ctx.locale)}
         play
       />
-      <OutLine>{fill(w.playsOn, { service })}</OutLine>
+      <OutLine>{fill(w.playsOn, { service }, ctx.locale)}</OutLine>
     </Section>
   );
 }

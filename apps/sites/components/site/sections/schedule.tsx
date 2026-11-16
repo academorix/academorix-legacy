@@ -106,10 +106,14 @@ export function ScheduleSection({
       {shown.length ? (
         <>
           <p className="st-count st-lrange">
-            {fill(c.weekOf, {
-              date: weekStartText(ctx, days),
-              sessions: plural(ctx.locale, c.sessions, n),
-            })}
+            {fill(
+              c.weekOf,
+              {
+                date: weekStartText(ctx, days),
+                sessions: plural(ctx.locale, c.sessions, n),
+              },
+              ctx.locale,
+            )}
           </p>
           <WeekGrid full ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />
         </>

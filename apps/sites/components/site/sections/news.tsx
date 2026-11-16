@@ -124,7 +124,7 @@ async function AllNews({ s, ctx, first }: { s: SiteNewsSection; ctx: SiteCtx; fi
       <span className="st-eyebrow">{w.eyebrow}</span>
       <H className="st-h1">{t(ctx, s.title) || w.title}</H>
       <p className="st-lead st-muted">
-        {t(ctx, s.intro) || fill(w.lead, { academy: ctx.academy.name })}
+        {t(ctx, s.intro) || fill(w.lead, { academy: ctx.academy.name }, ctx.locale)}
       </p>
     </div>
   );

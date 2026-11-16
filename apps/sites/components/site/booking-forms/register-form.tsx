@@ -4,7 +4,7 @@ import type { SiteFormChannel } from "@academorix/domain";
 import { startTransition, useActionState, useRef, useState } from "react";
 
 import type { FormsStrings } from "@/lib/words";
-import { isolate } from "@/lib/locales";
+import { isolate, isolateLatin } from "@/lib/locales";
 
 import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";
@@ -120,7 +120,10 @@ export function RegisterForm(p: {
     );
 
   const busy = pending || waiting || !!state.next;
-  const note = (who === "child" ? s.regFormNote : s.regFormNoteSelf).replace("{name}", p.name);
+  const note = (who === "child" ? s.regFormNote : s.regFormNoteSelf).replace(
+    "{name}",
+    isolateLatin(p.name, p.locale),
+  );
   const legal = [
     p.termsHref ? (
       <SiteNavLink className="st-ilink" href={p.termsHref} key="t" plain={p.plain}>
@@ -355,7 +358,7 @@ export function RegisterForm(p: {
       {full && chosen ? (
         <div className="notice" role="status">
           <Ic name="info" size={18} />
-          <span>{s.fullNotice.replace("{group}", chosen.label)}</span>
+          <span>{s.fullNotice.replace("{group}", isolateLatin(chosen.label, p.locale))}</span>
         </div>
       ) : null}
 
@@ -406,7 +409,7 @@ export function RegisterForm(p: {
           <Ic name="info" size={16} />
           <span className="grow">
             {(full ? s.waitNote : s.priceNote)
-              .replace("{group}", chosen.label)
+              .replace("{group}", isolateLatin(chosen.label, p.locale))
               .replace("{price}", chosen.price)}
           </span>
         </div>

@@ -177,10 +177,10 @@ export function ageGroup(ctx: SiteCtx, bands: readonly number[], f: LiveFilter):
         value: bandParam(i),
         label:
           b.max === null
-            ? fill(w.agesFrom, { min: b.min })
+            ? fill(w.agesFrom, { min: b.min }, ctx.locale)
             : b.min === 0
-              ? fill(ctx.v2.agesUpTo, { max: b.max })
-              : fill(ctx.v2.ages, { min: b.min, max: b.max }),
+              ? fill(ctx.v2.agesUpTo, { max: b.max }, ctx.locale)
+              : fill(ctx.v2.ages, { min: b.min, max: b.max }, ctx.locale),
       };
     }),
   };
@@ -216,11 +216,11 @@ export function NoMatch({
   const band = f.age === null ? null : bandParam(f.age);
   const title =
     sport && branchName
-      ? fill(c.noSportAt, { sport, branch: branchName })
+      ? fill(c.noSportAt, { sport, branch: branchName }, ctx.locale)
       : sport
-        ? fill(c.noSport, { sport })
+        ? fill(c.noSport, { sport }, ctx.locale)
         : branchName
-          ? fill(c.nothingAt, { branch: branchName })
+          ? fill(c.nothingAt, { branch: branchName }, ctx.locale)
           : c.clearFilters;
   const and = new Intl.ListFormat(intl(ctx.locale), { type: "conjunction" });
   const base = baseHref(ctx);
@@ -259,12 +259,16 @@ export function NoMatch({
         {sport && runsAt.length ? (
           <p className="st-small st-muted">
             {dayNames.length
-              ? fill(c.runsAtOn, {
-                  sport,
-                  branches: and.format(runsAt),
-                  days: and.format(dayNames),
-                })
-              : fill(c.runsAt, { sport, branches: and.format(runsAt) })}
+              ? fill(
+                  c.runsAtOn,
+                  {
+                    sport,
+                    branches: and.format(runsAt),
+                    days: and.format(dayNames),
+                  },
+                  ctx.locale,
+                )
+              : fill(c.runsAt, { sport, branches: and.format(runsAt) }, ctx.locale)}
           </p>
         ) : null}
         <SiteNavLink ctx={ctx} className="st-btn st-btn-sm" href={filterHref(base, undefined, {})}>

@@ -81,14 +81,19 @@ export function offerLine(
   if (o.type === "sibling" && o.siblings) {
     const { secondChildBps: second, thirdPlusBps: third } = o.siblings;
     if (second > 0 && second === third)
-      return fill(w.offerSiblings, { percent: percentText(second, locale) });
+      return fill(w.offerSiblings, { percent: percentText(second, locale) }, locale);
     if (second > 0 && third > 0)
-      return fill(w.offerSiblingsTiers, {
-        second: percentText(second, locale),
-        third: percentText(third, locale),
-      });
-    if (second > 0) return fill(w.offerSecondOnly, { percent: percentText(second, locale) });
-    if (third > 0) return fill(w.offerSiblings, { percent: percentText(third, locale) });
+      return fill(
+        w.offerSiblingsTiers,
+        {
+          second: percentText(second, locale),
+          third: percentText(third, locale),
+        },
+        locale,
+      );
+    if (second > 0)
+      return fill(w.offerSecondOnly, { percent: percentText(second, locale) }, locale);
+    if (third > 0) return fill(w.offerSiblings, { percent: percentText(third, locale) }, locale);
     return "";
   }
   const camp = o.appliesTo.camps.length === 1 ? o.appliesTo.camps[0] : null;
@@ -105,20 +110,20 @@ export function offerLine(
       : opts.ended
         ? w.offerCampPaidNoDate
         : w.offerCampPaysNoDate;
-    return fill(text, vars);
+    return fill(text, vars, locale);
   }
   const discount = discountText(o, locale);
   if (!discount) return "";
   return opts.names.length
-    ? fill(w.offerSaveOn, { discount, names: listText(opts.names, locale) })
-    : fill(w.offerSave, { discount });
+    ? fill(w.offerSaveOn, { discount, names: listText(opts.names, locale) }, locale)
+    : fill(w.offerSave, { discount }, locale);
 }
 
 /** The VAT note beside the prices, from the academy's tax setting: "" when none was chosen. */
 export function vatLine(vat: SiteVatNote | null | undefined, w: LiveStrings, locale: SiteLocale) {
   if (!vat) return "";
   return vat.note === "included"
-    ? fill(w.vatIncluded, { rate: percentText(vat.rateBps, locale) })
+    ? fill(w.vatIncluded, { rate: percentText(vat.rateBps, locale) }, locale)
     : w.vatNone;
 }
 

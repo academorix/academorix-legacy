@@ -166,7 +166,7 @@ function TimesTable({ ctx, it }: { ctx: SiteCtx; it: SiteLiveItem }) {
   const where = branchName(ctx, it.branch) || t(ctx, it.place);
   return (
     <table className="w4-tt">
-      <caption className="sr">{fill(c.timesCaption, { name: t(ctx, it.label) })}</caption>
+      <caption className="sr">{fill(c.timesCaption, { name: t(ctx, it.label) }, ctx.locale)}</caption>
       <thead>
         <tr>
           <th scope="col">{c.day}</th>
@@ -182,7 +182,7 @@ function TimesTable({ ctx, it }: { ctx: SiteCtx; it: SiteLiveItem }) {
               {fill(c.timeRange, {
                 start: timeText(s.start, ctx.locale),
                 end: timeText(s.end, ctx.locale),
-              })}
+              }, ctx.locale)}
             </td>
             {where ? <td>{where}</td> : null}
           </tr>
@@ -309,7 +309,7 @@ function ProgrammeBody({
                     ) : null}
                     {elsewhere ? (
                       <SiteNavLink ctx={ctx} className="st-link" href={generatedHref(ctx, "programme", elsewhere.key)}>
-                        {fill(c.sameGroupAt, { branch: branchName(ctx, elsewhere.branch) })}
+                        {fill(c.sameGroupAt, { branch: branchName(ctx, elsewhere.branch) }, ctx.locale)}
                         <Ic name="arrow" size={16} />
                       </SiteNavLink>
                     ) : null}

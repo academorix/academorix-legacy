@@ -141,7 +141,7 @@ export function Limited({ ctx, phone }: { ctx: WidgetCtx; phone: string | null }
       {phone ? (
         <a className="st-link" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
           <Ic name="phone" size={16} />
-          {fill(ctx.w.call, { phone: "" }).trim()}
+          {fill(ctx.w.call, { phone: "" }, ctx.locale).trim()}
           <bdi dir="ltr">{phone}</bdi>
         </a>
       ) : null}

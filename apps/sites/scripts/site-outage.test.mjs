@@ -48,6 +48,47 @@ test("the shipped copy has the three phrases in all three languages, no English 
   );
 });
 
+test("the shipped copy speaks all fifteen languages, each in its own script, with no English in the non-Latin ones", () => {
+  const script = {
+    ar: /[\u0600-\u06FF]/,
+    ur: /[\u0600-\u06FF]/,
+    fa: /[\u0600-\u06FF]/,
+    hi: /[\u0900-\u097F]/,
+    bn: /[\u0980-\u09FF]/,
+    ml: /[\u0D00-\u0D7F]/,
+    ru: /[\u0400-\u04FF]/,
+    "zh-Hans": /[\u4E00-\u9FFF]/,
+  };
+  const codes = [
+    "en",
+    "ar",
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "ru",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ];
+  for (const k of ["title", "body", "retry"]) {
+    assert.deepEqual(Object.keys(shipped[k]), codes, k);
+    for (const l of codes) assert.ok(shipped[k][l]?.trim(), `${k}.${l}`);
+    for (const [l, re] of Object.entries(script)) {
+      assert.match(shipped[k][l], re, `${k}.${l}`);
+      assert.doesNotMatch(shipped[k][l], /[A-Za-z]/, `${k}.${l} has no English`);
+    }
+  }
+  // a cold cache answers a language of the fifteen in itself, and a right-to-left one with dir=rtl
+  assert.equal(outageText("hi").lang, "hi");
+  assert.equal(outageText("ur").title, shipped.title.ur);
+});
+
 test("a cold cache answers with the shipped words; a held catalogue's words replace them", async () => {
   globalThis.__sitesOutageWords = undefined;
   assert.equal(outageText("en").title, shipped.title.en);
@@ -56,9 +97,9 @@ test("a cold cache answers with the shipped words; a held catalogue's words repl
     ar: { "frame.outageTitle": "x" },
   });
   assert.deepEqual(outageText("en"), { lang: "en", title: "T", body: "B", retry: "R" });
-  // A language of the fifteen the build ships no copy for reads English, and says so (`lang`).
-  assert.deepEqual(outageText("hi").lang, "en");
-  assert.equal(outageText("hi").title, "T");
+  // Every language of the fifteen has shipped copy: a language the held catalogue lacks keeps it (in itself).
+  assert.equal(outageText("hi").lang, "hi");
+  assert.equal(outageText("hi").title, shipped.title.hi);
   // An incomplete language keeps the shipped copy rather than a half page.
   assert.equal(outageText("ar").title, shipped.title.ar);
   globalThis.__sitesOutageWords = undefined;

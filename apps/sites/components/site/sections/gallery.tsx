@@ -96,7 +96,7 @@ export function GallerySection({
             return (
               <li className={img.height > img.width ? "tall" : undefined} key={img.key}>
                 <a
-                  aria-label={fill(c.openPhoto, { n, alt: words })}
+                  aria-label={fill(c.openPhoto, { n, alt: words }, ctx.locale)}
                   href={`#${photoId(s, n)}`}
                   id={tileId(s, n)}
                 >
@@ -112,7 +112,11 @@ export function GallerySection({
         {pages > 1 ? (
           <div className="st-lpager">
             <span className="st-count">
-              {fill(c.showing, { from: from + 1, to: from + shown.length, count: total })}
+              {fill(
+                c.showing,
+                { from: from + 1, to: from + shown.length, count: total },
+                ctx.locale,
+              )}
             </span>
             {page > 1 ? (
               <SiteNavLink ctx={ctx} className="st-link" href={pageHref(page - 1)}>
@@ -122,7 +126,11 @@ export function GallerySection({
             ) : null}
             {page < pages ? (
               <SiteNavLink ctx={ctx} className="st-link" href={pageHref(page + 1)}>
-                {fill(c.nextPhotos, { count: Math.min(GALLERY_PAGE, total - from - shown.length) })}
+                {fill(
+                  c.nextPhotos,
+                  { count: Math.min(GALLERY_PAGE, total - from - shown.length) },
+                  ctx.locale,
+                )}
                 <Ic name="arrow" size={16} />
               </SiteNavLink>
             ) : null}
@@ -131,7 +139,7 @@ export function GallerySection({
         {shown.map((img, i) => {
           const n = from + i + 1;
           const back = `#${tileId(s, n)}`;
-          const label = fill(c.photoOf, { n, count: total });
+          const label = fill(c.photoOf, { n, count: total }, ctx.locale);
           return (
             <div className="w9-lbw" id={photoId(s, n)} key={img.key}>
               {/* spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment) */}

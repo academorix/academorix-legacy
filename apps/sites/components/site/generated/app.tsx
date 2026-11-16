@@ -62,22 +62,22 @@ export const appPage: GeneratedPage = {
                   <span className="col g2">
                     <b className="st-h3">{app.name}</b>
                     <span className="st-small st-muted">
-                      {own ? fill(w.ownAppOf, { academy }) : w.freeForFamilies}
+                      {own ? fill(w.ownAppOf, { academy }, ctx.locale) : w.freeForFamilies}
                     </span>
                   </span>
                 </div>
                 <h1 className="st-h1 ap-h1" id="app-h">
-                  {own ? fill(w.pageH1Own, { academy }) : getAppTitle(ctx, app)}
+                  {own ? fill(w.pageH1Own, { academy }, ctx.locale) : getAppTitle(ctx, app)}
                 </h1>
                 <p className="st-lead st-muted">
-                  {own ? w.pageLeadOwn : fill(w.leadShared, { academy })}
+                  {own ? w.pageLeadOwn : fill(w.leadShared, { academy }, ctx.locale)}
                 </p>
                 {own ? null : (
                   <ol className="ap-steps">
                     {w.stepsShared.map((step, i) => (
                       <li key={i}>
                         <span className="st-pinnum">{i + 1}</span>
-                        <span>{fill(step, { academy })}</span>
+                        <span>{fill(step, { academy }, ctx.locale)}</span>
                       </li>
                     ))}
                   </ol>
@@ -114,7 +114,7 @@ export const appPage: GeneratedPage = {
                   {w.inviteSteps.map((step, i) => (
                     <li key={i}>
                       <span className="st-pinnum">{i + 1}</span>
-                      <span>{fill(step, { academy })}</span>
+                      <span>{fill(step, { academy }, ctx.locale)}</span>
                     </li>
                   ))}
                 </ol>
@@ -133,7 +133,7 @@ export const appPage: GeneratedPage = {
                         <Ic className="st-q-more" name="plus" size={18} />
                         <Ic className="st-q-less" name="minus" size={18} />
                       </summary>
-                      <p>{fill(!own && f.aShared ? f.aShared : f.a, { app: app.name, academy })}</p>
+                      <p>{fill(!own && f.aShared ? f.aShared : f.a, { app: app.name, academy }, ctx.locale)}</p>
                     </details>
                   ))}
                 </div>
@@ -153,8 +153,8 @@ export const appPage: GeneratedPage = {
       title: w.pageTitle,
       description: doc.app
         ? doc.app.which === "own"
-          ? fill(w.pageH1Own, { academy: input.found.academy.name })
-          : fill(w.getShared, { academy: input.found.academy.name })
+          ? fill(w.pageH1Own, { academy: input.found.academy.name }, input.locale)
+          : fill(w.getShared, { academy: input.found.academy.name }, input.locale)
         : w.pageTitle,
       real: true,
       atBase: true,

@@ -51,10 +51,14 @@ export function TrialRow({
   const label = t(ctx, item.label);
   const start = item.startsAt!;
   const end = item.endsAt ?? start;
-  const time = fill(ctx.words.content.timeRange, {
-    start: timeText(start.slice(11, 16), ctx.locale),
-    end: timeText(end.slice(11, 16), ctx.locale),
-  });
+  const time = fill(
+    ctx.words.content.timeRange,
+    {
+      start: timeText(start.slice(11, 16), ctx.locale),
+      end: timeText(end.slice(11, 16), ctx.locale),
+    },
+    ctx.locale,
+  );
   // The academy's place words, else the branch's public name.
   const place = detail ?? (t(ctx, item.place) || branchName(ctx, item.branch));
   const date = dayOf(start, ctx.locale, { weekday: "short", day: "numeric", month: "short" });
@@ -82,7 +86,7 @@ export function TrialRow({
               <ExtLink
                 className="st-btn st-btn-sm st-btn-ghost"
                 href={href}
-                label={fill(w.bookOf, { name: label, date })}
+                label={fill(w.bookOf, { name: label, date }, ctx.locale)}
                 v2={ctx.v2}
               >
                 {w.book}
@@ -90,7 +94,7 @@ export function TrialRow({
             ) : (
               <SiteNavLink
                 ctx={ctx}
-                aria-label={fill(w.bookOf, { name: label, date })}
+                aria-label={fill(w.bookOf, { name: label, date }, ctx.locale)}
                 className="st-btn st-btn-sm st-btn-ghost"
                 href={href}
               >

@@ -92,7 +92,7 @@ function Row({
   const w = resultsWords(ctx);
   const meta = [
     shortDate(ctx, m.startsAt),
-    m.opponent ? fill(w.against, { opponent: m.opponent }) : m.competition,
+    m.opponent ? fill(w.against, { opponent: m.opponent }, ctx.locale) : m.competition,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -114,7 +114,7 @@ function Row({
         </span>
       ) : m.score ? (
         <span
-          aria-label={fill(w.scoreTo, { x: m.score.us, y: m.score.them })}
+          aria-label={fill(w.scoreTo, { x: m.score.us, y: m.score.them }, ctx.locale)}
           className="st-score"
           dir="ltr"
           role="img"

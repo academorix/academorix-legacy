@@ -1,5 +1,6 @@
 import { birthYears } from "@academorix/domain";
 
+import { isolateLatin } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 
 import { groupPicks } from "../booking/model";
@@ -47,7 +48,9 @@ export async function RegisterWidgetBody({
           <span className="ap-eic ok">
             <Ic name="check" size={24} />
           </span>
-          <h2 className="st-h3">{s.doneTitle.replace("{name}", ctx.academy.name)}</h2>
+          <h2 className="st-h3">
+            {s.doneTitle.replace("{name}", isolateLatin(ctx.academy.name, ctx.locale))}
+          </h2>
           <p className="st-small">{s.regNext1}</p>
           <Summary
             rows={[
@@ -80,7 +83,10 @@ export async function RegisterWidgetBody({
           back={at(base)}
           callHref={links.callHref}
           compact
-          confirmNote={s.regConfirmNote.replace("{name}", ctx.academy.name)}
+          confirmNote={s.regConfirmNote.replace(
+            "{name}",
+            isolateLatin(ctx.academy.name, ctx.locale),
+          )}
           handle={handle}
           hidden={postFields(ctx, base)}
           locale={ctx.locale}

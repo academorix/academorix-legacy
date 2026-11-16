@@ -50,7 +50,7 @@ export function Directions({
     <ExtLink
       className={className}
       href={href}
-      label={fill(ctx.words.sections.directionsTo, { place: place || address })}
+      label={fill(ctx.words.sections.directionsTo, { place: place || address }, ctx.locale)}
       v2={ctx.v2}
     >
       {ctx.v2.directions}

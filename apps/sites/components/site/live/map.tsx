@@ -31,7 +31,7 @@ export function Directions({ ctx, item }: { ctx: SiteCtx; item: SiteLiveItem }) 
     <ExtLink
       className="st-link"
       href={href}
-      label={fill(words(ctx).directionsTo, { name })}
+      label={fill(words(ctx).directionsTo, { name }, ctx.locale)}
       v2={ctx.v2}
     >
       {ctx.v2.directions}
@@ -62,7 +62,7 @@ export function StaticMap({
   const list = new Intl.ListFormat(intl(ctx.locale), { style: "long", type: "conjunction" });
   return (
     <div
-      aria-label={fill(words(ctx).mapOf, { names: list.format(names) })}
+      aria-label={fill(words(ctx).mapOf, { names: list.format(names) }, ctx.locale)}
       className={["st-map st-lmap", className].filter(Boolean).join(" ")}
       role="img"
     >
@@ -131,7 +131,7 @@ export function PlaceRows({
                 {details ? (
                   <SiteNavLink
                     ctx={ctx}
-                    aria-label={fill(w.detailsOf, { name: label })}
+                    aria-label={fill(w.detailsOf, { name: label }, ctx.locale)}
                     className="st-link"
                     href={generatedHref(ctx, "branch", it.key)}
                   >

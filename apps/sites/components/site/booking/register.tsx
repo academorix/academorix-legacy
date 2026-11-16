@@ -107,7 +107,7 @@ export function renderRegister(input: GeneratedInput) {
             {[label, groupMeta(ctx, picked)].filter(Boolean).join(" · ")}
           </Picked>
           {picked.showFee ? <Price ctx={ctx} fee={picked.item.fee} /> : null}
-          <FormNote>{fill(s.registerHandOff, { name, group: label })}</FormNote>
+          <FormNote>{fill(s.registerHandOff, { name, group: label }, ctx.locale)}</FormNote>
           <HandOffNav back={REGISTER_BASE} ctx={ctx} link={pickedLink} s={s} />
         </div>
       </>,
@@ -119,14 +119,14 @@ export function renderRegister(input: GeneratedInput) {
   const anyLink = picks ? picks.some((p) => linkOf(p)) : !!fallbackLink;
   const head = (
     <StepHead
-      lead={anyLink ? fill(s.registerLead, { name }) : null}
+      lead={anyLink ? fill(s.registerLead, { name }, ctx.locale) : null}
       s={s}
       step={anyLink && picks ? { n: 1, total: 2, name: s.stepPickGroup } : null}
       title={s.registerTitle}
     />
   );
   const noLink = anyLink ? null : (
-    <Notice>{fill(ways ? s.byContact : s.notOnline, { name })}</Notice>
+    <Notice>{fill(ways ? s.byContact : s.notOnline, { name }, ctx.locale)}</Notice>
   );
 
   if (!picks)
@@ -199,7 +199,7 @@ export function registerMetadata(input: GeneratedInput): Metadata | null {
   return bookingMetadata(input, {
     base: REGISTER_BASE,
     title: s.registerTitle,
-    description: fill(s.registerDescription, { name: input.found.academy.name }),
+    description: fill(s.registerDescription, { name: input.found.academy.name }, input.locale),
     real: !!m.picks?.length,
     atBase: m.view.view === "list",
   });

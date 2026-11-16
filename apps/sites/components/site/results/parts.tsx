@@ -86,21 +86,25 @@ export function sidesOf(ctx: Ctx, m: SiteLiveMatch): { home: string; away: strin
 /** "Elite Sports Academy v Creek Juniors"; at a gala (no one opponent) the competition's name. */
 export function matchLine(ctx: Ctx, m: SiteLiveMatch): string {
   const s = sidesOf(ctx, m);
-  return s ? fill(resultsWords(ctx).versus, s) : m.competition || m.venue || ctx.academy.name;
+  return s
+    ? fill(resultsWords(ctx).versus, s, ctx.locale)
+    : m.competition || m.venue || ctx.academy.name;
 }
 
 /** "Winter league, round 6": the competition, with its round in a league. */
 export function competitionLine(ctx: Ctx, m: SiteLiveMatch): string {
   const w = resultsWords(ctx);
   if (!m.competition) return "";
-  return m.round ? fill(w.round, { competition: m.competition, round: m.round }) : m.competition;
+  return m.round
+    ? fill(w.round, { competition: m.competition, round: m.round }, ctx.locale)
+    : m.competition;
 }
 
 /** "Home at Downtown Sports Park", or only "Home" when the academy typed no venue. */
 export function venueLine(ctx: Ctx, m: SiteLiveMatch): string {
   const w = resultsWords(ctx);
   if (!m.venue) return m.home ? w.home1 : w.away1;
-  return fill(m.home ? w.homeAt : w.awayAt, { venue: m.venue });
+  return fill(m.home ? w.homeAt : w.awayAt, { venue: m.venue }, ctx.locale);
 }
 
 /** The meta line of a row: competition and round, then (coming fixtures) home or away. */
@@ -119,7 +123,11 @@ export function ScoreBoxes({ ctx, m }: { ctx: Ctx; m: SiteLiveMatch }) {
   const [h, a] = m.home ? [m.score.us, m.score.them] : [m.score.them, m.score.us];
   return (
     <span
-      aria-label={fill(resultsWords(ctx).scoreLabel, { a: s.home, x: h, b: s.away, y: a })}
+      aria-label={fill(
+        resultsWords(ctx).scoreLabel,
+        { a: s.home, x: h, b: s.away, y: a },
+        ctx.locale,
+      )}
       className="w9-score"
       role="img"
     >
@@ -216,7 +224,7 @@ export function Directions({ ctx, m }: { ctx: Ctx; m: SiteLiveMatch }) {
     <ExtLink
       className="st-link"
       href={href}
-      label={`${w.directions} ${fill(w.directionsTo, { place: m.venue })}`}
+      label={`${w.directions} ${fill(w.directionsTo, { place: m.venue }, ctx.locale)}`}
       v2={ctx.v2}
     >
       {w.directions}
@@ -251,10 +259,10 @@ export function recordLine(ctx: Pick<SiteCtx, "words" | "locale">, t: SiteLiveRe
     return plural(ctx.locale, w.playedCount[unit], r.played);
   }
   return [
-    fill(w.played, { count: r.played }),
-    r.won ? fill(w.won, { count: r.won }) : null,
-    r.drew ? fill(w.drew, { count: r.drew }) : null,
-    r.lost ? fill(w.lost, { count: r.lost }) : null,
+    fill(w.played, { count: r.played }, ctx.locale),
+    r.won ? fill(w.won, { count: r.won }, ctx.locale) : null,
+    r.drew ? fill(w.drew, { count: r.drew }, ctx.locale) : null,
+    r.lost ? fill(w.lost, { count: r.lost }, ctx.locale) : null,
   ]
     .filter(Boolean)
     .join(" · ");

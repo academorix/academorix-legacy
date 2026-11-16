@@ -47,7 +47,7 @@ function Question({
         <b className="st-h4" id={`${ANCHOR}-q`}>
           {w.mapAskTitle}
         </b>
-        <p className="st-small">{fill(w.mapAskBody, { provider: provider.name })}</p>
+        <p className="st-small">{fill(w.mapAskBody, { provider: provider.name }, ctx.locale)}</p>
         <div className="col g8">
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a className="st-btn st-btn-sm" data-st-map-choice="once" href={choiceHref(ctx, "live")}>

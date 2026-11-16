@@ -32,5 +32,5 @@ export function latestLine(
     month: "short",
     timeZone: "UTC",
   }).format(new Date(`${latest.on}T12:00:00Z`));
-  return fill(phrase, { us: latest.us, them: latest.them, date });
+  return fill(phrase, { us: latest.us, them: latest.them, date }, locale);
 }

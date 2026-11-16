@@ -53,12 +53,16 @@ export function TrialStart({
       {ctx.terms.trial?.kind === "priced" ? (
         <p className="st-small">
           <b>
-            {fill(s.trialPriceLine, {
-              price: siteMoney({
-                amountMinor: ctx.terms.trial.priceMinor,
-                currency: ctx.terms.trial.currency,
-              }),
-            })}
+            {fill(
+              s.trialPriceLine,
+              {
+                price: siteMoney({
+                  amountMinor: ctx.terms.trial.priceMinor,
+                  currency: ctx.terms.trial.currency,
+                }),
+              },
+              ctx.locale,
+            )}
           </b>
         </p>
       ) : null}

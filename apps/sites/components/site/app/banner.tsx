@@ -45,7 +45,9 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
         <span className="t">
           <b lang={own ? undefined : "en"}>{app.name}</b>
           <span>
-            {own ? fill(w.bannerOwn, { academy: ctx.academy.name }) : getAppTitle(ctx, app)}
+            {own
+              ? fill(w.bannerOwn, { academy: ctx.academy.name }, ctx.locale)
+              : getAppTitle(ctx, app)}
           </span>
         </span>
         <ExtLink
@@ -53,8 +55,8 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
           href={href}
           label={
             own
-              ? fill(w.bannerOwnLabel, { app: app.name })
-              : fill(w.bannerSharedLabel, { academy: ctx.academy.name })
+              ? fill(w.bannerOwnLabel, { app: app.name }, ctx.locale)
+              : fill(w.bannerSharedLabel, { academy: ctx.academy.name }, ctx.locale)
           }
           rel="noopener noreferrer"
           v2={ctx.v2}
@@ -92,7 +94,7 @@ export function FootAppLine({ ctx }: { ctx: SiteCtx }) {
           <ExtLink
             className="st-badge"
             href={apple}
-            label={fill(w.appStoreLabel, { app: app.name })}
+            label={fill(w.appStoreLabel, { app: app.name }, ctx.locale)}
             rel="noopener noreferrer"
             v2={ctx.v2}
           >
@@ -103,7 +105,7 @@ export function FootAppLine({ ctx }: { ctx: SiteCtx }) {
           <ExtLink
             className="st-badge"
             href={play}
-            label={fill(w.playLabel, { app: app.name })}
+            label={fill(w.playLabel, { app: app.name }, ctx.locale)}
             rel="noopener noreferrer"
             v2={ctx.v2}
           >

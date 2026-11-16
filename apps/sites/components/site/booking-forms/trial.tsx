@@ -2,7 +2,7 @@ import type { SiteFormView, SiteLiveItem } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
 import { fill, wordsFor, type FormsStrings } from "@/lib/words";
-import { isolate } from "@/lib/locales";
+import { isolate, isolateLatin } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 import { directionsUrl, CLOCK } from "@/lib/v2-view";
 
@@ -125,7 +125,10 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
     date: dateParts(p.item.startsAt, ctx.locale),
   }));
   const groups = [...new Set(fits.map((p) => t(ctx, p.item.label)))];
-  const legend = groups.length === 1 ? s.trialsFor.replace("{group}", groups[0]!) : s.trialsAll;
+  const legend =
+    groups.length === 1
+      ? s.trialsFor.replace("{group}", isolateLatin(groups[0]!, ctx.locale))
+      : s.trialsAll;
   const date = input.query?.date;
 
   if (step === "when" && fits.length) {
@@ -201,12 +204,12 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
       legend={legend}
       locale={ctx.locale}
       noDate={noDate}
-      note={s.formNote.replace("{name}", ctx.academy.name)}
+      note={s.formNote.replace("{name}", isolateLatin(ctx.academy.name, ctx.locale))}
       notice={
         fits.length ? null : (
           <div className="notice">
             <Ic name="info" size={18} />
-            <span>{s.noDates.replace("{what}", what)}</span>
+            <span>{s.noDates.replace("{what}", isolateLatin(what, ctx.locale))}</span>
           </div>
         )
       }
@@ -286,7 +289,9 @@ function codeProps(
       } as const),
     hidden: postFields(ctx, TRIAL_BASE),
     register: false,
-    confirmNote: auto ? s.confirmNoteAuto : s.confirmNote.replace("{name}", ctx.academy.name),
+    confirmNote: auto
+      ? s.confirmNoteAuto
+      : s.confirmNote.replace("{name}", isolateLatin(ctx.academy.name, ctx.locale)),
     back: at(TRIAL_BASE),
     again: at(TRIAL_BASE),
     againWord: s.bookAgain,
@@ -383,7 +388,7 @@ function TrialDone({
               timeZone: zone,
             }).format(sent),
           )
-          .replace("{name}", name)
+          .replace("{name}", isolateLatin(name, ctx.locale))
       : "";
     return (
       <div className="bf-main">
@@ -488,7 +493,7 @@ function TrialDone({
             </div>
           ) : null}
           <p className="st-small">
-            {s.waitsBody.replace("{name}", name)}
+            {s.waitsBody.replace("{name}", isolateLatin(name, ctx.locale))}
             {alt ? ` ${s.orPickOpen}` : ""}
           </p>
           {alt ? (
@@ -540,13 +545,16 @@ function TrialDone({
       <DoneHead
         big
         lead={copiesLine(s, v)}
-        title={s.doneTitle.replace("{name}", name)}
+        title={s.doneTitle.replace("{name}", isolateLatin(name, ctx.locale))}
         words={formDoneWords(ctx, "trial")}
       />
       <AppBand ctx={ctx} kind="trial" view={v} />
       <div className="st-split st-top">
         <div className="st-stack">
-          <NextSteps steps={[s.next1.replace("{name}", name), s.next2, s.next3]} title={s.next} />
+          <NextSteps
+            steps={[s.next1.replace("{name}", isolateLatin(name, ctx.locale)), s.next2, s.next3]}
+            title={s.next}
+          />
         </div>
         <article className="st-card">
           <h2 className="st-h3">{s.yourRequest}</h2>
@@ -556,7 +564,7 @@ function TrialDone({
               <ExtLink
                 className="st-link"
                 href={maps}
-                label={`${s.directions} ${s.directionsTo.replace("{place}", place)}`}
+                label={`${s.directions} ${s.directionsTo.replace("{place}", isolateLatin(place, ctx.locale))}`}
                 rel="noopener noreferrer"
                 v2={{ newTab: s.opensNew }}
               >
@@ -595,7 +603,12 @@ function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveIt
       <span className="w4-ph">
         {coach.photo ? (
           <>
-            <SiteImg alt={fill(k.photoOf, { name })} avatar img={coach.photo} sizes="48px" />
+            <SiteImg
+              alt={fill(k.photoOf, { name }, ctx.locale)}
+              avatar
+              img={coach.photo}
+              sizes="48px"
+            />
             <span aria-label={k.verifiedPhoto} className="w4-ver" role="img">
               <Ic name="check" />
             </span>
@@ -605,7 +618,7 @@ function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveIt
         )}
       </span>
       <span className="col g2">
-        <b className="st-small">{fill(k.yourCoach, { name })}</b>
+        <b className="st-small">{fill(k.yourCoach, { name }, ctx.locale)}</b>
         {role ? <span className="st-meta">{role}</span> : null}
       </span>
     </div>

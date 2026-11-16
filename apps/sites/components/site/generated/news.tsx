@@ -18,7 +18,7 @@ import { ogLocale, shareImage, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { siteImageSrc } from "@/lib/site-image";
 import { httpsUrl } from "@/lib/site-url";
-import { wordsFor } from "@/lib/words";
+import { fill, wordsFor } from "@/lib/words";
 import { tx } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -325,7 +325,7 @@ export const newsPage: GeneratedPage = {
     const w = wordsFor(input.found.words, input.locale).news;
     if (input.path === "/news")
       return metadataFor(input, "/news", w.title, {
-        about: w.lead.replace("{academy}", input.found.academy.name),
+        about: fill(w.lead, { academy: input.found.academy.name }, input.locale),
         type: "website",
       });
     const slug = slugOf(input.path);

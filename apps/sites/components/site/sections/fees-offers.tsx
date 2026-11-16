@@ -79,7 +79,7 @@ function OfferCard({
       : scope === "other"
         ? w.offerAppliesOther
         : covered.length
-          ? fill(w.offerAppliesTo, { names: listText(covered, ctx.locale) })
+          ? fill(w.offerAppliesTo, { names: listText(covered, ctx.locale) }, ctx.locale)
           : w.offerAppliesAll;
   return (
     <article
@@ -102,7 +102,11 @@ function OfferCard({
           {o.endsOn ? (
             <span className={ended ? "st" : "st st-warn"}>
               <Ic name="clock" />
-              {fill(ended ? w.offerEnded : w.offerEnds, { date: dayText(o.endsOn, ctx.locale) })}
+              {fill(
+                ended ? w.offerEnded : w.offerEnds,
+                { date: dayText(o.endsOn, ctx.locale) },
+                ctx.locale,
+              )}
             </span>
           ) : null}
         </span>

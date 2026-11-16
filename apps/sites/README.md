@@ -490,14 +490,16 @@ imports, so the pure libraries and tests load it) and `locale-codes.mjs` (plain 
 and `security-headers.mjs`); `scripts/site-languages.test.mjs` compares the three line by line.
 
 - **Routes.** English (the default) unprefixed, every other language under its exact code: `/hi`, `/ur`,
-  `/zh-Hans`, `/pt-BR` … (`localeFor`; `/zh-hans` is a 404). The language list is the document's enabled
+  `/zh-Hans`, `/pt-BR` … (`localeFor`). Another case of a code (`/zh-hans`, `/PT-BR`) is a permanent
+  redirect (308, query kept) to the exact code: the Worker entry answers it first for every path
+  (`canonicalLocaleRedirect`, lib/edge-request.ts), and the page route does the same under `next dev`. The language list is the document's enabled
   languages (`pageLocales`, `localeEnabled`); a **classic** site keeps en, ar and ru, serves no other
   prefix and does not change. hreflang, the sitemap, the language links, the preview and the widget
   frames (`/~embed/…`, `/embed/<code>/…`) and the Worker's edge paths all read the same list.
-- **Switcher.** Four languages or fewer: the header's link to the other language, the footer's links, the
-  phone menu's side by side. More than four: a menu (`components/site/lang-menu.tsx`, sheet
-  `public/v3/generated/lang.css`) in the header (8 px below its button, end-aligned), the footer (opens
-  upward) and the phone menu (a row that opens in place). Each language is written in its own script,
+- **Switcher.** Two languages: the header's link to the other language. Three or more: the menu
+  (`components/site/lang-menu.tsx`, sheet `public/v3/generated/lang.css`) in the header (8 px below its
+  button, end-aligned). The footer and the phone menu list up to four side by side and open the menu above
+  that (the footer's opens upward, the phone menu's is a row that opens in place). Each language is written in its own script,
   the visited one carries a check and the strong weight, never a flag.
 - **Direction.** `dir` and `lang` on `<html>` and `<body>` from the language: rtl for ar, ur, fa. Mirroring
   follows `dir`; money and times stay left to right inside right-to-left text (`st-ltr`, `isRtl`).

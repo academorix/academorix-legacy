@@ -193,6 +193,11 @@
 .ax [lang="ru"] :is(p, dd, .st-lead, .st-small, .st-meta) {
   hyphens: auto;
 }
+/* Arabic is never hyphenated (the script joins letters; Urdu and Persian say so in their own sheet) */
+.ax [lang="ar"] *,
+.ax[lang="ar"] * {
+  hyphens: manual;
+}
 
 /* ── states the earlier parts leave out (FoundStates) ─────────────────────────────────────────── */
 /* pressed: one step darker than hover, on every pressable with a quiet ground */

@@ -2301,6 +2301,32 @@ export type Explainer = {
   href: string;
 };
 
+export type Board = {
+  label: string;
+  heading?: string;
+  subheading?: string;
+  session?: BoardSession;
+  columns: Array<{
+    title: string;
+    note?: string;
+    tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+    count: number;
+    cards: Array<{
+      title: string;
+      meta?: string;
+      owner?: string;
+      date?: string;
+      chip?: KanbanCardChip;
+      moveFrom?: number;
+      _type: "kanbanCard";
+      _key: string;
+    }>;
+    more?: string;
+    _type: "kanbanColumn";
+    _key: string;
+  }>;
+};
+
 export type ModuleSplitCard = {
   pictogram?:
     | "symbol"
@@ -4261,22 +4287,6 @@ export type Tasks = {
   foot: string;
 };
 
-export type AoOpsDeskKit = {
-  title: string;
-  sub: string;
-  items: Array<{
-    label: string;
-    count: string;
-    min: string;
-    fill: number;
-    word: string;
-    low?: boolean;
-    reorder?: string;
-    _type: "aoOpsKit";
-    _key: string;
-  }>;
-};
-
 export type Signoff = {
   title: string;
   sub: string;
@@ -5123,6 +5133,77 @@ export type PastEarlier = {
   link?: LinkRef;
 };
 
+export type BoardSession = {
+  team: string;
+  detail?: string;
+  when: string;
+  chip?: SessionChip;
+  place?: string;
+  placesLabel: string;
+  placesValue: string;
+  fill: number;
+  fillLabel: string;
+  placesNote?: string;
+  coach: string;
+  coachNote?: string;
+};
+
+export type SessionChip = {
+  label: string;
+  tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+};
+
+export type KanbanCardChip = {
+  label: string;
+  tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+};
+
+export type ModuleFigureBoard = {
+  label: string;
+  heading?: string;
+  subheading?: string;
+  session?: ModuleFigureBoardSession;
+  columns: Array<{
+    title: string;
+    note?: string;
+    tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+    count: number;
+    cards: Array<{
+      title: string;
+      meta?: string;
+      owner?: string;
+      date?: string;
+      chip?: KanbanCardChip;
+      moveFrom?: number;
+      _type: "kanbanCard";
+      _key: string;
+    }>;
+    more?: string;
+    _type: "kanbanColumn";
+    _key: string;
+  }>;
+};
+
+export type ModuleFigureBoardSession = {
+  team: string;
+  detail?: string;
+  when: string;
+  chip?: BoardSessionChip;
+  place?: string;
+  placesLabel: string;
+  placesValue: string;
+  fill: number;
+  fillLabel: string;
+  placesNote?: string;
+  coach: string;
+  coachNote?: string;
+};
+
+export type BoardSessionChip = {
+  label: string;
+  tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+};
+
 export type OvsBriefingFormErrors = {
   organization: string;
   role: string;
@@ -5447,10 +5528,8 @@ export type AoOpsDesk = {
   label: string;
   body: string;
   tasks: Tasks;
-  kit: AoOpsDeskKit;
   signoff: Signoff;
   tasksAlt: string;
-  kitAlt: string;
   signoffAlt: string;
 };
 
@@ -5478,7 +5557,7 @@ export type AoOpsHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -5626,7 +5705,7 @@ export type AoShopHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -5857,7 +5936,7 @@ export type AoShowcaseHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -5939,7 +6018,7 @@ export type AoWaHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6024,7 +6103,7 @@ export type AoEmailHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6092,7 +6171,7 @@ export type AoWhiteHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6184,7 +6263,7 @@ export type AoDomainHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6251,7 +6330,7 @@ export type AoSignHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6326,7 +6405,7 @@ export type AoVideoHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6422,7 +6501,7 @@ export type AoStoreHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6486,7 +6565,7 @@ export type AoSmsHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6588,7 +6667,7 @@ export type AoBgHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6667,7 +6746,7 @@ export type AoAdsHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6756,7 +6835,7 @@ export type AoLiveHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6866,7 +6945,7 @@ export type AoDevApiHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -6910,7 +6989,7 @@ export type AddOnRelated = {
       | "background-check"
       | "showcase-studio"
       | "shop"
-      | "operations";
+      | "workforce";
     name: string;
     body: string;
     status: "shipped" | "beta" | "coming";
@@ -7071,7 +7150,7 @@ export type AoPayrollHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -7129,7 +7208,7 @@ export type AddOnHero = {
     | "background-check"
     | "showcase-studio"
     | "shop"
-    | "operations";
+    | "workforce";
   name: string;
   status: "shipped" | "beta" | "coming";
   chip: string;
@@ -7957,6 +8036,7 @@ export type ModuleOverview = {
   tone?: "default" | "muted" | "night";
   headLayout?: "split" | "stack" | "center";
   layout?: "three" | "two" | "wideTwo";
+  panel?: boolean;
   link?: LinkRef;
   status?: "shipped" | "beta" | "coming";
   statusNote?: string;
@@ -7968,6 +8048,7 @@ export type ModuleOverview = {
     statusLabel?: string;
     plan?: string;
     shot: ProductShot;
+    board?: ModuleFigureBoard;
     phoneShot?: ProductShot;
     phoneHide?: boolean;
     _type: "moduleFigure";
@@ -7999,6 +8080,7 @@ export type ModuleHero = {
   note?: string;
   layout?: "center" | "split";
   shot: ProductShot;
+  board?: Board;
   sceneHeight?: number;
   phoneShot?: ProductShot;
   bleed?: boolean;
@@ -21748,6 +21830,7 @@ export type AllSanitySchemaTypes =
   | Limited
   | Unavailable
   | Explainer
+  | Board
   | ModuleSplitCard
   | Extra
   | Prev
@@ -21898,7 +21981,6 @@ export type AllSanitySchemaTypes =
   | AoOpsHeroSubnav
   | Rota
   | Tasks
-  | AoOpsDeskKit
   | Signoff
   | BookingPicker
   | Done
@@ -21981,6 +22063,12 @@ export type AllSanitySchemaTypes =
   | LibraryTemplateExtraBand
   | HistoryLegend
   | PastEarlier
+  | BoardSession
+  | SessionChip
+  | KanbanCardChip
+  | ModuleFigureBoard
+  | ModuleFigureBoardSession
+  | BoardSessionChip
   | OvsBriefingFormErrors
   | Record
   | SceneLog

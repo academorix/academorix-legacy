@@ -80,7 +80,7 @@
   }
   /* a provider without an approved mark: its name, plain, in the body face (never a tile) */
   .mod-logo-t {
-    font: 400 14px/1.4 var(--font-sans);
+    font: inherit;
     color: var(--muted);
     white-space: nowrap;
   }

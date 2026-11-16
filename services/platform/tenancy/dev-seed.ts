@@ -27,6 +27,7 @@ import {
   type DemoWorldResult,
 } from "./dev-seed-world";
 import { seedDemoWebsite } from "./dev-seed-website";
+import { seedLocalOperator } from "./local-operator";
 import { publishScope } from "./tree";
 import { coded } from "../../lib/errors";
 
@@ -115,10 +116,15 @@ export const seed = api(
         "tenancy_demopassword_must_be_at_least_12",
         "demoPassword must be at least 12 characters",
       );
-    return seedDemoTenancy(
+    const result = await seedDemoTenancy(
       { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
       { coachCredentials: true },
     );
+    // The local operator (Ops without touching the database); a failure never fails the seed.
+    await seedLocalOperator().catch((e: unknown) =>
+      warn("local operator not seeded", { error: e instanceof Error ? e.message : String(e) }),
+    );
+    return result;
   },
 );
 

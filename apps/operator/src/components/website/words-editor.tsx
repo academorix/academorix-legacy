@@ -311,13 +311,8 @@ function LocaleField({
       onChange={onChange}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] font-semibold">
+        <Label className="inline-flex min-w-0 items-center gap-x-1.5 text-[13px] font-semibold">
           {name(locale)}
-          {own !== name(locale) ? (
-            <bdi className="font-normal text-muted" dir={dir} lang={locale}>
-              {own}
-            </bdi>
-          ) : null}
           {changed ? (
             <Pencil
               aria-label={t("ops.words.changedMark")}
@@ -337,6 +332,11 @@ function LocaleField({
         </span>
       </div>
       <div className="flex min-h-[22px] flex-wrap items-center gap-1">
+        {own !== name(locale) ? (
+          <bdi className="me-0.5 text-xs text-muted" dir={dir} lang={info.htmlLang}>
+            {own}
+          </bdi>
+        ) : null}
         {locale === "en" ? <Tag tone="accent">{t("ops.words.sourceTag")}</Tag> : null}
         {dir === "rtl" ? <Tag>{t("ops.words.rtlTag")}</Tag> : null}
         {beta ? (

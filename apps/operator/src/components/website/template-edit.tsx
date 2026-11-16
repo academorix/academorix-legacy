@@ -119,8 +119,14 @@ function EditForm({
   const gaps = draftGaps(draft, lang);
   const dir = dirOfLocale(lang);
   const source = lang !== SOURCE_LOCALE;
-  const sourceLine = (en: string) =>
-    en.trim() === "" ? t("ops.templates.sourceEmpty") : t("ops.templates.sourceLine", { text: en });
+  const sourceLine = (en: string) => (
+    <>
+      {t("ops.templates.sourceLabel")}{" "}
+      <bdi dir="ltr" lang="en">
+        {en.trim() === "" ? t("ops.templates.sourceEmpty") : en}
+      </bdi>
+    </>
+  );
   const set = (field: "name" | "description", l: WordLocale, v: string) =>
     setDraft((d) => ({ ...d, [field]: { ...d[field], [l]: v } }));
   const complete = draftSavable(draft);
@@ -188,7 +194,7 @@ function EditForm({
       >
         <Label>{t("ops.templates.nameIn", { language: name(lang) })}</Label>
         <Input dir={dir} lang={lang} maxLength={STARTER_TEXT_MAX} />
-        {source ? <Description dir="ltr">{sourceLine(draft.name.en)}</Description> : null}
+        {source ? <Description>{sourceLine(draft.name.en)}</Description> : null}
       </TextField>
       <TextField
         key={`description-${lang}`}
@@ -198,7 +204,7 @@ function EditForm({
       >
         <Label>{t("ops.templates.descriptionIn", { language: name(lang) })}</Label>
         <TextArea dir={dir} lang={lang} maxLength={STARTER_DESCRIPTION_MAX} rows={2} />
-        {source ? <Description dir="ltr">{sourceLine(draft.description.en)}</Description> : null}
+        {source ? <Description>{sourceLine(draft.description.en)}</Description> : null}
       </TextField>
       <MultiChoice
         label={t("ops.templates.copySports")}
@@ -283,9 +289,7 @@ function EditForm({
             >
               <Label>{t.dynamic(`ops.templates.word.${key}`, key)}</Label>
               <Input dir={dir} lang={lang} maxLength={STARTER_TEXT_MAX} />
-              {source ? (
-                <Description dir="ltr">{sourceLine(draft.words[key]?.en ?? "")}</Description>
-              ) : null}
+              {source ? <Description>{sourceLine(draft.words[key]?.en ?? "")}</Description> : null}
             </TextField>
           ))}
         </fieldset>

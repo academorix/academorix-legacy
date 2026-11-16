@@ -26940,16 +26940,14 @@
   "ops.templates.langOptional": "اختيارية: تعرض كلمات اللغة الافتراضية إلى أن تُكتب.",
   "ops.templates.langDone": "كل شيء مكتوب.",
   "ops.templates.langGaps": "{count, plural, one {نص واحد لم يُكتب بعد} two {نصان لم يُكتبا بعد} few {# نصوص لم تُكتب بعد} many {# نصًا لم يُكتب بعد} other {# نص لم يُكتب بعد}}",
-  "ops.templates.sourceLine": "الإنجليزية: {text}",
-  "ops.templates.sourceEmpty": "الإنجليزية: غير مكتوبة",
+  "ops.templates.sourceEmpty": "غير مكتوبة",
   "ops.policies.editLanguage": "اللغة قيد التحرير",
   "ops.policies.langRequired": "مطلوبة للنشر.",
   "ops.policies.langOptional": "اختيارية. اتركها فارغة فتعرض صفحتها نص اللغة الافتراضية، أو اكتبها كاملة.",
   "ops.policies.langDone": "كل شيء مكتوب.",
   "ops.policies.langGaps": "{count, plural, one {جزء واحد لم يُكتب بعد} two {جزءان لم يُكتبا بعد} few {# أجزاء لم تُكتب بعد} many {# جزءًا لم يُكتب بعد} other {# جزء لم يُكتب بعد}}",
   "ops.policies.titleIn": "العنوان · {language}",
-  "ops.policies.sourceLine": "الإنجليزية: {text}",
-  "ops.policies.sourceEmpty": "الإنجليزية: غير مكتوبة",
+  "ops.policies.sourceEmpty": "غير مكتوبة",
   "ops.policies.sourceHeading": "المصدر الإنجليزي",
   "ops.policies.gap.title": "العنوان",
   "ops.words.icuBroken": "الأقواس المعقوصة غير متطابقة، فلا يمكن قراءة هذا النص.",
@@ -26964,5 +26962,7 @@
   "ops.words.col.actions": "إجراءات",
   "ops.words.languageActions": "إجراءات {language}",
   "ops.templates.check.optionalGaps": "{count, plural, one {{names} لغة اختيارية غير مكتملة} two {{names} لغتان اختياريتان غير مكتملتين} other {{names} لغات اختيارية غير مكتملة}}. تعرض مواقعها كلمات اللغة الافتراضية إلى أن تُكتب الأجزاء الناقصة.",
-  "ops.templates.check.openMissing": "فتح الكلمات الناقصة"
+  "ops.templates.check.openMissing": "فتح الكلمات الناقصة",
+  "ops.templates.sourceLabel": "الإنجليزية:",
+  "ops.policies.sourceLabel": "الإنجليزية:"
 }

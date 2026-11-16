@@ -26940,16 +26940,14 @@
   "ops.templates.langOptional": "Optional: shows the default language's words until written.",
   "ops.templates.langDone": "Everything is written.",
   "ops.templates.langGaps": "{count, plural, one {# text still to write} other {# texts still to write}}",
-  "ops.templates.sourceLine": "English: {text}",
-  "ops.templates.sourceEmpty": "English: not written",
+  "ops.templates.sourceEmpty": "not written",
   "ops.policies.editLanguage": "Language being edited",
   "ops.policies.langRequired": "Required to publish.",
   "ops.policies.langOptional": "Optional. Leave it empty and its page shows the default language's text, or write all of it.",
   "ops.policies.langDone": "Everything is written.",
   "ops.policies.langGaps": "{count, plural, one {# part still to write} other {# parts still to write}}",
   "ops.policies.titleIn": "Title · {language}",
-  "ops.policies.sourceLine": "English: {text}",
-  "ops.policies.sourceEmpty": "English: not written",
+  "ops.policies.sourceEmpty": "not written",
   "ops.policies.sourceHeading": "English source",
   "ops.policies.gap.title": "Title",
   "ops.words.icuBroken": "The braces do not match, so this text cannot be read.",
@@ -26964,5 +26962,7 @@
   "ops.words.col.actions": "Actions",
   "ops.words.languageActions": "Actions for {language}",
   "ops.templates.check.optionalGaps": "{names} {count, plural, one {is optional and not complete} other {are optional and not complete}}. Their sites show the default language's words until the gaps are written.",
-  "ops.templates.check.openMissing": "Open the missing words"
+  "ops.templates.check.openMissing": "Open the missing words",
+  "ops.templates.sourceLabel": "English:",
+  "ops.policies.sourceLabel": "English:"
 }

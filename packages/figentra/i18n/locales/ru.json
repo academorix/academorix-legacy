@@ -26940,16 +26940,14 @@
   "ops.templates.langOptional": "Необязательно: пока не написано, показываются слова языка по умолчанию.",
   "ops.templates.langDone": "Всё написано.",
   "ops.templates.langGaps": "{count, plural, one {# текст ещё не написан} few {# текста ещё не написаны} many {# текстов ещё не написано} other {# текста ещё не написано}}",
-  "ops.templates.sourceLine": "Английский: {text}",
-  "ops.templates.sourceEmpty": "Английский: не написано",
+  "ops.templates.sourceEmpty": "не написано",
   "ops.policies.editLanguage": "Язык, который правится",
   "ops.policies.langRequired": "Обязателен для публикации.",
   "ops.policies.langOptional": "Необязательно. Оставьте пустым — страница покажет текст языка по умолчанию, или напишите всё целиком.",
   "ops.policies.langDone": "Всё написано.",
   "ops.policies.langGaps": "{count, plural, one {# часть ещё не написана} few {# части ещё не написаны} many {# частей ещё не написано} other {# части ещё не написано}}",
   "ops.policies.titleIn": "Заголовок · {language}",
-  "ops.policies.sourceLine": "Английский: {text}",
-  "ops.policies.sourceEmpty": "Английский: не написано",
+  "ops.policies.sourceEmpty": "не написано",
   "ops.policies.sourceHeading": "Английский исходник",
   "ops.policies.gap.title": "Заголовок",
   "ops.words.icuBroken": "Фигурные скобки не сбалансированы, текст нельзя прочитать.",
@@ -26964,5 +26962,7 @@
   "ops.words.col.actions": "Действия",
   "ops.words.languageActions": "Действия для языка «{language}»",
   "ops.templates.check.optionalGaps": "{count, plural, one {{names}: необязательный язык, написан не полностью} few {{names}: необязательные языки, написаны не полностью} many {{names}: необязательные языки, написаны не полностью} other {{names}: необязательные языки, написаны не полностью}}. Пока пробелов не заполнят, их сайты показывают слова языка по умолчанию.",
-  "ops.templates.check.openMissing": "Открыть недостающие слова"
+  "ops.templates.check.openMissing": "Открыть недостающие слова",
+  "ops.templates.sourceLabel": "Английский:",
+  "ops.policies.sourceLabel": "Английский:"
 }

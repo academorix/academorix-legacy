@@ -202,10 +202,11 @@ function EditorForm({
         <Label>{t("ops.policies.titleIn", { language: name(lang) })}</Label>
         <Input dir={dir} lang={lang} maxLength={SITE_POLICY_TITLE_MAX + 20} />
         {source ? (
-          <Description dir="ltr">
-            {form.title.en.trim()
-              ? t("ops.policies.sourceLine", { text: form.title.en })
-              : t("ops.policies.sourceEmpty")}
+          <Description>
+            {t("ops.policies.sourceLabel")}{" "}
+            <bdi dir="ltr" lang="en">
+              {form.title.en.trim() || t("ops.policies.sourceEmpty")}
+            </bdi>
           </Description>
         ) : null}
         <FieldError>{issueText(t, shownIssues(issues, lang, null)[0])}</FieldError>

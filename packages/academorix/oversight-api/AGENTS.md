@@ -51,6 +51,26 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    acts), never on a read. A call that needs a fresh step-up answers `reauth_required` (table
    `OVERSIGHT_STEP_UP`); the demo's sign-ins count as fresh until a screen completes a step-up
    (`docs/specs/oversight-api.md` 7.8).
+11. **The route table is the source of truth for HTTP.** A new call (or a change to its input) needs its
+   `RouteSpec` in `src/http/routes.ts` (verb, path with `:param` names that are fields of the input, where each field
+   travels, level, who, session, step-up, success status, `note`), then `pnpm --filter @academorix/oversight-api gen:spec`
+   to regenerate the section 4 tables of `docs/specs/oversight-api.md`, `docs/specs/oversight-api.openapi.json` and
+   `src/http/schemas.generated.json`, and commit them. `src/contract.spec-drift.test.ts` fails when the table, the
+   contract, the step-up and writes registries, a generated file or a fixture `ApiError` reason missing from the spec
+   disagree. A read is a `GET` unless it is listed in `OVERSIGHT_READ_EXCEPTIONS` with its reason. Never edit a
+   generated table or JSON file by hand. The generator reads the TypeScript types with the compiler API (no extra
+   dependency); keep a contract type plain (interfaces, unions, `Page<T>`, records) so its schema stays exact.
+12. **The mock server answers the HTTP form from the fixture** (`src/http/mock-server.ts`, `createMockServer`,
+   `createMockFetch`, not part of the `./http` entry the app bundles). The HTTP adapter's tests run against it and
+   `services/oversight` mirrors it; error answers go through `errorToWire`, the inverse of `apiErrorFromWire`.
+
+## Known gaps
+
+- The HTTP adapter (`src/http/index.ts`) is still the stub: every call answers `unavailable`. Its bodies (transport,
+  retries, cookies, uploads and downloads) are Wave 2 of `.claude/worktrees/OVERSIGHT-PRODUCTION-GAPS.md`; the route
+  table and the mock server are what it is built and tested against.
+- The mock server has no rate limit of its own (the fixture's limits apply), no `ETag` / `If-None-Match` for
+  `getExport`, and one world instead of many sessions.
 
 ## PII
 

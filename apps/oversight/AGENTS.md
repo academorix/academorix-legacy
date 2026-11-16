@@ -122,6 +122,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## Known gaps of the beta
 
+- **The app still runs on the fixture adapter only.** `@academorix/oversight-api/http` is a stub (every call answers `unavailable`): the bodies of the HTTP adapter (transport, retries, cookies, uploads and downloads) are Wave 2. What it will send and what `services/oversight` must answer is already written down: the route table `packages/academorix/oversight-api/src/http/routes.ts`, the generated `docs/specs/oversight-api.openapi.json`, and a fixture-backed mock server (`@academorix/oversight-api/http/mock-server`) the adapter is tested against. Nothing in `apps/oversight` changes for them: `src/lib/backend.ts` is the only switch.
 - The package now has cancellation, typed wire errors, intent keys, `revision` tokens on the edit-like
   writes and cursor paging (`useOversightInfiniteList`), but the screens have not all adopted them yet:
   only the open-a-case and new-request sheets use an intent key, no sheet sends a `revision` yet (the

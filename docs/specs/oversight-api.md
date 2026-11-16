@@ -5,7 +5,12 @@ grows with each milestone of the Oversight beta demo (`apps/oversight`).
 
 - Contract: `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`).
 - Demo adapter: `@academorix/oversight-api/fixture` (sample world, behaves like the server).
-- HTTP adapter: `@academorix/oversight-api/http` (a stub: every call answers `unavailable`).
+- HTTP adapter: `@academorix/oversight-api/http` (a stub: every call answers `unavailable`; the bodies are
+  Wave 2 of `.claude/worktrees/OVERSIGHT-PRODUCTION-GAPS.md`). What it must send and what the service must
+  answer is the **route table** `src/http/routes.ts` (section 7.9), from which the tables of section 4 and
+  `docs/specs/oversight-api.openapi.json` are generated.
+- Mock server: `@academorix/oversight-api/http/mock-server` (`createMockServer`, `createMockFetch`): the fixture
+  answering the HTTP form of every call, for the adapter's tests (section 7.9).
 - Contract tests: `packages/academorix/oversight-api/src/contract.test.ts`, written against
   `OversightApi`. They run on the fixture adapter today; add the HTTP adapter to `ADAPTERS` when the
   service exists, pointed at an environment seeded with the same sample world.
@@ -1600,8 +1605,8 @@ opening a case, and corrections to a timeline entry.
 
 How a call travels once the HTTP adapter is bound. The contract (`OversightCalls`) is unchanged; this
 section is the backend's brief for everything that is not a call's own shape. It is written by hand;
-the per-call route tables of section 4 will be generated from the route table and are not repeated
-here. The client side is `src/core/errors.ts` (`apiErrorFromWire`, `networkError`) and
+the per-call route tables of section 4 are generated from the route table (section 7.9) and are not
+repeated here. The client side is `src/core/errors.ts` (`apiErrorFromWire`, `networkError`) and
 `src/react/hooks.ts`; their tests are `core.errors.test.ts` and `contract.*.test.ts`.
 
 ### 7.1 Request
@@ -1844,7 +1849,7 @@ The portal has **no login of its own**. The owner (or an admin) of an academy si
 address, which comes back to `/auth/callback?state=&code=` with a hand-off the academy's identity
 signed, carrying the **academy id and the role**. `completePortalSignIn` verifies it, checks the
 academy reports to this authority (else `not_an_academy_owner`) and sets the portal's own cookie
-(host-only on the portal host, the lifetimes of 7.8.1). `PortalSession.via` is always
+(`__Host-oversight-portal`, host-only on the portal host, the lifetimes of 7.8.1). `PortalSession.via` is always
 `academy_identity`. The portal session and the officials' session are separate: signing out of one
 does not touch the other, and neither host ever sees the other's cookie.
 
@@ -1873,6 +1878,39 @@ exist). Every other call on an unknown host answers `unknown_host` too where it 
 | `permission_denied` | `beta_code_required` | the sign-in calls | the beta's gate is closed (ONBOARDING) |
 | `not_found` | (none) | `getInvitation`, `acceptInvitation`, `requestNewInvitation`, `revokeSession`, `removePasskey` | no such token, session or passkey for the caller |
 | `invalid_argument` | (fields `method`, `provider`, `email`, `code`, `invitation`, `purpose`, `name`, `credential`) | the calls above | the field says what to fix |
+
+### 7.9 The route table, the generated files and the mock server
+
+`packages/academorix/oversight-api/src/http/routes.ts` (`OVERSIGHT_ROUTES`) has one `RouteSpec` per call and is the
+source of truth for how the call travels. The HTTP adapter builds its request from it, the service's handlers
+mirror it, the section 4 tables and the OpenAPI file are generated from it, and `src/contract.spec-drift.test.ts`
+fails when it disagrees with the contract or a generated file is stale (`gen:spec`, section 4).
+
+| Field | Meaning |
+| --- | --- |
+| `verb`, `path` | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, and the path with `:name` parameters; every name is a field of the call's input. A static segment beats a parameter (`/oversight/academies/compare` before `/oversight/academies/:academyId`). Paths are kebab-case; three roots: `/oversight/...` (officials), `/portal/...` and `/academy/...` (the academy's session), `/register/...` (public) |
+| `pathParams`, `query`, `body` | where each field of the input travels: the path; the query string (`GET`, an array repeated); the JSON body (`"whole"` when the input is a union: `askAssistant`). `idempotencyKey` is the `Idempotency-Key` header, never a body field; `revision` stays in the body and may come as `If-Match` (7.5) |
+| `headers` | `X-Oversight-Request` on every call that is not a `GET` (7.8.1), `Idempotency-Key` on every write, `If-Match` on an edit that carries a `revision` |
+| `level`, `levels`, `who`, `note` | the Level, Who and Notes columns of section 4 (`level` is the highest letter of `levels`) |
+| `session` | `none` (public), `official` (`__Host-oversight`), `portal` (`__Host-oversight-portal`, also the academy side) or `either` (the files service) |
+| `idempotent`, `stepUp` | the call carries a key and replays (7.4); the step-up purpose of `OVERSIGHT_STEP_UP` (7.8.5) |
+| `success`, `async`, `governed` | `200`, `201` (the answer is the record just made), `202` with `async` (a job to poll: exports, Assistant runs, provisioning, boundary import) or `204` (no body). A `governed` write may answer `202` with a `PendingApprovalAnswer` instead (section 9) |
+| `deprecated`, `demoOnly` | the contract's `@deprecated`; `demoOnly` is a demo stand-in `services/oversight` does not implement (`setInspectorDeviceOffline`) |
+
+A read is a `GET` except the calls in `OVERSIGHT_READ_EXCEPTIONS` (sign-in conversation steps, keep-alives, two reads
+whose input is a polygon or a list of gaps), each with its reason. `errorToWire(error)` is the one mapping from an
+`ApiError` to status, headers and envelope (the inverse of `apiErrorFromWire`): `aborted` is `409`, or `412` when
+`If-Match` is what failed.
+
+The **mock server** (`src/http/mock-server.ts`) is the fixture behind a route-driven handler: `handleRequest({ verb, path,
+query, headers, body })` answers `{ status, headers, body }` by matching the route, assembling the input from the
+places above (a query is read back into its type with the generated schemas), applying the CSRF header, the session
+cookie (`Set-Cookie` after a sign-in, cleared by a sign-out or an ended session), `Idempotency-Key` (with
+`Idempotency-Replayed`, and `409` `idempotency_key_reused` for a key sent with another body), `If-Match`, `Retry-After`
+and `202` for a held write, then calling the fixture. `createMockFetch()` wraps it as a `fetch` with a cookie jar.
+The adapter's tests run against it; the service's handlers answer the same way. It simulates one world (the
+fixture's), not many sessions, and no rate limit of its own beyond the fixture's: a test asks for any failure with
+`inject(method, error)`.
 
 ## 8. Files and exports
 

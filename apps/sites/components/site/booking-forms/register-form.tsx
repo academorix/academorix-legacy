@@ -113,12 +113,12 @@ export function RegisterForm(p: {
   const note = (who === "child" ? s.regFormNote : s.regFormNoteSelf).replace("{name}", p.name);
   const legal = [
     p.termsHref ? (
-      <a className="st-link" href={p.termsHref} key="t">
+      <a className="st-ilink" href={p.termsHref} key="t">
         {s.terms}
       </a>
     ) : null,
     p.refundsHref ? (
-      <a className="st-link" href={p.refundsHref} key="r">
+      <a className="st-ilink" href={p.refundsHref} key="r">
         {s.refunds}
       </a>
     ) : null,
@@ -406,7 +406,7 @@ export function RegisterForm(p: {
         <span>
           {note}{" "}
           {p.privacyHref ? (
-            <a className="st-link" href={p.privacyHref}>
+            <a className="st-ilink" href={p.privacyHref}>
               {s.privacy}
             </a>
           ) : null}

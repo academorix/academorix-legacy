@@ -11,9 +11,10 @@ import type { ReactNode } from "react";
 
 import { localizeHref } from "@/lib/site-url";
 import type { V2Labels } from "@/lib/words";
-import { anchorHref, anchorId, OUTBOUND_REL } from "@/lib/v2-view";
+import { anchorHref, anchorId } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "./ctx";
+import { ExtLink } from "./ext";
 import { Ic, type IconName } from "./icons";
 import { siteMoney } from "@/lib/intl";
 
@@ -56,28 +57,26 @@ export function SiteLink({
   const label = children ?? t(ctx, link.label);
   if (!label) return null;
   const href = hrefIn(ctx, link.href);
-  const out = isOutbound(href);
-  return (
-    <a
-      aria-current={current ? "page" : undefined}
-      className={className}
-      href={href}
-      rel={out ? OUTBOUND_REL : undefined}
-      target={out ? "_blank" : undefined}
-    >
+  const inner = (
+    <>
       {icon ? <Ic name={icon} /> : null}
       {label}
-      {out ? (
-        <>
-          <Ic name="ext" size={16} />
-          <span className="sr"> {ctx.v2.newTab}</span>
-        </>
-      ) : null}
+    </>
+  );
+  if (isOutbound(href))
+    return (
+      <ExtLink className={className} href={href} v2={ctx.v2}>
+        {inner}
+      </ExtLink>
+    );
+  return (
+    <a aria-current={current ? "page" : undefined} className={className} href={href}>
+      {inner}
     </a>
   );
 }
 
-export type ButtonLook = "fill" | "light" | "line" | "ghost" | "ink" | "quiet";
+export type ButtonLook = "fill" | "line" | "ghost" | "ink" | "quiet";
 
 /** The public button (48 px). One filled button per view; the rest are line or ghost. */
 export function Btn({
@@ -251,7 +250,7 @@ export function Availability({
   const a = AVAIL[value];
   return (
     <span className={a.cls}>
-      <Ic name={a.icon} size={12} />
+      <Ic name={a.icon} size={14} />
       {ctx.v2.availability[value]}
     </span>
   );
@@ -261,7 +260,7 @@ export function Availability({
 export function PlacesOpen({ ctx }: { ctx: SiteCtx }) {
   return (
     <span className="st st-ok">
-      <Ic name="check" size={12} />
+      <Ic name="check" size={14} />
       {ctx.v2.bookable}
     </span>
   );

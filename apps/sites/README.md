@@ -425,6 +425,5 @@ academy may reword in the Website editor).
   heading (`policySafeHref`, `policyRichProblems` in `@academorix/domain`; a test compares the two
   files); bold may hold a link; a link that leaves the site carries the external mark.
 - News posts draw the editor's italic, bulleted and numbered lists and quotes.
-- `scripts/fixtures/pending-words.json`: phrases the site reads that the backend's seed does not carry yet
-  (the stand-in and the tests add them; a key the seed has wins). The backend folds the file into
-  `services/comms/marketing/seed/site-words.json` and deletes it.
+- Every phrase the site reads is in `services/comms/marketing/seed/site-words.json` (the stand-in and the
+  tests read it directly, nothing is added on the side).

@@ -1,9 +1,10 @@
 import type { SiteLiveItem } from "@academorix/domain";
 
 import { fill } from "@/lib/words";
-import { directionsUrl, OUTBOUND_REL, sportNames } from "@/lib/v2-view";
+import { directionsUrl, sportNames } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { sportName } from "../kit";
 import { MapGround } from "../media";
@@ -27,16 +28,14 @@ export function Directions({ ctx, item }: { ctx: SiteCtx; item: SiteLiveItem }) 
   const href = directionsUrl({ address: t(ctx, item.address), location: item.location ?? null });
   if (!href) return null;
   return (
-    <a
-      aria-label={`${fill(words(ctx).directionsTo, { name })} ${ctx.v2.newTab}`}
+    <ExtLink
       className="st-link"
       href={href}
-      rel={OUTBOUND_REL}
-      target="_blank"
+      label={fill(words(ctx).directionsTo, { name })}
+      v2={ctx.v2}
     >
       {ctx.v2.directions}
-      <Ic name="ext" size={16} />
-    </a>
+    </ExtLink>
   );
 }
 

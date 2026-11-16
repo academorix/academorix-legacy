@@ -74,47 +74,6 @@
   margin: 0;
   font: 600 var(--st-fs-small) / 1.4 var(--font-sans);
 }
-/* the code: six drawn boxes over one real input */
-.ax .otp {
-  position: relative;
-  display: flex;
-  gap: 8px;
-}
-.ax .otp > span {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 52px;
-  border: 1.5px solid var(--field-border);
-  background: var(--field-background);
-  font: 600 22px / 1 var(--font-mono, ui-monospace, monospace);
-  color: var(--foreground);
-}
-.ax .otp > span.focus {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
-}
-.ax .bf-code {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  font-size: 16px;
-  letter-spacing: 40px;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
-}
-.ax .bf-code:focus-visible + .otp > span.focus,
-.ax .otp:focus-within > span.focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ax .st-otpbad > span {
-  border-color: var(--danger);
-}
 /* the security check box (Turnstile draws its own frame inside) */
 .ax .w4-cf {
   display: flex;
@@ -254,10 +213,6 @@
 .ax .st-widget .st-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.ax .st-phone .otp > span {
-  width: 40px;
-  height: 48px;
 }
 .ax .st-phone .st-sum > div {
   grid-template-columns: 96px minmax(0, 1fr);

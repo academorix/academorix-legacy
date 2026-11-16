@@ -10,8 +10,9 @@ import { SiteImg } from "../media";
  * The hero (canvas SiteHome, SiteSectionsText §hero): background brand (the academy's colour with
  * the slanted speed bars), pattern (the same band, quieter), plain (the pale ground, Clean) or
  * photo (the academy's consent-cleared picture under the ink scrim, through `/~img`, loaded first
- * when the hero opens the page); layout start, center or split. On a band or a photo the filled
- * button turns light and the second one is a line. The page's first hero carries the page's `h1`.
+ * when the hero opens the page); layout start, center or split. The first button is always the
+ * academy's accent fill (ink on the brand band, owner rule 5 of 15 Nov) and the second one a line.
+ * The page's first hero carries the page's `h1`.
  */
 export function Hero({ s, ctx, first }: { s: PublicHeroSection; ctx: SiteCtx; first: boolean }) {
   const title = t(ctx, s.title);
@@ -51,8 +52,8 @@ export function Hero({ s, ctx, first }: { s: PublicHeroSection; ctx: SiteCtx; fi
         {title ? <H className="st-hero-t">{title}</H> : null}
         {subtitle ? <p className="st-lead">{subtitle}</p> : null}
         {s.cta || s.secondary ? (
-          <div className="st-actions">
-            <Btn ctx={ctx} link={s.cta} look={dark ? "light" : "fill"} />
+          <div className="st-actions" data-st-primary="">
+            <Btn ctx={ctx} link={s.cta} look="fill" />
             <Btn ctx={ctx} link={s.secondary} look={dark ? "line" : "ghost"} />
           </div>
         ) : null}

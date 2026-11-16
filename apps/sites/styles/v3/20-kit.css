@@ -201,8 +201,7 @@
   --st-radius-c: var(--radius-full);
   --st-radius-chip: var(--radius-full);
 }
-.ax .st-site .input,
-.ax .st-site .otp > * {
+.ax .st-site .input {
   border-radius: var(--st-radius-c);
 }
 .ax .st-site .chip {
@@ -491,11 +490,6 @@
 .ax .st-btn-block {
   width: 100%;
 }
-.ax .st-btn-light {
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: none;
-} /* on a brand band */
 .ax .st-btn-line {
   background: transparent;
   color: inherit;
@@ -541,10 +535,6 @@
   width: 16px;
   height: 16px;
   stroke-width: 2.4;
-}
-.ax .st-link .ic.ext {
-  width: 12px;
-  height: 12px;
 }
 
 /* ── 5 · announcement bar (ink band; carries .dark) ────────────────────────────────────────────── */

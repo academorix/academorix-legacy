@@ -78,7 +78,8 @@ test("whatever the server lets through is drawn as the mark it was written as", 
 
 test("the policy page marks a link that leaves the site", () => {
   const src = read("components", "site", "generated", "policy.tsx");
-  assert.match(src, /p\.external \? \(\s*<>\s*<Ic name="ext"/);
+  // Through the one link that leaves (the mark after the words, a new tab, said to a screen reader).
+  assert.match(src, /p\.external \? \(\s*<ExtLink className="st-ilink"/);
 });
 
 // --- a team card's latest result ---------------------------------------------------------------------
@@ -145,8 +146,8 @@ test("the app section draws each badge and the QR card only while its switch is 
 test("a partner without a logo shows the pictogram the academy chose, else the award mark", () => {
   const src = read("components", "site", "sections", "partners.tsx");
   assert.match(src, /it\.icon \? <Pictogram name=\{it\.icon\} \/> : <Ic name="award"/);
-  // Links that leave the site carry the mark after their words.
-  assert.match(src, /<Ic name="ext" size=\{14\} \/>/);
+  // Links that leave the site carry the mark after their words (ExtLink writes it).
+  assert.match(src, /<ExtLink className=\{cls\} href=\{it\.href\} label=\{name\} v2=\{ctx\.v2\}>/);
 });
 
 test("a post that is gone leaves one quiet line and the title, no card and no link", () => {

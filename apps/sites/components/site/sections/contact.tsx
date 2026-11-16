@@ -8,6 +8,7 @@ import { gridCols, Head } from "../authored/head";
 import { Directions } from "../authored/links";
 import { FallbackLine, langOf, shownIn } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { Section } from "../kit";
 
@@ -71,11 +72,15 @@ export function ContactSection({
         <ul className="st-contact-links">
           {social.map((u) => (
             <li key={u}>
-              <a className="st-link" dir="ltr" href={u} rel={`${OUTBOUND_REL} me`} target="_blank">
+              <ExtLink
+                className="st-link"
+                dir="ltr"
+                href={u}
+                rel={`${OUTBOUND_REL} me`}
+                v2={ctx.v2}
+              >
                 {u.replace(/^https:\/\/(www\.)?/i, "").replace(/\/$/, "")}
-                <Ic name="ext" size={16} />
-                <span className="sr"> {ctx.v2.newTab}</span>
-              </a>
+              </ExtLink>
             </li>
           ))}
         </ul>

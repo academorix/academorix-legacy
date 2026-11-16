@@ -1,9 +1,8 @@
 import type { PublicPartnerItem, PublicPartnersSection } from "@academorix/domain";
 
-import { OUTBOUND_REL } from "@/lib/v2-view";
-
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Section } from "../kit";
 import { Pictogram, SiteImg } from "../media";
@@ -30,17 +29,9 @@ function Item({ ctx, it }: { ctx: SiteCtx; it: PublicPartnerItem }) {
   );
   const cls = it.logo ? "st-logo-ph st-logo-img" : "st-logo-ph";
   return it.href ? (
-    <a
-      aria-label={`${name} (${ctx.v2.newTab})`}
-      className={cls}
-      href={it.href}
-      rel={OUTBOUND_REL}
-      target="_blank"
-    >
+    <ExtLink className={cls} href={it.href} label={name} v2={ctx.v2}>
       {body}
-      {/* Owner rule 15 Nov: a link that leaves the site carries the mark after its words. */}
-      <Ic name="ext" size={14} />
-    </a>
+    </ExtLink>
   ) : (
     <span className={cls}>{body}</span>
   );

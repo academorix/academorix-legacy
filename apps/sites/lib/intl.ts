@@ -12,8 +12,12 @@ import type { Money, SiteLocale } from "@academorix/domain";
  * Type-only imports, so the tests load this file directly.
  */
 
-/** The Intl locale a site uses for dates, lists and numbers in the visited language. */
-export const intl = (locale: SiteLocale | string): string => (locale === "en" ? "en-GB" : locale);
+/**
+ * The Intl locale a site uses for dates, lists and numbers in the visited language. Digits are Latin
+ * in every language (owner rule 6, 15 Nov): Arabic asks for them by name.
+ */
+export const intl = (locale: SiteLocale | string): string =>
+  locale === "en" ? "en-GB" : locale === "ar" ? "ar-u-nu-latn" : locale;
 
 /** Minor-unit exponent (as `currencyExponent` in @academorix/domain: BHD, KWD, OMR, JOD = 3). */
 const exponent = (currency: string): number =>

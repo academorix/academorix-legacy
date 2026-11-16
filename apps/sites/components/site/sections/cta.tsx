@@ -7,8 +7,8 @@ import { Btn, Section, type SectionTone } from "../kit";
 /*
  * Call to action (canvas SiteSectionsText "Call to action", the band that ends SiteHome, SiteAbout,
  * SiteEvents and SiteContact): the academy's question and line at the start, one or two buttons at
- * the end. Brand by default; on the brand or ink band the first button turns light and the second
- * is a line, on a plain ground (raised by the page's surface plan) they are filled and ghost.
+ * the end. Brand by default; the first button is the academy's accent fill (ink on a brand slab, owner
+ * rule 5), the second is a line on a band and a ghost on a plain ground (raised by the page's surface plan).
  */
 const TONE: Record<NonNullable<SiteCtaSectionV2["tone"]>, SectionTone> = {
   plain: "plain",
@@ -44,8 +44,8 @@ export function CtaSection({
         ) : null}
       </div>
       {s.link || s.secondary ? (
-        <div className="st-actions">
-          <Btn ctx={ctx} link={s.link} look={band ? "light" : "fill"} />
+        <div className="st-actions" data-st-primary="">
+          <Btn ctx={ctx} link={s.link} look="fill" />
           <Btn ctx={ctx} link={s.secondary} look={band ? "line" : "ghost"} />
         </div>
       ) : null}

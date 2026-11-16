@@ -5,9 +5,10 @@ import type {
 } from "@academorix/domain";
 
 import { fill } from "@/lib/words";
-import { liveItems, OUTBOUND_REL, timeText } from "@/lib/v2-view";
+import { liveItems, timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { hrefIn, isOutbound, PlacesOpen, SecHead, Section, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
@@ -77,16 +78,24 @@ export function TrialRow({
         <>
           <PlacesOpen ctx={ctx} />
           {href ? (
-            <a
-              aria-label={`${fill(w.bookOf, { name: label, date })}${out ? ` ${ctx.v2.newTab}` : ""}`}
-              className="st-btn st-btn-sm st-btn-ghost"
-              href={href}
-              rel={out ? OUTBOUND_REL : undefined}
-              target={out ? "_blank" : undefined}
-            >
-              {w.book}
-              {out ? <Ic name="ext" size={16} /> : null}
-            </a>
+            out ? (
+              <ExtLink
+                className="st-btn st-btn-sm st-btn-ghost"
+                href={href}
+                label={fill(w.bookOf, { name: label, date })}
+                v2={ctx.v2}
+              >
+                {w.book}
+              </ExtLink>
+            ) : (
+              <a
+                aria-label={fill(w.bookOf, { name: label, date })}
+                className="st-btn st-btn-sm st-btn-ghost"
+                href={href}
+              >
+                {w.book}
+              </a>
+            )
           ) : null}
         </>
       ) : (

@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 
 import { type BookingStrings, fill } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
-import { directionsUrl, OUTBOUND_REL } from "@/lib/v2-view";
+import { directionsUrl } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { Btn, hrefIn } from "../kit";
 import { AcademyShell } from "../page";
@@ -318,11 +319,9 @@ export function Ways({ ctx, s, ways }: { ctx: SiteCtx; s: BookingStrings; ways: 
         ) : null}
       </ul>
       {directions ? (
-        <a className="st-link" href={directions} rel={OUTBOUND_REL} target="_blank">
+        <ExtLink className="st-link" href={directions} v2={ctx.v2}>
           {ctx.v2.directions}
-          <span className="sr"> {ctx.v2.newTab}</span>
-          <Ic name="ext" size={16} />
-        </a>
+        </ExtLink>
       ) : null}
       {ways.page ? (
         <a className="st-link" href={hrefIn(ctx, ways.page)}>

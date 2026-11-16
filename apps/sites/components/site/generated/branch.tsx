@@ -522,12 +522,12 @@ export const branchPage: GeneratedPage = {
                     </div>
                     <div className="st-actions">
                       {book ? (
-                        <Btn ctx={ctx} link={book} look="light">
+                        <Btn ctx={ctx} link={book}>
                           {c.bookTrial}
                         </Btn>
                       ) : trialsPage ? (
                         <a
-                          className="st-btn st-btn-light"
+                          className="st-btn"
                           href={filtered(pageHref(ctx, trialsPage))}
                         >
                           {c.bookTrial}
@@ -536,7 +536,7 @@ export const branchPage: GeneratedPage = {
                       <Btn
                         ctx={ctx}
                         link={register}
-                        look={book || trialsPage ? "line" : "light"}
+                        look={book || trialsPage ? "line" : "fill"}
                       />
                     </div>
                   </div>

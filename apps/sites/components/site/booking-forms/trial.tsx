@@ -8,6 +8,7 @@ import { directionsUrl, CLOCK } from "@/lib/v2-view";
 import { bookingLocales, TRIAL_BASE } from "../booking/model";
 import { renderTrial } from "../booking/trial";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
 import { SportGlyph, sportKind } from "../live/sport";
@@ -438,11 +439,14 @@ function TrialDone({
                 </a>
               ) : null}
               {maps ? (
-                <a className="st-link" href={maps} rel="noopener noreferrer" target="_blank">
+                <ExtLink
+                  className="st-link"
+                  href={maps}
+                  rel="noopener noreferrer"
+                  v2={{ newTab: s.opensNew }}
+                >
                   {s.directions}
-                  <Ic className="ext" name="ext" size={14} />
-                  <span className="sr">{s.opensNew}</span>
-                </a>
+                </ExtLink>
               ) : null}
             </div>
           ) : null}
@@ -548,13 +552,15 @@ function TrialDone({
           <Summary rows={rows} />
           {maps ? (
             <div className="st-card-foot">
-              <a className="st-link" href={maps} rel="noopener noreferrer" target="_blank">
+              <ExtLink
+                className="st-link"
+                href={maps}
+                label={`${s.directions} ${s.directionsTo.replace("{place}", place)}`}
+                rel="noopener noreferrer"
+                v2={{ newTab: s.opensNew }}
+              >
                 {s.directions}
-                <span className="sr">
-                  {s.directionsTo.replace("{place}", place)} {s.opensNew}
-                </span>
-                <Ic className="ext" name="ext" size={14} />
-              </a>
+              </ExtLink>
             </div>
           ) : null}
         </article>

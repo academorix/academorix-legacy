@@ -2,10 +2,10 @@ import type { PublicSiteImage, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { fill } from "@/lib/words";
-import { OUTBOUND_REL } from "@/lib/v2-view";
 
 import { W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink, ExtMark } from "../ext";
 import { Ic } from "../icons";
 import { Illustration, SiteImg } from "../media";
 
@@ -77,13 +77,7 @@ export function PictureLink({
   play?: boolean;
 }) {
   return (
-    <a
-      aria-label={`${label} ${ctx.v2.newTab}`}
-      className="st-shot"
-      href={href}
-      rel={OUTBOUND_REL}
-      target="_blank"
-    >
+    <ExtLink className="st-shot" href={href} label={label} mark={false} v2={ctx.v2}>
       {img ? (
         <SiteImg alt={t(ctx, img.alt)} img={img} sizes="(max-width: 767px) 100vw, 960px" />
       ) : (
@@ -94,7 +88,7 @@ export function PictureLink({
           <Ic name="play" size={32} />
         </span>
       ) : null}
-    </a>
+    </ExtLink>
   );
 }
 
@@ -102,8 +96,8 @@ export function PictureLink({
 export function OutLine({ children }: { children: ReactNode }) {
   return (
     <p className="st-meta st-outline">
-      <Ic name="ext" size={14} />
       <span>{children}</span>
+      <ExtMark />
     </p>
   );
 }

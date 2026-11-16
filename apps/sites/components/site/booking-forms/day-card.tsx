@@ -62,12 +62,12 @@ export function DayCard({
       </span>
       {d.none ? null : d.bookable ? (
         <span className="st st-ok">
-          <Ic name="check" size={12} />
+          <Ic name="check" size={14} />
           {s.placesOpen}
         </span>
       ) : (
         <span className="st">
-          <Ic name="full" size={12} />
+          <Ic name="full" size={14} />
           {s.full}
         </span>
       )}

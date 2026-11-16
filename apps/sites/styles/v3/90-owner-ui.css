@@ -1,0 +1,97 @@
+/* The owner's UI rules of 15 Nov night (docs: ui.md "Owner decisions 15 Nov night"). Rule 2 (the code
+   field) lives in styles/v3/code. */
+
+/* 1 · the external mark: after the words, 14 px, mirrored right to left (the icon carries `dir`) */
+.ax .st-xm {
+  flex: none;
+}
+.ax .st-ilink .st-xm {
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+}
+
+/* 3 · an arrow link: the arrow sits on the x-height, 8 px after the words; only it moves 4 px on hover
+   and focus (mirrored in Arabic), the words take no underline. A link inside a sentence stays underlined. */
+.ax a.st-link:has(.ic.dir) {
+  gap: 8px;
+}
+.ax a.st-link .ic.dir {
+  margin-block-start: 2px;
+  transition: translate 140ms ease;
+}
+.ax a.st-link:has(.ic.dir):focus-visible .ic.dir:last-child {
+  translate: 4px 0;
+}
+.ax a.st-link:has(.ic.dir):focus-visible .ic.dir:first-child {
+  translate: -4px 0;
+}
+.ax[dir="rtl"] a.st-link:has(.ic.dir):focus-visible .ic.dir:last-child {
+  translate: -4px 0;
+}
+.ax[dir="rtl"] a.st-link:has(.ic.dir):focus-visible .ic.dir:first-child {
+  translate: 4px 0;
+}
+@media (hover: hover) {
+  .ax a.st-link:has(.ic.dir):hover {
+    text-decoration: none;
+  }
+  .ax a.st-link:has(.ic.dir):hover .ic.dir:last-child {
+    translate: 4px 0;
+  }
+  .ax a.st-link:has(.ic.dir):hover .ic.dir:first-child {
+    translate: -4px 0;
+  }
+  .ax[dir="rtl"] a.st-link:has(.ic.dir):hover .ic.dir:last-child {
+    translate: -4px 0;
+  }
+  .ax[dir="rtl"] a.st-link:has(.ic.dir):hover .ic.dir:first-child {
+    translate: 4px 0;
+  }
+}
+.ax .st-ilink {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: inherit;
+}
+@media (hover: hover) {
+  .ax .st-ilink:hover {
+    color: var(--foreground);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax a.st-link .ic.dir {
+    transition: none;
+  }
+}
+
+/* 5 · the primary is the academy's accent fill; on a brand slab it is ink (never white), with a ring so a dark
+   brand still shows it; one accent action in view: the phone's sticky bar steps aside while a section's own
+   primary is on screen */
+.ax .st-hero-brand .st-btn:not(.st-btn-line, .st-btn-ghost, .st-btn-quiet),
+.ax .st-sec-brand .st-btn:not(.st-btn-line, .st-btn-ghost, .st-btn-quiet),
+.ax .st-sec-second .st-btn:not(.st-btn-line, .st-btn-ghost, .st-btn-quiet),
+.ax .st-onbrand .st-btn:not(.st-btn-line, .st-btn-ghost, .st-btn-quiet) {
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--st-on-brand) 45%, transparent);
+}
+.ax .st-stickybar[data-st-hide] {
+  visibility: hidden;
+  transform: translateY(110%);
+}
+
+/* 6 · a big figure (a count, a score, a card's price): the display face, 900 italic, tabular; upright in Arabic */
+.ax .st-num-v,
+.ax .st-price:not(.st-sm) b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+.ax [lang="ar"] .st-num-v,
+.ax [lang="ar"] .st-price:not(.st-sm) b {
+  font-style: normal;
+  font-weight: 700;
+}

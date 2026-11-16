@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 
 import { intl } from "@/lib/intl";
 import { plainText, policyBlocks, type Inline } from "@/lib/policy-text";
-import { OUTBOUND_REL } from "@/lib/v2-view";
 import { fill } from "@/lib/words";
 
 import { bookingMetadata, bookingTrail } from "../booking/meta";
 import { bookingLocales } from "../booking/model";
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Section } from "../kit";
 import { BlocksSheet } from "../sections/blocks";
@@ -59,20 +59,15 @@ function Parts({ ctx, parts }: { ctx: SiteCtx; parts: Inline[] }) {
             <Parts ctx={ctx} parts={p.parts} />
           </b>
         ) : p.kind === "link" ? (
-          <a
-            className="st-link"
-            href={p.href}
-            key={i}
-            {...(p.external ? { rel: OUTBOUND_REL, target: "_blank" } : {})}
-          >
-            {p.text}
-            {p.external ? (
-              <>
-                <Ic name="ext" size={14} />
-                <span className="sr"> {ctx.v2.newTab}</span>
-              </>
-            ) : null}
-          </a>
+          p.external ? (
+            <ExtLink className="st-ilink" href={p.href} key={i} v2={ctx.v2}>
+              {p.text}
+            </ExtLink>
+          ) : (
+            <a className="st-ilink" href={p.href} key={i}>
+              {p.text}
+            </a>
+          )
         ) : (
           p.text
         ),

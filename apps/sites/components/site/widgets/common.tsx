@@ -6,6 +6,7 @@ import { fill, type WidgetStrings } from "@/lib/words";
 import { anchorId, OUTBOUND_REL } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { hrefIn, isOutbound } from "../kit";
 
@@ -51,17 +52,15 @@ export function WLink({
 }) {
   const to = book ? bookHref(ctx, href) : hrefIn(ctx, href);
   return (
-    <a
+    <ExtLink
       className={className}
       href={to}
       rel={isOutbound(to) ? OUTBOUND_REL : "noopener"}
-      target="_blank"
+      v2={ctx.v2}
     >
       {icon ? <Ic name={icon} size={16} /> : null}
       {children}
-      <Ic name="ext" size={16} />
-      <span className="sr"> {ctx.v2.newTab}</span>
-    </a>
+    </ExtLink>
   );
 }
 

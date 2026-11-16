@@ -21,6 +21,7 @@ import {
 } from "@/lib/v2-view";
 
 import { t } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Availability, PlacesOpen, Price, sportName } from "../kit";
 import { linkOr, SeeAll, sectionHref, WLink, type WidgetCtx } from "./common";
@@ -227,7 +228,7 @@ export function OpenDayBody({ ctx, page, section, items }: Body<PublicTrialsSect
           {ctx.w.full}
         </span>
       ) : (
-        <WLink book className="st-btn st-btn-light" ctx={ctx} href={book.href}>
+        <WLink book className="st-btn" ctx={ctx} href={book.href}>
           {book.label}
         </WLink>
       )}
@@ -327,14 +328,15 @@ export function BranchesBody({ ctx, page, section, items }: Body<PublicBranchesS
                     </span>
                   ) : null}
                   {dir ? (
-                    <a className="st-link" href={dir} rel="noopener noreferrer" target="_blank">
+                    <ExtLink
+                      className="st-link"
+                      href={dir}
+                      label={`${ctx.v2.directions} ${name}`}
+                      rel="noopener noreferrer"
+                      v2={ctx.v2}
+                    >
                       {ctx.v2.directions}
-                      <span className="sr">
-                        {" "}
-                        {name} {ctx.v2.newTab}
-                      </span>
-                      <Ic name="ext" size={16} />
-                    </a>
+                    </ExtLink>
                   ) : null}
                 </span>
               </li>

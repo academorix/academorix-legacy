@@ -42,11 +42,6 @@ const SEED_FILE = join(
   "seed",
   "site-words.json",
 );
-const PENDING_FILE = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "fixtures",
-  "pending-words.json",
-);
 // Read again whenever the file changes: the seed grows with the frame's code, and a stand-in that
 // kept the catalogue it started with answered a page with a phrase the code reads but the stand-in
 // lacked (`fill(undefined)`, HTTP 500 on every page of a priced-trial academy).
@@ -54,13 +49,10 @@ let seedAt = 0;
 let seedWords = [];
 const wordsCache = new Map();
 function seedEntries() {
-  const at = Math.max(statSync(SEED_FILE).mtimeMs, statSync(PENDING_FILE).mtimeMs);
+  const at = statSync(SEED_FILE).mtimeMs;
   if (at !== seedAt) {
     const seed = JSON.parse(readFileSync(SEED_FILE, "utf8"));
-    const base = Array.isArray(seed) ? seed : seed.words;
-    // Phrases the seed does not have yet (fixtures/pending-words.json; the seed's own win).
-    const pending = JSON.parse(readFileSync(PENDING_FILE, "utf8"));
-    seedWords = [...base, ...pending.filter((p) => !base.some((e) => e.key === p.key))];
+    seedWords = Array.isArray(seed) ? seed : seed.words;
     seedAt = at;
     wordsCache.clear();
   }

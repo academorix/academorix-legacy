@@ -1,10 +1,12 @@
 "use client";
 
 import type { SiteFormView } from "@academorix/domain";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useActionState, useEffect, useState } from "react";
 
 import type { FormsStrings } from "@/lib/words";
 
+import { CodeField } from "../code-field";
 import { Ic } from "../icons";
 import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
@@ -43,11 +45,10 @@ const left = (iso: string | null, now: number) =>
 
 export function CodeForm(p: CodeFormProps) {
   const { s } = p;
-  const init: CodeState = { error: null, view: p.view, intent: null, n: 0 };
+  const init: CodeState = { error: null, view: p.view, intent: null, n: 0, done: null };
   const [state, action, pending] = useActionState(codeStep, init);
   const [code, setCode] = useState("");
   const [now, setNow] = useState(() => Date.now());
-  const input = useRef<HTMLInputElement>(null);
   const v = state.view ?? p.view;
   const wait = left(v.resendAt, now);
 
@@ -55,6 +56,15 @@ export function CodeForm(p: CodeFormProps) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+  // The right code: the cells play their success wave, then the done page (at once under reduced motion).
+  const router = useRouter();
+  const done = state.done;
+  useEffect(() => {
+    if (!done) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => router.push(done), still ? 0 : 700);
+    return () => clearTimeout(t);
+  }, [done, router]);
   // A wrong or expired code clears the boxes once per answer (set while rendering, no effect).
   const [answered, setAnswered] = useState(state.n);
   if (answered !== state.n) {
@@ -151,8 +161,6 @@ export function CodeForm(p: CodeFormProps) {
   );
   const expiredCode = state.error === "code_expired";
   const wrong = state.error === "code_wrong";
-  const cells = Array.from({ length: 6 }, (_, i) => code[i] ?? "");
-  const focusAt = Math.min(code.length, 5);
 
   return (
     <div className="bf-main">
@@ -167,30 +175,15 @@ export function CodeForm(p: CodeFormProps) {
       >
         <label className="field">
           <span>{s.code}</span>
-          <span className={wrong || expiredCode ? "otp st-otpbad" : "otp"}>
-            <input
-              aria-invalid={wrong || expiredCode || undefined}
-              aria-label={s.codeLabel}
-              autoComplete="one-time-code"
-              className="bf-code"
-              inputMode="numeric"
-              maxLength={6}
-              name="code"
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              pattern="[0-9]*"
-              ref={input}
-              value={code}
-            />
-            {cells.map((c, i) => (
-              <span
-                aria-hidden="true"
-                className={i === focusAt && code.length < 6 ? "focus" : undefined}
-                key={i}
-              >
-                {c}
-              </span>
-            ))}
-          </span>
+          <CodeField
+            autoFocus
+            invalid={wrong || expiredCode}
+            label={s.codeLabel}
+            onChange={setCode}
+            shake={state.n}
+            success={!!state.done}
+            value={code}
+          />
         </label>
         {wrong ? (
           <span className="st-err" role="alert">

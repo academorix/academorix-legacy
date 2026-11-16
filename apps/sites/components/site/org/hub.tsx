@@ -11,8 +11,8 @@ import { fill, LANGUAGE_NAMES, plural } from "@/lib/words";
 import { httpsUrl, localizeHref, safeColor } from "@/lib/site-url";
 
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { SkipLink } from "../frame";
-import { Ic } from "../icons";
 import { sportName } from "../kit";
 import { SportTag } from "../live/sport";
 import { Crest } from "../media";
@@ -135,22 +135,25 @@ function AcademyCard({ ctx, a, n }: { ctx: SiteCtx; a: PublicOrgHubAcademy; n: n
           {a.host}
         </span>
         <div className="st-card-foot">
-          <a
-            aria-label={fill(w.visitOf, { name: a.name })}
+          <ExtLink
             className="st-btn st-btn-sm st-btn-ghost"
             href={`${origin}/`}
+            label={fill(w.visitOf, { name: a.name })}
+            rel="noopener"
+            v2={ctx.v2}
           >
             {w.visit}
-          </a>
+          </ExtLink>
           {a.trialPath ? (
-            <a
-              aria-label={fill(w.trialAt, { name: a.name })}
+            <ExtLink
               className="st-link"
               href={`${origin}${a.trialPath}`}
+              label={fill(w.trialAt, { name: a.name })}
+              rel="noopener"
+              v2={ctx.v2}
             >
               {w.trial}
-              <Ic name="arrow" size={16} />
-            </a>
+            </ExtLink>
           ) : null}
         </div>
       </article>
@@ -218,8 +221,12 @@ export function OrgHubPage({ ctx, hub }: { ctx: SiteCtx; hub: PublicOrgHub }) {
               {fill(ctx.frame.copyright, { year: ctx.now.getUTCFullYear(), name: hub.name })}
             </span>
             <nav aria-label={w.policies} className="row g12">
-              <a href={hub.policies.privacy}>{w.privacy}</a>
-              <a href={hub.policies.terms}>{w.terms}</a>
+              <ExtLink href={hub.policies.privacy} rel="noopener" v2={ctx.v2}>
+                {w.privacy}
+              </ExtLink>
+              <ExtLink href={hub.policies.terms} rel="noopener" v2={ctx.v2}>
+                {w.terms}
+              </ExtLink>
             </nav>
             <span className="st-powered" lang="en">
               <span lang={ctx.locale}>{ctx.frame.poweredBy}</span> <b>Academorix</b>

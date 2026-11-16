@@ -4,6 +4,7 @@ import { appLink, appStoreUrl, landingOrigin, playUrl, printedLink } from "@/lib
 import { fill, type KindsStrings } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Crest, PhoneStatus, QrCode } from "../media";
 
@@ -103,34 +104,34 @@ export function StoreBadges({
   return (
     <div className="ap-badges">
       {apple ? (
-        <a
-          aria-label={`${fill(w.appStoreLabel, { app: app.name })} ${ctx.v2.newTab}`}
+        <ExtLink
           className={cls}
           href={apple}
+          label={fill(w.appStoreLabel, { app: app.name })}
           rel="noopener noreferrer"
-          target="_blank"
+          v2={ctx.v2}
         >
           <Ic name="apple" />
           <span>
             <small>{w.appStoreSmall}</small>
             {store("App Store")}
           </span>
-        </a>
+        </ExtLink>
       ) : null}
       {play ? (
-        <a
-          aria-label={`${fill(w.playLabel, { app: app.name })} ${ctx.v2.newTab}`}
+        <ExtLink
           className={cls}
           href={play}
+          label={fill(w.playLabel, { app: app.name })}
           rel="noopener noreferrer"
-          target="_blank"
+          v2={ctx.v2}
         >
           <Ic name="googlePlay" />
           <span>
             <small>{w.playSmall}</small>
             {store("Google Play")}
           </span>
-        </a>
+        </ExtLink>
       ) : null}
     </div>
   );

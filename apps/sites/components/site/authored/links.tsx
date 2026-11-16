@@ -1,7 +1,8 @@
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { hrefIn } from "../kit";
-import { directionsUrl, OUTBOUND_REL } from "@/lib/v2-view";
+import { directionsUrl } from "@/lib/v2-view";
 import { fill } from "@/lib/words";
 
 /*
@@ -46,15 +47,13 @@ export function Directions({
   const href = directionsUrl({ address });
   if (!href) return null;
   return (
-    <a
-      aria-label={`${fill(ctx.words.sections.directionsTo, { place: place || address })} ${ctx.v2.newTab}`}
+    <ExtLink
       className={className}
       href={href}
-      rel={OUTBOUND_REL}
-      target="_blank"
+      label={fill(ctx.words.sections.directionsTo, { place: place || address })}
+      v2={ctx.v2}
     >
       {ctx.v2.directions}
-      <Ic name="ext" size={16} />
-    </a>
+    </ExtLink>
   );
 }

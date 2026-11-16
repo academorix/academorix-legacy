@@ -10,7 +10,14 @@ import {
 import { fill } from "@/lib/words";
 
 import { Ic } from "../icons";
-import { liveResults, resultsWords, shortDate, teamLabel, todayOf } from "../results/parts";
+import {
+  liveResults,
+  ResultsSheet,
+  resultsWords,
+  shortDate,
+  teamLabel,
+  todayOf,
+} from "../results/parts";
 import { Down, type WidgetCtx } from "./common";
 
 /*
@@ -47,6 +54,7 @@ export function ResultsBody({ ctx, section }: { ctx: WidgetCtx; section: PublicR
     );
   return (
     <>
+      <ResultsSheet />
       {next.length ? (
         <>
           <h3 className="st-res-h">{w.nextFixtures}</h3>

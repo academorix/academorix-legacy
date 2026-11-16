@@ -42,6 +42,8 @@ export interface CodeState {
   /** What the last post asked for. */
   intent: "confirm" | "resend" | "switch" | null;
   n: number;
+  /** The right code: where the done page is. The field plays its success wave, then moves on. */
+  done: string | null;
 }
 
 /**
@@ -159,7 +161,7 @@ export async function sendDetails(prev: DetailsState, fd: FormData): Promise<Det
 export async function codeStep(prev: CodeState, fd: FormData): Promise<CodeState> {
   const handle = handleOf(str(fd, "h"));
   const n = prev.n + 1;
-  if (!handle) return { error: "expired", view: null, intent: null, n };
+  if (!handle) return { error: "expired", view: null, intent: null, n, done: null };
   const intent =
     str(fd, "intent") === "resend"
       ? "resend"
@@ -174,8 +176,8 @@ export async function codeStep(prev: CodeState, fd: FormData): Promise<CodeState
           intent === "switch" ? (str(fd, "channel") === "sms" ? "sms" : "email") : null,
           embedOf(fd),
         );
-  if (!res) return { error: "unavailable", view: prev.view, intent, n };
+  if (!res) return { error: "unavailable", view: prev.view, intent, n, done: null };
   if (intent === "confirm" && res.ok && res.view?.status === "sent")
-    redirect(pathOf(fd, "done", handle));
-  return { error: res.error, view: res.view ?? prev.view, intent, n };
+    return { error: null, view: res.view, intent, n, done: pathOf(fd, "done", handle) };
+  return { error: res.error, view: res.view ?? prev.view, intent, n, done: null };
 }

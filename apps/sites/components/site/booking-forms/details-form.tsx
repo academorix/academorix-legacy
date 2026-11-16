@@ -6,6 +6,7 @@ import { startTransition, useActionState, useRef, useState, type ReactNode } fro
 import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
+import { intl } from "@/lib/intl";
 import { sendDetails, type DetailsState } from "./actions";
 import { Challenge, type CheckState } from "./challenge";
 import { DayCard, type DayOption } from "./day-card";
@@ -295,14 +296,16 @@ export function DetailsForm(p: DetailsFormProps) {
               onChange={(e) => setLen(e.target.value.length)}
               placeholder={p.noDate ? s.messagePhNoDate : s.messagePh}
             />
-            <span className="st-meta">{s.chars.replace("{n}", len.toLocaleString(p.locale))}</span>
+            <span className="st-meta">
+              {s.chars.replace("{n}", len.toLocaleString(intl(p.locale)))}
+            </span>
           </label>
           <p className="st-formnote">
             <Ic name="info" size={16} />
             <span>
               {p.note}{" "}
               {p.privacyHref ? (
-                <a className="st-link" href={p.privacyHref}>
+                <a className="st-ilink" href={p.privacyHref}>
                   {s.privacy}
                 </a>
               ) : null}

@@ -27,6 +27,7 @@ import {
   metaLine,
   OutcomeChip,
   recordLine,
+  ResultsSheet,
   resultsWords,
   ScoreBoxes,
   StateChip,
@@ -64,10 +65,15 @@ export function ResultsSection({
   first: boolean;
 }) {
   const data = liveResults(ctx, s.id);
-  return first ? (
-    <ResultsPage ctx={ctx} data={data} s={s} />
-  ) : (
-    <ResultsCompact ctx={ctx} data={data} s={s} />
+  return (
+    <>
+      <ResultsSheet />
+      {first ? (
+        <ResultsPage ctx={ctx} data={data} s={s} />
+      ) : (
+        <ResultsCompact ctx={ctx} data={data} s={s} />
+      )}
+    </>
   );
 }
 
@@ -302,7 +308,7 @@ function TeamCard({ ctx, team, id }: { ctx: SiteCtx; team: SiteLiveResultsTeam; 
         {team.sport ? <SportTag ctx={ctx} sportKey={team.sport} /> : null}
         {team.scoresHidden ? (
           <span className="st">
-            <Ic name="eye" size={12} />
+            <Ic name="eye" size={14} />
             {w.scoresHidden}
           </span>
         ) : null}

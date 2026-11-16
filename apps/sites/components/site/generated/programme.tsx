@@ -430,18 +430,18 @@ function ProgrammeBody({
             </div>
             <div className="st-actions">
               {book ? (
-                <Btn ctx={ctx} link={book} look="light">
+                <Btn ctx={ctx} link={book}>
                   {c.bookTrial}
                 </Btn>
               ) : trialsPage ? (
-                <a className="st-btn st-btn-light" href={pageHref(ctx, trialsPage)}>
+                <a className="st-btn" href={pageHref(ctx, trialsPage)}>
                   {c.bookTrial}
                 </a>
               ) : null}
               <Btn
                 ctx={ctx}
                 link={section.register}
-                look={book || trialsPage ? "line" : "light"}
+                look={book || trialsPage ? "line" : "fill"}
               />
             </div>
           </div>

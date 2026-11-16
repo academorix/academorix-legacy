@@ -2,10 +2,10 @@ import type { PublicSocialSection } from "@academorix/domain";
 
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink, ExtMark } from "../ext";
 import { Ic } from "../icons";
 import { Section } from "../kit";
 import { Illustration, SiteImg } from "../media";
-import { OUTBOUND_REL } from "@/lib/v2-view";
 import { blockWords, fill, serviceName, BlocksSheet } from "./blocks";
 
 /*
@@ -54,12 +54,12 @@ export function SocialSection({
       <div className="st-sec-h">
         <span className="st-eyebrow">{w.socialEyebrow}</span>
       </div>
-      <a
-        aria-label={`${fill(w.postAria, { title: title || service, service })} ${ctx.v2.newTab}`}
+      <ExtLink
         className="st-card sx-post"
         href={s.url}
-        rel={OUTBOUND_REL}
-        target="_blank"
+        label={fill(w.postAria, { title: title || service, service })}
+        mark={false}
+        v2={ctx.v2}
       >
         <span className="sx-postpic">
           {s.image ? (
@@ -82,11 +82,11 @@ export function SocialSection({
             </span>
           ) : null}
           <span className="st-meta st-outline">
-            <Ic name="ext" size={14} />
             <span>{fill(w.opensOn, { service })}</span>
+            <ExtMark />
           </span>
         </span>
-      </a>
+      </ExtLink>
     </Section>
   );
 }

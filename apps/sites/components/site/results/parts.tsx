@@ -5,9 +5,10 @@ import {
 } from "@academorix/domain";
 
 import { fill, type ResultsStrings } from "@/lib/words";
-import { dateBlock, directionsUrl, OUTBOUND_REL, timeText, tx } from "@/lib/v2-view";
+import { dateBlock, directionsUrl, timeText, tx } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { wallNow } from "../live/model";
 import { SportTag } from "../live/sport";
@@ -201,20 +202,25 @@ export const hiddenWhy = (
   return team?.underNine && !compact ? w.hiddenUnderNine : w.hiddenTeam;
 };
 
+/** The results sheet (styles/v3/results; React puts it in the head once, however many ask). */
+export function ResultsSheet() {
+  return <link href="/v3/generated/results.css?v=1" precedence="default" rel="stylesheet" />;
+}
+
 /** "Directions" to the venue (a plain map search in a new tab), or nothing without a venue. */
 export function Directions({ ctx, m }: { ctx: Ctx; m: SiteLiveMatch }) {
   const href = m.venue ? directionsUrl({ address: m.venue }) : null;
   if (!href || !m.venue) return null;
   const w = resultsWords(ctx);
   return (
-    <a className="st-link" href={href} rel={OUTBOUND_REL} target="_blank">
+    <ExtLink
+      className="st-link"
+      href={href}
+      label={`${w.directions} ${fill(w.directionsTo, { place: m.venue })}`}
+      v2={ctx.v2}
+    >
       {w.directions}
-      <span className="sr">
-        {" "}
-        {fill(w.directionsTo, { place: m.venue })} {ctx.v2.newTab}
-      </span>
-      <Ic name="ext" size={16} />
-    </a>
+    </ExtLink>
   );
 }
 

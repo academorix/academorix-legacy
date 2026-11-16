@@ -97,11 +97,11 @@ function BrandBand({ ctx }: { ctx: SiteCtx }) {
         </div>
         <div className="st-actions">
           {book ? (
-            <Btn ctx={ctx} link={book} look="light">
+            <Btn ctx={ctx} link={book}>
               {c.bookTrial}
             </Btn>
           ) : null}
-          <Btn ctx={ctx} link={register} look={book ? "line" : "light"} />
+          <Btn ctx={ctx} link={register} look={book ? "line" : "fill"} />
         </div>
       </div>
     </section>

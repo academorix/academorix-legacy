@@ -216,8 +216,8 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** Icons that point along the line of reading: mirrored in right-to-left pages. */
-const DIRECTIONAL = new Set<IconName>(["arrow", "chevronEnd", "chevronStart"]);
+/** Icons that point along the line of reading (the external mark's arrow too): mirrored in right-to-left pages. */
+const DIRECTIONAL = new Set<IconName>(["arrow", "chevronEnd", "chevronStart", "ext"]);
 
 export function Ic({
   name,

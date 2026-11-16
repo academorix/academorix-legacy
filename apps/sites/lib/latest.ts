@@ -27,7 +27,7 @@ export function latestLine(
     latest.outcome
   ];
   if (!phrase) return "";
-  const date = new Intl.DateTimeFormat(`${intl(locale)}-u-nu-latn`, {
+  const date = new Intl.DateTimeFormat(intl(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",

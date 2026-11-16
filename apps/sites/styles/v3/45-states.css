@@ -72,10 +72,6 @@
     background: color-mix(in oklab, currentColor 12%, transparent);
     filter: none;
   }
-  .ax .st-btn-light:hover {
-    background: color-mix(in oklab, var(--white) 88%, var(--ink));
-    filter: none;
-  }
   /* text links: muted to the foreground colour, an underline 3 px away */
   .ax .st-link:hover {
     text-decoration: underline;

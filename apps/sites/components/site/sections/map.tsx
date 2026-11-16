@@ -1,9 +1,8 @@
 import type { PublicMapSection } from "@academorix/domain";
 
-import { OUTBOUND_REL } from "@/lib/v2-view";
-
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Section } from "../kit";
 import { blockWords, OutLine, BlocksSheet } from "./blocks";
@@ -57,17 +56,15 @@ export function MapSection({
           ) : null}
           <OutLine>{w.opensMaps}</OutLine>
         </div>
-        <a
-          aria-label={`${label}${place ? `: ${place}` : ""} ${ctx.v2.newTab}`}
+        <ExtLink
           className="st-btn"
           href={s.url}
-          rel={OUTBOUND_REL}
-          target="_blank"
+          label={`${label}${place ? `: ${place}` : ""}`}
+          v2={ctx.v2}
         >
           <Ic name="fold" size={18} />
           {label}
-          <Ic name="ext" size={16} />
-        </a>
+        </ExtLink>
       </div>
     </Section>
   );

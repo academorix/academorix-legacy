@@ -14,6 +14,7 @@ import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
+import { StickyEnhance } from "./sticky-enhance";
 import { ThemeSwitch } from "./theme-switch";
 import { intl, siteMoney } from "@/lib/intl";
 import { FootAppLine } from "./app/banner";
@@ -102,6 +103,12 @@ function Logo({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
+/** The page opens with its own primary button (a hero's or a call to action's): the header's steps back. */
+function leadHasPrimary(ctx: SiteCtx): boolean {
+  const lead = ctx.page.sections[0] as { kind?: string; cta?: unknown; link?: unknown } | undefined;
+  return lead?.kind === "hero" ? !!lead.cta : lead?.kind === "cta" ? !!lead.link : false;
+}
+
 export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
   const { doc } = ctx;
   const other = ctx.languages.find((l) => l !== ctx.locale) ?? null;
@@ -120,7 +127,12 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
         <div className="st-headtools">
           <BranchSwitch ctx={ctx} />
           {other ? <LangLink className="st-lang" ctx={ctx} to={other} /> : null}
-          <Btn ctx={ctx} link={doc.header.button} small />
+          <Btn
+            ctx={ctx}
+            link={doc.header.button}
+            look={leadHasPrimary(ctx) ? "ghost" : "fill"}
+            small
+          />
           <PhoneMenu ctx={ctx} />
         </div>
       </div>
@@ -290,6 +302,7 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
         </span>
       ) : null}
       <Btn block={!trial} ctx={ctx} link={button} />
+      <StickyEnhance />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { playUrl } from "@/lib/app-links";
 import { fill } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { AppBannerEnhance } from "./banner-enhance";
 import { AppIcon, appHref, appOf, appWords, getAppTitle } from "./parts";
@@ -43,19 +44,19 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
           {own ? fill(w.bannerOwn, { academy: ctx.academy.name }) : getAppTitle(ctx, app)}
         </span>
       </span>
-      <a
-        aria-label={`${
+      <ExtLink
+        className="st-btn st-btn-sm st-btn-ghost"
+        href={href}
+        label={
           own
             ? fill(w.bannerOwnLabel, { app: app.name })
             : fill(w.bannerSharedLabel, { academy: ctx.academy.name })
-        } ${ctx.v2.newTab}`}
-        className="st-btn st-btn-sm st-btn-ghost"
-        href={href}
+        }
         rel="noopener noreferrer"
-        target="_blank"
+        v2={ctx.v2}
       >
         {w.get}
-      </a>
+      </ExtLink>
       <AppBannerEnhance />
     </aside>
   );
@@ -81,24 +82,26 @@ export function FootAppLine({ ctx }: { ctx: SiteCtx }) {
       </div>
       <span className="st-badges">
         {apple ? (
-          <a className="st-badge" href={apple} rel="noopener noreferrer" target="_blank">
-            <img
-              alt={`${fill(w.appStoreLabel, { app: app.name })} ${ctx.v2.newTab}`}
-              height={40}
-              src="/v3/badges/app-store.svg"
-              width={120}
-            />
-          </a>
+          <ExtLink
+            className="st-badge"
+            href={apple}
+            label={fill(w.appStoreLabel, { app: app.name })}
+            rel="noopener noreferrer"
+            v2={ctx.v2}
+          >
+            <img alt="" height={40} src="/v3/badges/app-store.svg" width={120} />
+          </ExtLink>
         ) : null}
         {play ? (
-          <a className="st-badge" href={play} rel="noopener noreferrer" target="_blank">
-            <img
-              alt={`${fill(w.playLabel, { app: app.name })} ${ctx.v2.newTab}`}
-              height={40}
-              src="/v3/badges/google-play.svg"
-              width={135}
-            />
-          </a>
+          <ExtLink
+            className="st-badge"
+            href={play}
+            label={fill(w.playLabel, { app: app.name })}
+            rel="noopener noreferrer"
+            v2={ctx.v2}
+          >
+            <img alt="" height={40} src="/v3/badges/google-play.svg" width={135} />
+          </ExtLink>
         ) : null}
       </span>
     </div>

@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 
 import { wordsFor } from "../../lib/words.ts";
 
-const SEED_PENDING = fileURLToPath(import.meta.url);
 const SEED = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -26,14 +25,8 @@ const SEED = join(
 
 const raw = JSON.parse(readFileSync(SEED, "utf8"));
 const seed = Array.isArray(raw) ? raw : raw.words;
-/**
- * Phrases the site reads that the backend's seed does not carry yet (wave 3j: the backend folds
- * `pending-words.json` into the seed and deletes it; a key the seed already has wins, so the two
- * never disagree).
- */
-const pending = JSON.parse(readFileSync(join(dirname(SEED_PENDING), "pending-words.json"), "utf8"));
 /** Every seed entry: `{ key, en, ar, ru, where?, limit? }`. */
-export const SEED_ENTRIES = [...seed, ...pending.filter((p) => !seed.some((e) => e.key === p.key))];
+export const SEED_ENTRIES = seed;
 
 /** The payload a site is served (`words` of /sites/resolve). */
 export function payload({ free = false } = {}) {

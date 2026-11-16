@@ -5,6 +5,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 
 import type { FormsStrings } from "@/lib/words";
 
+import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";
 import { Challenge, type CheckState } from "./challenge";
@@ -240,9 +241,20 @@ export function EnquiryForm(p: {
         <span>
           {p.note}{" "}
           {p.privacyHref ? (
-            <a href={p.privacyHref} rel="noopener" target="_blank">
-              {s.privacy}
-            </a>
+            section ? (
+              <a className="st-ilink" href={p.privacyHref}>
+                {s.privacy}
+              </a>
+            ) : (
+              <ExtLink
+                className="st-ilink"
+                href={p.privacyHref}
+                rel="noopener"
+                v2={{ newTab: s.opensNew }}
+              >
+                {s.privacy}
+              </ExtLink>
+            )
           ) : null}
         </span>
       </p>

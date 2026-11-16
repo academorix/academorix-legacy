@@ -24,7 +24,7 @@ import { api, type Header } from "encore.dev/api";
 import { tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   clientIp,
   countMiss,
@@ -230,7 +230,12 @@ export const createShareLink = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createShareLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createShareLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (req.locale !== "en" && req.locale !== "ar")
             throw coded.invalidArgument(
@@ -353,7 +358,12 @@ export const revokeShareLink = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeShareLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeShareLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (!TOKEN_RE.test(req.token))
             throw coded.notFound("development_share_link_not_found", "share link not found");

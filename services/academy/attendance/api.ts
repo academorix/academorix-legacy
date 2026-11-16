@@ -1,12 +1,13 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { people, scheduling } from "~encore/clients";
+import { people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { billingPausedNow } from "../../lib/billing-pause";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
@@ -74,7 +75,58 @@ export interface AttendanceSheetWire {
   canConfirm: boolean;
   /** The caller may correct one mark on a submitted / confirmed register (`attendance.correct`). */
   canCorrect: boolean;
+  /**
+   * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+   * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+   */
+  session?: RegisterSessionWire;
+  /** The attendance settings the register screen needs (on `GET /attendance/:eventId`). */
+  settings?: { defaultStatus: "rsvp" | "present" | "absent"; closeAfterHours: number };
 }
+
+export interface RegisterSessionWire {
+  eventId: string;
+  title: string;
+  kind: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  timeZone: string;
+  teamId: string;
+  teamName: string;
+}
+
+/** One of the caller's registers today (`GET /attendance/today`). */
+export interface TodayRegisterWire extends RegisterSessionWire {
+  /** The register's id (a register is keyed by its session). */
+  registerId: string;
+  state: string;
+  marked: number;
+  canTake: boolean;
+}
+
+const sessionWire = (s: Session): RegisterSessionWire => ({
+  eventId: s.event.id,
+  title: s.event.title,
+  kind: s.event.kind,
+  status: s.event.status,
+  startsAt: s.event.startsAt,
+  endsAt: s.event.endsAt,
+  venue: s.event.venue,
+  timeZone: s.timeZone,
+  teamId: s.team.id,
+  teamName: s.team.name,
+});
+
+/** The calendar day of `iso` in `timeZone` (YYYY-MM-DD). */
+const dayIn = (iso: string | Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
@@ -421,6 +473,10 @@ async function publishOutcomes(
   source: "correction" | "register_edit",
 ) {
   const occurredAt = new Date().toISOString();
+  // D6: commerce bills a mark by the academy's pause state at the mark, read once per publish.
+  const billingPaused = outcomes.length
+    ? await billingPausedNow((r) => tenancy.planState(r), a.tenantID)
+    : undefined;
   for (const o of outcomes) {
     const base = {
       version: 1 as const,
@@ -435,6 +491,8 @@ async function publishOutcomes(
       chargeable: chargeable(o.status),
       revision: o.revision,
       occurredAt,
+      ...(billingPaused !== undefined ? { billingPaused } : {}),
+      sessionStartsAt: s.event.startsAt,
     };
     if (o.kind === "recorded") await attendanceRecorded.publish(base);
     else
@@ -557,7 +615,7 @@ async function detectAbsenceStreaks(
 
 /** The register for a session (pre-filled from RSVPs until the first save). */
 export const attendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/:eventId" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/:eventId" },
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -568,8 +626,66 @@ export const attendance = api(
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      const closeAfter = await closeAfterHours(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      const out = await withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      return {
+        ...out,
+        session: sessionWire(s),
+        settings: { defaultStatus: dflt, closeAfterHours: closeAfter },
+      };
+    }),
+);
+
+/**
+ * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+ * session's own time zone) whose register they may take, with the register's state. What the
+ * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+ * academy is suspended). Safety read.
+ */
+export const myRegistersToday = api(
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/today" },
+  async (): Promise<{ registers: TodayRegisterWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const now = Date.now();
+      // Today's sessions only (the academy's local day) and only under the caller's own grants:
+      // avoid loading a busy academy's unrelated sessions. The internal read pages every match.
+      const { sessions } = await scheduling.sessionsBetween({
+        from: new Date(now - 26 * 3_600_000).toISOString(),
+        to: new Date(now + 26 * 3_600_000).toISOString(),
+        startingToday: true,
+        mine: true,
+      });
+      const mine = sessions.filter(
+        (s) =>
+          s.event.status !== "cancelled" &&
+          dayIn(s.event.startsAt, s.timeZone) === dayIn(new Date(now), s.timeZone) &&
+          access(a, s).take,
+      );
+      if (!mine.length) return { registers: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const ids = mine.map((s) => s.event.id);
+        const regs = new Map(
+          (await em.find(RegisterRow, { eventId: { $in: ids as never[] } })).map((r) => [
+            r.eventId as string,
+            r,
+          ]),
+        );
+        const marks = await em.find(MarkRow, { eventId: { $in: ids as never[] } });
+        return {
+          registers: mine.map((s) => {
+            const reg = regs.get(s.event.id);
+            return {
+              ...sessionWire(s),
+              registerId: s.event.id,
+              state: reg?.state ?? "draft",
+              marked: marks.filter((m) => m.eventId === s.event.id).length,
+              canTake: reg?.state !== "confirmed",
+            };
+          }),
+        };
+      });
     }),
 );
 
@@ -584,7 +700,13 @@ interface SaveRequest {
 
 /** Save marks (and optionally submit). A stale `version` is `aborted`; replays return the first result. */
 export const saveAttendance = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId",
+    tags: ["safety-always"],
+  },
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -721,7 +843,13 @@ export function offlineConflict(
  * confirmed register is refused.
  */
 export const markAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId/marks",
+    tags: ["safety-always"],
+  },
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -985,6 +1113,7 @@ export const correctMark = api(
     auth: true,
     method: "POST",
     path: "/attendance/:eventId/marks/:athleteId/correct",
+    tags: ["safety-always"],
   },
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
@@ -1079,7 +1208,12 @@ export const correctMark = api(
  * isn't excused), whole percent; null when none recorded. Staff under their grants.
  */
 export const athleteAttendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/athletes/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/attendance/athletes/:athleteId",
+  },
   async (req: {
     athleteId: string;
     from?: Query<"from">;
@@ -1151,7 +1285,7 @@ export interface RegisterSummaryWire {
  * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
  */
 export const registerSummaries = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/registers" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/registers" },
   async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

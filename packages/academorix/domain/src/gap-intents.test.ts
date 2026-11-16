@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "./safety/intents";
+
 import {
   approvalDecidedIntent,
   assessmentPublishedIntents,
@@ -43,6 +45,7 @@ import {
   KIND_ONLY_EMAIL_KINDS,
   kindChannels,
   kindKeyOf,
+  textRule,
 } from "./notification-policy";
 
 const AT = "2026-11-11T10:00:00.000Z";
@@ -304,6 +307,7 @@ describe("gap intents: copy and privacy", () => {
 
 /** The kinds the gaps audit added: the only ones the cap may list. */
 const ADDED_KINDS = [
+  "account.no_safeguarding_lead",
   "schedule.private_session_update",
   "schedule.booking_confirmed",
   "schedule.booking_cancelled",
@@ -614,5 +618,47 @@ describe("shop order and return notices (NL6)", () => {
       expect(ORDER_NOTICE_STATUSES as readonly string[]).not.toContain(s);
       expect(RETURN_NOTICE_STATUSES as readonly string[]).not.toContain(s);
     }
+  });
+});
+
+describe("the no-safeguarding-lead notice (owner review 2026-11-15, B1)", () => {
+  const intents = noSafeguardingLeadIntents({
+    recipientUserIds: [U1, "usr_other", U1],
+    cases: 2,
+    day: "2026-11-11",
+    at: AT,
+  });
+
+  it("is one notice per owner or admin, with the fixed wording and no child, case or text", () => {
+    expect(intents.map((i) => i.recipientUserId).sort()).toEqual([U1, "usr_other"].sort());
+    for (const i of intents) {
+      expect(i.title).toBe(NO_LEAD_TITLE);
+      expect(i.body).toBe(
+        "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
+      );
+      expect(i.athleteId).toBeNull();
+      expect(i.data).toEqual({ cases: 2, day: "2026-11-11" });
+      expect(JSON.stringify([i.title, i.body, i.data])).not.toMatch(/caseId|athlete|summary/i);
+    }
+    expect(NO_LEAD_BODY).toBe(intents[0]!.body);
+  });
+
+  it("repeats daily: the dedupe key carries the day", () => {
+    const next = noSafeguardingLeadIntents({
+      recipientUserIds: [U1],
+      cases: 2,
+      day: "2026-11-12",
+      at: AT,
+    });
+    expect(next[0]!.dedupeKey).not.toBe(intents.find((i) => i.recipientUserId === U1)!.dedupeKey);
+  });
+
+  it("goes in-app and email only, never a push, whatever the person muted", () => {
+    const i = intents[0]!;
+    expect(isMandatory(i)).toBe(true);
+    expect(kindChannels(i)).toEqual(["in_app", "email"]);
+    expect(sent(i, allMuted())).toEqual(["email", "in_app"]);
+    expect(textRule(i, "sms")).toBe("never");
+    expect(textRule(i, "whatsapp")).toBe("never");
   });
 });

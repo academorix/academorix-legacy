@@ -295,6 +295,9 @@ export const setReaction = api(
         async () => {
           await countWrite("reaction", a.tenantID, a.userID);
           return run(a, async (em, c) => {
+            // Adding or changing a reaction waits while the academy has no moderation contact or
+            // safeguarding lead, like a comment; taking your own reaction back always works.
+            if (req.emoji !== null) requireReady(c);
             const t = await memberTarget(em, c, req.targetType, req.targetId);
             if (!c.participates)
               throw APIError.permissionDenied("Your role can't react in the community");

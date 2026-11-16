@@ -4,13 +4,14 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   trialVideoConsentChanged,
   type TrialVideoConsentChangedV1,
 } from "../../academy/people/events";
 import { requireVideoOn } from "./access";
 import { idempotencyStore } from "./cache";
+import { signedUploadStart } from "./upload-parts";
 import {
   assessTrialists,
   createSession,
@@ -18,6 +19,7 @@ import {
   linkTrialTrack,
   playTrialClip,
   purgeTrialist,
+  checkTrialUpload,
   requestTrialUpload,
   requireTrialDayOn,
   runTrialRetention,
@@ -54,7 +56,7 @@ async function caller(): Promise<Caller> {
 }
 
 const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+  idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key }, fn);
 
 /** A trial session's video page: the session, tracks and each trialist's clips and stats. */
 export const trialVideoSlot = api(
@@ -88,9 +90,12 @@ export const requestTrialVideoUpload = api(
   }): Promise<VideoUploadStartWire> =>
     guard(async () => {
       const a = await caller();
-      return once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
+      // Authorise first; only the file id is stored, the part links are signed after.
+      const s = await checkTrialUpload(a, req.id);
+      const stored = await once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
         requestTrialUpload(a, req.id, { name: req.name, mime: req.mime, sizeBytes: req.sizeBytes }),
       );
+      return signedUploadStart(a, s.id, stored);
     }),
 );
 

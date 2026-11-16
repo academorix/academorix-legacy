@@ -5,7 +5,7 @@ import { config, files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { brandDomain, brandProposal, type BrandImportProposal } from "./brand-import-rule";
@@ -77,7 +77,12 @@ export const brandImportPreview = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "brandImportPreview", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "brandImportPreview",
+          key: req.idempotencyKey,
+        },
         async () => {
           const provider = brandProvider();
           if (!provider)
@@ -144,7 +149,12 @@ export const brandImportLogo = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "brandImportLogo", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "brandImportLogo",
+          key: req.idempotencyKey,
+        },
         async () => {
           const provider = brandProvider();
           if (!provider)

@@ -3,7 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   cancelAudit,
   cancelWorkflowRunIn,
@@ -21,6 +21,7 @@ import { dunningSweep } from "./dunning";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
+import { staffPhotoPurgeSweep } from "./staff-photos";
 import { workflowTick } from "./events";
 import { workflows } from "./workflows";
 
@@ -64,6 +65,13 @@ export const _staffTransferSweep = new CronJob("tenancy-staff-transfer-sweep", {
   title: "Complete approved staff transfers on their effective date",
   every: "1h",
   endpoint: staffTransferSweep,
+});
+
+/** Official photos of people with no staff role for 30 days are deleted (staff-photos.ts). */
+export const _staffPhotoPurge = new CronJob("tenancy-staff-photo-purge", {
+  title: "Delete official photos of people who left 30 days ago",
+  every: "6h",
+  endpoint: staffPhotoPurgeSweep,
 });
 
 /*
@@ -166,7 +174,7 @@ export const cancelWorkflowRun = api(
       const tenant = scope === "system" ? null : scope.tenantID;
       return idempotent(
         idempotencyStore,
-        { tenant, op: "cancelWorkflowRun", key: req.idempotencyKey },
+        { tenant, actor: idempotencyActor(a), op: "cancelWorkflowRun", key: req.idempotencyKey },
         async () => {
           const out = await cancelWorkflowRunIn(SERVICE, await workflows(), scope, req.id, a);
           if (tenant) await recordAudit(a, tenant, cancelAudit(a, req.id, out, req.idempotencyKey));

@@ -13,7 +13,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete } from "./access";
 import { identityOf, type GuardianDraftWire } from "./athletes";
 import { recordAudit } from "./audit-publish";
@@ -115,7 +115,12 @@ export const upsertGuardianLink = api(
       checkLinkInput(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertGuardianLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertGuardianLink",
+          key: req.idempotencyKey,
+        },
         () => saveGuardianLinkAs(a, req),
       );
     }),
@@ -244,7 +249,12 @@ export const removeGuardianLink = api(
       fromPublicId("user", req.userId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeGuardianLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeGuardianLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const athlete = await withTenant(orm, a, async (em) => {
@@ -317,7 +327,12 @@ export const setConsents = api(
         throw coded.invalidArgument("people_unknown_consent", `unknown consent "${unknown}"`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setConsents", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setConsents",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { athlete, target, before, after } = await withTenant(orm, a, async (em) => {
@@ -401,7 +416,12 @@ export const setGuardianPreferences = api(
       if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setGuardianPreferences", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setGuardianPreferences",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { athlete, target, before } = await withTenant(orm, a, async (em) => {

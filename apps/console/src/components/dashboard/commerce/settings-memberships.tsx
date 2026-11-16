@@ -1,4 +1,4 @@
-import type { CommerceSettings } from "@academorix/api";
+import type { CommerceSettings, CommerceSettingsPatch } from "@academorix/api";
 import { notify } from "@/components/platform";
 import { useCommerceSettings, useUpdateCommerceSettings } from "@academorix/api/react";
 import { ArrowRight } from "@gravity-ui/icons";
@@ -47,7 +47,7 @@ function toValues(s: CommerceSettings): Values {
     freezeNotice: s.freeze.noticeDays,
     reminderDays: listText(s.dunning.reminderDays),
     retryDays: listText(s.dunning.retryDays),
-    suspendAfterDays: s.dunning.suspendAfterDays,
+    graceDays: s.graceDays,
     autopayNoticeDays: s.dunning.autopayNoticeDays ?? 3,
     prorateFirstPeriod: s.prorateFirstPeriod,
     maxInstalments: s.maxInstalments,
@@ -59,7 +59,7 @@ function toValues(s: CommerceSettings): Values {
 
 const num = (v: FieldValue) => (typeof v === "number" ? v : 0);
 
-function toPatch(v: Values, currency: string): Partial<Omit<CommerceSettings, "currency" | "can">> {
+function toPatch(v: Values, currency: string): CommerceSettingsPatch {
   return {
     refundApprovalThreshold: { amountMinor: num(v.refundApprovalThreshold), currency },
     sibling: {
@@ -75,9 +75,9 @@ function toPatch(v: Values, currency: string): Partial<Omit<CommerceSettings, "c
     dunning: {
       reminderDays: parseList(String(v.reminderDays ?? "")) ?? [],
       retryDays: parseList(String(v.retryDays ?? "")) ?? [],
-      suspendAfterDays: num(v.suspendAfterDays),
       autopayNoticeDays: num(v.autopayNoticeDays),
     },
+    graceDays: num(v.graceDays),
     prorateFirstPeriod: v.prorateFirstPeriod === true,
     maxInstalments: num(v.maxInstalments),
     makeUpCreditExpiryDays: v.makeUpNever === true ? null : num(v.makeUpCreditExpiryDays),
@@ -90,7 +90,8 @@ const ERROR_FIELD: Record<string, string> = {
   refundApprovalThreshold: "refundApprovalThreshold",
   sibling: "secondChildPct",
   freeze: "freezeMin",
-  dunning: "suspendAfterDays",
+  dunning: "reminderDays",
+  graceDays: "graceDays",
   maxInstalments: "maxInstalments",
   makeUpCreditExpiryDays: "makeUpCreditExpiryDays",
 };
@@ -302,13 +303,13 @@ export function MembershipsSettingsPage() {
             placeholder: "1, 3, 7",
           },
           {
-            name: "suspendAfterDays",
-            help: fieldHelp("membershipSettings", "suspendAfterDays"),
-            label: t("console.commerce.settings.memberships.dunning.suspend"),
+            name: "graceDays",
+            help: fieldHelp("membershipSettings", "graceDays"),
+            label: t("setting.commerce.dunning.graceDays"),
             kind: "number",
-            min: 3,
-            max: 90,
-            description: t("console.commerce.settings.memberships.dunning.suspendHint"),
+            min: 0,
+            max: 60,
+            description: t("setting.commerce.dunning.graceDays.description"),
           },
           {
             name: "autopayNoticeDays",

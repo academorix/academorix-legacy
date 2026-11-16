@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/console-test";
-import { pinClock } from "../support/clock";
+import { pinSeedWeek, seedDay } from "../support/clock";
 import { choose, pickMany, picker, toast } from "../support/ui";
 
 /*
@@ -9,6 +9,22 @@ import { choose, pickMany, picker, toast } from "../support/ui";
  * `data-date` columns with `data-slot-index` half-hour slots from 06:00 — the only non-role
  * hooks, because the calendar grid has no accessible cells to target a drop by.
  */
+/** "Tue 29 Sept": how the console writes a calendar day (en-GB), for the seed week's day n. */
+const label = (n: number) =>
+  new Date(`${seedDay(n)}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+/** "Thu, Nov 19": how the move dialog writes a day (en-US), for the seed week's day n. */
+const dialogDay = (n: number) =>
+  new Date(`${seedDay(n)}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 const day = (page: Page, iso: string) =>
   page.locator(`[data-slot="agenda-day-column"][data-date="${iso}"]`);
 /** Half-hour slot index for a wall-clock HH:MM (the grid starts at 06:00). */
@@ -32,7 +48,7 @@ async function dragSession(page: Page, session: Locator, toDate: string, toTime:
 
 test.describe("schedule (owner)", () => {
   test.beforeEach(async ({ page }) => {
-    await pinClock(page);
+    await pinSeedWeek(page);
   });
 
   test("create a one-off session through the 8-step flow", async ({ page }) => {
@@ -44,9 +60,9 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("textbox", { name: /Title/ }).fill("E2E extra session");
     await flow.getByRole("button", { name: "Continue" }).click();
-    await pickMany(page, picker(flow, /Venue \/ resource\*?$/), ["Sports hall · holds 40"]);
+    await pickMany(page, picker(flow, /Venue \/ resource\*?$/), ["Pitch 1 · holds 22"]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await pickMany(page, picker(flow, /Coaches\*?$/), ["Daniel Costa"]);
+    await pickMany(page, picker(flow, /Coaches\*?$/), [/^Daniel Costa/]);
     await flow.getByRole("button", { name: "Continue" }).click();
     await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
     await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");
@@ -55,31 +71,31 @@ test.describe("schedule (owner)", () => {
 
     // Check: warnings are shown, not blocking.
     const sessions = flow.getByRole("list", { name: "Sessions to create" });
-    await expect(sessions).toContainText("Tue 29 Sept · 10:00 – 11:30");
+    await expect(sessions).toContainText(`${label(1)} · 10:00 – 11:30`);
     await expect(sessions.getByRole("list", { name: "Conflicts" })).toContainText("Below ratio");
     await flow.getByRole("button", { name: "Continue" }).click();
 
-    await expect(flow.getByRole("region", { name: "Venue" })).toContainText("Sports hall");
+    await expect(flow.getByRole("region", { name: "Venue" })).toContainText("Pitch 1");
     await flow.getByRole("button", { name: "Create sessions" }).click();
     await expect(toast(page, "1 session created")).toBeVisible();
     await expect(flow).toBeHidden();
     await expect(
-      day(page, "2026-09-29").locator("[data-session-id]").filter({ hasText: "10:00" }),
+      day(page, seedDay(1)).locator("[data-session-id]").filter({ hasText: "10:00" }),
     ).toBeVisible();
   });
 
   test("drag onto a clash previews the conflict and cannot be committed", async ({ page }) => {
     await openConsole(page, "/schedule/calendar");
-    const session = day(page, "2026-09-28")
+    const session = day(page, seedDay(0))
       .locator("[data-session-id]")
       .filter({ hasText: "U10 Boys" })
       .first();
     await expect(session).toBeVisible();
 
-    await dragSession(page, session, "2026-09-30", "16:00");
+    await dragSession(page, session, seedDay(2), "16:00");
     // The chip that follows the pointer explains the block before the drop.
     await expect(page.getByRole("status").filter({ hasText: "Can't drop here" })).toContainText(
-      "Coach Omar",
+      /is booked \d{2}:\d{2}–\d{2}:\d{2} by U10 Boys/,
     );
     await page.mouse.up();
 
@@ -92,25 +108,25 @@ test.describe("schedule (owner)", () => {
 
   test("drag onto a free slot moves the session", async ({ page }) => {
     await openConsole(page, "/schedule/calendar");
-    const session = day(page, "2026-09-28")
+    const session = day(page, seedDay(0))
       .locator("[data-session-id]")
       .filter({ hasText: "U10 Boys" })
       .first();
     await expect(session).toBeVisible();
-    await dragSession(page, session, "2026-10-01", "08:00");
+    await dragSession(page, session, seedDay(3), "08:00");
     await page.mouse.up();
 
     const dialog = page.getByRole("alertdialog", { name: "Move session" });
     // The old → new pair is <FromTo>: an isolated pair with a mirroring arrow icon ("to").
     await expect(dialog.getByRole("img", { name: "to" })).toBeVisible();
-    await expect(dialog).toContainText(/Thu 1 Oct 0?8:00/);
+    await expect(dialog).toContainText(new RegExp(`${dialogDay(3)} 8:00`));
     await expect(dialog.getByRole("radio", { name: /This session/ })).toBeChecked();
     const commit = dialog.getByRole("button", { name: /^Move( anyway)?$/ });
     await expect(commit).toBeEnabled();
     await commit.click();
     await expect(toast(page, /Session moved|sessions updated/)).toBeVisible();
     await expect(
-      day(page, "2026-10-01").locator("[data-session-id]").filter({ hasText: "U10 Boys" }),
+      day(page, seedDay(3)).locator("[data-session-id]").filter({ hasText: "U10 Boys" }),
     ).toContainText(/(^|\D)0?8:00/);
   });
 
@@ -125,7 +141,9 @@ test.describe("schedule (owner)", () => {
     ).toBeVisible();
     const venue = page.getByRole("region", { name: "Sessions at Downtown Sports Park" });
     await expect(venue.getByRole("heading", { name: "Downtown Sports Park" })).toBeVisible();
-    await expect(venue.getByRole("button", { name: /U10 Boys Mon 28 Sept/ })).toBeVisible();
+    await expect(
+      venue.getByRole("button", { name: new RegExp(`U10 Boys ${label(0)}`) }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
   });
 });

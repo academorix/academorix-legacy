@@ -15,7 +15,7 @@ import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from 
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
@@ -265,7 +265,12 @@ export async function inviteStaffAs(
   for (const t of teamIds) fromPublicId("team", t);
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: "createStaffInvite", key: idempotencyKey },
+    {
+      tenant: a.tenantID,
+      actor: idempotencyActor(a),
+      op: "createStaffInvite",
+      key: idempotencyKey,
+    },
     async () => {
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
@@ -428,7 +433,12 @@ export const revokeStaffInvite = api(
       fromPublicId("staffInvite", req.inviteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeStaffInvite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeStaffInvite",
+          key: req.idempotencyKey,
+        },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
@@ -512,7 +522,12 @@ export const acceptStaffInvite = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: tenantId, op: "acceptStaffInvite", key: req.idempotencyKey },
+        {
+          tenant: tenantId,
+          actor: idempotencyActor(a),
+          op: "acceptStaffInvite",
+          key: req.idempotencyKey,
+        },
         async () => {
           const me = await identity.me();
           const orm = await getOrm();

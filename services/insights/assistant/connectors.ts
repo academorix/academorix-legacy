@@ -17,7 +17,7 @@ import { ai, config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { profileOf } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -167,9 +167,17 @@ export const createConnectorGrant = api(
         );
       const c = client(req.clientId, req.clientName);
       const scopes = [...new Set(req.scopes as AiConnectorScope[])];
-      return idempotent(
+      // The token is a credential and only its hash is kept: it is never stored in the idempotency
+      // body. The call that ran answers with it (shown once); a replay cannot, and says so.
+      let minted: string | undefined;
+      const stored = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `connectorGrant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `connectorGrant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const token = `acn_${randomBytes(32).toString("base64url")}`;
           const now = new Date();
@@ -216,9 +224,16 @@ export const createConnectorGrant = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return { grant: wire(row), token };
+          minted = token;
+          return { grant: wire(row) };
         },
       );
+      if (minted === undefined)
+        throw coded.alreadyExists(
+          "assistant_connector_token_already_shown",
+          "This connection was already created and its token is shown only once. Remove it under Connected assistants and connect again.",
+        );
+      return { grant: stored.grant, token: minted };
     }),
 );
 

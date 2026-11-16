@@ -490,7 +490,9 @@
       "status": 200,
       "body": {
         "routedTo": "Reem Aziz",
-        "reference": "SG-2026-003"
+        "reference": "SG-2026-003",
+        "noLead": false,
+        "ownerTold": false
       }
     }
   ]

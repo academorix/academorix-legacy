@@ -21,7 +21,7 @@ import { api, type Header } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   clientIpFrom,
   consume,
@@ -215,7 +215,12 @@ export const createCalendarFeed = api(
       const owner = ownerOf(req.owner);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCalendarFeed", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCalendarFeed",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const token = randomBytes(24).toString("base64url");

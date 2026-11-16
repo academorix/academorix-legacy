@@ -7,7 +7,6 @@ import {
 } from "@academorix/api/react";
 import { Alert, Button } from "@heroui/react";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
 
 import { ErrorState, errorSentence, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -29,6 +28,7 @@ import {
 import { LiveTab } from "./live";
 import { ModerationTab } from "./moderation";
 import { OversightTab } from "./oversight";
+import { CommunityReadinessCard } from "./readiness";
 
 /*
  * /communication/community (spec 055): the academy's members-only space. Feed, Moderation (only for
@@ -205,29 +205,26 @@ function CommunityPage({
 }
 
 /*
- * The release gate is not met (`home.paused`, the server's answer): members read and react, but
- * nobody posts, comments or goes live. Says so instead of silently hiding the composer; whoever
- * may see the readiness card (its endpoint answers them) gets a link to it.
+ * The release gate is not met (`home.paused`, the server's answer): members read, but nobody posts,
+ * comments, reacts or goes live. Whoever may see the readiness card (its endpoint answers only
+ * owners, admins and moderators) gets the checklist of what is missing and where to fix it;
+ * everyone else gets one quiet "not open yet" line, never a warning they can do nothing about.
  */
 function PausedNotice() {
   const t = useT();
   const readiness = useCommunityReadiness();
+  if (readiness.data)
+    return (
+      <div className="mb-4" data-testid="community-readiness">
+        <CommunityReadinessCard />
+      </div>
+    );
   return (
-    <Alert className="mb-4" data-testid="community-paused" status="warning">
+    <Alert className="mb-4" data-testid="community-paused" status="default">
       <Alert.Indicator />
       <Alert.Content>
         <Alert.Title>{t("console.community.paused.title")}</Alert.Title>
-        <Alert.Description>
-          {t("console.community.paused.body")}
-          {readiness.data ? (
-            <>
-              {" "}
-              <Link className="text-link underline" to="/settings/privacy">
-                {t("console.community.paused.fix")}
-              </Link>
-            </>
-          ) : null}
-        </Alert.Description>
+        <Alert.Description>{t("console.community.paused.body")}</Alert.Description>
       </Alert.Content>
     </Alert>
   );

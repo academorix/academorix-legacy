@@ -12,7 +12,7 @@ import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard, rowFailureReason } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -241,7 +241,12 @@ export const importTeams = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "importTeams", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "importTeams",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),

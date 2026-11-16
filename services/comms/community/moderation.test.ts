@@ -8,7 +8,7 @@ import { idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { FileRow } from "../../platform/files/entities";
 import { getOrm as filesOrm } from "../../platform/files/orm";
-import { reconcileConcerns } from "./concerns";
+import { handOffConcern, reconcileConcerns } from "./concerns";
 import { PostRow, ReportRow } from "./entities";
 import * as fanout from "./fanout";
 import * as notify from "./notify";
@@ -704,6 +704,21 @@ describe("M1: a child-safety report always opens a safeguarding case", () => {
     const detail = await safety.safeguardingCase({ id: opened[0]!.id }, as(W.dsl));
     expect(detail.summary).toContain(p.id);
     expect(detail.summary).not.toContain("My private reason");
+  });
+
+  it("the same report key handed off twice opens one case (the system caller keeps a fixed identity)", async () => {
+    const input = {
+      key: `retry-${idem()}`,
+      athleteId: null,
+      raisedBy: W.guardian.userID,
+      summary: "Reported in the academy community as a child-safety concern (post pst_x).",
+    };
+    const before = (await cases()).length;
+    const first = await handOffConcern(W.tenantId, input);
+    const again = await handOffConcern(W.tenantId, input);
+    expect(first).toBeTruthy();
+    expect(again).toBe(first);
+    expect((await cases()).length).toBe(before + 1);
   });
 
   it("a failed hand-off still lands the report, and the 15-minute job raises the case", async () => {

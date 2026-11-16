@@ -5,7 +5,7 @@ import { identity } from "~encore/clients";
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
@@ -53,7 +53,12 @@ export const saveScopeNode = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveScopeNode", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveScopeNode",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const result = await withTenant(orm, a, async (em) => {
@@ -174,7 +179,12 @@ export const setScopeLevels = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "setScopeLevels", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "setScopeLevels",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),

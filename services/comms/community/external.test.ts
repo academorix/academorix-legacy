@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { withTenant } from "@academorix/db";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { community, iam, notifications, people, safety, settings } from "~encore/clients";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { community, config, iam, notifications, people, safety, settings } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
+import { authAs, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { ExternalPublicationRow, PostRow } from "./entities";
 import { reconcileExternal } from "./external-records";
@@ -93,6 +93,51 @@ beforeAll(async () => {
 afterEach(() => {
   fakeExternal.reset();
   vi.restoreAllMocks();
+});
+
+/** The platform flag `community.externalPublishing.available` (CD-22, off everywhere). */
+const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+const platformSwitch = (value: boolean | null) =>
+  config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key: "community.externalPublishing.available",
+      value,
+      reason: "external publishing test",
+    },
+    { authData: operator },
+  );
+
+afterAll(async () => {
+  await platformSwitch(null);
+});
+
+describe("the platform switch (decision CD-22: a lawyer reads the consent wording first)", () => {
+  afterAll(async () => {
+    await platformSwitch(true); // the rest of this file tests the academy's own rules
+  });
+
+  it("with it off nothing is offered, the Buffer key can't be saved and a send is refused", async () => {
+    await platformSwitch(null);
+    await setSetting(W, "community.externalPublishing", true);
+    const p = await post(W.headCoach, W.u10.path, { body: "Great session" });
+    const home = await community.communityHome(as(W.owner));
+    expect(home.externalPublishing).toBe(false);
+    expect(await community.communityExternalStatus(as(W.owner))).toMatchObject({
+      enabled: false,
+      canPublish: false,
+    });
+    await expect(
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key: EXTERNAL_TOKEN_KEY, value: TOKEN },
+        as(W.owner),
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("failed_precondition");
+    expect(fakeExternal.sent).toEqual([]);
+    await setSetting(W, "community.externalPublishing", false);
+  });
 });
 
 describe("off by default", () => {

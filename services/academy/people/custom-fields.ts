@@ -13,7 +13,7 @@ import { structure } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { teamOr404 } from "./athletes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -89,7 +89,12 @@ export const setEnrollmentCustomAttributes = api(
       fromPublicId("enrollment", req.enrollmentId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setEnrollmentCustomAttributes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setEnrollmentCustomAttributes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const sportKey = await withTenant(orm, a, async (em) => {

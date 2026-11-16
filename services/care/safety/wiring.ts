@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
@@ -14,6 +15,7 @@ import {
 import { rememberTenant, type Em } from "./core";
 import { AthleteRow, AthleteTeamRow, DirectoryRow, DslRow } from "./entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
+import { tellOwnersNoLead } from "./no-lead";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 
@@ -87,6 +89,14 @@ export async function onGrantChanged(msg: GrantChangedV1): Promise<void> {
     if (!holds && cur) em.remove(cur);
     await em.flush();
   });
+  // The lead was removed and the rota may now be empty with cases still open: tell the academy's
+  // owners and admins now, not at tomorrow's reminder (a count of cases only, never a case).
+  if (!holds)
+    await tellOwnersNoLead(msg.tenantId).catch((e: unknown) =>
+      warn("safety: could not check the rota after a lead was removed", {
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    );
 }
 
 export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {

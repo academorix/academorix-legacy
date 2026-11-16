@@ -99,16 +99,18 @@ describe("the community release gate", () => {
     expect((await community.communityFeed({}, as(C.coach))).items).toBeDefined();
   });
 
-  it("owners and admins are told, once a day", async () => {
+  it("owners and admins are told once per academy for each gap, not each time someone opens it (S6)", async () => {
+    resetReadinessCache();
     const sent = vi.spyOn(notify, "sendNotices");
     try {
       await community.communityHome(as(C.coach));
       await community.communityHome(as(C.owner));
+      await community.communityHome(as(C.coach));
       const told = sent.mock.calls
         .flatMap(([n]) => n)
         .filter((n) => n.kind === "readiness_missing");
-      expect(told.length).toBeGreaterThanOrEqual(1);
-      expect(new Set(told.map((n) => n.dedupe)).size).toBe(1);
+      expect(told).toHaveLength(1);
+      expect(told[0]!.dedupe).toBe(`${C.tenantId}:moderationContact,safeguardingLead`);
       expect(told[0]!.data).toEqual({ missing: "moderationContact,safeguardingLead" });
     } finally {
       sent.mockRestore();
@@ -141,5 +143,23 @@ describe("the community release gate", () => {
     ).rejects.toThrow(/safeguarding lead rota/);
     await makeReady(C);
     expect((await post(C.coach, C.u10.path, { body: "Back" })).state).toBe("published");
+  });
+
+  it("a reaction waits too (S2): adding or changing one is refused, taking your own back is not", async () => {
+    await acceptRules(C.guardian);
+    const target = await post(C.coach, C.u10.path, { body: "React to me" });
+    const react = (emoji: string | null) =>
+      community.setReaction(
+        { idempotencyKey: idem(), targetType: "post", targetId: target.id, emoji },
+        as(C.guardian),
+      );
+    await react("👏"); // ready: allowed
+    await rota([]);
+    resetReadinessCache();
+    await expect(react("👍")).rejects.toThrow(/safeguarding lead rota/);
+    await expect(react(null)).resolves.toBeDefined(); // removing your own is always allowed
+    await makeReady(C);
+    resetReadinessCache();
+    await expect(react("👏")).resolves.toBeDefined();
   });
 });

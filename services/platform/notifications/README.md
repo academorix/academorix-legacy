@@ -6,7 +6,7 @@ matrix, per-child pauses, quiet hours, instant / digest, mandatory categories) �
 quiet hours, or in the daily digest. Failed deliveries retry on the domain's `RETRY_POLICY`
 (1m → 5m → 30m → 2h, 5 attempts).
 
-**Channels.** in-app (the inbox) · email via Resend (`ResendApiKey`; missing ⇒ on Encore's local
+**Channels.** in-app (the inbox) · email via Resend or Amazon SES, by configuration (`email.provider` in `lib/env-config.ts`, default `resend`; SES = `SesAccessKeyId` + `SesSecretAccessKey`, runbook "Amazon SES"; `ResendApiKey`; missing ⇒ on Encore's local
 cloud the email goes to the Mailpit container — read it at http://localhost:8025, `MAILPIT_URL`
 overrides, local only; `encore test` marks it `skipped`; in any cloud environment a missing key
 is an outage — `log.error` and the delivery `failed: not configured`, retried on the normal policy) rendered from `@academorix/emails` (payment-due, payment-failed,
@@ -43,6 +43,7 @@ never stored here.
 | `verifySmsProviderConfig`                                   | POST        | `/notifications/admin/providers/sms/verify`                                   | settings.tenant.edit; provider call + test SMS to the admin's number |
 | `smsWebhook`                                                | POST (raw)  | `/notifications/webhooks/sms/:provider/:tenantId`                             | **public**, provider-signed (Twilio `X-Twilio-Signature`; Unifonic bearer / HMAC) — 401 otherwise |
 | `resendWebhook`                                             | POST (raw)  | `/notifications/webhooks/resend`                                              | **public**, Svix-signed (`ResendWebhookSecret`) — 401 otherwise; 503 + `log.error` without the secret |
+| `sesWebhook`                                                | POST (raw)  | `/notifications/webhooks/ses`                                                 | **public**, SNS-signed + topic ARN of `email.ses.accountId` / `region` — 401 bad signature or cert host, 403 foreign topic, 503 + `log.error` unconfigured |
 | `whatsappWebhookVerify` / `whatsappWebhook`                 | GET / POST (raw) | `/notifications/webhooks/whatsapp`                                       | **public**; GET = Meta's handshake (`WhatsAppWebhookVerifyToken`), POST = `X-Hub-Signature-256` (`WhatsAppAppSecret`) — 401 otherwise |
 | `syncMarketingConsent` / `deliverMarketing` / `sendMarketingTest` | POST  | `/internal/notifications/marketing-…`                                         | internal: marketing (second consent layer, hand-off, test to the caller) |
 
@@ -153,3 +154,12 @@ authentication failure pauses it and tells the admin who set it up.
 ## WhatsApp template catalogue (13.5)
 
 `whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.businessAccountId` (owner fills the WABA id in `services/lib/env-config.ts`) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.
+
+## Amazon SES events
+
+With `email.provider = ses`, every email is sent by `providers/ses.ts` (SES v2 `SendEmail`, raw MIME,
+SigV4 on `node:crypto`) with the same `tenant` + `delivery` tags. SES publishes Delivery / Bounce /
+Complaint through a configuration set to SNS, which calls `POST /notifications/webhooks/ses`
+(`ses-webhook.ts`): the certificate host and signature are verified, then the topic ARN, before anything
+is read; the event then takes the same path as Resend's (`applyEmailEvent`). Tests: `fakeSes()`
+(`providers/fake-ses.ts`). No fallback between providers.

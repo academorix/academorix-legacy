@@ -18,7 +18,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { settleAfterWrite } from "./api-goals";
@@ -453,7 +453,12 @@ export const createGrading = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createGrading", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createGrading",
+          key: req.idempotencyKey,
+        },
         async () => {
           const draft = {
             title: req.title,
@@ -530,7 +535,12 @@ export const updateGrading = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateGrading", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateGrading",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -651,7 +661,12 @@ export const recordGradingResult = api(
         throw coded.invalidArgument("development_keep_note_under_500", "Keep the note under 500");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordGradingResult", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordGradingResult",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -883,7 +898,12 @@ export const completeGrading = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "completeGrading", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "completeGrading",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -932,7 +952,12 @@ export const cancelGrading = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelGrading", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelGrading",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

@@ -230,6 +230,8 @@ export const MatchReportRow = defineEntity({
     createdAt: ts(),
     approvedBy: publicIdRef("user").nullable(),
     approvedAt: ts().nullable(),
+    /** Fixed at approval (7 years if it concerns an under-18, else 2); the purge deletes at this time. */
+    retainUntil: ts().nullable(),
     updatedAt: ts(),
   },
 });

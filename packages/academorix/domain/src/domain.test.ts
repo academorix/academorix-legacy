@@ -140,8 +140,11 @@ describe("money, ids, scopes, ages", () => {
 });
 
 describe("formatMoney fraction digits", () => {
-  it("shows all minor digits when there is a fraction, none when whole", () => {
+  // Billing day 1 (item 11): always the currency's own minor digits, whole amounts included.
+  it("always shows the currency's minor digits, whole amounts included", () => {
     expect(formatMoney(money(3184650, "AED"))).toContain("31,846.50");
-    expect(formatMoney(money(45000, "AED"))).not.toContain(".");
+    expect(formatMoney(money(45000, "AED"))).toContain("450.00");
+    expect(formatMoney(money(1500, "BHD"))).toContain("1.500");
+    expect(formatMoney(money(0, "SAR"))).toContain("0.00");
   });
 });

@@ -14,7 +14,7 @@ import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -234,15 +234,20 @@ export const savePathway = api(
   async (req: SavePathwayRequest): Promise<PathwayViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "development_only_owners_admins_and_branch_managers_can_3",
+          "Only owners, admins and branch managers can edit pathways",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "savePathway", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "savePathway",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw coded.permissionDenied(
-              "development_only_owners_admins_and_branch_managers_can_3",
-              "Only owners, admins and branch managers can edit pathways",
-            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const stages = req.stages.map((s) => ({
@@ -322,7 +327,12 @@ export const recommendForPromotion = api(
       requireReader(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recommendForPromotion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recommendForPromotion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
@@ -385,15 +395,20 @@ export const promoteAthlete = api(
   async (req: PromoteRequest): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "development_only_owners_admins_and_branch_managers_can_4",
+          "Only owners, admins and branch managers can promote",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "promoteAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "promoteAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw coded.permissionDenied(
-              "development_only_owners_admins_and_branch_managers_can_4",
-              "Only owners, admins and branch managers can promote",
-            );
           const orm = await getOrm();
           const plan = await withTenant(orm, a, async (em) => {
             const p = await pathwayOr404(em, req.pathwayId);

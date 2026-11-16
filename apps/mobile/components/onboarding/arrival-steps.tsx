@@ -2,16 +2,24 @@ import {
   useAthlete,
   useCoachToday,
   useFamily,
+  useMyStaffPhoto,
   useMyTeams,
   useSaveMyProfile,
 } from "@academorix/api/react";
-import { avatarRoleForAny, isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
+import {
+  avatarRoleForAny,
+  isMinor,
+  isStaffRole,
+  type ArrivalStepId,
+  type Id,
+} from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
 import { Button, Input, Label, ListGroup, TextField } from "heroui-native";
 import {
+  BadgeCheck,
   CalendarCheck,
   ClipboardCheck,
   CircleCheck,
@@ -47,9 +55,9 @@ import { useSession } from "@/lib/session";
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
  * The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
- * verified phone (`AttachPhone`). The roster step sets the coach's weekly availability
+ * verified phone (`AttachPhone`); staff also get a row to their official photo (`/official-photo`,
+ * optional, never blocks Continue). The roster step sets the coach's weekly availability
  * (`CoachAvailability`); the front-desk step has a practice scan that writes nothing.
- * Not here yet: the profile photo upload.
  */
 
 export function ArrivalStep({ step, ctx, nav }: { step: ArrivalStepId; ctx: StepCtx; nav: Nav }) {
@@ -78,14 +86,17 @@ function LinkRow({
   title,
   description,
   href,
+  testID,
 }: {
   icon: LucideIcon;
   title: string;
   description?: string;
   href: Href;
+  testID?: string;
 }) {
   return (
     <ListGroup.Item
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={description ? `${title}. ${description}` : title}
       onPress={() => {
@@ -120,6 +131,10 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { me } = useSession();
   const save = useSaveMyProfile();
   const guardian = me?.grants.some((g) => g.role === "parent_guardian") ?? false;
+  // Staff official photo: asked only for a member with a staff grant; shown when the server says
+  // they may add one here (`eligible`). A guardian-only member never sees the row.
+  const staffGrant = me?.grants.some((g) => isStaffRole(g.role)) ?? false;
+  const officialPhoto = useMyStaffPhoto(staffGrant);
   const [preferred, setPreferred] = useState(me?.user.preferredName ?? "");
   // A number attached in this step (the session's `me` reloads on the next launch).
   const [attached, setAttached] = useState<string | null>(null);
@@ -197,6 +212,17 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           href={contactHref}
         />
       </ListGroup>
+      {staffGrant && officialPhoto.data?.eligible ? (
+        <ListGroup className="rounded-md">
+          <LinkRow
+            testID="arrival.profile.officialPhoto"
+            icon={BadgeCheck}
+            title={t("mobile.arrival.profile.officialPhoto")}
+            description={t("mobile.arrival.profile.officialPhotoHint")}
+            href="/official-photo"
+          />
+        </ListGroup>
+      ) : null}
       {guardian ? <Note>{t("mobile.arrival.profile.emergency")}</Note> : null}
     </StepShell>
   );

@@ -21,9 +21,12 @@ export const ERASE_AFTER_DAYS = 30;
  * - `account-erased` published before the commit: a failed publish rolls the erasure back and
  *   the next run retries (at-least-once, like the topic).
  *
- * identity stores no phone number (contact phones live in the academies' records, whose owners
- * react to `account-erased`). Records the academy keeps (attendance, invoices, audit logs) stay,
- * linked to the anonymised user.
+ * identity stores no phone number (contact phones live in the academies' records). Their owners
+ * react to `account-erased`: people clears the guardian contact copy and the athlete login link
+ * (`academy/people/member-erasure.ts`), commerce the saved-card details
+ * (`money/commerce/member-erasure.ts`), and messaging, safety, notifications, assistant, ai and
+ * community their own copies. Records the academy keeps (attendance, invoices, consents, audit
+ * logs) stay, linked to the anonymised user.
  */
 export const eraseDeletedAccounts = api(
   { expose: false, method: "POST", path: "/internal/identity/erase-deleted-accounts" },

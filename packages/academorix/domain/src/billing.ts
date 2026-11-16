@@ -8,6 +8,17 @@ export interface Money {
 
 export type Cadence = "monthly" | "termly" | "annual";
 
+/** Months in one billing cycle of each plan cadence (renewals, proration, offers, comparisons). */
+export const PLAN_CADENCE_MONTHS: Readonly<Record<Cadence, number>> = {
+  monthly: 1,
+  termly: 4,
+  annual: 12,
+};
+
+/** The months of a cadence read from storage (an unknown one counts as monthly). */
+export const cadenceMonths = (cadence: string): number =>
+  PLAN_CADENCE_MONTHS[cadence as Cadence] ?? 1;
+
 export interface MembershipPlan {
   id: Id<"plan">;
   name: string;
@@ -42,6 +53,8 @@ export interface InvoiceLine {
   quantity: number;
   unit: Money;
   total: Money;
+  /** Billing day 1 (item 9): the VAT part of `total` (optional for adapters that predate it). */
+  tax?: Money;
 }
 
 /** One invoice per membership per period (D4); the family view groups them in the UI. */
@@ -62,6 +75,11 @@ export interface Invoice {
   amountDue: Money;
   /** Date the invoice was settled; null while open. */
   paidOn: IsoDate | null;
+  /**
+   * Billing day 1 (item 9): the invoice's entity shows family prices with VAT included — show line
+   * totals "incl. VAT" with each line's `tax`; else net plus VAT. Optional for older adapters.
+   */
+  pricesVatIncluded?: boolean;
 }
 
 export type PaymentMethodBrand = "visa" | "mastercard" | "amex" | "apple_pay" | "google_pay";
@@ -96,7 +114,8 @@ export function formatMoney(m: Money, locale = "en"): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: m.currency,
-    minimumFractionDigits: m.amountMinor % 10 ** exp === 0 ? 0 : exp,
+    // Always the currency's own digits (billing day 1, item 11): "AED 100.00", never "AED 100".
+    minimumFractionDigits: exp,
     maximumFractionDigits: exp,
   }).format(m.amountMinor / 10 ** exp);
 }

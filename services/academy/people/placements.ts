@@ -22,7 +22,7 @@ import { consoleRolesWith } from "@academorix/iam";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { loadViewer, visibleAthlete, type Caller, type Viewer } from "./access";
@@ -124,7 +124,12 @@ export const enrollAthlete = api(
         throw coded.invalidArgument("people_unknown_squad_role", "unknown squad role");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "enrollAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "enrollAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           // Read before the transaction: a sync call shouldn't hold the team lock.
@@ -214,7 +219,12 @@ export const endEnrollment = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "endEnrollment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "endEnrollment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const e = await withTenant(orm, a, async (em) => {
@@ -566,7 +576,12 @@ export const requestTransfer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, view } = await withTenant(orm, a, async (em) => {
@@ -669,7 +684,12 @@ export const decideTransfer = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, view, from } = await withTenant(orm, a, async (em) => {
@@ -833,7 +853,12 @@ export const completeTransfer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "completeTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "completeTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, r, view } = await withTenant(orm, a, async (em) => {

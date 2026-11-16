@@ -3,12 +3,12 @@ import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { applyTransition } from "./billing";
+import { applyTransition, syncInvoiceUnderLock } from "./billing";
 import { InvoiceRow, OrderRow, type Order } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { invoicePayments } from "./ledger";
 import { loadNames } from "./names";
-import { userActor, writeOp, type Tx } from "./op";
+import { DERIVED, userActor, writeOp, type Tx } from "./op";
 import { createOrder } from "./orders";
 import { loadSettings } from "./settings";
 import { createRefund, voidInvoice } from "./refunds";
@@ -125,7 +125,7 @@ export const placeExternalOrder = api(
       const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
       const id = await writeOp(
         actor,
-        { op: "externalOrder", key: req.externalRef, request: req },
+        { op: "externalOrder", key: req.externalRef, request: req, actorKey: DERIVED },
         async (tx) => {
           const existing = await tx.em.findOne(
             OrderRow,
@@ -206,7 +206,12 @@ export const cancelExternalOrder = api(
         );
       const cancelled = await writeOp(
         userActor(a),
-        { op: "cancelExternalOrder", key: req.externalRef, request: { ref: req.externalRef } },
+        {
+          op: "cancelExternalOrder",
+          key: req.externalRef,
+          request: { ref: req.externalRef },
+          actorKey: DERIVED,
+        },
         (tx) => voidExternalOrder(tx, req.externalRef, req.reason),
       );
       return { cancelled };
@@ -278,7 +283,10 @@ export const releaseBookingDeposit = api(
 
 /**
  * In a write transaction: cancel the pending order behind `externalRef` and void its invoice
- * when nothing was paid (a reversing posting). False when there is nothing to cancel.
+ * when nothing was paid (a reversing posting). False when there is nothing to cancel — and when
+ * anything was paid on it (a part payment included): that order stays live for the caller to
+ * settle (refund what was paid, credit the rest), never cancelled while its invoice is still
+ * chased (risk R2, billing day 1).
  */
 export async function voidExternalOrder(tx: Tx, externalRef: string, reason: string) {
   const o = await tx.em.findOne(OrderRow, { externalRef }, { filters: { scope: false } });
@@ -286,12 +294,59 @@ export async function voidExternalOrder(tx: Tx, externalRef: string, reason: str
   const inv = o.invoiceId
     ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId }, { filters: { scope: false } })
     : null;
-  if (inv && inv.status !== "void" && (await invoicePayments(tx.em, inv.id)).total === 0)
-    await voidInvoice(tx, inv, reason);
+  if (inv) {
+    // The invoice lock first (billing day 1, B1): a payment in flight holds it, so the void waits
+    // for it and then sees the payment — never a void posting under a paid invoice.
+    await syncInvoiceUnderLock(tx, inv);
+    if (inv.status !== "void") {
+      if (!VOIDABLE.has(inv.status) || (await invoicePayments(tx.em, inv.id)).total > 0)
+        return false;
+      await voidInvoice(tx, inv, reason);
+    }
+    // The order may have moved under the lock too (the payment settled it).
+    await tx.em.refresh(o);
+    if (o.status !== "pending_payment") return false;
+  }
   applyTransition(o, "cancelled", {
     at: tx.now.toISOString(),
     byUserId: tx.actor.auth?.userID ?? null,
     note: `cancelled: ${reason}`,
   });
   return true;
+}
+
+// --- charges keyed by a fact (billing day 1, risk R1) ------------------------------------------
+
+/** Invoice states a charge can still be voided from: issued and nothing paid on it. */
+const VOIDABLE = new Set(["issued", "overdue"]);
+
+/** Orders that no longer charge anybody: cancelled (invoice void) or refunded in full. */
+const DEAD = new Set(["cancelled", "refunded"]);
+
+/**
+ * Every order raised for one charge key (`payg:<booking>`, `extra:<athlete>:<event>`): the first
+ * under the key itself, each re-raise after a correction under `<key>:r<n>`. Oldest first.
+ */
+export async function chargeOrders(tx: Pick<Tx, "em">, key: string): Promise<Order[]> {
+  return tx.em.find(
+    OrderRow,
+    { $or: [{ externalRef: key }, { externalRef: { $like: `${key}:r%` } }] },
+    { filters: { scope: false }, orderBy: { createdAt: "asc", id: "asc" } },
+  );
+}
+
+/** The order that charges this key now (neither cancelled nor refunded), newest first; null = none. */
+export async function liveChargeOrder(tx: Pick<Tx, "em">, key: string): Promise<Order | null> {
+  const live = (await chargeOrders(tx, key)).filter((o) => !DEAD.has(o.status));
+  return live.at(-1) ?? null;
+}
+
+/**
+ * The externalRef for a new charge of `key`: the key itself the first time, `<key>:r<n>` after a
+ * correction gave the earlier charge back. A mark corrected away and back again so ends with
+ * exactly one live charge, and every earlier one stays in history (voided or credited).
+ */
+export async function nextChargeRef(tx: Pick<Tx, "em">, key: string): Promise<string> {
+  const n = (await chargeOrders(tx, key)).length;
+  return n === 0 ? key : `${key}:r${n + 1}`;
 }

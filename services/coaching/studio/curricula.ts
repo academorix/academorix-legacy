@@ -18,7 +18,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged as liveChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
@@ -258,7 +258,12 @@ export const saveStudioCurriculum = api(
       if (why) throw coded.invalidArgument("studio_curricula_invalid_input", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveStudioCurriculum", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveStudioCurriculum",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -359,7 +364,12 @@ export const archiveStudioCurriculum = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveStudioCurriculum", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveStudioCurriculum",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -415,7 +425,12 @@ export const planFromCurriculumUnit = api(
       requireStaff(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "planFromCurriculumUnit", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "planFromCurriculumUnit",
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && !canEditTeam(a, t))

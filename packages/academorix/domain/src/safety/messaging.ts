@@ -78,3 +78,11 @@ export function retainUntil(
   );
   return d.toISOString();
 }
+
+/**
+ * How long a record that may concern a child is kept, counted from `from` (a message's sent time,
+ * an approved match report's approval time): the same 7 / 2 years as messages, one definition.
+ */
+export function recordRetainUntil(from: Iso, concernsMinor: boolean): Iso {
+  return retainUntil(from, concernsMinor);
+}

@@ -8,11 +8,18 @@ test.describe("console shell (owner)", () => {
     const card = page.locator("[data-consent-banner]");
     await expect(card).toHaveCount(0);
     await page.getByRole("button", { name: /^Account: / }).click();
-    await page.getByRole("menuitem", { name: "Privacy choices" }).click();
-    await expect(page.getByRole("dialog", { name: "Privacy preferences" })).toBeVisible();
-    await expect(card.getByRole("switch", { name: /^Analytics/ })).not.toBeChecked();
-    await page.keyboard.press("Escape");
+    // Privacy choices is a view inside the account drawer, not the floating consent card.
+    const drawer = page.getByRole("dialog", { name: /^(Account|الحساب)$/ });
+    await drawer.getByTestId("account-row-privacy").click();
+    const choices = drawer.getByTestId("privacy-choices-view");
+    await expect(choices).toBeVisible();
+    await expect(choices.getByRole("switch", { name: /^Analytics/ })).not.toBeChecked();
     await expect(card).toHaveCount(0);
+    await drawer
+      .getByRole("button", { name: /^(Close|إغلاق)$/ })
+      .first()
+      .click();
+    await expect(drawer).toBeHidden();
   });
 
   test("the notification bell opens its inbox", async ({ page }) => {

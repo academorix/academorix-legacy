@@ -2,6 +2,8 @@
 
 - people owns document records: write through people's endpoints, mirror here.
 - Never edit a signed request or a template version; saving text makes a new version.
+- `attachDocumentFile` attaches `document` uploads only (files' `attachFiles` `purposes`); a safety
+  record or message attachment is `files_file_was_uploaded_for_something_else`.
 
 ## PII
 

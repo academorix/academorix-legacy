@@ -2,6 +2,7 @@ import { consoleRolesWith } from "@academorix/iam";
 import type {
   AttendanceMark,
   AttendanceSheet,
+  TodayRegister,
   Athlete,
   AttributeValues,
   Announcement,
@@ -79,6 +80,7 @@ import type {
   CustomAttributeValue,
   AvatarConfig,
   AvatarConfigWire,
+  StaffPhotoStatus,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -375,6 +377,8 @@ export interface CoreApi {
   team(id: Id<"team">): Promise<TeamDetail>;
   athlete(id: Id<"athlete">): Promise<AthleteDetail>;
   attendance(eventId: Id<"event">): Promise<AttendanceSheet>;
+  /** The caller's registers today (a safety read: works while the academy is suspended). */
+  myRegistersToday(): Promise<readonly TodayRegister[]>;
   saveAttendance(
     input: Idempotent & {
       eventId: Id<"event">;
@@ -889,6 +893,11 @@ export interface AdminStaffRow {
   staff: Staff;
   /** The member's character avatar (preset ids); absent / null = their default. */
   avatar?: AvatarConfigWire | null;
+  /**
+   * Their official photo's state here (never a file id or URL); "Photo needed" = `!hasApproved`.
+   * Draw the photo with `useStaffPhoto(staff.userId)`.
+   */
+  officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];

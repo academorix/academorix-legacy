@@ -56,9 +56,10 @@ const session = (w: World, startsInHours = 72): FundingQuoteRequest["session"] =
   };
 };
 
+// Staff book here, so no payer is named (review H1: only desk pay as you go names one).
 const ask = (w: World, athleteId: string, startsInHours = 72): FundingQuoteRequest => ({
   athleteId,
-  payerUserId: w.family.userID,
+  payerUserId: null,
   session: session(w, startsInHours),
 });
 
@@ -262,10 +263,7 @@ describe("E.10 funding engine", () => {
     const mine = await reserve(W, athlete);
     // Another academy sees neither the lot nor the booking.
     expect(
-      await commerce.quoteFunding(
-        { ...ask(other, athlete), payerUserId: other.family.userID },
-        { authData: other.owner },
-      ),
+      await commerce.quoteFunding(ask(other, athlete), { authData: other.owner }),
     ).toMatchObject({ source: "none" });
     await expect(
       commerce.confirmFunding({ bookingId: mine.bookingId }, { authData: other.owner }),

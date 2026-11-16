@@ -53,6 +53,11 @@ export interface InvoiceChangedV1 {
   dayOffset: number;
   /** A reminder before the first autopay charge: the day the saved card is charged (spec 057 G8). */
   autopayOn?: string;
+  /**
+   * Additive (billing day 1, item 10): a reminder's "Pay by" date — the due date plus the academy's
+   * renewal grace (`commerce.dunning.graceDays`), the day an unpaid membership is suspended.
+   */
+  payBy?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
   reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
   occurredAt: string;
@@ -362,11 +367,33 @@ export interface ExtraSessionChangedV1 {
     | "waived"
     | "blocked"
     | "voided";
-  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | null;
+  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | "academy_paused" | null;
   amount: MoneyV1 | null;
   occurredAt: string;
 }
 
 export const extraSessionChanged = new Topic<ExtraSessionChangedV1>("extra-session-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `commerce.session-booking-release` v1 (billing day 1, D4 / S4) — an online pay-as-you-go booking
+ * was not paid before its hold ended: scheduling cancels the booking so its seat goes back. Staged
+ * in commerce's outbox with the hold's expiry (so it is published at least once, and a failed
+ * delivery retries); scheduling's handler is idempotent per booking (it cancels only a live one).
+ * Ids and a fixed reason only.
+ */
+export interface SessionBookingReleaseV1 {
+  version: 1;
+  /** `session-booking-release:<booking uuid>`. */
+  dedupeKey: string;
+  tenantId: string;
+  /** sbk_… */
+  bookingId: string;
+  reason: string;
+  occurredAt: string;
+}
+
+export const sessionBookingRelease = new Topic<SessionBookingReleaseV1>("session-booking-release", {
   deliveryGuarantee: "at-least-once",
 });

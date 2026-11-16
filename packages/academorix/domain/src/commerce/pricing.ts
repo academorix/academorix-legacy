@@ -301,11 +301,22 @@ export interface DunningPolicy {
   autopayNoticeDays?: number;
 }
 
+/**
+ * Billing day 1 (item 10, owner decision D2): the renewal grace — ONE setting
+ * (`commerce.dunning.graceDays`, default 7) gives both the "Pay by" date in reminders (due date +
+ * grace) and the day an unpaid membership is suspended. The child may attend during it.
+ */
+export const DEFAULT_GRACE_DAYS = 7;
+
 export const DEFAULT_DUNNING_POLICY: DunningPolicy = {
   reminderDays: [-3, 0, 3, 7],
   retryDays: [1, 3, 7],
-  suspendAfterDays: 14,
+  suspendAfterDays: DEFAULT_GRACE_DAYS,
 };
+
+/** The "Pay by" date a reminder names: the due date plus the grace days. */
+export const payByDate = (dueOn: IsoDate, graceDays: number): IsoDate =>
+  addDaysIso(dueOn, graceDays);
 
 export type DunningAction = "reminder" | "retry" | "final_notice" | "suspend";
 
@@ -321,9 +332,15 @@ export function dunningSchedule(
   policy: DunningPolicy = DEFAULT_DUNNING_POLICY,
   autopay = true,
 ): DunningStep[] {
+  // A reminder or retry on or after the suspension day has nothing left to save (a short grace).
+  const before = (d: number) => d < policy.suspendAfterDays;
   const steps: Omit<DunningStep, "on">[] = [
-    ...policy.reminderDays.map((d) => ({ dayOffset: d, action: "reminder" as const })),
-    ...(autopay ? policy.retryDays.map((d) => ({ dayOffset: d, action: "retry" as const })) : []),
+    ...policy.reminderDays
+      .filter(before)
+      .map((d) => ({ dayOffset: d, action: "reminder" as const })),
+    ...(autopay
+      ? policy.retryDays.filter(before).map((d) => ({ dayOffset: d, action: "retry" as const }))
+      : []),
     { dayOffset: policy.suspendAfterDays - 2, action: "final_notice" as const },
     { dayOffset: policy.suspendAfterDays, action: "suspend" as const },
   ];

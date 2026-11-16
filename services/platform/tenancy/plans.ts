@@ -39,7 +39,7 @@ import { iam, people } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -456,7 +456,12 @@ export const choosePlan = api(
       const plan = req.plan;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "choosePlan", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "choosePlan",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { before, view } = await withTenant(orm, a, async (em) => {

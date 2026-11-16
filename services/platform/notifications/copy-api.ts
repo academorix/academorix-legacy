@@ -5,7 +5,7 @@ import { api, type Header } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -201,7 +201,12 @@ export const saveTemplateCopy = api(
       const { subject, body } = checkSave(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveTemplateCopy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveTemplateCopy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { out, version } = await withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);

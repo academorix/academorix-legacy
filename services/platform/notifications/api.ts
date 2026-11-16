@@ -28,7 +28,8 @@ import { config, iam, identity, people, scheduling, settings, tenancy } from "~e
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
 import { recordAnnouncementReads } from "./engagement";
@@ -164,10 +165,28 @@ export interface NotificationCountsWire {
   unreadByCategory: Record<string, number>;
 }
 
+/**
+ * While the academy is suspended its inbox shows the child-safety notices only (owner decision
+ * 2026-11-14: a suspended academy keeps its safety acts): the `safeguarding` category (emergency
+ * alerts, pickup and incident notices, concerns) and staff's incident notice. Never message
+ * previews, billing, marketing or anything else.
+ */
+const SUSPENDED_STAFF_KINDS = ["incident_reported_staff"];
+const SUSPENDED_SQL = `(category = 'safeguarding' OR (category = 'staff' AND kind = ANY(?::text[])))`;
+const suspendedFilter = () => ({
+  $or: [{ category: "safeguarding" }, { category: "staff", kind: { $in: SUSPENDED_STAFF_KINDS } }],
+});
+const isSuspended = (a: { tenantStatus?: string }) => a.tenantStatus === "suspended";
+/** One of the notices a suspended academy's inbox shows (SUSPENDED_SQL, row by row). */
+const isSafetyNotice = (n: { category: string; kind: string }) =>
+  n.category === "safeguarding" ||
+  (n.category === "staff" && SUSPENDED_STAFF_KINDS.includes(n.kind));
+
 async function counts(
   em: EntityManager,
   userId: string,
   tenantUuid: string,
+  suspended = false,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
     { category: string; unread: string; read: string; archived: string }[]
@@ -176,8 +195,11 @@ async function counts(
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
-       FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox GROUP BY category`,
-    [tenantUuid, fromPublicId("user", userId)],
+       FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox
+        ${suspended ? `AND ${SUSPENDED_SQL}` : ""} GROUP BY category`,
+    suspended
+      ? [tenantUuid, fromPublicId("user", userId), `{${SUSPENDED_STAFF_KINDS.join(",")}}`]
+      : [tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -197,7 +219,7 @@ async function counts(
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
 export const notifications = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications" },
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
@@ -217,6 +239,8 @@ export const notifications = api(
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = { recipientUserId: a.userID, inInbox: true };
         if (req.category) where.category = req.category;
+        // Suspended: the child-safety notices only (see SUSPENDED_SQL).
+        if (isSuspended(a)) Object.assign(where, suspendedFilter());
         if (req.athleteId) where.athleteId = req.athleteId;
         if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
         const rows = (
@@ -238,7 +262,7 @@ export const notifications = api(
         return {
           items: page.map((n) => noteWire(n, hints)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
-          counts: await counts(em, a.userID, tenantUuid),
+          counts: await counts(em, a.userID, tenantUuid, isSuspended(a)),
         };
       });
     }),
@@ -246,20 +270,31 @@ export const notifications = api(
 
 /** `GET /notifications/counts` — for the bell. */
 export const notificationCounts = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/counts" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications/counts" },
   async (): Promise<NotificationCountsWire> =>
     guard(async () => {
       const a = me();
       return read(a, (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
-        return counts(em, a.userID, tenantUuid);
+        return counts(em, a.userID, tenantUuid, isSuspended(a));
       });
     }),
 );
 
-/** `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only. */
+/**
+ * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+ * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+ * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+ * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
+ */
 export const markNotifications = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/mark" },
+  {
+    expose: true,
+    tags: ["safety-always"],
+    auth: true,
+    method: "POST",
+    path: "/notifications/mark",
+  },
   async (
     req: Idem & { ids: string[] | "all"; action: "read" | "unread" | "archive" | "unarchive" },
   ): Promise<{ updated: number }> =>
@@ -267,12 +302,23 @@ export const markNotifications = api(
       const a = me();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "markNotifications", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "markNotifications",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             const where: Record<string, unknown> = { recipientUserId: a.userID };
             if (req.ids !== "all") where.id = { $in: req.ids };
-            const rows = await em.find(NotificationRow, where);
+            let rows = await em.find(NotificationRow, where);
+            // A paused academy: the child-safety notices only (the tag opened the endpoint).
+            if (isSuspended(a) || a.tenantReadOnly === true) {
+              if (req.ids !== "all" && rows.some((n) => !isSafetyNotice(n)))
+                throw isSuspended(a) ? suspendedError() : readOnlyError();
+              rows = rows.filter(isSafetyNotice);
+            }
             const now = new Date();
             for (const n of rows) {
               if (req.action === "read") n.readAt ??= now;
@@ -318,7 +364,12 @@ export const actOnNotification = api(
       const a = me();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "actOnNotification", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "actOnNotification",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             fromPublicId("notification", req.id);
@@ -499,7 +550,12 @@ export const updateNotificationPreferences = api(
       const moduleOn = await categoryModulesOn();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updatePreferences",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -544,7 +600,13 @@ function validPushToken(platform: "ios" | "android" | "web", token: string): boo
  * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
  */
 export const registerPushDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/push-devices",
+    tags: ["safety-always"],
+  },
   async (
     req: Idem & { platform: "ios" | "android" | "web"; token: string },
   ): Promise<{ devices: number }> =>
@@ -557,7 +619,12 @@ export const registerPushDevice = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerPushDevice",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -593,7 +660,13 @@ export const registerPushDevice = api(
  * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
  */
 export const unregisterPushDevice = api(
-  { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/notifications/push-devices/:token",
+    tags: ["safety-always"],
+  },
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
       if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
@@ -737,7 +810,12 @@ export const updateNotificationDefaults = api(
       checkFallback(req.fallback);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateDefaults",
+          key: req.idempotencyKey,
+        },
         async () => {
           const next = await read(a, async (em) => {
             const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -1073,7 +1151,12 @@ export const sendAnnouncement = api(
           throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendAnnouncement",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { userIds } = await resolveAudience(a, req.audience);
           const audienceLabel = describeAudience(req.audience as never, await audienceNames());
@@ -1314,7 +1397,12 @@ export const retryDelivery = api(
       fromPublicId("delivery", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "retryDelivery",
+          key: req.idempotencyKey,
+        },
         async () => {
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
           if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
@@ -1357,7 +1445,9 @@ export interface IntentWire {
 
 /**
  * Internal: deliver intents emitted by another service's own flow (safety, identity). The tenant
- * is the caller's (AuthData), never a field of the intent.
+ * is the caller's (AuthData), never a field of the intent. Every intent of the request is
+ * delivered, one at a time (safety chunks its fan-outs into 500s; a longer request is processed in
+ * full, never cut short with a 200 that hides the rest).
  */
 export const emitIntents = api(
   {
@@ -1372,7 +1462,9 @@ export const emitIntents = api(
       const a = me();
       let delivered = 0;
       let duplicates = 0;
-      for (const i of req.intents.slice(0, 500)) {
+      // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
+      // rest went nowhere and a retry couldn't tell.
+      for (const i of req.intents) {
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
           throw coded.invalidArgument(
             "notifications_unknown_category",
@@ -1386,6 +1478,24 @@ export const emitIntents = api(
         else delivered++;
       }
       return { delivered, duplicates };
+    }),
+);
+
+/**
+ * Internal: how many of these intents (by dedupe key, in the caller's academy) were delivered to
+ * someone's inbox. Safety asks after a failed emergency hand-off: if any alert went out, the alert
+ * is live and must not be shown as "Not sent" or discarded. Keys only, no content; at most 500.
+ */
+export const deliveredIntents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/notifications/intents/delivered" },
+  async (req: { dedupeKeys: string[] }): Promise<{ delivered: number }> =>
+    guard(async () => {
+      const a = me();
+      const keys = [...new Set(req.dedupeKeys)].slice(0, 500);
+      if (!keys.length) return { delivered: 0 };
+      return read(a, async (em) => ({
+        delivered: await em.count(NotificationRow, { dedupeKey: { $in: keys } }),
+      }));
     }),
 );
 

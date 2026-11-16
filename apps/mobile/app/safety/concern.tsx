@@ -1,10 +1,5 @@
 import type { ConcernReceipt } from "@academorix/api";
-import {
-  useAthlete,
-  useFileUpload,
-  useRaiseConcern,
-  useSessionSafety,
-} from "@academorix/api/react";
+import { useFileUpload, useRaiseConcern, useSessionSafety } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
   type ConcernCategory,
@@ -20,6 +15,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 
 import { Illustration } from "@/components/brand/illustration";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { KnownAthlete } from "@/components/safety/known-athlete";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -251,15 +247,6 @@ export default function ConcernSheet() {
   );
 }
 
-function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const q = useAthlete(athleteId);
-  return (
-    <Text className="px-1 font-body-semibold text-base text-foreground">
-      {q.data ? `${q.data.athlete.firstName} ${q.data.athlete.lastName}` : "…"}
-    </Text>
-  );
-}
-
 function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
   const { t } = useI18n();
   return (
@@ -270,10 +257,14 @@ function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
       <View
         accessible
         accessibilityRole="alert"
-        accessibilityLabel={t("mobile.safety.concern.receiptA11y", {
-          reference: r.reference,
-          routedTo: r.routedTo,
-        })}
+        accessibilityLabel={
+          r.noLead
+            ? t("mobile.safety.concern.receiptNoLeadA11y", { reference: r.reference })
+            : t("mobile.safety.concern.receiptA11y", {
+                reference: r.reference,
+                routedTo: r.routedTo,
+              })
+        }
         className="items-center gap-3"
       >
         <Illustration name="security" width={160} />
@@ -284,10 +275,30 @@ function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
         <DataNum selectable className="text-3xl">
           {r.reference}
         </DataNum>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.safety.concern.routedTo", { routedTo: r.routedTo })}
-        </Text>
+        {r.noLead ? null : (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.safety.concern.routedTo", { routedTo: r.routedTo })}
+          </Text>
+        )}
       </View>
+      {r.noLead ? (
+        <View
+          accessibilityRole="alert"
+          className="w-full gap-2 rounded-md border border-border bg-surface-secondary p-4"
+        >
+          <Text className="font-body-semibold text-sm text-foreground">
+            {t("mobile.safety.concern.noLeadTitle")}
+          </Text>
+          <Text className="font-body text-sm text-foreground">
+            {r.ownerTold
+              ? t("mobile.safety.concern.noLeadOwnerTold")
+              : t("mobile.safety.concern.noLeadOwnerNotTold")}
+          </Text>
+          <Text className="font-body text-sm text-foreground">
+            {t("mobile.safety.concern.immediateRisk")}
+          </Text>
+        </View>
+      ) : null}
       <View className="w-full flex-row gap-3 rounded-md border border-border bg-surface-secondary p-4">
         <Icon as={Lock} size={18} color="muted" />
         <Text className="flex-1 font-body text-sm text-foreground">

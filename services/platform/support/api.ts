@@ -5,7 +5,7 @@ import { identity } from "~encore/clients";
 
 import { caller, can } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hasFreshSecondFactor } from "../../lib/step-up";
 import { operatorFactorPresent, operatorSessionBlock } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
@@ -93,7 +93,12 @@ export const createGrant = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `createGrant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `createGrant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const expiresAt = new Date(now.getTime() + req.hours * 3_600_000);

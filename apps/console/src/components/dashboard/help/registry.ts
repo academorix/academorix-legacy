@@ -308,7 +308,7 @@ export const FIELD_HELP_KEYS: readonly Pick<FieldHelpRef, "flow" | "field">[] = 
   { flow: "membershipSettings", field: "freezeMax" },
   { flow: "membershipSettings", field: "freezeYear" },
   { flow: "membershipSettings", field: "retryDays" },
-  { flow: "membershipSettings", field: "suspendAfterDays" },
+  { flow: "membershipSettings", field: "graceDays" },
   { flow: "membershipSettings", field: "prorateFirstPeriod" },
   { flow: "membershipSettings", field: "makeUpCreditExpiryDays" },
   { flow: "lead", field: "source" },

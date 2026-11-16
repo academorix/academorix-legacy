@@ -49,7 +49,7 @@ import { config, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller, toIamGrants } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -599,7 +599,12 @@ export const updateFacility = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateFacility", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateFacility",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const view = await withTenant(orm, a, async (em) => {
@@ -734,7 +739,12 @@ export const subdivideFacility = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "subdivideFacility", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "subdivideFacility",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const res = await withTenant(orm, a, async (em) => {
@@ -915,7 +925,12 @@ export const addFacilityBlock = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "addFacilityBlock", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "addFacilityBlock",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),
@@ -932,7 +947,12 @@ export const removeFacilityBlock = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeFacilityBlock", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeFacilityBlock",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const b = await withScope(orm, a, async (em) => {
@@ -979,7 +999,12 @@ export const setFacilitySettings = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setFacilitySettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setFacilitySettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, (em) =>
@@ -1314,7 +1339,12 @@ export const createFacilityBooking = api(
       const { idempotencyKey, acknowledgeWarnings, ...d } = req;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createFacilityBooking", key: idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createFacilityBooking",
+          key: idempotencyKey,
+        },
         () => createBooking(a, d, { acknowledgeWarnings, source: "console", idempotencyKey }),
       );
     }),
@@ -1402,7 +1432,12 @@ export const cancelFacilityBooking = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelFacilityBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelFacilityBooking",
+          key: req.idempotencyKey,
+        },
         () =>
           cancelBooking(a, req.bookingId, reason, (b) => {
             if (!a.grantedPaths.some((g) => b.scopePath === g || b.scopePath.startsWith(`${g}.`)))
@@ -1716,7 +1751,12 @@ export const bookFacility = api(
       requireMember(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "bookFacility", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "bookFacility",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const enabled = await withTenant(
@@ -1778,7 +1818,12 @@ export const cancelMyFacilityBooking = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelMyFacilityBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelMyFacilityBooking",
+          key: req.idempotencyKey,
+        },
         () =>
           cancelBooking(a, req.bookingId, "Cancelled by the family", (b, c) => {
             if (b.customerKind !== "member" || b.customerUserId !== a.userID)

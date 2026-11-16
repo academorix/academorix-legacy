@@ -5,7 +5,7 @@ import { iam } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { openOrReuse, roleKeys, rootPathOf, seesAll, wire, type VerificationCaseWire } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -182,7 +182,12 @@ export const openBusinessCase = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "openBusinessCase", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "openBusinessCase",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const open = await em.findOne(VerificationCaseRow, {
@@ -299,6 +304,7 @@ export const addBusinessParty = api(
         idempotencyStore,
         {
           tenant: a.tenantID,
+          actor: idempotencyActor(a),
           op: `addParty:${req.subjectUserId}:${role}`,
           key: req.idempotencyKey,
         },
@@ -375,7 +381,12 @@ export const linkBusinessParty = api(
       await requireVerifiableMember(a, req.subjectUserId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `linkParty:${req.partyId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `linkParty:${req.partyId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const found = await withTenant(orm, a, async (em) => {

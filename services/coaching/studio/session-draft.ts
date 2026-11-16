@@ -14,7 +14,7 @@ import { ai, config, development, safety } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { specialTerms } from "../../insights/assistant/checks";
 import { boardFacts, type StudioAiOpWire } from "./ai";
 import { linkedAthleteIds } from "./ai-facts";
@@ -168,7 +168,12 @@ export const draftStudioSession = api(
 
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "draftStudioSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "draftStudioSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           // Per-child AI consent (C9), one call for the roster and every athlete linked on the
           // board: only consented athletes' goals, and only a consented child's token label and

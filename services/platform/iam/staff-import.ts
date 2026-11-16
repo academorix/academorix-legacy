@@ -11,7 +11,7 @@ import { iam, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, rowFailureReason } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -245,7 +245,12 @@ export const importStaffInvites = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "importStaffInvites", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "importStaffInvites",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),

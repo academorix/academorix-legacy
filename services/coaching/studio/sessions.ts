@@ -12,7 +12,7 @@ import { people, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { medicalStatusChanged } from "../../care/medical/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -66,7 +66,12 @@ export const archiveStudioItem = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveStudioItem", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveStudioItem",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -202,7 +207,12 @@ export const attachToSession = api(
       const kind = req.kind;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "attachToSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "attachToSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const all = await teams();

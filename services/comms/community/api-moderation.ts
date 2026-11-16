@@ -53,7 +53,7 @@ import {
   type CommentWire,
   type PostWire,
 } from "./views";
-import { videoProvider } from "./video/registry";
+import { videoCleanupProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
 
 /*
@@ -797,7 +797,7 @@ export const decideModeration = api(
                 // Evidence (N1): the stream is cut but its recording is kept, never shown, until
                 // the review closes — now if the lead removed it (30 days from now), else later.
                 if (live.state === "live" && live.streamRef)
-                  await videoProvider()?.endStream(live.streamRef);
+                  await videoCleanupProvider()?.endStream(live.streamRef);
                 live.reviewHold = true;
                 if (closesReview) {
                   live.reviewClosedAt = new Date();
@@ -813,10 +813,11 @@ export const decideModeration = api(
               } else if (live) {
                 // The stream is cut and every recording of it deleted at the provider.
                 if (live.streamRef) {
-                  if (live.state === "live") await videoProvider()?.endStream(live.streamRef);
-                  await videoProvider()?.deleteStream(live.streamRef);
+                  if (live.state === "live")
+                    await videoCleanupProvider()?.endStream(live.streamRef);
+                  await videoCleanupProvider()?.deleteStream(live.streamRef);
                 } else if (live.replayAssetRef)
-                  await videoProvider()?.deleteAsset(live.replayAssetRef);
+                  await videoCleanupProvider()?.deleteAsset(live.replayAssetRef);
                 live.state = "removed";
                 live.endedAt = live.endedAt ?? new Date();
                 live.replayAssetRef = null;

@@ -30,7 +30,7 @@ import { countWrite } from "./rate";
 import { liveEvent } from "./signals";
 import { memberLive, visibleLive } from "./targets";
 import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
-import { VIDEO_OFF, videoProvider } from "./video/registry";
+import { VIDEO_OFF, videoCleanupProvider, videoProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
 import { requireReady } from "./api-posts";
 import { isAcademyOwner, liveEvidenceHeld } from "./review";
@@ -151,7 +151,10 @@ export const liveSessions = api(
               l.replayUntil &&
               l.replayUntil > now),
         );
-        return { sessions: await liveViews(em, c, current), video: videoProvider() !== null };
+        return {
+          sessions: await liveViews(em, c, current),
+          video: (await videoProvider()) !== null,
+        };
       });
     }),
 );
@@ -166,7 +169,7 @@ export const liveSession = api(
         const l = await memberLive(em, c, liveId);
         const [view] = await liveViews(em, c, [l]);
         if (!view) throw APIError.notFound("live session not found");
-        const provider = videoProvider();
+        const provider = await videoProvider();
         // Paused for review: no video for anyone but the safeguarding lead, live or replay.
         // A replay of a stream under review is the lead's only (N2).
         const underReview = !!l.pausedAt || (l.state !== "live" && l.reviewHold);
@@ -229,7 +232,7 @@ export const livePreflight = api(
           throw APIError.permissionDenied("Your role can't go live for this group");
         return {
           athletesWithoutConsent: await withoutConsent(em, audience.scopePath),
-          video: videoProvider() !== null,
+          video: (await videoProvider()) !== null,
         };
       });
     }),
@@ -267,7 +270,7 @@ export const startLiveSession = api(
           !audienceWithinReach(c, audience.scopePath)
         )
           throw APIError.permissionDenied("Your role can't go live for this group");
-        const provider = videoProvider();
+        const provider = await videoProvider();
         if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
         const mineLive = await em.findOne(LiveRow, {
           startedBy: a.userID as never,
@@ -363,7 +366,7 @@ export const endLiveSession = api(
                 "Only the person who started it or a moderator can end it",
               );
             if (l.state === "live") {
-              const provider = videoProvider();
+              const provider = videoCleanupProvider();
               const ended =
                 provider && l.streamRef
                   ? await provider.endStream(l.streamRef)

@@ -462,6 +462,41 @@ export const selfAthleteAge = api(
     }),
 );
 
+/**
+ * Whether ANY of the given athletes is under 18, for the assistant's match-report retention (an
+ * approved report is kept 7 years when it concerns an under-18, 2 otherwise). Tenant from the
+ * caller's AuthData, run under RLS; answers one boolean and nothing else. An id with no athlete in
+ * this academy (unknown, or another academy's: RLS hides it, so the two look the same) and an
+ * unreadable date of birth both count as under 18: the safer, longer period. Same rule as
+ * `isMinorAthlete` in the assistant (minors-rule.ts: not `>= 18`).
+ */
+export const anyAthleteUnder18 = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/any-athlete-under-18" },
+  async (req: { athleteIds: string[] }): Promise<{ anyUnder18: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds ?? [])];
+      if (ids.length > 1000)
+        throw coded.invalidArgument(
+          "people_invalid_argument",
+          "Ask about at most 1000 athletes at a time",
+        );
+      if (!ids.length) return { anyUnder18: false };
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          AthleteRow,
+          { id: { $in: ids as never[] } },
+          { filters: { scope: false } },
+        );
+        if (rows.length < ids.length) return { anyUnder18: true };
+        const now = new Date();
+        return {
+          anyUnder18: rows.some((r) => !(ageOn(String(r.dateOfBirth).slice(0, 10), now) >= 18)),
+        };
+      });
+    }),
+);
+
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },
@@ -904,6 +939,12 @@ export const guardianChildrenInternal = api(
      * must stop addressing a guardian whose link was suspended (community follows, M5).
      */
     inactive?: boolean;
+    /**
+     * Billing day 1 (review M1): active AND pending links (a guardian the desk added who hasn't
+     * claimed the invite yet), never suspended — who may be named the payer of a desk booking.
+     * Ignored with `inactive`.
+     */
+    includePending?: boolean;
   }): Promise<{
     links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
   }> =>
@@ -911,7 +952,11 @@ export const guardianChildrenInternal = api(
       if (req.userId) fromPublicId("user", req.userId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(GuardianLinkRow, {
-          status: req.inactive ? { $ne: "active" } : "active",
+          status: req.inactive
+            ? { $ne: "active" }
+            : req.includePending
+              ? { $in: ["active", "pending_claim", "pending_confirmation"] }
+              : "active",
           ...(req.userId ? { userId: req.userId as never } : {}),
         });
         // The athlete's record date stands for the enrolment date; archived athletes aren't live.
@@ -937,6 +982,38 @@ export const guardianChildrenInternal = api(
             };
           }),
         };
+      });
+    }),
+);
+
+/**
+ * Billing day 1 (re-review M): may this user pay for this child's booking? `guardian`: a guardian
+ * link that is active or pending (never suspended); `self`: the athlete's own login (an adult or
+ * older athlete booking for themself). Ids only.
+ */
+export const payerAllowed = api(
+  { expose: false, method: "POST", path: "/internal/people/payer-allowed" },
+  async (req: {
+    tenantId: string;
+    userId: string;
+    athleteId: string;
+  }): Promise<{ guardian: boolean; self: boolean }> =>
+    guard(async () => {
+      fromPublicId("user", req.userId);
+      fromPublicId("athlete", req.athleteId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const link = await em.findOne(GuardianLinkRow, {
+          userId: req.userId as never,
+          athleteId: req.athleteId as never,
+          status: { $in: ["active", "pending_claim", "pending_confirmation"] },
+        });
+        if (link) return { guardian: true, self: false };
+        const self = await em.findOne(
+          AthleteRow,
+          { id: req.athleteId as never, userId: req.userId as never },
+          { filters: { scope: false } },
+        );
+        return { guardian: false, self: !!self };
       });
     }),
 );

@@ -5,11 +5,12 @@ import { files } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { brandAssets, careFiles } from "./bucket";
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { FileRow } from "./entities";
 import { onFileUploaded } from "./scan";
 import { getOrm } from "./orm";
+import { issueUploadUrl, storeUpload } from "./upload";
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -56,11 +57,85 @@ describe("files", () => {
       sizeBytes: 10,
     };
     const first = await files.requestUpload(req, { authData: w.guardian });
-    await idempotencyStore.delete({ tenant: w.guardian.tenantID!, op: "requestUpload", key });
-    forgetLocalIdempotency(idempotencyStore);
+    await forgetIdempotency(idempotencyStore, {
+      tenant: w.guardian.tenantID!,
+      actor: idempotencyActor(w.guardian),
+      op: "requestUpload",
+      key,
+    });
     const again = await files.requestUpload(req, { authData: w.guardian });
     expect(again.file.id).toBe(first.file.id);
     expect(again.uploadUrl).toBeTruthy();
+  });
+
+  it("a second member who reuses the first member's Idempotency-Key gets their own upload, never the first one's answer", async () => {
+    const key = idem();
+    const req = {
+      idempotencyKey: key,
+      purpose: "document",
+      name: "shared-key.pdf",
+      mime: "application/pdf",
+      sizeBytes: 10,
+    };
+    const a = await files.requestUpload(req, { authData: w.guardian });
+    const b = await files.requestUpload(req, { authData: w.owner });
+    expect(b.file.id).not.toBe(a.file.id);
+    expect(b.file.uploadedBy).toBe(w.owner.userID);
+    // The first member's own retry still replays their upload, while it is pending.
+    const again = await files.requestUpload(req, { authData: w.guardian });
+    expect(again.file.id).toBe(a.file.id);
+    expect(again.uploadUrl).toBeTruthy();
+  });
+
+  it("a replay while pending signs a fresh link; after complete it signs none, and no link can overwrite the stored object", async () => {
+    const bytes = Buffer.from("%PDF-1.4 original bytes");
+    const req = {
+      idempotencyKey: idem(),
+      purpose: "document",
+      name: "replay.pdf",
+      mime: "application/pdf",
+      sizeBytes: bytes.length,
+    };
+    const first = await files.requestUpload(req, { authData: w.guardian });
+    const second = await files.requestUpload(req, { authData: w.guardian });
+    expect(second.file.id).toBe(first.file.id);
+    expect(second.uploadUrl).toBeTruthy();
+    expect(second.uploadUrl).not.toBe(first.uploadUrl);
+    const tokenOf = (u: string | null) => u!.split("/").pop()!;
+    expect((await storeUpload(tokenOf(first.uploadUrl), "application/pdf", bytes)).status).toBe(
+      200,
+    );
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: first.file.id },
+      { authData: w.guardian },
+    );
+    const row = await withTenant(await getOrm(), w.guardian, (em) =>
+      em.findOneOrFail(FileRow, { id: first.file.id as never }),
+    );
+    // Replay after complete: the current file, no link.
+    const late = await files.requestUpload(req, { authData: w.guardian });
+    expect(late.file.id).toBe(first.file.id);
+    expect(late.file.status).not.toBe("pending");
+    expect(late.uploadUrl).toBeNull();
+    // The link signed before completion, and a link minted for the finished file, both refuse.
+    const evil = Buffer.from("%PDF-1.4 EVIL  bytes!!!");
+    expect(evil.length).toBe(bytes.length);
+    expect((await storeUpload(tokenOf(second.uploadUrl), "application/pdf", evil)).status).toBe(
+      404,
+    );
+    const forged = await issueUploadUrl({
+      objectKey: row.objectKey,
+      mime: "application/pdf",
+      sizeBytes: bytes.length,
+      fileId: first.file.id,
+      tenantId: w.guardian.tenantID!,
+    });
+    const refused = await storeUpload(tokenOf(forged), "application/pdf", evil);
+    expect(refused.status).toBe(404);
+    expect(refused.message).toBe(
+      (await storeUpload("a".repeat(43), "application/pdf", evil)).message,
+    );
+    expect((await careFiles.download(row.objectKey)).toString()).toBe(bytes.toString());
   });
 
   it("rejects a wrong type or an oversize file before any URL is signed", async () => {

@@ -3,6 +3,7 @@ import { ocrReading } from "@academorix/api";
 import {
   useConfirmOcrJob,
   useDiscardOcrJob,
+  useFlag,
   useOcrJob,
   useRetryOcrJob,
   useSubmitOcrJob,
@@ -42,6 +43,9 @@ export function OcrReview({
   onApply: (job: OcrJob) => void;
 }) {
   const { t, locale } = useI18n();
+  // The server's answer (`documents.ocr.textract`, platform flag, off): reading details sends the
+  // file to a provider outside the UAE, so with it off there is no button, only the form.
+  const available = useFlag("documents.ocr.textract");
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useOcrJob(jobId);
   const submit = useSubmitOcrJob();
@@ -55,6 +59,8 @@ export function OcrReview({
       { fileId, kind },
       { onSuccess: (r) => setJobId(r.id), onError: (e) => notify.apiError(e) },
     );
+
+  if (!available && !jobId) return null;
 
   if (!jobId)
     return (

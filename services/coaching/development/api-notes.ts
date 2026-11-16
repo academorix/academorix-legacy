@@ -3,7 +3,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { rootOf } from "./api-pathways";
@@ -215,7 +215,12 @@ export const addCoachNote = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addCoachNote", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addCoachNote",
+          key: req.idempotencyKey,
+        },
         async () => {
           const why = validateNote(req.body ?? "", req.visibility);
           if (why) throw coded.invalidArgument("development_api_notes_invalid_input", why);
@@ -274,7 +279,12 @@ export const setCoachNoteVisibility = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCoachNoteVisibility", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCoachNoteVisibility",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (!(NOTE_VISIBILITIES as readonly string[]).includes(req.visibility))
             throw coded.invalidArgument(

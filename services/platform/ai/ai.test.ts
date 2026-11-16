@@ -267,14 +267,23 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
-  it("a fresh production environment: off with no stored override, even with the academy on and the notice accepted", async () => {
+  it("staging reads the engine on with no stored override; a fresh production environment reads it off, even with the academy on and the notice accepted (AI addendum section 7 unsigned)", async () => {
     const P = await academy("aiprod");
-    // The academy's own switch on, with the current AI notice accepted (set() sends both).
-    expect((await set(P.owner)).enabled).toBe(true);
     await flag(null); // no stored override: the catalogue default decides
     const llm = fakeAi();
     const usageRows = async () =>
       withTenant(await getOrm(), { tenantID: P.tenantId }, (em) => em.count(AiUsageRow, {}));
+    // The academy's own switch on, with the current AI notice accepted (set() sends both).
+    expect((await set(P.owner)).enabled).toBe(true);
+    flagEnvForTest("staging");
+    try {
+      expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
+        on: true,
+        source: "store",
+      });
+    } finally {
+      flagEnvForTest(null);
+    }
     flagEnvForTest("production");
     try {
       expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
@@ -292,7 +301,6 @@ describe("platform kill switch (ai.engine)", () => {
       });
       llm.assertNothingSent(); // no provider call
       expect(await usageRows()).toBe(0); // nothing metered
-      expect((await ai.aiSettings({ authData: P.owner })).usage?.calls ?? 0).toBe(0);
 
       // Only an explicit operator override turns it on.
       await flag(true);

@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
 
 import { appMeta } from "encore.dev";
+import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { careFiles } from "./bucket";
+import { FileRow } from "./entities";
+import { getOrm } from "./orm";
 import { uploadSlots, type UploadSlot } from "./cache";
 import { svgRenders } from "./svg-raster";
 import { sanitizeSvg, SVG_MIME, SVG_REFUSAL_MESSAGE } from "./svg-sanitize";
@@ -39,7 +42,23 @@ export async function storeUpload(
   body: Buffer | null,
 ): Promise<UploadResult> {
   const slot = TOKEN.test(token) ? await uploadSlots.get({ token }) : undefined;
-  if (!slot) return { status: 404, message: "This upload link has expired — try again" };
+  const expired = { status: 404, message: "This upload link has expired — try again" };
+  if (!slot) return expired;
+  if (slot.fileId && slot.tenantId) {
+    // The row must still be waiting for its bytes. A completed (or removed, or foreign) file
+    // answers exactly like an unknown token: nothing says whether the file exists.
+    const row = await withTenant(await getOrm(), { tenantID: slot.tenantId }, (em) =>
+      em.findOne(FileRow, { id: slot.fileId as never }),
+    );
+    if (
+      !row ||
+      row.status !== "pending" ||
+      !(slot.objectKey === row.objectKey || slot.objectKey.startsWith(`${row.objectKey}/p/`))
+    ) {
+      await uploadSlots.delete({ token });
+      return expired;
+    }
+  }
   if ((contentType ?? "").split(";")[0]!.trim().toLowerCase() !== slot.mime)
     return { status: 415, message: "The file type doesn't match what was declared" };
   if (!body || body.length !== slot.sizeBytes)

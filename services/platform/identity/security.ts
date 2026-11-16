@@ -7,7 +7,7 @@ import { iam, settings } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -373,7 +373,12 @@ export const nativePasskeyVerify = api(
       if (!origin) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `nativePasskeyVerify:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `nativePasskeyVerify:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const pk = (await getAuth()
             .api.verifyPasskeyRegistration({

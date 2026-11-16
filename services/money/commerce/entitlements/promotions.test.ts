@@ -4,6 +4,7 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
+import { linkFamily } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import type { FundingQuoteRequest } from "./funding";
 
@@ -60,6 +61,9 @@ const fundingOf = async (bookingId: string) =>
 
 beforeAll(async () => {
   W = await makeWorld("promo");
+  // Both families quote for the same child here: link both (re-review M).
+  for (const f of [W.family, W.family2])
+    await linkFamily(W.tenantId, f.userID, [W.athleteId, W.athlete2Id]);
   // Settings first: the settings cache is per tenant and these tests never see invalidations.
   await settings.putValue(
     { idempotencyKey: idem(), scope: "tenant", key: "payg.unpaid", value: "permit" },
@@ -178,7 +182,11 @@ describe("E.35 promotions on pay-as-you-go bookings", () => {
       { authData: W.owner },
     );
     const s = session(3);
-    const kit = await commerce.quoteFunding(ask(s, "KITONLY"), { authData: W.family2 });
+    // The family quotes as its own payer (review H1: nobody names another payer).
+    const kit = await commerce.quoteFunding(
+      { ...ask(s, "KITONLY"), payerUserId: W.family2.userID },
+      { authData: W.family2 },
+    );
     expect(kit).toMatchObject({ amountMinor: 10_000 });
     expect(kit.promotionMessage).not.toBeNull();
 

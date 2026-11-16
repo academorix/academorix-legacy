@@ -17,7 +17,7 @@ import { identity, marketing } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   contentKey,
   queueJob,
@@ -181,7 +181,12 @@ export const createAudience = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createAudience", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createAudience",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const ev = await evaluate(em, filters, [], a);
@@ -234,7 +239,12 @@ export const updateAudience = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateAudience", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateAudience",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             let rows: AudienceSqlRow[] = [];
@@ -395,7 +405,12 @@ export const createMarketingTemplate = api(
       checkTemplate(name, channels, req.content);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createTemplate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createTemplate",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const id = newPublicId("marketingTemplate");
@@ -466,7 +481,12 @@ export const updateMarketingTemplate = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateTemplate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateTemplate",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             let rows: TemplateSqlRow[] = [];
@@ -800,7 +820,12 @@ export const updateMarketingSettings = api(
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateMarketingSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateMarketingSettings",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await readSettings(em);
@@ -917,7 +942,12 @@ export const restoreTemplateVersion = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "restoreTemplateVersion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "restoreTemplateVersion",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const templateId = fromPublicId("marketingTemplate", req.templateId);

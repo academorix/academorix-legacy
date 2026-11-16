@@ -19,7 +19,7 @@ import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { isFormerSiteHost } from "../../lib/site-hosts";
 import { recordAudit } from "./audit-publish";
@@ -153,7 +153,7 @@ export const saveSite = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSite", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "saveSite", key: req.idempotencyKey },
         () =>
           inTenant(a, async (em) => {
             const t = tid(em);
@@ -208,7 +208,12 @@ export const publishSite = api(
       const renderer = (await config.capabilityFlag({ key: "sites.renderer" })).on ? "v2" : null;
       const view = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishSite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "publishSite",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await readRow(em);

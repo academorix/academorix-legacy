@@ -58,7 +58,17 @@ test.describe("matches (owner)", () => {
   test("lists match events; the type, home/away and past filters narrow it", async ({ page }) => {
     await openConsole(page, "/schedule/matches");
     await ready(page);
-    const all = await dataRows(page).count();
+    // The table pages 20 rows at a time: compare the totals the pagination summary states.
+    const total = async () =>
+      Number(
+        /of (\d+)/.exec(
+          (await page
+            .getByRole("navigation", { name: "pagination" })
+            .getByText(/^Showing /)
+            .textContent()) ?? "",
+        )?.[1],
+      );
+    const all = await total();
     expect(all).toBeGreaterThan(2);
     // Competition games link to their fixture; friendlies say so.
     await expect(
@@ -71,7 +81,7 @@ test.describe("matches (owner)", () => {
     await setFilter(page, "Type", "Friendly");
     const friendlies = dataRows(page);
     await expect(friendlies.first()).toBeVisible();
-    expect(await friendlies.count()).toBeLessThan(all);
+    await expect.poll(total).toBeLessThan(all);
     await expect(grid(page).getByRole("link", { name: /League|Cup|Gala/ })).toHaveCount(0);
 
     await setFilter(page, "Type", /^Competition and/);

@@ -15,7 +15,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { coded, guard, withCode } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -219,7 +219,12 @@ export const joinWaitlist = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "joinWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "joinWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { e, view } = await withTenant(orm, a, async (em) => {
@@ -323,7 +328,12 @@ export const removeFromWaitlist = api(
       if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeFromWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeFromWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
@@ -392,7 +402,12 @@ export const sendOffer = api(
       if (req.planId) fromPublicId("plan", req.planId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendOffer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendOffer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
@@ -483,7 +498,12 @@ export const runWaitlist = api(
       if (req.teamId) fromPublicId("team", req.teamId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "runWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "runWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
@@ -550,7 +570,12 @@ export const withdrawOffer = api(
       if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "withdrawOffer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "withdrawOffer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
@@ -608,7 +633,12 @@ export const extendOffer = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "extendOffer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "extendOffer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
@@ -672,7 +702,12 @@ export const respondOffer = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "respondOffer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "respondOffer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);

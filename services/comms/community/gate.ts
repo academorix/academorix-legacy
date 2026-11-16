@@ -31,7 +31,12 @@ async function ask(key: string, authData?: AuthData, fresh = false): Promise<boo
   if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
   let on = false;
   try {
-    on = (await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined)).on;
+    const r = await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined);
+    // A fresh read is asked before deleting something: the catalogue default served while the
+    // store was unreadable (`source: "defaults"`) is not an answer, so it throws like a failed read.
+    if (fresh && r.source !== "store")
+      throw new Error("the community flag could not be read from the store");
+    on = r.on;
   } catch (e) {
     // A fresh read is asked before deleting something: a failed read must not look like "off".
     if (fresh) throw e;
@@ -40,6 +45,23 @@ async function ask(key: string, authData?: AuthData, fresh = false): Promise<boo
   cache.set(key, { on, at: Date.now() });
   if (cache.size > 5000) cache.delete(cache.keys().next().value!);
   return on;
+}
+
+export const EXTERNAL_UNAVAILABLE =
+  "Sharing to outside social channels isn't available yet. It opens once the consent wording has been reviewed.";
+
+/**
+ * The platform flag `community.externalPublishing.available` (decision CD-22: publishing to the
+ * academy's outside social channels stays off until a lawyer has read the consent wording). Off
+ * everywhere by default, platform only, and off when the flag store can't be read.
+ */
+export async function externalPublishingAvailable(): Promise<boolean> {
+  try {
+    const f = await config.capabilityFlag({ key: "community.externalPublishing.available" });
+    return f.on && f.source === "store";
+  } catch {
+    return false;
+  }
 }
 
 /** Is the community on for the signed-in caller in `tenantId`? */

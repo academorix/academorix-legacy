@@ -18,7 +18,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -176,7 +176,12 @@ export const rolloverSeason = api(
       for (const id of req.teamIds ?? []) fromPublicId("team", id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rolloverSeason", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rolloverSeason",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { x, from, to, plan } = await rolloverPlan(a, req.fromSeasonId, req.toSeasonId);
           const wanted = req.teamIds ? new Set(req.teamIds) : null;
@@ -277,7 +282,12 @@ export const upsertRegistrationWindow = api(
         : fromPublicId("window", newPublicId("window"));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertRegistrationWindow", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertRegistrationWindow",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
@@ -395,7 +405,12 @@ export const upsertAgeRule = api(
         : fromPublicId("ageRule", newPublicId("ageRule"));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertAgeRule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertAgeRule",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);

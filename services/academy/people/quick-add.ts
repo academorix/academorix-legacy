@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "./cache";
 import type { CreateAthleteResultWire } from "./wire";
@@ -69,7 +69,12 @@ export const quickAddAthlete = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "quickAddAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "quickAddAthlete",
+          key: req.idempotencyKey,
+        },
         () => createAthleteFlow(a, full),
       );
     }),

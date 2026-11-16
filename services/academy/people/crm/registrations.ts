@@ -19,7 +19,7 @@ import { forms, identity, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { coded, guard, withCode } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit, recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -464,7 +464,12 @@ export const submitRegistration = api(
       requirePermission(a, "registrations.submit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "submitRegistration", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "submitRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await scopeForRequest(a.tenantID, req.preferredTeamId, a);
           const answered = await checkedAnswers(a.tenantID, req.form);
@@ -497,7 +502,12 @@ export const submitPublicRegistration = api(
       await academyName(req.tenantId);
       return idempotent(
         idempotencyStore,
-        { tenant: req.tenantId, op: "submitPublicRegistration", key: req.idempotencyKey },
+        {
+          tenant: req.tenantId,
+          actor: "-", // public form: nobody is signed in
+          op: "submitPublicRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await scopeForRequest(req.tenantId, req.preferredTeamId, null);
           const answered = await checkedAnswers(req.tenantId, req.form);
@@ -649,7 +659,12 @@ export const decideRegistration = api(
         throw coded.invalidArgument("people_promo_code_is_too_long", "promo code is too long");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const pre = await withTenant(orm, a, (em) => registrationOr404(em, req.id));

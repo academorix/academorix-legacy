@@ -21,7 +21,7 @@ import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { coded, guard, withCode } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -201,7 +201,12 @@ export const createLead = api(
       if (req.referredByUserId) fromPublicId("user", req.referredByUserId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createLead", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createLead",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = req.branchScopeId
             ? await tenancy
@@ -310,7 +315,12 @@ export const updateLead = api(
       if (p.ownerUserId) fromPublicId("user", p.ownerUserId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateLead", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateLead",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const by = actorOf(a);
@@ -425,7 +435,7 @@ export const moveLead = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "moveLead", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "moveLead", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
           const { l, from, view } = await withScope(orm, a, async (em) => {
@@ -502,7 +512,12 @@ export const logLeadActivity = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "logLeadActivity", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "logLeadActivity",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { l, out } = await withScope(orm, a, async (em) => {
@@ -574,7 +589,12 @@ export const messageLeads = api(
         throw coded.invalidArgument("people_most_200_leads", "at most 200 leads at a time");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "messageLeads", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "messageLeads",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const by = actorOf(a);
@@ -717,7 +737,12 @@ export const bookTrial = api(
       fromPublicId("event", req.sessionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "bookTrial", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "bookTrial",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { l, b, view } = await withTenant(orm, a, async (em) => {
@@ -818,7 +843,12 @@ export const recordTrial = api(
         throw coded.invalidArgument("people_unknown_trial_outcome", "unknown trial outcome");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTrial", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTrial",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { l, b, view } = await withTenant(orm, a, async (em) => {

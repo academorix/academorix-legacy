@@ -8,7 +8,7 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { aiAllowedAthletes } from "./ai-consent";
 import type { AssistantBlockWire } from "./blocks";
 import { idempotencyStore } from "./cache";
@@ -481,7 +481,12 @@ export const renameAssistantThread = api(
         throw coded.notFound("assistant_conversation_not_found", "conversation not found");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "renameAssistantThread", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "renameAssistantThread",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const t = await ownThread(em, a, req.id);
@@ -507,7 +512,12 @@ export const deleteAssistantThread = api(
       parseId("aiThread", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteAssistantThread", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "deleteAssistantThread",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const t = await ownThread(em, a, req.id);

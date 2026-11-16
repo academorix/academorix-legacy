@@ -1,13 +1,61 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import {
+  quotableVersionAt,
+  quotedMonthlyMinor,
+  quotedPeriodMinor,
+} from "../../../packages/academorix/domain/src/price-books";
 import { declineConsent, openLanding } from "../support/landing";
 import { setChecked } from "../support/ui";
 
 /**
- * Owner decision (2026-10-03): Starter, Pro, Business, Enterprise and a 15-day free trial (no Free
- * plan). USD: Starter $68, Pro $122, Business $218 a month; Enterprise from $681. The estimator
- * picks the cheapest plan that fits, counting extra athletes; more than 5 branches is Enterprise.
+ * Plans sell capacity only (price book v4, owner decisions D1-D29; extra athletes are not on
+ * sale). Athletes: Starter 50, Pro 200, Business 750, each up to 5 % over (52, 210, 787); branches:
+ * 1, 2, 5. The estimator picks the cheapest plan that fits both; beyond Business it says
+ * Enterprise-sized. The page is built once, quoting the price book in force on the build day
+ * (v3 before 2026-11-15 00:00 UTC, v4 from then), so the expected prices are read from the same
+ * book here, at the time of the run, instead of being typed in.
  */
+
+type Plan = "starter" | "pro" | "business" | "enterprise";
+type Currency = "USD" | "AED";
+
+/**
+ * What the page authors for USD when the book in force has no USD column yet (the content's own
+ * fallback, apps/web/lib/marketing/content/docs/pricing.ts): the v3 list. Price book v3 authors
+ * AED only; v4 (from 2026-11-15 00:00 UTC) adds USD, and the page then quotes the book.
+ */
+const USD_BEFORE_V4 = {
+  monthly: { starter: 68, pro: 122, business: 218, enterprise: 681 },
+  yearlyPerMonth: { starter: 56, pro: 101, business: 181, enterprise: 0 },
+} as const;
+
+/** The plan's monthly price on the book in force today (whole currency units). */
+function bookMonthly(plan: Plan, currency: Currency): number {
+  const version = quotableVersionAt(new Date(), "high", currency);
+  if (!version) {
+    if (currency === "USD") return USD_BEFORE_V4.monthly[plan];
+    throw new Error(`no quotable price book for ${currency}`);
+  }
+  const minor = quotedMonthlyMinor({ book: "high", version: version.version, currency }, plan);
+  if (minor === null) throw new Error(`no ${currency} price for ${plan}`);
+  return minor / 100;
+}
+
+/** The plan's per-month price on yearly billing, whole USD (the page's `yearly` rule). */
+function bookYearlyUsd(plan: Plan): number {
+  const version = quotableVersionAt(new Date(), "high", "USD");
+  if (!version) return USD_BEFORE_V4.yearlyPerMonth[plan];
+  const minor = quotedPeriodMinor(
+    { book: "high", version: version.version, currency: "USD" },
+    plan,
+    "year",
+  );
+  if (minor === null) throw new Error(`no yearly USD price for ${plan}`);
+  return minor / 12 / 100;
+}
+
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** The trial sign-up: the console, or the demo form when the build has no console URL (this one). */
 const START_TRIAL = /(\/sign-up|\/demo)$/;
@@ -35,49 +83,56 @@ async function openEstimator(page: Page) {
 }
 
 test.describe("pricing estimator", () => {
-  test("picks the cheapest fitting plan for 5, 50, 60, 180, 250 and 400 athletes", async ({
+  test("picks the cheapest fitting plan for 5, 50, 60, 180, 210, 250, 400 and 790 athletes", async ({
     page,
   }) => {
     const { estimator, result, athletes, branches } = await openEstimator(page);
+    const starter = usd(bookMonthly("starter", "USD"));
+    const pro = usd(bookMonthly("pro", "USD"));
+    const business = usd(bookMonthly("business", "USD"));
 
     // Opens on 180 athletes and 1 branch. English pages default to USD.
     await expect(result).toContainText("180 athletes · 1 branch");
-    await expect(result).toContainText("Pro plan");
+    await expect(result).toContainText("Pro plan (200 athletes included)");
     await expect(estimator).toContainText("Prices in USD");
 
     // A small squad lands on Starter: there is no free plan to fall back to.
     await branches(1);
     await athletes(5);
-    await expect(result).toContainText("Starter plan");
-    await expect(result).toContainText("Estimate: $68");
+    await expect(result).toContainText("Starter plan (50 athletes included)");
+    await expect(result).toContainText(`Estimate: ${starter}`);
 
     await athletes(50);
     await expect(result).toContainText("Starter plan");
-    await expect(result).toContainText("Estimate: $68");
+    await expect(result).toContainText(`Estimate: ${starter}`);
     await expect(result).not.toContainText("Extra athletes");
 
-    // 60 athletes: Starter plus 10 extra athletes at $1 costs less than Pro.
+    // 60 athletes is past Starter (50, 52 with the 5 % tolerance): Pro, with no extra-athlete line.
     await athletes(60);
-    await expect(result).toContainText("Starter plan");
-    await expect(result).toContainText("Extra athletes: 10 × $1");
-    await expect(result).toContainText("Estimate: $78");
+    await expect(result).toContainText("Pro plan (200 athletes included)");
+    await expect(result).toContainText(`Estimate: ${pro}`);
+    await expect(result).not.toContainText("Extra athletes");
 
     await athletes(180);
     await expect(result).toContainText("Pro plan");
-    await expect(result).toContainText("Estimate: $122");
+    await expect(result).toContainText(`Estimate: ${pro}`);
+
+    // 210 is still inside Pro's 5 % tolerance; 250 needs Business.
+    await athletes(210);
+    await expect(result).toContainText("Pro plan");
+    await athletes(250);
+    await expect(result).toContainText("Business plan (750 athletes included)");
+    await expect(result).toContainText(`Estimate: ${business}`);
     await expect(result).not.toContainText("Extra athletes");
 
-    // 250 athletes: Pro plus 50 extra athletes at $0.50 costs less than Business.
-    await athletes(250);
-    await expect(result).toContainText("Pro plan");
-    await expect(result).toContainText("Extra athletes: 50 × $0.50");
-    await expect(result).toContainText("Estimate: $147");
-
-    // 400 athletes: Business ($218) costs less than Pro plus 200 extra athletes ($222).
     await athletes(400);
     await expect(result).toContainText("Business plan");
-    await expect(result).not.toContainText("Extra athletes");
-    await expect(result).toContainText("Estimate: $218");
+    await expect(result).toContainText(`Estimate: ${business}`);
+
+    // Past Business (787 with the tolerance) there is no self-serve plan: Enterprise, by quote.
+    await athletes(790);
+    await expect(result).toContainText("You're Enterprise-sized");
+    await expect(result).toContainText(`From ${usd(bookMonthly("enterprise", "USD"))} / month`);
   });
 
   test("more than 5 branches is Enterprise", async ({ page }) => {
@@ -86,7 +141,7 @@ test.describe("pricing estimator", () => {
     await expect(result).toContainText("Business plan");
     await branches(6);
     await expect(result).toContainText("You're Enterprise-sized");
-    await expect(result).toContainText("From $681 / month");
+    await expect(result).toContainText(`From ${usd(bookMonthly("enterprise", "USD"))} / month`);
   });
 
   test("follows the currency picked in the footer", async ({ page }) => {
@@ -102,9 +157,11 @@ test.describe("pricing estimator", () => {
     await page.getByRole("option", { name: /AED/ }).click();
     await expect(estimator).toContainText("Prices in AED");
     await expect(result).toContainText("Prices in UAE dirhams");
-    // Pro AED 449 + 50 extra athletes × AED 2.
-    await expect(result).toContainText(/Extra athletes: 50 × AED\s2/);
-    await expect(result).toContainText(/Estimate: AED\s549/);
+    // 250 athletes is Business, priced in dirhams on the book in force; no extra-athlete line.
+    await expect(result).toContainText("Business plan");
+    await expect(result).not.toContainText("Extra athletes");
+    const aed = bookMonthly("business", "AED").toLocaleString("en-US");
+    await expect(result).toContainText(new RegExp(`Estimate: AED\\s${aed}`));
 
     // The choice is a site-wide preference: it survives a reload.
     await page.reload();
@@ -119,14 +176,18 @@ test.describe("pricing estimator", () => {
     const pro = hero
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name: "Pro" }) });
-    await expect(pro).toContainText("$122");
-    await expect(result).toContainText("Estimate: $122");
+    const month = bookMonthly("pro", "USD");
+    const perMonthYearly = bookYearlyUsd("pro");
+    await expect(pro).toContainText(usd(month));
+    await expect(result).toContainText(`Estimate: ${usd(month)}`);
 
     await setChecked(hero.getByRole("radio", { name: /Yearly/ }));
     await expect(hero.getByRole("status")).toContainText(/yearly/i);
-    await expect(pro).toContainText("$101");
-    await expect(pro).toContainText("Billed yearly: $1,212 · you save $252");
-    await expect(result).toContainText("Estimate: $101");
+    await expect(pro).toContainText(usd(perMonthYearly));
+    await expect(pro).toContainText(
+      `Billed yearly: ${usd(perMonthYearly * 12)} · you save ${usd((month - perMonthYearly) * 12)}`,
+    );
+    await expect(result).toContainText(`Estimate: ${usd(perMonthYearly)}`);
     await expect(result).toContainText("/ month, billed yearly");
   });
 

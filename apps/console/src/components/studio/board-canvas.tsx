@@ -342,18 +342,37 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       const token = tokenAt(p);
       if (token) return { kind: "token", id: token.id };
 
+      // Locked layers do not listen, so resolve their elements geometrically: the menu then
+      // offers what is allowed while locked (Unlock layer).
+      for (const z of content.zones) {
+        if (!locked.has(z.layerId) || hidden.has(z.layerId)) continue;
+        const patch = patches?.get(z.id);
+        if (patch?.visible === false) continue;
+        const zx = patch?.x ?? z.x;
+        const zy = patch?.y ?? z.y;
+        const zw = patch?.w ?? z.w;
+        const zh = patch?.h ?? z.h;
+        const inside =
+          z.shape === "rect"
+            ? p.x >= zx && p.x <= zx + zw && p.y >= zy && p.y <= zy + zh
+            : ((p.x - (zx + zw / 2)) / (zw / 2)) ** 2 + ((p.y - (zy + zh / 2)) / (zh / 2)) ** 2 <=
+              1;
+        if (inside) return { kind: "zone", id: z.id };
+      }
+
       // Check for other nodes under the pointer
       const target = stage.getIntersection(pointerPos);
       if (target) {
         const name = target.name();
-        const id = target.id();
-        // Check by id in content
+        // The hit shape may be a child of the element's group (arrows): walk up to the first id.
+        let id = target.id();
+        for (let n = target.getParent(); !id && n && n !== stage; n = n.getParent()) id = n.id();
         if (content.arrows.some((a) => a.id === id)) return { kind: "arrow", id };
         if (content.zones.some((z) => z.id === id)) return { kind: "zone", id };
         if (content.notes.some((n) => n.id === id)) return { kind: "note", id };
         if (content.equipment.some((e) => e.id === id)) return { kind: "equipment", id };
         // Ground or stage = empty canvas
-        if (name === "ground") {
+        if (name === "ground" && !content.arrows.some((a) => selected.has(a.id))) {
           return { kind: "canvas", at: p };
         }
 
@@ -362,6 +381,22 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           // Already handled above for specific element types
           // If we got here, it's on the stage but not a known element
         }
+      }
+
+      // A selected arrow whose bend moved off the pointer (just curved) still owns its
+      // bounding box.
+      for (const a of content.arrows) {
+        if (!selected.has(a.id) || hidden.has(a.layerId)) continue;
+        const xs = a.points.filter((_, i) => i % 2 === 0);
+        const ys = a.points.filter((_, i) => i % 2 === 1);
+        const pad = 0.6;
+        if (
+          p.x >= Math.min(...xs) - pad &&
+          p.x <= Math.max(...xs) + pad &&
+          p.y >= Math.min(...ys) - pad &&
+          p.y <= Math.max(...ys) + pad
+        )
+          return { kind: "arrow", id: a.id };
       }
 
       // Default to canvas at point
@@ -874,6 +909,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               return (
                 <Group
                   key={a.id}
+                  id={a.id}
                   draggable={canDrag(a.layerId)}
                   opacity={future ? 0.35 : 1}
                   onDragEnd={(e) => {

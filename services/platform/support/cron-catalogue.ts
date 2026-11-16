@@ -46,7 +46,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "assistant-match-report-retention",
-    title: "Purge match report drafts after 90 days and approved reports after a year",
+    title:
+      "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
     schedule: "57 3 * * *",
     service: "insights/assistant",
   },
@@ -358,6 +359,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-no-lead-reminder",
+    title:
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
+    schedule: "0 7 * * *",
+    service: "care/safety",
+  },
+  {
     name: "safety-retention-sweep",
     title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
     schedule: "every 24h",
@@ -439,6 +447,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-org-rollups",
     title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-staff-photo-purge",
+    title: "Delete official photos of people who left 30 days ago",
+    schedule: "every 6h",
     service: "platform/tenancy",
   },
   {

@@ -2,12 +2,12 @@ import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
-import { commerce, identity, tenancy } from "~encore/clients";
+import { commerce, identity, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -61,8 +61,13 @@ export const operatorTenants = api(
         // Customer academies only: demo academies (the App Store review academy) are not counted.
         count: tenants.filter((t) => !t.isDemo).length,
       });
-      const live = await liveStates(tenants.map((t) => t.id));
-      return { tenants: tenants.map((t) => tenantWire(t, live.get(t.id) ?? null)) };
+      const ids = tenants.map((t) => t.id);
+      const [live, leadless] = await Promise.all([liveStates(ids), leadlessAcademies(ids)]);
+      return {
+        tenants: tenants.map((t) =>
+          tenantWire(t, live.get(t.id) ?? null, leadless ? leadless.has(t.id) : null),
+        ),
+      };
     }),
 );
 
@@ -95,7 +100,31 @@ export async function liveStates(ids: readonly string[]): Promise<Map<string, Li
 }
 
 /** One directory entry as the console shows it: counts and the plan's limits, never a person. */
-export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): OperatorTenantWire {
+/**
+ * The academies with open safeguarding cases and nobody on the safeguarding lead rota, from the
+ * care service (ids only, 200 a call); null when it could not say, so the console shows nothing
+ * rather than something false.
+ */
+export async function leadlessAcademies(ids: readonly string[]): Promise<Set<string> | null> {
+  const out = new Set<string>();
+  try {
+    for (let i = 0; i < ids.length; i += 200)
+      for (const id of (await safety.leadlessTenants({ ids: ids.slice(i, i + 200) })).ids)
+        out.add(id);
+    return out;
+  } catch (e) {
+    info("support: safeguarding lead state unavailable", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return null;
+  }
+}
+
+export function tenantWire(
+  t: DirectoryEntry,
+  state: LiveState | null = null,
+  noSafeguardingLead: boolean | null = null,
+): OperatorTenantWire {
   const limits = isAcademyPlanId(t.plan) ? ACADEMY_PLANS[t.plan].limits : null;
   return {
     id: t.id,
@@ -117,6 +146,7 @@ export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): O
       athletes: limits?.athletes ?? null,
       staffLogins: limits?.staffLogins ?? null,
     },
+    noSafeguardingLead,
   };
 }
 
@@ -283,6 +313,7 @@ async function changeTenantStatus(
     idempotencyStore,
     {
       tenant: null,
+      actor: idempotencyActor(a),
       op: `${suspend ? "suspendTenant" : "reinstateTenant"}:${a.userID}:${req.id}`,
       key: req.idempotencyKey,
     },
@@ -362,7 +393,12 @@ export const holdDunning = api(
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `dunningHold:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsDunningHold({ id: req.id, until: req.until ?? null, reason });
           await recordAudit(a, req.id, {
@@ -426,6 +462,7 @@ export const resolveCountryReview = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: idempotencyActor(a),
           op: `resolveCountryReview:${a.userID}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -499,9 +536,18 @@ export const enterGrant = api(
     guard(async () => {
       // Starting an Impersonation Session: `support` and a fresh second factor.
       const a = await operatorWith("support", { stepUp: true });
-      return idempotent(
+      // The bearer token is a credential: it never goes into the idempotency body. The stored
+      // outcome is the non-secret part; the call that actually ran hands back the token it minted,
+      // and a replay mints a fresh one for the same session (below), if it is still open.
+      let minted: string | undefined;
+      const stored = await idempotent(
         idempotencyStore,
-        { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `enterGrant:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const g = await anyGrantPrivileged(req.id);
           if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
@@ -605,15 +651,41 @@ export const enterGrant = api(
               "support_session.entered",
               `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
             );
+          minted = token;
           return {
             sessionId,
-            token,
             expiresAt: g.expiresAt.toISOString(),
             grantId: g.id,
             memberName: g.impersonatedName,
           };
         },
       );
+      if (minted !== undefined) return { ...stored, token: minted };
+      // A replay: the same session, a new token, only while the caller's own session and the
+      // grant behind it are still open.
+      const s = await withGlobal(await getOrm(), (em) =>
+        em.findOne(ImpersonationSessionRow, { id: stored.sessionId as never }),
+      );
+      const g = await anyGrantPrivileged(stored.grantId);
+      if (
+        !s ||
+        s.status !== "active" ||
+        (s.operatorUserId as string) !== a.userID ||
+        !(s.expiresAt.getTime() > Date.now()) ||
+        !g ||
+        effectiveStatus(g.status, g.expiresAt) !== "active"
+      )
+        throw coded.failedPrecondition(
+          "support_session_has_ended",
+          "This support session has ended. Start a new one from the grant.",
+        );
+      const { token } = await identity.impersonate({
+        userId: g.impersonatedUserId,
+        tenantId: g.scope === "academy" ? g.tenantId : null,
+        impersonationId: stored.sessionId,
+        expiresAt: s.expiresAt.toISOString(),
+      });
+      return { ...stored, token };
     }),
 );
 

@@ -5,7 +5,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -215,7 +215,12 @@ export const saveDraft = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveDraft:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveDraft:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
@@ -283,7 +288,12 @@ export const publishForm = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `publish:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `publish:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
@@ -357,7 +367,12 @@ export const discardDraft = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `discardDraft:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `discardDraft:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const draft = await draftOf(em, req.key);
@@ -406,7 +421,12 @@ export const assignForm = api(
       if (req.formKey !== null) checkKey(req.formKey);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `assign:${req.target}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `assign:${req.target}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await withTenant(await getOrm(), a, async (em) => {
             const cur = await em.findOne(FormAssignmentRow, { target: req.target });

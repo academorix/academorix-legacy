@@ -9,7 +9,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
 import { recordChanged } from "../../platform/live/events";
@@ -220,7 +220,12 @@ export const importSessionHistory = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "importSessionHistory", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "importSessionHistory",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),

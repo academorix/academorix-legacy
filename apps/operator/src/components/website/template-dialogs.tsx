@@ -38,6 +38,7 @@ import { listJoin } from "@/lib/list-join";
 import { ActionError } from "@/ui";
 
 import { ArrowLink } from "./arrow-link";
+import { Tag } from "./controls";
 
 /*
  * The overlays of Ops → Website → Templates: publish a version (what changes, the checks, who
@@ -148,16 +149,14 @@ function PlanBody({
           <div className="flex items-center justify-between gap-3 text-sm">
             <div className="space-y-1">
               <p className="text-xs text-muted">{t("ops.templates.liveNow")}</p>
-              <Chip size="sm" variant="secondary">
-                <Chip.Label>
-                  {plan.from === null
-                    ? t("ops.templates.neverPublished")
-                    : t("ops.templates.versionAt", {
-                        version: plan.from,
-                        at: shortDay(format, template.at),
-                      })}
-                </Chip.Label>
-              </Chip>
+              <Tag>
+                {plan.from === null
+                  ? t("ops.templates.neverPublished")
+                  : t("ops.templates.versionAt", {
+                      version: plan.from,
+                      at: shortDay(format, template.at),
+                    })}
+              </Tag>
             </div>
             <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             <div className="space-y-1 text-end">
@@ -174,9 +173,7 @@ function PlanBody({
               <ul className="space-y-2">
                 {plan.changes.map((c, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm">
-                    <Chip size="sm" variant="secondary">
-                      <Chip.Label>{t(`ops.templates.change.${c.kind}`)}</Chip.Label>
-                    </Chip>
+                    <Tag>{t(`ops.templates.change.${c.kind}`)}</Tag>
                     <span dir="auto">{changeText(c)}</span>
                   </li>
                 ))}
@@ -207,7 +204,9 @@ function PlanBody({
           <TextField name="what-changed" value={note} onChange={onNote}>
             <Label>{t("ops.templates.noteLabel")}</Label>
             <TextArea maxLength={noteMax} rows={2} />
-            <Description>{t("ops.templates.noteHint", { max: noteMax })}</Description>
+            <Description className="sr-only">
+              {t("ops.templates.noteHint", { max: noteMax })}
+            </Description>
           </TextField>
         </>
       ) : null}

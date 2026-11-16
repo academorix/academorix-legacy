@@ -14,9 +14,10 @@
  * The Ops board kit (docs/standards/ui.md "Radius roles", "One field look"; boards OpsWordCatalogue and
  * OpsStarterTemplates). The shared theme's fields are borderless fills and its parts are pill-round,
  * the boards draw a 1 px edge on every field, 4 px controls and 6 px surfaces: the roles screens write
- * (`rounded-control`, `rounded-surface`) get their value here, the field edge follows the console's
- * (muted tone, foreground on hover, focus colour on focus), and the HeroUI parts that draw their own
- * corner take the role's. Chips (state) and filter pills stay full.
+ * (`rounded-control`, `rounded-surface`) get their value here, fields sit on the board's field fill
+ * with its grey edge (foreground on hover, focus colour on focus), the night grounds are the boards'
+ * (one step lighter), and the HeroUI parts that draw their own corner take the role's. Chips (state)
+ * and filter pills stay full.
  */
 @theme inline {
   --radius-control: 4px;

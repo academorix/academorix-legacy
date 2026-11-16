@@ -166,16 +166,36 @@ function academorix_widgets_sanitize_options( $input ) {
 }
 
 /**
- * The origin of Academorix's public API for this site: production, or staging for an academy site on
- * the staging domain. A filter may point it elsewhere for a local test, but only at Academorix's own
+ * The API origin of the environment an academy site lives in, read from the site's own address
+ * (apps/sites/wrangler.jsonc has one API per environment): `*.sites.academorix.online` (the UAE
+ * staging) is https://api.academorix.online, `*.sites-staging.academorix.com` (staging) is
+ * https://staging.api.academorix.com, everything else (`*.sites.academorix.com` and an academy's own
+ * domain) is production. A filter may point it elsewhere for a local test, but only at Academorix's own
  * API hosts or a local address: anything else is ignored.
+ *
+ * @param string $host A site host, lower case, no port.
+ * @return string
+ */
+function academorix_widgets_api_origin_for_host( $host ) {
+	$host = strtolower( (string) $host );
+	if ( '.academorix.online' === substr( $host, -18 ) ) {
+		return 'https://api.academorix.online';
+	}
+	if ( '.sites-staging.academorix.com' === substr( $host, -29 ) ) {
+		return 'https://staging.api.academorix.com';
+	}
+	return 'https://api.academorix.com';
+}
+
+/**
+ * The origin of Academorix's public API for this site (see academorix_widgets_api_origin_for_host()).
  *
  * @return string
  */
 function academorix_widgets_api_origin() {
 	$o      = academorix_widgets_options();
 	$host   = (string) wp_parse_url( $o['site'], PHP_URL_HOST );
-	$origin = '.academorix.online' === substr( $host, -18 ) ? 'https://staging.api.academorix.com' : 'https://api.academorix.com';
+	$origin = academorix_widgets_api_origin_for_host( $host );
 	/** Filters the API origin (Academorix's own API hosts and local addresses are accepted). */
 	$custom = apply_filters( 'academorix_widgets_api_origin', $origin );
 	if ( is_string( $custom ) && 1 === preg_match( '#^(https://(staging\.)?api\.academorix\.(com|online)|http://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$#', $custom ) ) {
@@ -186,13 +206,14 @@ function academorix_widgets_api_origin() {
 
 /**
  * True for the address of an Academorix console (the origin of an approval page), as the plugin accepts
- * it: https on an Academorix domain, or a local test address.
+ * it: https on the console hosts only (`<name>.academorix.com` or `.online`, one label, so never a public
+ * site host `<slug>.sites.academorix.com`; the staging console), or a local test address.
  *
  * @param mixed $origin A candidate origin.
  * @return bool
  */
 function academorix_widgets_is_console_origin( $origin ) {
-	return is_string( $origin ) && 1 === preg_match( '#^(https://([a-z0-9-]+\.)+academorix\.(com|online)|http://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$#', $origin );
+	return is_string( $origin ) && 1 === preg_match( '#^(https://([a-z0-9-]+\.academorix\.(com|online)|staging\.console\.academorix\.com)|http://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$#', $origin );
 }
 
 /**

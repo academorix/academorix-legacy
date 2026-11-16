@@ -593,6 +593,34 @@ test("the settings script makes only the contract's requests, with no credential
   assert.ok(!/(localStorage|sessionStorage|document\.cookie)/.test(src));
 });
 
+test("the approval page is a console host: the script and PHP share one pattern that refuses a public site host", () => {
+  const js = read(join(plugin, "assets", "admin.js"));
+  const php = read(join(plugin, "includes", "settings.php"));
+  const fromJs = /const CONSOLE =\s*\/(.+)\/;/.exec(js)?.[1];
+  const fromPhp =
+    /function academorix_widgets_is_console_origin[\s\S]*?preg_match\( '#(.+?)#'/.exec(php)?.[1];
+  assert.ok(fromJs && fromPhp, "both patterns are found");
+  assert.equal(fromJs.replaceAll("\\/", "/"), fromPhp, "the same pattern in both");
+  const re = new RegExp(fromJs);
+  for (const ok of [
+    "https://app.academorix.com",
+    "https://console.academorix.online",
+    "https://staging.console.academorix.com",
+    "https://elite.academorix.com",
+    "http://app.localhost:5174",
+  ])
+    assert.ok(re.test(ok), ok);
+  for (const bad of [
+    "https://elite.sites.academorix.com",
+    "https://elite.sites.academorix.online",
+    "https://elite.sites-staging.academorix.com",
+    "https://academorix.com.evil.example",
+    "http://app.academorix.com",
+    "https://app.academorix.com/x",
+  ])
+    assert.ok(!re.test(bad), bad);
+});
+
 test("the build script zips the plugin and checks the versions", () => {
   const sh = read(join(wp, "build.sh"));
   assert.match(sh, /set -euo pipefail/);

@@ -22,9 +22,10 @@
   let timer = null;
   let tab = null;
 
-  /* An Academorix console (the origin of an approval page): https on our domains, or a local address. */
+  /* An Academorix console (the origin of an approval page): https on the console hosts (one label
+     before the domain, never a public site host `<slug>.sites.academorix.com`), or a local address. */
   const CONSOLE =
-    /^(https:\/\/([a-z0-9-]+\.)+academorix\.(com|online)|http:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$/;
+    /^(https:\/\/([a-z0-9-]+\.academorix\.(com|online)|staging\.console\.academorix\.com)|http:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$/;
   const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
   function say(text) {

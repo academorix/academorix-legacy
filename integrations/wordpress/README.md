@@ -49,6 +49,12 @@ the key is a publishable key, the shop address is this site's own origin, the ho
 console origin is an Academorix domain, then saves. Check connection and the hourly check store one word
 (connected, not_listed, revoked) through `admin-ajax.php` (nonce, capability, fixed list).
 
+The API is the one of the environment the site lives in, read from the site's host (`*.sites.academorix.com`
+and own domains: `api.academorix.com`; `*.sites-staging.academorix.com`: `staging.api.academorix.com`;
+`*.sites.academorix.online`: `api.academorix.online`; see the contract's Addresses table). The approval page
+must be on a console host (`<name>.academorix.com` or `.online`, one label, or the staging console), never a
+public site host; `admin.js` and `academorix_widgets_is_console_origin()` use the same pattern.
+
 Needs from the API (the connect lane): CORS on those four endpoints for any origin without credentials
 (`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Content-Type`, answer to `OPTIONS`), because
 the caller is a WordPress admin page on the shop's own origin. Without it Connect shows "Academorix could not

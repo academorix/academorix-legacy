@@ -32,8 +32,20 @@ opening the address: the person presses Allow.
 
 ## Addresses
 
-`<api>` is the environment's API origin: production `https://api.academorix.com`, staging
-`https://staging.api.academorix.com`. All bodies are JSON; all answers are JSON. No cookies, no
+`<api>` is the API origin of the environment the academy's site lives in, read from the site's own host
+(`apps/sites/wrangler.jsonc` has one API per environment, and a key only exists in its own environment):
+
+| Site host | `<api>` |
+| --- | --- |
+| `*.sites.academorix.com` and an academy's own domain | `https://api.academorix.com` (production) |
+| `*.sites-staging.academorix.com` | `https://staging.api.academorix.com` (staging) |
+| `*.sites.academorix.online` | `https://api.academorix.online` (the UAE staging) |
+
+The WordPress plugin makes this choice in `academorix_widgets_api_origin_for_host()` (a PHP test pins each
+row). Only the UAE cell is live today: the plugin asks the default region's API. When a second region opens
+(ADR 0046, phase 1), the request code and the publishable key gain the region tag, and the plugin follows
+the key's tag to the region's own host (`api.<region>.academorix.com`); until then there is no region in
+the request. All bodies are JSON; all answers are JSON. No cookies, no
 `Authorization`, no API key: these four are public on purpose (start, poll, left, and the existing
 `widget-access`).
 
@@ -151,3 +163,12 @@ same connection.
 - Where the plugin zip and the Shopify app are installed from: the builders say in their READMEs; the console's
   Install steps say "search Academorix widgets" and carry no address of ours.
 - The loader (`data-key`, the elements, `/embed/v1/loader.js`) is unchanged: `apps/sites/public/embed/`.
+
+## Shopify: not built, by the owner's decision
+
+The Shopify app is a theme extension with no server and no Connect step: the merchant pastes the site address
+and the publishable key into the block's settings. None of the endpoints above is called for Shopify, and no
+`app/uninstalled` webhook sends `/sites/connect/left`. The decision and its reasons are in
+[`shopify/academorix-widgets/README.md`](shopify/academorix-widgets/README.md) (the by-hand route is what the
+console's Shopify card shows). The EmbedShopify board draws "Connect: an admin says yes"; that screen is not
+built; the deviation from the board is listed for the lead to confirm.

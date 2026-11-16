@@ -176,9 +176,21 @@ $GLOBALS['wp']['caps']['manage_options'] = true;
 // --- the API and console origins ---
 reset_wp();
 check( 'api: production by default', academorix_widgets_api_origin() === 'https://api.academorix.com' );
-update_option( 'academorix_widgets', array( 'site' => 'https://x.sites.academorix.online' ) );
-check( 'api: staging for a staging site', academorix_widgets_api_origin() === 'https://staging.api.academorix.com' );
-check( 'console origins', academorix_widgets_is_console_origin( 'https://app.academorix.com' ) && academorix_widgets_is_console_origin( 'http://app.localhost:5174' ) && ! academorix_widgets_is_console_origin( 'https://academorix.com.evil.example' ) && ! academorix_widgets_is_console_origin( 'http://app.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://app.academorix.com/x' ) );
+// One API per environment, read from the site's host (apps/sites/wrangler.jsonc).
+$api_for = array(
+	'https://x.sites.academorix.online'         => 'https://api.academorix.online',
+	'https://x.sites-staging.academorix.com'    => 'https://staging.api.academorix.com',
+	'https://x.sites.academorix.com'            => 'https://api.academorix.com',
+	'https://www.elitesports.example'           => 'https://api.academorix.com',
+	'https://sites-staging.academorix.com.evil.example' => 'https://api.academorix.com',
+	'https://x.sites.academorix.online.evil.example'    => 'https://api.academorix.com',
+);
+foreach ( $api_for as $site => $api ) {
+	update_option( 'academorix_widgets', array( 'site' => $site ) );
+	check( 'api: ' . $site . ' uses ' . $api, academorix_widgets_api_origin() === $api );
+}
+check( 'console origins', academorix_widgets_is_console_origin( 'https://app.academorix.com' ) && academorix_widgets_is_console_origin( 'http://app.localhost:5174' ) && ! academorix_widgets_is_console_origin( 'https://academorix.com.evil.example' ) && ! academorix_widgets_is_console_origin( 'http://app.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://app.academorix.com/x' ) && academorix_widgets_is_console_origin( 'https://app.academorix.online' ) && academorix_widgets_is_console_origin( 'https://staging.console.academorix.com' ) );
+check( 'console origins: a public site host is never an approval page', ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.online' ) && ! academorix_widgets_is_console_origin( 'https://x.sites-staging.academorix.com' ) );
 check( 'keys url defaults to the production console', academorix_widgets_keys_url() === 'https://app.academorix.com/website/widgets?tab=keys' );
 
 // --- the browser's check result ---

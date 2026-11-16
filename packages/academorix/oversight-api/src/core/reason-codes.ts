@@ -181,7 +181,6 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   step_not_allowed: ["failed_precondition"],
   step_not_appealable: ["failed_precondition"],
   still_reading: ["failed_precondition"],
-  suppressed_group: ["failed_precondition"],
   suppression_violation: ["failed_precondition"],
   too_large: ["invalid_argument"],
   too_long: ["failed_precondition"],

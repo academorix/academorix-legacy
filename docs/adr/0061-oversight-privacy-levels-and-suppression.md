@@ -68,8 +68,10 @@ fixture, `services/oversight` and the figures job would each re-write them.
 10. **Exports carry the same cut.** A file is built from the rows the screen shows, after the same reach and
     suppression; a cut count is the words "Fewer than N", never a number. The guard `assertExportable` fails the
     job with `suppression_violation` and writes no file. Files live 24 hours; the log line 7 years.
-11. **A filter that would isolate a suppressed group** answers `failed_precondition`, reason `suppressed_group`
-    (registered, not yet raised by any call; the participation view returns `refused` with ways to widen).
+11. **A filter that would isolate a suppressed group** is a refusal drawn as an answer, not an error: the
+    participation view returns the last view it can show and `refused { reason: "group_too_small", asked,
+    widen[] }`, because the screen draws the state and an error cannot carry the ways to widen. No call raises
+    an error for it; the reason `suppressed_group` that was registered earlier is removed (16 Nov 2026).
 
 ## Consequences
 

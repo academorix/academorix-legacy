@@ -68,6 +68,21 @@ describe("the reasons", () => {
   });
 });
 
+describe("a filter that would isolate a suppressed group", () => {
+  it("is an answer with ways to widen, never an error, so there is no reason for it", () => {
+    // The participation view draws the refusal (`refused`, contract.participation.test.ts); nothing
+    // throws it, so `suppressed_group` is not registered and is in no table or document.
+    expect(OVERSIGHT_REASONS).not.toContain("suppressed_group");
+    expect(OVERSIGHT_REASON_CODES).not.toHaveProperty("suppressed_group");
+    expect(reasonOfCode("oversight_suppressed_group")).toBe("suppressed_group");
+    const doc = readFileSync(
+      new URL("../../../../docs/specs/oversight-error-codes.md", import.meta.url),
+      "utf8",
+    );
+    expect(doc).not.toContain("oversight_suppressed_group");
+  });
+});
+
 describe("the codes", () => {
   it("are a stable code of the platform's shape, one per reason, never two the same", () => {
     const codes = OVERSIGHT_REASONS.map((r) => OVERSIGHT_REASON_CODES[r]!);

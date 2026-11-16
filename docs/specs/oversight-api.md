@@ -129,9 +129,13 @@ areas with everything under them, sports) and the refusal of a person in free te
 `refuseAPerson`, reason `person_in_text`). It is pure and dependency-free (a test holds it to that); the fixture
 imports it and `services/oversight` imports the same module.
 
-A filter that would isolate a suppressed group answers `failed_precondition` with reason
-`suppressed_group`. Exports carry the same suppression. (Not yet in the demo adapter: no call of
-milestone 1 takes such a filter. It arrives with the participation and map domains.)
+A filter that would isolate a suppressed group is **a refusal drawn as an answer, never an error**: the
+participation view (the one call that takes filters over counts of children) answers the last view it can
+show (`applied`) and `refused { reason: "group_too_small", asked, widen[] }` with up to two ways to widen it,
+because the screen draws that state (board CcParticipation) and an error cannot carry the ways. No call raises an
+error for it, so there is no `suppressed_group` reason: it was registered before the participation domain existed
+and was removed from the reason table, the error codes and ADR 0061 (decision of 16 Nov 2026). Exports carry the
+same suppression.
 
 Open for the DPO before the backend is built: safety counts that are not counts of children as
 such (concerns raised, referrals, incidents, emergency alerts) are plain numbers today, and at a
@@ -1674,7 +1678,7 @@ Academorix answers (`services/lib/errors.ts`), so a client of either product rea
   `{ "field": "code", "message": <code> }` (`ERROR_CODE_FIELD`, as `coded.*` and `withCode` write it). `details` is `null`
   when there is nothing to add. `details.requestId` repeats the `X-Request-Id` header; `details.retryAfter` repeats
   `Retry-After` (seconds) on `429` and `503`.
-- **The `reason` is the stable code.** The word a screen translates (`suppressed_group`, `person_in_text`,
+- **The `reason` is the stable code.** The word a screen translates (`person_in_text`,
   `same_approver`, `stale_revision`, ...) travels as a code of the platform's catalogue (`ERROR_CODES`): the platform's
   own where it already has the meaning (`reauth_required` is `step_up_required`), else the proposed
   `oversight_<reason>` (`oversight_person_in_text`; snake_case, since a code has the shape `^[a-z][a-z0-9]*_[a-z0-9_]+$`).

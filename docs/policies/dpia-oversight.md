@@ -82,7 +82,7 @@ European region** (open question 6).
   in code.
 - **Small numbers.** The authority's floor is at least 6; a count under it is `Fewer than 6`, the next
   smallest cell is hidden when exactly one is (secondary suppression), a rate needs a base and never gives a
-  hidden count back, and a filter that would isolate a suppressed group is refused (`suppressed_group`);
+  hidden count back, and a filter that would isolate a suppressed group is refused as an answer with ways to widen (`group_too_small`, never a small group);
   exports carry the same suppression and a `suppression_violation` writes no file.
 - **Safeguarding.** Counts and times only, never a case, never an identity; per-academy and small-area
   counts are banded around the floor for everyone but the safeguarding role (open question 1); the

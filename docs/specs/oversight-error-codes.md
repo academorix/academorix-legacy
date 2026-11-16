@@ -66,7 +66,7 @@ a non-official on an Oversight endpoint). They are in that branch's catalogue, n
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Proposed new codes (172 from reasons)
+## Proposed new codes (171 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -222,7 +222,6 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_step_not_allowed` | `failed_precondition` | 400 |
 | `oversight_step_not_appealable` | `failed_precondition` | 400 |
 | `oversight_still_reading` | `failed_precondition` | 400 |
-| `oversight_suppressed_group` | `failed_precondition` | 400 |
 | `oversight_suppression_violation` | `failed_precondition` | 400 |
 | `oversight_too_large` | `invalid_argument` | 400 |
 | `oversight_too_long` | `failed_precondition` | 400 |

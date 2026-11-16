@@ -42,7 +42,7 @@ export class ApiError extends Error {
     /** Present on `invalid_argument`, so forms can mark each field. */
     readonly details: readonly ApiFieldError[] = [],
     /**
-     * A stable reason a screen may translate (`suppressed_group`, `same_approver`, …). The
+     * A stable reason a screen may translate (`person_in_text`, `same_approver`, …). The
      * message stays the fallback.
      */
     readonly reason?: string,

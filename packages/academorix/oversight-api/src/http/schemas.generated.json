@@ -1539,7 +1539,7 @@
    }
   },
   "setInspectorDeviceOffline": {
-   "deprecated": false,
+   "deprecated": true,
    "inputOptional": false,
    "inputFields": {
     "offline": true,

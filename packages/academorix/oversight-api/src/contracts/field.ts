@@ -420,6 +420,9 @@ export interface FieldApi {
   /**
    * The device going offline or online again. Online sends what was kept on it and answers how
    * many entries went.
+   *
+   * @deprecated A demo stand-in: a real device keeps its own outbox and sends it when it is back
+   * online, so `services/oversight` has no endpoint for this (the route table marks it `demoOnly`).
    */
   setInspectorDeviceOffline(
     input: { offline: boolean } & Idempotent,

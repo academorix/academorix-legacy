@@ -12071,7 +12071,7 @@
      "assistant"
     ],
     "summary": "Starts answering a question.",
-    "description": "starts a question and answers `{ runId }` (section 10.7). The screening of `askAssistant` applies at the start (`person_in_text`); a child's name or a decision is a run that is `refused`, not an error. `resource_exhausted` past six starts a minute (`retryAfterSeconds`); `assistant_off`\n\nContract: Starts answering a question. The same screening as `askAssistant` applies at the start: words that hold a person are `invalid_argument` (`person_in_text`); a child's name, a place outside reach or a decision are not errors but a run that is `refused`. `resource_exhausted` (with `retryAfterSeconds`) past six runs a minute. `failed_precondition` `assistant_off`.\n\nWho: `can.useAssistant`. Levels: A, B, C.",
+    "description": "starts a question and answers `{ runId }` (section 10.7). The screening of `askAssistant` applies at the start (`person_in_text`); a child's name or a decision is a run that is `refused`, not an error. `resource_exhausted` reason `assistant_rate_limit` past six starts a minute (`retryAfterSeconds`); `assistant_off`\n\nContract: Starts answering a question. The same screening as `askAssistant` applies at the start: words that hold a person are `invalid_argument` (`person_in_text`); a child's name, a place outside reach or a decision are not errors but a run that is `refused`. `resource_exhausted` (with `retryAfterSeconds`) past six runs a minute. `failed_precondition` `assistant_off`.\n\nWho: `can.useAssistant`. Levels: A, B, C.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -21598,7 +21598,7 @@
     }
    }
   },
-  "/academy/links/{linkId}/shared": {
+  "/academy/shared": {
    "get": {
     "operationId": "getWhatWeShare",
     "tags": [
@@ -21609,8 +21609,8 @@
     "parameters": [
      {
       "name": "linkId",
-      "in": "path",
-      "required": true,
+      "in": "query",
+      "required": false,
       "schema": {
        "type": "string"
       }
@@ -22708,7 +22708,7 @@
      "academySide"
     ],
     "summary": "Shares the record asked for: the request becomes `shared` for the officials.",
-    "description": "`recordIds` must be among the records the request names (`invalid_argument` reason `not_asked`); the officials' request becomes `shared` with the owner named\n\nContract: Shares the record asked for: the request becomes `shared` for the officials.\n\nWho: owner. Levels: D.",
+    "description": "`recordIds` must be among the records the request names (`invalid_argument` reason `not_asked`); the officials' request becomes `shared` with the owner named. `failed_precondition` reason `not_waiting` when nothing waits for the academy\n\nContract: Shares the record asked for: the request becomes `shared` for the officials.\n\nWho: owner. Levels: D.",
     "parameters": [
      {
       "name": "requestId",
@@ -22813,7 +22813,7 @@
      "academySide"
     ],
     "summary": "`invalid_argument` (field `reason`) under 20 or over 500 characters.",
-    "description": "a reason of 20 to 500 characters (`invalid_argument` field `reason`) that the officials read; the request becomes `refused`\n\nContract: `invalid_argument` (field `reason`) under 20 or over 500 characters.\n\nWho: owner. Levels: D.",
+    "description": "a reason of 20 to 500 characters (`invalid_argument` field `reason`) that the officials read; the request becomes `refused`. `failed_precondition` reason `not_waiting` when nothing waits for the academy\n\nContract: `invalid_argument` (field `reason`) under 20 or over 500 characters.\n\nWho: owner. Levels: D.",
     "parameters": [
      {
       "name": "requestId",
@@ -22915,7 +22915,7 @@
      "academySide"
     ],
     "summary": "askRequestQuestion",
-    "description": "the request keeps waiting\n\nWho: owner. Levels: D.",
+    "description": "the request keeps waiting. `failed_precondition` reason `not_waiting` when nothing waits for the academy\n\nWho: owner. Levels: D.",
     "parameters": [
      {
       "name": "requestId",

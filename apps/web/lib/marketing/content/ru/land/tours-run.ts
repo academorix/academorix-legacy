@@ -4,6 +4,8 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
+  "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.":
+    "Отправляйте СМС через собственный аккаунт Unifonic или Twilio. Подключение бесплатное. WhatsApp появится позже.",
   "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.":
     "Абонементы, пакеты занятий и оплата за занятие в одном счёте на семью: родитель платит с телефона, а деньги идут на ваш счёт в Stripe.",
   "Fees paid, not chased": "Взносы оплачены, а не выбиты",

@@ -20,6 +20,7 @@ export {
   providerStatusOf,
   shipStatusFor,
   shipStatusOf,
+  withAddOnStatuses,
   type ShipStatus,
   type StatusMap,
 } from "./status";

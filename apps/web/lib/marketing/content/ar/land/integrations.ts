@@ -1,5 +1,21 @@
 /** Dictionary part for the "integrations" area of the 2026-11 redesign. See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
+  "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
+    "ربط حسابك في Stripe أو Unifonic أو Twilio أو Footbar لا يكلف شيئاً، وكذلك سيكون WhatsApp عند توفره.",
+  "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
+    "WhatsApp وQuickBooks وXero وOdoo وIntercom وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
+  "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
+    "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية، وأضف الباقي عند توفره.",
+  "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
+    "راسل العائلات عبر حسابك في WhatsApp، وتحاسبك Meta عليه. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
+  "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.":
+    "ستصل التذكيرات والإعلانات إلى العائلات على WhatsApp من حسابك، وتحاسبك Meta عليها.",
+  "Invoices, reminders and messages by email": "الفواتير والتذكيرات والرسائل بالبريد الإلكتروني",
+  "Can I connect my own Resend account?": "هل أستطيع ربط حسابي الخاص في Resend؟",
+  "Not yet. Resend is our email provider and sends your email on every plan. Connecting your own Resend account is coming.":
+    "ليس بعد. Resend هو مزوّد البريد الإلكتروني لدينا ويرسل بريدك على كل الباقات. وربط حسابك الخاص في Resend قادم.",
+  "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, how to connect it, and the questions academies ask.":
+    "الحصص في التقويم الذي يفتحه الموظفون والعائلات أصلاً. وسيتبعه Outlook. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
   "Integrations: Stripe, WhatsApp, accounting and more":
     "التكاملات: Stripe وWhatsApp والمحاسبة وغيرها",
   "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.":

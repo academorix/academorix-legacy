@@ -4,6 +4,13 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
+  "You switch on Shop in Apps.": "Вы включаете магазин в «Приложениях».",
+  "You switch on Operations in Apps.": "Вы включаете «Операции» в «Приложениях».",
+  "How do I get it, and what will it cost?": "Как его получить и сколько он будет стоить?",
+  "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
+    "Магазин уже доступен. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
+  "Operations is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
+    "Дополнение «Операции» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   "Your own domain: Your academy, at your own address": "Ваш домен: Ваша академия по вашему адресу",
   "Add-on · built by Academorix": "Дополнение · разработано Academorix",
   "All add-ons": "Все дополнения",

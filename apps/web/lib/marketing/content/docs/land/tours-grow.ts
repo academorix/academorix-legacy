@@ -1090,9 +1090,14 @@ function cell(
 const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined) =>
   ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
 
-/** The status chip from the price book: on sale today is Live, the rest is Coming. */
+/**
+ * The status chip from the price book: on sale today is Live, the rest is Coming. Own domain and
+ * payroll are Live by the owner's decision of 2026-11-16 (`OWNER_LIVE_SLUGS`, the site's own record)
+ * until the price book says so too.
+ */
+const OWNER_LIVE_IDS: readonly AddOnId[] = ["own_domain", "payroll"];
 const STATUS = (id: AddOnId) =>
-  ADD_ONS[id].launchState === "live"
+  ADD_ONS[id].launchState === "live" || OWNER_LIVE_IDS.includes(id)
     ? ({ kind: "live", label: "Live" } as const)
     : ({ kind: "coming", label: "Coming" } as const);
 const LIVE = { kind: "live", label: "Live" } as const;
@@ -1189,10 +1194,7 @@ const PRICE_TABLE: GrowPricesSection = {
               : on.kind === "included" && on.quantity && on.perUnit
                 ? `${on.quantity}, then ${aed(on.perUnit.AED)} each`
                 : undefined,
-          {
-            status: LIVE,
-            statusNote: `Live on ${andList(plansWhere("payroll", "included"))}. Coming on ${andList(plansWhere("payroll", "price"))}`,
-          },
+          { status: LIVE },
         ),
         row("extra_branch", "Extra branch", undefined, (on, p) =>
           on.kind === "included" && ACADEMY_PLANS[p].limits.branches === null
@@ -1292,7 +1294,7 @@ const PRICE_TABLE: GrowPricesSection = {
       title: "Connections",
       rows: [
         {
-          name: "Stripe, your own Unifonic or Twilio account, your own WhatsApp account, calendar, accounting, Footbar link",
+          name: "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link",
           note: "Never metered, never counted against a plan",
           cells: ACADEMY_PLAN_IDS.map(() => ({ kind: "included" as const, text: "Free" })),
           status: LIVE,
@@ -1332,7 +1334,7 @@ const APPS: PageDoc = {
         { ...TRIAL, variant: "secondary" },
         { label: "See every price", href: "#add-ons" },
       ],
-      note: "The store front is coming. Connections to Stripe, your own Unifonic or Twilio account and your own WhatsApp account work today, free.",
+      note: "The store front is coming. Connections to Stripe and your own Unifonic or Twilio account work today, free.",
       noteStatus: "coming",
       shot: shot(
         "apps-hero",
@@ -1429,7 +1431,7 @@ const APPS: PageDoc = {
           icon: "phone",
           title: "WhatsApp",
           body: "Your own account, billed by Meta",
-          providers: [{ name: "WhatsApp" }],
+          providers: [{ name: "WhatsApp", coming: true }],
         },
         {
           icon: "receipt",
@@ -1445,7 +1447,7 @@ const APPS: PageDoc = {
           icon: "calendar",
           title: "Calendar",
           body: "Sessions in the calendars people open",
-          providers: [{ name: "Google Calendar", coming: true }],
+          providers: [{ name: "Google Calendar" }],
         },
         {
           icon: "pulse",
@@ -1629,7 +1631,7 @@ const APPS: PageDoc = {
       "Apps and add-ons",
       "One store. One bill.",
       "One bill.",
-      "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic, Twilio or WhatsApp account is free.",
+      "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.",
     ),
   ],
 };

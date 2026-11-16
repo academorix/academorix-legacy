@@ -1,5 +1,22 @@
 /** Dictionary part for the "integrations" area of the 2026-11 redesign. See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
+  "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
+    "Подключение вашего аккаунта Stripe, Unifonic, Twilio или Footbar ничего не стоит, и так же будет с WhatsApp, когда он появится.",
+  "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
+    "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии, как и подключение вашего аккаунта Resend. Напишите на hello@academorix.com, какой инструмент нужен вам.",
+  "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
+    "Начните пробный период, подключите Stripe и свои аккаунты для SMS, а остальное добавите, когда оно появится.",
+  "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
+    "Пишите семьям со своего аккаунта WhatsApp, оплата идёт Meta. Что он будет делать с вашими данными, что скоро появится и ответы на вопросы академий.",
+  "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.":
+    "Напоминания и объявления будут доходить до семей в WhatsApp с вашего аккаунта, оплата идёт Meta.",
+  "Invoices, reminders and messages by email":
+    "Счета, напоминания и сообщения по электронной почте",
+  "Can I connect my own Resend account?": "Можно ли подключить свой аккаунт Resend?",
+  "Not yet. Resend is our email provider and sends your email on every plan. Connecting your own Resend account is coming.":
+    "Пока нет. Resend — наш почтовый провайдер, он отправляет вашу почту на любом тарифе. Подключение вашего аккаунта Resend скоро появится.",
+  "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, how to connect it, and the questions academies ask.":
+    "Занятия в календаре, который сотрудники и семьи и так открывают. Outlook появится следом. Что он делает с вашими данными, как подключить и ответы на вопросы академий.",
   "Integrations: Stripe, WhatsApp, accounting and more":
     "Интеграции: Stripe, WhatsApp, бухгалтерия и другое",
   "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.":

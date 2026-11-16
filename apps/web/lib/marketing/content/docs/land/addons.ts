@@ -1593,7 +1593,7 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "shop",
     name: "Shop",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Kit, sold where families already are",
     emphasis: "where families already are",
     sentence:
@@ -1638,7 +1638,7 @@ export const WORDS: readonly AddOnWords[] = [
         items: [
           {
             title: "Add it in Apps",
-            text: "When it is ready, you switch on Shop in Apps.",
+            text: "You switch on Shop in Apps.",
           },
           {
             title: "Add your products",
@@ -1690,8 +1690,8 @@ export const WORDS: readonly AddOnWords[] = [
         a: "The size shows None left, and each desk shows its own stock, so a family never pays for a size you do not have there.",
       },
       {
-        q: "When is it ready, and what will it cost?",
-        a: "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+        q: "How do I get it, and what will it cost?",
+        a: "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
     related: ["store-app", "own-domain", "operations"],
@@ -1699,7 +1699,7 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "operations",
     name: "Operations",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "The week, staffed",
     emphasis: "staffed",
     sentence:
@@ -1716,7 +1716,7 @@ export const WORDS: readonly AddOnWords[] = [
         items: [
           {
             title: "Add it in Apps",
-            text: "When it is ready, you switch on Operations in Apps.",
+            text: "You switch on Operations in Apps.",
           },
           {
             title: "Set up your places and people",
@@ -1768,8 +1768,8 @@ export const WORDS: readonly AddOnWords[] = [
         a: "No. A person whose first aid or another credential has expired can't be assigned to a duty that needs it.",
       },
       {
-        q: "When is it ready, and what will it cost?",
-        a: "Operations is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+        q: "How do I get it, and what will it cost?",
+        a: "Operations is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
     related: ["background-check", "payroll-wps", "shop"],

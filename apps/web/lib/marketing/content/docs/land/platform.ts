@@ -683,7 +683,7 @@ const PRODUCT: PageDoc = {
           title: "Run the day",
           items: [
             "Term builder, every date previewed",
-            "Staff calendar sync with Google and Microsoft",
+            "Staff calendar sync with Microsoft",
             "Gates, bands and the tap log",
             "Desktop app with printing",
             "Tap to Pay on iPhone",

@@ -25,6 +25,8 @@ import type {
   NavProductBar,
 } from "@/lib/marketing/content/schema";
 
+import { applyAddOnStatuses } from "@/lib/marketing/content/addon-status-overlay";
+
 import { readProviders, readStatuses } from "./client";
 
 export type ShipStatus = "shipped" | "beta" | "coming";
@@ -46,6 +48,16 @@ export async function shipStatusFor(key: string): Promise<ShipStatus | null> {
   const map = await getStatusMap();
   const s = map?.get(key);
   return s ? shipStatusOf(s) : null;
+}
+
+/**
+ * A `/pricing...` document with each add-on's chip from the Ops status record (`/pricing/add-ons/<slug>`)
+ * where the endpoint answers; the document as built otherwise (see `addon-status-overlay.ts`).
+ */
+export async function withAddOnStatuses<T>(doc: T): Promise<T> {
+  const path = (doc as { path?: unknown } | null)?.path;
+  if (typeof path !== "string" || !path.startsWith("/pricing")) return doc;
+  return applyAddOnStatuses(doc, await getStatusMap());
 }
 
 /* ---------------------------------------------------------------------------- the navigation */

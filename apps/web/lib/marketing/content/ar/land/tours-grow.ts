@@ -4,6 +4,12 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
+  "The store front is coming. Connections to Stripe and your own Unifonic or Twilio account work today, free.":
+    "واجهة المتجر قادمة. أما الربط مع Stripe وحسابك الخاص في Unifonic أو Twilio فيعمل اليوم، مجاناً.",
+  "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link":
+    "Stripe وحسابك الخاص في Unifonic أو Twilio والتقويم والمحاسبة وربط Footbar",
+  "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.":
+    "ابدأ بالخطة المناسبة اليوم، وأضف ما تستخدمه فقط. كل ربط بحسابك الخاص في Stripe أو Unifonic أو Twilio مجاني.",
   "A public site made from your own teams, times, branches and fees: a change in Academorix reaches the page, and a trial request lands in Enrolment. Free on every plan.":
     "موقع عام يُبنى من فرقك ومواعيدك وفروعك ورسومك: أي تعديل في Academorix يصل إلى الصفحة، وطلب التجربة يصل إلى التسجيل. مجاني في كل الخطط.",
   "Last term's times are still on your website": "مواعيد الفصل الماضي ما زالت على موقعك",

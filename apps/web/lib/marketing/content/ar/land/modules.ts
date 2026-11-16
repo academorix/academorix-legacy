@@ -1,5 +1,7 @@
 /** Dictionary part for the "modules" area of the 2026-11 redesign. See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
+  "Every team, coach and athlete gets a private calendar feed to subscribe to, and coaches can sync with their own Google Calendar. Microsoft 365 is next.":
+    "يحصل كل فريق ومدرّب ورياضي على خلاصة تقويم خاصة للاشتراك فيها، ويستطيع المدربون المزامنة مع تقويم Google الخاص بهم. وMicrosoft 365 هو التالي.",
   "Sessions, spaces, coaches and registers in one place: every clash checked before it happens, registers at the desk and in the coach's hand, and families told the moment something moves.":
     "الحصص والأماكن والمدرّبون وسجلات الحضور في مكان واحد: كل تعارض يُكشف قبل أن يقع، والسجل عند الاستقبال وفي يد المدرّب، والعائلات تعلم لحظة تغيّر أي شيء.",
   "Stop finding clashes on the day": "كفّ عن اكتشاف التعارضات يوم الحصة",

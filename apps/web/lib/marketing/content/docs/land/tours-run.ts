@@ -1332,7 +1332,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Your own channels",
-          body: "Send texts and WhatsApp through your own Unifonic, Twilio or WhatsApp account. Connecting is free.",
+          body: "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.",
           shot: shot(
             "msg-notices-3",
             1152,
@@ -1460,7 +1460,7 @@ const MESSAGING: PageDoc = {
           items: [
             { text: "Your own Unifonic account, free to connect" },
             { text: "Your own Twilio account, free to connect" },
-            { text: "Your own WhatsApp account, free to connect" },
+            { text: "Your own WhatsApp account, free to connect", status: "coming" },
             { text: "An own WhatsApp number on Academorix's account", status: "coming" },
             { text: "Delivery log with the provider's error" },
             { text: "Texts to people who said yes only" },

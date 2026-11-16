@@ -896,9 +896,9 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   },
   {
     // Not in the price book yet: no price is typed here (the board's figure is an open decision).
+    // Live by the owner's decision of 2026-11-16 (`OWNER_LIVE_SLUGS` in ./addons-prices.ts).
     id: "shop",
     icon: "briefcase",
-    status: "coming",
     facts: [
       { label: "Price", value: AT_CHECKOUT },
       { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
@@ -909,7 +909,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     // Not in the price book yet: no price is typed here (the board's figure is an open decision).
     id: "operations",
     icon: "checklist",
-    status: "coming",
     facts: [
       { label: "Price", value: AT_CHECKOUT },
       { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
@@ -1549,8 +1548,6 @@ const PRICING_ADD_ONS: PageDoc = {
           "Branded store app, billed yearly",
           "Ads connector",
           "Showcase studio",
-          "Shop",
-          "Operations",
         ].map((feature) => ({ feature, status: "coming" as const })),
         checkCells: CHECK_CELLS,
         dashCells: DASH_CELLS,

@@ -4,6 +4,8 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
+  "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
+    "Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
   "Trust centre: security, residency and privacy":
     "Центр доверия: безопасность, размещение и конфиденциальность",
   "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":

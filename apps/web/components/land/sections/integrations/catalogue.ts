@@ -96,11 +96,8 @@ const DEFS: readonly EntryDef[] = [
     category: "messaging",
     source: { kind: "catalogue", id: "whatsapp" },
     price: { kind: "free" },
+    // Owner, 2026-11-16: WhatsApp is Coming. The catalogue's `soon` flag says the same.
     ownAccount: true,
-    checked: {
-      status: "live",
-      why: "messages go out on WhatsApp today (channel router, plan allowances); the console's connector page is what is still `soon`",
-    },
   },
   {
     slug: "resend",
@@ -109,9 +106,11 @@ const DEFS: readonly EntryDef[] = [
     source: { kind: "catalogue", id: "resend" },
     price: { kind: "included" },
     ownAccount: false,
+    // Owner, 2026-11-16: Resend is OUR email provider (listed as a subprocessor, shown as ours, Live)
+    // while "connect your own Resend" stays Coming. The catalogue's `soon` flag is the second one.
     checked: {
       status: "live",
-      why: "every Academorix email is sent through Resend today; sending from the academy's own domain is what is still `soon`",
+      why: "every Academorix email is sent through Resend today; connecting the academy's own Resend account is what is still `soon`",
     },
   },
   {
@@ -144,11 +143,8 @@ const DEFS: readonly EntryDef[] = [
     category: "calendar",
     source: { kind: "catalogue", id: "calendar" },
     price: { kind: "free" },
+    // Owner, 2026-11-16: Google Calendar is Live. The catalogue agrees (not `soon`).
     ownAccount: true,
-    checked: {
-      status: "coming",
-      why: "built, waiting for Google's app verification (CONTENT-MAP: staff calendar sync, Coming)",
-    },
   },
   {
     slug: "footbar",
@@ -194,9 +190,10 @@ const DEFS: readonly EntryDef[] = [
     price: { kind: "included" },
     ownAccount: false,
   },
-  // Support desks an academy may connect later through Apps (PAGE-TYPES section 5, owner 15 Nov):
-  // always Coming, never Live, and never a processor of Academorix's own (our support chat is the
-  // self-hosted Chatwoot in the UAE). No connector exists in the product's code yet.
+  // Support desks an academy may connect later through Apps (PAGE-TYPES section 5, owner 15 Nov;
+  // Intercom confirmed 2026-11-16): always Coming, never Live, and never a provider or processor of
+  // Academorix's own (Intercom is out of our stack; our support chat is the self-hosted Chatwoot in
+  // the UAE). No connector exists in the product's code yet.
   {
     slug: "intercom",
     name: "Intercom",

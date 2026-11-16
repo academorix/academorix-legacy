@@ -164,7 +164,7 @@ const DIRECTORY_CLOSE: IntegrationsCloseSection = {
   eyebrow: "Integrations",
   title: "Your tools, connected.",
   titleMark: "connected.",
-  body: "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.",
+  body: "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.",
   // "Book a demo" leads (the page's one lime action); the trial is the outline button beside it.
   primary: { label: "Book a demo", href: DEMO_HREF },
   secondary: { label: TRIAL, href: START_TRIAL_HREF },
@@ -231,7 +231,7 @@ const directory: PageDoc = {
         {
           icon: "tag",
           title: "Free and never metered",
-          body: "Connecting your own Stripe, Unifonic, Twilio, WhatsApp or Footbar account costs nothing.",
+          body: "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.",
         },
         {
           icon: "shield",
@@ -312,7 +312,7 @@ const directory: PageDoc = {
         {
           icon: "checklist",
           title: "Tell us which tool",
-          body: `${andList(comingNames)} are on the way because academies asked. Write to hello@academorix.com with the tool you need.`,
+          body: `${andList(comingNames)} are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.`,
           link: {
             label: "Suggest an integration",
             href: "mailto:hello@academorix.com?subject=Integration%20request",
@@ -386,8 +386,10 @@ const CONSOLE = {
   whatsapp: {
     does: ["Reminders and announcements on WhatsApp", "Replies land in your inbox"],
   },
+  // Resend is Academorix's own email provider (owner, 2026-11-16): the page says what it does for
+  // every academy. Connecting the academy's own Resend account is a separate, Coming, item.
   resend: {
-    does: ["Email from your own address", "Delivery and bounce reports"],
+    does: ["Invoices, reminders and messages by email", "Delivery and bounce reports"],
   },
   calendar: {
     does: [
@@ -666,7 +668,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
       return {
         title: "Message families where they read",
         mark: "where they read",
-        lead: "Reminders and announcements reach families on WhatsApp, on your own account, billed by Meta.",
+        lead: "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.",
         does: [...CONSOLE.whatsapp.does],
         faq: [costs(e.name)],
       };
@@ -676,6 +678,12 @@ function detailWords(e: IntegrationEntry): DetailWords {
         mark: "reaches families",
         lead: "Invoices, reminders and messages go out by email through Resend, with delivery and bounce reports. It is part of every plan.",
         does: [...CONSOLE.resend.does],
+        faq: [
+          {
+            q: "Can I connect my own Resend account?",
+            a: "Not yet. Resend is our email provider and sends your email on every plan. Connecting your own Resend account is coming.",
+          },
+        ],
       };
     case "google-calendar":
       return {

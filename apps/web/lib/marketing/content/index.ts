@@ -51,8 +51,8 @@ import type {
 
 import { localizeHrefs } from "@/lib/i18n/content";
 import { DEFAULT_LOCALE, stripLocale, type Locale } from "@/lib/i18n/locale";
-import { withCatalogue } from "@/lib/website/catalogue";
-import { applyStatuses, getStatusMap } from "@/lib/website/status";
+import { withCatalogue as withPrices } from "@/lib/website/catalogue";
+import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
 import { AR } from "./ar";
 import { draftDoc, translate, type Dictionary } from "./translate";
@@ -70,6 +70,14 @@ import type {
   NavigationDoc,
   SiteSettingsDoc,
 } from "./schema";
+
+/**
+ * What the website endpoints say over a document: the catalogue's prices, then the add-ons' chips
+ * from the Ops status record (only `/pricing...` documents).
+ */
+async function withCatalogue<T>(doc: T): Promise<T> {
+  return withAddOnStatuses(await withPrices(doc));
+}
 
 /* ---------------------------------------------------------------- REDESIGN DEFAULTS */
 

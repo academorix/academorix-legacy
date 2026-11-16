@@ -4,6 +4,7 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
+  "Staff calendar sync with Microsoft": "مزامنة تقويم الموظفين مع Microsoft",
   "Platform overview: one system for the whole academy":
     "نظرة على المنصة: نظام واحد للأكاديمية كلها",
   "Schedule, front desk, enrolment, payments, finance, safety, coaching, the app, websites, marketing, branches, AI and integrations: every capability of Academorix, with its own page.":

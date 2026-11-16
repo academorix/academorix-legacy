@@ -376,7 +376,7 @@ const TRUST: PageDoc = {
           {
             icon: "globe",
             lead: "Also outside the UAE:",
-            text: "Stripe, Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia",
+            text: "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia",
           },
           {
             icon: "eyeOff",
@@ -493,8 +493,8 @@ const TRUST: PageDoc = {
             {
               purpose: "Card payments",
               data: "Payer billing details, payout details",
-              location: "United States",
-              country: "US",
+              // Where Stripe processes is not confirmed by the owner yet: no location is stated.
+              location: "Set out in our DPA",
               provider: "Stripe",
             },
           ],

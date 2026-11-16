@@ -11,6 +11,7 @@ import { ExternalMark, SiteLink } from "../kit/link";
 import type { BarWords } from "../sections/founding/announcement";
 import { announcementForPath } from "./announcement-action";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
+import { linksToPage, pageOf } from "./announcement-path";
 
 /** Fired in this tab when the bar is closed (the `storage` event covers other tabs). */
 const CHANGED = "ax:announcement";
@@ -34,10 +35,6 @@ function subscribe(notify: () => void) {
 
 /** Keys closed in this page view when storage is blocked. */
 const closedHere = new Set<string>();
-
-/** The page's path as the backend matches it: no language prefix, no trailing slash. */
-const pageOf = (pathname: string | null): string =>
-  (pathname ?? "/").replace(/^\/(ar|ru|en)(?=\/|$)/, "").replace(/\/$/, "") || "/";
 
 /**
  * The announcement bar (PAGE-TYPES section 11; `.ld-annc`): the first thing on a page, above the
@@ -82,7 +79,10 @@ export function AnnouncementBarView({
     };
   }, [ask, path, locale]);
 
-  const bar = path === "/" ? home : path in asked ? asked[path]! : sitewide;
+  const picked = path === "/" ? home : path in asked ? asked[path]! : sitewide;
+  // A bar never shows on the page its own link points at (the founding bar on /founding), whatever
+  // the backend targets say and including the fallback words.
+  const bar = picked && !linksToPage(path, picked.link.href) ? picked : null;
   const key = bar?.dismissKey ?? null;
   const hidden = useSyncExternalStore(
     subscribe,

@@ -2,8 +2,8 @@
   "own-domain": {
     "status": {
       "contentFile": "live",
-      "priceBook": "coming",
-      "decidedBy": "price-book"
+      "priceBook": "shipped",
+      "decidedBy": "site-record"
     },
     "capsule": {
       "lead": "AED 29.00",
@@ -234,8 +234,8 @@
   "payroll-wps": {
     "status": {
       "contentFile": "live",
-      "priceBook": "coming",
-      "decidedBy": "price-book"
+      "priceBook": "shipped",
+      "decidedBy": "site-record"
     },
     "capsule": {
       "lead": "AED 79.00",
@@ -446,8 +446,8 @@
   "shop": {
     "status": {
       "contentFile": "coming",
-      "priceBook": "coming",
-      "decidedBy": "content"
+      "priceBook": "shipped",
+      "decidedBy": "site-record"
     },
     "capsule": {
       "lead": "Price shown at checkout",
@@ -527,8 +527,8 @@
   "operations": {
     "status": {
       "contentFile": "coming",
-      "priceBook": "coming",
-      "decidedBy": "content"
+      "priceBook": "shipped",
+      "decidedBy": "site-record"
     },
     "capsule": {
       "lead": "Price shown at checkout",

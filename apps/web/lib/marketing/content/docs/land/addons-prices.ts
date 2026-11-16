@@ -118,8 +118,39 @@ function needsLine(id: AddOnId | null, fallback: string): string {
   return `Needs ${NAME(min)} or higher`;
 }
 
-/** The launch state of an add-on on the site: the price book decides, the content file backs it up. */
-export function statusOf(slug: AddOnSlug, fallback: "live" | "beta" | "coming"): ShipStatus {
+/**
+ * Add-ons the owner said are Live (2026-11-16: "the release will contain them and the price book
+ * must say so"): own domain, payroll and WPS, Shop, Operations. The price book (`launchState`
+ * "soon") is the build lane's and is not edited here, so the site's own status record carries the
+ * decision: this list is its build-time copy, and the Ops status chips `/pricing/add-ons/<slug>`
+ * (seeded Live by `services/platform/website/migrations/5_*`) are the same record read at run time
+ * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
+ * `live` for it: the two then agree on their own.
+ */
+export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = [
+  "own-domain",
+  "payroll-wps",
+  "shop",
+  "operations",
+];
+
+/** The status chip key of an add-on page in the Ops status record. */
+export const addOnChipKey = (slug: string): string => `/pricing/add-ons/${slug}`;
+
+type RecordStatus = "live" | "beta_invite" | "coming";
+
+/**
+ * The launch state of an add-on on the site. Order: the Ops status record (`record`, the chip of
+ * `addOnChipKey(slug)` when the website endpoint answered) wins; then the owner's Live list above;
+ * then the price book; then the content file's own state.
+ */
+export function statusOf(
+  slug: AddOnSlug,
+  fallback: "live" | "beta" | "coming",
+  record?: RecordStatus | null,
+): ShipStatus {
+  if (record) return record === "live" ? "shipped" : record === "beta_invite" ? "beta" : "coming";
+  if (OWNER_LIVE_SLUGS.includes(slug)) return "shipped";
   const id = ADDON_OF[slug];
   const state = id ? ADD_ONS[id].launchState : null;
   if (state === "live") return "shipped";
@@ -128,8 +159,9 @@ export function statusOf(slug: AddOnSlug, fallback: "live" | "beta" | "coming"):
   return fallback === "live" ? "shipped" : fallback;
 }
 
-/** Whether the price book (not the fallback) decided the status. */
-export function statusSource(slug: AddOnSlug): "price-book" | "content" {
+/** What decided the status: the owner's Live list, the price book, or the content file. */
+export function statusSource(slug: AddOnSlug): "site-record" | "price-book" | "content" {
+  if (OWNER_LIVE_SLUGS.includes(slug)) return "site-record";
   const id = ADDON_OF[slug];
   const state = id ? ADD_ONS[id].launchState : null;
   return state === "live" || state === "soon" || state === "after_launch"

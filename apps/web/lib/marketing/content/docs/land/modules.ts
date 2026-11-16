@@ -357,7 +357,7 @@ const SCHEDULE: PageDoc = {
       eyebrow: "Calendar sync",
       title: "The timetable in the calendars families already use",
       titleMark: "in the calendars families already use",
-      lede: "Every team, coach and athlete gets a private calendar feed to subscribe to. Two-way sync with the big calendar apps is next.",
+      lede: "Every team, coach and athlete gets a private calendar feed to subscribe to, and coaches can sync with their own Google Calendar. Microsoft 365 is next.",
       cards: [
         {
           title: "Calendar feeds",
@@ -369,7 +369,7 @@ const SCHEDULE: PageDoc = {
         {
           title: "Google Calendar",
           items: [
-            { text: "Works with", logos: ["Google Calendar"], status: "coming" },
+            { text: "Works with", logos: ["Google Calendar"] },
             { text: "Two-way sync with a coach's own calendar" },
           ],
         },

@@ -93,6 +93,8 @@ export function PreviewFrame({
   // A handle refused as not found usually means the token was replaced by a newer one (two
   // mints in flight): ask for one fresh token before showing the error, once per token.
   const renewedFor = useRef<string | null>(null);
+  const renew = useRef(preview.renew);
+  renew.current = preview.renew;
 
   // Every (re)load asks for a fresh handle and sets the frame's address from it. The previous
   // frame stays up until the new address is ready, so a save never blanks the page.
@@ -113,7 +115,7 @@ export function PreviewFrame({
         const refused = isApiError(error, "not_found");
         if (refused && renewedFor.current !== token) {
           renewedFor.current = token;
-          preview.renew();
+          renew.current();
           return;
         }
         setViewError(error);

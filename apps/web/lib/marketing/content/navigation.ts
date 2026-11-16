@@ -308,6 +308,7 @@ const TRUST: NavItem[] = [
   { title: "Data residency", href: "/trust/data-residency" },
   { title: "Security", href: "/security" },
   { title: "Guardian safety", href: "/safety" },
+  { title: "How academies are verified", href: "/trust/how-academies-are-verified" },
   { title: "System status", href: STATUS_URL, badge: "Coming" },
   { title: "Legal", href: "/legal" },
 ];

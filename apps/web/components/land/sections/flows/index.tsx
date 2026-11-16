@@ -5,8 +5,10 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { CertificateCheckSection } from "./certificate-check";
 import { StatusBoard } from "./status";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   statusBoard: StatusBoard as ComponentType<SectionProps<never>>,
+  certificateCheck: CertificateCheckSection as ComponentType<SectionProps<never>>,
 };

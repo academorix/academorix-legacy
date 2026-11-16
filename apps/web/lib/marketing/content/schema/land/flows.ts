@@ -67,4 +67,66 @@ export interface StatusBoardSection extends SectionBase {
   footer: { residency: string; times: string };
 }
 
-export type LandFlowsSection = StatusBoardSection;
+/** What a status chip of the certificate check says and the line beside it. */
+export interface CertificateCheckState {
+  title: string;
+  /** The line under the title. `{academy}`, `{date}` and `{number}` are filled by the page. */
+  line: string;
+}
+
+/**
+ * `certificateCheck` — the public certificate check on `/check`, `/check/<number>` and `/c/<token>`
+ * (board CertificateVerify, console canvas 3). One section holds every word of the page: the form,
+ * the five states of the board and the "not available" state. The page itself fills `{academy}`,
+ * `{date}`, `{number}` and `{time}` in the lines below; the award, the academy and the name come
+ * from the service as plain text, never as markup.
+ *
+ * Privacy (contract `PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`): a typed number never shows a name;
+ * only the QR token does, as printed on the certificate.
+ */
+export interface CertificateCheckSection extends SectionBase {
+  _type: "certificateCheck";
+  /** The number field and its buttons. */
+  form: {
+    label: string;
+    placeholder: string;
+    /** Under the field: where the number is printed. */
+    hint: string;
+    /** The submit button ("Check"). */
+    button: string;
+    /** The submit button after a check ("Check again"). */
+    again: string;
+    /** The heading and the button that open the form from an answer ("Check another certificate"). */
+    another: string;
+    /** The name of the form for a screen reader. */
+    formLabel: string;
+  };
+  /** "Checked {date}". */
+  checked: string;
+  /** The labels of the answer's rows. */
+  rows: {
+    awardedTo: string;
+    award: string;
+    academy: string;
+    issued: string;
+    revoked: string;
+    number: string;
+  };
+  /** The chip beside the academy's name ("Verified"), a link to how academies are verified. */
+  verified: { chip: string; label: string; href: string };
+  /** A valid certificate; `qrNote` after a QR scan, `numberNote` after a typed number. */
+  valid: { title: string; qrNote: string; numberNote: string };
+  revoked: CertificateCheckState;
+  notFound: CertificateCheckState & {
+    /** The line when the number cannot be shown (not a number at all) or the QR code is unknown. */
+    lineAny: string;
+  };
+  /** Too many tries. `countdown` has `{time}` ("Check again in {time}"). */
+  limited: CertificateCheckState & { hint: string; countdown: string };
+  /** The service did not answer. */
+  unavailable: CertificateCheckState;
+  /** The link to the explainer under every answer ("How academies are verified"). */
+  explainer: { label: string; href: string };
+}
+
+export type LandFlowsSection = StatusBoardSection | CertificateCheckSection;

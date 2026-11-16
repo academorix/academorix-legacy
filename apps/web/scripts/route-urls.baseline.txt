@@ -242,6 +242,8 @@
 /ar/trust
 /ar/trust/data-residency
 /ar/trust/data-residency/opengraph-image
+/ar/trust/how-academies-are-verified
+/ar/trust/how-academies-are-verified/opengraph-image
 /ar/trust/opengraph-image
 /ar/white-label
 /ar/white-label/opengraph-image
@@ -655,6 +657,8 @@
 /ru/trust
 /ru/trust/data-residency
 /ru/trust/data-residency/opengraph-image
+/ru/trust/how-academies-are-verified
+/ru/trust/how-academies-are-verified/opengraph-image
 /ru/trust/opengraph-image
 /ru/white-label
 /ru/white-label/opengraph-image
@@ -716,6 +720,8 @@
 /trust
 /trust/data-residency
 /trust/data-residency/opengraph-image
+/trust/how-academies-are-verified
+/trust/how-academies-are-verified/opengraph-image
 /trust/opengraph-image
 /white-label
 /white-label/opengraph-image

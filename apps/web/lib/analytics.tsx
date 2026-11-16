@@ -28,6 +28,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
+import { maskPrivatePath } from "@/lib/recognition/private-path";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -80,7 +81,9 @@ function buildAnalytics() {
 }
 
 function PageViews() {
-  useTrackPage(usePathname());
+  // A certificate number or a QR token in the address is a credential: only its route is counted.
+  const path = usePathname();
+  useTrackPage(path ? maskPrivatePath(path) : path);
   return null;
 }
 

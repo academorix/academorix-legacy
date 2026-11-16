@@ -106,4 +106,107 @@ export const statusBoard = defineSection("statusBoard", "System status page", [
   }),
 ]);
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [statusBoard];
+/** A state's title and line; `{academy}`, `{date}`, `{number}` and `{time}` are filled by the page. */
+const state = (extra: ReturnType<typeof str>[] = []) => [
+  str("title", { required: true }),
+  str("line", { required: true }),
+  ...extra,
+];
+
+export const certificateCheck = defineSection(
+  "certificateCheck",
+  "Certificate check (public page)",
+  [
+    obj(
+      "form",
+      [
+        str("label", { required: true, description: "Over the number field." }),
+        str("placeholder", { required: true, description: "An example number." }),
+        str("hint", {
+          required: true,
+          description: "Under the field: where the number is printed.",
+        }),
+        str("button", { required: true, description: "The submit button (Check)." }),
+        str("again", { required: true, description: "The submit button after a check." }),
+        str("another", {
+          required: true,
+          description: "The heading and the button that open the form from an answer.",
+        }),
+        str("formLabel", { required: true, description: "The form's name for a screen reader." }),
+      ],
+      { required: true },
+    ),
+    str("checked", { required: true, description: '"Checked {date}".' }),
+    obj(
+      "rows",
+      [
+        str("awardedTo", { required: true }),
+        str("award", { required: true }),
+        str("academy", { required: true }),
+        str("issued", { required: true }),
+        str("revoked", { required: true }),
+        str("number", { required: true }),
+      ],
+      { required: true },
+    ),
+    obj(
+      "verified",
+      [
+        str("chip", { required: true, description: "The chip beside the academy's name." }),
+        str("label", { required: true, description: "The link's name for a screen reader." }),
+        str("href", {
+          required: true,
+          description: "Where the chip leads: how academies are verified.",
+        }),
+      ],
+      { required: true },
+    ),
+    obj(
+      "valid",
+      [
+        str("title", { required: true }),
+        text("qrNote", {
+          required: true,
+          rows: 2,
+          description: "After a scan of the QR code: why the name shows.",
+        }),
+        text("numberNote", {
+          required: true,
+          rows: 2,
+          description: "After a typed number: where the name is.",
+        }),
+      ],
+      { required: true },
+    ),
+    obj("revoked", state(), { required: true }),
+    obj(
+      "notFound",
+      state([
+        str("lineAny", {
+          required: true,
+          description: "When the number cannot be shown, or the QR code is unknown.",
+        }),
+      ]),
+      {
+        required: true,
+      },
+    ),
+    obj(
+      "limited",
+      state([
+        str("hint", { required: true, description: "Under the field." }),
+        str("countdown", {
+          required: true,
+          description: 'On the button: "Check again in {time}".',
+        }),
+      ]),
+      { required: true },
+    ),
+    obj("unavailable", state(), { required: true }),
+    obj("explainer", [str("label", { required: true }), str("href", { required: true })], {
+      required: true,
+    }),
+  ],
+);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [statusBoard, certificateCheck];

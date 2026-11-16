@@ -2242,6 +2242,65 @@ export type Footer = {
   times: string;
 };
 
+export type CertificateCheckForm = {
+  label: string;
+  placeholder: string;
+  hint: string;
+  button: string;
+  again: string;
+  another: string;
+  formLabel: string;
+};
+
+export type Rows = {
+  awardedTo: string;
+  award: string;
+  academy: string;
+  issued: string;
+  revoked: string;
+  number: string;
+};
+
+export type Verified = {
+  chip: string;
+  label: string;
+  href: string;
+};
+
+export type Valid = {
+  title: string;
+  qrNote: string;
+  numberNote: string;
+};
+
+export type Revoked = {
+  title: string;
+  line: string;
+};
+
+export type NotFound = {
+  title: string;
+  line: string;
+  lineAny: string;
+};
+
+export type Limited = {
+  title: string;
+  line: string;
+  hint: string;
+  countdown: string;
+};
+
+export type Unavailable = {
+  title: string;
+  line: string;
+};
+
+export type Explainer = {
+  label: string;
+  href: string;
+};
+
 export type ModuleSplitCard = {
   pictogram?:
     | "symbol"
@@ -7943,6 +8002,26 @@ export type ModuleHero = {
   sceneHeight?: number;
   phoneShot?: ProductShot;
   bleed?: boolean;
+};
+
+export type CertificateCheck = {
+  _type: "certificateCheck";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  form: CertificateCheckForm;
+  checked: string;
+  rows: Rows;
+  verified: Verified;
+  valid: Valid;
+  revoked: Revoked;
+  notFound: NotFound;
+  limited: Limited;
+  unavailable: Unavailable;
+  explainer: Explainer;
 };
 
 export type StatusBoard = {
@@ -17503,6 +17582,9 @@ export type Legal = {
       } & StatusBoard)
     | ({
         _key: string;
+      } & CertificateCheck)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -18397,6 +18479,9 @@ export type Resource = {
     | ({
         _key: string;
       } & StatusBoard)
+    | ({
+        _key: string;
+      } & CertificateCheck)
     | ({
         _key: string;
       } & ModuleHero)
@@ -19328,6 +19413,9 @@ export type Solution = {
     | ({
         _key: string;
       } & StatusBoard)
+    | ({
+        _key: string;
+      } & CertificateCheck)
     | ({
         _key: string;
       } & ModuleHero)
@@ -20264,6 +20352,9 @@ export type Sport = {
       } & StatusBoard)
     | ({
         _key: string;
+      } & CertificateCheck)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -21159,6 +21250,9 @@ export type Page = {
       } & StatusBoard)
     | ({
         _key: string;
+      } & CertificateCheck)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -21645,6 +21739,15 @@ export type AllSanitySchemaTypes =
   | History
   | Past
   | Footer
+  | CertificateCheckForm
+  | Rows
+  | Verified
+  | Valid
+  | Revoked
+  | NotFound
+  | Limited
+  | Unavailable
+  | Explainer
   | ModuleSplitCard
   | Extra
   | Prev
@@ -22001,6 +22104,7 @@ export type AllSanitySchemaTypes =
   | ModuleCards
   | ModuleOverview
   | ModuleHero
+  | CertificateCheck
   | StatusBoard
   | LibraryChangelogTop
   | LibraryNewsletter
@@ -22506,6 +22610,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -23402,6 +23509,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & CareersRoles)
           | ({
               _key: string;
+            } & CertificateCheck)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
@@ -24295,6 +24405,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -25225,6 +25338,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -26158,6 +26274,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -27065,6 +27184,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & CareersRoles)
           | ({
               _key: string;
+            } & CertificateCheck)
+          | ({
+              _key: string;
             } & CertRoadmap)
           | ({
               _key: string;
@@ -27957,6 +28079,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -28852,6 +28977,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -29782,6 +29910,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)
@@ -30715,6 +30846,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & CareersRoles)
+          | ({
+              _key: string;
+            } & CertificateCheck)
           | ({
               _key: string;
             } & CertRoadmap)

@@ -163,6 +163,22 @@ const nextConfig = {
       ]),
     ];
   },
+  // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`): a number or a QR token
+  // is a credential, and an answer is about one certificate, so these addresses are never cached,
+  // never indexed and never send a Referer (the page also says so in its metadata).
+  async headers() {
+    const private_ = [
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+    ];
+    return LOCALE_ROOTS.flatMap((l) =>
+      ["/check", "/check/:number", "/c/:token"].map((path) => ({
+        source: `${l}${path}`,
+        headers: private_,
+      })),
+    );
+  },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
   async rewrites() {
     return {

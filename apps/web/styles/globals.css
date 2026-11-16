@@ -40,6 +40,7 @@
 @import "./land/apps.css";
 @import "./land/library.css";
 @import "./land/flows.css";
+@import "./land/certificate-check.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
 @import "./land/states.css";
 /* The sixteen add-on pages (/pricing/add-ons/<slug>): shared parts and one block per page. */

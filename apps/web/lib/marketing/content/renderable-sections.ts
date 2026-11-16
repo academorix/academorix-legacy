@@ -79,6 +79,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "careersHiring",
   "careersRoles",
   "certRoadmap",
+  "certificateCheck",
   "companyFacts",
   "companyHero",
   "comparison",

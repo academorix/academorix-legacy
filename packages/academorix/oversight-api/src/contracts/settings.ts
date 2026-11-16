@@ -10,6 +10,7 @@ import type {
   OfficialRef,
   TextRef,
 } from "./common";
+import type { SignInTestStep } from "./directory";
 import type { AuthorityBrand } from "./session";
 
 /*
@@ -48,6 +49,12 @@ export interface SignInTest {
     check: "signature" | "audience" | "clock" | "second_factor";
     passed: boolean;
   }[];
+  /**
+   * The test as typed steps, in the order they run (`reachable`, `certificate`, `attributes`,
+   * `groups`; a step after the first that fails is not run and is absent). Shapes and counts only,
+   * never a person's value. `passed` is true only when every step passed.
+   */
+  steps: readonly SignInTestStep[];
   /** What the directory sent, masked where it identifies a person beyond their work address. */
   received: readonly { field: DirectoryField; values: readonly string[] }[];
   /** What the person would get in Oversight. */

@@ -9,6 +9,12 @@ export const useApprovalChains = (enabled = true) =>
   useOversightRead("access", "listApprovalChains", undefined, { enabled });
 export const useAddApprovalChain = () => useOversightWrite("addApprovalChain", ["access", "audit"]);
 
-export const useCustomConnections = (enabled = true) =>
-  useOversightRead("settings", "listCustomConnections", undefined, { enabled });
+/** The connections the authority added. Polls while one waits for the other system (`asked`, `testing`). */
+export const useCustomConnections = (enabled = true, waiting = false) =>
+  useOversightRead("settings", "listCustomConnections", undefined, {
+    enabled,
+    refetchInterval: waiting ? 3000 : undefined,
+  });
 export const useAddConnection = () => useOversightWrite("addConnection", ["settings", "audit"]);
+/** Checks an added connection now; it is `testing` until the server's clock brings the result. */
+export const useTestConnection = () => useOversightWrite("testConnection", ["settings", "audit"]);

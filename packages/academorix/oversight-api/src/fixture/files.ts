@@ -68,6 +68,7 @@ function uploaderFor(rt: FixtureRuntime, purpose: UploadPurpose): Uploader {
     case "brand_logo_dark":
     case "brand_tab_icon":
     case "boundary_import":
+    case "directory_metadata":
       return official((c) => c.manageSettings);
     case "appeal_document":
       return official((c) => c.issueCaseSteps);
@@ -128,6 +129,7 @@ function staffMayRead(rt: FixtureRuntime, purpose: UploadPurpose): boolean {
       return can.sections.includes("inspections");
     case "boundary_import":
     case "portal_import":
+    case "directory_metadata":
       return can.manageSettings;
   }
 }
@@ -242,6 +244,7 @@ const TYPES_OF_EXTENSION: Readonly<Record<string, readonly string[]>> = {
   ".geojson": ["application/geo+json", "application/json"],
   ".json": ["application/json", "application/geo+json"],
   ".csv": ["text/csv"],
+  ".xml": ["application/xml", "text/xml"],
 };
 
 const extensionOf = (name: string) => {

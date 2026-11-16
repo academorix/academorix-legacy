@@ -35,6 +35,8 @@ import {
   type LeafSlot,
   type OfficeSlot,
 } from "./base";
+import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
+import { effectiveDirectory, signInSteps } from "./directory";
 import { figuresOf } from "./figures";
 import { addDays, notFound } from "./reach";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
@@ -78,13 +80,6 @@ const t = (key: string, params?: TextRef["params"]): TextRef =>
 /* ───────────────────────────── Sign-in and directory ───────────────────────────── */
 
 const DEFAULT_POLICY: SignInPolicy = { requireSso: true, sessionHours: 12, reauthForRecords: true };
-const CERTIFICATE = { validFrom: "2023-12-13", validTo: "2026-12-13", ending: "9C:41:7E" } as const;
-
-const daysUntil = (day: string) =>
-  Math.round(
-    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${LOCAL_TODAY}T00:00:00Z`)) / 86_400_000,
-  );
-
 /** A work address made from a person's name: the sample world has no real mailbox. */
 function emailOf(world: World, name: string): string {
   const words = name
@@ -94,55 +89,24 @@ function emailOf(world: World, name: string): string {
   return `${words.join(".")}@${world.def.access.emailDomains[0]}`;
 }
 
-/** An office's name as one word of a directory group ("Northern office" gives "Northern"). */
-const groupWord = (world: World, slot: OfficeSlot) =>
-  world.officeOf[slot].name.en.replace(/\s+office$/i, "").replace(/\s+/g, "");
-
-function groupsOf(world: World): DirectoryGroup[] {
-  const p = world.def.directory.groupPrefix;
-  const all = { kind: "all" } as const;
-  const office = (slot: OfficeSlot) =>
-    ({ kind: "office", officeId: world.officeOf[slot].id }) as const;
-  const g = (
-    group: string,
-    role: DirectoryGroup["role"],
-    reach: DirectoryGroup["reach"],
-    people: number,
-    twoAdministrators = false,
-  ): DirectoryGroup => ({ group: `${p}-${group}`, role, reach, people, twoAdministrators });
-  return [
-    g("Chair", "chairman", all, 1),
-    g("Licensing-Heads", "head_of_licensing", all, 1),
-    g("Approvers", "approver", all, 2, true),
-    g(`Inspectors-${groupWord(world, "b")}`, "inspector", office("b"), 1),
-    g(`Inspectors-${groupWord(world, "c")}`, "inspector", office("c"), 1),
-    g(`Inspectors-${groupWord(world, "a")}`, "inspector", office("a"), 0),
-    g("Reviewers", "reviewer", all, 2),
-    g(
-      `Reviewers-${world.areaOf.c1.name.en.replace(/\s+/g, "")}`,
-      "reviewer",
-      { kind: "area", areaId: world.areaOf.c1.id },
-      1,
-    ),
-    g("Safeguarding", "safeguarding_lead", all, 1, true),
-    g("Analysts", "analyst", all, 1),
-    g("CallCentre", "call_centre", all, 1),
-    g("Audit", "auditor", all, 1, true),
-  ];
-}
-
-function testOf(world: World, at: string, by: OfficialRef): SignInTest {
+function testOf(rt: FixtureRuntime, world: World, at: string, by: OfficialRef): SignInTest {
   const me = world.official("licensing");
   const p = world.def.directory.groupPrefix;
+  const steps = signInSteps(rt, world);
+  // The four typed steps decide the result; the older checks follow them.
+  const passed = steps.length === 4 && steps.every((s) => s.passed);
+  const reached = steps.some((s) => s.step === "reachable" && s.passed);
+  const certificate = steps.some((s) => s.step === "certificate" && s.passed);
   return {
-    passed: true,
+    passed,
     at: world.at(at),
     by,
+    steps,
     checks: [
-      { check: "signature", passed: true },
-      { check: "audience", passed: true },
-      { check: "clock", passed: true },
-      { check: "second_factor", passed: true },
+      { check: "signature", passed: reached && certificate },
+      { check: "audience", passed: reached },
+      { check: "clock", passed: reached },
+      { check: "second_factor", passed },
     ],
     received: [
       { field: "unique_id", values: ["•••• 4b9e"] },
@@ -160,13 +124,14 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
   const admin = adminOf(rt);
   const host = world.def.directory.host;
   const own = world.authority.hosts.officials;
-  const protocol = world.profile.signInMethods[0]?.kind === "saml" ? "saml" : "oidc";
-  const base = protocol === "saml" ? "saml" : "oidc";
+  // What the authority's IT team saved (`saveDirectoryConnection`) replaces the sample connection.
+  const directory = effectiveDirectory(rt, world);
+  const base = directory.protocol;
   const licensing = world.officialRef("licensing");
   const chair = world.officialRef("chair");
   const lastTest = admin.signInTest
-    ? testOf(world, admin.signInTest.at, world.officialRef(admin.signInTest.by))
-    : testOf(world, "2026-11-14T16:05:00", licensing);
+    ? testOf(rt, world, admin.signInTest.at, world.officialRef(admin.signInTest.by))
+    : testOf(rt, world, "2026-11-14T16:05:00", licensing);
   const me = world.official("licensing");
   const demoChanges = admin.auditLog
     .filter((l) => l.what.key === "saved_sign_in_policy" || l.what.key === "tested_sign_in")
@@ -184,9 +149,9 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
     ],
     connection: {
       provider: world.def.directory.provider,
-      protocol,
+      protocol: directory.protocol,
       connectedOn: CONNECTED_ON,
-      metadataUrl: `${host}/${base}/metadata`,
+      metadataUrl: directory.url ?? directory.file?.name ?? `${host}/${base}/metadata`,
       metadataReadAt: world.at("2026-11-14T16:02:00"),
       refreshHours: 24,
       entityId: `${host}/idp`,
@@ -221,7 +186,7 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
     policy: admin.signInPolicy ?? DEFAULT_POLICY,
     domains: world.def.access.emailDomains,
     outside: { people: 1, maxDays: 90 },
-    groups: groupsOf(world),
+    groups: directory.groups,
     provisioning: {
       on: true,
       lastSyncAt: world.at("2026-11-14T16:30:00"),
@@ -779,7 +744,7 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
           what: t("tested_sign_in"),
           academy: "all",
         });
-        return testOf(caller.world, LOCAL_NOW, caller.world.officialRef(caller.official.key));
+        return testOf(rt, caller.world, LOCAL_NOW, caller.world.officialRef(caller.official.key));
       }),
 
     getBrandSettings: () => rt.read("getBrandSettings", () => brand(manager(rt), rt)),

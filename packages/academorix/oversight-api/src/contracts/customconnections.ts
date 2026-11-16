@@ -3,10 +3,29 @@ import type { Idempotent, IsoDate, IsoDateTime, OfficialRef } from "./common";
 /*
  * ADD A CONNECTION (board CcConnections, the "Add a connection" button): another system or
  * partner the authority asks to connect, beside the built-in cards. Adding one is asking: the
- * other system has not answered, so the card says "Not connected" and the day it was asked. A
- * connection is a check against another system on a date, never a live claim about it, and
- * carries no child. Needs the right to change settings; a line of the audit log.
+ * connection is `asked` until the other system answers (the server's clock; the fixture simulates
+ * the answer), then `connected`, `failing` or `expired`; `testConnection` checks it again
+ * (`testing`, then its result). A connection is a check against another system on a date, never a
+ * live claim about it, and carries no child. Needs the right to change settings; a line of the
+ * audit log.
+ *
+ * States and transitions (the server moves them; a screen only reads and polls):
+ *
+ *   not_connected --addConnection--> asked --other system answers--> connected | failing | expired
+ *   connected | failing | expired --testConnection--> testing --result--> connected | failing | expired
+ *
+ * (`not_connected` is only what a connection added before the states existed reads as, never a
+ * state a new one has.) `expired`: the other system's agreement ran out; a test cannot make it
+ * `connected` until it is renewed.
  */
+
+export type ConnectionState =
+  | "not_connected"
+  | "asked"
+  | "testing"
+  | "connected"
+  | "failing"
+  | "expired";
 
 /** How the system takes part: checked by date, sent counts, or an academy-style file it sends. */
 export type CustomConnectionMode = "check" | "counts" | "file";
@@ -18,8 +37,12 @@ export interface CustomConnection {
   /** What it checks or what is sent, one sentence. */
   purpose: string;
   mode: CustomConnectionMode;
-  status: "not_connected";
+  status: ConnectionState;
   askedOn: IsoDate;
+  /** While `asked`: when the other system is expected to answer. */
+  answerDue?: IsoDateTime;
+  /** The last test's time and result, or none yet. */
+  lastTest?: { at: IsoDateTime; passed: boolean };
   addedBy: OfficialRef;
   addedAt: IsoDateTime;
 }
@@ -33,13 +56,19 @@ export interface CustomConnectionsView {
     purposeMax: number;
     maxConnections: number;
   };
-  can: { add: boolean };
+  can: { add: boolean; test: boolean };
+  /** While a connection is `asked` or `testing`: seconds to wait before reading again (a poll hint). */
+  retryAfterSeconds?: number;
 }
 
 export interface AddConnectionInput extends Idempotent {
   name: string;
   purpose: string;
   mode: CustomConnectionMode;
+}
+
+export interface TestConnectionInput extends Idempotent {
+  id: string;
 }
 
 export interface CustomConnectionsApi {
@@ -52,4 +81,11 @@ export interface CustomConnectionsApi {
    * the limit.
    */
   addConnection(input: AddConnectionInput): Promise<CustomConnection>;
+  /**
+   * Checks the connection now: it is `testing` until the server's clock says the result is in,
+   * then `connected`, `failing` or `expired`. Needs `can.manageSettings`. `not_found` for an id that
+   * is not an added connection; `failed_precondition`: `not_answered` (still `asked`),
+   * `already_testing`, `not_connected`. A line of the audit log.
+   */
+  testConnection(input: TestConnectionInput): Promise<CustomConnection>;
 }

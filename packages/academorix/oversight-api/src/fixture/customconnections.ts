@@ -1,5 +1,6 @@
 import type {
   AddConnectionInput,
+  ConnectionState,
   CustomConnection,
   CustomConnectionMode,
   CustomConnectionsApi,
@@ -9,6 +10,7 @@ import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomConnection } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
+import { opsOf, type StoredConnection } from "./ops-state";
 import type { Caller, FixtureRuntime } from "./runtime";
 
 /*
@@ -26,16 +28,71 @@ const invalid = (details: { field: string; message: string }[]) =>
 const refused = (message: string, reason: string) =>
   new ApiError("failed_precondition", message, [], reason);
 
-const view = ({ world }: Caller, stored: StoredCustomConnection): CustomConnection => ({
-  id: stored.id,
-  name: stored.name,
-  purpose: stored.purpose,
-  mode: stored.mode,
-  status: "not_connected",
-  askedOn: stored.at.slice(0, 10) || LOCAL_TODAY,
-  addedBy: world.officialRef(stored.by),
-  addedAt: world.at(stored.at),
-});
+/** How long the other system takes to answer, and how long a test takes (the fixture's clock). */
+const ANSWER_MS = 20_000;
+const TEST_MS = 6_000;
+
+/**
+ * What the other system will answer, from its name (the simulation's rule): a name with
+ * `expired` in it answers that its agreement has expired, one with `failing` that its check
+ * fails, any other connects.
+ */
+const answerOf = (name: string): StoredConnection["willAnswer"] | "expired" =>
+  /expired/i.test(name) ? "expired" : /fail/i.test(name) ? "failing" : "connected";
+
+/** The simulation's record of a connection, made when it is asked (or the first time it is read). */
+function simOf(rt: FixtureRuntime, stored: StoredCustomConnection): StoredConnection {
+  const ops = opsOf(rt);
+  const known = ops.connections[stored.id];
+  if (known) return known;
+  const now = rt.now();
+  // A connection stored before states existed was asked long ago: it has been answered.
+  const made: StoredConnection = {
+    id: stored.id,
+    state: "asked",
+    askedAt: now - 10 * ANSWER_MS,
+    answerAt: now - 9 * ANSWER_MS,
+    willAnswer: answerOf(stored.name) === "failing" ? "failing" : "connected",
+    testStartedAt: null,
+    testedAt: null,
+    expiresAt: answerOf(stored.name) === "expired" ? now - 1 : null,
+  };
+  ops.connections[stored.id] = made;
+  return made;
+}
+
+/** The state at `now`: asked until the answer, testing until the result. */
+function stateOf(sim: StoredConnection, now: number): ConnectionState {
+  if (sim.testStartedAt !== null && now < sim.testStartedAt + TEST_MS) return "testing";
+  if (sim.answerAt !== null && now < sim.answerAt && sim.testedAt === null) return "asked";
+  return sim.expiresAt !== null && sim.expiresAt <= now ? "expired" : sim.willAnswer;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+const view = (
+  rt: FixtureRuntime,
+  { world }: Caller,
+  stored: StoredCustomConnection,
+): CustomConnection => {
+  const sim = simOf(rt, stored);
+  const now = rt.now();
+  const status = stateOf(sim, now);
+  return {
+    id: stored.id,
+    name: stored.name,
+    purpose: stored.purpose,
+    mode: stored.mode,
+    status,
+    askedOn: stored.at.slice(0, 10) || LOCAL_TODAY,
+    ...(status === "asked" && sim.answerAt !== null ? { answerDue: iso(sim.answerAt) } : {}),
+    ...(sim.testedAt !== null && now >= sim.testedAt
+      ? { lastTest: { at: iso(sim.testedAt), passed: status === "connected" } }
+      : {}),
+    addedBy: world.officialRef(stored.by),
+    addedAt: world.at(stored.at),
+  };
+};
 
 export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsApi {
   const reader = (): Caller => {
@@ -48,10 +105,18 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
     listCustomConnections: () =>
       rt.read("listCustomConnections", (): CustomConnectionsView => {
         const caller = reader();
+        const connections = [...adminOf(rt).customConnections]
+          .reverse()
+          .map((c) => view(rt, caller, c));
+        const waiting = connections.some((c) => c.status === "asked" || c.status === "testing");
         return {
-          connections: [...adminOf(rt).customConnections].reverse().map((c) => view(caller, c)),
+          connections,
           options: OPTIONS,
-          can: { add: caller.official.can.manageSettings },
+          can: {
+            add: caller.official.can.manageSettings,
+            test: caller.official.can.manageSettings,
+          },
+          ...(waiting ? { retryAfterSeconds: 3 } : {}),
         };
       }),
 
@@ -91,12 +156,48 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
           at: LOCAL_NOW,
         };
         admin.customConnections.push(stored);
+        // Asking starts the other system's clock: it answers a little later.
+        const now = rt.now();
+        const answer = answerOf(name);
+        opsOf(rt).connections[stored.id] = {
+          id: stored.id,
+          state: "asked",
+          askedAt: now,
+          answerAt: now + ANSWER_MS,
+          willAnswer: answer === "failing" ? "failing" : "connected",
+          testStartedAt: null,
+          testedAt: null,
+          expiresAt: answer === "expired" ? now + ANSWER_MS : null,
+        };
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: { key: "added_connection", params: { name } },
           academy: "all",
         });
-        return view(caller, stored);
+        return view(rt, caller, stored);
+      }),
+
+    testConnection: ({ id, idempotencyKey }) =>
+      rt.write("testConnection", idempotencyKey, () => {
+        const caller = reader();
+        const stored = adminOf(rt).customConnections.find((c) => c.id === id);
+        if (!stored) throw new ApiError("not_found", "Not found.");
+        const sim = simOf(rt, stored);
+        const now = rt.now();
+        const state = stateOf(sim, now);
+        if (state === "asked")
+          throw refused("The other system has not answered yet.", "not_answered");
+        if (state === "testing") throw refused("A test is already running.", "already_testing");
+        if (state === "not_connected")
+          throw refused("This connection does not exist yet.", "not_connected");
+        sim.testStartedAt = now;
+        sim.testedAt = now + TEST_MS;
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: { key: "tested_connection", params: { name: stored.name } },
+          academy: "all",
+        });
+        return view(rt, caller, stored);
       }),
   };
 }

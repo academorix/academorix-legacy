@@ -31,6 +31,7 @@ export const UPLOAD_PURPOSES = [
   "quick_note_photo",
   "boundary_import",
   "portal_import",
+  "directory_metadata",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -104,6 +105,13 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadPurpose, UploadLimit>> = {
     maxBytes: 5 * MIB,
     contentTypes: ["text/csv"],
     extensions: [".csv"],
+    facilityOnly: false,
+  },
+  /** The identity provider's SAML metadata document (`saveDirectoryConnection` with `metadataFileId`). */
+  directory_metadata: {
+    maxBytes: 2 * MIB,
+    contentTypes: ["application/xml", "text/xml"],
+    extensions: [".xml"],
     facilityOnly: false,
   },
 };

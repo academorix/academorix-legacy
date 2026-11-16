@@ -197,7 +197,7 @@ describe.each(AUTHORITIES)("added chains and connections (%s)", (authorityId) =>
     });
     expect(added).toMatchObject({
       name: "Municipal pools registry",
-      status: "not_connected",
+      status: "asked",
       mode: "check",
     });
     expect(added.askedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);

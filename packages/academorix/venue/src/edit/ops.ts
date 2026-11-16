@@ -90,7 +90,8 @@ export const nextPathId = (m: VenueModel) =>
 /** "Padel court" for the kind `padel`; the explanatory bracket of a label is not part of a name. */
 export const kindBaseName = (kindKey: string) => kindOf(kindKey).label.replace(/\s*\(.*\)\s*$/, "");
 
-function nextName(base: string, taken: Iterable<string>): string {
+/** `base 1`, `base 2`, ...: the first name nobody uses yet. */
+export function uniqueName(base: string, taken: Iterable<string>): string {
   const used = new Set(taken);
   for (let n = 1; ; n++) {
     const name = `${base} ${n}`;
@@ -177,7 +178,7 @@ export function addSpace(
   const id = opts.id && !m.spaces.some((s) => s.id === opts.id) ? opts.id : nextSpaceId(m, kindKey);
   const name =
     opts.name?.trim() ||
-    nextName(
+    uniqueName(
       kindBaseName(kindKey),
       m.spaces.map((s) => s.name),
     );
@@ -368,7 +369,7 @@ export function addBuilding(
     id,
     name:
       opts.name?.trim() ||
-      nextName(
+      uniqueName(
         "Building",
         m.buildings.map((x) => x.name),
       ),
@@ -610,7 +611,7 @@ export function addGate(
     id,
     name:
       opts.name?.trim() ||
-      nextName(
+      uniqueName(
         "Gate",
         m.gates.map((g) => g.name),
       ),
@@ -670,6 +671,16 @@ export function addPath(
     points: points.map((p) => [r2(p[0]), r2(p[1])] as Vec2),
   };
   return { ...m, paths: [...m.paths, path] };
+}
+
+/** Change a path's width, 0.5 m to 30 m. */
+export function updatePath(m: VenueModel, id: string, patch: { width?: number }): VenueModel {
+  const p = m.paths.find((x) => x.id === id);
+  if (!p || patch.width === undefined || !Number.isFinite(patch.width)) return m;
+  const width = r2(clamp(patch.width, 0.5, 30));
+  return width === p.width
+    ? m
+    : { ...m, paths: m.paths.map((x) => (x.id === id ? { ...x, width } : x)) };
 }
 
 export function removePath(m: VenueModel, id: string): VenueModel {

@@ -17,6 +17,8 @@ export interface History {
   push(next: VenueModel): History;
   undo(): History;
   redo(): History;
+  /** Change the present model without a step of its own (a nudge made again within a moment). */
+  replace(next: VenueModel): History;
   /** Start over from another model with no steps (a reload of the draft). */
   reset(model: VenueModel): History;
 }
@@ -44,6 +46,9 @@ function make(
     redo() {
       if (!future.length) return h;
       return make(future[0]!, [...past, present], future.slice(1));
+    },
+    replace(next) {
+      return next === present ? h : make(next, past, []);
     },
     reset(model) {
       return make(model, [], []);

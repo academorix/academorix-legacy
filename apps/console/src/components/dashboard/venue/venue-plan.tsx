@@ -21,7 +21,8 @@ export interface VenuePlanProps {
 
 const f = (v: number) => Math.round(v * 100) / 100;
 
-function marks(ops: MarkOp[]) {
+/** The chalk lines of a space as SVG, shared with the editor's plan. */
+export function marks(ops: MarkOp[]) {
   return ops.map((o, i) => {
     switch (o.t) {
       case "line":

@@ -31,6 +31,7 @@ import {
   LayoutSideContentLeft,
   LayoutSideContentRight,
   Minus,
+  Pencil,
   Plus,
   Square,
   ArrowsExpand,
@@ -50,7 +51,7 @@ import {
   Tooltip,
 } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
@@ -92,6 +93,7 @@ export function VenueBenchView() {
   const wide = useMediaQuery("(min-width: 1024px)");
   useShellChrome("canvas", wide);
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const source = params.get("venue") ?? DEFAULT_SOURCE;
   const selected = params.get("space");
@@ -418,6 +420,17 @@ export function VenueBenchView() {
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
+          {academyId && summary?.canManage ? (
+            <Button
+              data-testid="edit-venue"
+              size="sm"
+              variant="secondary"
+              onPress={() => void navigate(`/academy/facilities/venues/${academyId}/edit`)}
+            >
+              <Pencil aria-hidden className="size-4" />
+              {t("console.venueBench.edit")}
+            </Button>
+          ) : null}
           {summary?.canManage && summary.status !== "not_set_up" ? (
             <ViewSegment
               ariaLabel={t("console.venueBench.copy")}

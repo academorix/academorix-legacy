@@ -6,6 +6,7 @@ import { levelsOf, parseVenueModel, type VenueModel } from "../model";
 import { downtown, marina } from "../samples/index";
 import { parseDxf, underlayFromDxf } from "./dxf";
 import { createHistory, MAX_HISTORY } from "./history";
+import { calibratePlacement, fitWidthScale } from "./underlay";
 import {
   addBuilding,
   addGate,
@@ -27,6 +28,7 @@ import {
   setPlot,
   setRoomLevel,
   setSpaceKind,
+  updatePath,
   VenueEditError,
 } from "./ops";
 import { nearestEdge, resizeRectByHandle, rotationFromPointer, snapPoint, snapRect } from "./snap";
@@ -262,6 +264,21 @@ describe("gates, paths and the plot", () => {
     expect(addGate(m, 9, 1)).toBe(m);
   });
 
+  it("changes a path's width within 0.5 m to 30 m", () => {
+    const m = addPath(
+      plain(),
+      [
+        [10, 10],
+        [10, 40],
+      ],
+      3,
+      { id: "p" },
+    );
+    expect(updatePath(m, "p", { width: 6 }).paths[0]!.width).toBe(6);
+    expect(updatePath(m, "p", { width: 99 }).paths[0]!.width).toBe(30);
+    expect(updatePath(m, "q", { width: 6 })).toBe(m);
+  });
+
   it("adds a path", () => {
     const m = addPath(plain(), [
       [10, 10],
@@ -400,6 +417,16 @@ describe("history (E7)", () => {
     h = h.undo().push(addSpace(b, "tennis", [30, 40]));
     expect(h.canRedo).toBe(false);
     expect(h.present.spaces.map((s) => s.kind)).toEqual(["padel", "tennis"]);
+  });
+
+  it("replace changes the present model without a step of its own", () => {
+    const a = plain();
+    const b = addSpace(a, "padel", [20, 15]);
+    const c = addSpace(a, "padel", [25, 15]);
+    const h = createHistory(a).push(b).replace(c);
+    expect(h.present).toBe(c);
+    expect(h.past).toEqual([a]);
+    expect(h.undo().present).toBe(a);
   });
 
   it("the same model again is not a step; the oldest steps fall away past 200", () => {
@@ -591,5 +618,32 @@ describe("DXF reader (E3)", () => {
   it("answers an empty drawing and nonsense without throwing", () => {
     expect(underlayFromDxf("").segments).toEqual([]);
     expect(underlayFromDxf("not a dxf at all\nreally").extentMetres).toBeNull();
+  });
+});
+
+describe("underlay scale (E3)", () => {
+  it("a plan with a marked 40 m line places shapes to that scale", () => {
+    // a picture 1000 px wide shown at 0.05 m per pixel; two points 800 px apart show as 40 m, typed as 32 m
+    const pl = { at: [10, 5] as [number, number], scale: 0.05 };
+    const a: [number, number] = [20, 15];
+    const b: [number, number] = [60, 15];
+    const next = calibratePlacement(pl, a, b, 32);
+    expect(next.scale).toBeCloseTo(0.04, 6);
+    // the point that was marked first stays where it was on the plan
+    const before = [pl.at[0] + ((a[0] - pl.at[0]) / pl.scale) * pl.scale, 0];
+    const px = (a[0] - pl.at[0]) / pl.scale;
+    expect(next.at[0] + px * next.scale).toBeCloseTo(a[0], 2);
+    expect(before[0]).toBeCloseTo(a[0], 6);
+    // and the marked length now measures what was typed
+    const pxB = (b[0] - pl.at[0]) / pl.scale;
+    expect((pxB - px) * next.scale).toBeCloseTo(32, 2);
+  });
+
+  it("ignores nonsense and gives a first guess that fits the plot's width", () => {
+    const pl = { at: [0, 0] as [number, number], scale: 1 };
+    expect(calibratePlacement(pl, [1, 1], [1, 1], 5)).toBe(pl);
+    expect(calibratePlacement(pl, [1, 1], [4, 5], -2)).toBe(pl);
+    expect(fitWidthScale(100, 2000)).toBe(0.05);
+    expect(fitWidthScale(100, 0)).toBe(1);
   });
 });

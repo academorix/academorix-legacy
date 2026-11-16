@@ -18,7 +18,7 @@ import { generatedGone, generatedMetadata, generatedPage } from "@/components/si
 import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
 import { exactLocale } from "@/lib/locales";
-import { LANGUAGE_NAMES, wordsFor } from "@/lib/words";
+import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/lib/words";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
   languageAlternates,
@@ -308,7 +308,7 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
       />
     );
   }
-  const labels = wordsFor(found.words, locale).labels;
+  const labels = classicLabels(wordsFor(found.words, locale).labels, locale);
   const now = new Date();
   const ctx = { locale, fallback, labels, now };
   const logo = httpsUrl(found.academy.logoUrl);

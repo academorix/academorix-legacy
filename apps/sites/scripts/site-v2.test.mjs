@@ -42,7 +42,8 @@ import {
   V2_DARK_GROUNDS,
   V2_INK,
 } from "../lib/color.ts";
-import { normalizeDocument } from "./classic-snapshot.mjs";
+import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
+import { classicLabels } from "../lib/words.ts";
 
 import { W } from "./fixtures/words.mjs";
 
@@ -220,6 +221,64 @@ test("the classic snapshot normaliser keeps markup and JSON-LD, drops build nois
     a,
     '<link href="/_next/static/~"/><script type="application/ld+json">{"a":1}</script>',
   );
+});
+
+test("the classic snapshots are the base build's bytes: chunk tags are the only noise, the markup and text are pinned", () => {
+  // Audit w12 (block): the stored snapshots were edited to accept a new Arabic skip link. They are the
+  // base's again, and a run of async chunk tags (bundle size, not markup) is collapsed on both sides.
+  const chunk = '<script src="/_next/static/~" async=""></script>';
+  const base = read("scripts", "fixtures", "classic-home-ar.html");
+  assert.equal(
+    base.split(chunk).length - 1,
+    5,
+    "the stored snapshot keeps the base build's chunk tags (four in the head, one at the end)",
+  );
+  const served = base.replace(`${chunk}\n    ${chunk}\n    ${chunk}\n    ${chunk}`, chunk);
+  assert.notEqual(served, base);
+  assert.equal(
+    oneChunkTag(base),
+    oneChunkTag(served),
+    "a run of chunk tags is one tag on both sides",
+  );
+  assert.equal(oneChunkTag(served), served);
+  // only a run of the same tag is collapsed: any other change in the head or body still shows
+  assert.notEqual(
+    oneChunkTag(base),
+    oneChunkTag(base.replace("<title>Falcons FC</title>", "<title>Falcons</title>")),
+  );
+  assert.notEqual(
+    oneChunkTag(base),
+    oneChunkTag(base.replace("انتقل إلى المحتوى", "انتقلوا إلى المحتوى")),
+  );
+  // the classic Arabic skip link is the one the base wrote (singular address), English unchanged
+  assert.match(base, /<a class="skip" href="#content">انتقل إلى المحتوى<\/a>/);
+  assert.match(
+    read("scripts", "fixtures", "classic-home-en.html"),
+    /<a class="skip" href="#content">Skip to content<\/a>/,
+  );
+});
+
+test("the classic site keeps the Arabic frame words it always had, the revamp the catalogue's", () => {
+  const catalogue = {
+    skip: "انتقلوا إلى المحتوى",
+    eventFree: "مجانًا",
+    eventBook: "احجزوا مكانًا",
+    eventsNone: "لا توجد مواعيد قادمة حاليًا. عودوا قريبًا.",
+    home: "الرئيسية",
+  };
+  const classic = classicLabels(catalogue, "ar");
+  assert.equal(classic.skip, "انتقل إلى المحتوى");
+  assert.equal(classic.eventFree, "مجاناً");
+  assert.equal(classic.eventBook, "احجز مكاناً");
+  assert.equal(classic.eventsNone, "لا توجد مواعيد قادمة حالياً. عُد قريباً.");
+  assert.equal(classic.home, "الرئيسية", "every other word is the catalogue's");
+  // English and Russian were never different: the catalogue's words pass through untouched
+  assert.equal(classicLabels(catalogue, "en"), catalogue);
+  assert.equal(classicLabels(catalogue, "ru"), catalogue);
+  // the classic page reads its words through the pin; the revamped page does not
+  const classicPage = read("app", "[locale]", "[[...path]]", "page.tsx");
+  assert.match(classicPage, /classicLabels\(wordsFor\(found\.words, locale\)\.labels, locale\)/);
+  assert.equal(/classicLabels/.test(read("components", "site", "page.tsx")), false);
 });
 
 // --- Stage 2: design values, dark-mode buttons, the v2 not-found page, branch sports ---------

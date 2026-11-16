@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
-import { normalizeDocument } from "./classic-snapshot.mjs";
+import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
 import { LOCALE_CODES } from "../locale-codes.mjs";
 import { firstPaintFonts, isRtl, scriptSheetHref } from "../lib/locales.ts";
@@ -36,11 +36,6 @@ const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
  * document is formatted the same way before it is compared).
  */
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const oneChunkTag = (doc) =>
-  doc.replace(
-    /(<script src="\/_next\/static\/~" async=""><\/script>)(?:\s*<script src="\/_next\/static\/~" async=""><\/script>)+/g,
-    "$1",
-  );
 function formatted(doc) {
   const dir = mkdtempSync(join(tmpdir(), "classic-"));
   const file = join(dir, "doc.html");
@@ -64,7 +59,8 @@ const sameAsClassic = (name) => (res) => {
     return null;
   }
   if (!existsSync(file)) return `no classic snapshot ${file}`;
-  if (readFileSync(file, "utf8") === doc) return null;
+  // The stored snapshot is the base build's own bytes; its run of chunk tags is collapsed like the served one.
+  if (oneChunkTag(readFileSync(file, "utf8")) === doc) return null;
   const actual = join(process.env.TMPDIR ?? "/tmp", `classic-${name}.actual.html`);
   writeFileSync(actual, doc);
   return `the classic ${name} document changed (compare ${file} with ${actual})`;

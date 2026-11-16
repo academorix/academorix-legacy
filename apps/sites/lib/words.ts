@@ -187,6 +187,24 @@ export function wordsFor(data: SiteWordsData, locale: SiteLocale): Words {
   return out;
 }
 
+/**
+ * The classic (schema 1) site must not change at all (plan sites-builder-2026-11-12 §11). Its four
+ * Arabic frame words were first written in code and were then moved into the catalogue, where the
+ * revamp's Arabic speaks to the reader in the plural (one address across the site). The classic
+ * site keeps the words it always had; the revamped site keeps the catalogue's. English and Russian
+ * were never different, so only Arabic is pinned. A frozen text, not a phrase to edit in Ops.
+ */
+const CLASSIC_AR: Pick<FrameLabels, "skip" | "eventFree" | "eventBook" | "eventsNone"> = {
+  skip: "انتقل إلى المحتوى",
+  eventFree: "مجاناً",
+  eventBook: "احجز مكاناً",
+  eventsNone: "لا توجد مواعيد قادمة حالياً. عُد قريباً.",
+};
+
+/** The frame words of a classic site's page: the catalogue's, with the classic Arabic kept as it was. */
+export const classicLabels = (labels: FrameLabels, locale: SiteLocale): FrameLabels =>
+  locale === "ar" ? { ...labels, ...CLASSIC_AR } : labels;
+
 /** A page's language when the data may be missing (the not-found view of an unknown host has none). */
 export const hasWords = (data: SiteWordsData | null | undefined): data is SiteWordsData =>
   !!data && typeof data === "object" && !!data.words && typeof data.words.en === "object";

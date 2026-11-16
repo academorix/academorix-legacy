@@ -4,10 +4,11 @@ import { EmptyState } from "heroui-native-pro";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { Illustration, type SpotName } from "@/components/brand/illustration";
+import type { SpotName } from "@/components/brand/illustration";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 
 import { Icon } from "./icon";
+import { IllustrationPanel } from "./illustration-panel";
 
 export function Empty({
   icon,
@@ -18,6 +19,7 @@ export function Empty({
   actionLabel,
   onAction,
   compact = false,
+  calm = false,
   testID = "state.empty",
   actionTestID,
 }: {
@@ -35,10 +37,27 @@ export function Empty({
    * The screen-level default fills the space it is given.
    */
   compact?: boolean;
+  /** Quiet variant of the illustration panel (no motion): safeguarding, medical, incident, security. */
+  calm?: boolean;
   /** Maestro selector for the block (spec 050 `state.*`); defaults to `state.empty`. */
   testID?: string;
   actionTestID?: string;
 }) {
+  // A named brand illustration is drawn by the panel (rises in once; `calm` for quiet screens).
+  if (typeof illustration === "string")
+    return (
+      <IllustrationPanel
+        illustration={illustration}
+        title={title}
+        {...(description !== undefined ? { description } : {})}
+        {...(actionLabel !== undefined ? { actionLabel } : {})}
+        {...(onAction !== undefined ? { onAction } : {})}
+        {...(actionTestID !== undefined ? { actionTestID } : {})}
+        compact={compact}
+        calm={calm}
+        testID={testID}
+      />
+    );
   const media = compact ? "size-12" : "size-16";
   return (
     <View
@@ -53,13 +72,7 @@ export function Empty({
         <EmptyState.Header>
           <EmptyState.Media>
             {illustration ? (
-              <View className="mb-2 items-center justify-center">
-                {typeof illustration === "string" ? (
-                  <Illustration name={illustration as SpotName} width={compact ? 112 : 168} />
-                ) : (
-                  illustration
-                )}
-              </View>
+              <View className="mb-2 items-center justify-center">{illustration}</View>
             ) : pictogram ? (
               <View
                 className={`${media} items-center justify-center rounded-md bg-surface-secondary`}

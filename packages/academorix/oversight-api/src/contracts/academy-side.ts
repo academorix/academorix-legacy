@@ -4,6 +4,7 @@ import type {
   ClockTime,
   FindingSeverity,
   Idempotent,
+  Revisioned,
   InspectionKind,
   IsoDate,
   IsoDateTime,
@@ -295,6 +296,8 @@ export interface AcademyVisitTask {
 }
 
 export interface AcademyVisit {
+  /** Changes on every write to the visit (confirmed, a move asked, a task added or ticked). Send it back with `setVisitTask`. */
+  revision: string;
   id: string;
   number: string;
   kind: InspectionKind;
@@ -363,7 +366,7 @@ export interface AddVisitTaskInput extends Idempotent {
   /** Index into `AcademyVisits.team`. */
   assigneeIndex: number;
 }
-export interface SetVisitTaskInput extends Idempotent {
+export interface SetVisitTaskInput extends Idempotent, Revisioned {
   visitId: string;
   taskId: string;
   done: boolean;
@@ -553,6 +556,8 @@ export type BadgeCase =
   | "lapsed";
 
 export interface BadgeView {
+  /** Changes on every save of the badge. Send it back with `saveAcademyBadge`. */
+  revision: string;
   /** The word the badge shows now: the band, never the score. Absent while it is not shown. */
   band: Band;
   licence: LicenceStatus;
@@ -574,7 +579,7 @@ export interface BadgeView {
   }[];
 }
 
-export interface SaveBadgeInput extends Idempotent {
+export interface SaveBadgeInput extends Idempotent, Revisioned {
   show: boolean;
   places: readonly BadgePlace[];
 }

@@ -69,6 +69,11 @@ export interface FixtureState {
   appeals: StoredAppeals;
   /** Complaints, unlicensed operators and safety calls the call centre logged (calls domain). */
   calls: CallsState;
+  /**
+   * Concurrency tokens: how many times each editable record was written, by record key
+   * (`fixture/revisions.ts`). A record never written has no entry.
+   */
+  revisions: Record<string, number>;
   /** Academies asked to name a safeguarding lead, by academy key: who asked and on which day. */
   safeguardingLeadAsks: Record<string, { by: string; on: string }>;
   /** Overdue triages whose academy's lead the safeguarding lead contacted, by triage id. */
@@ -156,6 +161,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   academyNotes: [],
   appeals: {},
   calls: freshCallsState(),
+  revisions: {},
   safeguardingLeadAsks: {},
   leadContacts: {},
   locationAsks: {},

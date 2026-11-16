@@ -4,6 +4,7 @@ import type {
   AcademyRef,
   Band,
   Idempotent,
+  Revisioned,
   IsoDate,
   IsoDateTime,
   LocalizedText,
@@ -259,6 +260,8 @@ export interface StandardDraftChange {
 }
 
 export interface StandardView {
+  /** Changes on every saved change to this standard. Send it back with `saveStandardChange`. */
+  revision: string;
   id: string;
   key: StandardKey;
   titleKey: string;
@@ -310,7 +313,7 @@ export interface StandardChangeEffect {
   workedOutAt: IsoDateTime;
 }
 
-export interface SaveStandardChangeInput extends Idempotent {
+export interface SaveStandardChangeInput extends Idempotent, Revisioned {
   standardId: string;
   gate: boolean;
   grace: "keep" | "none";

@@ -1,6 +1,5 @@
-import { OVERSIGHT_METHOD_DOMAINS, type OversightApi } from "../contracts/api";
+import { OVERSIGHT_METHOD_DOMAINS, type CallOptions, type OversightApi } from "../contracts/api";
 import { CancelledError, NotAvailableError } from "../core/errors";
-import type { CallOptions } from "../contracts/api";
 
 export interface HttpOversightOptions {
   /** The page's own origin path the Worker proxies to the API (`/api`). Unused until bound. */

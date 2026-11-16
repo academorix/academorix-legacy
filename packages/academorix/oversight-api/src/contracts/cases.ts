@@ -3,6 +3,7 @@ import type {
   Band,
   ClockTime,
   Idempotent,
+  Revisioned,
   IsoDate,
   IsoDateTime,
   LicenceStatus,
@@ -195,6 +196,8 @@ export interface CaseEntry {
 }
 
 export interface CaseView {
+  /** Changes on every write to the case (a step, an appeal, a corrective action added). Send it back with `issueCaseStep`. */
+  revision: string;
   id: string;
   titleKey: string;
   academy: AcademyRef;
@@ -259,7 +262,7 @@ export interface CaseView {
 
 export type IssueCaseStepKind = CaseLadderStep | "close";
 
-export interface IssueCaseStepInput extends Idempotent {
+export interface IssueCaseStepInput extends Idempotent, Revisioned {
   caseId: string;
   kind: IssueCaseStepKind;
   /** 20 to 500 characters. The academy reads it word for word. */

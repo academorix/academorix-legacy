@@ -2,6 +2,7 @@ import type { StandardKey, StandardSource } from "./academies";
 import type {
   AcademyRef,
   Idempotent,
+  Revisioned,
   IsoDate,
   IsoDateTime,
   LocalizedText,
@@ -140,6 +141,8 @@ export interface EvidenceField {
 }
 
 export interface EvidenceItem extends EvidenceRow {
+  /** Changes on every decision or return on this item. Send it back with `decideEvidence`. */
+  revision: string;
   /** The document's name, as a catalogue key. */
   document: TextRef;
   file: { name: string; pages: number; sizeKb: number } | null;
@@ -185,7 +188,7 @@ export interface EvidenceDocumentView {
   };
 }
 
-export interface DecideEvidenceInput extends Idempotent {
+export interface DecideEvidenceInput extends Idempotent, Revisioned {
   itemId: string;
   decision: EvidenceDecision;
   /** What the academy sees. Required to ask again or reject: 10 to 500 characters. */

@@ -29,6 +29,7 @@ import type {
 } from "../contracts/academy-side";
 import type { DemoAcademyViewer } from "../contracts/session";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, standardOf, STANDARDS } from "./academies-data";
 import {
@@ -617,6 +618,7 @@ function visitsOf(c: Ctx): AcademyVisits {
     );
     const offItems = PACK_ITEMS.filter((p) => !p.onFile);
     return {
+      revision: revisionOf(rt.state, `visit:${i.id}`),
       id: i.id,
       number: inspectionNumber(world, i),
       kind: i.kind,
@@ -1330,6 +1332,7 @@ function badgeOf(c: Ctx): BadgeView {
     .slice(0, 2)
     .join("");
   return {
+    revision: revisionOf(rt.state, `badge:${key}`),
     band: a.band,
     licence: a.licence.status,
     showing: showing && settings.show,
@@ -1579,6 +1582,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
           ...rt.state.academySide.visitsConfirmed,
           [visitId]: LOCAL_TODAY,
         };
+        bumpRevision(rt.state, `visit:${visitId}`);
         return visitsOf(ctx);
       }),
     askToMoveVisit: ({ visitId, date, idempotencyKey }) =>
@@ -1598,6 +1602,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
           ...rt.state.academySide.visitsMoved,
           [visitId]: { on: LOCAL_TODAY, date },
         };
+        bumpRevision(rt.state, `visit:${visitId}`);
         return visitsOf(ctx);
       }),
     addVisitTask: ({ visitId, text, assigneeIndex, idempotencyKey }) =>
@@ -1619,17 +1624,20 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
             { id: `d${existing.length + 1}`, text: words, assignee: assigneeIndex },
           ],
         };
+        bumpRevision(rt.state, `visit:${visitId}`);
         return visitsOf(ctx);
       }),
-    setVisitTask: ({ visitId, taskId, done, idempotencyKey }) =>
+    setVisitTask: ({ visitId, taskId, done, revision, idempotencyKey }) =>
       rt.write("setVisitTask", idempotencyKey, () => {
         const ctx = c();
         const v = visitOf(ctx, visitId);
+        checkRevision(rt.state, `visit:${visitId}`, revision);
         if (!v.tasks.some((t) => t.id === taskId)) throw notFound();
         rt.state.academySide.taskDone = {
           ...rt.state.academySide.taskDone,
           [`${visitId}:${taskId}`]: done === true,
         };
+        bumpRevision(rt.state, `visit:${visitId}`);
         return visitsOf(ctx);
       }),
 
@@ -1836,9 +1844,10 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
       }),
 
     getAcademyBadge: () => rt.read("getAcademyBadge", () => badgeOf(c())),
-    saveAcademyBadge: ({ show, places, idempotencyKey }) =>
+    saveAcademyBadge: ({ show, places, revision, idempotencyKey }) =>
       rt.write("saveAcademyBadge", idempotencyKey, () => {
         const ctx = c();
+        checkRevision(rt.state, `badge:${ctx.key}`, revision);
         const valid = ["footer", "hero", "about"];
         const chosen = Array.isArray(places) ? places.filter((p) => valid.includes(p)) : [];
         if (show && chosen.length === 0) throw field("places", "Choose where the badge shows.");
@@ -1846,6 +1855,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
           ...rt.state.academySide.badge,
           [ctx.key]: { show: show === true, places: [...new Set(chosen)] },
         };
+        bumpRevision(rt.state, `badge:${ctx.key}`);
         return badgeOf(ctx);
       }),
   };

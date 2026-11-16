@@ -14,6 +14,8 @@ import type {
   EvidenceValue,
 } from "../contracts/evidence";
 import { ApiError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
+import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { standardOf } from "./academies-data";
 import { LOCAL_NOW, LOCAL_TODAY, PILLARS, type OfficialKey } from "./base";
@@ -214,6 +216,7 @@ function item(caller: Caller, state: FixtureState, seed: EvidenceSeed): Evidence
   const decided = base.status !== "waiting" && base.status !== "escalated";
   return {
     ...base,
+    revision: revisionOf(state, `evidence:${seed.id}`),
     document: text(`document.${seed.document}`),
     // A document returned unread is taken out of the authority's store.
     file: base.status === "returned_unread" ? null : seed.file,
@@ -324,9 +327,7 @@ function list(caller: Caller, state: FixtureState, query: EvidenceQuery): Eviden
     .sort(queueOrder)
     .map((s) => row(caller, state, s));
   if (tab === "decided") rows.sort((x, y) => (y.decidedAt ?? "").localeCompare(x.decidedAt ?? ""));
-  const start = cursor ? Number(cursor) : 0;
-  if (!Number.isInteger(start) || start < 0 || start > rows.length)
-    throw new ApiError("invalid_argument", "Unknown cursor.");
+  const start = decodeCursor(cursor, rows.length);
 
   const offices = wholeOfficesIn(leaves);
   // Decisions made in the demo this week join the sample week's figures.
@@ -344,7 +345,7 @@ function list(caller: Caller, state: FixtureState, query: EvidenceQuery): Eviden
     .find(() => decisionsFor(caller, "waiting").length > 0);
   return {
     items: rows.slice(start, start + limit),
-    nextCursor: start + limit < rows.length ? String(start + limit) : undefined,
+    nextCursor: start + limit < rows.length ? encodeCursor(start + limit) : undefined,
     total: rows.length,
     counts: {
       // Unnarrowed, the queue counts the items of academies the sample cannot name.
@@ -424,6 +425,7 @@ export function evidenceFixture(rt: FixtureRuntime): EvidenceApi {
         { ...decision, by: caller.official.id, at: caller.world.at(LOCAL_NOW) },
       ],
     };
+    bumpRevision(rt.state, `evidence:${seed.id}`);
   };
   const decided = () =>
     new ApiError("failed_precondition", "A decision is already on record.", [], "already_decided");
@@ -484,9 +486,10 @@ export function evidenceFixture(rt: FixtureRuntime): EvidenceApi {
         };
       }),
 
-    decideEvidence: ({ itemId, decision, reason, note, idempotencyKey }) =>
+    decideEvidence: ({ itemId, decision, reason, note, revision, idempotencyKey }) =>
       rt.write("decideEvidence", idempotencyKey, () => {
         const { caller, seed, status } = reviewing(itemId);
+        checkRevision(rt.state, `evidence:${seed.id}`, revision);
         if (status !== "waiting" && status !== "escalated") throw decided();
         const allowed = decisionsFor(caller, status);
         if (!allowed.length)

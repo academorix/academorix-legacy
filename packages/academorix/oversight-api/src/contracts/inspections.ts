@@ -4,6 +4,7 @@ import type {
   ClockTime,
   FindingSeverity,
   Idempotent,
+  Revisioned,
   InspectionKind,
   InspectionStatus,
   IsoDate,
@@ -97,6 +98,8 @@ export interface InspectionKindOption {
 }
 
 export interface InspectionPlanOptions {
+  /** Changes whenever a visit is planned for this academy. Send it back with `planInspection`. */
+  revision: string;
   academy: AcademyRef;
   today: IsoDate;
   standing: {
@@ -144,7 +147,7 @@ export interface InspectionPlanOptions {
   visitMinutes: number;
 }
 
-export interface PlanInspectionInput extends Idempotent {
+export interface PlanInspectionInput extends Idempotent, Revisioned {
   academyId: string;
   branchId: string;
   kind: InspectionKind;

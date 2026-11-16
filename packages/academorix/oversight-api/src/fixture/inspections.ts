@@ -8,6 +8,7 @@ import type {
   RiskRow,
 } from "../contracts/inspections";
 import { ApiError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import {
   ACADEMY_STANDING,
   CHECKLIST,
@@ -286,6 +287,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         const last = lastInspectionOf(a.key);
         const month = LOCAL_TODAY.slice(0, 7);
         return {
+          revision: revisionOf(rt.state, `plan:${a.key}`),
           academy: { id: a.id, name: a.name },
           today: LOCAL_TODAY,
           standing: {
@@ -371,6 +373,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         if (!official.can.planInspections)
           throw new ApiError("permission_denied", "Your role cannot plan an inspection.");
         const a = academyInReach(caller, input.academyId);
+        checkRevision(rt.state, `plan:${a.key}`, input.revision);
         const branch = a.branches.findIndex((b) => b.id === input.branchId);
         check(branch >= 0, "branchId", "Choose a branch of this academy.");
         const option = KINDS.find((k) => k.kind === input.kind);
@@ -424,6 +427,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             "inspector_busy",
           );
         rt.state.plannedInspections = [...rt.state.plannedInspections, record];
+        bumpRevision(rt.state, `plan:${a.key}`);
         const now = allInspections(rt.state);
         const measure = a.licence.status === "paused" || a.licence.status === "suspended";
         const inCase = casesOfAcademy(caller, a.key, rt.state).find((c) => !c.closed && c.measure);

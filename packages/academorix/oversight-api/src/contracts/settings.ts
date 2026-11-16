@@ -2,6 +2,7 @@ import type { AccessRole } from "./access";
 import type {
   AcademyRef,
   Idempotent,
+  Revisioned,
   IsoDate,
   IsoDateTime,
   LngLat,
@@ -63,6 +64,8 @@ export interface DirectoryGroup {
 }
 
 export interface SignInSettings {
+  /** Changes on every save of the policy. Send it back with `saveSignInPolicy`. */
+  revision: string;
   /** Where the guided set-up stands, step by step. */
   steps: readonly { step: SignInStep; state: SetupStepState }[];
   connection: {
@@ -158,6 +161,8 @@ export interface BrandValues {
 }
 
 export interface BrandSettings {
+  /** Changes on every write to the brand (draft saved, published, discarded). Send it back with a save or a publish. */
+  revision: string;
   /** What officials see now: the published brand, or `null` while none is (the Academorix look). */
   published: BrandValues | null;
   /** The draft the editor opens with: the saved draft, else the published brand. */
@@ -320,7 +325,7 @@ export interface SettingsApi {
   /** `permission_denied` without `can.manageSettings` (every call of this group but the zones). */
   getSignInSettings(): Promise<SignInSettings>;
   /** Saves the sign-in policy and answers the settings. `invalid_argument` (field `sessionHours`). */
-  saveSignInPolicy(input: SignInPolicy & Idempotent): Promise<SignInSettings>;
+  saveSignInPolicy(input: SignInPolicy & Idempotent & Revisioned): Promise<SignInSettings>;
   /** Runs a test sign-in: it signs no one in and changes nothing, and it is recorded. */
   runSignInTest(input: Idempotent): Promise<SignInTest>;
 
@@ -329,12 +334,12 @@ export interface SettingsApi {
    * Keeps a draft. Nothing changes for anyone until it is published. `invalid_argument`
    * (fields `colour`, `markInitials`, `headingFont`, `letterhead.address`, `letterhead.contact`).
    */
-  saveBrandDraft(input: BrandValues & Idempotent): Promise<BrandSettings>;
+  saveBrandDraft(input: BrandValues & Idempotent & Revisioned): Promise<BrandSettings>;
   /**
    * Publishes the draft: the session's authority carries the new brand from the next answer.
    * `failed_precondition` with reason `nothing_to_publish`.
    */
-  publishBrand(input: Idempotent): Promise<BrandSettings>;
+  publishBrand(input: Idempotent & Revisioned): Promise<BrandSettings>;
   discardBrandDraft(input: Idempotent): Promise<BrandSettings>;
   /** Looks for the address's DNS records again. */
   checkBrandAddress(input: Idempotent): Promise<BrandSettings>;

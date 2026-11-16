@@ -35,6 +35,7 @@ import {
 } from "./base";
 import { figuresOf } from "./figures";
 import { addDays, notFound } from "./reach";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime } from "./runtime";
 import type { World } from "./world";
 
@@ -170,6 +171,7 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
     .map((l) => ({ at: world.at(l.at), by: world.officialRef(l.actor), what: l.what }))
     .reverse();
   return {
+    revision: revisionOf(rt.state, `signin:${world.authority.id}`),
     steps: [
       { step: "connection", state: "done" },
       { step: "service", state: "done" },
@@ -343,6 +345,7 @@ function brand(caller: Caller, rt: FixtureRuntime): BrandSettings {
     colour: v.colour,
   }));
   return {
+    revision: revisionOf(rt.state, `brand:${world.authority.id}`),
     published,
     draft,
     changes: brandChanges(draft, published),
@@ -682,9 +685,11 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
   return {
     getSignInSettings: () => rt.read("getSignInSettings", () => signIn(manager(rt), rt)),
 
-    saveSignInPolicy: ({ idempotencyKey, ...input }) =>
+    saveSignInPolicy: ({ idempotencyKey, revision, ...input }) =>
       rt.write("saveSignInPolicy", idempotencyKey, () => {
         const caller = manager(rt);
+        const record = `signin:${caller.world.authority.id}`;
+        checkRevision(rt.state, record, revision);
         if (![4, 8, 12].includes(input.sessionHours))
           throw invalid([{ field: "sessionHours", message: "Choose 4, 8 or 12 hours." }]);
         adminOf(rt).signInPolicy = {
@@ -692,6 +697,7 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
           sessionHours: input.sessionHours,
           reauthForRecords: input.reauthForRecords === true,
         };
+        bumpRevision(rt.state, record);
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: t("saved_sign_in_policy", { hours: input.sessionHours }),
@@ -714,22 +720,28 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
 
     getBrandSettings: () => rt.read("getBrandSettings", () => brand(manager(rt), rt)),
 
-    saveBrandDraft: ({ idempotencyKey, ...input }) =>
+    saveBrandDraft: ({ idempotencyKey, revision, ...input }) =>
       rt.write("saveBrandDraft", idempotencyKey, () => {
         const caller = manager(rt);
+        const record = `brand:${caller.world.authority.id}`;
+        checkRevision(rt.state, record, revision);
         brandOf(rt, caller.world).draft = cleanBrand(input);
+        bumpRevision(rt.state, record);
         return brand(caller, rt);
       }),
 
-    publishBrand: ({ idempotencyKey }) =>
+    publishBrand: ({ idempotencyKey, revision }) =>
       rt.write("publishBrand", idempotencyKey, () => {
         const caller = manager(rt);
+        const record = `brand:${caller.world.authority.id}`;
+        checkRevision(rt.state, record, revision);
         const before = brand(caller, rt);
         if (before.changes === 0) throw refused("Nothing has changed.", "nothing_to_publish");
         const stored = brandOf(rt, caller.world);
         const version = before.versions.length + 1;
         stored.published = before.draft;
         stored.draft = null;
+        bumpRevision(rt.state, record);
         stored.versions.push({
           version,
           at: LOCAL_NOW,
@@ -750,6 +762,7 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
       rt.write("discardBrandDraft", idempotencyKey, () => {
         const caller = manager(rt);
         brandOf(rt, caller.world).draft = null;
+        bumpRevision(rt.state, `brand:${caller.world.authority.id}`);
         return brand(caller, rt);
       }),
 

@@ -17,6 +17,7 @@ import type {
   StandardView,
 } from "../contracts/standards";
 import { ApiError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, requirementId, STANDARDS, type PackStandard } from "./academies-data";
 import {
@@ -440,6 +441,7 @@ function standardView(caller: Caller, state: FixtureState, id: string): Standard
     });
 
   return {
+    revision: revisionOf(state, `standard:${std.key}`),
     id: std.key,
     key: std.key,
     titleKey: std.key,
@@ -568,7 +570,7 @@ function publishView(
   return {
     pack: card,
     against: PACK.version,
-    revision: `r${1 + Object.keys(state.standardChanges).length}`,
+    revision: revisionOf(state, "pack-draft"),
     changes,
     unchanged: STANDARDS.length - new Set(changes.map((c) => c.key)).size,
     today: LOCAL_TODAY,
@@ -796,10 +798,11 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
         return effectOf(caller, standardById(standardId), gate === true, grace);
       }),
 
-    saveStandardChange: ({ standardId, gate, grace, why, idempotencyKey }) =>
+    saveStandardChange: ({ standardId, gate, grace, why, revision, idempotencyKey }) =>
       rt.write("saveStandardChange", idempotencyKey, () => {
         const caller = drafter();
         const std = standardById(standardId);
+        checkRevision(rt.state, `standard:${std.key}`, revision);
         draftOpen();
         const reason = typeof why === "string" ? why.trim() : "";
         refuseAPerson("why", reason);
@@ -835,6 +838,9 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
             at: caller.world.at(LOCAL_NOW),
           };
         rt.state.standardChanges = next;
+        bumpRevision(rt.state, `standard:${std.key}`);
+        // The draft of the next pack changed, so a publication asked for from an older view is stale.
+        bumpRevision(rt.state, "pack-draft");
         return standardView(caller, rt.state, std.key);
       }),
 

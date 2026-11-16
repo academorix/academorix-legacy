@@ -2,6 +2,7 @@ import type {
   AcademyRef,
   ClockTime,
   Idempotent,
+  Revisioned,
   IsoDate,
   IsoDateTime,
   LicenceStatus,
@@ -113,6 +114,8 @@ export interface AppealRegisterLine {
 }
 
 export interface AppealView {
+  /** Changes on every write to the appeal. Send it back with `scheduleAppealHearing`. */
+  revision: string;
   /** `AP-2026-004`: the appeal's own reference. */
   id: string;
   caseId: string;
@@ -204,7 +207,7 @@ export interface FileAppealInput extends Idempotent {
   documents?: number;
 }
 
-export interface ScheduleHearingInput extends Idempotent {
+export interface ScheduleHearingInput extends Idempotent, Revisioned {
   caseId: string;
   date: IsoDate;
   time: ClockTime;

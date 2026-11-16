@@ -19,6 +19,8 @@ import type {
   VisitFinding,
 } from "../contracts/field";
 import { ApiError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
+import { bumpRevision } from "./revisions";
 import { refuseAPerson } from "./academy-notes";
 import {
   ACADEMY_KEYS,
@@ -958,7 +960,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
               Object.values(r.academy.name).some((n) => n.toLowerCase().includes(q)),
           );
         const limit = Math.min(100, Math.max(1, query.limit ?? 20));
-        const offset = Math.max(0, Number(query.cursor ?? 0) || 0);
+        const offset = decodeCursor(query.cursor, rows.length);
         const items = rows.slice(offset, offset + limit);
         // Academies the sample world does not name have actions too: they count, they have no row.
         const narrowed = Boolean(q || query.inspectorId);
@@ -975,7 +977,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
           summary,
           items,
           total: Math.max(total, rows.length),
-          nextCursor: offset + limit < rows.length ? String(offset + limit) : undefined,
+          nextCursor: offset + limit < rows.length ? encodeCursor(offset + limit) : undefined,
           inspectors: world.officials
             .filter((o) => o.role === "inspector" && leaves.some((l) => o.leaves.includes(l)))
             .map((o) => world.officialRef(o.key)),
@@ -1052,6 +1054,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             },
           ],
         };
+        bumpRevision(rt.state, `case:${open.seed.serial}`);
         return actionDetail(caller, rt, action(caller, a.id));
       }),
   };

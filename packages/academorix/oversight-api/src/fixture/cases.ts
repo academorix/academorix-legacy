@@ -16,6 +16,8 @@ import type {
 } from "../contracts/cases";
 import type { CaseEntity } from "../contracts/entities";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
+import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { REQUIREMENTS, standardOf, standardPoints, STANDARDS } from "./academies-data";
 import { recordAudit } from "./admin-state";
@@ -274,6 +276,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
   const base = row(caller, c);
   const points = PILLAR_POINTS[a.key];
   const pillar = PILLARS.findIndex((p) => p.key === std.pillar);
+  const revision = revisionOf(state, `case:${c.seed.serial}`);
   const fine: CaseFine | undefined = [...entries].reverse().find((e) => e.fine)?.fine;
   const from = visibleInspection(caller, c.seed.openedFromInspection, state);
   const measureStep = [...c.issued].reverse().find((s) => s.kind === "measure");
@@ -285,6 +288,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
   ];
   const needed = world.def.secondApproverFor;
   return {
+    revision,
     id: base.id,
     titleKey: base.titleKey,
     academy: base.academy,
@@ -595,9 +599,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
             return c.ladder === step;
           })
           .map((c) => row(caller, c));
-        const start = cursor ? Number(cursor) : 0;
-        if (!Number.isInteger(start) || start < 0 || start > named.length)
-          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const start = decodeCursor(cursor, named.length);
         const f = caseFigures(rt.state, leaves);
         const counted =
           step === undefined
@@ -612,7 +614,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
                   : f[BUCKET[step]];
         return {
           items: named.slice(start, start + limit),
-          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           // Every case of the view counts; the sample world can name only some of them. A filter
           // by owner counts the named ones only.
           total: narrowed ? named.length : Math.max(named.length, counted),
@@ -634,6 +636,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
         if (!official.can.issueCaseSteps)
           throw new ApiError("permission_denied", "Your role cannot issue a step.");
         const c = find(caller, input.caseId, rt.state);
+        checkRevision(rt.state, `case:${c.seed.serial}`, input.revision);
         const problems = validate(input);
         if (problems.length)
           throw new ApiError("invalid_argument", "Some fields need another look.", problems);
@@ -699,6 +702,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           ...rt.state.caseSteps,
           [c.seed.serial]: [...(rt.state.caseSteps[c.seed.serial] ?? []), step],
         };
+        bumpRevision(rt.state, `case:${c.seed.serial}`);
         return view(caller, caseStanding(rt.state, c.seed), rt.state);
       }),
     getOpenCaseOptions: ({ academyId } = {}) =>

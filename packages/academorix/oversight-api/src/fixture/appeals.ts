@@ -12,6 +12,7 @@ import type {
 } from "../contracts/appeals";
 import type { CaseEntry, CaseLadderStep } from "../contracts/cases";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { refuseAPerson } from "./academy-notes";
 import { AGREEMENTS_NEEDED, appealPending, COMMITTEE_SIZE } from "./appeals-data";
 import { committeeOf } from "./appeals-parts";
@@ -159,6 +160,7 @@ function build(caller: Caller, found: Found, state: FixtureState): AppealView {
     : null;
   const isChair = seat?.seat === "chair";
   return {
+    revision: revisionOf(state, `appeal:${c.seed.serial}`),
     id: `${refs.appeal}-${a.serial}`,
     caseId: caseIdOf(world, c.seed),
     caseTitleKey: c.seed.titleKey,
@@ -251,6 +253,9 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
     const next = { ...rt.state.appeals[c.seed.serial] };
     apply(next);
     rt.state.appeals = { ...rt.state.appeals, [c.seed.serial]: next };
+    bumpRevision(rt.state, `appeal:${c.seed.serial}`);
+    // The case shows its appeal, so the case changed too.
+    bumpRevision(rt.state, `case:${c.seed.serial}`);
     return build(
       caller,
       {
@@ -344,6 +349,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         const found = findAppeal(caller, input.caseId, rt.state);
         if (found.seat?.seat !== "chair") throw NEEDS_CHAIR();
         const { c } = found;
+        checkRevision(rt.state, `appeal:${c.seed.serial}`, input.revision);
         if (c.appeal!.status !== "in_progress")
           throw new ApiError(
             "failed_precondition",

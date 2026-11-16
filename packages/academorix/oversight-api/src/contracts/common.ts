@@ -76,6 +76,17 @@ export interface Idempotent {
   idempotencyKey: string;
 }
 
+/**
+ * The concurrency token of an edit-like write. A read that shows an editable record carries its
+ * `revision` (opaque; it changes on every write to the record). The write sends it back as
+ * `revision` (the HTTP adapter also sends it as `If-Match`). When it is not the record's current
+ * one the answer is `aborted` with reason `stale_revision` and nothing is written. Absent means
+ * "whatever is current".
+ */
+export interface Revisioned {
+  revision?: string;
+}
+
 /** When a set of figures was worked out, and whether some of it is older. */
 export interface AsOf {
   /** The nightly run (02:00) or the live counter tick the figures come from. */

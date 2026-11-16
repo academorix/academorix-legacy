@@ -107,6 +107,13 @@ export interface StackProps {
   labels?: LabelMode;
   /** Names on the planes ("01 Pitch surface"). */
   tags?: boolean;
+  /**
+   * Right-to-left page: the callout column (names, numbers, leader lines) moves to the reading end,
+   * the left, and the stack to the right. The scene is turned (never the art): the group's yaw
+   * changes sign and its centre mirrors, so every court, pitch and plane tag is drawn as it is.
+   * Only the hero's `labels` modes `all` and `nums` follow it.
+   */
+  mirror?: boolean;
   /** Collapse into this flat pose as `--p` goes to 1 (the hero). */
   settle?: Settle;
   /** Drawn under the stack and over it (the editor bar). */
@@ -123,7 +130,8 @@ export interface StackProps {
  */
 export function Stack({
   uid,
-  pose,
+  pose: given,
+  mirror = false,
   board,
   layers,
   words,
@@ -132,13 +140,15 @@ export function Stack({
   liftNote,
   labels = "none",
   tags,
-  settle,
+  settle: flatGiven,
   under,
   over,
   label,
   className,
 }: StackProps) {
-  const { w, h } = pose;
+  const { w, h } = given;
+  const pose: Pose = mirror ? { ...given, cx: w - given.cx, rz: -given.rz } : given;
+  const settle = flatGiven && mirror ? { ...flatGiven, x: w - flatGiven.x } : flatGiven;
   const { w: PW, h: PH } = planeOf(board);
   /** Board pixels → cqw of this stage. */
   const q = (n: number) => `${r1((n * 1000) / w) / 10}cqw`;
@@ -222,25 +232,36 @@ export function Stack({
 
   layers.forEach((l, i) => {
     const z = zOf(i);
-    const right = project(pose, PW / 2, PH / 2, z);
-    const left = project(pose, -PW / 2, -PH / 2, z);
+    // The corners the callouts meet: mirrored, they are the same corners seen from the other side.
+    const right = mirror ? project(pose, -PW / 2, PH / 2, z) : project(pose, PW / 2, PH / 2, z);
+    const left = mirror ? project(pose, PW / 2, -PH / 2, z) : project(pose, -PW / 2, -PH / 2, z);
     const hot = i === liftAt;
     const off = isHidden(l.key);
 
     if (labels === "all") {
       const lx = 811.4 * (w / 1200);
+      // Mirrored: the column stands at the left (20 to w - lx), its text right-aligned (rtl) with the
+      // number at the stack's side, and the leader runs left from the corner to its edge.
+      const edge = mirror ? w - lx + 10 : lx - 10;
       lines.push(
         <g key={l.key} style={{ "--i": i } as CSSProperties}>
-          <path className="csl-ll" d={`M${r1(right.x)} ${r1(right.y)} H${r1(lx - 10)}`} />
+          <path className="csl-ll" d={`M${r1(right.x)} ${r1(right.y)} H${r1(edge)}`} />
           <circle className="csl-ld" cx={r1(right.x)} cy={r1(right.y)} r="3.5" />
         </g>,
       );
       marks.push(
-        <span key={l.key} className="csl-lab" style={lab(lx, right.y, w - lx - 20, i)}>
+        <span
+          key={l.key}
+          className={cn("csl-lab", mirror && "csl-end")}
+          style={lab(mirror ? 20 : lx, right.y, w - lx - 20, i)}
+        >
           <b className="csl-n" style={{ fontSize: font(22) }}>
             {pad(i)}
           </b>
-          <span className="flex flex-col gap-0.5">
+          <span
+            className={cn("flex flex-col gap-0.5", mirror && "items-start text-start")}
+            dir={mirror ? "rtl" : undefined}
+          >
             {title(l)}
             <small style={{ fontSize: font(13) }}>{l.note}</small>
           </span>
@@ -330,7 +351,7 @@ export function Stack({
         <path
           key={l.key}
           className="csl-ll"
-          d={`M${r1(left.x)} ${r1(left.y)} h-16`}
+          d={`M${r1(left.x)} ${r1(left.y)} h${mirror ? 16 : -16}`}
           style={{ "--i": i } as CSSProperties}
         />,
       );
@@ -341,7 +362,7 @@ export function Stack({
           style={
             {
               "--i": i,
-              insetInlineStart: pctX(left.x - 40),
+              insetInlineStart: pctX(mirror ? left.x + 18 : left.x - 40),
               top: pctY(left.y),
               fontSize: font(15),
             } as CSSProperties

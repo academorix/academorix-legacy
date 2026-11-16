@@ -1,3 +1,4 @@
+import { LOCALE_META } from "@/lib/i18n/locale";
 import type { StudioLayersHeroSection, StudioSport } from "@/lib/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";
@@ -40,6 +41,8 @@ function EditorBar({ sport }: { sport: StudioSport }) {
  */
 export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHeroSection>) {
   const id = section.anchor ?? section._key;
+  /** Right to left: the callouts stand at the left, the art is never mirrored (see `Stack`). */
+  const mirror = LOCALE_META[site.locale].dir === "rtl";
   const pane = (sport: StudioSport) => {
     const top = [...sport.layers].reverse();
     const n = (key: string) =>
@@ -53,6 +56,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
               label={sport.stackLabel}
               labels="all"
               layers={sport.layers}
+              mirror={mirror}
               over={<EditorBar sport={sport} />}
               pose={DESK}
               settle={settleFlat(DESK.w, DESK.h, sport.board)}
@@ -67,6 +71,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
               label={sport.stackLabel}
               labels="nums"
               layers={sport.layers}
+              mirror={mirror}
               over={<EditorBar sport={sport} />}
               pose={PHONE}
               settle={settleFlat(PHONE.w, PHONE.h, sport.board)}

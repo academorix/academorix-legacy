@@ -208,4 +208,109 @@ test.describe("Arabic", () => {
     await scrubTo(page, 1);
     expect(await lift(page)).toBeGreaterThan(150);
   });
+
+  test("the callouts stand at the left, text right-aligned with the number at the stack; the art is not mirrored", async ({
+    page,
+  }) => {
+    await open(page, `/ar${PATH}`);
+    await scrubTo(page, 1);
+    const stage = page.locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-stage");
+    const box = (await stage.boundingBox())!;
+    const surface = (await planes(page).first().boundingBox())!;
+    const labels = page.locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-lab");
+    await expect(labels).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      const lab = (await labels.nth(i).boundingBox())!;
+      // the column is in the stage's left half, left of the stack
+      expect(lab.x + lab.width).toBeLessThan(surface.x + 4);
+      expect(lab.x).toBeLessThan(box.x + box.width / 2);
+      // number nearest the stack (to the right of its text), words right-aligned
+      const n = (await labels.nth(i).locator(".csl-n").boundingBox())!;
+      const t = (await labels.nth(i).locator(".csl-t").boundingBox())!;
+      expect(n.x).toBeGreaterThan(t.x);
+      await expect(labels.nth(i).locator("span").first()).toHaveAttribute("dir", "rtl");
+    }
+    // the drawing keeps its own direction: the stage stays ltr and its scene is turned, not flipped
+    await expect(stage).toHaveAttribute("dir", "ltr");
+    const yaw = await page
+      .locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-iso")
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--rz"));
+    expect(parseFloat(yaw)).toBeGreaterThan(0);
+    // the English page keeps the callouts at the right
+    await page.goto(PATH);
+    await expect(page.locator(".csl-scrub")).toHaveAttribute("data-scrub", "");
+    await scrubTo(page, 1);
+    const en = (await page
+      .locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-lab")
+      .first()
+      .boundingBox())!;
+    const enSurface = (await planes(page).first().boundingBox())!;
+    expect(en.x).toBeGreaterThan(enSurface.x + enSurface.width - 4);
+  });
+
+  test.describe("phone", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the numbers stand at the end side of the stack and the legend follows the direction", async ({
+      page,
+    }) => {
+      await open(page, `/ar${PATH}`);
+      await scrubTo(page, 1);
+      const surface = (await planes(page).first().boundingBox())!;
+      const num = (await page
+        .locator(".csl-pane:not([hidden]) .csl-hero-phone .csl-num")
+        .first()
+        .boundingBox())!;
+      expect(num.x).toBeGreaterThan(surface.x + surface.width / 2);
+      const li = page.locator(".csl-rest:not([hidden]) .csl-legend li").first();
+      const n = (await li.locator(".csl-n").boundingBox())!;
+      const t = (await li.locator(".csl-t").boundingBox())!;
+      expect(n.x).toBeGreaterThan(t.x);
+    });
+  });
+});
+
+test.describe("first paint", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("the server draws the combined board; nothing snaps when the page hydrates", async ({
+    page,
+  }) => {
+    await page.goto(PATH, { waitUntil: "domcontentloaded" });
+    const stage = page.locator(".csl-pane:not([hidden]) .csl-hero-desk .csl-stage");
+    await stage.waitFor();
+    const before = {
+      lift: await lift(page),
+      box: await planes(page).first().boundingBox(),
+      track: await page.locator(".csl-scrub").boundingBox(),
+    };
+    expect(Math.abs(before.lift)).toBeLessThan(4);
+    await expect(page.locator(".csl-scrub")).toHaveAttribute("data-scrub", "");
+    await page.waitForLoadState("networkidle");
+    const after = {
+      lift: await lift(page),
+      box: await planes(page).first().boundingBox(),
+      track: await page.locator(".csl-scrub").boundingBox(),
+    };
+    expect(Math.abs(after.lift)).toBeLessThan(4);
+    // same boxes before and after: no layout shift
+    expect(Math.abs(after.box!.x - before.box!.x)).toBeLessThan(1);
+    expect(Math.abs(after.box!.y - before.box!.y)).toBeLessThan(1);
+    expect(Math.abs(after.track!.height - before.track!.height)).toBeLessThan(1);
+  });
+});
+
+test.describe("without scripting", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+
+  test("shows the finished stack apart, every label in place, no pin", async ({ page }) => {
+    await page.goto(PATH);
+    await page.locator(".csl-scrub").waitFor();
+    expect(await lift(page)).toBeGreaterThan(150);
+    const labels = page.locator(".csl-pane:not([hidden]) .csl-drive:visible .csl-lab");
+    await expect(labels).toHaveCount(7);
+    for (const o of await labels.evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity)))
+      expect(o).toBe("1");
+    await expect(page.locator(".csl-scrub-pin")).toHaveCSS("position", "static");
+  });
 });

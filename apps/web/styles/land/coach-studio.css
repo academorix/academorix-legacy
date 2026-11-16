@@ -1476,11 +1476,15 @@
 }
 
 /* ══ Scroll scrub of the hero (owner, 16 Nov: "scrollable to combine or separate the layers") ═════
-   Only with script and without reduced motion (`kit/scroll-scrub` marks the track `data-scrub`) and
-   on a screen tall enough to pin (the same media query as the pin). The track is the pin plus the
-   run (`--csl-run`); the pin sticks under the product bar; the page's scroll is `--sp`, 0 to 1, and
-   everything below is `calc()` on it, so scrolling back plays it backwards. Without any of that
-   the server's picture stays: the stack apart, every label in place, no pin.
+   Only where scripting is on (`@media (scripting: enabled)`), without reduced motion and on a screen
+   tall enough to pin. The server draws the COMBINED board (`--sp` unset reads as 0) in the same boxes
+   (the track, the pin and the run are all CSS), so the page first paints as it will stand at the
+   start of the scroll and nothing snaps after hydration; `kit/scroll-scrub` then only writes `--sp`.
+   The track is the pin plus the run (`--csl-run`); the pin sticks under the product bar; the page's
+   scroll is `--sp`, 0 to 1, and everything below is `calc()` on it, so scrolling back plays it
+   backwards. In any other case (no script, reduced motion, a short screen, a browser without the
+   `scripting` query) none of this applies and the picture is the finished stack: apart, every label
+   in place, no pin.
 
      0     to 0.16   the one flat board tilts into the stack (layers flush: closed)
      0.16  to 0.91   layers 02 to 07 rise in turn (0.11 apart, 0.2 long, eased), layer 01 stays
@@ -1489,20 +1493,20 @@
 
    `--i` is the layer's index (stack.tsx). The planes' tilt is the group's `--p` (1 flat, 0 apart);
    each plane's own lift is `--pz` (1 flush, 0 apart). Transform and opacity only. */
-@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
-  .csl-scrub[data-scrub] {
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .csl-scrub {
     --csl-run: 130svh;
     /* tilt and lift eased with smoothstep: t * t * (3 - 2 * t) */
-    --tt: clamp(0, calc(var(--sp, 1) / 0.16), 1);
+    --tt: clamp(0, calc(var(--sp, 0) / 0.16), 1);
     --p-tilt: calc(1 - var(--tt) * var(--tt) * (3 - 2 * var(--tt)));
   }
   /* the scroll the pin is held for: the track is the pin plus this run */
-  .csl-scrub[data-scrub]::after {
+  .csl-scrub::after {
     content: "";
     display: block;
     height: var(--csl-run);
   }
-  .csl-scrub[data-scrub] > .csl-scrub-pin {
+  .csl-scrub > .csl-scrub-pin {
     position: sticky;
     top: calc(var(--lk-pbar-h, 0px) + 12px);
     z-index: 1;
@@ -1511,32 +1515,32 @@
     justify-content: center;
   }
   @media (max-width: 899px) {
-    .csl-scrub[data-scrub] {
+    .csl-scrub {
       --csl-run: 60svh;
     }
     /* a phone keeps the chips right under the bar; the stage follows */
-    .csl-scrub[data-scrub] > .csl-scrub-pin {
+    .csl-scrub > .csl-scrub-pin {
       justify-content: flex-start;
       min-height: 0;
     }
   }
   /* the desktop stage keeps to the screen's height, so the chips and the whole stage are in view */
   @media (min-width: 900px) {
-    .csl-scrub[data-scrub] .csl-hero-desk {
+    .csl-scrub .csl-hero-desk {
       max-width: min(1200px, calc((100svh - var(--lk-pbar-h, 0px) - 150px) * 1200 / 760));
     }
   }
-  .csl-scrub[data-scrub] .csl-drive {
+  .csl-scrub .csl-drive {
     --p: var(--p-tilt);
   }
-  .csl-scrub[data-scrub] .csl-drive .csl-pl {
+  .csl-scrub .csl-drive .csl-pl {
     --a: calc(0.05 + var(--i) * 0.11);
-    --tl: clamp(0, calc((var(--sp, 1) - var(--a)) / 0.2), 1);
+    --tl: clamp(0, calc((var(--sp, 0) - var(--a)) / 0.2), 1);
     --pz: calc(1 - var(--tl) * var(--tl) * (3 - 2 * var(--tl)));
   }
-  .csl-scrub[data-scrub] .csl-drive :is(.csl-lab, .csl-num, .csl-ptag, .csl-lines > *) {
+  .csl-scrub .csl-drive :is(.csl-lab, .csl-num, .csl-ptag, .csl-lines > *) {
     --a: calc(0.05 + var(--i) * 0.11);
-    --tl: clamp(0, calc((var(--sp, 1) - var(--a) - 0.1) / 0.1), 1);
+    --tl: clamp(0, calc((var(--sp, 0) - var(--a) - 0.1) / 0.1), 1);
     opacity: var(--tl);
   }
 }

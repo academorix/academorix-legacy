@@ -8,10 +8,11 @@
  * (`calc()` with `var(--sp)`), so scrolling back plays everything backwards and nothing else runs
  * per frame: one passive scroll listener, one rAF, one custom property.
  *
- * - The track is marked `data-scrub` only when this runs and the visitor has not asked for reduced
- *   motion. The server's markup and every other case (no script, reduced motion, a short screen the
- *   stylesheet gives no pin) keep the finished picture: the stylesheet only tall-ens the track and
- *   sticks the pin under `[data-scrub]`.
+ * - The stylesheet draws the start state on the server (`--sp` unset reads as 0, in the same boxes,
+ *   so nothing snaps at hydration) wherever `@media (scripting: enabled)` holds and the visitor has
+ *   not asked for reduced motion; with no script, reduced motion or a short screen (no pin) the
+ *   finished picture shows. This hook only writes `--sp`, and marks the track `data-scrub` while it
+ *   is scrubbing (a hook for tests and styles, not a switch the layout depends on).
  * - The run (track height minus pin height) and the pin's sticky offset are measured on resize only;
  *   a frame reads just the track's top, then writes the property.
  * - The scroll listener exists only while the track is near the window (IntersectionObserver); out

@@ -188,7 +188,7 @@ describe("computeVenueLive", () => {
   });
 
   it("floodlights: lit spaces with something on, after sunset, until 30 minutes after it ends", () => {
-    // sunset in Dubai on 16 Nov is about 17:25 local: 17:30 is dark
+    // sunset in Dubai on 16 Nov is about 17:33 local; floodlights go on at dusk (sun under 6 degrees), so 17:30 is lit
     const on = run({ sessions: [session("a", R.p2, -30, 30)] });
     expect(on.lightsOn).toContain("pitch-2");
     expect(on.lightsOn).not.toContain("pool");

@@ -30,7 +30,8 @@ export const LIGHTS_AFTER_MS = 30 * MINUTE;
 /** Upcoming things listed per space (the Details tab). */
 export const UPCOMING_MAX = 4;
 /** True sunset: the sun's centre 0.833 degrees under the horizon. */
-const SUNSET_DEG = -0.833;
+/** Floodlights go on at dusk, before true sunset: once the sun is under 6 degrees (the engine fades its lamps in from 9). */
+const LIGHTS_SUN_DEG = 6;
 
 export interface LiveSession {
   id: string;
@@ -120,7 +121,7 @@ function lineOf(b: LiveBooking): string | null {
   return b.customer.kind === "internal" ? b.title : HIRED;
 }
 
-/** After the sun's true set at the venue's pin, on the branch's clock. */
+/** Dusk or later at the venue's pin, on the branch's clock: the sun under LIGHTS_SUN_DEG. */
 export function isDark(at: number, model: VenueModel, timeZone: string): boolean {
   const pin = model.plot.pin ?? DEFAULT_PIN;
   const local = utcToLocal(new Date(at), timeZone);
@@ -134,7 +135,7 @@ export function isDark(at: number, model: VenueModel, timeZone: string): boolean
     hour,
     utcOffset,
   });
-  return sun.elDeg < SUNSET_DEG;
+  return sun.elDeg < LIGHTS_SUN_DEG;
 }
 
 export function computeVenueLive(input: LiveInput): VenueLiveState {

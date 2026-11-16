@@ -1240,6 +1240,7 @@ export const CONTRACT_METHODS = {
   upsertGuardianLink: { part: "CoreApi", service: "people", endpoint: "PUT /people/athletes/:athleteId/guardians", encore: ["people.upsertGuardianLink"], idempotent: true, resource: null, sensitive: false },
   upsertRegistrationWindow: { part: "CoreApi", service: "tenancy", endpoint: "POST /tenancy/seasons/:seasonId/windows", encore: ["tenancy.upsertRegistrationWindow"], idempotent: true, resource: null, sensitive: false },
   vatStatus: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/vat-status", encore: ["commerce.vatStatus"], idempotent: false, resource: null, sensitive: false },
+  venueLive: { part: "FacilitiesApi", service: "facilities", endpoint: "GET /facilities/venues/:venueId/live", encore: ["facilities.venueLive"], idempotent: false, resource: null, sensitive: false },
   venueModel: { part: "FacilitiesApi", service: "facilities", endpoint: "GET /facilities/venues/:venueId/model", encore: ["facilities.venueModel"], idempotent: false, resource: null, sensitive: false },
   venues: { part: "FacilitiesApi", service: "facilities", endpoint: "GET /facilities/venues", encore: ["facilities.venues"], idempotent: false, resource: null, sensitive: false },
   venueVersions: { part: "FacilitiesApi", service: "facilities", endpoint: "GET /facilities/venues/:venueId/versions", encore: ["facilities.venueVersions"], idempotent: false, resource: null, sensitive: false },

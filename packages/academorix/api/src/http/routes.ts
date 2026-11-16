@@ -813,6 +813,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /facilities/venues/:venueId/versions",
     impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
   },
+  venueLive: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/live",
+    impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
+  },
   saveVenueDraft: {
     service: "facilities",
     endpoint: "PUT /facilities/venues/:venueId/draft",

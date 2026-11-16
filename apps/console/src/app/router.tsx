@@ -214,6 +214,10 @@ const VenueEditor = named(
   () => import("@/components/dashboard/venue/editor/venue-editor-view"),
   "VenueEditorView",
 );
+const VenueLive = named(
+  () => import("@/components/dashboard/venue/live/venue-live-view"),
+  "VenueLiveView",
+);
 const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
   "BookingsView",
@@ -959,6 +963,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
+          { path: "venue", element: page("nav.item.venue", <VenueLive />) },
           {
             path: "academy/facilities/venue-bench",
             element: page("nav.item.venue-bench", <VenueBench />),

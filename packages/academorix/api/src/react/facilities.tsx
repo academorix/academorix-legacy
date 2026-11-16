@@ -30,6 +30,8 @@ export const facilityKeys = {
   venueModel: (venueId: string, draft: boolean) =>
     ["facilities", "venues", venueId, draft ? "draft" : "live"] as const,
   venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
+  venueLive: (venueId: string, at: string) =>
+    ["facilities", "venues", venueId, "live", at] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -182,6 +184,26 @@ export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: bo
     queryKey: facilityKeys.venueModel(venueId ?? "", draft),
     queryFn: () => api.venueModel({ venueId: venueId!, draft }),
     enabled: Boolean(venueId),
+  });
+};
+/**
+ * What is on across a venue's spaces at a moment (the live Venue page): "now" polls every 15 s (a change of
+ * a session, booking or block also refreshes it through the app's record-changed stream); a moment of the day
+ * is fetched once. Keeps the last state while the next arrives or a refetch fails (L3).
+ */
+export const VENUE_LIVE_POLL_MS = 15_000;
+export const useVenueLive = (
+  venueId: Id<"resource"> | null,
+  at: string | "now" = "now",
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueLive(venueId ?? "", at),
+    queryFn: () => api.venueLive({ venueId: venueId!, ...(at === "now" ? {} : { at }) }),
+    enabled: Boolean(venueId) && opts.enabled !== false,
+    refetchInterval: at === "now" ? VENUE_LIVE_POLL_MS : false,
+    placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
   });
 };
 export const useVenueVersions = (venueId: Id<"resource"> | null) => {

@@ -33,7 +33,7 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
-import type { VenueModel } from "@academorix/venue";
+import type { VenueLiveStatus, VenueModel } from "@academorix/venue";
 
 import type { Idempotent } from "./idempotency";
 
@@ -322,6 +322,41 @@ export interface VenueVersionRow {
   live: boolean;
 }
 
+/** One drawn space's live state: counts and the name of what is on, never a person. */
+export interface VenueLiveSpaceState {
+  status: VenueLiveStatus;
+  /** The session title, or "Hired" (a hire never names the hirer). */
+  line?: string;
+  /** Arrived of expected; null when the space is not counted. */
+  count: { in: number; expected: number } | null;
+  /** When the thing on now (or next) starts and ends; null when the space is free. */
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  /** What is coming on this space after the moment, soonest first. */
+  upcoming: {
+    kind: "session" | "hire" | "hold" | "closed";
+    line: string | null;
+    startsAt: Iso;
+    endsAt: Iso;
+  }[];
+}
+
+/** What is on at a moment across a venue's drawn spaces (the live Venue page, L1 to L3). */
+export interface VenueLiveShape {
+  venueId: Id<"resource">;
+  at: Iso;
+  /** By the model's space id; a space not listed is free. */
+  spaces: Record<string, VenueLiveSpaceState>;
+  /** Model space ids whose floodlights are on. */
+  lightsOn: string[];
+  totals: { sessions: number; hires: number; clashes: number; expected: number; in: number };
+  /** False until attendance check-ins are readable: "in" is then 0 and the page shows expected only. */
+  checkInsCounted: boolean;
+  timeZone: string;
+  /** When the server computed it ("Updated 17:02"). */
+  updatedAt: Iso;
+}
+
 export interface FacilitiesApi {
   // venue shape (Venue in 3D)
   venues(): Promise<{ venues: VenueSummary[] }>;
@@ -336,6 +371,8 @@ export interface FacilitiesApi {
   restoreVenueVersion(
     input: Idempotent & { venueId: Id<"resource">; version: number },
   ): Promise<VenueShape>;
+  /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
+  venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   // console
   facilities(query?: { branchScopeId?: Id<"scope"> }): Promise<FacilitiesList>;
   updateFacility(

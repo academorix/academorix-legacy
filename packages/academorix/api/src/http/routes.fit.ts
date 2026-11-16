@@ -95,6 +95,7 @@ export const ROUTE_FITS = {
   venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
   venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
   publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
   restoreVenueVersion:

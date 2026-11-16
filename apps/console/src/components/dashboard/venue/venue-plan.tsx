@@ -1,4 +1,4 @@
-import { planDrawing, type MarkOp, type VenueModel } from "@academorix/venue";
+import { planDrawing, type MarkOp, type VenueLive, type VenueModel } from "@academorix/venue";
 import { useMemo, type KeyboardEvent } from "react";
 
 /*
@@ -17,6 +17,10 @@ export interface VenuePlanProps {
   onHover(spaceId: string | null): void;
   label(spaceId: string): string;
   ariaLabel: string;
+  /** The live page: what is on each space (an outline per status; counts only, never a person). */
+  live?: VenueLive | null;
+  /** The live page: the words of a chip over a space (null = no chip). Needs `live`. */
+  chip?: (spaceId: string) => string | null;
 }
 
 const f = (v: number) => Math.round(v * 100) / 100;
@@ -158,6 +162,7 @@ export function VenuePlan(p: VenuePlanProps) {
               data-hovered={hov || undefined}
               data-part={s.part || undefined}
               data-selected={sel || undefined}
+              data-status={p.live ? (p.live.spaces[s.id]?.status ?? "free") : undefined}
               role={s.group ? undefined : "button"}
               tabIndex={s.group ? undefined : 0}
               transform={s.transform}
@@ -180,6 +185,31 @@ export function VenuePlan(p: VenuePlanProps) {
             </g>
           );
         })}
+        {p.live && p.chip
+          ? d.spaces
+              .filter((s) => !s.group)
+              .map((s) => {
+                const text = p.chip!(s.id);
+                if (!text) return null;
+                // chips sit at the space's centre (a rotation about the centre leaves it where it is)
+                const fs = Math.max(1.5, W / 85);
+                const w = text.length * fs * 0.56 + fs * 1.8;
+                return (
+                  <g
+                    key={`chip-${s.id}`}
+                    className="venue-plan__chip"
+                    data-status={p.live!.spaces[s.id]?.status ?? "free"}
+                    pointerEvents="none"
+                    transform={`translate(${f(s.rect[0] + s.rect[2] / 2)} ${f(s.rect[1] + s.rect[3] / 2)})`}
+                  >
+                    <rect height={fs * 1.9} rx={fs * 0.95} width={w} x={-w / 2} y={-fs * 0.95} />
+                    <text dominantBaseline="central" fontSize={fs} textAnchor="middle">
+                      {text}
+                    </text>
+                  </g>
+                );
+              })
+          : null}
         {d.gates.map((g) => (
           <line
             key={g.id}

@@ -142,6 +142,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_valid_date_range_is_required",
   "facilities_venue_checks_fail",
   "facilities_venue_has_no_draft",
+  "facilities_venue_live_at_is_iso",
   "facilities_venue_model_invalid",
   "facilities_venue_not_found",
   "facilities_venue_space_link_invalid",

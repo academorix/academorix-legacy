@@ -2454,6 +2454,22 @@ export namespace facilities {
         canSettle: boolean
     }
 
+    export interface DraftVenueFromTextRequest {
+        idempotencyKey: string
+        /**
+         * What the venue is, in the manager's words; 1 to 2000 characters.
+         */
+        text: string
+
+        /**
+         * The plot's size when the manager knows it (metres).
+         */
+        plotHint?: {
+            width: number
+            depth: number
+        }
+    }
+
     export interface FacilityViewWire {
         resource: ResourceWire
         label: string
@@ -2700,6 +2716,19 @@ export namespace facilities {
         quoteMinor: number | null
     }
 
+    export type UpcomingKind = "session" | "hire" | "hold" | "closed"
+
+    export interface UpcomingWire {
+        kind: UpcomingKind
+        /**
+         * The session title, a staff hold's title, or null (a hire and a closure carry no name).
+         */
+        line: string | null
+
+        startsAt: string
+        endsAt: string
+    }
+
     export interface UpdateFacilityRequest {
         idempotencyKey: string
         version: number
@@ -2709,6 +2738,135 @@ export namespace facilities {
         pricing?: PricingWire | null
         publicBooking?: PublicRulesWire
         notes?: string | null
+    }
+
+    export interface VenueDraftCheckWire {
+        topic: string
+        level: string
+        spaceId: string | null
+        message: string
+    }
+
+    export interface VenueDraftGuessWire {
+        /**
+         * A space id of the draft, or "plot" (the plot's size).
+         */
+        spaceId: string
+
+        /**
+         * width | depth | size | position | level | count | kind
+         */
+        field: string
+
+        reason: string
+    }
+
+    export interface VenueDraftWire {
+        /**
+         * A schema 1 `VenueModel` (typed `unknown` on the wire; the client package types it). Never saved by this call.
+         */
+        model: any
+
+        /**
+         * Every size or position the description did not state.
+         */
+        guessed: VenueDraftGuessWire[]
+
+        /**
+         * The model's own checks (sizes, overlaps, bounds); a "fail" is shown, the person decides.
+         */
+        checks: VenueDraftCheckWire[]
+
+        /**
+         * True when the first answer needed the one repair round.
+         */
+        repaired: boolean
+
+        /**
+         * Always true: the clients label it AI-generated.
+         */
+        aiGenerated: boolean
+    }
+
+    export interface VenueLiveSpaceWire {
+        status: src.VenueLiveStatus
+        /**
+         * The session title, or "Hired"; never a hirer's name.
+         */
+        line?: string
+
+        /**
+         * Arrived of expected (counts only); null when the space is not counted.
+         */
+        count: {
+            in: number
+            expected: number
+        } | null
+
+        /**
+         * When the thing on now (or next) starts and ends; null when free.
+         */
+        startsAt: string | null
+
+        endsAt: string | null
+        /**
+         * What is coming on this space after the moment, soonest first.
+         */
+        upcoming: UpcomingWire[]
+    }
+
+    export interface VenueLiveTotals {
+        /**
+         * Sessions running now (a session on several spaces counts once).
+         */
+        sessions: number
+
+        hires: number
+        /**
+         * Spaces with two things at once.
+         */
+        clashes: number
+
+        /**
+         * Athletes expected on the sessions running now, and how many have arrived.
+         */
+        expected: number
+
+        in: number
+    }
+
+    export interface VenueLiveWire {
+        venueId: string
+        /**
+         * The moment this state is true for (ISO 8601).
+         */
+        at: string
+
+        /**
+         * By the model's space id. A space not listed (or with no schedule link) is free.
+         */
+        spaces: { [key: string]: VenueLiveSpaceWire }
+
+        /**
+         * Model space ids whose floodlights are on.
+         */
+        lightsOn: string[]
+
+        totals: VenueLiveTotals
+        /**
+         * True when "in" counts come from attendance check-ins; false until that read exists (expected only).
+         */
+        checkInsCounted: boolean
+
+        /**
+         * The branch's time zone, to show the moments in its clock.
+         */
+        timeZone: string
+
+        /**
+         * When the server computed this (for "Updated 17:02").
+         */
+        updatedAt: string
     }
 
     export interface VenueModelWire {
@@ -2790,6 +2948,7 @@ export namespace facilities {
             this.cancelMyFacilityBooking = this.cancelMyFacilityBooking.bind(this)
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
+            this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
             this.facilityBookings = this.facilityBookings.bind(this)
@@ -2808,6 +2967,7 @@ export namespace facilities {
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
+            this.venueLive = this.venueLive.bind(this)
             this.venueModel = this.venueModel.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
             this.venues = this.venues.bind(this)
@@ -3049,6 +3209,12 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/series`, JSON.stringify(body), {headers})
             return await resp.json() as HireSeriesViewWire
+        }
+
+        public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/draft-from-text`, JSON.stringify(params))
+            return await resp.json() as VenueDraftWire
         }
 
         /**
@@ -3534,6 +3700,19 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/facilities/${encodeURIComponent(resourceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as FacilityViewWire
+        }
+
+        public async venueLive(venueId: string, params: {
+    at?: string
+}): Promise<VenueLiveWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                at: params.at,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/live`, undefined, {query})
+            return await resp.json() as VenueLiveWire
         }
 
         public async venueModel(venueId: string, params: {
@@ -50124,6 +50303,8 @@ export namespace src {
 
         content?: string
     }
+
+    export type VenueLiveStatus = "free" | "next" | "live" | "hired" | "clash" | "closed"
 }
 
 export namespace stories {

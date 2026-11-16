@@ -1,6 +1,7 @@
 import { resourceAncestors, type Id, type SchedulingResource } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { checkVenue, parseVenueModel, type VenueModel } from "@academorix/venue";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
 
@@ -22,7 +23,7 @@ import { getOrm } from "./orm";
  * scheduling resource of kind `venue` the caller can see. Places only: the model never holds a person.
  */
 
-type Resource = SchedulingResource & { scopePath: string };
+export type Resource = SchedulingResource & { scopePath: string };
 
 export interface ScheduleSpaceWire {
   id: string;
@@ -80,7 +81,7 @@ export interface VenueVersionWire {
 
 const MINUTE = 60_000;
 
-async function resourcesOf(): Promise<Resource[]> {
+export async function resourcesOf(): Promise<Resource[]> {
   const now = Date.now();
   const occ = await scheduling.occupancy({
     from: new Date(now).toISOString(),
@@ -98,7 +99,7 @@ async function resourcesOf(): Promise<Resource[]> {
 }
 
 /** The schedule spaces that sit under a venue (any depth); coach lanes are not places. */
-function spacesUnder(all: Resource[], venueId: string): Resource[] {
+export function spacesUnder(all: Resource[], venueId: string): Resource[] {
   return all.filter(
     (r) =>
       r.kind !== "coach" &&
@@ -108,11 +109,26 @@ function spacesUnder(all: Resource[], venueId: string): Resource[] {
 }
 
 /** A venue the caller may see, or not_found (no existence leak across scopes or academies). */
-function venueOr404(all: Resource[], a: Parameters<typeof can>[0], venueId: string): Resource {
+export function venueOr404(
+  all: Resource[],
+  a: Parameters<typeof can>[0],
+  venueId: string,
+): Resource {
   const v = all.find((r) => r.id === venueId && r.kind === "venue");
   if (!v || !can(a, "facilities.view", v.scopePath))
     throw coded.notFound("facilities_venue_not_found", "venue not found");
   return v;
+}
+
+/** The published model of a venue (the live page's shape), or null while none is published. */
+export async function publishedModelOf(
+  em: EntityManager,
+  venueId: string,
+): Promise<VenueModel | null> {
+  const row = await em.findOne(VenueModelRow, { venueId });
+  if (row?.publishedVersion == null) return null;
+  const live = await em.findOne(VenueVersionRow, { venueId, version: row.publishedVersion });
+  return live?.model ?? null;
 }
 
 function statusOf(row: VenueModelRecord | null): VenueSummaryWire["status"] {

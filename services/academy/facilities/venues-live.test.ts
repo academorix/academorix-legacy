@@ -1,0 +1,352 @@
+import type { FacilityBlock } from "@academorix/domain";
+import { downtown, type VenueModel } from "@academorix/venue";
+import { beforeAll, describe, expect, it } from "vitest";
+import { facilities } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { at, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { computeVenueLive, type LiveBooking, type LiveSession } from "./venue-live-state";
+
+/*
+ * Venue in 3D, the live page (L1 to L3): the state of each drawn space at a moment, from sessions, hires,
+ * holds and blocks; a session on a whole counts on its parts and back; clashes, "next", floodlights after
+ * sunset; no person anywhere in the answer. Written to run under `encore test`.
+ */
+
+// --- the pure state, at a fixed moment (Dubai, 16 November 2026) -----------------------------------
+
+const TZ = "Asia/Dubai";
+const R = { p1: "res_p1", p1a: "res_p1a", p1b: "res_p1b", p2: "res_p2", pool: "res_pool" };
+const RESOURCES = [
+  { id: R.p1, parentId: null },
+  { id: R.p1a, parentId: R.p1 },
+  { id: R.p1b, parentId: R.p1 },
+  { id: R.p2, parentId: null },
+  { id: R.pool, parentId: null },
+] as never;
+
+const model = (): VenueModel => {
+  const m = structuredClone(downtown);
+  const link: Record<string, string> = {
+    "pitch-1": R.p1,
+    "pitch-1a": R.p1a,
+    "pitch-1b": R.p1b,
+    "pitch-2": R.p2,
+    pool: R.pool,
+  };
+  m.spaces = m.spaces.map((s) => (link[s.id] ? { ...s, resourceId: link[s.id]! } : s));
+  return m;
+};
+
+/** 17:30 in Dubai. */
+const T = Date.parse("2026-11-16T13:30:00Z");
+const MIN = 60_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+const session = (id: string, resource: string, from: number, to: number): LiveSession => ({
+  id,
+  title: `Training ${id}`,
+  teamId: "team_u10",
+  start: iso(T + from * MIN),
+  end: iso(T + to * MIN),
+  resourceIds: [resource],
+  status: "scheduled",
+});
+const hire = (
+  id: string,
+  resource: string,
+  from: number,
+  to: number,
+  kind: "hire" | "hold" = "hire",
+  customer: LiveBooking["customer"] = {
+    kind: "external",
+    name: "Jane Hirer",
+    email: "jane@example.com",
+    phone: null,
+  },
+): LiveBooking => ({
+  id: id as never,
+  resourceId: resource as never,
+  kind,
+  status: "confirmed",
+  title: "Birthday for Jane's son",
+  start: iso(T + from * MIN),
+  end: iso(T + to * MIN),
+  customer,
+});
+const run = (over: Partial<Parameters<typeof computeVenueLive>[0]> = {}) =>
+  computeVenueLive({
+    at: T,
+    model: model(),
+    resources: RESOURCES,
+    sessions: [],
+    rosterSizes: { team_u10: 14 },
+    bookings: [],
+    blocks: [],
+    timeZone: TZ,
+    ...over,
+  });
+
+describe("computeVenueLive", () => {
+  it("a session on now is live with its title and the roster as expected; nothing else is free", () => {
+    const r = run({ sessions: [session("a", R.p2, -30, 30)] });
+    expect(r.spaces["pitch-2"]).toMatchObject({
+      status: "live",
+      line: "Training a",
+      count: { in: 0, expected: 14 },
+    });
+    expect(r.spaces["pool"]!.status).toBe("free");
+    expect(r.totals).toMatchObject({ sessions: 1, hires: 0, clashes: 0, expected: 14, in: 0 });
+  });
+
+  it("a session on a whole counts on its parts, and one on a part counts on the whole", () => {
+    const whole = run({ sessions: [session("a", R.p1, -10, 50)] });
+    expect(["pitch-1", "pitch-1a", "pitch-1b"].map((k) => whole.spaces[k]!.status)).toEqual([
+      "live",
+      "live",
+      "live",
+    ]);
+    expect(whole.totals.sessions).toBe(1); // one session on three spaces counts once
+    const part = run({ sessions: [session("a", R.p1a, -10, 50)] });
+    expect(["pitch-1", "pitch-1a", "pitch-1b"].map((k) => part.spaces[k]!.status)).toEqual([
+      "live",
+      "live",
+      "free",
+    ]);
+  });
+
+  it("two things at once is a clash, whichever way round they overlap", () => {
+    const r = run({
+      sessions: [session("a", R.p1, -10, 50), session("b", R.p1a, 0, 30)],
+    });
+    expect(r.spaces["pitch-1a"]!.status).toBe("clash");
+    expect(r.spaces["pitch-1b"]!.status).toBe("live");
+    expect(r.totals.clashes).toBeGreaterThan(0);
+    const hired = run({
+      sessions: [session("a", R.p2, -10, 50)],
+      bookings: [hire("bk1", R.p2, 0, 60)],
+    });
+    expect(hired.spaces["pitch-2"]!.status).toBe("clash");
+  });
+
+  it("a hire is 'Hired' and never names the hirer; a staff hold shows its title as live", () => {
+    const r = run({
+      bookings: [
+        hire("bk1", R.p2, -10, 50),
+        hire("bk2", R.pool, -10, 50, "hold", { kind: "internal", label: "Front desk" }),
+      ],
+    });
+    expect(r.spaces["pitch-2"]).toMatchObject({ status: "hired", line: "Hired", count: null });
+    expect(r.spaces["pool"]).toMatchObject({ status: "live", line: "Birthday for Jane's son" });
+    expect(JSON.stringify({ ...r, spaces: { "pitch-2": r.spaces["pitch-2"] } })).not.toMatch(
+      /Jane|Hirer/,
+    );
+    expect(r.totals.hires).toBe(1);
+  });
+
+  it("a hold made for a person reads 'Hired' too", () => {
+    const r = run({ bookings: [hire("bk1", R.pool, -10, 50, "hold")] });
+    expect(r.spaces["pool"]).toMatchObject({ status: "live", line: "Hired" });
+  });
+
+  it("a block closes the space and its parts (and beats a single session)", () => {
+    const block: FacilityBlock = {
+      id: "blk_1" as never,
+      resourceId: R.p1 as never,
+      kind: "maintenance",
+      reason: "Resurfacing",
+      start: iso(T - 60 * MIN),
+      end: iso(T + 120 * MIN),
+      createdByUserId: "usr_1" as never,
+      createdAt: iso(T - 1000 * MIN),
+    };
+    const r = run({ blocks: [block], sessions: [session("a", R.p1a, -10, 50)] });
+    expect(["pitch-1", "pitch-1a", "pitch-1b"].map((k) => r.spaces[k]!.status)).toEqual([
+      "closed",
+      "closed",
+      "closed",
+    ]);
+    expect(r.spaces["pitch-2"]!.status).toBe("free");
+  });
+
+  it("a free space with something within 60 minutes is 'next'; later than that it is free with it listed", () => {
+    const r = run({
+      sessions: [session("a", R.p2, 45, 105), session("b", R.pool, 90, 150)],
+    });
+    expect(r.spaces["pitch-2"]).toMatchObject({ status: "next", line: "Training a" });
+    expect(r.spaces["pool"]!.status).toBe("free");
+    expect(r.spaces["pool"]!.upcoming).toHaveLength(1);
+    expect(r.spaces["pool"]!.upcoming[0]).toMatchObject({ kind: "session", line: "Training b" });
+  });
+
+  it("cancelled sessions and cancelled bookings count for nothing", () => {
+    const r = run({
+      sessions: [{ ...session("a", R.p2, -10, 50), status: "cancelled" }],
+      bookings: [{ ...hire("bk1", R.pool, -10, 50), status: "cancelled" }],
+    });
+    expect(r.spaces["pitch-2"]!.status).toBe("free");
+    expect(r.spaces["pool"]!.status).toBe("free");
+  });
+
+  it("floodlights: lit spaces with something on, after sunset, until 30 minutes after it ends", () => {
+    // sunset in Dubai on 16 Nov is about 17:25 local: 17:30 is dark
+    const on = run({ sessions: [session("a", R.p2, -30, 30)] });
+    expect(on.lightsOn).toContain("pitch-2");
+    expect(on.lightsOn).not.toContain("pool");
+    const after = run({ at: T + 50 * MIN, sessions: [session("a", R.p2, -30, 30)] });
+    expect(after.lightsOn).toContain("pitch-2"); // ended 20 minutes ago
+    const later = run({ at: T + 70 * MIN, sessions: [session("a", R.p2, -30, 30)] });
+    expect(later.lightsOn).not.toContain("pitch-2"); // ended 40 minutes ago
+    // in the early afternoon the sun is up: no lights even with a session
+    const noon = Date.parse("2026-11-16T09:00:00Z");
+    const day = computeVenueLive({
+      at: noon,
+      model: model(),
+      resources: RESOURCES,
+      sessions: [
+        { ...session("a", R.p2, 0, 0), start: iso(noon - 30 * MIN), end: iso(noon + 30 * MIN) },
+      ],
+      rosterSizes: {},
+      bookings: [],
+      blocks: [],
+      timeZone: TZ,
+    });
+    expect(day.spaces["pitch-2"]!.status).toBe("live");
+    expect(day.lightsOn).toEqual([]);
+  });
+
+  it("checked-in counts, when given, are capped by the roster", () => {
+    const r = run({
+      sessions: [session("a", R.p2, -30, 30)],
+      checkedIn: { a: 99 },
+    });
+    expect(r.spaces["pitch-2"]!.count).toEqual({ in: 14, expected: 14 });
+    expect(r.totals).toMatchObject({ in: 14, expected: 14 });
+  });
+
+  it("a shape with no schedule link is never listed", () => {
+    const m = model();
+    m.spaces = m.spaces.map((s) => ({ ...s, resourceId: null }));
+    const r = run({ model: m, sessions: [session("a", R.p2, -30, 30)] });
+    expect(r.spaces).toEqual({});
+  });
+});
+
+// --- the endpoint -----------------------------------------------------------------------------
+
+function linkedSample(w: OpsWorld): VenueModel {
+  const m = structuredClone(downtown);
+  const link: Record<string, string> = {
+    "pitch-1": w.resources.pitch1,
+    "pitch-2": w.resources.pitch2,
+    pool: w.resources.pool,
+  };
+  m.spaces = m.spaces.map((s) => (link[s.id] ? { ...s, resourceId: link[s.id]! } : s));
+  return m;
+}
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+describe("GET /facilities/venues/:venueId/live", () => {
+  let w: OpsWorld;
+  beforeAll(async () => {
+    w = await opsWorld("vlive");
+  });
+
+  it("a venue with no published shape answers an empty live state, not an error", async () => {
+    const r = await facilities.venueLive({ venueId: w.resources.venue }, { authData: w.owner });
+    expect(r.spaces).toEqual({});
+    expect(r.lightsOn).toEqual([]);
+    expect(r.totals).toMatchObject({ sessions: 0, hires: 0, clashes: 0 });
+  });
+
+  it("shows a session live and next, a hire as Hired, a block as closed, never a person", async () => {
+    const saved = await facilities.saveVenueDraft(
+      {
+        idempotencyKey: idem(),
+        venueId: w.resources.venue,
+        draftVersion: 0,
+        model: linkedSample(w),
+      },
+      { authData: w.owner },
+    );
+    await facilities.publishVenue(
+      { idempotencyKey: idem(), venueId: w.resources.venue, draftVersion: saved.draftVersion },
+      { authData: w.owner },
+    );
+    await oneOff(w, 3, "17:00"); // Pitch 1, 17:00 to 18:00
+    await facilities.createFacilityBooking(
+      {
+        idempotencyKey: idem(),
+        acknowledgeWarnings: false,
+        resourceId: w.resources.pitch2,
+        kind: "hire",
+        title: "Birthday kickabout",
+        start: at(3, "18:00").toISOString(),
+        end: at(3, "19:00").toISOString(),
+        headcount: 12,
+        customer: { kind: "external", name: "Gulf Corporate League", email: "b@gcl.example" },
+      },
+      { authData: w.frontDesk },
+    );
+    await facilities.addFacilityBlock(
+      {
+        idempotencyKey: idem(),
+        resourceId: w.resources.pool,
+        kind: "maintenance",
+        reason: "Filter change",
+        start: at(3, "12:00").toISOString(),
+        end: at(3, "14:00").toISOString(),
+      },
+      { authData: w.owner },
+    );
+    const q = (hhmm: string) =>
+      facilities.venueLive(
+        { venueId: w.resources.venue, at: at(3, hhmm).toISOString() },
+        { authData: w.owner },
+      );
+
+    const during = await q("17:30");
+    expect(during.spaces["pitch-1"]).toMatchObject({ status: "live", line: "Training" });
+    expect(during.spaces["pitch-1"]!.count!.expected).toBeGreaterThan(0);
+    expect(during.spaces["pitch-1"]!.count!.in).toBe(0);
+    expect(during.checkInsCounted).toBe(false);
+    expect(during.totals.sessions).toBe(1);
+    // the hire is within 60 minutes: next, and "Hired" without the hirer
+    expect(during.spaces["pitch-2"]).toMatchObject({ status: "next", line: "Hired" });
+
+    const before = await q("16:30");
+    expect(before.spaces["pitch-1"]!.status).toBe("next");
+
+    const hired = await q("18:30");
+    expect(hired.spaces["pitch-2"]).toMatchObject({ status: "hired", line: "Hired" });
+    expect(hired.totals.hires).toBe(1);
+
+    const closed = await q("13:00");
+    expect(closed.spaces["pool"]!.status).toBe("closed");
+
+    expect(JSON.stringify([during, hired, closed])).not.toMatch(
+      /Gulf|Corporate|gcl\.example|Birthday/,
+    );
+  });
+
+  it("refuses a time that is not ISO, and a person who cannot see facilities", async () => {
+    expect(
+      await code(
+        facilities.venueLive(
+          { venueId: w.resources.venue, at: "next tuesday" },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(facilities.venueLive({ venueId: w.resources.venue }, { authData: w.coach })),
+    ).toBe("not_found");
+  });
+});

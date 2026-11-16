@@ -281,4 +281,15 @@ describe("facilities isolation", () => {
     expect(await count(A)).toEqual({ models: 1, versions: 1 });
     expect(await count(B)).toEqual({ models: 0, versions: 0 });
   });
+
+  it("venue live (Venue in 3D, L1): B gets not_found for A's venue, with or without a time", async () => {
+    const venueId = A.resources.venue;
+    const mine = await facilities.venueLive({ venueId }, { authData: A.owner });
+    expect(mine.venueId).toBe(venueId);
+    for (const call of [
+      () => facilities.venueLive({ venueId }, { authData: B.owner }),
+      () => facilities.venueLive({ venueId, at: new Date().toISOString() }, { authData: B.owner }),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+  });
 });

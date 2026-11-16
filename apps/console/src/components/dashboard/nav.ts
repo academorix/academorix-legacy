@@ -329,6 +329,16 @@ export const NAV: readonly NavEntry[] = [
         create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
       },
       {
+        id: "venue",
+        label: "Venue", // i18n-ignore: English fallback, catalog key by id
+        // The live page: the venue as a plan or in 3D with what is on each space, now or later today.
+        href: `${D}/venue`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["venue", "live", "3d", "digital twin", "plan", "spaces", "now"],
+      },
+      {
         id: "training",
         label: "Training", // i18n-ignore: English fallback, catalog key by id
         // The schedule's list view (training sessions are schedule events).

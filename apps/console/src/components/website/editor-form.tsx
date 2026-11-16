@@ -7,13 +7,13 @@ import {
   type SiteFormSection,
   type SiteLocale,
 } from "@academorix/domain";
-import { ArrowRight, CircleCheck, Envelope, Gear, PersonsLock, Tray } from "@gravity-ui/icons";
+import { CircleCheck, Envelope, Gear, PersonsLock, Tray } from "@gravity-ui/icons";
 import { Button, Checkbox } from "@heroui/react";
 import { createContext, useContext, useMemo } from "react";
-import { Link } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { LangText, Segmented, type LangProps } from "./fields";
@@ -31,9 +31,6 @@ import { FieldProblem, LastSavedStays, SavedLine, useDraftChoices } from "./pane
 
 /** Opens the booking form's settings drawer (the editor provides it). */
 export const OpenFormsSettings = createContext<(() => void) | null>(null);
-
-const actionLink =
-  "type-caption inline-flex min-h-8 items-center gap-1 justify-self-start font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 type Props = LangProps & {
   section: SiteFormSection;
@@ -104,10 +101,9 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
       {registerBlocked ? (
         <Notice
           actions={
-            <Link className={actionLink} to="/settings/forms">
+            <ArrowLink size="caption" to="/settings/forms">
               {t("console.website.formPanel.openSettings")}
-              <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-            </Link>
+            </ArrowLink>
           }
           kind="danger"
         >

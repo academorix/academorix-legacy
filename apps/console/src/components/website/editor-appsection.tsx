@@ -9,10 +9,10 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { ArrowRight, CircleCheck, CircleXmark, Clock } from "@gravity-ui/icons";
-import { Link } from "react-router";
+import { CircleCheck, CircleXmark, Clock } from "@gravity-ui/icons";
 
 import { Notice, StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { LangText, Toggle, type LangProps } from "./fields";
@@ -34,9 +34,6 @@ type Props = LangProps & {
   onChange: (next: SiteAppSection) => void;
   locales: readonly SiteLocale[];
 };
-
-const actionLink =
-  "type-caption inline-flex min-h-8 items-center gap-1 justify-self-start font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props) {
   const t = useT();
@@ -81,10 +78,9 @@ export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props) {
       {own ? null : (
         <Notice
           actions={
-            <Link className={actionLink} to="/apps">
+            <ArrowLink size="caption" to="/apps">
               {t("console.website.appSection.seeOwn")}
-              <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-            </Link>
+            </ArrowLink>
           }
           kind="info"
         >

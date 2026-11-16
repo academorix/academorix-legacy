@@ -32,6 +32,7 @@ import { formatDate } from "@/components/dashboard/format";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -414,7 +415,7 @@ function SeoFields({
             <p className="type-caption text-muted">
               {t("console.website.settings.nameFromBrand")}{" "}
               <Link
-                className="inline-flex items-center gap-1 font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="inline-flex items-center gap-1 font-semibold text-link underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 to="/settings/branding"
               >
                 {t("console.website.settings.nameInBrand")}
@@ -703,13 +704,7 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
         </li>
       </ul>
       <Notice kind="info">{priceNote}</Notice>
-      <Link
-        className="type-small inline-flex min-h-9 items-center gap-1 justify-self-start font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        to="/settings/domains"
-      >
-        {t("console.website.settings.manageDomains")}
-        <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-      </Link>
+      <ArrowLink to="/settings/domains">{t("console.website.settings.manageDomains")}</ArrowLink>
     </div>
   );
 }

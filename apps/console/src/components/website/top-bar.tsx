@@ -109,7 +109,7 @@ export function TopBar({
     <Button
       isIconOnly
       aria-label={t(compact ? "console.website.closeShort" : "console.website.close")}
-      size="md"
+      size="sm"
       variant="ghost"
       onPress={onClose}
     >
@@ -151,7 +151,7 @@ export function TopBar({
           aria-keyshortcuts="Meta+Z"
           aria-label={t("console.website.undo")}
           isDisabled={!canUndo}
-          size="md"
+          size="sm"
           variant="ghost"
           onPress={onUndo}
         >
@@ -162,7 +162,7 @@ export function TopBar({
           aria-keyshortcuts="Meta+Shift+Z"
           aria-label={t("console.website.redo")}
           isDisabled={!canRedo}
-          size="md"
+          size="sm"
           variant="ghost"
           onPress={onRedo}
         >

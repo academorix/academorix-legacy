@@ -10,6 +10,16 @@ import { useWidgetT, type WidgetKey } from "./strings";
 import { isWidgetId } from "./widgets-model";
 
 /*
+ * A big figure is set in the display face, black italic, tabular (owner rule 6, 15 Nov night):
+ * the shared Kpi draws its value in the body face at "md" (the global change belongs in
+ * MetricKpi: proposed in the w3i-console report), so the figure's slot is restyled here
+ * (still the Kpi's own slot, so it keeps its label, comparison and a11y roles). Latin digits in
+ * every language: the display face has no Arabic digits.
+ */
+const KPI_FIGURE =
+  "[&_[data-slot=kpi-value]]:type-title [&_[data-slot=kpi-value]]:font-black! [&_[data-slot=kpi-value]]:italic! [&_[data-slot=kpi-value]]:tabular-nums";
+
+/*
  * The Usage tab of /website/widgets (canvas EmbedUsage; study 03 §10): views, trial requests and
  * family confirmations against the period before, the sites showing a widget, then by site and by
  * widget, and how it is counted. Counted on our servers in the UAE: totals per site address and
@@ -73,6 +83,7 @@ export function UsageTab({ query }: { query: Query }) {
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
+          className={KPI_FIGURE}
           comparison={w("console.website.widgets.usage.against", { days: u.days })}
           detail={u.views === null ? w("console.website.widgets.usage.quiet") : undefined}
           display={u.views === null ? count(null) : undefined}
@@ -81,6 +92,7 @@ export function UsageTab({ query }: { query: Query }) {
           value={u.views ?? null}
         />
         <Kpi
+          className={KPI_FIGURE}
           comparison={w("console.website.widgets.usage.against", { days: u.days })}
           detail={u.requests === null ? w("console.website.widgets.usage.noChange") : undefined}
           display={u.requests === null ? count(null) : undefined}
@@ -89,12 +101,14 @@ export function UsageTab({ query }: { query: Query }) {
           value={u.requests ?? null}
         />
         <Kpi
+          className={KPI_FIGURE}
           detail={pct === null ? undefined : w("console.website.widgets.usage.ofRequests", { pct })}
           display={u.confirmed === null ? count(null) : undefined}
           label={w("console.website.widgets.usage.confirmed")}
           value={u.confirmed ?? null}
         />
         <Kpi
+          className={KPI_FIGURE}
           detail={w("console.website.widgets.usage.ofAllowed", { count: u.sitesAllowed })}
           label={w("console.website.widgets.usage.sites")}
           value={u.sitesShowing}
@@ -102,6 +116,7 @@ export function UsageTab({ query }: { query: Query }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
+          className={KPI_FIGURE}
           comparison={w("console.website.widgets.usage.against", { days: u.days })}
           display={u.filtered === null ? count(null) : undefined}
           label={w("console.website.widgets.usage.filteredKpi")}
@@ -109,6 +124,7 @@ export function UsageTab({ query }: { query: Query }) {
           value={u.filtered}
         />
         <Kpi
+          className={KPI_FIGURE}
           comparison={w("console.website.widgets.usage.against", { days: u.days })}
           display={u.booked === null ? count(null) : undefined}
           label={w("console.website.widgets.usage.bookedKpi")}

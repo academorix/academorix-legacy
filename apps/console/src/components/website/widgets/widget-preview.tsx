@@ -9,6 +9,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode, type SVGProps } 
 import { ViewSegment } from "@/components/dashboard/layout";
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StatusChip } from "@/components/platform";
+import { ExternalMark } from "@/components/platform/external-link";
 import { useTheme } from "@/lib/theme";
 
 import { useWidgetT, useWordsIn } from "./strings";
@@ -475,8 +476,10 @@ function DrawnWidget({
                 {textIn(c.address, lang, fallbackLocale)}
               </span>
             ) : null}
-            <span className="type-caption font-semibold text-link">
+            {/* Directions opens the map in a new tab: the drawn link carries the external mark. */}
+            <span className="type-caption inline-flex items-center gap-1 font-semibold text-link">
               {words("console.website.widgets.sample.directions")}
+              <ExternalMark className="size-3" />
             </span>
           </li>
         ))}

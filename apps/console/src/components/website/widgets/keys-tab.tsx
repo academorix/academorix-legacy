@@ -606,7 +606,9 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
               {w("console.website.widgets.rotate.title", { name: keyRow?.name ?? "" })}
             </Modal.Heading>
             <span className="type-small text-muted">
-              <bdi dir="ltr">{keyRow?.prefix}…</bdi>
+              <bdi className="font-mono" dir="ltr">
+                {keyRow?.prefix}…
+              </bdi>
               {" · "}
               {w("console.website.widgets.rotate.sites", { count: keyRow?.sites.length ?? 0 })}
             </span>
@@ -751,7 +753,9 @@ function RevokeFlow({
                   {w("console.website.widgets.revoke.title", { name: target?.name ?? "" })}
                 </AlertDialog.Heading>
                 <span className="type-small text-muted">
-                  <bdi dir="ltr">{target?.prefix}…</bdi>
+                  <bdi className="font-mono" dir="ltr">
+                    {target?.prefix}…
+                  </bdi>
                   {target?.host ? (
                     <>
                       {" · "}

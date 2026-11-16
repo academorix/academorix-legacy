@@ -14,12 +14,12 @@ import {
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
 import { useTenant } from "@academorix/tenancy";
-import { ArrowRight, CircleCheck, CircleXmark, Clock, Xmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleXmark, Clock, Xmark } from "@gravity-ui/icons";
 import { Suspense, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import { ViewSegment } from "@/components/dashboard/layout";
 import { Notice, StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
@@ -295,18 +295,16 @@ export function AppSettings({
                     {t("console.website.app.getOwnLine", { addOn })}
                   </span>
                 </span>
-                <Link className={actionLink} to="/apps">
+                <ArrowLink size="caption" to="/apps">
                   {t("console.website.app.seeInApps")}
-                  <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-                </Link>
+                </ArrowLink>
               </div>
             ) : (
-              <Link className={actionLink} to="/apps">
+              <ArrowLink size="caption" to="/apps">
                 {app.status === "in_review"
                   ? t("console.website.app.whereStands")
                   : t("console.website.app.manage")}
-                <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-              </Link>
+              </ArrowLink>
             )}
           </div>
 

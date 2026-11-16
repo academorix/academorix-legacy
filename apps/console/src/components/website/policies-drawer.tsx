@@ -15,7 +15,6 @@ import {
   type SitePolicySection,
 } from "@academorix/domain";
 import {
-  ArrowUpRightFromSquare,
   ChevronLeft,
   CircleCheck,
   CircleInfo,
@@ -34,6 +33,7 @@ import type { SitePreviewState } from "@academorix/api/react";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -277,15 +277,9 @@ function PolicyCard({
           {published ? t("console.website.policies.edit") : t("console.website.policies.readEdit")}
         </Button>
         {published && siteHost ? (
-          <a
-            className="type-small inline-flex min-h-9 items-center gap-1 font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            href={`https://${siteHost}${p.path}`}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
+          <ExternalLink href={`https://${siteHost}${p.path}`}>
             {t("console.website.policies.viewOnSite")}
-            <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-          </a>
+          </ExternalLink>
         ) : null}
       </div>
     </section>

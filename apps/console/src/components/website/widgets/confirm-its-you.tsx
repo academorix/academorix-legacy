@@ -14,10 +14,11 @@ import {
   Smartphone,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, InputOTP, Modal, REGEXP_ONLY_DIGITS, Spinner } from "@heroui/react";
+import { Button, Modal, Spinner } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/platform";
+import { CodeField } from "@/components/platform/code-field";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
 
@@ -53,6 +54,8 @@ const resendClock = (ms: number): string => {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 };
 export const STEP_UP_LOCK_MINUTES = 15;
+/** How long the success wave of the code field plays before the dialog closes. */
+const SUCCESS_WAVE_MS = 700;
 /** How long a confirmation stands (lib/step-up.ts), in minutes. */
 export const STEP_UP_WINDOW_MINUTES = 10;
 
@@ -108,6 +111,8 @@ export function ConfirmItsYou({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
+  // The server took the code: the cells wave once (code-field.css) before the dialog closes.
+  const [accepted, setAccepted] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const user = me.data?.user;
   const hasPasskey =
@@ -138,6 +143,7 @@ export function ConfirmItsYou({
     setCode("");
     setError(null);
     setWrong(false);
+    setAccepted(false);
     setBusy(false);
   };
   const close = () => {
@@ -204,6 +210,8 @@ export function ConfirmItsYou({
     setWrong(false);
     try {
       await stepUp.mutateAsync({ code });
+      setAccepted(true);
+      await new Promise((resolve) => window.setTimeout(resolve, SUCCESS_WAVE_MS));
       done("code");
     } catch (e) {
       setCode("");
@@ -222,30 +230,19 @@ export function ConfirmItsYou({
 
   const triesLeft = Math.max(0, STEP_UP_TRIES - tally.misses);
   const slots = (disabled: boolean) => (
-    <InputOTP
-      aria-label={w("console.website.widgets.confirm.codeLabel")}
-      autoComplete="one-time-code"
+    <CodeField
       autoFocus={!disabled}
-      inputMode="numeric"
-      isDisabled={disabled || busy}
-      isInvalid={wrong}
-      maxLength={6}
-      name="code"
-      pattern={REGEXP_ONLY_DIGITS}
+      disabled={disabled || (busy && !accepted)}
+      invalid={wrong}
+      label={w("console.website.widgets.confirm.codeLabel")}
+      success={accepted}
       value={code}
       onChange={(v) => {
         setWrong(false);
         setError(null);
-        setCode(v.replace(/\D/g, "").slice(0, 6));
+        setCode(v);
       }}
-      onComplete={() => undefined}
-    >
-      <InputOTP.Group dir="ltr" className="gap-2">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <InputOTP.Slot key={i} index={i} />
-        ))}
-      </InputOTP.Group>
-    </InputOTP>
+    />
   );
 
   const textButton =
@@ -324,6 +321,11 @@ export function ConfirmItsYou({
                   <p className="type-small">{t("console.website.stepUp.codeIntro")}</p>
                 )}
                 {slots(locked > 0)}
+                {accepted ? (
+                  <p className="sr-only" role="status">
+                    {t("console.website.stepUp.accepted")}
+                  </p>
+                ) : null}
                 {wrong && !locked ? (
                   <p className="type-small flex items-center gap-1.5 text-danger" role="alert">
                     <TriangleExclamation aria-hidden className="size-4 shrink-0" />
@@ -357,7 +359,7 @@ export function ConfirmItsYou({
                 ) : null}
                 {hasPasskey ? (
                   locked ? (
-                    <Button fullWidth size="lg" onPress={() => void passkey()}>
+                    <Button fullWidth onPress={() => void passkey()}>
                       <Fingerprint aria-hidden className="size-4" />
                       {w("console.website.widgets.confirm.passkey")}
                     </Button>
@@ -373,7 +375,7 @@ export function ConfirmItsYou({
             ) : (
               <div className="flex flex-col gap-2">
                 {hasPasskey ? (
-                  <Button fullWidth size="lg" onPress={() => void passkey()}>
+                  <Button fullWidth onPress={() => void passkey()}>
                     <Fingerprint aria-hidden className="size-4" />
                     {w("console.website.widgets.confirm.passkey")}
                   </Button>

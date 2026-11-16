@@ -17,6 +17,7 @@ import { Button } from "@heroui/react";
 import { useId, useState, type ComponentType } from "react";
 
 import { Notice, notify } from "@/components/platform";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useT } from "@/lib/i18n";
 
 import { AssistantPublishNotice } from "./assistant-notices";
@@ -141,11 +142,14 @@ export function PublishDialog({
         });
       } else setPublishHalf(null);
       if (o.tone === "success" && siteHost)
+        // A real link (external mark, new tab, announced), not a button that opens a window.
         notify.success(o.message, {
-          action: {
-            label: t("console.website.publish.viewSite"),
-            onPress: () => window.open(`https://${siteHost}/`, "_blank", "noopener,noreferrer"),
-          },
+          description: (
+            <ExternalLink href={`https://${siteHost}/`}>
+              {t("console.website.publish.viewSite")}
+            </ExternalLink>
+          ),
+          timeout: 8000,
         });
       else notify[o.tone](o.message);
       // A brand the publish couldn't apply stays visible (Brand tab, this dialog's next opening)

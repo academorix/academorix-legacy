@@ -1,6 +1,6 @@
 import { useOrgSiteHub, useSaveOrgSiteHub } from "@academorix/api/react";
 import type { Account, OrgHubSettingsWire } from "@academorix/domain";
-import { ArrowRight, ArrowUpRightFromSquare, CircleCheck, Clock, Globe } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, Clock, Globe } from "@gravity-ui/icons";
 import { Button, Checkbox, Description, Input, Label, Skeleton, TextField } from "@heroui/react";
 import { useOne, type HttpError } from "@refinedev/core";
 import { Suspense, useState } from "react";
@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 
 import { PageHeader } from "@/components/dashboard/ui";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
+import { ExternalLink, ExternalMark } from "@/components/platform/external-link";
 import { useT } from "@/lib/i18n";
 
 import { Toggle } from "./fields";
@@ -237,14 +238,16 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
             <Notice kind="info">{t("console.website.hub.readOnly")}</Notice>
           ) : (
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                isDisabled={!live}
-                variant="secondary"
-                onPress={() => window.open(`https://${host}/`, "_blank", "noopener,noreferrer")}
-              >
-                <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-                {t("console.website.hub.preview")}
-              </Button>
+              {live ? (
+                <ExternalLink button="secondary" href={`https://${host}/`}>
+                  {t("console.website.hub.preview")}
+                </ExternalLink>
+              ) : (
+                <Button isDisabled variant="secondary">
+                  {t("console.website.hub.preview")}
+                  <ExternalMark />
+                </Button>
+              )}
               <Button isPending={save.isPending} onPress={publish}>
                 {t("console.website.hub.publishButton")}
               </Button>

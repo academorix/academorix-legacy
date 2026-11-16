@@ -21,7 +21,6 @@ import {
 } from "@academorix/domain";
 import { CodeBlock } from "@heroui-pro/react/code-block";
 import {
-  ArrowUpRightFromSquare,
   CircleCheck,
   CircleInfo,
   CircleXmark,
@@ -32,7 +31,6 @@ import {
 } from "@gravity-ui/icons";
 import {
   Button,
-  buttonVariants,
   FieldError,
   Input,
   Label,
@@ -53,6 +51,7 @@ import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/pr
 import { formatShortDate, formatTime } from "@/components/dashboard/format";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { Notice, StatusChip, notify } from "@/components/platform";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
@@ -1001,16 +1000,9 @@ export function TestStep({
         <p className="type-small text-muted">{w("console.website.widgets.test.page.body")}</p>
         <span className="flex">
           {href ? (
-            <a
-              className={buttonVariants({ size: "sm", variant: "ghost" })}
-              href={href}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
+            <ExternalLink button="ghost" href={href} size="sm">
               {w("console.website.widgets.test.page.button")}
-              <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-              <span className="sr-only">{w("console.website.widgets.newTab")}</span>
-            </a>
+            </ExternalLink>
           ) : (
             <NotYetButton
               label={w("console.website.widgets.test.page.button")}

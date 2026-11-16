@@ -1,6 +1,7 @@
 import type { ReportCell } from "../contracts/reports";
 import type { ReportFormat } from "../contracts/reports";
 import { ApiError } from "../core/errors";
+import { exportViolationOf } from "../privacy";
 import { csvText, utf8 } from "../core/csv";
 import { pdfBytes } from "../core/pdf";
 import { xlsxBytes, type XlsxCell } from "../core/xlsx";
@@ -46,46 +47,15 @@ export const humanise = (key: string): string => {
   return words ? words[0]!.toUpperCase() + words.slice(1) : key;
 };
 
-/** A reference to a child (`ATH-•••• 7731`): the shape no file of an official ever holds. */
-const CHILD_REFERENCE = /\bATH-|[A-Z]{2,4}-•{2,}/;
-
-/** Whether a kind of cell may sit in a column about children. */
-const CHILD_SAFE: ReadonlySet<string> = new Set([
-  "count",
-  "rate",
-  "safety",
-  "none",
-  "text",
-  "word",
-]);
-
 /**
- * The rules every export keeps, whatever builds it. A violation is a bug on the server's side:
- * the job fails with `suppression_violation` and no file exists.
- * - a count of children under the floor that was not cut;
- * - a figure about children that is not a typed, suppressed cell (a raw number in a column about children);
- * - a reference to a child anywhere.
- * (A safety count is what the screen shows: banded below an office, exact from an office up.)
+ * The rules every export keeps, whatever builds it: the pure rule lives in the privacy module
+ * (`@academorix/oversight-api/privacy`, shared with `services/oversight`); a violation is a bug on
+ * the server's side, so the job fails with `suppression_violation` and no file exists.
  */
 export function assertExportable(table: ExportTable, floor: number): void {
-  const fail = (what: string): never => {
-    throw new ApiError(
-      "failed_precondition",
-      `The file would break a privacy rule (${what}).`,
-      [],
-      "suppression_violation",
-    );
-  };
-  for (const block of table.blocks)
-    for (const row of block.rows)
-      row.forEach((cell, at) => {
-        const column = block.columns[at];
-        if (cell.kind === "count" && cell.value.kind === "value" && cell.value.n < floor)
-          fail("an unbanded small count");
-        if (column?.children && !CHILD_SAFE.has(cell.kind))
-          fail("a figure about children that is not suppressed");
-        if (cell.kind === "text" && CHILD_REFERENCE.test(cell.text)) fail("a reference to a child");
-      });
+  const violation = exportViolationOf(table, floor);
+  if (violation)
+    throw new ApiError("failed_precondition", violation.message, [], "suppression_violation");
 }
 
 /** What suppression did to the file: the cells under the floor, and every cell hidden. */

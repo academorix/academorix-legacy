@@ -28,3 +28,12 @@ export {
   refuseAPerson,
   type PersonInTextRefusal,
 } from "./person-in-text";
+export {
+  assertExportable,
+  ExportViolation,
+  exportViolationOf,
+  type ExportableCell,
+  type ExportableColumn,
+  type ExportableTable,
+  type ExportViolationRule,
+} from "./exportable";

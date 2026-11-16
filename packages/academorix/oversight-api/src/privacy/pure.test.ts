@@ -12,8 +12,14 @@ const dir = new URL("./", import.meta.url).pathname;
 const code = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
 describe("the privacy module", () => {
-  it("has the three rule files and an index", () => {
-    expect(code.sort()).toEqual(["index.ts", "person-in-text.ts", "reach.ts", "suppression.ts"]);
+  it("has the four rule files and an index", () => {
+    expect(code.sort()).toEqual([
+      "exportable.ts",
+      "index.ts",
+      "person-in-text.ts",
+      "reach.ts",
+      "suppression.ts",
+    ]);
   });
 
   it("imports only its own files, and the contract's types", () => {
@@ -31,10 +37,13 @@ describe("the privacy module", () => {
   it("is the package's `./privacy` export, with nothing of the fixture, the hooks or the HTTP adapter", async () => {
     const entry = await import("@academorix/oversight-api/privacy");
     expect(Object.keys(entry).sort()).toEqual([
+      "ExportViolation",
       "PERSON_IN_TEXT",
       "PRODUCT_MIN_COUNT",
       "areaInReach",
       "areasInReach",
+      "assertExportable",
+      "exportViolationOf",
       "holdsAPerson",
       "inReach",
       "officesInReach",

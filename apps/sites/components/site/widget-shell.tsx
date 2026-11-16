@@ -10,7 +10,8 @@ import { Crest } from "./media";
  * nothing of the host page reaches it. Looks: card (default), plain (blends in), compact (320 px
  * columns). "Powered by Academorix" stays at its foot unless the academy has the white label
  * add-on (not in the public data yet: backend gap). The site address is shown in mono so a
- * visitor sees whose widget it is.
+ * visitor sees whose widget it is. The frame is a document of its own, so it is the page's one `main`
+ * and its title the page's one `h1` (drawn at the heading size of the board, not the page one).
  */
 export type WidgetLook = "card" | "plain" | "compact";
 
@@ -45,15 +46,11 @@ export function WidgetShell({
     .filter(Boolean)
     .join(" ");
   return (
-    <div
-      aria-label={fill("{title} · {name}", { title, name: academy.name })}
-      className={cls}
-      role="region"
-    >
+    <main aria-label={fill("{title} · {name}", { title, name: academy.name })} className={cls}>
       <div className="st-widget-h">
         <Crest logo={academy.logo} name={academy.name} size="sm" />
         <span className="col grow" style={{ gap: 0 }}>
-          <h2 className="st-h4">{title}</h2>
+          <h1 className="st-h4">{title}</h1>
           <span className="st-meta">{academy.name}</span>
         </span>
         {tag}
@@ -79,6 +76,6 @@ export function WidgetShell({
           )}
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }

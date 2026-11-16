@@ -93,6 +93,10 @@ export function StoreBadges({
   const play = show?.googlePlay === false ? null : playUrl(app.playPackage, app.academy);
   if (!apple && !play) return null;
   const cls = small ? "ap-badge ap-sm" : "ap-badge";
+  // The link's name starts with the words the badge shows ("Download on the App Store"), then the
+  // app (WCAG 2.5.3: the visible label is in the name).
+  const comma = ctx.locale === "ar" ? "، " : ", ";
+  const named = (lead: string, store: string) => `${lead} ${store}${comma}${app.name}`;
   const store = (name: string) =>
     ctx.locale === "ar" ? (
       <b dir="ltr" lang="en">
@@ -107,7 +111,7 @@ export function StoreBadges({
         <ExtLink
           className={cls}
           href={apple}
-          label={fill(w.appStoreLabel, { app: app.name })}
+          label={named(w.appStoreSmall, "App Store")}
           rel="noopener noreferrer"
           v2={ctx.v2}
         >
@@ -122,7 +126,7 @@ export function StoreBadges({
         <ExtLink
           className={cls}
           href={play}
-          label={fill(w.playLabel, { app: app.name })}
+          label={named(w.playSmall, "Google Play")}
           rel="noopener noreferrer"
           v2={ctx.v2}
         >

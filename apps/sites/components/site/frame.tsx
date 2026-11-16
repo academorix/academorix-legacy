@@ -77,28 +77,29 @@ export function Announcement({ ctx }: { ctx: SiteCtx }) {
   if (!a || !text || announcementState(a, ctx.now) !== "live") return null;
   const link = announcementLink(a.link, a.offer);
   return (
-    <div className="st-announce dark">
+    <section aria-labelledby="st-announce-t" className="st-announce dark">
       <Ic name="announce" />
-      <span>{text}</span>
+      <span id="st-announce-t">{text}</span>
       {link && t(ctx, link.label) ? (
         <SiteLink className="st-link" ctx={ctx} link={link}>
           {t(ctx, link.label)}
           <Ic name="arrow" size={16} />
         </SiteLink>
       ) : null}
-    </div>
+    </section>
   );
 }
 
 function Logo({ ctx }: { ctx: SiteCtx }) {
   return (
-    <a
-      aria-label={fill(ctx.frame.homeOf, { name: ctx.academy.name })}
-      className="st-logo"
-      href={hrefIn(ctx, "/")}
-    >
+    <a className="st-logo" href={hrefIn(ctx, "/")}>
       <Crest logo={ctx.academy.logo} name={ctx.academy.name} />
       <b>{ctx.academy.name}</b>
+      {/* The link's name is its visible words, then "home" (WCAG 2.5.3: the label is in the name). */}
+      <span className="sr">
+        {ctx.locale === "ar" ? "، " : ", "}
+        {ctx.labels.home}
+      </span>
     </a>
   );
 }
@@ -280,10 +281,17 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
   const trial = /(^|\/)trials?(\b|\/|$)|#[^#]*trial/.test(button.href);
   const next = trial ? nextTrial(ctx) : null;
   return (
-    <div className="st-stickybar" data-st-sticky="">
+    <aside
+      aria-labelledby={trial ? "st-sticky-t" : "st-sticky"}
+      className="st-stickybar"
+      data-st-sticky=""
+      id="st-sticky"
+    >
       {trial ? (
         <span className="st-sticky-w">
-          <b className="st-h4">{ctx.frame.stickyTitle}</b>
+          <b className="st-h4" id="st-sticky-t">
+            {ctx.frame.stickyTitle}
+          </b>
           {ctx.terms.trial?.kind === "priced" ? (
             <span className="st-meta">
               {fill(ctx.frame.stickyPrice, {
@@ -303,7 +311,7 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
       ) : null}
       <Btn block={!trial} ctx={ctx} link={button} />
       <StickyEnhance />
-    </div>
+    </aside>
   );
 }
 

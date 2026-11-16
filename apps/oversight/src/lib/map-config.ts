@@ -16,3 +16,10 @@ export const MAP_ATTRIBUTION = "© OpenStreetMap contributors © CARTO";
  * read from the style URL above, so a change of provider changes this file and nothing else.
  */
 export const MAP_TILE_HOST = new URL(MAP_STYLES.light).host;
+
+/**
+ * Past this zoom the areas of one office can be told apart: the office rings split into area
+ * rings and the branch pins show. A press on an office's ring flies a little past it, so the ring
+ * splits.
+ */
+export const AREA_ZOOM = 8.2;

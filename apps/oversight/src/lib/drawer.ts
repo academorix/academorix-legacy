@@ -2,6 +2,8 @@ import type { EntityKind, EntityRef } from "@academorix/oversight-api";
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
+import { routeToSurface } from "./surface-selection.ts";
+
 /*
  * Entity drawers live in the address, one `drawer=` per level of the stack:
  * `?drawer=office:off_a&drawer=academy:aca_elite`. So a shared link opens the whole stack, a
@@ -88,7 +90,13 @@ export function useDrawers() {
 
   return {
     stack,
-    open: useCallback((ref: EntityRef) => write(pushDrawer(stack, ref)), [write, stack]),
+    // A work surface on screen (the map) takes its own records into its aside (W7).
+    open: useCallback(
+      (ref: EntityRef) => {
+        if (!routeToSurface(ref)) write(pushDrawer(stack, ref));
+      },
+      [write, stack],
+    ),
     /**
      * Shows another record in the drawer at `depth` (previous / next): the same entry of the
      * history, so Back still closes the drawer.

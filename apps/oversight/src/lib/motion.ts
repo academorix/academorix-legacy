@@ -31,3 +31,16 @@ export function motionMs(token: MotionToken): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(`--motion-${token}`);
   return parseMs(raw, DEFAULTS[token]);
 }
+
+/** The person asked for less motion: a map camera then jumps, it does not fly (W9). */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+/** A camera move's length: the token's, or none under reduced motion. */
+export const flightMs = (token: MotionToken): number =>
+  prefersReducedMotion() ? 0 : motionMs(token);

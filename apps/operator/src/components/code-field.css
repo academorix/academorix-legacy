@@ -13,12 +13,12 @@
 
 .code-field[data-success="true"] .input-otp__slot {
   border-color: var(--success);
-  animation: code-field-wave 420ms var(--ease-out, ease-out) both;
+  animation: code-field-wave var(--motion-sweep, 420ms) var(--ease-burst, ease-out) both;
   animation-delay: calc(var(--code-slot, 0) * 60ms);
 }
 
 .code-field[data-shake="true"] .input-otp {
-  animation: code-field-shake 360ms var(--ease-out, ease-out) 1 both;
+  animation: code-field-shake var(--motion-sweep, 420ms) var(--ease-burst, ease-out) 1 both;
 }
 
 @keyframes code-field-wave {

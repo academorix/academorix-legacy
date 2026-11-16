@@ -2,13 +2,14 @@ import { isApiError } from "@academorix/api";
 import { useConfirmSecondFactor } from "@academorix/api/react";
 import { isIdentityError, passkeyErrorName } from "@academorix/identity";
 import { Fingerprint } from "@gravity-ui/icons";
-import { Button, Input, InputOTP, Label, REGEXP_ONLY_DIGITS, TextField } from "@heroui/react";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { identity } from "@/lib/backend";
 import { confirmCodeReady } from "@/lib/confirm";
 import { passkeysSupported } from "@/lib/enrol";
+import { CodeField } from "@/components/code-field";
 import { useT } from "@/lib/i18n";
 import { cleanCode } from "@/lib/sign-in";
 
@@ -134,33 +135,17 @@ export function ConfirmFactor({
           {kind === "totp" ? (
             <div className="space-y-2">
               <Label htmlFor="ops-confirm-otp">{t("ops.confirm.code")}</Label>
-              <InputOTP
-                autoComplete="one-time-code"
+              <CodeField
+                grouped
                 id="ops-confirm-otp"
-                inputMode="numeric"
-                isInvalid={Boolean(error)}
-                maxLength={6}
-                name="code"
-                pattern={REGEXP_ONLY_DIGITS}
+                invalid={Boolean(error)}
                 value={code}
                 onChange={(v) => {
                   setCode(cleanCode("code", v));
                   setError(null);
                 }}
                 onComplete={(v) => void confirm(v)}
-              >
-                <InputOTP.Group dir="ltr">
-                  {[0, 1, 2].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-                <InputOTP.Separator />
-                <InputOTP.Group dir="ltr">
-                  {[3, 4, 5].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-              </InputOTP>
+              />
             </div>
           ) : (
             <TextField

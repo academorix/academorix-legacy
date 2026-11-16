@@ -13,7 +13,9 @@ import type {
   PortalSuppressedTable,
   SubmitPortalReportInput,
 } from "../contracts/portal";
+import { PORTAL_IMPORT_COLUMNS } from "../contracts/portal";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { portalAppealsFixture } from "./portal-appeals";
 import { BRANCHES, PACK, REQUIREMENTS_TOTAL } from "./academies-data";
 import { BASE_ACADEMIES, LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
 import { privacyFor } from "./privacy";
@@ -304,7 +306,13 @@ function validate(world: World, input: SubmitPortalReportInput): ApiFieldError[]
     if (!whole(r.boys))
       problems.push({ field: `${at}.boys`, message: "A whole number, 0 or more." });
     const cell = `${r.sport}/${r.ageBand}`;
-    if (seen.has(cell)) problems.push({ field: at, message: "This row is there twice." });
+    if (seen.has(cell))
+      problems.push({
+        field: at,
+        message: "This row is there twice.",
+        reason: "duplicate_rows",
+        row: i + 1,
+      });
     seen.add(cell);
   });
   if (!whole(input.athletes.total))
@@ -327,6 +335,84 @@ function validate(world: World, input: SubmitPortalReportInput): ApiFieldError[]
   if (!input.declaration?.signedBy?.trim())
     problems.push({ field: "declaration.signedBy", message: "Who signs for the academy." });
   return problems;
+}
+
+/**
+ * Reads the portal's CSV and refuses it with typed field errors (`row` 1 is the header): a column
+ * that could hold a person, a header that lacks a column of the form or has one it does not know,
+ * a sport and age band twice, a `period` column outside the form's period.
+ */
+function readImport(text: string, world: World): void {
+  const lines = text.split(/\r?\n/).map((line, i) => ({ line, n: i + 1 }));
+  const header = (lines[0]?.line ?? "").split(",").map((c) => c.trim());
+  const at = (reason: string, message: string, extra: { row: number; column?: string }) => ({
+    field: "importFileId",
+    message,
+    reason,
+    ...extra,
+  });
+  const person = header.find((c) => PERSON_FIELD.test(c));
+  if (person !== undefined)
+    throw new ApiError(
+      "failed_precondition",
+      "Names are not accepted. Send counts only.",
+      [
+        at("names_not_accepted", "A column of the file could hold a name.", {
+          row: 1,
+          column: person,
+        }),
+      ],
+      "names_not_accepted",
+    );
+  const known = [...PORTAL_IMPORT_COLUMNS, "period"] as readonly string[];
+  const header_problems = [
+    ...PORTAL_IMPORT_COLUMNS.filter((c) => !header.includes(c)).map((c) =>
+      at("bad_header", `The header lacks the column ${c}.`, { row: 1, column: c }),
+    ),
+    ...header
+      .filter((c) => !known.includes(c))
+      .map((c) =>
+        at("bad_header", `The form does not know the column ${c}.`, { row: 1, column: c }),
+      ),
+  ];
+  if (header_problems.length)
+    throw new ApiError(
+      "invalid_argument",
+      "The file's header does not match the form.",
+      header_problems,
+      "bad_header",
+    );
+  const col = (name: string) => header.indexOf(name);
+  const problems: ApiFieldError[] = [];
+  const seen = new Set<string>();
+  for (const { line, n } of lines.slice(1)) {
+    if (!line.trim()) continue;
+    const cells = line.split(",").map((c) => c.trim());
+    const cell = `${cells[col("sport")]}/${cells[col("age_band")]}`;
+    if (seen.has(cell))
+      problems.push(at("duplicate_rows", "This row is there twice.", { row: n, column: "sport" }));
+    seen.add(cell);
+    const period = col("period") >= 0 ? cells[col("period")] : undefined;
+    if (
+      period &&
+      /^\d{4}-\d{2}-\d{2}$/.test(period) &&
+      (period < PERIOD.from || period > PERIOD.to)
+    )
+      problems.push(
+        at("out_of_period", `This row is for ${period}, not for the form's period.`, {
+          row: n,
+          column: "period",
+        }),
+      );
+  }
+  void world;
+  if (problems.length)
+    throw new ApiError(
+      "invalid_argument",
+      "Some rows of the file need another look.",
+      problems,
+      problems[0]!.reason,
+    );
 }
 
 /** What the authority sees of the athletes table: age bands by gender, suppressed on receipt. */
@@ -414,6 +500,7 @@ function apiGuide(world: World): PortalApiGuide {
 
 export function portalFixture(rt: FixtureRuntime): PortalApi {
   return {
+    ...portalAppealsFixture(rt),
     getPortalApiGuide: () => rt.read("getPortalApiGuide", () => apiGuide(rt.world())),
     getPortalHome: () => rt.read("getPortalHome", () => home(rt.world(), rt.state)),
     getPortalReportForm: () => rt.read("getPortalReportForm", () => form(rt.world(), rt.state)),
@@ -432,12 +519,31 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
           throw new ApiError(
             "failed_precondition",
             "Names are not accepted. Send counts only.",
-            [{ field: person, message: "Names are not accepted." }],
+            [{ field: person, message: "Names are not accepted.", reason: "names_not_accepted" }],
             "names_not_accepted",
+          );
+        // The figures are for the form's period, whatever the caller thinks the period is.
+        if (input.period && (input.period.from !== PERIOD.from || input.period.to !== PERIOD.to))
+          throw new ApiError(
+            "invalid_argument",
+            "These figures are for another period.",
+            [
+              {
+                field: "period",
+                message: `The report is for ${PERIOD.from} to ${PERIOD.to}.`,
+                reason: "out_of_period",
+              },
+            ],
+            "out_of_period",
           );
         const problems = validate(world, input);
         if (problems.length)
-          throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+          throw new ApiError(
+            "invalid_argument",
+            "Some fields need another look.",
+            problems,
+            problems.find((p) => p.reason)?.reason,
+          );
         let importedFrom: { fileId: string; name: string } | undefined;
         if (input.importFileId !== undefined) {
           const file = claimFile(
@@ -448,14 +554,7 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
             "importFileId",
           );
           const bytes = objectStoreOf(rt).bytesOf(file.id);
-          const header = bytes ? (new TextDecoder().decode(bytes).split(/\r?\n/, 1)[0] ?? "") : "";
-          if (header.split(",").some((column) => PERSON_FIELD.test(column.trim())))
-            throw new ApiError(
-              "failed_precondition",
-              "Names are not accepted. Send counts only.",
-              [{ field: "importFileId", message: "A column of the file could hold a name." }],
-              "names_not_accepted",
-            );
+          if (bytes) readImport(new TextDecoder().decode(bytes), world);
           importedFrom = { fileId: file.id, name: file.name };
         }
         const added = input.athletes.rows.reduce((n, r) => n + r.girls + r.boys, 0);

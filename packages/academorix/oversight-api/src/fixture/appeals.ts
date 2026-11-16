@@ -1,5 +1,6 @@
 import type {
   AppealAgainst,
+  FileAppealInput,
   AppealEffect,
   AppealMember,
   AppealOutcome,
@@ -27,6 +28,7 @@ import {
   type CaseStanding,
 } from "./cases-data";
 import { attachFiles, claimFile, officialUploader } from "./files";
+import type { Uploader } from "./files-data";
 import { addDays, notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
@@ -246,30 +248,125 @@ const NEEDS_CHAIR = () =>
 const NEEDS_SEAT = () =>
   new ApiError("permission_denied", "Only a member of the committee can do this.");
 
+/** Writes the appeal's state, moves its revisions and answers it as the caller reads it. */
+function saveAppeal(
+  rt: FixtureRuntime,
+  caller: Caller,
+  c: CaseStanding,
+  apply: (s: FixtureState["appeals"][string]) => void,
+): AppealView {
+  const next = { ...rt.state.appeals[c.seed.serial] };
+  apply(next);
+  rt.state.appeals = { ...rt.state.appeals, [c.seed.serial]: next };
+  bumpRevision(rt.state, `appeal:${c.seed.serial}`);
+  // The case shows its appeal, so the case changed too.
+  bumpRevision(rt.state, `case:${c.seed.serial}`);
+  return build(
+    caller,
+    {
+      c: caseStanding(rt.state, c.seed),
+      seat:
+        committeeOf(caller.world, caseStanding(rt.state, c.seed)).members.find(
+          (m) => m.official.id === caller.official.id,
+        ) ?? null,
+    },
+    rt.state,
+  );
+}
+
+/**
+ * Files an appeal against a case's step, as the official records it or as the academy files it
+ * through its portal (`who` is the uploader of the documents). `caller` is only whose reach and
+ * timeline the case is read with; the portal passes a stand-in with the whole jurisdiction after it
+ * has checked the case is its own academy's. Validation and refusals are the same for both.
+ */
+export function fileAppealCore(
+  rt: FixtureRuntime,
+  caller: Caller,
+  input: FileAppealInput,
+  who: Uploader,
+): AppealView {
+  const { world, official } = caller;
+  const seed = seedsOf(rt.state).find((s) => caseIdOf(world, s) === input.caseId);
+  if (!seed || !official.leaves.includes(caseLeaf(seed))) throw notFound();
+  const c = caseStanding(rt.state, seed);
+  const grounds = (input.grounds ?? "").trim();
+  refuseAPerson("grounds", grounds);
+  if (grounds.length < 20 || grounds.length > 1000)
+    throw fail("grounds", "Write 20 to 1000 characters.");
+  const ids = input.documentFileIds;
+  if (
+    ids !== undefined &&
+    (!Array.isArray(ids) || ids.length > 5 || new Set(ids).size !== ids.length)
+  )
+    throw fail("documentFileIds", "Up to 5 different files.");
+  const documents = ids ? ids.length : (input.documents ?? 0);
+  if (!Number.isInteger(documents) || documents < 0 || documents > 5)
+    throw fail("documents", "0 to 5.");
+  if (ids && input.documents !== undefined && input.documents !== ids.length)
+    throw fail("documents", "The count is not the number of files.");
+  const claimed = (ids ?? []).map((id) =>
+    claimFile(rt, id, who, ["appeal_document"], "documentFileIds"),
+  );
+  if (c.closed) throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
+  if (c.appeal)
+    throw new ApiError("failed_precondition", "This case has an appeal.", [], "appeal_exists");
+  const entries = caseTimeline(caller, c, rt.state);
+  const against: AppealAgainst | null = c.measure
+    ? "measure"
+    : entries.some((e) => e.kind === "warning")
+      ? "warning"
+      : null;
+  if (!against)
+    throw new ApiError(
+      "failed_precondition",
+      "No step of this case can be appealed here.",
+      [],
+      "step_not_appealable",
+    );
+  const issued = stepEntry(entries, against)!.at.slice(0, 10);
+  const days =
+    against === "measure"
+      ? world.profile.appealWindowDays.measure
+      : world.profile.appealWindowDays.warning;
+  const late = LOCAL_TODAY > addDays(issued, days);
+  const n = Object.values(rt.state.appeals).filter((x) => x.filed).length;
+  const serial = `2026-${String(6 + n).padStart(3, "0")}`;
+  attachFiles(
+    rt,
+    `appeal:${c.seed.serial}`,
+    claimed.map((f) => f.id),
+  );
+  return saveAppeal(rt, caller, c, (s) => {
+    s.filed = {
+      serial,
+      on: LOCAL_TODAY,
+      at: LOCAL_NOW.slice(11, 16),
+      grounds,
+      documents,
+      ...(claimed.length ? { files: claimed.map((f) => ({ fileId: f.id, name: f.name })) } : {}),
+      against,
+      late,
+    };
+    if (!late) s.hearing = { date: hearingDefault(DEFAULT_HEARING_DAYS), time: "10:00" };
+  });
+}
+
+/** What an appeal of a case looks like to the academy that filed it (no committee, no recorder). */
+export function appealOf(rt: FixtureRuntime, caller: Caller, caseId: string): AppealView | null {
+  const seed = seedsOf(rt.state).find((s) => caseIdOf(caller.world, s) === caseId);
+  if (!seed) return null;
+  const c = caseStanding(rt.state, seed);
+  if (!c.appeal) return null;
+  return build(caller, { c, seat: null }, rt.state);
+}
+
 export function appealsFixture(rt: FixtureRuntime): AppealsApi {
   const save = (
     caller: Caller,
     c: CaseStanding,
     apply: (s: FixtureState["appeals"][string]) => void,
-  ) => {
-    const next = { ...rt.state.appeals[c.seed.serial] };
-    apply(next);
-    rt.state.appeals = { ...rt.state.appeals, [c.seed.serial]: next };
-    bumpRevision(rt.state, `appeal:${c.seed.serial}`);
-    // The case shows its appeal, so the case changed too.
-    bumpRevision(rt.state, `case:${c.seed.serial}`);
-    return build(
-      caller,
-      {
-        c: caseStanding(rt.state, c.seed),
-        seat:
-          committeeOf(caller.world, caseStanding(rt.state, c.seed)).members.find(
-            (m) => m.official.id === caller.official.id,
-          ) ?? null,
-      },
-      rt.state,
-    );
-  };
+  ) => saveAppeal(rt, caller, c, apply);
 
   return {
     getAppeal: ({ caseId }) =>
@@ -288,80 +385,9 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
     fileAppeal: (input) =>
       rt.write("fileAppeal", input.idempotencyKey, () => {
         const caller = rt.caller("cases");
-        const { world, official } = caller;
-        if (!official.can.issueCaseSteps)
+        if (!caller.official.can.issueCaseSteps)
           throw new ApiError("permission_denied", "Your role cannot record an appeal.");
-        const seed = seedsOf(rt.state).find((s) => caseIdOf(world, s) === input.caseId);
-        if (!seed || !official.leaves.includes(caseLeaf(seed))) throw notFound();
-        const c = caseStanding(rt.state, seed);
-        const grounds = (input.grounds ?? "").trim();
-        refuseAPerson("grounds", grounds);
-        if (grounds.length < 20 || grounds.length > 1000)
-          throw fail("grounds", "Write 20 to 1000 characters.");
-        const ids = input.documentFileIds;
-        if (
-          ids !== undefined &&
-          (!Array.isArray(ids) || ids.length > 5 || new Set(ids).size !== ids.length)
-        )
-          throw fail("documentFileIds", "Up to 5 different files.");
-        const documents = ids ? ids.length : (input.documents ?? 0);
-        if (!Number.isInteger(documents) || documents < 0 || documents > 5)
-          throw fail("documents", "0 to 5.");
-        if (ids && input.documents !== undefined && input.documents !== ids.length)
-          throw fail("documents", "The count is not the number of files.");
-        const claimed = (ids ?? []).map((id) =>
-          claimFile(rt, id, officialUploader(caller), ["appeal_document"], "documentFileIds"),
-        );
-        if (c.closed)
-          throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
-        if (c.appeal)
-          throw new ApiError(
-            "failed_precondition",
-            "This case has an appeal.",
-            [],
-            "appeal_exists",
-          );
-        const entries = caseTimeline(caller, c, rt.state);
-        const against: AppealAgainst | null = c.measure
-          ? "measure"
-          : entries.some((e) => e.kind === "warning")
-            ? "warning"
-            : null;
-        if (!against)
-          throw new ApiError(
-            "failed_precondition",
-            "No step of this case can be appealed here.",
-            [],
-            "step_not_appealable",
-          );
-        const issued = stepEntry(entries, against)!.at.slice(0, 10);
-        const days =
-          against === "measure"
-            ? world.profile.appealWindowDays.measure
-            : world.profile.appealWindowDays.warning;
-        const late = LOCAL_TODAY > addDays(issued, days);
-        const n = Object.values(rt.state.appeals).filter((x) => x.filed).length;
-        const serial = `2026-${String(6 + n).padStart(3, "0")}`;
-        attachFiles(
-          rt,
-          `appeal:${c.seed.serial}`,
-          claimed.map((f) => f.id),
-        );
-        return save(caller, c, (s) => {
-          s.filed = {
-            serial,
-            on: LOCAL_TODAY,
-            at: LOCAL_NOW.slice(11, 16),
-            grounds,
-            documents,
-            ...(claimed.length
-              ? { files: claimed.map((f) => ({ fileId: f.id, name: f.name })) }
-              : {}),
-            against,
-            late,
-          };
-          if (!late) s.hearing = { date: hearingDefault(DEFAULT_HEARING_DAYS), time: "10:00" };
-        });
+        return fileAppealCore(rt, caller, input, officialUploader(caller));
       }),
 
     scheduleAppealHearing: (input) =>

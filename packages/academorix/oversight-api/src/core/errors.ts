@@ -19,6 +19,15 @@ export type ApiErrorCode =
 export interface ApiFieldError {
   field: string;
   message: string;
+  /**
+   * A stable reason for this one field, when the call types its field errors (the portal's report:
+   * `PortalReportRefusal`). The message stays the fallback.
+   */
+  reason?: string;
+  /** For an uploaded table: the line the problem is on (1 is the header). */
+  row?: number;
+  /** For an uploaded table: the column's header, as the file wrote it. */
+  column?: string;
 }
 
 export class ApiError extends Error {
@@ -122,7 +131,13 @@ export interface WireErrorBody {
     code?: string;
     message?: string;
     reason?: string;
-    details?: readonly { field?: unknown; message?: unknown }[];
+    details?: readonly {
+      field?: unknown;
+      message?: unknown;
+      reason?: unknown;
+      row?: unknown;
+      column?: unknown;
+    }[];
     requestId?: string;
   };
 }
@@ -172,7 +187,15 @@ export function apiErrorFromWire(
   const details: ApiFieldError[] = Array.isArray(e?.details)
     ? e.details.flatMap((d) =>
         d && typeof d.field === "string" && typeof d.message === "string"
-          ? [{ field: d.field, message: d.message }]
+          ? [
+              {
+                field: d.field,
+                message: d.message,
+                ...(typeof d.reason === "string" ? { reason: d.reason } : {}),
+                ...(typeof d.row === "number" ? { row: d.row } : {}),
+                ...(typeof d.column === "string" ? { column: d.column } : {}),
+              },
+            ]
           : [],
       )
     : [];

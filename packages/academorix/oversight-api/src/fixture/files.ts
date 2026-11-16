@@ -8,6 +8,7 @@ import {
 } from "../contracts/files";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { sha256Hex } from "../core/sha256";
+import { authStateOf } from "./auth-data";
 import { PERSON_IN_PHOTO } from "./field-data";
 import {
   filesOf,
@@ -71,7 +72,10 @@ function uploaderFor(rt: FixtureRuntime, purpose: UploadPurpose): Uploader {
     case "directory_metadata":
       return official((c) => c.manageSettings);
     case "appeal_document":
-      return official((c) => c.issueCaseSteps);
+      // An official records an appeal; the academy files its own through its portal session.
+      return me?.official.can.issueCaseSteps || !authStateOf(rt).portal
+        ? official((c) => c.issueCaseSteps)
+        : { kind: "portal" };
     case "quick_note_photo":
       return official((c) => c.conductInspections);
     case "visit_photo":

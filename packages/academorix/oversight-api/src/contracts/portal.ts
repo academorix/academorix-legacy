@@ -13,6 +13,8 @@ import type {
   SportKey,
   TextRef,
 } from "./common";
+import type { AppealDocument, AppealOutcome, AppealStatus, AppealAgainst } from "./appeals";
+import type { CaseEntry, CaseMeasure } from "./cases";
 import type { Authority } from "./session";
 
 /*
@@ -154,11 +156,103 @@ export interface SubmitPortalReportInput extends Idempotent {
   declaration: { confirmed: true; signedBy: string };
   /**
    * The CSV the figures came from (an upload of purpose `portal_import`, `clean`). The server
-   * reads its header: a column that could hold a person refuses the report whole
-   * (`failed_precondition`, reason `names_not_accepted`, field `importFileId`). The receipt names
-   * the file.
+   * reads it: a column that could hold a person refuses the report whole
+   * (`failed_precondition`, reason `names_not_accepted`, field `importFileId`, with the `column`);
+   * a header that lacks a column of the form (`sport,age_band,girls,boys`) or repeats rows is a
+   * typed field error too (`PortalReportRefusal`). The receipt names the file.
    */
   importFileId?: string;
+  /**
+   * The period the figures are for, as the form named it (`getPortalReportForm().period`). Absent:
+   * the form's own. A period that is not the form's is `out_of_period`.
+   */
+  period?: { from: IsoDate; to: IsoDate };
+}
+
+/**
+ * Why `submitPortalReport` refuses a report, one per field error (`ApiError.details[].reason`, with
+ * `row` and `column` for an uploaded CSV; `row` 1 is its header). The first one is also the
+ * error's own `reason`.
+ */
+export type PortalReportRefusal =
+  /** A field or a CSV column could hold a person: the report is refused whole. */
+  | "names_not_accepted"
+  /** The CSV's header lacks a column of the form (`column` names it), or has one the form does not know. */
+  | "bad_header"
+  /** A sport and age band appears twice (in the table, `row` is its place; in the CSV, its line). */
+  | "duplicate_rows"
+  /** The figures are for another period than the form's (a `period` field, or a `period` column of the CSV). */
+  | "out_of_period";
+export const PORTAL_REPORT_REFUSALS: readonly PortalReportRefusal[] = [
+  "names_not_accepted",
+  "bad_header",
+  "duplicate_rows",
+  "out_of_period",
+];
+
+/** The columns of the portal's CSV (a `period` column is optional). */
+export const PORTAL_IMPORT_COLUMNS = ["sport", "age_band", "girls", "boys"] as const;
+
+/**
+ * One case against the academy signed in to the portal, and what it may do about it. Counts and
+ * statuses only: no official is named, nothing about the committee.
+ */
+export interface PortalCase {
+  caseId: string;
+  caseTitleKey: string;
+  /** The step the case stands at (`opened`, `notice`, `warning`, ...), and whether it is closed. */
+  step: string | null;
+  closed: boolean;
+  /** The step an appeal may be filed against, and whether the window is still open. `null`: none. */
+  appealable: {
+    step: AppealAgainst;
+    issuedOn: IsoDate;
+    windowEndsOn: IsoDate;
+    open: boolean;
+  } | null;
+  /** The academy's appeal against it, when one was filed. */
+  appeal: { status: AppealStatus; filedOn: IsoDate } | null;
+}
+
+/**
+ * The academy's view of its appeal: its own grounds and documents, the hearing, and the decision
+ * with its reasons word for word once it stands. The committee's members and each one's confirmation
+ * are the officials' (`getAppeal`), never sent here.
+ */
+export interface PortalAppeal {
+  /** `AP-2026-004`. */
+  appealId: string;
+  caseId: string;
+  caseTitleKey: string;
+  status: AppealStatus;
+  filed: { on: IsoDate; at: string };
+  against: { step: AppealAgainst; issuedOn: IsoDate; entry: CaseEntry; measure?: CaseMeasure };
+  window: { days: number; endsOn: IsoDate; onTime: boolean; daysLate: number };
+  grounds: { text?: string; ref?: TextRef };
+  documents: readonly AppealDocument[];
+  hearing: { date: IsoDate; time: string; held: boolean } | null;
+  decisionDue: IsoDate;
+  /** A late appeal's ruling: accepted or declined, with the reason the academy reads. */
+  lateRuling: { outcome: "accepted" | "declined"; reason: string; at: IsoDateTime } | null;
+  /** Present once the decision stands. */
+  decision: {
+    outcome: AppealOutcome;
+    newEnd?: IsoDate;
+    reasons: string;
+    decidedAt: IsoDateTime;
+    reference: string;
+  } | null;
+}
+
+export interface FileAppealAsAcademyInput extends Idempotent {
+  caseId: string;
+  /** 20 to 1000 characters. The academy's own words; never a child's name. */
+  grounds: string;
+  /**
+   * The uploaded files (purpose `appeal_document`, at most 5, each `clean`), uploaded in the
+   * portal session. `not_found` for a file that is not this academy's.
+   */
+  documentFileIds?: readonly string[];
 }
 
 /** What the authority will see of the athletes table: suppressed on receipt. */
@@ -257,4 +351,20 @@ export interface PortalApi {
    * report may be sent until the authority has checked the first.
    */
   submitPortalReport(input: SubmitPortalReportInput): Promise<PortalReceipt>;
+  /**
+   * The cases against the academy signed in to the portal (portal session; `unauthenticated`
+   * without one), newest first, each with the step an appeal may be filed against.
+   */
+  listPortalCases(): Promise<{ cases: readonly PortalCase[] }>;
+  /**
+   * The academy files its appeal through its own portal session (owner or admin; the academy comes
+   * from the session, never from the request). Academy-scoped: a case of another academy is
+   * `not_found`. Same rules as the official-side `fileAppeal` (the window, `late` filings wait for
+   * the committee chair): `failed_precondition` `case_closed`, `appeal_exists`,
+   * `step_not_appealable`; `invalid_argument` (`grounds`, `documentFileIds`). Idempotent. Answers
+   * the academy's own view of the appeal.
+   */
+  fileAppealAsAcademy(input: FileAppealAsAcademyInput): Promise<PortalAppeal>;
+  /** The academy's appeal against a case of its own. `not_found` for another academy's case or a case with no appeal. */
+  getPortalAppeal(query: { caseId: string }): Promise<PortalAppeal>;
 }

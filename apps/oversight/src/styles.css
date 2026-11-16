@@ -551,12 +551,26 @@ body {
   );
 }
 
+/* Reduced motion (ui.md 5g.11): every duration is a token, and the tokens are 0 ms under reduced
+   motion (the sprint and the sweep 120 ms, for the pieces that name them), so a component that
+   follows the tokens needs nothing here. This rule is the net for everything that does not
+   (HeroUI's own parts): `--motion-quick` is 0 ms, nothing runs twice, nothing scrolls smoothly.
+   A spinner is progress that tracks real work, so it keeps turning, slowly. */
+:root {
+  --progress-turn: 2s;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: var(--motion-quick, 0ms) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--motion-quick, 0ms) !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.spinner, .spinner *, [role="progressbar"] *, .button[data-pending]::before) {
+    animation-duration: var(--progress-turn) !important;
+    animation-iteration-count: infinite !important;
   }
 }
 
@@ -822,7 +836,7 @@ body {
   .table__row .row-quick {
     @media (hover: hover) {
       opacity: 0;
-      transition: opacity var(--duration-fast, 120ms) ease;
+      transition: opacity var(--motion-quick, 140ms) ease;
     }
   }
   .table__row:hover .row-quick,
@@ -1306,8 +1320,8 @@ body {
   text-align: center;
 }
 
-/* The code field (components/code-field.tsx; owner, 15 Nov: every code moves). Cells arrive 90 ms
-   apart when a code comes in whole, the cell that takes the next character shows the caret
+/* The code field (components/code-field.tsx; owner, 15 Nov: every code moves). Cells arrive one
+   motion-instant (80 ms) apart when a code comes in whole, the cell that takes the next character shows the caret
    (HeroUI's own), an accepted code lifts cell by cell, a refused one shakes the row once. Under
    reduced motion each state is settled: the success mark and the words carry it. */
 .code-field [data-slot="input-otp-slot"][data-filled="true"],
@@ -1322,15 +1336,15 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   .code-field [data-slot="input-otp-slot-value"] {
-    animation: code-arrive 180ms ease-out both;
+    animation: code-arrive var(--motion-snap, 200ms) var(--ease-burst, ease-out) both;
     animation-delay: var(--code-delay, 0ms);
   }
   .code-field[data-state="success"] [data-slot="input-otp-slot"] {
-    animation: code-wave 420ms ease-in-out both;
-    animation-delay: calc(var(--code-i, 0) * 45ms);
+    animation: code-wave var(--motion-sweep, 420ms) var(--ease-sweep, ease-in-out) both;
+    animation-delay: calc(var(--code-i, 0) * var(--motion-instant, 80ms) / 2);
   }
   .code-field[data-shake="true"] {
-    animation: code-shake 320ms ease-in-out 1;
+    animation: code-shake var(--motion-sprint, 280ms) var(--ease-move, ease-in-out) 1;
   }
 }
 @keyframes code-arrive {

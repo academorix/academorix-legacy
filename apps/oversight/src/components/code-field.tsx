@@ -4,14 +4,15 @@ import { Fragment, useEffect, useId, useState, type CSSProperties, type ReactNod
 
 import { codeGroups } from "@/lib/code";
 import { useT } from "@/lib/i18n";
+import { motionMs } from "@/lib/motion";
 
 /*
  * The one code field of the app (owner, 15 Nov, "motion all otp fields in all apps and all
  * screens"; brand system 05-motion). A code is a row of cells over ONE real input, so a pasted
  * code, a password manager and the platform's autofill work and a screen reader meets one field.
  *
- *   arrival   a code that comes in whole (pasted, filled in, shown) lands one cell at a time, 90 ms
- *             apart; a typed character lands at once
+ *   arrival   a code that comes in whole (pasted, filled in, shown) lands one cell at a time, one
+ *             motion-instant (80 ms) apart; a typed character lands at once
  *   caret     the cell that takes the next character shows the caret
  *   success   once the code is accepted the cells lift one after the other (a wave), then settle
  *             on the success mark
@@ -23,7 +24,6 @@ import { useT } from "@/lib/i18n";
  * left to right in every language, so the row is isolated.
  */
 
-const GAP_MS = 90;
 const CELL = /^[A-Za-z0-9•]*$/;
 
 export type CodeState = "idle" | "success" | "wrong";
@@ -78,6 +78,8 @@ export function CodeField({
   }, [attempt]);
 
   let offset = 0;
+  // The stagger is the instant token (0 ms under reduced motion), never a number of its own.
+  const gap = motionMs("instant");
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -113,7 +115,7 @@ export function CodeField({
                     const index = start + i;
                     const delay =
                       arrival.burst && index >= arrival.from && index < arrival.to
-                        ? (index - arrival.from) * GAP_MS
+                        ? (index - arrival.from) * gap
                         : 0;
                     return (
                       <InputOTP.Slot

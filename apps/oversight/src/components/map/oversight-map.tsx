@@ -20,6 +20,7 @@ import { useMode } from "@/lib/brand";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { MAP_ATTRIBUTION, MAP_STYLES } from "@/lib/map-config";
+import { motionMs } from "@/lib/motion";
 
 import { heatStrength } from "./heat-scale";
 
@@ -42,14 +43,14 @@ function ZoomControls() {
       <Map.ControlButton
         isDisabled={!map}
         label={t("oversight.map.zoomIn")}
-        onPress={() => map?.zoomTo(map.getZoom() + 1, { duration: 300 })}
+        onPress={() => map?.zoomTo(map.getZoom() + 1, { duration: motionMs("snap") })}
       >
         <Plus aria-hidden className="size-4" />
       </Map.ControlButton>
       <Map.ControlButton
         isDisabled={!map}
         label={t("oversight.map.zoomOut")}
-        onPress={() => map?.zoomTo(map.getZoom() - 1, { duration: 300 })}
+        onPress={() => map?.zoomTo(map.getZoom() - 1, { duration: motionMs("snap") })}
       >
         <Map.ControlSeparator />
         <Minus aria-hidden className="size-4" />
@@ -297,7 +298,7 @@ function FitView({
       zoom: Math.max(map.getZoom(), focus.zoom ?? 11),
     };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) map.jumpTo(target);
-    else map.flyTo({ ...target, duration: 900 });
+    else map.flyTo({ ...target, duration: motionMs("sweep") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
   }, [map, isLoaded, focusKey]);
   return null;
@@ -1001,7 +1002,7 @@ function Cluster({
                   map?.easeTo({
                     center: [c.at[0], c.at[1]],
                     zoom: map.getZoom() + 2,
-                    duration: 400,
+                    duration: motionMs("sweep"),
                   });
                 }}
               >

@@ -1,6 +1,6 @@
 import type { OversightSession, RequestRow, RequestTab } from "@academorix/oversight-api";
 import { useRequests } from "@academorix/oversight-api/react";
-import { Button, Tabs } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
@@ -260,16 +260,20 @@ export function RequestsScreen({
               refused: n(s.refused),
               open: n(s.open),
             })}
+            isSelected={tab === "all"}
             label={t("oversight.requests.kpi.year")}
-            value={n(s.thisYear)}
+            value={n(page?.counts.all ?? s.thisYear)}
+            onPress={() => setTab("all")}
           />
           <KpiTile
             hint={t("oversight.requests.kpi.openHint", {
               approver: n(s.awaitingApprover),
               academy: n(s.awaitingAcademy),
             })}
+            isSelected={tab === "open"}
             label={t("oversight.requests.kpi.open")}
             value={n(s.open)}
+            onPress={() => setTab("open")}
           />
           <KpiTile
             hint={
@@ -284,41 +288,28 @@ export function RequestsScreen({
                 t("oversight.requests.kpi.readableNone")
               )
             }
-            label={t("oversight.requests.kpi.readable")}
-            value={n(s.readableNow.length)}
+            isSelected={tab === "shared"}
+            label={t("oversight.requests.kpi.shared")}
+            value={n(page?.counts.shared ?? 0)}
+            onPress={() => setTab("shared")}
           />
-          <KpiTile label={t("oversight.requests.kpi.refused")} value={n(s.refused)} />
+          <KpiTile
+            isSelected={tab === "refused"}
+            label={t("oversight.requests.kpi.refused")}
+            value={n(s.refused)}
+            onPress={() => setTab("refused")}
+          />
+          <KpiTile
+            hint={t("oversight.requests.kpi.closedHint")}
+            isSelected={tab === "closed"}
+            label={t("oversight.requests.kpi.closed")}
+            value={n(page?.counts.closed ?? 0)}
+            onPress={() => setTab("closed")}
+          />
         </KpiTiles>
       ) : null}
 
-      {page ? (
-        <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as TabKey)}>
-          <Tabs.ListContainer className="max-w-full overflow-x-auto">
-            <Tabs.List aria-label={t("oversight.requests.tabs")}>
-              {TABS.map((x) => (
-                <Tabs.Tab
-                  key={x}
-                  aria-label={t("oversight.requests.tabCount", {
-                    label: t(`oversight.requests.tab.${x}`),
-                    count: n(page.counts[x]),
-                  })}
-                  id={x}
-                >
-                  {t(`oversight.requests.tab.${x}`)}
-                  <span className="ms-1.5 text-xs text-muted">{n(page.counts[x])}</span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
-          <Tabs.Panel className="px-0 pt-4" id={tab}>
-            {table}
-          </Tabs.Panel>
-        </Tabs>
-      ) : (
-        // Before the first answer the table shows its own loading or error state.
-        table
-      )}
+      {table}
 
       <Panel title={t("oversight.requests.how.title")}>
         <ol className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">

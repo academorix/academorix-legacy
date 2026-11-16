@@ -2,7 +2,7 @@ import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-
 import { useCases, useRecordReportExport } from "@academorix/oversight-api/react";
 import { Plus } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
-import { Button, Tabs } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -325,7 +325,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
             }
             isSelected={view === "appeals"}
             label={t("oversight.cases.kpi.appeals")}
-            value={n(s.appeals)}
+            value={n(viewCount.appeals)}
             onPress={() => showView("appeals")}
           />
           <KpiTile
@@ -335,33 +335,17 @@ export function CasesScreen({ session }: { session: OversightSession }) {
             })}
             isSelected={view === "measures"}
             label={t("oversight.cases.kpi.measures")}
-            value={n(s.measuresInForce)}
+            value={n(viewCount.measures)}
             onPress={() => showView("measures")}
           />
           <KpiTile
             hint={t("oversight.cases.kpi.closedHint")}
             isSelected={view === "closed"}
             label={t("oversight.cases.kpi.closed")}
-            value={n(s.closedThisYear)}
+            value={n(viewCount.closed)}
             onPress={() => showView("closed")}
           />
         </KpiTiles>
-      ) : null}
-
-      {s ? (
-        <Tabs selectedKey={view} onSelectionChange={(key) => showView(String(key) as View)}>
-          <Tabs.ListContainer className="max-w-full overflow-x-auto">
-            <Tabs.List aria-label={t("oversight.cases.tabs.view")}>
-              {VIEWS.map((v) => (
-                <Tabs.Tab key={v} id={v}>
-                  {t(`oversight.cases.tab.${v}`)}{" "}
-                  <span className="ms-1 text-muted tabular-nums">{n(viewCount[v])}</span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
       ) : null}
 
       {s && view === "open" ? (
@@ -372,10 +356,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
             size="sm"
             onSelectionChange={(key) => set({ step: key === ALL_TAB ? null : String(key) })}
           >
-            <Segment.Item id={ALL_TAB}>
-              {t("oversight.cases.tab.all")}{" "}
-              <span className="text-muted tabular-nums">{n(s.open)}</span>
-            </Segment.Item>
+            <Segment.Item id={ALL_TAB}>{t("oversight.cases.tab.all")}</Segment.Item>
             {TAB_STEPS.map((x) => (
               <Segment.Item key={x} id={x}>
                 {t(`oversight.case.step.${x}`)}{" "}

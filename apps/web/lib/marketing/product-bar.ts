@@ -16,6 +16,11 @@
  * Lime (owner, 15 Nov): "Start free trial" is never lime, so the kit's stuck-bar action for /pricing
  * (the trial) is left out and the default "Book a demo" stands.
  *
+ * HAND-MAINTAINED entry: the topics of "/ai" are no longer taken from the kit. The journey's six
+ * chapters are topics of their own (how-it-works, sidekick, agents, vision, controls, safety), then
+ * the sections after it, in the order of the page; re-generating must keep them (the bar lights the
+ * chapter on the pinned stage from the journey's `data-chapter`, see product-bar-client.tsx).
+ *
  * English only: the shell translates the strings with the locale's dictionary
  * (`lib/marketing/content/{ar,ru}/land/shell.ts`).
  */
@@ -1363,9 +1368,32 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       address: "/product",
     },
     topics: [
+      // The journey's six chapters (components/land/sections/ai/scroll-journey.tsx): one topic each,
+      // in the order of the scroll, so the bar lights the chapter on the pinned stage and never
+      // leaves "Sidekick" lit through chapters three to six.
+      {
+        label: "How it works",
+        id: "how-it-works",
+      },
       {
         label: "Sidekick",
         id: "sidekick",
+      },
+      {
+        label: "Agents",
+        id: "agents",
+      },
+      {
+        label: "Vision",
+        id: "vision",
+      },
+      {
+        label: "Controls",
+        id: "controls",
+      },
+      {
+        label: "Safety",
+        id: "safety",
       },
       {
         label: "For coaches",
@@ -1376,12 +1404,17 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         id: "for-the-office",
       },
       {
-        label: "Safety and privacy",
+        label: "Credits",
+        id: "credits",
+      },
+      // The consent section (id kept): chapter six already says "Safety", so this one says what it is.
+      {
+        label: "Consent",
         id: "safety-and-privacy",
       },
       {
-        label: "Credits",
-        id: "credits",
+        label: "Questions",
+        id: "questions",
       },
     ],
     active: "Product",

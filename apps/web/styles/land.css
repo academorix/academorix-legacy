@@ -3325,13 +3325,6 @@
     width: 10px;
     height: 10px;
   }
-  .lk-foot-out {
-    width: 12px;
-    height: 12px;
-    margin-top: 2px;
-    color: var(--muted);
-    flex: none;
-  }
   .lk-foot-legal {
     margin-block-start: 8px;
   }

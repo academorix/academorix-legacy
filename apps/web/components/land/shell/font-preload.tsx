@@ -16,11 +16,21 @@ import tajawal700 from "@fontsource/tajawal/files/tajawal-arabic-700-normal.woff
 const url = (f: string | { src: string }) => (typeof f === "string" ? f : f.src);
 
 /**
+ * The locales whose first screen is not drawn in the Latin Barlow faces: Arabic has its own
+ * display + text faces, and the Indic, Persian, Urdu and Chinese pages draw their script with the
+ * system / script fonts, so the Latin Barlow preloads would be bytes the first screen never uses.
+ */
+const NON_LATIN: readonly Locale[] = ["hi", "ur", "bn", "ml", "fa", "zh-hans"];
+
+/**
  * Preloads the faces the first screen draws (headline + body), so the browser has them before
  * its first paint and the headline does not reflow when a late font swaps in (CLS). Latin faces
- * for en / ru; the Arabic display + text faces on /ar. The rest still load on demand.
+ * for en, ru (its display line stays Latin), fil, fr, es, pt-br, de and tr; the Arabic display +
+ * text faces on /ar; nothing for the other scripts (hi, ur, bn, ml, fa, zh-hans). The rest still
+ * load on demand.
  */
 export function FontPreload({ locale }: { locale: Locale }) {
+  if (NON_LATIN.includes(locale)) return null;
   const files =
     locale === "ar"
       ? [tajawal400, tajawal700, changa800]

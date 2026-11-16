@@ -45,6 +45,44 @@ export function ExternalMark({ className }: { className?: string }) {
   );
 }
 
+/**
+ * The title line of a row link (a menu row, a footer link, a menu's foot link): the title's words,
+ * then its status chip, then the external mark, kept together at the END of the title. The title's
+ * last word, the chip and the mark are one unbreakable run (`.lk-tl-end`), so when a long title
+ * wraps the mark wraps with its last word and is never left alone on a line of its own, and when the
+ * link is a grid or flex item (a tile and a title) the whole title is ONE child, so the mark can
+ * never fall into the next row under the tile. With neither a chip nor a mark the words are drawn
+ * plainly. Pair it with `<SiteLink mark={false}>`: the link is told to leave its own mark out.
+ */
+export function TitleLine({
+  children,
+  chip,
+  external = false,
+}: {
+  /** The title's words. */
+  children: string;
+  /** A status chip (Coming, Beta), drawn after the words. */
+  chip?: ReactNode;
+  /** True when the link leaves the site: the external mark closes the line. */
+  external?: boolean;
+}) {
+  if (!chip && !external) return <span className="lk-tl">{children}</span>;
+  const words = children.trimEnd();
+  const cut = words.lastIndexOf(" ");
+  const head = cut < 0 ? "" : words.slice(0, cut + 1);
+  const last = cut < 0 ? words : words.slice(cut + 1);
+  return (
+    <span className="lk-tl">
+      {head}
+      <span className="lk-tl-end">
+        {last}
+        {chip}
+        {external ? <ExternalMark /> : null}
+      </span>
+    </span>
+  );
+}
+
 /** The `next/link` props that mean nothing on a plain `<a>`. */
 const LINK_ONLY = [
   "prefetch",

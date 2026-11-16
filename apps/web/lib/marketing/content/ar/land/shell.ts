@@ -328,6 +328,8 @@ export const STRINGS: Record<string, string> = {
   Guides: "الأدلة",
   Assessments: "التقييمات",
   Sidekick: "Sidekick",
+  // /ai product bar: the journey's chapter topics (hand-maintained, lib/marketing/product-bar.ts)
+  Controls: "عناصر التحكم",
   // States: error pages, consent, preview, draft translation (boards LandErrorPages, LandConsent, LandPreviewBanner).
   "Error 404": "خطأ 404",
   "Error 500": "خطأ 500",

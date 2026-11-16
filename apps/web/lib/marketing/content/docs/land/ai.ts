@@ -7,8 +7,10 @@
  * "Academorix AI at work" as one scroll over a pinned stage (the engine, Sidekick, agents, vision,
  * controls, safety), then what comes out for each group of people, for coaches, for the office,
  * credits on every plan, consent and data use, questions, the previous / next cards and the closing
- * band. The product bar (drawn by the shell) links to the anchors sidekick (the second chapter),
- * for-coaches, for-the-office, safety-and-privacy and credits. Every AI feature launches on day 1
+ * band. The product bar (drawn by the shell; this page's topics are kept by hand in
+ * `lib/marketing/product-bar.ts`) links to the journey's six chapter anchors (how-it-works, sidekick,
+ * agents, vision, controls, safety), then for-coaches, for-the-office, credits, safety-and-privacy
+ * (the consent section) and questions. Every AI feature launches on day 1
  * (owner, 2026-11-14), so a step carries no "Coming" chip.
  *
  * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,

@@ -22,7 +22,8 @@ import { FamilyGlyph } from "../kit/family";
 import { hasLiveShot, LiveShot } from "../kit/live-shot";
 import { OversightCard, OversightPictogram } from "../kit/oversight";
 import { Photo } from "../kit/photo";
-import { SmartLink } from "../util/smart-link";
+import { TitleLine } from "../kit/link";
+import { SmartLink, isExternal } from "../util/smart-link";
 import { BannerArt } from "./banner-art";
 
 /** The newest changelog entry, for the "What's new" link of a menu's footer row. */
@@ -101,12 +102,15 @@ export function MenuLink({
       )}
       href={item.href}
       icon={false}
+      // the mark closes the title line (TitleLine), never a grid cell of its own under the tile
+      mark={false}
     >
       {tile}
       <span className="min-w-0">
-        <b className="flex flex-wrap items-center gap-2">
-          {item.title}
-          {chip}
+        <b>
+          <TitleLine chip={chip} external={isExternal(item.href)}>
+            {item.title}
+          </TitleLine>
         </b>
         {item.description ? <small>{item.description}</small> : null}
       </span>
@@ -186,9 +190,9 @@ export function MenuFoot({ foot, latest }: { foot: NavFootLink[]; latest?: Lates
       {foot.map((f) => (
         <li key={f.href + f.label}>
           {/* states: styled by `.lk-mfoot a` in land.css (hover, pressed, focus) */}
-          <SmartLink href={f.href} icon={false}>
+          <SmartLink href={f.href} icon={false} mark={false}>
             {f.glyph ? <Icon className="lk-mfoot-ic" name={f.glyph} /> : null}
-            <span>{f.label}</span>
+            <TitleLine external={isExternal(f.href)}>{f.label}</TitleLine>
             {f.latest === "changelog" && latest ? (
               <span className="lk-mfoot-note">
                 {latest.title}, {latest.date}

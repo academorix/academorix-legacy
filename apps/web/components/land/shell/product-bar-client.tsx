@@ -11,6 +11,7 @@ import { barOf } from "@/lib/marketing/product-bar";
 
 import { Status } from "../kit/base";
 import { Cta } from "../kit/cta";
+import { ExternalMark } from "../kit/link";
 import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
 import { usePagePath } from "../util/page-path";
@@ -190,11 +191,35 @@ function Bar({
       // lights: Overview is current there.
       const floor = (main ? main.getBoundingClientRect().top + window.scrollY : 0) + 64;
       let hit: string | null = null;
+      // A pinned journey (`/ai`): its chapters share one tall pin, so the sections' positions say
+      // nothing about the chapter on the stage. The journey names it (`data-chapter`); while the pin
+      // is in view that chapter is current (none during its intro), and outside the pin none of its
+      // chapters is. A plain article (no sticky pin) falls through to the headings below.
+      const journey = document.querySelector<HTMLElement>("[data-chapters]");
+      const chapters = journey?.dataset.chapters?.split(" ") ?? [];
+      const pinned =
+        journey !== null &&
+        journey.querySelector(".sj-pin") !== null &&
+        getComputedStyle(journey.querySelector(".sj-pin")!).position === "sticky";
       for (const a of anchorKey.split(" ")) {
+        if (pinned && chapters.includes(a)) continue;
+        // On a plain article a chapter's own heading is its address (the section has no box of its own).
         const el = document.getElementById(a);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top;
+        const at = el && el.getClientRects().length ? el : document.getElementById(`${a}-title`);
+        if (!at) continue;
+        const top = at.getBoundingClientRect().top;
         if (top + window.scrollY > floor && top <= line) hit = a;
+      }
+      if (pinned && journey) {
+        const box = journey.getBoundingClientRect();
+        const chapter = journey.dataset.chapter;
+        if (
+          box.top <= line &&
+          box.bottom > line &&
+          chapter &&
+          anchorKey.split(" ").includes(chapter)
+        )
+          hit = chapter;
       }
       setCurrent(hit);
     };
@@ -204,10 +229,13 @@ function Bar({
     read();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    // The pinned journey says when its chapter changes (the scroll alone cannot: see above).
+    window.addEventListener("land:journey-chapter", onScroll);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("land:journey-chapter", onScroll);
     };
     // Read again when the bar pins or lets go: its own position moves the line.
   }, [anchorKey, stuck]);
@@ -409,8 +437,7 @@ function Bar({
                   target="_blank"
                 >
                   {pbar.help}
-                  {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-                  <ArrowUpRight aria-hidden="true" className="lk-pbar-out rtl:-scale-x-100" />
+                  <ExternalMark />
                 </a>
               </li>
             ) : null}
@@ -426,6 +453,11 @@ function Bar({
               ref={moreRef}
               aria-controls={moreId}
               aria-expanded={open === "more"}
+              // The current topic folded under More: the button carries the highlight, so a bar that
+              // is too narrow never shows nothing lit.
+              aria-current={
+                !under && foldedTopics.some((t) => t.id === current) ? "true" : undefined
+              }
               className="lk-pbar-t"
               type="button"
               onClick={() => setOpen((o) => (o === "more" ? null : "more"))}
@@ -461,8 +493,7 @@ function Bar({
               target="_blank"
             >
               {pbar.help}
-              {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-              <ArrowUpRight aria-hidden="true" className="lk-pbar-out rtl:-scale-x-100" />
+              <ExternalMark />
             </a>
           ) : null}
 

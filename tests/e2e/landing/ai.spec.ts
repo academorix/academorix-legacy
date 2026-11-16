@@ -205,10 +205,42 @@ test.describe("the journey: Academorix AI at work", () => {
     await openLanding(page, "/ai#principles");
     await page.mouse.wheel(0, 300);
     await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Safety");
-    // The product bar's own topic is the Sidekick chapter.
+    // The product bar's topics are the six chapters, one each.
     await openLanding(page, "/ai#sidekick");
     await page.mouse.wheel(0, 300);
     await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Sidekick");
+  });
+
+  test("the product bar lights the chapter on the stage, and no other", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openLanding(page, "/ai");
+    await declineConsent(page);
+    const bar = page.locator(".lk-pbar");
+    // Chapters one to six are topics of the bar, in the order of the scroll, then the sections after.
+    const topics = await bar.locator(".lk-pbar-topics .lk-pbar-tl").allTextContents();
+    expect(topics.slice(0, 6)).toEqual([
+      "How it works",
+      "Sidekick",
+      "Agents",
+      "Vision",
+      "Controls",
+      "Safety",
+    ]);
+    const chapters: [string, string][] = [
+      ["sidekick", "Sidekick"],
+      ["agents", "Agents"],
+      ["vision", "Vision"],
+      ["controls", "Controls"],
+      ["safety", "Safety"],
+    ];
+    for (const [id, label] of chapters) {
+      await page.goto(`/ai#${id}`);
+      await page.mouse.wheel(0, 300);
+      // Exactly one topic is lit (the chapter), never Sidekick left on from an earlier one.
+      const lit = bar.locator(".lk-pbar-topics [aria-current=location] .lk-pbar-tl");
+      await expect(lit).toHaveText(label);
+      await expect(lit).toHaveCount(1);
+    }
   });
 });
 

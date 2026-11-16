@@ -127,24 +127,41 @@ a:is(:hover, :focus-visible) .ld-more svg {
    An arrow leaving a box after the words of a link that leaves the site (kit/link.tsx): 14px, mirrored
    in right to left by the component's `rtl:-scale-x-100`. Centred on the x-height like the arrow. */
 .lk-ext {
+  /* an svg is display:block under the reset: inline, so it sits on the title's line after the last word */
+  display: inline-block;
   width: 14px;
   height: 14px;
   flex: none;
-  margin-inline-start: 4px;
+  margin-inline-start: 5px;
   vertical-align: baseline;
   position: relative;
   inset-block-start: calc(7px - 0.5ex);
+}
+/* the title line of a row link (kit/link.tsx TitleLine): the last word, the chip and the mark are one
+   unbreakable run on the title's baseline, the mark 5px after what precedes it */
+.lk-tl-end {
+  white-space: nowrap;
+}
+.lk-tl-end > .ld-st {
+  margin-inline-start: 8px;
+  vertical-align: baseline;
+}
+.lk-tl-end > .ld-st + .lk-ext {
+  margin-inline-start: 5px;
 }
 .ld-more .lk-ext {
   margin-inline-start: 0;
 }
 /* inside a button the mark sits on the row's centre, with the button's own gap */
 .button .lk-ext,
-.lk-pbar-t .lk-ext,
-.lk-foot .lk-ext {
+.lk-pbar-t .lk-ext {
   inset-block-start: 0;
   margin-inline-start: 0;
   align-self: center;
+}
+/* the product bar's own gap is 6px: the mark sits 5px after the word */
+.lk-pbar-t > .lk-ext {
+  margin-inline-start: -1px;
 }
 
 /* ── 5 · a link inside a sentence: always underlined, never an arrow ────────────────────────────────── */
@@ -315,4 +332,54 @@ a:is(:hover, :focus-visible) .ld-more svg {
 }
 .ld-browser.lk-anchor-start {
   border-start-start-radius: 0;
+}
+
+/* ── 7 · anchors inside a live shot (kit/live-shot-html.ts) ─────────────────────────────────────────
+   A shot's anchors are drawn as `<span data-a>` so a card that is one link can hold a screen without
+   nesting anchors. These are the rules the console's CSS (live-shots.css, generated) has for `a`, at the
+   same specificity, for the span: the link colour, the underline an address gives, the static
+   current / disabled looks. Hover and focus rules are left out: the screen is inert. */
+.axl span:where([data-a]) {
+  color: var(--link);
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.2em;
+}
+.axl span:where([data-a-link]) {
+  text-decoration-line: underline;
+}
+.axl span.sp-sc:where([data-a]) {
+  color: var(--foreground);
+}
+.axl
+  :is(.lr-index, .l6-sub)
+  span:where([data-a]):is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.axl
+  .lr-anchors
+  span:where([data-a]):is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  border-color: var(--mark);
+  color: var(--accent-soft-foreground);
+}
+.axl span:where([data-a]):is([disabled], [aria-disabled="true"], .is-off, .is-disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

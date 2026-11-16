@@ -342,6 +342,12 @@ export function ScrollJourney({
 
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;
   const activeChapter = "c" in activeKey ? activeKey.c : -1;
+  // The product bar lights the chapter on the pinned stage (`data-chapter` on the root, read by the
+  // bar's scroll-spy); it is told the moment the chapter changes, in step with this component.
+  const chapterAnchor = chapters[activeChapter]?.anchor;
+  useEffect(() => {
+    window.dispatchEvent(new Event("land:journey-chapter"));
+  }, [chapterAnchor]);
   const jump = (href: string) => {
     const id = href.replace(/^#/, "");
     const el = document.getElementById(id);
@@ -357,6 +363,8 @@ export function ScrollJourney({
     <div
       ref={track}
       className="sj"
+      data-chapter={chapterAnchor}
+      data-chapters={chapters.map((ch) => ch.anchor).join(" ")}
       style={{ "--sj-w": total, "--sj-unit": `${UNIT_SVH}svh` } as React.CSSProperties}
     >
       {/* Each chapter's address sits where the chapter starts in the scroll. */}

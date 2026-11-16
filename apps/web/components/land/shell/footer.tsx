@@ -1,5 +1,5 @@
 import { AE } from "country-flag-icons/react/3x2";
-import { ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
+import { ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,6 +9,7 @@ import { fill } from "@/lib/marketing/copy";
 
 import { Wordmark } from "../brand/wordmark";
 import { More, Status } from "../kit/base";
+import { TitleLine } from "../kit/link";
 import {
   CURRENCY_PICKER_ID,
   CurrencyPicker,
@@ -57,14 +58,17 @@ function FootItem({ item, settings }: { item: NavItem; settings: SiteSettingsDoc
       }
       href={item.href}
     >
-      {item.title}
-      {item.badge ? (
-        <Status kind={statusKind(item.badge, settings.land.status)}>{item.badge}</Status>
-      ) : null}
-      {out ? (
-        // rtl-physical: mirrored with rtl:-scale-x-100
-        <ArrowUpRight aria-hidden="true" className="lk-foot-out rtl:-scale-x-100" />
-      ) : null}
+      {/* the chip and the external mark close the title line, wrapping with its last word */}
+      <TitleLine
+        chip={
+          item.badge ? (
+            <Status kind={statusKind(item.badge, settings.land.status)}>{item.badge}</Status>
+          ) : null
+        }
+        external={out}
+      >
+        {item.title}
+      </TitleLine>
     </FooterLink>
   );
 }

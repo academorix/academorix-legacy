@@ -6,18 +6,10 @@ import { Button, Disclosure } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { PremisesChip } from "@/components/academy-kit";
 import { DataTable } from "@/components/data-table";
-import {
-  BandChip,
-  Fact,
-  Facts,
-  OrgTile,
-  LicenceChip,
-  Loading,
-  LoadError,
-  Panel,
-} from "@/components/kit";
+import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
 import { LazyOversightMap } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
@@ -486,7 +478,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
               <Panel title={t("oversight.public.academy.badge.title")}>
                 <p className="text-sm text-muted">{t("oversight.public.academy.badge.body")}</p>
                 <div className="mt-3 inline-flex items-center gap-2.5 rounded-surface border border-separator p-2.5 pe-3.5">
-                  <OrgTile initials={context.authority.brand.markInitials} tone="brand" />
+                  <AuthorityMark authority={context.authority} tone="brand" />
                   <div className="min-w-0 text-sm leading-tight">
                     <p className="font-semibold">
                       {t("oversight.public.academy.badge.line", {

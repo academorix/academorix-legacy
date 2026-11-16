@@ -6,13 +6,13 @@ import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCaseWords } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import {
   BandsBar,
   CountValue,
-  OrgTile,
   PersonAvatar,
   PersonLine,
   LoadError,
@@ -97,7 +97,7 @@ function PageHead({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-foreground pb-4">
       <div className="flex min-w-0 items-center gap-3">
-        <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
+        <AuthorityMark authority={session.authority} tone="brand" />
         <div className="min-w-0">
           <p className="font-semibold">{text(session.authority.name)}</p>
           {r.footer.sampleData ? (

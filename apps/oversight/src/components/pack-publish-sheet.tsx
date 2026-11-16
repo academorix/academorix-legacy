@@ -11,10 +11,11 @@ import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { OfficialLine } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import { ChoiceCards, DayField } from "@/components/fields";
-import { AsOfLine, Fact, Facts, Loading, OrgTile, ToneChip } from "@/components/kit";
+import { AsOfLine, Fact, Facts, Loading, ToneChip } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
@@ -183,7 +184,7 @@ function AcademyNotice({ view }: { view: PackPublishView }) {
             {t("oversight.standards.publish.inActivity")}
           </p>
           <div className="flex items-start gap-2.5">
-            <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
+            <AuthorityMark authority={session.authority} tone="brand" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold">
                 {t("oversight.standards.publish.mailTitle", {

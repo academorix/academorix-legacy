@@ -37,12 +37,12 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
 import { BarSearchIcon, CommandSearchProvider, RailSearch } from "@/components/command-search";
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
-import { OrgTile } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
 import { AccountMenu } from "@/components/preferences";
 import {
@@ -120,7 +120,7 @@ function NavPanel({ session }: { session: OversightSession }) {
       {/* The band: the authority's colour behind its own name (board CcBrandSystem). */}
       <Sidebar.Header className="bg-accent pb-3 text-accent-foreground">
         <div className="flex min-h-12 items-center gap-2.5 px-2">
-          <OrgTile initials={authority.brand.markInitials} tone="brand-reversed" />
+          <AuthorityMark authority={authority} tone="brand-reversed" />
           {rail ? null : (
             <div className="min-w-0 leading-tight">
               <p className="type-section-title truncate">

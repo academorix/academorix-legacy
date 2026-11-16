@@ -6,8 +6,9 @@ import { Dropdown, Label } from "@heroui/react";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
-import { OrgTile, PersonAvatar, Loading, LoadError } from "@/components/kit";
+import { PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
@@ -121,7 +122,7 @@ function Header({
           href={kind === "register" ? "/register" : "/portal"}
           label={t("oversight.public.home", { authority: authority.shortName, page })}
         >
-          <OrgTile initials={authority.brand.markInitials} tone="brand" />
+          <AuthorityMark authority={authority} tone="brand" />
           {/* On a phone the name may take two lines; from 640 px it is one line and ends in an ellipsis. */}
           <span className="min-w-0 leading-tight">
             <span className="block text-sm font-semibold sm:truncate sm:text-base">
@@ -186,7 +187,7 @@ function Footer({ context }: { context: RegisterContext }) {
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <OrgTile initials={authority.brand.markInitials} tone="brand" />
+            <AuthorityMark authority={authority} tone="brand" />
             <div className="min-w-0 leading-tight">
               <p className="font-semibold">{text(authority.name)}</p>
               <p className="text-sm text-muted">{t("oversight.public.registerName")}</p>

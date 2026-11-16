@@ -6,13 +6,13 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useNavigate } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { BetaStrip } from "@/components/beta-strip";
 import {
   AsOfLine,
   BandShape,
   BandsBar,
   CountValue,
-  OrgTile,
   PersonAvatar,
   LevelChip,
   QueryState,
@@ -635,7 +635,7 @@ export function WallScreen({ session }: { session: OversightSession }) {
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <OrgTile initials={session.authority.brand.markInitials} size="lg" tone="brand" />
+            <AuthorityMark authority={session.authority} size="lg" tone="brand" />
             <div className="min-w-0">
               <p className="truncate text-lg text-muted">{text(session.authority.name)}</p>
               <h1 className="type-page-title text-4xl">{t("oversight.wall.title")}</h1>

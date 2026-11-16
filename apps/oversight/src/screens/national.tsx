@@ -9,11 +9,12 @@ import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { AsOfLine, BandsBar, OrgTile, Panel, QueryState, ToneChip } from "@/components/kit";
+import { AsOfLine, BandsBar, Panel, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -176,7 +177,7 @@ function Organisation({ data, session }: { data: NationalView; session: Oversigh
       <ul className="divide-y divide-separator">
         <li className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
           <span className="flex min-w-0 items-center gap-3">
-            <OrgTile initials={session.authority.brand.markInitials} />
+            <AuthorityMark authority={session.authority} />
             <span className="min-w-0">
               <span className="block font-semibold">{text(session.authority.name)}</span>
               <span className="block text-xs text-muted">

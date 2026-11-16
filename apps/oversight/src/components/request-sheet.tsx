@@ -10,8 +10,9 @@ import { Button, Description, FieldError, Input, Label, Switch, TextField } from
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { Facts, Fact, OrgTile, PersonAvatar, QueryState } from "@/components/kit";
+import { Facts, Fact, PersonAvatar, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
@@ -390,7 +391,7 @@ function Form({
             <p className="text-xs text-muted">{t("oversight.requestNew.previewWhen")}</p>
           </header>
           <div className="flex items-center gap-2.5">
-            <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
+            <AuthorityMark authority={session.authority} tone="brand" />
             <p className="font-semibold">
               {t("oversight.requestNew.previewFrom", { authority: text(session.authority.name) })}
             </p>

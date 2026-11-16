@@ -9,9 +9,9 @@ import { useIssueCaseStep } from "@academorix/oversight-api/react";
 import { Button, FieldError, Input, Label, NumberField, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { AuthorityMark } from "@/components/authority-mark";
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { OrgTile } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
@@ -341,7 +341,7 @@ export function IssueStepSheet({
           <section className="space-y-2 rounded-surface border border-separator p-3 text-sm">
             <h3 className="text-xs font-semibold text-muted">{t("oversight.issue.preview")}</h3>
             <div className="flex items-center gap-2.5">
-              <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
+              <AuthorityMark authority={session.authority} tone="brand" />
               <p className="font-semibold">
                 {t("oversight.issue.previewFrom", {
                   step: kind ? stepWord(kind) : t("oversight.issue.previewStep"),

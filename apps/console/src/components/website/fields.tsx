@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 
 import { arrayMove, newLink, withText } from "./website-model";
 import { EditorSegment } from "./editor-bits";
+import { useLanguageName } from "./language-switch";
 import { LANGUAGES, dirOf } from "./languages.ts";
 
 /*
@@ -83,8 +84,14 @@ export function LangText({
   /** An example in the empty field of the default language ("e.g. Come and try a session"). */
   placeholder?: string;
 }) {
-  // Translating: the default language's words show as the hint of what to write.
+  // Translating: the default language's words show as the hint of what to write. A placeholder
+  // takes the field's direction, so when the two languages read in opposite directions (English
+  // into Urdu) the hint is a line under the field in its own direction instead.
+  const languageName = useLanguageName();
+  const t = useT();
+  const opposite = dirOf(lang) !== dirOf(defaultLocale);
   const hint = lang === defaultLocale ? placeholder : value?.[defaultLocale];
+  const hintBelow = lang !== defaultLocale && opposite && !!hint;
   const text = value?.[lang] ?? "";
   return (
     <TextField
@@ -101,13 +108,23 @@ export function LangText({
           className="resize-none"
           dir={dirOf(lang)}
           lang={lang}
-          placeholder={hint}
+          placeholder={hintBelow ? undefined : hint}
           rows={4}
         />
       ) : (
-        <Input dir={dirOf(lang)} lang={lang} placeholder={hint} />
+        <Input dir={dirOf(lang)} lang={lang} placeholder={hintBelow ? undefined : hint} />
       )}
       {help ? <Description>{help}</Description> : null}
+      {hintBelow ? (
+        <Description>
+          <bdi dir={dirOf(defaultLocale)} lang={defaultLocale}>
+            {t("console.website.language.hintIn", {
+              language: languageName(defaultLocale),
+              text: hint,
+            })}
+          </bdi>
+        </Description>
+      ) : null}
     </TextField>
   );
 }

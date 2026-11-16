@@ -33,7 +33,7 @@ import { formatDate } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { EditorDrawer, EditorSegment } from "./editor-bits";
@@ -42,6 +42,7 @@ import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } f
 import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
 import { languageInfo, needsBetaConfirm } from "./languages.ts";
 import { PublishConfirm } from "./publish-confirm";
+import { missingFieldsLine } from "./publish-languages";
 import { useGoingBack } from "./going-back";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
 import { useOwnDomainLine, usePlaceName } from "./publish-words";
@@ -628,6 +629,7 @@ function LanguageRow({
   const listId = useId();
   const [open, setOpen] = useState(false);
   const placeName = usePlaceName(doc, null, lang);
+  const { locale: uiLocale } = useI18n();
   const missing = isOn && !isDefault ? missingTranslations(doc, locale) : [];
   const info = languageInfo(locale);
   const about = t(
@@ -705,9 +707,11 @@ function LanguageRow({
                 <li key={i} className="type-small">
                   <span className="font-semibold">{placeName(g.place)}</span>
                   {": "}
-                  {g.fields
-                    .map((f) => t.dynamic(`console.website.publish.field.${f}`, f))
-                    .join(", ")}
+                  {missingFieldsLine(
+                    g.fields,
+                    (f) => t.dynamic(`console.website.publish.field.${f}`, f),
+                    uiLocale,
+                  )}
                 </li>
               ))}
             </ul>

@@ -429,7 +429,7 @@ function BannerPreview({
   const [shownLang, setShownLang] = useState<SiteLocale>(
     langs.includes(lang) ? lang : (langs[0] ?? doc.defaultLocale),
   );
-  const w = useWordsIn(shownLang === "ar" ? "ar" : shownLang === "ru" ? "ru" : "en");
+  const w = useWordsIn(shownLang);
   const home = doc.pages.find((p) => p.path === "/") ?? doc.pages[0];
   const hero = home?.sections.find((s) => s.kind === "hero" && !s.hidden);
   const title = hero ? sectionHeading(hero, shownLang) : "";

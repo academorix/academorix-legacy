@@ -38,6 +38,7 @@ import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";
+import { LanguageSwitch } from "./language-switch";
 import { policyProblemOf } from "./policy-markup";
 import { PolicyTextField } from "./policy-text-field";
 import { PolicyBlocks } from "./policy-blocks";
@@ -308,6 +309,10 @@ function PolicyDetail({
   const q = useSitePolicy(kind);
   const name = t.dynamic(`console.website.policies.kind.${kind}`, kind);
   const d = q.data;
+  // The language this policy is written in: the editor's to start with, any of the policy's own
+  // languages (a policy is written in each language the site speaks) from the switch.
+  const [picked, setPicked] = useState<SiteLocale>(lang);
+  const written = d && d.locales.includes(picked) ? picked : (d?.locales[0] ?? lang);
   const state = d?.draft ? `draft${d.draft.version}` : d?.live ? "live" : "none";
   return (
     <div className="grid gap-4">
@@ -359,6 +364,16 @@ function PolicyDetail({
           </Button>
         ) : null}
       </div>
+      {d && d.locales.length > 1 && mode !== "versions" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitch
+            ariaLabel={t("console.website.policies.language")}
+            locales={d.locales}
+            value={written}
+            onChange={(l) => setPicked(l as SiteLocale)}
+          />
+        </div>
+      ) : null}
       {q.isPending ? (
         <Skeleton className="h-48 w-full rounded-lg" />
       ) : q.isError || !d ? (
@@ -368,7 +383,7 @@ function PolicyDetail({
           defaultLocale={defaultLocale}
           detail={d}
           kind={kind}
-          lang={lang}
+          lang={written}
           onDone={() => onMode("edit")}
         />
       ) : mode === "versions" ? (
@@ -379,7 +394,7 @@ function PolicyDetail({
           defaultLocale={defaultLocale}
           detail={d}
           kind={kind}
-          lang={lang}
+          lang={written}
           onDone={onBack}
         />
       )}

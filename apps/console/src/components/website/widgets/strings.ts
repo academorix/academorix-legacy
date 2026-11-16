@@ -58,8 +58,10 @@ const fill = (message: string, values?: Values): string =>
  * The widget words in `lang` (suspends while that language's part loads; English fills any gap).
  * Used only inside the preview, under its own Suspense.
  */
-export function useWordsIn(lang: "en" | "ar" | "ru"): (key: WidgetKey, values?: Values) => string {
-  const own = lang === "en" ? null : use(part(lang));
+export function useWordsIn(lang: string): (key: WidgetKey, values?: Values) => string {
+  // The console's sample words exist in English, Arabic and Russian; any other language shows the
+  // English sample (the live frame, from the site itself, speaks the real language).
+  const own = lang === "ar" || lang === "ru" ? use(part(lang)) : null;
   return useCallback(
     (key: WidgetKey, values?: Values) => fill(own?.[key] ?? en[key] ?? key, values),
     [own],

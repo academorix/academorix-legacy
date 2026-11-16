@@ -28,6 +28,8 @@ import {
   type WidgetDraft,
 } from "./widgets-model";
 import { EditorSegment } from "../editor-bits";
+import { LanguageSwitch } from "../language-switch";
+import { dirOf } from "../languages.ts";
 
 /*
  * The set-up drawer's live preview (canvas EmbedSetup / EmbedSnippet `.w6-pane`): the widget on a
@@ -113,12 +115,6 @@ export function WidgetPreview({
         })
       : null;
 
-  const langShort: Record<SiteLocale, string> = {
-    en: w("console.website.widgets.lang.short.en"),
-    ar: w("console.website.widgets.lang.short.ar"),
-    ru: w("console.website.widgets.lang.short.ru"),
-  };
-
   return (
     <section
       aria-label={w("console.website.widgets.preview.label")}
@@ -169,15 +165,11 @@ export function WidgetPreview({
           onChange={setTheme}
         />
         {locales.length > 1 ? (
-          <EditorSegment<SiteLocale>
+          <LanguageSwitch
             ariaLabel={w("console.website.widgets.preview.language")}
-            options={locales.map((l) => ({
-              id: l,
-              label: <span lang={l}>{langShort[l]}</span>,
-              textValue: w(`console.website.widgets.lang.native.${l}`),
-            }))}
+            locales={locales}
             value={lang}
-            onChange={setLang}
+            onChange={(l) => setLang(l as SiteLocale)}
           />
         ) : null}
       </div>
@@ -326,11 +318,7 @@ function SamplePage({
   const phone = FORM_WIDGETS.has(draft.widget) ? contactPhone(view) : null;
   return (
     <Frame mode={theme} output={output}>
-      <div
-        className="flex flex-col gap-3.5 px-6 pt-5 pb-6"
-        dir={lang === "ar" ? "rtl" : "ltr"}
-        lang={lang}
-      >
+      <div className="flex flex-col gap-3.5 px-6 pt-5 pb-6" dir={dirOf(lang)} lang={lang}>
         <b className="type-h3">
           {words(`console.website.widgets.sample.page.${draft.widget}.title`)}
         </b>

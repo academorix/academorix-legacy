@@ -40,6 +40,7 @@ import {
 } from "./news-post";
 import { ImageField, StoredThumb, useSitePictures } from "./panel-pictures";
 import { EditorSegment } from "./editor-bits";
+import { LanguageSwitch } from "./language-switch";
 
 /*
  * One post, as the EditorNewsPost board draws it: a screen over the editor with the posts on the
@@ -422,11 +423,17 @@ function Screen({
               onChange={setMode}
             />
             <span className="grow" />
-            <EditorSegment<SiteLocale>
+            <LanguageSwitch
               ariaLabel={t("console.website.newsScreen.language")}
-              options={locales.map((l) => ({ id: l, label: NATIVE_LANGUAGE[l] }))}
+              hint={(l) =>
+                l !== defaultLocale &&
+                !(draft.title[l as SiteLocale]?.trim() && draft.body[l as SiteLocale]?.trim())
+                  ? t("console.website.news.langMissing")
+                  : null
+              }
+              locales={locales}
               value={lang}
-              onChange={setLang}
+              onChange={(l) => setLang(l as SiteLocale)}
             />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-7">

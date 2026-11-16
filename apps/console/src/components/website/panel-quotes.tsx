@@ -211,7 +211,7 @@ export function QuotesFields({
                 />
                 <span className="type-caption flex-1 text-muted">
                   {t("console.website.quotes.asLine", {
-                    name: a.attribution?.[lp.lang] ?? a.attribution?.en ?? "",
+                    name: (a.attribution as SiteText | null)?.[lp.lang] ?? a.attribution?.en ?? "",
                     date: a.permission ? formatDate(a.permission.recordedAt) : "",
                   })}
                 </span>

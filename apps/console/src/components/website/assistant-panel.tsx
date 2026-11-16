@@ -37,6 +37,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { AiDraftTag, useAiSections } from "./assistant-notices";
 import { AssistantTranslation } from "./assistant-translation";
+import { LanguageAdd, useLanguageName } from "./language-switch";
 import { sectionHeading, updateSection } from "./website-model";
 import { setAssistantDock, useAssistantDock } from "./assistant-dock";
 
@@ -67,12 +68,6 @@ export interface EditorAssistantProps {
   /** Phone width: the editor is a read-only preview, so the panel stays closed. */
   phone?: boolean;
 }
-
-const LANGUAGE_KEY: Record<SiteLocale, string> = {
-  en: "console.website.assistant.lang.en",
-  ar: "console.website.assistant.lang.ar",
-  ru: "console.website.assistant.lang.ru",
-};
 
 /** The section's name for "@": its heading in the language being edited, else its kind word. */
 function useSectionName() {
@@ -219,15 +214,7 @@ function AssistantChat({
                       target && ask(t("console.website.assistant.defaultAsk"), target.id)
                     }
                   />
-                  {otherLocales.map((l) => (
-                    <AiAction
-                      key={l}
-                      action={t("console.website.assistant.draftTranslation", {
-                        language: t.dynamic(LANGUAGE_KEY[l], l),
-                      })}
-                      onPress={() => setAssistantDock({ translation: l })}
-                    />
-                  ))}
+                  <TranslateActions locales={otherLocales} />
                 </div>
                 {!target ? (
                   <p className="type-caption text-muted">
@@ -250,15 +237,7 @@ function AssistantChat({
             {draft.isPending ? <AiThinking label={t("console.website.assistant.writing")} /> : null}
             {mine.length > 0 && otherLocales.length ? (
               <div className="flex flex-wrap gap-2">
-                {otherLocales.map((l) => (
-                  <AiAction
-                    key={l}
-                    action={t("console.website.assistant.draftTranslation", {
-                      language: t.dynamic(LANGUAGE_KEY[l], l),
-                    })}
-                    onPress={() => setAssistantDock({ translation: l })}
-                  />
-                ))}
+                <TranslateActions locales={otherLocales} />
               </div>
             ) : null}
             <div ref={endRef} />
@@ -278,6 +257,38 @@ function AssistantChat({
           />
         </footer>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * "Draft a translation" into each other language of the site: a button per language up to three,
+ * one picker ("Draft a translation into", every language in its own script, the Beta chip) beyond.
+ * The draft is made by the assistant service like any other (never a provider call from here) and
+ * approved by a person; a Beta language says again that no native reader has read it.
+ */
+function TranslateActions({ locales }: { locales: readonly SiteLocale[] }) {
+  const t = useT();
+  const name = useLanguageName();
+  if (locales.length === 0) return null;
+  if (locales.length > 3)
+    return (
+      <LanguageAdd
+        available={locales}
+        label={t("console.website.assistant.translateInto")}
+        placeholder={t("console.website.assistant.translateInto")}
+        onAdd={(l) => setAssistantDock({ translation: l as SiteLocale })}
+      />
+    );
+  return (
+    <>
+      {locales.map((l) => (
+        <AiAction
+          key={l}
+          action={t("console.website.assistant.draftTranslation", { language: name(l) })}
+          onPress={() => setAssistantDock({ translation: l })}
+        />
+      ))}
     </>
   );
 }

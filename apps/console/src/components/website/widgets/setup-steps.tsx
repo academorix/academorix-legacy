@@ -75,6 +75,7 @@ import {
   testPageUrl,
   textIn,
   WIDGET_IDS,
+  WIDGET_LANGS,
   WIDGET_LOOKS,
   WIDGET_MODES,
   WIDGET_SECTION,
@@ -90,6 +91,7 @@ import {
   type WidgetTheme,
 } from "./widgets-model";
 import { EditorSegment, EditorTabs } from "../editor-bits";
+import { nativeName } from "../languages.ts";
 
 /*
  * The six steps' bodies of "Add a widget to your site" (canvas EmbedSetup steps 1 to 3,
@@ -204,15 +206,12 @@ export function StyleStep({
   const w = useWidgetT();
   const { output } = useTheme();
   const locales = view.published?.locales ?? [];
-  const langOptions = (["auto", "en", "ar", "ru"] as const)
-    .filter((l) => l === "auto" || locales.length === 0 || locales.includes(l))
-    .map((l) => ({
-      id: l,
-      label:
-        l === "auto"
-          ? w("console.website.widgets.lang.auto")
-          : w(`console.website.widgets.lang.native.${l}`),
-    }));
+  const langOptions = WIDGET_LANGS.filter(
+    (l) => l === "auto" || locales.length === 0 || locales.includes(l),
+  ).map((l) => ({
+    id: l,
+    label: l === "auto" ? w("console.website.widgets.lang.auto") : nativeName(l),
+  }));
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">

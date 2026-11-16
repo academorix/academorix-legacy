@@ -18,10 +18,12 @@ import { CircleCheck, Check, TriangleExclamation, Xmark } from "@gravity-ui/icon
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
-import { AiAction, AiThinking, notify, StatusChip } from "@/components/platform";
+import { AiAction, AiThinking, Notice, notify, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { AiDraftTag } from "./assistant-notices";
+import { BetaTag, useLanguageName } from "./language-switch";
+import { dirOf, isBetaLanguage } from "./languages.ts";
 import { updateSection } from "./website-model";
 
 /*
@@ -33,12 +35,6 @@ import { updateSection } from "./website-model";
  * draft document, then marks the draft approved. Arabic and Russian need a native read, recorded
  * when someone approves while using the console in that language (assumed, see the report).
  */
-
-const LANGUAGE_KEY: Record<SiteLocale, string> = {
-  en: "console.website.assistant.lang.en",
-  ar: "console.website.assistant.lang.ar",
-  ru: "console.website.assistant.lang.ru",
-};
 
 /** The open translation draft for this page and language, if any. */
 function useTranslationDraft(pageId: string | undefined, locale: SiteLocale) {
@@ -72,7 +68,8 @@ export function AssistantTranslation({
   const t = useT();
   const draft = useTranslationDraft(page?.id, locale);
   const make = useDraftSiteTranslation();
-  const language = t.dynamic(LANGUAGE_KEY[locale], locale);
+  const languageName = useLanguageName();
+  const language = languageName(locale);
   const pageName = page ? page.title[doc.defaultLocale] || page.path : "";
 
   const start = () => {
@@ -96,8 +93,12 @@ export function AssistantTranslation({
     <>
       <header className="flex items-start gap-3 border-b border-separator px-4 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="type-small font-semibold!" id="website-assistant-title">
+          <h2
+            className="type-small flex items-center gap-2 font-semibold!"
+            id="website-assistant-title"
+          >
             {t("console.website.assistant.translationTitle", { language })}
+            <BetaTag code={locale} />
           </h2>
           <p className="type-caption text-muted">
             {draft
@@ -126,6 +127,9 @@ export function AssistantTranslation({
           <p className="type-small text-muted">
             {t("console.website.assistant.translationIntro", { language })}
           </p>
+          {isBetaLanguage(locale) ? (
+            <Notice kind="info">{t("console.website.language.beta.body")}</Notice>
+          ) : null}
           {make.isPending ? (
             <AiThinking label={t("console.website.assistant.writing")} />
           ) : (
@@ -189,14 +193,16 @@ function TranslationBody({
   const { locale: readerLocale } = useI18n();
   const approve = useApproveSiteDraft();
   const discard = useDiscardSiteDraft();
-  const source = t.dynamic(LANGUAGE_KEY[doc.defaultLocale], doc.defaultLocale);
+  const languageName = useLanguageName();
+  const source = languageName(doc.defaultLocale);
+  // Arabic and Russian need a native read, and so does every Beta language.
   const needsNative = draft.locale !== "en";
   const nativeDate = draft.nativeReadAt
     ? new Intl.DateTimeFormat(readerLocale, { day: "numeric", month: "short" }).format(
         new Date(draft.nativeReadAt),
       )
     : null;
-  const dir = draft.locale === "ar" ? "rtl" : "ltr";
+  const dir = dirOf(draft.locale);
 
   const run = () => {
     // Write every drafted text into the draft document (one undo step), then mark it approved.

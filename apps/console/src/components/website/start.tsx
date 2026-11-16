@@ -11,6 +11,8 @@ import {
 } from "@academorix/api/react";
 import {
   SITE_GROUP_FLOOR,
+  SITE_CORE_LOCALES,
+  SITE_LOCALES,
   SITE_V2_LIMITS,
   STARTER_LAYOUTS,
   buildStarterDocument,
@@ -19,6 +21,7 @@ import {
   siteSafetyProblems,
   siteV2Problems,
   starterOffered,
+  starterReadiness,
   type SiteDesign,
   type StarterLayout,
   type SiteDocumentV2,
@@ -67,6 +70,7 @@ import {
 import { useI18n, useT } from "@/lib/i18n";
 
 import { LangText, PictureChoice } from "./fields";
+import { LanguageSwitch, useLanguageName } from "./language-switch";
 import { teamOptions, trialOptions } from "./live-choices";
 import { PreviewFrame } from "./preview-frame";
 import { PublishConfirm } from "./publish-confirm";
@@ -241,7 +245,9 @@ const sportsLine = (keys: readonly SportKey[], locales: readonly SiteLocale[]): 
     locales.map((l) => [
       l,
       keys
-        .map((k) => shareSportName(k, l))
+        // The sport names are written for English, Arabic and Russian; any other language starts
+        // with the English name (the academy's own words replace it).
+        .map((k) => shareSportName(k, l === "ar" || l === "ru" ? l : "en"))
         .join(" · ")
         .slice(0, SITE_V2_LIMITS.eyebrow),
     ]),
@@ -589,8 +595,6 @@ function Wizard({
 
 const DEVICES = ["phone", "tablet", "desktop"] as const satisfies readonly Device[];
 const THEMES = ["light", "dark"] as const;
-/** The short mark each site language wears in the switch (its own script). */
-const LANG_MARK: Record<SiteLocale, string> = { en: "EN", ar: "ع", ru: "RU" };
 
 /** A tablet drawn from the phone glyph, turned on its side (as in the editor's preview bar). */
 function TabletIcon(props: SVGProps<SVGSVGElement>) {
@@ -668,15 +672,11 @@ function StartPreview({
           onChange={setTheme}
         />
         {doc.locales.length > 1 ? (
-          <EditorSegment<SiteLocale>
+          <LanguageSwitch
             ariaLabel={t("console.settings.website.language")}
-            options={doc.locales.map((id) => ({
-              id,
-              label: <span lang={id}>{LANG_MARK[id]}</span>,
-              textValue: t.dynamic(`console.settings.website.lang.${id}`, id),
-            }))}
+            locales={doc.locales}
             value={lang}
-            onChange={setLang}
+            onChange={(l) => setLang(l as SiteLocale)}
           />
         ) : null}
       </div>
@@ -734,7 +734,7 @@ function TemplateStep({
     x[uiLocale as SiteLocale] ?? x[defaultLocale] ?? x.en ?? Object.values(x)[0] ?? "";
   const suggestedLayout = templates.find((c) => c.key === suggested)?.layout ?? "one";
   const others = locales.filter((l) => l !== defaultLocale);
-  const langName = (l: SiteLocale) => t.dynamic(`console.settings.website.lang.${l}`, l);
+  const langName = useLanguageName();
   const list = (xs: string[]) =>
     new Intl.ListFormat(uiLocale, { style: "long", type: "conjunction" }).format(xs);
   return (
@@ -829,6 +829,7 @@ function TemplateStep({
                                 count: need.min,
                               })}
                         </span>
+                        <TemplateLanguages choice={c} locales={locales} />
                       </span>
                     </span>
                   </Radio.Content>
@@ -839,6 +840,50 @@ function TemplateStep({
       </div>
       {children}
     </div>
+  );
+}
+
+/**
+ * "Languages ready" on a template card: in how many of the fifteen languages the template's name,
+ * description and words are all written (the domain's `starterReadiness`), and which of the
+ * academy's own languages it has no words for yet: those start in the default language's words.
+ */
+function TemplateLanguages({
+  choice,
+  locales,
+}: {
+  choice: SiteTemplateChoice;
+  locales: readonly SiteLocale[];
+}) {
+  const t = useT();
+  const name = useLanguageName();
+  const r = useMemo(
+    () =>
+      starterReadiness({ name: choice.name, description: choice.description, words: choice.words }),
+    [choice],
+  );
+  const ready = SITE_LOCALES.filter((l) => r.gaps[l].length === 0);
+  const notYet = locales.filter((l) => r.gaps[l].length > 0);
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+      <StatusChip
+        icon={Globe}
+        label={t("console.website.start.languagesReady", {
+          count: ready.length,
+          total: SITE_LOCALES.length,
+        })}
+        tone={notYet.length ? "default" : "success"}
+      />
+      {notYet.length ? (
+        <StatusChip
+          icon={TriangleExclamation}
+          label={t("console.website.start.languagesNotYet", {
+            names: notYet.map(name).join(", "),
+          })}
+          tone="warning"
+        />
+      ) : null}
+    </span>
   );
 }
 
@@ -1036,8 +1081,8 @@ function RecordsStep({
     new Intl.ListFormat(uiLocale, { style: "long", type: "conjunction" }).format(xs);
   const unpinned = records.branches.filter((b) => !b.hasLocation);
   const others = locales.filter((l) => l !== defaultLocale);
-  const off = (["en", "ar", "ru"] as const).filter((l) => !locales.includes(l));
-  const langName = (l: SiteLocale) => t.dynamic(`console.settings.website.lang.${l}`, l);
+  const off = SITE_CORE_LOCALES.filter((l) => !locales.includes(l));
+  const langName = useLanguageName();
   const ready = (
     <StatusChip icon={CircleCheck} label={t("console.website.start.ready")} tone="success" />
   );

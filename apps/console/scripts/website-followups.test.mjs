@@ -87,7 +87,8 @@ test("the home page preview address has no trailing slash, and the sites route a
   // apps/sites rewrites `/~preview/:token` (no path) as well as `/~preview/:token/:path`.
   const next = read("../../sites/next.config.mjs");
   assert.match(next, /source: "\/_\/~preview\/:token",/);
-  assert.match(next, /source: "\/:locale\(en\|ar\|ru\)\/~preview\/:token",/);
+  // The language prefix is every language of a site (fifteen), written once as LOCALE_ALT.
+  assert.match(next, /source: `\/:locale\(\$\{LOCALE_ALT\}\)\/~preview\/:token`,/);
 });
 
 // --- 5. a preview that can't be framed ------------------------------------------------------------

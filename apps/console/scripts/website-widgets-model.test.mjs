@@ -45,7 +45,7 @@ test("the eight widgets of the board, every one ready from day 1 (owner, 15 Nov)
 test("a stored draft is read field by field; anything unknown falls back", () => {
   assert.deepEqual(draftFrom(null), DEFAULT_DRAFT);
   assert.deepEqual(
-    draftFrom({ widget: "nope", look: "compact", mode: "popup", theme: "dark", lang: "fr" }),
+    draftFrom({ widget: "nope", look: "compact", mode: "popup", theme: "dark", lang: "xx" }),
     { ...DEFAULT_DRAFT, look: "compact", theme: "dark" },
   );
 });

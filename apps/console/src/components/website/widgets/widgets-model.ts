@@ -1,17 +1,18 @@
-import type {
-  SiteChoice,
-  SiteDocumentV2,
-  SiteLink,
-  SiteLiveKind,
-  SiteLocale,
-  SiteSectionV2,
-  SiteText,
+import {
+  SITE_LOCALES,
+  type SiteChoice,
+  type SiteDocumentV2,
+  type SiteLink,
+  type SiteLiveKind,
+  type SiteLocale,
+  type SiteSectionV2,
+  type SiteText,
 } from "@academorix/domain";
 
 /*
  * Website widgets in the console (study 03-embed-widgets §12; canvas EmbedSetup, EmbedSnippet,
  * EmbedKeys, EmbedUsage, EmbedForms, EmbedMap): what can be put on an academy's own site, the six
- * set-up steps, the code to paste, and the preview frame's address. Pure, with type imports only,
+ * set-up steps, the code to paste, and the preview frame's address. Pure (the domain package only),
  * so `scripts/website-widgets-model.test.mjs` runs it straight under Node.
  *
  * The code is built from what the sites Worker serves (apps/sites `lib/embed.ts` and
@@ -86,7 +87,8 @@ export type WidgetVersion = "latest" | "pinned";
 export const WIDGET_LOOKS = ["card", "plain", "compact"] as const satisfies readonly WidgetLook[];
 export const WIDGET_MODES = ["inline", "button"] as const satisfies readonly WidgetMode[];
 export const WIDGET_THEMES = ["auto", "light", "dark"] as const satisfies readonly WidgetTheme[];
-export const WIDGET_LANGS = ["auto", "en", "ar", "ru"] as const satisfies readonly WidgetLang[];
+/** "Follow the page", then every language a site can speak (the widget shows the ones the site publishes). */
+export const WIDGET_LANGS: readonly WidgetLang[] = ["auto", ...SITE_LOCALES];
 export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly WidgetVersion[];
 
 /**
@@ -95,8 +97,8 @@ export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly 
  * build pins a new version and this copy was not updated with it.
  */
 export const PINNED_LOADER = {
-  version: "1.1.0",
-  integrity: "sha384-c06OLCwF+VugS7nW7L4ZoWZyPEr1CA7oxh1WGu5MLtUCCktojZdRSNBvztvXcWYL",
+  version: "1.2.0",
+  integrity: "sha384-r+gv4lVQBdkd11kttrVls1n19CVk76HjaFHXHfLZzie0H3F4HkrMWfBqNqPE5I1g",
 } as const;
 
 /** What the person has chosen so far. */

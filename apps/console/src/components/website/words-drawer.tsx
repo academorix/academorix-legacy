@@ -1,5 +1,6 @@
 import { useSaveSiteWord, useSiteWords } from "./wording-api";
 import {
+  SITE_LOCALES,
   SITE_WORD_GROUPS,
   checkOverride,
   fillWord,
@@ -20,8 +21,9 @@ import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
-import { EditorDrawer, EditorSegment } from "./editor-bits";
+import { EditorDrawer } from "./editor-bits";
 import { NATIVE_LANGUAGE, dirOf } from "./fields";
+import { LanguageSwitch } from "./language-switch";
 import { useStagedTheme } from "./samples";
 
 /*
@@ -58,6 +60,13 @@ export function WordsDrawer({
   const [locale, setLocale] = useState<SiteLocale>(lang);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const view = q.data;
+  const changedTotal = view ? SITE_LOCALES.reduce((n, l) => n + (view.changed[l] ?? 0), 0) : 0;
+  /** Phrases in a language that have words in another language only, or whose words are wrong. */
+  const needing = (l: SiteLocale) =>
+    view
+      ? (view.missingIn.find((m) => m.locale === l)?.keys.length ?? 0) +
+        view.phrases.filter((p) => problemsOf(p, l, typed).some(blocking)).length
+      : 0;
   const fixed = useMemo(() => {
     if (!view) return false;
     return view.phrases.some((p) => problemsOf(p, locale, typed).some(blocking));
@@ -105,39 +114,20 @@ export function WordsDrawer({
         ) : (
           <div className="grid gap-5">
             <p className="type-small text-muted">
-              {view.changed.en + view.changed.ar + view.changed.ru === 0
+              {changedTotal === 0
                 ? t("console.website.words.introNone")
                 : t("console.website.words.intro")}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <EditorSegment<SiteLocale>
+              <LanguageSwitch
                 ariaLabel={t("console.website.words.language")}
-                options={(["en", "ar", "ru"] as const).map((l) => {
-                  const miss = view.missingIn.find((m) => m.locale === l)?.keys.length ?? 0;
-                  const long = view.phrases.filter((p) =>
-                    problemsOf(p, l, typed).some(blocking),
-                  ).length;
-                  const n = miss + long;
-                  return {
-                    id: l,
-                    textValue: NATIVE_LANGUAGE[l],
-                    label: (
-                      <span className="flex items-center gap-1.5" lang={l}>
-                        {NATIVE_LANGUAGE[l]}
-                        {n > 0 ? (
-                          <span
-                            aria-label={t("console.website.words.needsCount", { count: n })}
-                            className="type-caption rounded-full bg-warning-soft px-1.5 text-warning-soft-foreground"
-                          >
-                            {n}
-                          </span>
-                        ) : null}
-                      </span>
-                    ),
-                  };
-                })}
+                hint={(l) => {
+                  const n = needing(l as SiteLocale);
+                  return n > 0 ? t("console.website.words.needsCount", { count: n }) : null;
+                }}
+                locales={SITE_LOCALES}
                 value={locale}
-                onChange={setLocale}
+                onChange={(l) => setLocale(l as SiteLocale)}
               />
               <StatusChip
                 icon={view.changed[locale] > 0 ? CircleCheck : Globe}
@@ -148,7 +138,7 @@ export function WordsDrawer({
                 tone={view.changed[locale] > 0 ? "success" : "default"}
               />
             </div>
-            {view.changed.en + view.changed.ar + view.changed.ru === 0 ? (
+            {changedTotal === 0 ? (
               <Notice kind="info">{t("console.website.words.noneYet")}</Notice>
             ) : (view.missingIn.find((m) => m.locale === locale)?.keys.length ?? 0) > 0 ? (
               <Notice kind="info">
@@ -238,8 +228,7 @@ function PhraseCard({
   const max = p.max[locale];
   const tooLong = problems.find((c) => c.problem === "too_long");
   const missingHere =
-    !own &&
-    (["en", "ar", "ru"] as const).some((l) => l !== locale && (p.words[l] ?? "").trim() !== "");
+    !own && SITE_LOCALES.some((l) => l !== locale && (p.words[l] ?? "").trim() !== "");
   const long = ["form", "emails"].includes(group) && max > 100;
   const vars = {
     name: academyName,

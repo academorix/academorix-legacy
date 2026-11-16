@@ -49,9 +49,11 @@ function Question({
         </b>
         <p className="st-small">{fill(w.mapAskBody, { provider: provider.name })}</p>
         <div className="col g8">
+          {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a className="st-btn st-btn-sm" data-st-map-choice="once" href={choiceHref(ctx, "live")}>
             {w.mapOnce}
           </a>
+          {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a
             className="st-btn st-btn-sm st-btn-ghost"
             data-st-map-choice="always"
@@ -59,6 +61,7 @@ function Question({
           >
             {w.mapAlways}
           </a>
+          {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a
             className="st-btn st-btn-sm st-btn-quiet"
             data-st-map-choice="simple"
@@ -96,6 +99,7 @@ export function MapConsent({
         <p className="st-meta row g8 st-mapc-note">
           <Ic name="info" size={16} />
           <span>{w.mapDeclined}</span>
+          {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a className="st-link" data-st-map-choice="change" href={choiceHref(ctx, "ask")}>
             {w.mapChange}
           </a>
@@ -114,6 +118,7 @@ export function MapConsent({
           <span className="st-mapcredit">{provider.credit}</span>
         </div>
         <div className="row g12 st-mapc-note">
+          {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
           <a className="st-link" data-st-map-choice="simple" href={choiceHref(ctx, "simple")}>
             {w.mapBack}
           </a>

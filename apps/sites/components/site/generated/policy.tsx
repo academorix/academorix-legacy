@@ -10,7 +10,7 @@ import { bookingLocales } from "../booking/model";
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
-import { Section } from "../kit";
+import { Section, SiteNavLink } from "../kit";
 import { BlocksSheet } from "../sections/blocks";
 import { AcademyShell, generatedCtx } from "../page";
 import type { GeneratedInput, GeneratedPage } from "./types";
@@ -64,9 +64,9 @@ function Parts({ ctx, parts }: { ctx: SiteCtx; parts: Inline[] }) {
               {p.text}
             </ExtLink>
           ) : (
-            <a className="st-ilink" href={p.href} key={i}>
+            <SiteNavLink ctx={ctx} className="st-ilink" href={p.href} key={i}>
               {p.text}
-            </a>
+            </SiteNavLink>
           )
         ) : (
           p.text

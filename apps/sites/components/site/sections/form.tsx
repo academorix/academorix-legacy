@@ -9,7 +9,7 @@ import { choiceOf, trialModel } from "../booking-forms/model";
 import { TrialStart } from "../booking-forms/trial-start";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { Section } from "../kit";
+import { Section, SiteNavLink } from "../kit";
 import { EnquiryWidgetBody } from "../widgets/forms-enquiry";
 import { RegisterWidgetBody } from "../widgets/forms-register";
 import { blockWords, BlocksSheet } from "./blocks";
@@ -125,10 +125,10 @@ export async function FormSection({
         {head}
         {cfg?.on ? (
           <div className="st-actions">
-            <a className="st-btn" href={at(home)}>
+            <SiteNavLink ctx={ctx} className="st-btn" href={at(home)}>
               {kind === "register" ? w.registerStart : w.askStart}
               <Ic className="dir" name="chevronEnd" size={16} />
-            </a>
+            </SiteNavLink>
             <span className="st-meta">{w.formElsewhere}</span>
           </div>
         ) : (

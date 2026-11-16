@@ -10,7 +10,7 @@ import { timeText } from "@/lib/v2-view";
 import { BranchRow, BranchSwitch } from "./branch-switch";
 import { t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
-import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
+import { Btn, hrefIn, isOutbound, SiteLink, SiteNavLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
@@ -26,6 +26,15 @@ import { FootAppLine } from "./app/banner";
  * the button and the links are the academy's own (`doc.header`, `doc.footer`); the frame's own
  * words come from `ctx.frame` / `ctx.labels`.
  */
+
+/**
+ * The header is the one place a link asks to be prefetched (a full prefetch when it is in view,
+ * production only): the main menu's five or so pages and the logo (the way home) open at once. Every other link
+ * (cards, footer, the phone menu, the language switch) fetches only when pressed. A prefetch is a
+ * render of that page on the server, so this is the one switch for the cost: `false` turns the
+ * menu's prefetch off too, `undefined` makes it Next's own (the layout only, no page).
+ */
+const MENU_PREFETCH: boolean | undefined = true;
 
 const isCurrent = (ctx: SiteCtx, href: string) =>
   !ctx.missing && !href.includes("#") && href.split("?")[0] === ctx.page.path;
@@ -44,16 +53,17 @@ function LangLink({
   children?: ReactNode;
 }) {
   return (
-    <a
+    <SiteNavLink
       aria-current={to === ctx.locale ? "true" : undefined}
       className={className}
+      ctx={ctx}
       href={localizeHref(ctx.missing ? "/" : ctx.page.path, to, ctx.fallback)}
       hrefLang={to}
       lang={to}
     >
       {children}
       {LANGUAGE_NAMES[to]}
-    </a>
+    </SiteNavLink>
   );
 }
 
@@ -90,9 +100,9 @@ export function Announcement({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
-function Logo({ ctx }: { ctx: SiteCtx }) {
+function Logo({ ctx, prefetch }: { ctx: SiteCtx; prefetch?: boolean }) {
   return (
-    <a className="st-logo" href={hrefIn(ctx, "/")}>
+    <SiteNavLink className="st-logo" ctx={ctx} href={hrefIn(ctx, "/")} prefetch={prefetch}>
       <Crest logo={ctx.academy.logo} name={ctx.academy.name} />
       <b>{ctx.academy.name}</b>
       {/* The link's name is its visible words, then "home" (WCAG 2.5.3: the label is in the name). */}
@@ -100,7 +110,7 @@ function Logo({ ctx }: { ctx: SiteCtx }) {
         {ctx.locale === "ar" ? "، " : ", "}
         {ctx.labels.home}
       </span>
-    </a>
+    </SiteNavLink>
   );
 }
 
@@ -117,11 +127,18 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
   return (
     <header className="st-head">
       <div className="st-wrap">
-        <Logo ctx={ctx} />
+        {/* The header's logo is the way home: prefetched with the menu, except on the home page itself. */}
+        <Logo ctx={ctx} prefetch={isCurrent(ctx, "/") ? false : MENU_PREFETCH} />
         {links.length ? (
           <nav aria-label={ctx.labels.headerNav} className="st-nav">
             {links.map((l, i) => (
-              <SiteLink ctx={ctx} current={isCurrent(ctx, l.href)} key={i} link={l} />
+              <SiteLink
+                ctx={ctx}
+                current={isCurrent(ctx, l.href)}
+                key={i}
+                link={l}
+                prefetch={MENU_PREFETCH}
+              />
             ))}
           </nav>
         ) : null}
@@ -179,13 +196,14 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
               <h2 className="sr">{ctx.frame.pages}</h2>
               <ul className="st-menu-l">
                 <li>
-                  <a
+                  <SiteNavLink
                     aria-current={isCurrent(ctx, "/") ? "page" : undefined}
+                    ctx={ctx}
                     href={hrefIn(ctx, "/")}
                   >
                     {ctx.labels.home}
                     {chevron}
-                  </a>
+                  </SiteNavLink>
                 </li>
                 {links.map((l, i) => (
                   <li key={i}>

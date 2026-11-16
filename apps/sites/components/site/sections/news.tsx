@@ -9,7 +9,7 @@ import { fill, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { ActionLink, hrefIn, Section, Unavailable } from "../kit";
+import { ActionLink, hrefIn, Section, SiteNavLink, Unavailable } from "../kit";
 import { getNewsList } from "../news/api";
 import {
   AuthorLine,
@@ -179,9 +179,9 @@ async function AllNews({ s, ctx, first }: { s: SiteNewsSection; ctx: SiteCtx; fi
                   publishedAt={featured.publishedAt}
                   timeZone={list.timeZone}
                 />
-                <a className="st-btn" href={postHref(ctx, featured.slug)}>
+                <SiteNavLink ctx={ctx} className="st-btn" href={postHref(ctx, featured.slug)}>
                   {w.readPost}
-                </a>
+                </SiteNavLink>
               </div>
             </div>
           </div>
@@ -203,12 +203,13 @@ async function AllNews({ s, ctx, first }: { s: SiteNewsSection; ctx: SiteCtx; fi
             </div>
             {list.total > shown ? (
               <div className="w9-nmore">
-                <a
+                <SiteNavLink
+                  ctx={ctx}
                   className="st-btn st-btn-ghost"
                   href={`${withQuery(ctx, { topic, more: String(pages + 1) })}#${id}-more`}
                 >
                   {w.loadMore}
-                </a>
+                </SiteNavLink>
               </div>
             ) : null}
           </div>
@@ -234,16 +235,18 @@ function Filters({
   return (
     <div aria-label={w.filterLabel} className="st-filters w9-nfilters" role="group">
       <span className="st-filters-l">{w.topic}</span>
-      <a
+      <SiteNavLink
+        ctx={ctx}
         aria-current={topic ? undefined : "true"}
         className={topic ? "chip" : "chip on"}
         href={withQuery(ctx, {})}
       >
         {topic ? null : <Ic name="check" />}
         {w.allNews}
-      </a>
+      </SiteNavLink>
       {topics.map((x) => (
-        <a
+        <SiteNavLink
+          ctx={ctx}
           key={x.topic}
           aria-current={topic === x.topic ? "true" : undefined}
           className={topic === x.topic ? "chip on" : "chip"}
@@ -251,7 +254,7 @@ function Filters({
         >
           {topic === x.topic ? <Ic name="check" /> : null}
           {topicName(ctx, x.topic)}
-        </a>
+        </SiteNavLink>
       ))}
       <span className="st-count st-lend">{count}</span>
     </div>

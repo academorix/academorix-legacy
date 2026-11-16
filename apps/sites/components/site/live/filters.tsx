@@ -6,7 +6,7 @@ import { weekdayName } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { hrefIn, sportName } from "../kit";
+import { hrefIn, SiteNavLink, sportName } from "../kit";
 import { weekStartOf, words } from "./links";
 import {
   AGE_BANDS,
@@ -80,7 +80,8 @@ export function FilterBar({
   const chip = (g: FilterGroup, value: string | null, label: string, icon?: ReactNode) => {
     const on = g.current === value;
     return (
-      <a
+      <SiteNavLink
+        ctx={ctx}
         aria-current={on ? "true" : undefined}
         className={on ? "chip on" : "chip"}
         href={filterHref(base, ctx.query, { [g.param]: value }, anchor, keep)}
@@ -89,7 +90,7 @@ export function FilterBar({
       >
         {on ? <Ic name="check" size={14} /> : icon}
         {label}
-      </a>
+      </SiteNavLink>
     );
   };
   const rows = shown.map((g, i) => (
@@ -237,7 +238,8 @@ export function NoMatch({
           {c.filters}
         </span>
         {chosen.map((x) => (
-          <a
+          <SiteNavLink
+            ctx={ctx}
             aria-current="true"
             className="chip on"
             href={filterHref(base, ctx.query, { [x.param]: null }, anchor)}
@@ -246,7 +248,7 @@ export function NoMatch({
           >
             <Ic name="check" size={14} />
             {x.label}
-          </a>
+          </SiteNavLink>
         ))}
       </div>
       <div className="ap-empty">
@@ -265,9 +267,9 @@ export function NoMatch({
               : fill(c.runsAt, { sport, branches: and.format(runsAt) })}
           </p>
         ) : null}
-        <a className="st-btn st-btn-sm" href={filterHref(base, undefined, {})}>
+        <SiteNavLink ctx={ctx} className="st-btn st-btn-sm" href={filterHref(base, undefined, {})}>
           {c.clearFilters}
-        </a>
+        </SiteNavLink>
       </div>
     </>
   );

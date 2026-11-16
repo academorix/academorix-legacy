@@ -23,7 +23,7 @@ import { tx } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { Btn, hrefIn, Unavailable } from "../kit";
+import { Btn, hrefIn, SiteNavLink, Unavailable } from "../kit";
 import { getNewsPost } from "../news/api";
 import { CopyLink } from "../news/copy-link";
 import { AuthorLine, PostBody, PostCard, Shot, TopicLine } from "../news/parts";
@@ -164,9 +164,9 @@ async function PostPage({ input, slug }: { input: GeneratedInput; slug: string }
   ];
   const trail = (
     <nav aria-label={w.crumbs} className="st-crumbs">
-      <a href={hrefIn(ctx, "/")}>{w.home}</a>
+      <SiteNavLink ctx={ctx} href={hrefIn(ctx, "/")}>{w.home}</SiteNavLink>
       <Ic name="chevronEnd" size={14} />
-      <a href={hrefIn(ctx, "/news")}>{w.eyebrow}</a>
+      <SiteNavLink ctx={ctx} href={hrefIn(ctx, "/news")}>{w.eyebrow}</SiteNavLink>
       <Ic name="chevronEnd" size={14} />
       <span aria-current="page">{title}</span>
     </nav>

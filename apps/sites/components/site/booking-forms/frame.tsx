@@ -7,6 +7,7 @@ import { localizeHref } from "@/lib/site-url";
 import { t, type SiteCtx } from "../ctx";
 import { hasPage, telHref, contactWays } from "../booking/model";
 import { Ic } from "../icons";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * The server-drawn parts of the form pages (canvas SiteTrialBook, SiteTrialDone, SiteRegister):
@@ -51,9 +52,9 @@ export function Picked({
       {tag}
       <span className="grow">{children}</span>
       {change ? (
-        <a className="st-link" href={change}>
+        <SiteNavLink className="st-link" href={change}>
           {s.change}
-        </a>
+        </SiteNavLink>
       ) : null}
     </div>
   );

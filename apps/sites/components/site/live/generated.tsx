@@ -22,7 +22,7 @@ import { tx } from "@/lib/v2-view";
 import type { SiteCtx } from "../ctx";
 import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
-import { hrefIn } from "../kit";
+import { hrefIn, SiteNavLink } from "../kit";
 import { AcademyShell, generatedCtx } from "../page";
 import { words } from "./links";
 import { siteMoney } from "@/lib/intl";
@@ -80,11 +80,15 @@ export function Crumbs({ ctx, hit }: { ctx: SiteCtx; hit: GeneratedItem }) {
   const tr = trail(ctx, hit);
   return (
     <nav aria-label={words(ctx).breadcrumb} className="st-crumbs">
-      <a href={tr.home.href}>{tr.home.name}</a>
+      <SiteNavLink ctx={ctx} href={tr.home.href}>
+        {tr.home.name}
+      </SiteNavLink>
       <Ic name="chevronEnd" size={14} />
       {tr.parent ? (
         <>
-          <a href={tr.parent.href}>{tr.parent.name}</a>
+          <SiteNavLink ctx={ctx} href={tr.parent.href}>
+            {tr.parent.name}
+          </SiteNavLink>
           <Ic name="chevronEnd" size={14} />
         </>
       ) : null}

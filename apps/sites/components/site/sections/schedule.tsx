@@ -5,7 +5,7 @@ import { liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { SecHead, Section, Unavailable } from "../kit";
+import { SecHead, Section, SiteNavLink, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
 import { branchesOf, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { matches, readFilter } from "../live/model";
@@ -45,10 +45,10 @@ export function ScheduleSection({
       ctx={ctx}
       end={
         all && timed.length ? (
-          <a className="st-link" href={pageHref(ctx, all)}>
+          <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, all)}>
             {w.fullTimetable}
             <Ic name="arrow" size={16} />
-          </a>
+          </SiteNavLink>
         ) : null
       }
       first={first}

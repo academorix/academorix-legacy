@@ -13,7 +13,7 @@ import { liveItems, placesLd, sportNames, timeText, tx, weekdayName, weekOrder }
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { Btn, sportName } from "../kit";
+import { Btn, SiteNavLink, sportName } from "../kit";
 import { Crumbs, feeText, LivePage, liveMetadata, resolveLive } from "../live/generated";
 import { pageHref, pageWith, weekStartOf, words } from "../live/links";
 import { Directions, StaticMap } from "../live/map";
@@ -305,9 +305,9 @@ export const branchPage: GeneratedPage = {
               {c.bookHere}
             </Btn>
           ) : trialsPage ? (
-            <a className="st-btn st-btn-ghost" href={filtered(pageHref(ctx, trialsPage))}>
+            <SiteNavLink ctx={ctx} className="st-btn st-btn-ghost" href={filtered(pageHref(ctx, trialsPage))}>
               {c.bookHere}
-            </a>
+            </SiteNavLink>
           ) : (
             <Btn ctx={ctx} link={ctx.doc.header.button} look="ghost" />
           );
@@ -392,10 +392,10 @@ export const branchPage: GeneratedPage = {
                         </h2>
                       </div>
                       {programmesPage ? (
-                        <a className="st-link" href={filtered(pageHref(ctx, programmesPage))}>
+                        <SiteNavLink ctx={ctx} className="st-link" href={filtered(pageHref(ctx, programmesPage))}>
                           {w.allProgrammes}
                           <Ic name="arrow" size={16} />
-                        </a>
+                        </SiteNavLink>
                       ) : null}
                     </div>
                     <div className="st-grid st-c3">
@@ -438,10 +438,10 @@ export const branchPage: GeneratedPage = {
                         </p>
                       </div>
                       {timetablePage ? (
-                        <a className="st-link" href={filtered(pageHref(ctx, timetablePage))}>
+                        <SiteNavLink ctx={ctx} className="st-link" href={filtered(pageHref(ctx, timetablePage))}>
                           {w.fullTimetable}
                           <Ic name="arrow" size={16} />
-                        </a>
+                        </SiteNavLink>
                       ) : null}
                     </div>
                     <div className="st-lscroll">
@@ -526,12 +526,12 @@ export const branchPage: GeneratedPage = {
                           {c.bookTrial}
                         </Btn>
                       ) : trialsPage ? (
-                        <a
+                        <SiteNavLink ctx={ctx}
                           className="st-btn"
                           href={filtered(pageHref(ctx, trialsPage))}
                         >
                           {c.bookTrial}
-                        </a>
+                        </SiteNavLink>
                       ) : null}
                       <Btn
                         ctx={ctx}

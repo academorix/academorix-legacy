@@ -11,6 +11,13 @@
  *      (`autoComplete="one-time-code"`, or `name="code"` / `name="otp"`).
  *   4. Buttons in a row share one size: sibling buttons (`Btn`, `st-btn` links and buttons) are all
  *      small or none of them is (a quiet text button does not count).
+ *   5. Soft navigation (16 Nov 2026): an internal link is `SiteNavLink` (components/site/nav-link.tsx,
+ *      next/link), never a plain `<a href>`: a click between two pages of one site must not load a
+ *      document. A plain `<a>` is for a `#fragment`, `mailto:`, `tel:`, a download (`download`
+ *      attribute or `siteDownloadHref`), the widget frames (components/site/widgets: documents of
+ *      their own, counted by their parent) and the classic site. Anything else carries a comment
+ *      `spa: <reason>` on the line or the line above (a consent choice that reloads on purpose, a
+ *      `:target` lightbox, the booking hand-off).
  *
  * A deliberate exception: a comment `owner-ui: <reason>` on the line or the line above.
  *
@@ -26,6 +33,18 @@ const FOLDERS = ["app", "components"];
 /** Where the one link that leaves and the one code field are written. */
 const EXT_FILES = new Set(["components/site/ext.tsx", "components/site/icons.tsx"]);
 const CODE_FILES = new Set(["components/site/code-field.tsx"]);
+/**
+ * Where a plain internal `<a>` is the rule: the one link component, the widget frames, and the route
+ * file whose classic branch (schema 1 documents) must not change at all.
+ */
+const SPA_FREE = (rel) =>
+  rel === "components/site/nav-link.tsx" ||
+  rel === "components/site/ext.tsx" ||
+  rel.startsWith("components/site/widgets/") ||
+  rel === "app/[locale]/[[...path]]/page.tsx";
+/** An address that is not a page of the site: a hand-off the browser opens itself. */
+const NOT_A_PAGE = /^(#|mailto:|tel:)/;
+const NOT_A_PAGE_EXPR = /(callHref|telHref|siteDownloadHref|\bmail\b|\bics\b)/;
 /** The classic site (schema 1 documents) must not change at all; it keeps its own links. */
 const CLASSIC = new Set(["components/sections.tsx", "components/not-found.tsx"]);
 
@@ -91,7 +110,8 @@ export function violations(rel, source) {
   const out = [];
   const report = (node, kind, what) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
-    if (/owner-ui:/.test(lines[line] ?? "") || /owner-ui:/.test(lines[line - 1] ?? "")) return;
+    const note = kind === "spa" ? /(owner-ui|spa):/ : /owner-ui:/;
+    if (note.test(lines[line] ?? "") || note.test(lines[line - 1] ?? "")) return;
     out.push({ line: line + 1, kind, text: what });
   };
   const walk = (node) => {
@@ -127,6 +147,25 @@ export function violations(rel, source) {
           report(node, "external", "a hand-written noopener rel on a plain <a>: use ExtLink");
       }
     }
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      node.tagName.getText() === "a" &&
+      !SPA_FREE(rel)
+    ) {
+      const a = attr(node, "href");
+      const href = text(a);
+      const expr =
+        a?.initializer && ts.isJsxExpression(a.initializer) ? a.initializer.expression : null;
+      const handOff =
+        !!attr(node, "download") ||
+        (href !== null ? NOT_A_PAGE.test(href) : !!expr && NOT_A_PAGE_EXPR.test(expr.getText()));
+      if (a && !handOff && !/^(https?:)?\/\//i.test(href ?? ""))
+        report(
+          node,
+          "spa",
+          "an internal link on a plain <a>: use SiteNavLink (soft navigation), or say why with `spa: <reason>`",
+        );
+    }
     if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       const sizes = node.children.flatMap(drawn).flatMap((el) => {
         const s = buttonSize(el);
@@ -161,5 +200,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
     process.exit(1);
   }
-  console.log("check-owner-ui: external links, code fields and button rows follow the owner rules");
+  console.log(
+    "check-owner-ui: external links, code fields, button rows and soft navigation follow the owner rules",
+  );
 }

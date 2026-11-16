@@ -10,6 +10,7 @@ import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors } from "./form-bits";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * The registration form (canvas SiteRegisterP1 / P2): who it is for, about you, about your child,
@@ -49,6 +50,8 @@ export function RegisterForm(p: {
   channels: SiteFormChannel[];
   name: string;
   privacyHref: string | null;
+  /** In a widget frame: its links are plain anchors (no soft navigation inside the frame). */
+  plain?: boolean;
   termsHref: string | null;
   refundsHref: string | null;
   groups: RegisterGroup[];
@@ -115,14 +118,14 @@ export function RegisterForm(p: {
   const note = (who === "child" ? s.regFormNote : s.regFormNoteSelf).replace("{name}", p.name);
   const legal = [
     p.termsHref ? (
-      <a className="st-ilink" href={p.termsHref} key="t">
+      <SiteNavLink className="st-ilink" href={p.termsHref} key="t" plain={p.plain}>
         {s.terms}
-      </a>
+      </SiteNavLink>
     ) : null,
     p.refundsHref ? (
-      <a className="st-ilink" href={p.refundsHref} key="r">
+      <SiteNavLink className="st-ilink" href={p.refundsHref} key="r" plain={p.plain}>
         {s.refunds}
-      </a>
+      </SiteNavLink>
     ) : null,
   ].filter(Boolean);
 
@@ -408,9 +411,9 @@ export function RegisterForm(p: {
         <span>
           {note}{" "}
           {p.privacyHref ? (
-            <a className="st-ilink" href={p.privacyHref}>
+            <SiteNavLink className="st-ilink" href={p.privacyHref} plain={p.plain}>
               {s.privacy}
-            </a>
+            </SiteNavLink>
           ) : null}
         </span>
       </p>

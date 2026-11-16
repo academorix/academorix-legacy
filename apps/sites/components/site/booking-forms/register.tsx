@@ -10,7 +10,7 @@ import { renderRegister } from "../booking/register";
 import { t, type SiteCtx } from "../ctx";
 import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
-import { sportName, Unavailable } from "../kit";
+import { SiteNavLink, sportName, Unavailable } from "../kit";
 import { isKnownSport } from "../live/sport";
 import { generatedCtx } from "../page";
 import { formsConfig, handleOf, viewForm } from "./api";
@@ -162,7 +162,9 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
     <div className="bf-main">
       <div className="st-stack">
         <nav aria-label={s.breadcrumb} className="st-crumbs">
-          <a href={at("/")}>{ctx.labels.home}</a>
+          <SiteNavLink ctx={ctx} href={at("/")}>
+            {ctx.labels.home}
+          </SiteNavLink>
           <Ic className="dir" name="chevronEnd" size={14} />
           <span aria-current="page">{s.regEyebrow}</span>
         </nav>
@@ -281,14 +283,14 @@ function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price:
           </article>
         ) : null}
         <div className="st-actions">
-          <a className="st-btn st-btn-ghost" href={at("/")}>
+          <SiteNavLink ctx={ctx} className="st-btn st-btn-ghost" href={at("/")}>
             {s.home}
-          </a>
+          </SiteNavLink>
           {trials ? (
-            <a className="st-link" href={at("/trial")}>
+            <SiteNavLink ctx={ctx} className="st-link" href={at("/trial")}>
               {s.trialDates}
               <Ic className="dir" name="chevronEnd" size={16} />
-            </a>
+            </SiteNavLink>
           ) : null}
         </div>
       </div>

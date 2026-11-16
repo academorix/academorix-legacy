@@ -6,6 +6,7 @@ import { notFoundLanguages } from "@/lib/v2-view";
 
 import { ctxWords, type SiteCtx } from "./ctx";
 import { SiteFooter, SiteHeader, SkipLink } from "./frame";
+import { SiteNavLink } from "./kit";
 
 /*
  * A missing page of a revamped academy site (canvas SiteStates "Page not found"): the academy's
@@ -56,9 +57,9 @@ export function AcademyNotFound({
             </span>
             <h1 className="st-h1">{labels.notFoundTitle}</h1>
             <p className="st-body st-muted">{labels.notFoundBody}</p>
-            <a className="st-btn" href={localizeHref("/", locale, fallback)}>
+            <SiteNavLink ctx={ctx} className="st-btn" href={localizeHref("/", locale, fallback)}>
               {labels.notFoundHome}
-            </a>
+            </SiteNavLink>
           </div>
         </div>
       </main>

@@ -170,6 +170,7 @@ export function renderTrial(input: GeneratedInput) {
           <Choices grid id="bk-where" title={s.where}>
             {[
               <ChoiceCard
+                ctx={ctx}
                 href={hrefIn(ctx, TRIAL_BASE)}
                 key="all"
                 meta={
@@ -182,6 +183,7 @@ export function renderTrial(input: GeneratedInput) {
               />,
               ...places.map((p) => (
                 <ChoiceCard
+                  ctx={ctx}
                   href={hrefIn(ctx, viewPath(TRIAL_BASE, { view: "at", key: p.key }))}
                   key={p.key}
                   lead={<Ic name="pin" size={18} />}
@@ -210,6 +212,7 @@ export function renderTrial(input: GeneratedInput) {
                 ...(ways
                   ? [
                       <ChoiceCard
+                        ctx={ctx}
                         href={`#${IDS.ways}`}
                         key="none"
                         lead={
@@ -281,6 +284,7 @@ function TrialCard({
 }) {
   return (
     <ChoiceCard
+      ctx={ctx}
       end={link ? <PlacesOpen ctx={ctx} /> : <Closed s={s} />}
       href={link ? hrefIn(ctx, viewPath(TRIAL_BASE, { view: "pick", key: p.item.key })) : null}
       off={!link}

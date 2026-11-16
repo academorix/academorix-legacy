@@ -6,7 +6,7 @@ import { contactPath } from "../authored/links";
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { hrefIn, Section } from "../kit";
+import { hrefIn, Section, SiteNavLink } from "../kit";
 import { LightboxEnhance } from "../lightbox-enhance";
 import { baseHref } from "../live/filters";
 import { pageOf } from "../live/model";
@@ -115,16 +115,16 @@ export function GallerySection({
               {fill(c.showing, { from: from + 1, to: from + shown.length, count: total })}
             </span>
             {page > 1 ? (
-              <a className="st-link" href={pageHref(page - 1)}>
+              <SiteNavLink ctx={ctx} className="st-link" href={pageHref(page - 1)}>
                 <Ic name="chevronStart" size={16} />
                 {c.previousPhotos}
-              </a>
+              </SiteNavLink>
             ) : null}
             {page < pages ? (
-              <a className="st-link" href={pageHref(page + 1)}>
+              <SiteNavLink ctx={ctx} className="st-link" href={pageHref(page + 1)}>
                 {fill(c.nextPhotos, { count: Math.min(GALLERY_PAGE, total - from - shown.length) })}
                 <Ic name="arrow" size={16} />
-              </a>
+              </SiteNavLink>
             ) : null}
           </div>
         ) : null}
@@ -134,11 +134,13 @@ export function GallerySection({
           const label = fill(c.photoOf, { n, count: total });
           return (
             <div className="w9-lbw" id={photoId(s, n)} key={img.key}>
+              {/* spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment) */}
               <a aria-hidden="true" className="w9-scrim" href={back} tabIndex={-1} />
               {/* aria-modal is added by LightboxEnhance only while it makes the page behind inert; without script the overlay is a plain dialog. */}
               <div aria-label={label} className="w9-lb" role="dialog">
                 <div className="w9-lbnav">
                   <span className="st-small">{label}</span>
+                  {/* spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment) */}
                   <a className="w9-lbbtn" data-st-lb-close href={back}>
                     <Ic name="close" size={16} />
                     {c.close}
@@ -150,6 +152,7 @@ export function GallerySection({
                 {alt(img) ? <p className="st-small">{alt(img)}</p> : null}
                 <div className="w9-lbnav">
                   {n > 1 ? (
+                    // spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment)
                     <a className="w9-lbbtn" href={at(n - 1)}>
                       <Ic name="chevronStart" size={16} />
                       {c.previous}
@@ -158,6 +161,7 @@ export function GallerySection({
                     <span />
                   )}
                   {n < total ? (
+                    // spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment)
                     <a className="w9-lbbtn" href={at(n + 1)}>
                       {c.next}
                       <Ic name="arrow" size={16} />
@@ -197,16 +201,16 @@ function Takedown({ ctx, s }: { ctx: SiteCtx; s: PublicGallerySection }) {
           {contact || privacy ? (
             <div className="st-actions st-lend">
               {contact ? (
-                <a className="st-link" href={hrefIn(ctx, contact)}>
+                <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, contact)}>
                   {c.contactUs}
                   <Ic name="arrow" size={16} />
-                </a>
+                </SiteNavLink>
               ) : null}
               {privacy ? (
-                <a className="st-link" href={hrefIn(ctx, privacy.path)}>
+                <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, privacy.path)}>
                   {t(ctx, privacy.title) || c.privacy}
                   <Ic name="arrow" size={16} />
-                </a>
+                </SiteNavLink>
               ) : null}
             </div>
           ) : null}

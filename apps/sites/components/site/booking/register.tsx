@@ -157,6 +157,7 @@ export function renderRegister(input: GeneratedInput) {
           <Choices id="bk-groups" title={s.groups}>
             {picks.map((p) => (
               <ChoiceCard
+                ctx={ctx}
                 end={<Availability ctx={ctx} value={p.item.availability} />}
                 href={
                   linkOf(p)

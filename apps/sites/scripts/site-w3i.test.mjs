@@ -25,18 +25,25 @@ const kinds = (src, rel = "components/site/x.tsx") => violations(rel, src).map((
 // --- rule 1: a link that leaves ------------------------------------------------------------------------
 
 test("check-owner-ui: a link that leaves is found unless it goes through ExtLink", () => {
-  assert.deepEqual(kinds('const a = <a href="/x" target="_blank">x</a>;'), ["external"]);
+  // (an internal address on a plain <a> is also a soft navigation breach, rule 5: site-spa.test.mjs)
+  assert.deepEqual(kinds('const a = <a href="/x" target="_blank">x</a>;').sort(), [
+    "external",
+    "spa",
+  ]);
   assert.deepEqual(kinds('const a = <a href="https://maps.example/x">x</a>;'), ["external"]);
   assert.deepEqual(kinds("const a = <a href={`https://${h}/`}>x</a>;"), ["external"]);
-  assert.deepEqual(kinds('const a = <a href="/x" rel="noopener">x</a>;'), ["external"]);
+  assert.deepEqual(kinds('const a = <a href="/x" rel="noopener">x</a>;').sort(), [
+    "external",
+    "spa",
+  ]);
   assert.deepEqual(kinds('const a = <Ic name="ext" size={14} />;'), ["external"]);
   assert.deepEqual(kinds('const a = <ExtLink href="https://x.example" v2={v}>x</ExtLink>;'), []);
-  assert.deepEqual(kinds('const a = <a href="/programmes">x</a>;'), []);
+  assert.deepEqual(kinds('const a = <a href="/programmes">x</a>;'), ["spa"]);
   assert.deepEqual(kinds('const a = <a href="tel:+9715550100">x</a>;'), []);
   // the one place it is written, and the classic site, which must not change
   assert.deepEqual(kinds('const a = <a target="_blank">x</a>;', "components/site/ext.tsx"), []);
   assert.deepEqual(kinds('const a = <a target="_blank">x</a>;', "components/sections.tsx"), []);
-  // a reasoned exception
+  // a reasoned exception (an `owner-ui:` comment also covers the soft navigation rule)
   assert.deepEqual(
     kinds('// owner-ui: opens a PDF viewer\nconst a = <a href="/x" target="_blank">x</a>;'),
     [],

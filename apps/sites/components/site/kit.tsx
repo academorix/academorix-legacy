@@ -16,6 +16,7 @@ import { anchorHref, anchorId } from "@/lib/v2-view";
 import { t, type SiteCtx } from "./ctx";
 import { ExtLink } from "./ext";
 import { Ic, type IconName } from "./icons";
+import { SiteNavLink } from "./nav-link";
 import { siteMoney } from "@/lib/intl";
 
 /*
@@ -23,6 +24,9 @@ import { siteMoney } from "@/lib/intl";
  * public/v3/site.css parts 2 to 4, 9, 10, 15). Server components, no client script. Every word is
  * the academy's (through `t`) or the frame's strings; content is React text, never HTML.
  */
+
+/** The one internal link (soft navigation); written in ./nav-link so client forms can use it too. */
+export { SiteNavLink };
 
 /** A link the academy typed: `https://` leaves the site (new tab, marked); anything else stays. */
 export const isOutbound = (href: string) => /^https:\/\//i.test(href);
@@ -42,12 +46,15 @@ export function SiteLink({
   className,
   current,
   icon,
+  prefetch,
   children,
 }: {
   link: SiteLinkValue | null | undefined;
   ctx: SiteCtx;
   className?: string;
   current?: boolean;
+  /** The main menu's links ask to be prefetched (SiteNavLink). */
+  prefetch?: boolean;
   /** An icon before the words. */
   icon?: IconName;
   /** Words to use instead of the link's own label. */
@@ -70,9 +77,15 @@ export function SiteLink({
       </ExtLink>
     );
   return (
-    <a aria-current={current ? "page" : undefined} className={className} href={href}>
+    <SiteNavLink
+      aria-current={current ? "page" : undefined}
+      className={className}
+      ctx={ctx}
+      href={href}
+      prefetch={prefetch}
+    >
       {inner}
-    </a>
+    </SiteNavLink>
   );
 }
 

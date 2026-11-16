@@ -102,6 +102,7 @@ export function CallBlock({
         <p className="st-small st-muted">{body}</p>
         {call && href ? (
           <div className="st-actions">
+            {/* spa: `href` is the academy's tel: hand-off */}
             <a className="st-btn" href={href}>
               <Ic name="phone" size={16} />
               {call}

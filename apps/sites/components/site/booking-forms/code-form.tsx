@@ -12,6 +12,7 @@ import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
 import { CLOCK } from "@/lib/v2-view";
 import { intl } from "@/lib/intl";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Step 4: the 6-digit code (canvas SiteTrialBook "Check your phone", SiteTrialCode, SiteTrialDone
@@ -111,14 +112,14 @@ export function CodeForm(p: CodeFormProps) {
           <h1 className="st-h1">{s.expiredTitle}</h1>
           <p className="st-body st-muted">{s.expiredBody}</p>
           <div className="st-actions">
-            <a className="st-btn" href={p.again}>
+            <SiteNavLink className="st-btn" href={p.again} plain={p.compact}>
               {p.againWord}
-            </a>
+            </SiteNavLink>
             {p.programmes ? (
-              <a className="st-link" href={p.programmes}>
+              <SiteNavLink className="st-link" href={p.programmes} plain={p.compact}>
                 {s.programmes}
                 <Ic className="dir" name="chevronEnd" size={16} />
-              </a>
+              </SiteNavLink>
             ) : null}
           </div>
         </div>
@@ -242,10 +243,10 @@ export function CodeForm(p: CodeFormProps) {
           <span>{p.confirmNote}</span>
         </p>
         <div className="st-stepnav">
-          <a className="st-link" href={p.back}>
+          <SiteNavLink className="st-link" href={p.back} plain={p.compact}>
             <Ic className="dir" name="chevronStart" size={16} />
             {p.register ? s.changeForm : s.changeDetails}
-          </a>
+          </SiteNavLink>
           <button
             aria-busy={pending || undefined}
             className="st-btn"

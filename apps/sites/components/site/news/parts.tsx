@@ -13,7 +13,7 @@ import { fill, type NewsStrings, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { hrefIn, SiteLink, sportName } from "../kit";
+import { hrefIn, SiteLink, SiteNavLink, sportName } from "../kit";
 import { pageWith } from "../live/links";
 import { sportKind } from "../live/sport";
 import { SiteImg, StaffCharacter } from "../media";
@@ -144,7 +144,7 @@ export function PostCard({
   shotHeight?: number;
 }) {
   return (
-    <a className="w4-post st-card w9-ncard" href={postHref(ctx, post.slug)}>
+    <SiteNavLink ctx={ctx} className="w4-post st-card w9-ncard" href={postHref(ctx, post.slug)}>
       {post.cover ? (
         <Shot
           square
@@ -161,7 +161,7 @@ export function PostCard({
           <span className="st-small st-muted">{t(ctx, post.excerpt)}</span>
         ) : null}
       </span>
-    </a>
+    </SiteNavLink>
   );
 }
 
@@ -327,10 +327,10 @@ export function NewsEmpty({ ctx }: { ctx: SiteCtx }) {
       <b className="st-h4">{w.emptyTitle}</b>
       <p className="st-small st-muted">{w.emptyBody}</p>
       {events ? (
-        <a className="st-link" href={hrefIn(ctx, events.path)}>
+        <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, events.path)}>
           {w.emptyLink}
           <Ic name="arrow" size={16} />
-        </a>
+        </SiteNavLink>
       ) : null}
     </div>
   );

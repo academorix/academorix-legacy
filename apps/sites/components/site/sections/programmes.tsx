@@ -5,7 +5,7 @@ import { agesLine, liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { SecHead, Section, sportName, Unavailable } from "../kit";
+import { SecHead, Section, SiteNavLink, sportName, Unavailable } from "../kit";
 import { ageGroup, branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
 import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { AGE_BANDS, ageChoices, matches, readFilter } from "../live/model";
@@ -59,10 +59,10 @@ export function ProgrammesSection({
       ctx={ctx}
       end={
         all && items?.length ? (
-          <a className="st-link" href={pageHref(ctx, all)}>
+          <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, all)}>
             {w.allProgrammes}
             <Ic name="arrow" size={16} />
-          </a>
+          </SiteNavLink>
         ) : null
       }
       first={first}
@@ -89,9 +89,9 @@ export function ProgrammesSection({
             <b>{w.noGroupsTitle}</b> {w.noGroupsBody}
           </span>
           {contact && contact.path !== ctx.page.path ? (
-            <a className="st-link" href={pageHref(ctx, contact)}>
+            <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, contact)}>
               {w.contactUs}
-            </a>
+            </SiteNavLink>
           ) : null}
         </div>
       </Section>
@@ -295,7 +295,8 @@ function SportTiles({
           {tiles.map((x) => {
             const kind = sportKind(x.k);
             return (
-              <a
+              <SiteNavLink
+                ctx={ctx}
                 className="st-sport"
                 href={`${allHref}?sport=${encodeURIComponent(x.k)}`}
                 key={x.k}
@@ -311,7 +312,7 @@ function SportTiles({
                   {plural(ctx.locale, c.programmes, x.n)}
                   <Ic name="arrow" size={16} />
                 </span>
-              </a>
+              </SiteNavLink>
             );
           })}
         </div>

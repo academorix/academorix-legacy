@@ -6,7 +6,7 @@ import { directionsUrl, sportNames } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
-import { sportName } from "../kit";
+import { SiteNavLink, sportName } from "../kit";
 import { MapGround } from "../media";
 import { generatedHref, words } from "./links";
 import { mapPins, type MapPin } from "./model";
@@ -129,14 +129,15 @@ export function PlaceRows({
               ) : null}
               <p className="st-lacts">
                 {details ? (
-                  <a
+                  <SiteNavLink
+                    ctx={ctx}
                     aria-label={fill(w.detailsOf, { name: label })}
                     className="st-link"
                     href={generatedHref(ctx, "branch", it.key)}
                   >
                     {w.details}
                     <Ic name="arrow" size={16} />
-                  </a>
+                  </SiteNavLink>
                 ) : null}
                 <Directions ctx={ctx} item={it} />
               </p>

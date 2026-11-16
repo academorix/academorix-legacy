@@ -12,6 +12,7 @@ import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { DayCard, type DayOption } from "./day-card";
 import { CallBlock, FieldError, fieldErrors, StepHead } from "./form-bits";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Step 3 of the trial booking (canvas SiteTrialBook "Your details", SiteChallenge, SiteTrialDone
@@ -133,10 +134,10 @@ export function DetailsForm(p: DetailsFormProps) {
               />
             </fieldset>
             <div className="st-stepnav">
-              <a className="st-link" href={p.back}>
+              <SiteNavLink className="st-link" href={p.back}>
                 <Ic className="dir" name="chevronStart" size={16} />
                 {s.back}
-              </a>
+              </SiteNavLink>
               <button className="st-btn" onClick={() => setRepicked(state.n)} type="button">
                 {s.continue}
                 <Ic className="dir" name="chevronEnd" size={16} />
@@ -307,9 +308,9 @@ export function DetailsForm(p: DetailsFormProps) {
             <span>
               {p.note}{" "}
               {p.privacyHref ? (
-                <a className="st-ilink" href={p.privacyHref}>
+                <SiteNavLink className="st-ilink" href={p.privacyHref}>
                   {s.privacy}
-                </a>
+                </SiteNavLink>
               ) : null}
             </span>
           </p>
@@ -331,10 +332,10 @@ export function DetailsForm(p: DetailsFormProps) {
             />
           ) : null}
           <div className="st-stepnav">
-            <a className="st-link" href={p.back}>
+            <SiteNavLink className="st-link" href={p.back}>
               <Ic className="dir" name="chevronStart" size={16} />
               {s.back}
-            </a>
+            </SiteNavLink>
             <button
               aria-busy={busy || undefined}
               className="st-btn"

@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "@/styles/fonts.css";
 import "@/styles/site.css";
 
+import { RouteEffects } from "@/components/site/route-effects";
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
 import { appleBanner } from "@/lib/app-links";
@@ -141,6 +142,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
             />
           ))}
           {children}
+          <RouteEffects locale={locale} />
         </body>
       </html>
     );

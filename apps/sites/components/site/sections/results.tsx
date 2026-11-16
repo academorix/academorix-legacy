@@ -13,7 +13,7 @@ import { fill, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { hrefIn, SecHead, Section, Unavailable } from "../kit";
+import { hrefIn, SecHead, Section, SiteNavLink, Unavailable } from "../kit";
 import { SportTag } from "../live/sport";
 import {
   competitionLine,
@@ -108,7 +108,9 @@ function ResultsPage({
     <div className="st-sec-h st-res-top">
       {ctx.page.path !== "/" ? (
         <nav aria-label={w.breadcrumb} className="st-crumbs">
-          <a href={hrefIn(ctx, "/")}>{w.home}</a>
+          <SiteNavLink ctx={ctx} href={hrefIn(ctx, "/")}>
+            {w.home}
+          </SiteNavLink>
           <Ic name="chevronEnd" size={14} />
           <span aria-current="page">{t(ctx, ctx.page.title) || t(ctx, s.title) || w.title}</span>
         </nav>
@@ -145,16 +147,18 @@ function ResultsPage({
           <div className="st-filterbar st-res-gap">
             <div aria-label={w.team} className="st-filters" role="group">
               <span className="st-filters-l st-res-fl">{w.team}</span>
-              <a
+              <SiteNavLink
+                ctx={ctx}
                 aria-current={team ? undefined : "true"}
                 className={team ? "chip" : "chip on"}
                 href={teamHref(ctx, null)}
               >
                 {team ? null : <Ic name="check" size={14} />}
                 {w.allTeams}
-              </a>
+              </SiteNavLink>
               {teams.map((x) => (
-                <a
+                <SiteNavLink
+                  ctx={ctx}
                   key={x.key}
                   aria-current={team?.key === x.key ? "true" : undefined}
                   className={team?.key === x.key ? "chip on" : "chip"}
@@ -162,7 +166,7 @@ function ResultsPage({
                 >
                   {team?.key === x.key ? <Ic name="check" size={14} /> : null}
                   {teamLabel(ctx, x)}
-                </a>
+                </SiteNavLink>
               ))}
               <span className="st-count st-res-count">
                 {plural(ctx.locale, w.teams, teams.length)}
@@ -326,11 +330,11 @@ function TeamCard({ ctx, team, id }: { ctx: SiteCtx; team: SiteLiveResultsTeam; 
           {recordLine(ctx, team)}
         </li>
       </ul>
-      <a className="st-link" href={teamHref(ctx, team.key, `${id}-results`)}>
+      <SiteNavLink ctx={ctx} className="st-link" href={teamHref(ctx, team.key, `${id}-results`)}>
         {w.seasonSoFar}
         <span className="sr">: {teamLabel(ctx, team)}</span>
         <Ic name="arrow" size={16} />
-      </a>
+      </SiteNavLink>
     </article>
   );
 }

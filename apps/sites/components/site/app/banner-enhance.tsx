@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { APPBAR_KEY } from "./banner-script";
 
@@ -15,7 +15,10 @@ import { APPBAR_KEY } from "./banner-script";
  */
 export function AppBannerEnhance() {
   const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
+  // Before paint: after a soft navigation the page below is drawn again from the server (without
+  // the pre-paint script, which does not run on a client render), and a closed banner must not
+  // show for one frame.
+  useLayoutEffect(() => {
     const bar = ref.current?.closest<HTMLElement>("[data-st-appbar]");
     if (!bar) return;
     try {
@@ -23,6 +26,10 @@ export function AppBannerEnhance() {
     } catch {
       // No storage: the banner stays as drawn.
     }
+  }, []);
+  useEffect(() => {
+    const bar = ref.current?.closest<HTMLElement>("[data-st-appbar]");
+    if (!bar) return;
     const x = bar.querySelector<HTMLButtonElement>("[data-st-appbar-x]");
     const onClose = () => {
       bar.hidden = true;

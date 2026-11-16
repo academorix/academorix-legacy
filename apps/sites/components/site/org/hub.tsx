@@ -13,7 +13,7 @@ import { httpsUrl, localizeHref, safeColor } from "@/lib/site-url";
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { SkipLink } from "../frame";
-import { sportName } from "../kit";
+import { SiteNavLink, sportName } from "../kit";
 import { SportTag } from "../live/sport";
 import { Crest } from "../media";
 import { intl } from "@/lib/intl";
@@ -170,24 +170,26 @@ export function OrgHubPage({ ctx, hub }: { ctx: SiteCtx; hub: PublicOrgHub }) {
       <SkipLink ctx={ctx} />
       <header className="st-head">
         <div className="st-wrap">
-          <a
+          <SiteNavLink
+            ctx={ctx}
             aria-label={fill(ctx.frame.homeOf, { name: hub.name })}
             className="st-logo"
             href={localizeHref("/", ctx.locale, ctx.fallback)}
           >
             <Crest logo={null} name={hub.name} />
             <b>{hub.name}</b>
-          </a>
+          </SiteNavLink>
           {other ? (
             <div className="st-headtools">
-              <a
+              <SiteNavLink
+                ctx={ctx}
                 className="st-lang"
                 href={localizeHref("/", other, ctx.fallback)}
                 hrefLang={other}
                 lang={other}
               >
                 {LANGUAGE_NAMES[other]}
-              </a>
+              </SiteNavLink>
             </div>
           ) : null}
         </div>

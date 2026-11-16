@@ -12,7 +12,7 @@ import { ExtLink } from "../ext";
 import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
 import { SportGlyph, sportKind } from "../live/sport";
-import { sportName, Unavailable } from "../kit";
+import { SiteNavLink, sportName, Unavailable } from "../kit";
 import { generatedCtx } from "../page";
 import { formsConfig, handleOf, viewForm } from "./api";
 import { CodeForm } from "./code-form";
@@ -160,10 +160,10 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
             <span>{s.freeNote}</span>
           </p>
           <div className="st-stepnav">
-            <a className="st-link" href={back1}>
+            <SiteNavLink ctx={ctx} className="st-link" href={back1}>
               <Ic className="dir" name="chevronStart" size={16} />
               {s.back}
-            </a>
+            </SiteNavLink>
             <button className="st-btn" type="submit">
               {s.continue}
               <Ic className="dir" name="chevronEnd" size={16} />
@@ -350,14 +350,14 @@ function TrialDone({
   ];
   const home = (
     <div className="st-actions">
-      <a className="st-btn" href={at("/")}>
+      <SiteNavLink ctx={ctx} className="st-btn" href={at("/")}>
         {s.home}
-      </a>
+      </SiteNavLink>
       {links.programmes ? (
-        <a className="st-link" href={at(links.programmes)}>
+        <SiteNavLink ctx={ctx} className="st-link" href={at(links.programmes)}>
           {s.programmes}
           <Ic className="dir" name="chevronEnd" size={16} />
-        </a>
+        </SiteNavLink>
       ) : null}
     </div>
   );
@@ -393,13 +393,13 @@ function TrialDone({
           </Picked>
         ) : null}
         <div className="st-actions">
-          <a className="st-btn" href={at("/")}>
+          <SiteNavLink ctx={ctx} className="st-btn" href={at("/")}>
             {s.home}
-          </a>
-          <a className="st-link" href={at(TRIAL_BASE)}>
+          </SiteNavLink>
+          <SiteNavLink ctx={ctx} className="st-link" href={at(TRIAL_BASE)}>
             {s.bookDifferent}
             <Ic className="dir" name="chevronEnd" size={16} />
-          </a>
+          </SiteNavLink>
         </div>
       </div>
     );
@@ -518,16 +518,16 @@ function TrialDone({
                 <button className="st-btn" type="submit">
                   {s.bookInstead.replace("{day}", altDay)}
                 </button>
-                <a className="st-link" href={at("/")}>
+                <SiteNavLink ctx={ctx} className="st-link" href={at("/")}>
                   {s.keepRequest}
-                </a>
+                </SiteNavLink>
               </div>
             </form>
           ) : (
             <div className="st-actions">
-              <a className="st-btn" href={at("/")}>
+              <SiteNavLink ctx={ctx} className="st-btn" href={at("/")}>
                 {s.keepRequest}
-              </a>
+              </SiteNavLink>
             </div>
           )}
         </div>

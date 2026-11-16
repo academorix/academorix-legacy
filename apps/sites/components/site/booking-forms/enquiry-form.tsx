@@ -11,6 +11,7 @@ import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors } from "./form-bits";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * The question form: name, how to reach the family, the branch, the question; then a code like
@@ -244,9 +245,9 @@ export function EnquiryForm(p: {
           {p.note}{" "}
           {p.privacyHref ? (
             section ? (
-              <a className="st-ilink" href={p.privacyHref}>
+              <SiteNavLink className="st-ilink" href={p.privacyHref}>
                 {s.privacy}
-              </a>
+              </SiteNavLink>
             ) : (
               <ExtLink
                 className="st-ilink"

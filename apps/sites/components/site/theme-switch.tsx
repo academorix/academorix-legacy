@@ -26,6 +26,17 @@ function apply(choice: Choice) {
   else if (choice === "system") d.classList.add("st-auto");
 }
 
+/**
+ * Puts the stored choice back on <html>. A soft navigation that swaps the language replaces the
+ * root layout (React writes the server's `class` again), so `RouteEffects` calls this before
+ * paint: the visitor's choice never flashes back to the site's own mode. Only a site whose control
+ * is on (`data-theme-switch="on"`) is touched, as the pre-paint script does.
+ */
+export function applyStoredTheme() {
+  if (document.documentElement.getAttribute("data-theme-switch") !== "on") return;
+  apply(stored());
+}
+
 /** Everything that listens for the choice (this tab's control; other tabs arrive as `storage`). */
 const listeners = new Set<() => void>();
 const subscribe = (notify: () => void) => {

@@ -7,7 +7,7 @@ import { agesLine, daysLine } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SiteImg, StaffCharacter } from "../media";
-import { Availability, Btn, isOutbound, Price, SiteLink, sportName } from "../kit";
+import { Availability, Btn, isOutbound, Price, SiteLink, SiteNavLink, sportName } from "../kit";
 import { generatedHref, siteBranches, words } from "./links";
 import { SportTag } from "./sport";
 
@@ -146,14 +146,15 @@ export function ProgrammeCard({
         <div className="st-card-foot">
           {register && !full ? <Btn ctx={ctx} link={register} look="ghost" small /> : null}
           {details ? (
-            <a
+            <SiteNavLink
+              ctx={ctx}
               aria-label={fill(w.detailsOf, { name: label })}
               className="st-link"
               href={generatedHref(ctx, "programme", item.key)}
             >
               {w.details}
               <Ic name="arrow" size={16} />
-            </a>
+            </SiteNavLink>
           ) : null}
         </div>
       ) : null}

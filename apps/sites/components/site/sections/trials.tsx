@@ -10,7 +10,7 @@ import { liveItems, timeText } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
-import { hrefIn, isOutbound, PlacesOpen, SecHead, Section, Unavailable } from "../kit";
+import { hrefIn, isOutbound, PlacesOpen, SecHead, Section, SiteNavLink, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
 import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { isFiltered, matches, readFilter, upcomingTrials, wallNow } from "../live/model";
@@ -88,13 +88,14 @@ export function TrialRow({
                 {w.book}
               </ExtLink>
             ) : (
-              <a
+              <SiteNavLink
+                ctx={ctx}
                 aria-label={fill(w.bookOf, { name: label, date })}
                 className="st-btn st-btn-sm st-btn-ghost"
                 href={href}
               >
                 {w.book}
-              </a>
+              </SiteNavLink>
             )
           ) : null}
         </>
@@ -136,10 +137,10 @@ export function TrialsSection({
         ctx={ctx}
         end={
           all && coming.length ? (
-            <a className="st-link" href={pageHref(ctx, all)}>
+            <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, all)}>
               {w.allTrials}
               <Ic name="arrow" size={16} />
-            </a>
+            </SiteNavLink>
           ) : null
         }
         first={first}
@@ -168,9 +169,9 @@ export function TrialsSection({
           <Ic name="calendar" size={18} />
           <span className="grow">{ctx.v2.noTrials}</span>
           {contact && contact.path !== ctx.page.path ? (
-            <a className="st-link" href={pageHref(ctx, contact)}>
+            <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, contact)}>
               {w.contactUs}
-            </a>
+            </SiteNavLink>
           ) : null}
         </div>
       ) : (

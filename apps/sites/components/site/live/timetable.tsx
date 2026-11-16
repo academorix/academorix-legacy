@@ -6,7 +6,7 @@ import { clockSpan, timeText } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { generatedHref, generatedIndex, words } from "./links";
-import { hrefIn, sportName } from "../kit";
+import { hrefIn, SiteNavLink, sportName } from "../kit";
 import { agesOf, branchName } from "./programme-card";
 import { sportClass } from "./sport";
 import { DAY_PARAMS, dayOf, dayRows, filterHref, wallNow, weekAround } from "./model";
@@ -88,7 +88,7 @@ export function WeekGrid({
     filterHref(base, ctx.query, { day: DAY_PARAMS[weekday] }, pickId);
   const dayLink = (d: { weekday: number; date: string } | undefined, back: boolean) =>
     d ? (
-      <a className="st-link" href={dayHref(d.weekday)} rel="nofollow">
+      <SiteNavLink ctx={ctx} className="st-link" href={dayHref(d.weekday)} rel="nofollow">
         {back ? (
           <Ic className="dir">
             <path d="M19 12H6M11 7l-5 5 5 5" />
@@ -96,7 +96,7 @@ export function WeekGrid({
         ) : null}
         {dayDate(d.date, ctx.locale, { weekday: "long" })}
         {back ? null : <Ic name="arrow" />}
-      </a>
+      </SiteNavLink>
     ) : (
       <span />
     );
@@ -107,7 +107,8 @@ export function WeekGrid({
         {days.map((d) => {
           const on = d.weekday === pick;
           return (
-            <a
+            <SiteNavLink
+              ctx={ctx}
               aria-current={on ? "true" : undefined}
               className={on ? "on" : undefined}
               href={dayHref(d.weekday)}
@@ -116,7 +117,7 @@ export function WeekGrid({
             >
               <small>{dayDate(d.date, ctx.locale, { weekday: "short" })}</small>
               {dayDate(d.date, ctx.locale, { day: "numeric" })}
-            </a>
+            </SiteNavLink>
           );
         })}
       </nav>
@@ -182,9 +183,13 @@ export function WeekGrid({
                     return (
                       <li key={`${r.item.key}-${r.start}`}>
                         {prog ? (
-                          <a className={cls} href={generatedHref(ctx, "programme", r.item.key)}>
+                          <SiteNavLink
+                            ctx={ctx}
+                            className={cls}
+                            href={generatedHref(ctx, "programme", r.item.key)}
+                          >
                             {body}
-                          </a>
+                          </SiteNavLink>
                         ) : (
                           <span className={cls}>{body}</span>
                         )}

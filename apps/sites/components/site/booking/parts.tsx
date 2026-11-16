@@ -8,7 +8,7 @@ import { directionsUrl } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
-import { Btn, hrefIn } from "../kit";
+import { Btn, hrefIn, SiteNavLink } from "../kit";
 import { AcademyShell } from "../page";
 import { telHref, type ContactWays } from "./model";
 
@@ -46,7 +46,9 @@ export function BookingFrame({
       <section className="st-sec st-tight bk" aria-labelledby="bk-h">
         <div className="st-wrap">
           <nav aria-label={s.breadcrumb} className="st-crumbs">
-            <a href={localizeHref("/", ctx.locale, ctx.fallback)}>{ctx.labels.home}</a>
+            <SiteNavLink ctx={ctx} href={localizeHref("/", ctx.locale, ctx.fallback)}>
+              {ctx.labels.home}
+            </SiteNavLink>
             <Ic name="chevronEnd" size={14} />
             <span aria-current="page">{here}</span>
           </nav>
@@ -117,6 +119,7 @@ export function Notice({ tone, children }: { tone?: "warn" | null; children: Rea
  * plain card with no radio (nothing to choose: the academy set no link to hand off to).
  */
 export function ChoiceCard({
+  ctx,
   href,
   off,
   selected,
@@ -125,6 +128,7 @@ export function ChoiceCard({
   meta,
   end,
 }: {
+  ctx: SiteCtx;
   href: string | null;
   off?: boolean;
   selected?: boolean;
@@ -154,13 +158,14 @@ export function ChoiceCard({
       </div>
     );
   return (
-    <a
+    <SiteNavLink
       aria-current={selected ? "true" : undefined}
       className={selected ? "st-daycard on" : "st-daycard"}
+      ctx={ctx}
       href={href}
     >
       {inner}
-    </a>
+    </SiteNavLink>
   );
 }
 
@@ -226,9 +231,9 @@ export function Picked({
     <div className="st-picked">
       {tag ?? <Ic name={icon} size={16} />}
       <span className="grow">{children}</span>
-      <a className="st-link bk-change" href={hrefIn(ctx, change)}>
+      <SiteNavLink ctx={ctx} className="st-link bk-change" href={hrefIn(ctx, change)}>
         {s.change}
-      </a>
+      </SiteNavLink>
     </div>
   );
 }
@@ -249,10 +254,10 @@ export function HandOffNav({
   return (
     <div className="st-stepnav">
       {back ? (
-        <a className="st-link" href={hrefIn(ctx, back)}>
+        <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, back)}>
           <Ic name="chevronStart" size={16} />
           {s.back}
-        </a>
+        </SiteNavLink>
       ) : (
         <span />
       )}
@@ -324,10 +329,10 @@ export function Ways({ ctx, s, ways }: { ctx: SiteCtx; s: BookingStrings; ways: 
         </ExtLink>
       ) : null}
       {ways.page ? (
-        <a className="st-link" href={hrefIn(ctx, ways.page)}>
+        <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, ways.page)}>
           {s.allContact}
           <Ic name="arrow" size={16} />
-        </a>
+        </SiteNavLink>
       ) : null}
     </aside>
   );

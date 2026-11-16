@@ -2,7 +2,7 @@ import { fill } from "@/lib/words";
 
 import type { SiteCtx } from "./ctx";
 import { Ic } from "./icons";
-import { hrefIn } from "./kit";
+import { hrefIn, SiteNavLink } from "./kit";
 import { chosenBranch, siteBranches } from "./live/links";
 import { filterHref } from "./live/model";
 import { PopEnhance } from "./pop-enhance";
@@ -53,15 +53,16 @@ export function BranchSwitch({ ctx }: { ctx: SiteCtx }) {
       <ul className="pop menu st-branchmenu">
         {c.list.map((b) => (
           <li key={b.key ?? ""}>
-            <a
+            <SiteNavLink
               aria-current={b.on ? "true" : undefined}
               className="menu-i"
+              ctx={ctx}
               href={b.href}
               rel="nofollow"
             >
               {b.on ? <Ic name="check" /> : null}
               {b.label}
-            </a>
+            </SiteNavLink>
           </li>
         ))}
       </ul>
@@ -85,10 +86,15 @@ export function BranchRow({ ctx }: { ctx: SiteCtx }) {
       <ul className="st-menu-l">
         {c.list.map((b) => (
           <li key={b.key ?? ""}>
-            <a aria-current={b.on ? "true" : undefined} href={b.href} rel="nofollow">
+            <SiteNavLink
+              aria-current={b.on ? "true" : undefined}
+              ctx={ctx}
+              href={b.href}
+              rel="nofollow"
+            >
               {b.label}
               {b.on ? <Ic className="st-menu-end" name="check" size={16} /> : null}
-            </a>
+            </SiteNavLink>
           </li>
         ))}
       </ul>

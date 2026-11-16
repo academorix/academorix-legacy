@@ -1,7 +1,7 @@
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
-import { hrefIn } from "../kit";
+import { hrefIn, SiteNavLink } from "../kit";
 import { directionsUrl } from "@/lib/v2-view";
 import { fill } from "@/lib/words";
 
@@ -21,10 +21,10 @@ export function ContactLink({ ctx, children }: { ctx: SiteCtx; children?: string
   const path = contactPath(ctx);
   if (!path) return null;
   return (
-    <a className="st-link" href={hrefIn(ctx, path)}>
+    <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, path)}>
       {children ?? ctx.words.sections.contactUs}
       <Ic name="arrow" size={16} />
-    </a>
+    </SiteNavLink>
   );
 }
 

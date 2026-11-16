@@ -119,6 +119,7 @@ export async function RegisterWidgetBody({
       locale={ctx.locale}
       name={ctx.academy.name}
       phone={links.phone}
+      plain
       privacyHref={links.privacy}
       questions={
         cfg.questions

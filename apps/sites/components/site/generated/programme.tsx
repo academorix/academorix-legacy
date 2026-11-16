@@ -27,7 +27,7 @@ import {
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { Availability, Btn, hrefIn, sportName } from "../kit";
+import { Availability, Btn, hrefIn, SiteNavLink, sportName } from "../kit";
 import { Crumbs, feeText, LivePage, liveMetadata, resolveLive } from "../live/generated";
 import {
   contactPage,
@@ -252,9 +252,9 @@ function ProgrammeBody({
       {c.bookTrial}
     </Btn>
   ) : trialsPage ? (
-    <a className="st-btn" href={pageHref(ctx, trialsPage)}>
+    <SiteNavLink ctx={ctx} className="st-btn" href={pageHref(ctx, trialsPage)}>
       {c.bookTrial}
-    </a>
+    </SiteNavLink>
   ) : null;
   let band = 0;
   return (
@@ -303,15 +303,15 @@ function ProgrammeBody({
                         {c.joinWaitlist}
                       </Btn>
                     ) : contact ? (
-                      <a className="st-btn" href={pageHref(ctx, contact)}>
+                      <SiteNavLink ctx={ctx} className="st-btn" href={pageHref(ctx, contact)}>
                         {w.contactUs}
-                      </a>
+                      </SiteNavLink>
                     ) : null}
                     {elsewhere ? (
-                      <a className="st-link" href={generatedHref(ctx, "programme", elsewhere.key)}>
+                      <SiteNavLink ctx={ctx} className="st-link" href={generatedHref(ctx, "programme", elsewhere.key)}>
                         {fill(c.sameGroupAt, { branch: branchName(ctx, elsewhere.branch) })}
                         <Ic name="arrow" size={16} />
-                      </a>
+                      </SiteNavLink>
                     ) : null}
                   </div>
                 ) : null
@@ -370,10 +370,10 @@ function ProgrammeBody({
                 </div>
                 <TimesTable ctx={ctx} it={it} />
                 {timetable ? (
-                  <a className="st-link" href={pageHref(ctx, timetable)}>
+                  <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, timetable)}>
                     {w.fullTimetable}
                     <Ic name="arrow" size={16} />
-                  </a>
+                  </SiteNavLink>
                 ) : null}
               </div>
             ) : null}
@@ -434,9 +434,9 @@ function ProgrammeBody({
                   {c.bookTrial}
                 </Btn>
               ) : trialsPage ? (
-                <a className="st-btn" href={pageHref(ctx, trialsPage)}>
+                <SiteNavLink ctx={ctx} className="st-btn" href={pageHref(ctx, trialsPage)}>
                   {c.bookTrial}
-                </a>
+                </SiteNavLink>
               ) : null}
               <Btn
                 ctx={ctx}
@@ -494,10 +494,10 @@ function TakenOffPage({ input }: { input: GeneratedInput }): ReactNode {
               {c.removedTitle}
             </h1>
             <p className="st-small st-muted">{c.removedBody}</p>
-            <a className="st-link" href={hrefIn(ctx, list?.path ?? "/")}>
+            <SiteNavLink ctx={ctx} className="st-link" href={hrefIn(ctx, list?.path ?? "/")}>
               {c.seeAllProgrammes}
               <Ic name="arrow" size={16} />
-            </a>
+            </SiteNavLink>
           </div>
         </div>
       </section>

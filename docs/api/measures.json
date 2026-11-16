@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "services": 44,
-  "sourceFiles": 1452,
-  "sourceLines": 297832,
+  "sourceFiles": 1456,
+  "sourceLines": 298218,
   "testFiles": 792,
   "testLines": 153897,
   "endpoints": 1842
@@ -372,7 +372,7 @@
    }
   },
   "attendance": {
-   "sourceLines": 3329,
+   "sourceLines": 3421,
    "testLines": 2462,
    "casts": {
     "asAny": 0,
@@ -633,7 +633,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 3264,
+   "sourceLines": 3358,
    "testLines": 1277,
    "casts": {
     "asAny": 0,
@@ -894,7 +894,7 @@
    }
   },
   "medical": {
-   "sourceLines": 2373,
+   "sourceLines": 2467,
    "testLines": 1163,
    "casts": {
     "asAny": 0,
@@ -923,7 +923,7 @@
    }
   },
   "messaging": {
-   "sourceLines": 4074,
+   "sourceLines": 4180,
    "testLines": 1524,
    "casts": {
     "asAny": 0,

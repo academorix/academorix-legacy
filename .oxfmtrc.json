@@ -27,6 +27,7 @@
     "**/generated/**",
     "tests/e2e/api/inventory.json",
     "docs/api/*.json",
+    "docs/privacy/*.json",
     "policy/cast-baseline.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",

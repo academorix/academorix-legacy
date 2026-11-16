@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { sizeParts } from "./file-upload";
 import { useI18n } from "./i18n";
 
 /*
@@ -45,6 +46,16 @@ export function useFmt() {
       /** "2 minutes ago", measured against the server's clock. */
       ago: (iso: string, now: string) => format.relative(iso, new Date(now)),
       list: (items: readonly string[]) => format.list(items),
+      /** A file's size: "820 byte", "340 kB", "12 MB" (the language's own unit word, Latin digits). */
+      size: (bytes: number) => {
+        const { value, unit } = sizeParts(bytes);
+        return format.number(value, {
+          style: "unit",
+          unit,
+          unitDisplay: "short",
+          maximumFractionDigits: 1,
+        });
+      },
     }),
     [format],
   );

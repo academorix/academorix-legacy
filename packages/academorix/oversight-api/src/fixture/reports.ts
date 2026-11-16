@@ -18,6 +18,7 @@ import { allInspections, inspectionFigures } from "./inspections-data";
 import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { exportLineFields } from "./exports";
 import { REPORT_BODY_IDS, reportDocument } from "./reports-docs";
 import { triageTimesShared } from "./shows";
 import { surfaceExportOf } from "./surface-exports";
@@ -138,6 +139,8 @@ export interface StoredReportExport {
   at: string;
   /** What suppression did to the file the demo made (absent for the sample exports). */
   suppression?: { underFloor: number; hidden: number } | null;
+  /** The export job of this line (`requestExport`), when the file was made by the server. */
+  jobId?: string;
 }
 
 /** A schedule made in the "Schedule a report" sheet. */
@@ -832,7 +835,10 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
       rt.read("listReportExports", () => {
         const caller = rt.caller("reports");
         const demo = rt.state.reportExports
-          .map((e, i) => exportLine(caller, e, `exp_demo_${i + 1}`))
+          .map((e, i) => ({
+            ...exportLine(caller, e, `exp_demo_${i + 1}`),
+            ...exportLineFields(rt, e.jobId),
+          }))
           .reverse();
         return {
           items: [...demo, ...EXPORT_SEEDS.map((e, i) => exportLine(caller, e, `exp_${i + 1}`))],

@@ -16,6 +16,7 @@ import { casesFixture } from "./cases";
 import { compareFixture } from "./compare";
 import { entitiesFixture } from "./entities";
 import { evidenceFixture } from "./evidence";
+import { exportsFixture } from "./exports";
 import { fieldFixture } from "./field";
 import { filesFixture } from "./files";
 import { gisRulesFixture } from "./gis-rules";
@@ -81,6 +82,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...auditFixture(rt),
     ...settingsFixture(rt),
     ...filesFixture(rt),
+    ...exportsFixture(rt, () => final),
     ...standardsFixture(rt),
     ...standardCompareFixture(rt),
     ...evidenceFixture(rt),
@@ -98,7 +100,8 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academySideFixture(rt),
     demo: demoFixture(rt),
   };
-  return cancellable(rt, api);
+  const final = cancellable(rt, api);
+  return final;
 }
 
 /**

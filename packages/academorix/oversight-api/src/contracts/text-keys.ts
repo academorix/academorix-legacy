@@ -798,6 +798,8 @@ export const OVERSIGHT_TEXT_KEYS = {
     "opened_case_ref",
     "exported_audit_log",
     "exported_report",
+    "downloaded_export",
+    "cancelled_export",
     "added_approval_chain",
     "added_connection",
     "export_counts_and_times",

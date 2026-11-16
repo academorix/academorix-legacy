@@ -49,6 +49,8 @@ section 7, "Wire protocol".
 | ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
 | ACADEMY SIDE | 26 | 15 |
+| FILES (section 8.1) | 5 | 4 |
+| EXPORTS (section 8.2) | 4 | 3 |
 
 ## 1. Rules that hold for every endpoint
 
@@ -631,7 +633,7 @@ Aggregated and suppressed figures, exactly as on the screens. There is no unsupp
 | --- | --- | --- | --- | --- | --- |
 | `listReports()` | `GET /oversight/reports` | C | `reports` section | no | `groups[]` (licensing, people, safety, participation, inspections and cases) of `ReportCard { id, titleKey, descriptionKey, starred, lastRun, locked, restrictedTo?, formats, childrenFigures, target? }`, `composed[]` (reports made from others and saved views: the minister's monthly report, licences expiring), `scheduled[]`, `counts`, `canExport` |
 | `getMinisterReport({ month? })` | `GET /oversight/reports/minister` | C | `reports` section, whole jurisdiction | no | the two-page monthly report as data: headline numbers, three headlines as kinds with values, bands and bands by office, licences and expiry buckets, inspections and the visits of the issue day, participation by sport, age and gender (`Count`, `Rate`), girls in the smallest sports by age band with secondary suppression and true totals, safety as `SafetyCount`s, cases, what changes next month, who prepared and checked it, and the footer facts as flags. A month without a report, or an official who sees only a part of the jurisdiction: `not_found` |
-| `recordReportExport({ reportId, format })` | `POST /oversight/reports/:reportId/exports` | C | `can.exportReports` | yes | records who exported what, when and in which format, and answers the line. `not_found` for an unknown report, `invalid_argument` for a format the report is not made in, `permission_denied` for a report that is another role's. Also the call of every screen's Export (ids `export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands` (the overview's Bands chart, an academy count): CSV and PDF (the print page, made on the device from the same table), no catalogue card, not counted in `counts.reports`; Cases' Export records its catalogue report `cases_enforcement`); every export also writes a line of the audit log (`kind: export`, `exported_report` with the export's id and format, and what the file holds: small cells cut, no figures about children, or counts and times only). The file is the app's: a sample made from what the screen shows, never from the server |
+| `recordReportExport({ reportId, format })` | `POST /oversight/reports/:reportId/exports` | C | `can.exportReports` | yes | **Deprecated: use `requestExport` (8.2), which makes the file on the server.** Records who exported what, when and in which format, and answers the line. `not_found` for an unknown report, `invalid_argument` for a format the report is not made in, `permission_denied` for a report that is another role's. Also the call of every screen's Export (ids `export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands` (the overview's Bands chart, an academy count): CSV and PDF (the print page, made on the device from the same table), no catalogue card, not counted in `counts.reports`; Cases' Export records its catalogue report `cases_enforcement`); every export also writes a line of the audit log (`kind: export`, `exported_report` with the export's id and format, and what the file holds: small cells cut, no figures about children, or counts and times only). The file is the app's: a sample made from what the screen shows, never from the server |
 | `listReportExports()` | `GET /oversight/reports/exports` | B | `reports` section | no | the record of exports, newest first, with what suppression did to each file (`underFloor`, `hidden`; `null` when the report holds no figures about children), the month's count and how long the record is kept |
 | `setReportStarred({ reportId, starred })` | `PUT /oversight/reports/:reportId/star` | B | `reports` section | yes | a star is the official's own; nobody else sees it |
 | `getReport({ reportId })` | `GET /oversight/reports/:reportId` | C | `reports` section | no | one report of the catalogue as data (every report but the minister's, which has `getMinisterReport`), cut to the caller's reach before anything is counted: the card's group, period, `figures[]` (a headline value as a `ReportCell`) and `sections[]` (columns, rows with one `ReportCell` each, a total row marked, an optional note), `suppression` (`underFloor`, `hidden`; `null` when the report holds no figures about children), `namedRecordBehindRequest` (the report counts adults and the named record is asked for through a request), `triageTimes` (`shared`, `not_shared` or `null`), `formats`, `canExport`, `canSchedule`, who it was worked out for, and the footer facts as flags. A `ReportCell` is `number`, `percent`, `count`, `rate`, `safety`, `minutes`, `days`, `date`, `office`, `academy`, `sport`, `age`, `word` or `none`: counts of children are `count` / `rate` already suppressed by the server (floor, secondary suppression, rate base), safety is `safety` (banded below an office), and no cell holds a name. Labels are catalogue keys (`OVERSIGHT_TEXT_KEYS.reportLabel`, `reportWord`). `not_found` for an unknown report or the minister's, `permission_denied` for the safeguarding lead's report for anyone else |
@@ -1784,3 +1786,48 @@ photo), `answerChecklistItem` and `recordFinding` (`photoFileIds`), `saveQuickNo
 **What the fixture fakes.** The object store is in memory (`fixture-object:` URLs, reached by `uploadBytes`
 without a network); after a page reload a file's record stays and its bytes are gone. The scan is
 deterministic (script in an SVG, the standard anti-virus test string, a name or tag marking a person).
+
+### 8.2 Export jobs (EXPORTS, `VITE_OVERSIGHT_DATA_EXPORTS`)
+
+Every export of a list or figure screen and every report of the catalogue can be made by the server
+as a file. The file is built from the very rows the screen shows, after the same cut to the caller's
+reach and the same suppression, so it can never hold more than the screen: a cut count is the words
+"Fewer than 6" (the authority's floor) in the file, never a number, and no file holds a reference to a
+child. `recordReportExport` (a file made on the device) is **deprecated**; the screens move to `requestExport`.
+
+| Method | Route | Write | Notes |
+| --- | --- | --- | --- |
+| `requestExport({ surface, format, filters?, columns?, language? })` | `POST /oversight/exports` | yes | `surface` is one of `EXPORT_SURFACE_IDS` (`export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`, `export_bands`) or the id of a catalogue report. `format` is `csv`, `xlsx` or `pdf` among the ones the surface is made in (the surfaces: CSV and PDF; a report: its card's `formats`). `filters` keys are the surface's (`EXPORT_SURFACES[surface].filters`), `columns` are picked from its `columns` in the order given. Answers `ExportJob { exportId, surface, format, state, reason?, requestedAt, suppression, file?, expiresAt?, etag, retryAfterSeconds? }`. Idempotent per intent, written to the exports log and the audit log (`kind: export`, `exported_report`) |
+| `getExport({ exportId })` | `GET /oversight/exports/:exportId` | no | the job as it is now; **poll it**: the answer carries `etag` (the HTTP adapter sends `ETag` and may ask `If-None-Match`, answered `304` while nothing changed) and, while `queued` or `running`, `retryAfterSeconds` (`Retry-After`): the client waits that long, then backs off (1 s, 2 s, 4 s, at most 10 s) |
+| `createExportDownload({ exportId })` | `POST /oversight/exports/:exportId/downloads` | yes | a signed `GET` URL for a `ready` file, **5 minutes**, audited (`downloaded_export`). `failed_precondition` with reason `not_ready`, `expired`, `cancelled` or `failed` |
+| `cancelExport({ exportId })` | `DELETE /oversight/exports/:exportId` | yes | stops a `queued` or `running` job (`cancelled`, audited `cancelled_export`); cancelling a cancelled job answers it again; any other state is `failed_precondition` `already_done` |
+| `listReportExports()` (REPORTS) | `GET /oversight/reports/exports` | no | the one log: a job's line gains `exportId`, `state` and `expiresAt`; there is no second list (`listExports` is this call) |
+
+**States.** `queued` then `running` then `ready` (or `failed` with a `reason`), or `cancelled`, and
+`expired` once the 24 hours are over. The fixture's job waits 0.6 s, runs 1.4 s, on its clock.
+**Retention** of a ready file: **24 hours**, then deleted (`expired`); the log line stays (kept 7
+years). **Failure reasons:** `too_many_rows` (more than 100 000 rows: narrow the filters),
+`storage_unavailable` (asking again is safe), `suppression_violation` (a server bug: the file would
+have broken a privacy rule, so none was written).
+
+**Refusals at the request.** `invalid_argument` with reason `unknown_surface`, `unsupported_format`,
+`unknown_filter` (field `filters.<key>`), `unknown_column`, `unknown_language`; `permission_denied`
+without `can.exportReports` or for another role's report; `not_found` for an academy of
+`filters.academyIds` outside reach; `resource_exhausted` `too_many_exports` (5 open jobs per person,
+`Retry-After`). **Step-up:** an export of a surface with `sensitive: true` (`export_safeguarding`,
+`export_roles`) will answer `failed_precondition` with reason `reauth_required` once the sign-in
+contract's second-factor step is on (7.8); the app confirms and sends the same intent again. The fixture
+does not enforce it.
+
+**The files.** CSV: UTF-8 with a byte-order mark, CRLF between rows, a cell that starts with `=`, `+`,
+`-`, `@`, a tab or a return gets a leading quote (never read back as a formula), a heading row of
+column names. Several tables (a report's figures and sections) are stacked, each under its own
+heading line. XLSX: one sheet, text as inline strings (no formula can appear), numbers as numbers;
+the fixture writes it in plain TypeScript (a zip with the store method), a real server may use a
+library. PDF: the fixture writes a plain, valid PDF 1.4 of the same lines (ASCII only); the real
+server draws the authority's letterhead and fonts. Column headings in the demo are English; the real
+server writes them in `language`. **Rate limits** (server): `requestExport` 30 an hour per official, 5 open at once.
+
+**What the fixture fakes.** The job's time, the bytes in memory (made again from the stored request
+when a download finds them gone after a reload), the headings. It does not fake the cut: that is the
+screens' own reads.

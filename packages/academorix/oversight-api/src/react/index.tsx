@@ -69,6 +69,7 @@ export {
   type WriteCallOptions,
   type WriteOptions,
 } from "./hooks";
+export { useCancelExport, useCreateExportDownload, useExport, useRequestExport } from "./exports";
 export {
   useCompleteUpload,
   useCreateDownload,

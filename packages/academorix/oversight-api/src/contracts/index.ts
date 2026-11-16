@@ -17,6 +17,7 @@ export * from "./customchains";
 export * from "./customconnections";
 export * from "./compare";
 export * from "./entities";
+export * from "./exports";
 export * from "./evidence";
 export * from "./field";
 export * from "./files";

@@ -15,6 +15,7 @@ import type {
 } from "./common";
 import type { CaseLadderStep } from "./cases";
 import type { BriefItem, InspectionToday, SafetyCount } from "./overview";
+import type { ExportState } from "./exports";
 
 /*
  * REPORTS domain: the catalogue, the scheduled sends, the minister's monthly report and the
@@ -106,6 +107,12 @@ export interface ReportExport {
    * when the report holds no figures about children.
    */
   suppression: { underFloor: number; hidden: number } | null;
+  /** The export job this line is of (`requestExport`); absent for a file made on the device. */
+  exportId?: string;
+  /** The job's state now. Absent for a file made on the device. */
+  state?: ExportState;
+  /** When the job's file is deleted (24 hours after it was made); present while it is `ready`. */
+  expiresAt?: IsoDateTime;
 }
 
 export interface ReportExportsView {
@@ -352,7 +359,13 @@ export interface ReportsApi {
   removeReportSchedule(input: { scheduleId: string } & Idempotent): Promise<{ scheduleId: string }>;
   /** The two-page monthly report as data. The latest month when none is given. */
   getMinisterReport(query?: { month?: string }): Promise<MinisterReport>;
-  /** Records an export (who, what, when, which format) and answers its line. */
+  /**
+   * Records an export (who, what, when, which format) and answers its line.
+   *
+   * @deprecated The file is made on the device from what the screen shows, and the server only
+   * writes the line. Use `requestExport` (EXPORTS): the server builds the file, cut and suppressed
+   * as on screen, and the same line gains the job's `exportId` and `state`.
+   */
   recordReportExport(
     input: { reportId: string; format: ReportFormat } & Idempotent,
   ): Promise<ReportExport>;

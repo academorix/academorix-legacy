@@ -1,4 +1,6 @@
+import type { ExportFile, ExportReason } from "../contracts/exports";
 import type { UploadPurpose, UploadRefusal } from "../contracts/files";
+import type { ReportFormat } from "../contracts/reports";
 import { CancelledError, networkError } from "../core/errors";
 import {
   registerFixtureObjectStore,
@@ -58,9 +60,32 @@ export interface StoredFile {
   deleted?: true;
 }
 
+/** An export job as the demo keeps it: the request and what it will turn into once the time has passed. */
+export interface StoredExportJob {
+  id: string;
+  surface: string;
+  format: ReportFormat;
+  filters: Record<string, unknown>;
+  columns?: string[];
+  language: string;
+  /** The official who asked (a job is its asker's only). */
+  by: string;
+  authorityId: string;
+  requestedAt: number;
+  cancelledAt?: number;
+  outcome:
+    | {
+        ok: true;
+        file: ExportFile;
+        suppression: { underFloor: number; hidden: number } | null;
+      }
+    | { ok: false; reason: ExportReason };
+}
+
 export interface FilesState {
   uploads: Record<string, StoredUpload>;
   files: Record<string, StoredFile>;
+  exports: Record<string, StoredExportJob>;
   /** One counter for the ids of everything above. */
   seq: number;
 }
@@ -68,6 +93,7 @@ export interface FilesState {
 export const freshFilesState = (): FilesState => ({
   uploads: {},
   files: {},
+  exports: {},
   seq: 0,
 });
 

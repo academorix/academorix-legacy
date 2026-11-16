@@ -175,7 +175,12 @@ export type ExportReason =
   /** The format is not one the server builds for this surface. */
   | "unsupported_format"
   /** The file store could not take the file; asking again is safe. */
-  | "storage_unavailable";
+  | "storage_unavailable"
+  /**
+   * The file would hold a named child or a small count that was not cut: the server refuses to
+   * write it (a bug on the server's side, never a thing a caller can cause).
+   */
+  | "suppression_violation";
 
 /** The value of a filter: one word, a number, a flag or a list of ids. */
 export type ExportFilterValue = string | number | boolean | readonly string[];

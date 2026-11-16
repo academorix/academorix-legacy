@@ -293,7 +293,9 @@ function TopBar({
             <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           )}
         </Button>
-        <p className="min-w-0 text-sm leading-tight font-semibold wrap-break-word">
+        <p
+          className={`text-sm leading-tight font-semibold ${found?.workspace ? "shrink-0" : "min-w-0 wrap-break-word"}`}
+        >
           {item ? t(item.labelKey) : ""}
         </p>
         {/* A work surface puts its views here, after the breadcrumb (Register | Map). */}

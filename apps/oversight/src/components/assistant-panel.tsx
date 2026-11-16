@@ -495,7 +495,7 @@ function Draft({
             <Button
               isDisabled={editing}
               size="sm"
-              variant="primary"
+              variant="secondary"
               onPress={() => setConfirming(true)}
             >
               <PaperPlane aria-hidden className="size-4" />
@@ -553,7 +553,7 @@ function Answer({ answer, session }: { answer: AssistantAnswer; session: Oversig
           {say("oversight.assistantText.", answer.text)}
         </Notice>
         {pointer && isBuilt(pointer.route) ? (
-          <Button size="sm" variant="primary" onPress={() => void navigate(pointer.route)}>
+          <Button size="sm" variant="secondary" onPress={() => void navigate(pointer.route)}>
             {pointer.route.includes("/new")
               ? t("oversight.assistant.refusal.pointer")
               : t("oversight.assistant.refusal.pointerList")}

@@ -13,7 +13,8 @@ import { EDIT_ACADEMY, EDIT_SITE } from "../support/sites-revamp/env";
  * academy's public site.
  *
  * Publishes to E2E_EDIT_ACADEMY (default Ace Tennis Club). The editor's own save and publish are
- * used; nothing is written any other way. The Hero title is stamped for the run and put back (and
+ * used; nothing is written any other way. When the draft has a Beta language nobody confirmed, the
+ * editor opens the Beta question after Publish is refused and publishes again on yes (answered here). The Hero title is stamped for the run and put back (and
  * published again) at the end, so the seeded demo site keeps its words.
  */
 
@@ -43,8 +44,15 @@ test.describe("edit a section and publish", () => {
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(/(New|Changed) (page|section)/);
       await dialog.getByRole("button", { name: /^Publish/ }).click();
+      // A site with Beta languages nobody confirmed is refused by the server; the editor then asks
+      // the Beta question ("Turn on Hindi and Urdu?") and publishes again on yes. The answer is
+      // recorded on the draft, so the second publish of the run does not ask again.
+      const beta = page.getByRole("dialog", { name: /^Turn on / });
+      const published = page.getByText("Website published").first();
+      await expect(beta.or(published)).toBeVisible({ timeout: 60_000 });
+      if (await beta.isVisible()) await beta.getByRole("button", { name: /^Turn on / }).click();
       await expect(dialog).toBeHidden({ timeout: 60_000 });
-      await expect(page.getByText("Website published").first()).toBeVisible({ timeout: 30_000 });
+      await expect(published).toBeVisible({ timeout: 60_000 });
     };
     await publish();
 

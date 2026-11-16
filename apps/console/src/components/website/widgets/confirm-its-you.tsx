@@ -18,6 +18,7 @@ import { Button, Modal, Spinner } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/platform";
+import { ArrowButton } from "@/components/platform/arrow-link";
 import { CodeField } from "@/components/platform/code-field";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
@@ -245,9 +246,6 @@ export function ConfirmItsYou({
     />
   );
 
-  const textButton =
-    "type-small font-semibold! text-foreground underline-offset-4 hover:underline focus-visible:underline";
-
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
       <Modal.Container size="sm">
@@ -259,8 +257,8 @@ export function ConfirmItsYou({
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
           <Modal.Header className="flex flex-row items-start gap-3">
             <Key aria-hidden className="mt-1 size-5 shrink-0 text-muted" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <Modal.Heading className="text-[15px] leading-snug font-semibold">
+            <span className="flex min-w-0 flex-col gap-1">
+              <Modal.Heading className="type-body leading-snug font-semibold!">
                 {w("console.website.widgets.confirm.title")}
               </Modal.Heading>
               {user ? (
@@ -277,7 +275,7 @@ export function ConfirmItsYou({
             </span>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5 rounded-(--r-control) bg-surface-secondary p-3">
+            <div className="flex flex-col gap-1.5 rounded-control bg-surface-secondary p-3">
               <b className="type-small font-semibold!">{what}</b>
               <span className="type-small text-muted">{detail}</span>
             </div>
@@ -312,7 +310,7 @@ export function ConfirmItsYou({
               <div className="flex flex-col gap-3">
                 {locked ? (
                   <Notice kind="danger">
-                    <span className="grid gap-0.5">
+                    <span className="grid gap-1">
                       <b className="font-semibold">{t("console.website.stepUp.lockedTitle")}</b>
                       <span>{t("console.website.stepUp.lockedBody", { minutes: locked })}</span>
                     </span>
@@ -350,14 +348,9 @@ export function ConfirmItsYou({
                         })}
                       </span>
                     ) : (
-                      <button
-                        className={textButton}
-                        disabled={sendCode.isPending}
-                        type="button"
-                        onClick={() => void emailCode()}
-                      >
+                      <ArrowButton isDisabled={sendCode.isPending} onPress={() => void emailCode()}>
                         {t("console.website.stepUp.sendNew")}
-                      </button>
+                      </ArrowButton>
                     )}
                   </span>
                 ) : null}
@@ -369,9 +362,9 @@ export function ConfirmItsYou({
                     </Button>
                   ) : (
                     <span className="flex flex-wrap gap-x-4 gap-y-1">
-                      <button className={textButton} type="button" onClick={() => void passkey()}>
+                      <ArrowButton onPress={() => void passkey()}>
                         {t("console.website.stepUp.passkeyInstead")}
-                      </button>
+                      </ArrowButton>
                     </span>
                   )
                 ) : null}

@@ -503,7 +503,7 @@ export function ScheduleActivity() {
               userId={s.setById}
             />
           )}
-          <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="grid min-w-0 flex-1 gap-1">
             <b className="type-small">
               {ran
                 ? s.status === "published"

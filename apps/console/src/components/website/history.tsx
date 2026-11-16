@@ -174,9 +174,9 @@ export function WebsiteHistory({
       >
         {versions.isPending || editor.isPending ? (
           <div className="grid gap-3" aria-busy>
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-surface" />
+            <Skeleton className="h-10 w-full rounded-surface" />
+            <Skeleton className="h-40 w-full rounded-surface" />
           </div>
         ) : versions.isError ? (
           <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
@@ -224,7 +224,7 @@ export function WebsiteHistory({
                       : t("console.website.history.restoreNotice", { n: chosenVersion.number })}
                   </Notice>
                   {one.isPending ? (
-                    <Skeleton className="h-48 w-full rounded-lg" />
+                    <Skeleton className="h-48 w-full rounded-surface" />
                   ) : one.isError ? (
                     <ErrorState error={one.error} onRetry={() => void one.refetch()} />
                   ) : one.data ? (
@@ -322,7 +322,7 @@ function VersionList({
         <span aria-hidden className="shrink-0 text-muted">
           {icon}
         </span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="grid min-w-0 flex-1 gap-1">
           <b className="type-small truncate">{title}</b>
           <span className="type-caption truncate font-normal! text-muted">{line}</span>
         </span>
@@ -336,7 +336,7 @@ function VersionList({
       <span className="type-caption font-semibold! uppercase tracking-wide text-muted">
         {t("console.website.history.versions")}
       </span>
-      <ul className="grid gap-1 rounded-lg border border-separator bg-surface p-1.5">
+      <ul className="grid gap-1 rounded-surface border border-separator bg-surface p-1.5">
         {item(
           { type: "draft" },
           "draft",
@@ -476,7 +476,7 @@ function Compare({
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-start gap-3">
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="grid min-w-0 flex-1 gap-1">
           <h3 className="type-body font-semibold!">{heading}</h3>
           <span className="type-caption text-muted">
             {meta
@@ -499,7 +499,7 @@ function Compare({
         />
       </div>
       {rows.length === 0 ? (
-        <p className="type-small rounded-lg border border-separator bg-surface p-4 text-muted">
+        <p className="type-small rounded-surface border border-separator bg-surface p-4 text-muted">
           {t("console.website.history.noDifferences")}
         </p>
       ) : (

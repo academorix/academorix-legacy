@@ -277,9 +277,9 @@ function NoPlanAccess({ section, lang, defaultLocale }: PanelLiveItemsProps) {
         {t("console.website.live.feesNeedPermission")}
       </p>
       {section.items.length ? (
-        <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+        <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
           {section.items.map((c) => (
-            <li key={c.ref} className="type-small rounded-(--r-control) bg-surface px-2.5 py-2">
+            <li key={c.ref} className="type-small rounded-control bg-surface px-2.5 py-2">
               <bdi dir="auto">
                 {c.label[lang] || c.label[defaultLocale] || t("console.website.choice.untitled")}
               </bdi>
@@ -352,7 +352,7 @@ function ChoiceEditor({
               content: (
                 <span className="flex min-w-0 items-center gap-2">
                   {internal?.start}
-                  <span className="grid min-w-0 gap-0.5">
+                  <span className="grid min-w-0 gap-1">
                     <span className="type-small truncate font-semibold!">
                       <bdi dir="auto">{title}</bdi>
                     </span>
@@ -406,7 +406,7 @@ function ChoiceEditor({
           }}
         />
       ) : (
-        <p className="type-small rounded-(--r-surface) border border-dashed border-separator px-3 py-4 text-center text-muted">
+        <p className="type-small rounded-surface border border-dashed border-separator px-3 py-4 text-center text-muted">
           {t.dynamic(`console.website.live.empty.${k}`, k)}
         </p>
       )}
@@ -537,10 +537,7 @@ function ChooseDrawer({
         ) : query.isPending ? (
           <ul aria-busy className="grid gap-1">
             {[0, 1, 2, 3, 4].map((i) => (
-              <li
-                key={i}
-                className="h-12 animate-pulse rounded-(--r-control) bg-surface-secondary"
-              />
+              <li key={i} className="h-12 animate-pulse rounded-control bg-surface-secondary" />
             ))}
           </ul>
         ) : options.length === 0 ? (
@@ -557,7 +554,7 @@ function ChooseDrawer({
                 {t("console.website.live.group", { group: g.title, count: g.items.length })}
               </h3>
             ) : null}
-            <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+            <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
               {g.items.map((o) => {
                 const c = chosen.get(o.id);
                 const blocked = o.blocked === "small";
@@ -566,7 +563,7 @@ function ChooseDrawer({
                   <li
                     key={o.id}
                     className={clsx(
-                      "grid gap-2 rounded-(--r-control) bg-surface p-2.5",
+                      "grid gap-2 rounded-control bg-surface p-2.5",
                       disabled && "opacity-50",
                     )}
                   >
@@ -580,7 +577,7 @@ function ChooseDrawer({
                           <Checkbox.Indicator />
                         </Checkbox.Control>
                         {o.start}
-                        <span className="grid min-w-0 flex-1 gap-0.5">
+                        <span className="grid min-w-0 flex-1 gap-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <Label className="type-small font-semibold!">
                               <bdi dir="auto">{o.name}</bdi>
@@ -634,9 +631,9 @@ function ChooseDrawer({
             <h3 className="type-caption font-semibold! tracking-wide text-muted uppercase">
               {t("console.website.live.notListed")}
             </h3>
-            <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+            <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
               {orphans.map((c) => (
-                <li key={c.ref} className="grid gap-1 rounded-(--r-control) bg-surface p-2.5">
+                <li key={c.ref} className="grid gap-1 rounded-control bg-surface p-2.5">
                   <Checkbox isSelected onChange={(on) => !on && toggle(c.ref, false)}>
                     <Checkbox.Content className="flex items-start gap-2.5">
                       <Checkbox.Control className="mt-0.5">
@@ -687,7 +684,7 @@ function ChosenWords({
   const missing = locales.filter((l) => l !== defaultLocale && !c.label[l]?.trim());
   const coach = kind === "coaches";
   return (
-    <div className="ms-7 grid gap-3 rounded-(--r-control) border border-separator bg-surface-secondary p-3">
+    <div className="ms-7 grid gap-3 rounded-control border border-separator bg-surface-secondary p-3">
       <AllLangText
         isRequired={!coach}
         defaultLocale={defaultLocale}

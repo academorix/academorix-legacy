@@ -61,8 +61,8 @@ function OrgHubPage() {
       />
       {!org || q.isPending ? (
         <div aria-busy className="grid gap-3">
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-surface" />
+          <Skeleton className="h-40 w-full rounded-surface" />
         </div>
       ) : q.isError || !q.data ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
@@ -112,10 +112,10 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
   return (
     <section
       aria-labelledby="org-hub-title"
-      className="grid gap-5 rounded-xl border border-separator bg-surface p-5"
+      className="grid gap-5 rounded-surface border border-separator bg-surface p-5"
     >
       <header className="flex flex-wrap items-start gap-3">
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="grid min-w-0 flex-1 gap-1">
           <h2 className="type-h3" id="org-hub-title">
             {t("console.website.hub.title")}
           </h2>
@@ -155,13 +155,13 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
       ) : view.mode === "forward" && view.forwardsTo ? (
         // One academy only: the hub address forwards to its website.
         <dl className="grid gap-3">
-          <div className="grid gap-0.5">
+          <div className="grid gap-1">
             <dt className="type-caption text-muted">{t("console.website.hub.hubAddress")}</dt>
             <dd className="type-small font-mono!" dir="ltr">
               {host}
             </dd>
           </div>
-          <div className="grid gap-0.5">
+          <div className="grid gap-1">
             <dt className="type-caption text-muted">{t("console.website.hub.forwardsTo")}</dt>
             <dd className="type-small flex items-center gap-1.5 font-mono!" dir="ltr">
               <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
@@ -192,9 +192,9 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
             <legend className="type-small mb-1 font-semibold!">
               {t("console.website.hub.academies")}
             </legend>
-            <ul className="flex flex-col gap-1 rounded-lg border border-separator p-1.5">
+            <ul className="flex flex-col gap-1 rounded-surface border border-separator p-1.5">
               {view.academies.map((a) => (
-                <li key={a.tenantId} className="rounded-md px-2 py-1.5">
+                <li key={a.tenantId} className="rounded-control px-2 py-1.5">
                   <Checkbox
                     className="w-full"
                     isDisabled={readOnly || !a.published}
@@ -285,8 +285,8 @@ function HubRow() {
   const host = v.host ?? `${v.slug}.${v.apex}`;
   const live = v.enabled && v.publishedAt !== null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-separator bg-surface px-3 py-2.5">
-      <span className="grid min-w-0 flex-1 gap-0.5">
+    <div className="flex flex-wrap items-center gap-3 rounded-surface border border-separator bg-surface px-3 py-2.5">
+      <span className="grid min-w-0 flex-1 gap-1">
         <b className="type-small">
           {t("console.website.hub.rowName", { name: v.organization.name })}
         </b>

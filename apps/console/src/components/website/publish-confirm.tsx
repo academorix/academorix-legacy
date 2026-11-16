@@ -64,7 +64,7 @@ export function PublishConfirm({
         <Modal.Dialog aria-label={spec?.title} data-editor-modal="">
           <Modal.Header className="flex flex-row items-start gap-3">
             {spec?.confirmedLine ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : null}
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="grid min-w-0 flex-1 gap-1">
               <Modal.Heading className="type-body-lg font-semibold!">{spec?.title}</Modal.Heading>
               {spec?.subtitle ? (
                 spec.subtitlePlain ? (

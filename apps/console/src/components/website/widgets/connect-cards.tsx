@@ -3,11 +3,11 @@ import type { WidgetConnectionWire, WidgetConnectPlatform } from "@academorix/do
 import { CircleCheck, CircleXmark, PlugConnection, TriangleExclamation } from "@gravity-ui/icons";
 import { AlertDialog, Button, Modal } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { formatDateTime } from "@/components/dashboard/format";
 import { Notice, StatusChip, notify } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 
 import { connectCards, connectsByItself, INSTALL_STEPS, isolated, shopHost } from "./connect-model";
 import { SiteAddress } from "./shopify-steps";
@@ -88,7 +88,7 @@ function PlatformCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-2 rounded-xl border border-separator bg-surface p-4"
+      className="flex flex-col gap-2 rounded-surface border border-separator bg-surface p-4"
       data-connect-card={platform}
       data-state={ready ? "ready" : "connected"}
     >
@@ -140,12 +140,9 @@ function PlatformCard({
               {w("console.website.widgets.connect.stepsLink")}
             </Button>
             {screen === "usage" ? (
-              <Link
-                className="type-small font-semibold! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                to="/website/widgets?tab=keys"
-              >
+              <ArrowLink to="/website/widgets?tab=keys">
                 {w("console.website.widgets.connect.manage")}
-              </Link>
+              </ArrowLink>
             ) : null}
           </div>
         </>
@@ -168,10 +165,10 @@ function Connection({
   const host = shopHost(c.shop);
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg bg-surface-secondary p-3"
+      className="flex flex-col gap-3 rounded-surface bg-surface-secondary p-3"
       data-connection={c.keyId}
     >
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         <bdi className="type-small font-mono! font-semibold!" dir="ltr">
           {host}
         </bdi>
@@ -242,7 +239,7 @@ function DisconnectDialog({
         <AlertDialog.Dialog className="sm:max-w-[460px]" data-editor-modal="">
           <AlertDialog.Header>
             <AlertDialog.Icon status="danger" />
-            <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-col gap-1">
               <AlertDialog.Heading>
                 {w("console.website.widgets.connect.disconnectTitle", { shop: host })}
               </AlertDialog.Heading>
@@ -328,7 +325,7 @@ function InstallSteps({
       <Modal.Container size="sm">
         <Modal.Dialog data-editor-modal="">
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
-          <Modal.Header className="flex flex-col items-start gap-0.5">
+          <Modal.Header className="flex flex-col items-start gap-1">
             <Modal.Heading className="type-h3">
               {w(`console.website.widgets.connect.installTitle.${p}`)}
             </Modal.Heading>

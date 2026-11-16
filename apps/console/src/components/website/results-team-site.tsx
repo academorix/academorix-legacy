@@ -38,8 +38,8 @@ function Switches({ teamId }: { teamId: string }) {
   if (q.isPending)
     return (
       <div aria-busy className="grid gap-3">
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton className="h-10 w-full rounded-surface" />
+        <Skeleton className="h-10 w-full rounded-surface" />
       </div>
     );
   if (q.isError || !q.data) return null;
@@ -87,7 +87,7 @@ function Switches({ teamId }: { teamId: string }) {
             seed={team.coach.userId}
             userId={team.coach.userId}
           />
-          <span className="grid min-w-0 gap-0.5">
+          <span className="grid min-w-0 gap-1">
             <span className="type-small truncate font-medium!">{team.coach.name}</span>
             <span className="type-caption text-muted">
               {t("console.website.results.coachEnters")}

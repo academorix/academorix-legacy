@@ -54,7 +54,7 @@ export function PublishLanguages({
       <h3 className="type-small font-semibold!" id="publish-languages">
         {t("console.website.publish.languages.title")}
       </h3>
-      <ul className="grid gap-1 rounded-lg border border-separator bg-surface p-1.5">
+      <ul className="grid gap-1 rounded-surface border border-separator bg-surface p-1.5">
         {rows.map((r) => (
           <LanguageRow key={r.locale} doc={doc} lang={lang} published={published} row={r} />
         ))}
@@ -86,7 +86,7 @@ function LanguageRow({
   const { locale: uiLocale } = useI18n();
   const info = languageInfo(row.locale);
   return (
-    <li className="grid gap-1.5 rounded-md px-2.5 py-2">
+    <li className="grid gap-1.5 rounded-control px-2.5 py-2">
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <b className="type-small" dir={info.dir} lang={info.code}>

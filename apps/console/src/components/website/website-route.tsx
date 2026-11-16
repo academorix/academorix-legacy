@@ -8,9 +8,9 @@ import {
 import { useTenant } from "@academorix/tenancy";
 import { Spinner } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { EmptyState, ErrorState, Notice } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { WebsiteEditor } from "./editor";
@@ -56,11 +56,7 @@ function WebsiteRouteBody() {
   if (!on)
     return (
       <EmptyState
-        action={
-          <Link className="type-small font-semibold! text-link underline" to="/settings/website">
-            {t("console.website.off.action")}
-          </Link>
-        }
+        action={<ArrowLink to="/settings/website">{t("console.website.off.action")}</ArrowLink>}
         pictogram="venue"
         title={t("console.website.off.title")}
         why={t("console.website.off.why")}

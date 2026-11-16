@@ -30,8 +30,8 @@ export function SavedWidgetsTab() {
   if (q.isPending)
     return (
       <div aria-busy className="grid gap-2">
-        <Skeleton className="h-12 w-full rounded-lg" />
-        <Skeleton className="h-12 w-full rounded-lg" />
+        <Skeleton className="h-12 w-full rounded-surface" />
+        <Skeleton className="h-12 w-full rounded-surface" />
       </div>
     );
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
@@ -41,7 +41,7 @@ export function SavedWidgetsTab() {
     return (
       <section
         aria-label={w("console.website.widgets.tab.widgets")}
-        className="rounded-xl border border-separator bg-surface"
+        className="rounded-surface border border-separator bg-surface"
       >
         <EmptyState
           action={
@@ -66,7 +66,7 @@ export function SavedWidgetsTab() {
             id: "name",
             header: w("console.website.widgets.list.col.name"),
             cell: (s) => (
-              <span className="flex flex-col gap-0.5">
+              <span className="flex flex-col gap-1">
                 <b className="type-small font-semibold!">{s.name}</b>
                 <span className="type-caption text-muted">
                   {w(`console.website.widgets.kind.${s.widget}.name`)}

@@ -18,7 +18,7 @@ import { CircleCheck, CircleXmark, Clock, Xmark } from "@gravity-ui/icons";
 import { Suspense, useState, type ReactNode } from "react";
 
 import { Notice, StatusChip } from "@/components/platform";
-import { ArrowLink } from "@/components/platform/arrow-link";
+import { ArrowButton, ArrowLink } from "@/components/platform/arrow-link";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
@@ -84,17 +84,16 @@ function useAddOnLine(): string {
       });
 }
 
-const card = "grid gap-0 divide-y divide-separator rounded-lg border border-separator bg-surface";
+const card =
+  "grid gap-0 divide-y divide-separator rounded-surface border border-separator bg-surface";
 const row = "flex items-start gap-3 p-3";
-const actionLink =
-  "type-caption inline-flex min-h-8 items-center gap-1 justify-self-start font-semibold! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The Academorix app's icon (the console's own app icon). */
 function AcademorixIcon({ size }: { size: number }) {
   return (
     <img
       alt=""
-      className="shrink-0 rounded-xl bg-surface-tertiary"
+      className="shrink-0 rounded-surface bg-surface-tertiary"
       height={size}
       src="/icon-192.png"
       width={size}
@@ -107,7 +106,7 @@ function OwnIcon({ size }: { size: number }) {
   return (
     <span
       aria-hidden
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-separator bg-surface"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-surface border border-separator bg-surface"
       style={{ width: size, height: size }}
     >
       <EditorCrest size={Math.round(size * 0.6)} />
@@ -118,7 +117,7 @@ function OwnIcon({ size }: { size: number }) {
 function StoreRow({ store, value, note }: { store: string; value: ReactNode; note: string }) {
   return (
     <li className={row}>
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 gap-1">
         <b className="type-small">{store}</b>
         {value}
       </span>
@@ -205,7 +204,7 @@ export function AppSettings({
                   )}
                 </li>
                 <li className={row}>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <b className="type-small">{t("console.website.app.linkFamilies")}</b>
                     <span className="type-caption break-all font-mono! text-muted" dir="ltr">
                       {`academorix.com/app?academy=${tenant?.slug ?? ""}`}
@@ -288,7 +287,7 @@ export function AppSettings({
               </ul>
             )}
             {shared ? (
-              <div className="flex items-start gap-3 rounded-lg border border-separator bg-surface p-3">
+              <div className="flex items-start gap-3 rounded-surface border border-separator bg-surface p-3">
                 <span className="grid min-w-0 flex-1 gap-1">
                   <b className="type-small">{t("console.website.app.getOwn")}</b>
                   <span className="type-caption text-muted">
@@ -308,7 +307,7 @@ export function AppSettings({
             )}
           </div>
 
-          <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+          <div className="grid gap-3 rounded-surface border border-separator bg-surface p-4">
             <Toggle
               help={t("console.website.app.bannerHelp")}
               isSelected={phones}
@@ -325,7 +324,7 @@ export function AppSettings({
               <span className="type-small font-medium!">{t("console.website.app.where")}</span>
               <ul className={card}>
                 <li className={row}>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <b className="type-small">{t("console.website.app.home")}</b>
                     <span className="type-caption text-muted">
                       {appSection
@@ -334,19 +333,15 @@ export function AppSettings({
                     </span>
                   </span>
                   {appSection && onGoToSection ? (
-                    <button
-                      className={actionLink}
-                      type="button"
-                      onClick={() => onGoToSection(appSection.s.id)}
-                    >
+                    <ArrowButton size="caption" onPress={() => onGoToSection(appSection.s.id)}>
                       {t("console.website.app.openInPages")}
-                    </button>
+                    </ArrowButton>
                   ) : (
                     onChip(!!appSection)
                   )}
                 </li>
                 <li className={row}>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <b className="type-small">{t("console.website.app.done")}</b>
                     <span className="type-caption text-muted">
                       {t("console.website.app.doneLine")}
@@ -355,7 +350,7 @@ export function AppSettings({
                   {onChip(siteAppOn(doc, "done"))}
                 </li>
                 <li className={row}>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <b className="type-small">{t("console.website.app.page")}</b>
                     {siteHost ? (
                       <span className="type-caption break-all font-mono! text-muted" dir="ltr">
@@ -466,7 +461,7 @@ function BannerPreview({
           />
         ) : null}
       </div>
-      <div className="flex justify-center rounded-lg bg-surface-secondary p-4">
+      <div className="flex justify-center rounded-surface bg-surface-secondary p-4">
         <div
           aria-hidden
           className="relative flex h-[440px] w-[220px] flex-col overflow-hidden rounded-4xl border-[6px] border-foreground/85 bg-background"
@@ -484,7 +479,7 @@ function BannerPreview({
               <div className="flex shrink-0 items-center gap-2 border-b border-separator bg-surface-secondary py-2 pe-2 ps-1">
                 <Xmark className="size-3 shrink-0 text-muted" />
                 {icon}
-                <span className="grid min-w-0 flex-1 gap-0.5 leading-tight">
+                <span className="grid min-w-0 flex-1 gap-1 leading-tight">
                   <b className="type-caption truncate">{name}</b>
                   <span className="type-caption truncate text-muted">{academy}</span>
                   <span className="type-caption truncate text-muted">
@@ -499,7 +494,7 @@ function BannerPreview({
               <div className="flex shrink-0 items-center gap-2 border-b border-separator bg-surface py-2 pe-2 ps-1">
                 <Xmark className="size-3 shrink-0 text-muted" />
                 {icon}
-                <span className="grid min-w-0 flex-1 gap-0.5 leading-tight">
+                <span className="grid min-w-0 flex-1 gap-1 leading-tight">
                   <b className="type-caption truncate">{name}</b>
                   <span className="type-caption text-muted">
                     {own

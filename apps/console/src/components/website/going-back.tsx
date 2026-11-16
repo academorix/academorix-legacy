@@ -180,7 +180,7 @@ export function useGoingBack({
 /** The title and words of what is about to happen, on the dialog's raised box. */
 function summary(title: string, body: string): ReactNode {
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-surface-secondary p-3">
+    <div className="flex flex-col gap-1.5 rounded-surface bg-surface-secondary p-3">
       <b className="type-small font-semibold!">{title}</b>
       <span className="type-small text-muted">{body}</span>
     </div>

@@ -310,7 +310,7 @@ export function PreviewFrame({
       >
         <div
           className={clsx(
-            "flex h-full flex-col overflow-hidden rounded-(--r-surface) bg-background ring-1 ring-separator",
+            "flex h-full flex-col overflow-hidden rounded-surface bg-background ring-1 ring-separator",
             !width && "w-full",
           )}
           style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}

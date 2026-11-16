@@ -192,7 +192,7 @@ export function InvoiceSample({
   return (
     <Frame mode="light" output={output}>
       <div className="bg-background px-3 pt-4 pb-3 font-sans">
-        <div className="mx-auto max-w-[420px] overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="mx-auto max-w-[420px] overflow-hidden rounded-surface border border-border bg-surface">
           <div
             className="flex items-center gap-2.5 px-4 py-4"
             style={{ background: band, color: bandText }}
@@ -238,7 +238,7 @@ export function InvoiceSample({
               <span className="tabular-nums">{money(total)}</span>
             </div>
             <span
-              className="justify-self-start rounded-lg px-4 py-2 type-caption font-semibold!"
+              className="justify-self-start rounded-surface px-4 py-2 type-caption font-semibold!"
               style={{ background: button, color: buttonText }}
             >
               {t("console.website.sample.invoice.pay")}

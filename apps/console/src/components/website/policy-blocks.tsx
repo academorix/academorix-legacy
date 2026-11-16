@@ -31,7 +31,7 @@ export function PolicyBlocks({ text }: { text: string }) {
             <Parts parts={b.parts} />
           </h5>
         ) : b.kind === "ul" ? (
-          <ul key={i} className="type-small grid list-disc gap-0.5 ps-5 text-muted">
+          <ul key={i} className="type-small grid list-disc gap-1 ps-5 text-muted">
             {b.items.map((it, k) => (
               <li key={k}>
                 <Parts parts={it} />

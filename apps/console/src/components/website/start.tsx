@@ -291,13 +291,13 @@ function StartBody({
     return hold(
       <EditorDrawer plain title={t("console.website.start.title")}>
         <div aria-busy className="grid gap-3">
-          <Skeleton className="h-6 w-2/3 rounded-lg" />
+          <Skeleton className="h-6 w-2/3 rounded-surface" />
           <div className="grid grid-cols-2 gap-3">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-36 rounded-lg" />
+              <Skeleton key={i} className="h-36 rounded-surface" />
             ))}
           </div>
-          <Skeleton className="h-48 w-full rounded-lg" />
+          <Skeleton className="h-48 w-full rounded-surface" />
         </div>
       </EditorDrawer>,
     );
@@ -756,7 +756,7 @@ function TemplateStep({
           <div className="flex items-center gap-3">
             <span
               aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-separator"
+              className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-separator"
               style={{ background: branding?.color ?? "var(--accent)" }}
             >
               {branding?.logoUrl ? (
@@ -765,7 +765,7 @@ function TemplateStep({
                 <Shield className="size-5 text-accent-foreground" />
               )}
             </span>
-            <span className="grid min-w-0 gap-0.5">
+            <span className="grid min-w-0 gap-1">
               <b className="type-small truncate">{branding?.name ?? tenant?.name ?? ""}</b>
               {host ? (
                 <span className="type-caption truncate font-mono! text-muted" dir="ltr">
@@ -805,7 +805,7 @@ function TemplateStep({
               const need = c.needs;
               return (
                 <Radio key={id} className="mt-0! min-w-0" isDisabled={!offered} value={id}>
-                  <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-(--r-control) bg-field-background p-3 shadow-[inset_0_0_0_1px_var(--field-border)] transition-[background-color,box-shadow,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)] data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
+                  <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-control bg-field-background p-3 shadow-[inset_0_0_0_1px_var(--field-border)] transition-[background-color,box-shadow,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)] data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
                     <TemplateMini template={c.layout} />
                     <span className="flex min-w-0 items-start gap-2">
                       <Radio.Control className="mt-0.5">
@@ -813,7 +813,7 @@ function TemplateStep({
                       </Radio.Control>
                       <span className="grid min-w-0 flex-1 gap-1">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <b className="text-[13px] leading-tight font-semibold">{words(c.name)}</b>
+                          <b className="type-small leading-tight font-semibold!">{words(c.name)}</b>
                           {id === suggested && offered ? (
                             <StatusChip
                               icon={CircleCheck}
@@ -892,13 +892,13 @@ function TemplateLanguages({
  * blocks for a page per branch, four tiles with one picked for sports, a full grid for Full.
  */
 function TemplateMini({ template }: { template: StarterLayout }) {
-  const bar = "block h-1 shrink-0 rounded-sm bg-surface-tertiary";
-  const top = "block h-1 w-[46%] shrink-0 rounded-sm bg-muted/55";
-  const tile = "block h-[11px] rounded-sm bg-surface shadow-[inset_0_0_0_1px_var(--border)]";
+  const bar = "block h-1 shrink-0 rounded-control bg-surface-tertiary";
+  const top = "block h-1 w-[46%] shrink-0 rounded-control bg-muted/55";
+  const tile = "block h-[11px] rounded-control bg-surface shadow-[inset_0_0_0_1px_var(--border)]";
   return (
     <span
       aria-hidden
-      className="flex h-14 w-full flex-col gap-[5px] overflow-hidden rounded-lg bg-background p-2 shadow-[inset_0_0_0_1px_var(--border)]"
+      className="flex h-14 w-full flex-col gap-[5px] overflow-hidden rounded-surface bg-background p-2 shadow-[inset_0_0_0_1px_var(--border)]"
     >
       {template === "one" ? (
         <>
@@ -913,7 +913,7 @@ function TemplateMini({ template }: { template: StarterLayout }) {
           <i className={top} />
           <span className="grid grid-cols-3 gap-1">
             {[0, 1, 2].map((i) => (
-              <b key={i} className="block h-[11px] rounded-sm bg-mark" />
+              <b key={i} className="block h-[11px] rounded-control bg-mark" />
             ))}
           </span>
           <i className={clsx(bar, "w-3/5")} />
@@ -986,7 +986,7 @@ function PagesList({
           {t("console.website.start.pagesCount", { count: pages.count, max: 20 })}
         </span>
       </div>
-      <ul className="grid rounded-lg border border-separator bg-surface">
+      <ul className="grid rounded-surface border border-separator bg-surface">
         {pages.rows.map((r, i) => {
           const Icon =
             r.type === "page" ? icon(r.path) : r.type === "branchPages" ? MapPin : Shield;
@@ -1034,20 +1034,24 @@ function PresetMini({ preset }: { preset: SitePreset }) {
       )}
     >
       {preset === "bold" ? (
-        <span className="flex h-5 shrink-0 items-end gap-1 rounded-sm bg-accent p-1">
-          <i className="block h-1.5 w-1/2 -skew-x-12 rounded-sm bg-accent-foreground/80" />
+        <span className="flex h-5 shrink-0 items-end gap-1 rounded-control bg-accent p-1">
+          <i className="block h-1.5 w-1/2 -skew-x-12 rounded-control bg-accent-foreground/80" />
         </span>
       ) : (
         <i
           className={clsx(
-            "block h-1.5 w-1/2 shrink-0 rounded-sm",
+            "block h-1.5 w-1/2 shrink-0 rounded-control",
             night ? "bg-surface/70" : "bg-foreground/70",
           )}
         />
       )}
       {preset === "clean" ? <i className="block h-0.5 w-1/4 shrink-0 bg-accent" /> : null}
-      <i className={clsx("block h-1 w-3/4 rounded-sm", night ? "bg-surface/40" : "bg-muted/40")} />
-      <i className={clsx("block h-2 w-1/3 rounded-sm", night ? "bg-accent/80" : "bg-accent")} />
+      <i
+        className={clsx("block h-1 w-3/4 rounded-control", night ? "bg-surface/40" : "bg-muted/40")}
+      />
+      <i
+        className={clsx("block h-2 w-1/3 rounded-control", night ? "bg-accent/80" : "bg-accent")}
+      />
     </span>
   );
 }
@@ -1192,14 +1196,14 @@ function RecordsStep({
       ) : null}
       <Notice kind="info">{t("console.website.start.createsNotice", { count })}</Notice>
       <p className="type-small text-muted">{t("console.website.start.recordsIntro")}</p>
-      <ul className="grid rounded-lg border border-separator bg-surface">
+      <ul className="grid rounded-surface border border-separator bg-surface">
         {rows.map((r) => (
           <li
             key={r.title}
             className="flex items-start gap-3 border-separator px-3 py-2.5 not-first:border-t"
           >
             <r.icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="grid min-w-0 flex-1 gap-1">
               <b className="type-small">{r.title}</b>
               <span className="type-caption text-muted">{r.line}</span>
             </span>
@@ -1207,7 +1211,7 @@ function RecordsStep({
           </li>
         ))}
       </ul>
-      <div className="grid gap-2 rounded-lg border border-separator bg-surface p-4">
+      <div className="grid gap-2 rounded-surface border border-separator bg-surface p-4">
         <span className="flex flex-wrap items-center gap-2">
           <span className="type-small break-all font-mono!" dir="ltr">
             {host ?? t("console.website.settings.noDomain")}

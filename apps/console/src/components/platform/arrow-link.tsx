@@ -1,4 +1,5 @@
 import { ArrowRight } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -38,5 +39,45 @@ export function ArrowLink({
         <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
       </span>
     </Link>
+  );
+}
+
+/**
+ * The same quiet arrow for an action that is not a page (a press, not a route): a HeroUI ghost
+ * button drawn as the arrow link, so it has every state (hover, pressed, focus ring, disabled).
+ */
+export function ArrowButton({
+  onPress,
+  children,
+  size = "small",
+  isDisabled,
+  className,
+}: {
+  onPress: () => void;
+  children: ReactNode;
+  size?: "caption" | "small";
+  isDisabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <Button
+      className={clsx(
+        "group h-auto w-auto min-w-0 justify-self-start gap-1 bg-transparent px-0 font-semibold text-link data-[hovered=true]:bg-transparent data-[pressed=true]:bg-transparent",
+        size === "caption" ? "type-caption min-h-8" : "type-small min-h-9",
+        className,
+      )}
+      isDisabled={isDisabled}
+      size="sm"
+      variant="ghost"
+      onPress={onPress}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="inline-flex motion-safe:transition-transform motion-safe:duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1 rtl:group-hover:-translate-x-1 rtl:group-focus-visible:-translate-x-1"
+      >
+        <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+      </span>
+    </Button>
   );
 }

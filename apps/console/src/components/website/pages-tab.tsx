@@ -10,6 +10,7 @@ import { clsx } from "clsx";
 import type { ComponentType, ReactNode } from "react";
 
 import { StatusChip } from "@/components/platform";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { FrameRow, ROW, ROW_ON, RowMark, SectionList, type SectionAction } from "./section-list";
@@ -36,7 +37,7 @@ export type PageAction = "rename" | "up" | "down" | "hide" | "show" | "remove";
 /** A page row's button: name at the start, address at the end (written out, never merged with the
  *  section rows' column layout, whose `justify-center` would win over `justify-between`). */
 const PAGE_PRESS =
-  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-(--r-control) px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-control px-1 text-start";
 
 export function PagesTab({
   doc,
@@ -216,24 +217,24 @@ function PageRow({
     <li className={clsx(ROW, "min-h-8 py-0.5 ps-2", isOpen && ROW_ON)}>
       {isOpen ? <RowMark /> : null}
       <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-      <button
+      <Pressable
         aria-current={isOpen ? "page" : undefined}
         className={PAGE_PRESS}
-        type="button"
-        onClick={onOpen}
+        isSelected={isOpen}
+        onPress={onOpen}
       >
         <span
           className={clsx(
-            "truncate text-[13.5px] leading-tight font-semibold",
+            "truncate type-small leading-tight font-semibold!",
             page.hidden && "opacity-60",
           )}
         >
           {name}
         </span>
-        <span className="shrink-0 font-mono text-[11.5px] text-muted" dir="ltr">
+        <span className="shrink-0 font-mono! type-caption text-muted" dir="ltr">
           {page.path}
         </span>
-      </button>
+      </Pressable>
       {page.hidden ? (
         <StatusChip icon={EyeSlash} label={t("console.website.hidden")} tone="default" />
       ) : null}

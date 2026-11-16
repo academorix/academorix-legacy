@@ -25,6 +25,7 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, notify } from "@/components/platform";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
@@ -282,7 +283,7 @@ function Screen({
         >
           <Xmark aria-hidden className="size-4" />
         </Button>
-        <span className="grid min-w-0 gap-0.5">
+        <span className="grid min-w-0 gap-1">
           <b className="type-small truncate font-semibold!">
             {t("console.website.newsScreen.title")}
           </b>
@@ -362,16 +363,16 @@ function Screen({
                 >
                   {shownPosts.map((p) => (
                     <li key={p.id}>
-                      <button
+                      <Pressable
                         aria-current={p.id === post.id || undefined}
                         className={clsx(
-                          "grid w-full gap-1.5 rounded-(--r-control) p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]",
+                          "grid w-full gap-1.5 rounded-control p-2 text-start",
                           p.id === post.id
                             ? "bg-accent-soft/50 inset-ring-2 inset-ring-mark"
-                            : "[@media(hover:hover)]:hover:bg-surface-secondary",
+                            : "data-[hovered=true]:bg-surface-secondary",
                         )}
-                        type="button"
-                        onClick={() => void flush().then((s) => s && onOpen(p.id))}
+                        isSelected={p.id === post.id}
+                        onPress={() => void flush().then((s) => s && onOpen(p.id))}
                       >
                         <b className="type-small font-semibold!">{heading(p)}</b>
                         <span className="flex">
@@ -385,7 +386,7 @@ function Screen({
                             <NewsStatusChip status={p.shownStatus} />
                           )}
                         </span>
-                      </button>
+                      </Pressable>
                     </li>
                   ))}
                 </ul>
@@ -560,11 +561,11 @@ function Screen({
                 </span>
                 {(["now", "schedule"] as const).map((id) => (
                   <Radio key={id} className="mt-0! w-full" value={id}>
-                    <Radio.Content className="flex w-full items-start gap-3 rounded-(--r-surface) border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>
-                      <span className="grid min-w-0 gap-0.5">
+                      <span className="grid min-w-0 gap-1">
                         <span className="type-small font-semibold!">
                           {t(`console.website.newsScreen.when.${id}`)}
                         </span>
@@ -620,7 +621,7 @@ function Screen({
                       return (
                         <li
                           key={i.key}
-                          className="grid gap-2 rounded-(--r-surface) border border-danger/40 bg-danger-soft/30 p-3"
+                          className="grid gap-2 rounded-surface border border-danger/40 bg-danger-soft/30 p-3"
                         >
                           <span className="flex items-center gap-3">
                             <StoredThumb className="w-16" imageKey={i.key} />
@@ -703,11 +704,10 @@ function TopicsList({
       <ul aria-label={t("console.website.newsScreen.topics")} className="grid gap-1 p-1.5">
         {rows.map(([id, r]) => (
           <li key={id}>
-            <button
+            <Pressable
               aria-label={t("console.website.newsScreen.topicShow", { topic: label(id) })}
-              className="grid w-full gap-1.5 rounded-(--r-control) p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface-secondary"
-              type="button"
-              onClick={() => onChoose(id)}
+              className="grid w-full gap-1.5 rounded-control p-2 text-start data-[hovered=true]:bg-surface-secondary"
+              onPress={() => onChoose(id)}
             >
               <span className="flex items-center justify-between gap-2">
                 <b className="type-small font-semibold!">{label(id)}</b>
@@ -730,7 +730,7 @@ function TopicsList({
                   />
                 )}
               </span>
-            </button>
+            </Pressable>
           </li>
         ))}
       </ul>
@@ -823,7 +823,7 @@ function Preview({
     draft.title[lang] || draft.title[defaultLocale] || t("console.website.news.untitled");
   return (
     <article
-      className="mx-auto grid max-w-3xl gap-4 rounded-(--r-surface) border border-separator bg-surface p-6"
+      className="mx-auto grid max-w-3xl gap-4 rounded-surface border border-separator bg-surface p-6"
       lang={lang}
     >
       <p className="type-caption flex items-center gap-2 text-muted">

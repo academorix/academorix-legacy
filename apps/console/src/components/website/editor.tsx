@@ -26,6 +26,7 @@ import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -128,8 +129,7 @@ const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
 
 /** The page colour at 55 % with a 6 px blur behind the editor (ui.md "Overlays"). */
-const SCRIM =
-  "fixed inset-0 z-40 bg-[color-mix(in_oklab,var(--background)_55%,transparent)] backdrop-blur-[6px] motion-reduce:backdrop-blur-none";
+const SCRIM = "website-editor-scrim";
 
 export function WebsiteEditor(props: WebsiteEditorProps) {
   return props.coedit ? <SharedWebsiteEditor {...props} /> : <LocalWebsiteEditor {...props} />;
@@ -527,7 +527,7 @@ function EditorBody({
           aria-modal="true"
           className={clsx(
             "absolute flex flex-col overflow-hidden bg-background",
-            phone ? "inset-0" : "inset-3 rounded-(--r-surface) shadow-overlay ring-1 ring-border",
+            phone ? "inset-0" : "inset-3 rounded-surface shadow-overlay ring-1 ring-border",
           )}
           role="dialog"
         >
@@ -896,13 +896,13 @@ function EndPanel({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-14 shrink-0 items-center border-b border-separator px-4 py-2">
-          <h2 className="text-[13px] leading-snug font-semibold">
+          <h2 className="type-small leading-snug font-semibold!">
             {t("console.website.panel.nothingTitle")}
           </h2>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
           <Layers aria-hidden className="size-5 text-muted" />
-          <p className="max-w-[240px] text-[13px] leading-snug text-muted">
+          <p className="max-w-[240px] type-small leading-snug text-muted">
             {t("console.website.panel.nothing")}
           </p>
         </div>
@@ -1005,10 +1005,9 @@ function EndPanel({
       ) : selection.part === "header" ? (
         <div className="flex flex-col gap-5">
           {/* The bar above the header is set here too (the section list has no row for it). */}
-          <button
-            className="flex min-h-10 items-center gap-2 rounded-(--r-control) border border-field-border bg-field-background px-3 text-start outline-none transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary"
-            type="button"
-            onClick={() => onSelect({ type: "frame", part: "announcement" })}
+          <Pressable
+            className="flex min-h-10 items-center gap-2 rounded-control border border-field-border bg-field-background px-3 text-start data-[hovered=true]:bg-surface-secondary"
+            onPress={() => onSelect({ type: "frame", part: "announcement" })}
           >
             <Megaphone aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="type-small min-w-0 flex-1 truncate font-medium!">
@@ -1018,7 +1017,7 @@ function EndPanel({
               {doc.announcement ? t("console.website.frame.on") : t("console.website.frame.off")}
             </span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
-          </button>
+          </Pressable>
           <HeaderForm
             {...lp}
             value={doc.header}
@@ -1054,7 +1053,7 @@ function PanelShell({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-separator px-4 py-2">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="type-small truncate font-semibold!">{title}</h2>
           <span className="type-caption truncate text-muted">{caption}</span>
         </span>

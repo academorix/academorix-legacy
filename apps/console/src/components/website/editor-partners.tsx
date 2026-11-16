@@ -10,6 +10,7 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { LangText, ListHead, PlainText, type LangProps } from "./fields";
@@ -105,10 +106,9 @@ export function PartnersFields({ section: s, onChange, locales, ...lp }: Props) 
               name: nameOf(p, i),
               selected: i === at,
               content: (
-                <button
-                  className="grid min-h-9 w-full min-w-0 gap-0.5 rounded-(--r-control) px-1.5 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                  type="button"
-                  onClick={() => setSelected(i)}
+                <Pressable
+                  className="grid min-h-9 w-full min-w-0 gap-1 rounded-control px-1.5 py-0.5 text-start"
+                  onPress={() => setSelected(i)}
                 >
                   <span
                     className={clsx("type-small truncate font-medium!", bad.name && "text-muted")}
@@ -120,7 +120,7 @@ export function PartnersFields({ section: s, onChange, locales, ...lp }: Props) 
                   <span className="type-caption truncate text-muted" dir="ltr">
                     {host ?? t("console.website.blocks.partners.noLink")}
                   </span>
-                </button>
+                </Pressable>
               ),
               end: (
                 <Button

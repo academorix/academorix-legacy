@@ -179,7 +179,7 @@ export function DownloadFields({
       <div className="grid gap-2">
         <span className="type-small font-medium!">{t("console.website.blocks.download.file")}</span>
         {s.file ? (
-          <div className="flex items-start gap-3 rounded-(--r-surface) border border-separator bg-surface p-3">
+          <div className="flex items-start gap-3 rounded-surface border border-separator bg-surface p-3">
             <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
             <span className="grid min-w-0 flex-1 gap-1">
               <span className="type-small break-all font-medium!" dir="ltr">
@@ -233,7 +233,7 @@ export function DownloadFields({
             : t("console.website.blocks.download.help", { max })}
         </p>
         {refused ? (
-          <div className="grid gap-1 rounded-(--r-surface) border border-danger/40 bg-danger-soft/30 p-3">
+          <div className="grid gap-1 rounded-surface border border-danger/40 bg-danger-soft/30 p-3">
             <span className="type-small break-all font-medium!" dir="ltr">
               {refused.name}
             </span>

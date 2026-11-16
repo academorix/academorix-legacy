@@ -40,7 +40,7 @@ export function InvoicePaperSurface(_: SurfaceProps) {
         <h2 className="type-body font-semibold!">{t("console.website.surface.invoice")}</h2>
         <StatusChip icon={Eye} label={t("console.website.sample.chip")} tone="default" />
       </div>
-      <div className="rounded-lg bg-surface-secondary p-5">
+      <div className="rounded-surface bg-surface-secondary p-5">
         {output ? (
           <Frame
             className="mx-auto w-full max-w-[520px] shadow-overlay"

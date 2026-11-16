@@ -14,7 +14,6 @@ import {
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import {
-  ArrowRight,
   ChevronDown,
   ChevronUp,
   CircleCheck,
@@ -26,7 +25,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDate } from "@/components/dashboard/format";
@@ -258,13 +257,18 @@ function WholeSite({
             <Button
               key={j}
               aria-current={current === j ? "true" : undefined}
-              className="h-auto min-h-8 justify-start rounded-(--r-control) px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.75 before:rounded-full data-[current=true]:bg-accent-soft data-[current=true]:font-semibold data-[current=true]:text-foreground data-[current=true]:before:bg-accent"
+              className="h-auto min-h-8 justify-start rounded-control px-2.5 py-1 text-start type-small leading-snug font-normal! text-muted relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.75 before:rounded-full data-[current=true]:bg-accent-soft data-[current=true]:font-semibold data-[current=true]:text-foreground data-[current=true]:before:bg-accent"
               data-current={current === j}
               size="sm"
               variant="ghost"
               onPress={() => {
                 setCurrent(j);
-                refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" });
+                refs.current[j]?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "auto"
+                    : "smooth",
+                  block: "start",
+                });
                 refs.current[j]?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
               }}
             >
@@ -309,9 +313,9 @@ function WholeSite({
         {part(
           "wording",
           t("console.website.settings.wording"),
-          <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+          <div className="grid gap-3 rounded-surface border border-separator bg-surface p-4">
             <div className="flex items-start gap-3">
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid min-w-0 flex-1 gap-1">
                 <b className="type-small">{t("console.website.words.title")}</b>
                 <span className="type-caption text-muted">
                   {t("console.website.settings.wordsHelp")}
@@ -323,7 +327,7 @@ function WholeSite({
             </div>
             <hr className="border-separator" />
             <div className="flex items-start gap-3">
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid min-w-0 flex-1 gap-1">
                 <b className="type-small">{t("console.website.policies.title")}</b>
                 <span className="type-caption text-muted">
                   {t("console.website.settings.policiesHelp")}
@@ -408,7 +412,7 @@ function SeoFields({
             </span>
             <div
               aria-label={t("console.website.settings.inSearchLabel")}
-              className="grid gap-0.5 rounded-lg border border-separator bg-surface p-3"
+              className="grid gap-1 rounded-surface border border-separator bg-surface p-3"
               dir={dirOf(lp.lang)}
               lang={lp.lang}
               role="group"
@@ -423,13 +427,9 @@ function SeoFields({
             </div>
             <p className="type-caption text-muted">
               {t("console.website.settings.nameFromBrand")}{" "}
-              <Link
-                className="inline-flex items-center gap-1 font-semibold text-link underline underline-offset-4 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                to="/settings/branding"
-              >
+              <ArrowLink size="caption" to="/settings/branding">
                 {t("console.website.settings.nameInBrand")}
-                <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
-              </Link>
+              </ArrowLink>
             </p>
           </div>
           <div className="grid gap-1.5">
@@ -437,7 +437,7 @@ function SeoFields({
             <div className="flex items-center gap-3">
               <span
                 aria-hidden
-                className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-separator"
+                className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-separator"
                 style={{ background: branding?.color ?? "var(--accent)" }}
               >
                 {branding?.logoUrl && !seo.ogImage ? (
@@ -446,7 +446,7 @@ function SeoFields({
                   <Globe className="size-6 text-accent-foreground" />
                 )}
               </span>
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid min-w-0 flex-1 gap-1">
                 <span className="type-small">
                   {seo.ogImage
                     ? t("console.website.settings.ownImage")
@@ -526,7 +526,7 @@ function Languages({
   return (
     <div className="grid gap-4">
       <p className="type-small text-muted">{t("console.website.settings.languagesHelp")}</p>
-      <ul className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+      <ul className="grid gap-3 rounded-surface border border-separator bg-surface p-4">
         {shown.map((l) => (
           <LanguageRow
             key={l}
@@ -724,10 +724,10 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
   const row = "flex items-start gap-3 py-3 first:pt-0 last:pb-0";
   return (
     <div className="grid gap-3">
-      <ul className="grid divide-y divide-separator rounded-lg border border-separator bg-surface p-4">
+      <ul className="grid divide-y divide-separator rounded-surface border border-separator bg-surface p-4">
         <li className={row}>
           <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-          <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="grid min-w-0 flex-1 gap-1">
             <span className="type-small break-all font-mono!" dir="ltr">
               {siteHost ?? t("console.website.settings.noDomain")}
             </span>
@@ -748,7 +748,7 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
         {website.map((d) => (
           <li key={d.id} className={row}>
             <Globe aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="grid min-w-0 flex-1 gap-1">
               <span className="type-small break-all font-mono!" dir="ltr">
                 {d.hostname}
               </span>
@@ -833,7 +833,7 @@ function Generated({
   return (
     <div className="grid gap-3">
       <p className="type-small text-muted">{t("console.website.settings.generatedHelp")}</p>
-      <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+      <div className="grid gap-3 rounded-surface border border-separator bg-surface p-4">
         {SITE_GENERATED_KINDS.map((k) => (
           <Toggle
             key={k}
@@ -874,7 +874,7 @@ function GoingBack({
   );
   return (
     <>
-      <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+      <div className="grid gap-3 rounded-surface border border-separator bg-surface p-4">
         <div className="flex items-start gap-3">
           <span className="grid min-w-0 flex-1 gap-1">
             <b className="type-small">{t("console.website.settings.offline")}</b>

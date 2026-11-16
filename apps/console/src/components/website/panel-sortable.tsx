@@ -18,6 +18,7 @@ import { Bars } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { usePressableState } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -97,7 +98,7 @@ export function SortableRows({
       <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
         <ul
           aria-label={label}
-          className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5"
+          className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5"
         >
           {rows.map((r) => (
             <Row key={r.id} readOnly={readOnly} row={r} />
@@ -119,13 +120,14 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
     transition,
     isDragging,
   } = useSortable({ id: row.id, disabled: readOnly });
+  const grip = usePressableState();
   return (
     <li
       ref={setNodeRef}
       className={clsx(
-        "flex min-h-11 items-center gap-2 rounded-(--r-control) bg-surface px-1.5 py-1.5 transition-shadow",
+        "flex min-h-11 items-center gap-2 rounded-control bg-surface px-1.5 py-1.5 transition-shadow",
         row.selected && "bg-accent-soft/50 inset-ring-2 inset-ring-mark",
-        isDragging && "relative z-10 shadow-lg ring-2 ring-accent/40",
+        isDragging && "relative shadow-overlay ring-2 ring-accent/40",
       )}
       aria-current={row.selected || undefined}
       data-dragging={isDragging || undefined}
@@ -137,8 +139,9 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
         <button
           ref={setActivatorNodeRef}
           aria-label={t("console.website.panel.moveNamed", { name: row.name })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-(--r-control) text-muted outline-none transition-colors duration-[140ms] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 active:cursor-grabbing active:bg-surface-tertiary motion-safe:active:scale-[0.97] [@media(hover:hover)]:hover:bg-surface-secondary [@media(hover:hover)]:hover:text-foreground"
+          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none transition-colors duration-(--motion-quick) data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus active:cursor-grabbing"
           type="button"
+          {...grip.props}
           {...attributes}
           {...listeners}
         >

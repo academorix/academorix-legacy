@@ -79,9 +79,9 @@ export function HubAddress({ view }: { view: OrgHubSettingsWire }) {
   return (
     <section
       aria-labelledby="hub-address-title"
-      className="grid gap-4 rounded-xl border border-separator bg-surface p-5"
+      className="grid gap-4 rounded-surface border border-separator bg-surface p-5"
     >
-      <header className="grid gap-0.5">
+      <header className="grid gap-1">
         <h2 className="type-h3" id="hub-address-title">
           {t("console.website.hubDomain.title")}
         </h2>
@@ -91,7 +91,7 @@ export function HubAddress({ view }: { view: OrgHubSettingsWire }) {
       </header>
       <ul className="grid divide-y divide-separator">
         <li className={row}>
-          <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="grid min-w-0 flex-1 gap-1">
             <span className="type-small break-all font-mono!" dir="ltr">
               {free}
             </span>
@@ -130,7 +130,7 @@ export function HubAddress({ view }: { view: OrgHubSettingsWire }) {
         </li>
       </ul>
       {q.isPending ? (
-        <Skeleton className="h-24 w-full rounded-lg" />
+        <Skeleton className="h-24 w-full rounded-surface" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : (
@@ -270,7 +270,7 @@ function AddHubDomainDrawer({
                 <Checkbox.Control className="mt-0.5">
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="grid gap-0.5">
+                <span className="grid gap-1">
                   <span className="type-small">{t("console.website.hubDomain.forHub")}</span>
                   <span className="type-caption text-muted">
                     {t("console.website.hubDomain.forHubHelp")}
@@ -424,10 +424,10 @@ function HubDomainCard({
   return (
     <article
       aria-label={d.hostname}
-      className="grid gap-5 rounded-xl border border-separator bg-surface-secondary p-5"
+      className="grid gap-5 rounded-surface border border-separator bg-surface-secondary p-5"
     >
       <header className="flex flex-wrap items-start gap-3">
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="grid min-w-0 flex-1 gap-1">
           <b className="type-small break-all font-mono!" dir="ltr">
             {d.hostname}
           </b>
@@ -466,7 +466,7 @@ function HubDomainCard({
           return (
             <li key={s} className="flex items-start gap-3">
               <StepMark current={current} done={done} failed={failedAt === s} />
-              <span className="grid gap-0.5">
+              <span className="grid gap-1">
                 <b className="type-small">{t.dynamic(`console.settings.domains.stage.${s}`, s)}</b>
                 <span className="type-caption text-muted">{sub(s)}</span>
               </span>
@@ -482,10 +482,10 @@ function HubDomainCard({
             {d.records.map((r) => (
               <li key={`${r.type}:${r.name}`} className="grid gap-2 py-3">
                 <span className="flex items-center gap-3">
-                  <code className="type-caption rounded-md bg-default px-2 py-1 font-semibold!">
+                  <code className="type-caption rounded-control bg-default px-2 py-1 font-semibold!">
                     {r.type}
                   </code>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <span className="type-caption text-muted">
                       {t("console.website.hubDomain.recName")}
                     </span>
@@ -508,7 +508,7 @@ function HubDomainCard({
                   )}
                 </span>
                 <span className="flex items-end gap-3">
-                  <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="grid min-w-0 flex-1 gap-1">
                     <span className="type-caption text-muted">
                       {t("console.website.hubDomain.recValue")}
                     </span>
@@ -559,9 +559,9 @@ function HubDomainCard({
 
       {(standing === "live" || standing === "attention") && d.health ? (
         <section aria-label={t("console.website.hubDomain.health.title")} className="grid gap-2">
-          <ul className="grid divide-y divide-separator rounded-lg border border-separator bg-surface">
+          <ul className="grid divide-y divide-separator rounded-surface border border-separator bg-surface">
             <li className="flex items-start justify-between gap-3 p-3">
-              <span className="grid min-w-0 gap-0.5">
+              <span className="grid min-w-0 gap-1">
                 <b className="type-small">{t("console.website.hubDomain.health.records")}</b>
                 <span className="type-caption text-muted">
                   {d.health.dns === "found"
@@ -582,7 +582,7 @@ function HubDomainCard({
               />
             </li>
             <li className="flex items-start justify-between gap-3 p-3">
-              <span className="grid min-w-0 gap-0.5">
+              <span className="grid min-w-0 gap-1">
                 <b className="type-small">{t("console.website.hubDomain.health.certificate")}</b>
                 <span className="type-caption text-muted">
                   {d.health.certificate === "valid" && d.certificateValidUntil
@@ -634,7 +634,7 @@ function HubDomainCard({
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
           {standing === "live" || standing === "attention" ? (
             standing === "live" ? (
-              <span className="grid gap-0.5">
+              <span className="grid gap-1">
                 <b className="type-small">{t("console.website.hubDomain.removeTitle")}</b>
                 <span className="type-caption text-muted">
                   {t("console.website.hubDomain.removeHelp")}
@@ -770,7 +770,7 @@ function Fact({
   return (
     <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd className="grid gap-0.5">
+      <dd className="grid gap-1">
         <span
           className={clsx("font-semibold", mono && "break-all font-mono")}
           dir={mono ? "ltr" : undefined}

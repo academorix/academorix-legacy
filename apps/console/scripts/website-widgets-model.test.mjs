@@ -23,7 +23,6 @@ import {
   siteLocales,
   snippetParts,
   stepIndex,
-  stepStates,
   STEPS,
   testPageUrl,
   PINNED_LOADER,
@@ -50,11 +49,10 @@ test("a stored draft is read field by field; anything unknown falls back", () =>
   );
 });
 
-test("six steps, with done, current and upcoming", () => {
+test("six steps, in order", () => {
   assert.equal(STEPS.length, 6);
   assert.equal(stepIndex("code"), 4);
   assert.equal(stepIndex("nope"), 0);
-  assert.deepEqual(stepStates(2), ["done", "done", "current", "upcoming", "upcoming", "upcoming"]);
 });
 
 test("the code: loader on the site address with the key, the element, the fallback link escaped", () => {

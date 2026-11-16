@@ -95,6 +95,16 @@
   --font-endorse: "IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * The corner roles screens write (ui.md "Radius roles": control 4 px, surface 6 px; `rounded-full`
+ * is the pill). Declared here only until `packages/figentra/theming` generates css/roles.css
+ * (the R1-01 plan), the same two values the Ops stylesheet declares; no screen writes another corner.
+ */
+@theme inline {
+  --radius-control: 4px;
+  --radius-surface: 6px;
+}
+
 @theme inline {
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);

@@ -4,14 +4,10 @@
  * 100%). The rest of the console keeps the shared theme until its radius plan lands, so this is
  * scoped to the editor frame, to the drawers that open over it (portalled, hence the :has() on the
  * floating sheet whose header carries data-editor-drawer) and to its dialogs (data-editor-modal).
+ * The corner roles themselves (`rounded-control`, `rounded-surface`) are declared once in
+ * styles.css, not here. This file goes when the theme's component layer takes the board look
+ * (ui.md "Radius roles", "One field look"; the R1-01 plan in packages/figentra/theming).
  */
-:root {
-  /* The board's corner roles (ui.md "Radius roles"): mark 2, control 4, surface 6. Screens write
-     rounded-(--r-control) and the like, never an arbitrary pixel radius. */
-  --r-mark: 2px;
-  --r-control: 4px;
-  --r-surface: 6px;
-}
 
 :is(
   [data-testid="website-editor"],
@@ -76,4 +72,20 @@
 /* The widget set-up with its preview beside it: the board's 560 px form and 616 px preview. */
 [data-overlay-floating]:has([data-drawer-width="with-preview"]) {
   width: min(1176px, 100vw) !important;
+}
+
+/*
+ * The page colour at 55 % with a 6 px blur behind the editor (ui.md "Overlays"). The layer lives
+ * here, not in a screen (ui.md: screens never write z-index): above the console's header, under
+ * the drawers and dialogs that open over the editor.
+ */
+.website-editor-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in oklab, var(--background) 55%, transparent);
+  backdrop-filter: blur(6px);
+  @media (prefers-reduced-motion: reduce) {
+    backdrop-filter: none;
+  }
 }

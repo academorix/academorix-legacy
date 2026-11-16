@@ -38,9 +38,6 @@ const allowed = {
     "src/components/dashboard/my-notifications-view.tsx",
     // Branch rows that expand into a teams sub-table (#59); neither shared table expands rows.
     "src/components/dashboard/structure-view.tsx",
-    // The widget keys (canvas EmbedKeys): a key's "seen on a site not on its list" note is a
-    // full-width row right under that key; neither shared table renders a spanning row.
-    "src/components/website/widgets/keys-tab.tsx",
   ],
   // toast: notification provider layer
   toast: [

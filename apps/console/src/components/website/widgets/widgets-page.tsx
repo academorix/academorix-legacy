@@ -3,11 +3,12 @@ import type { WidgetKeysWire } from "@academorix/domain";
 import { ArrowDownToLine, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { useUrlView } from "@/components/dashboard/layout";
 import { PageHeader } from "@/components/dashboard/ui";
 import { EmptyState, ErrorState, Notice } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { EditorPageTabs, EditorSegment } from "../editor-bits";
@@ -71,9 +72,9 @@ export function WidgetsGate({
       return (
         <EmptyState
           action={
-            <Link className="type-small font-semibold! text-link underline" to="/settings/website">
+            <ArrowLink to="/settings/website">
               {w("console.website.widgets.noBuilder.action")}
-            </Link>
+            </ArrowLink>
           }
           pictogram="venue"
           title={w("console.website.widgets.noBuilder.title")}
@@ -95,10 +96,10 @@ function PageSkeleton() {
   const w = useWidgetT();
   return (
     <div aria-busy aria-label={w("console.website.widgets.loading")} className="space-y-6">
-      <Skeleton className="h-8 w-48 rounded-md" />
-      <Skeleton className="h-4 w-96 max-w-full rounded-md" />
-      <Skeleton className="h-9 w-72 rounded-md" />
-      <Skeleton className="h-48 w-full rounded-xl" />
+      <Skeleton className="h-8 w-48 rounded-control" />
+      <Skeleton className="h-4 w-96 max-w-full rounded-control" />
+      <Skeleton className="h-9 w-72 rounded-control" />
+      <Skeleton className="h-48 w-full rounded-surface" />
     </div>
   );
 }
@@ -208,9 +209,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
       {!published ? (
         <Notice
           actions={
-            <Link className="type-small font-semibold! text-link underline" to="/website">
-              {w("console.website.widgets.notLive.action")}
-            </Link>
+            <ArrowLink to="/website">{w("console.website.widgets.notLive.action")}</ArrowLink>
           }
           kind="warning"
         >
@@ -257,7 +256,7 @@ function DisabledWithReason({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${label}. ${reason}`}
-        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder>
           {icon}

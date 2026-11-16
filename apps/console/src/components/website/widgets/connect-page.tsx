@@ -5,13 +5,14 @@ import {
   useWidgetConnectPreview,
 } from "@academorix/api/react";
 import type { WidgetConnectPreviewWire } from "@academorix/domain";
-import { Check, CircleCheck, CircleXmark, Clock, Lock, Magnifier, Xmark } from "@gravity-ui/icons";
+import { Check, Xmark } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
-import { ErrorState, Notice, notify } from "@/components/platform";
+import { EmptyState, ErrorState, Notice, SuccessState, notify } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -106,46 +107,56 @@ function Loading() {
   );
 }
 
-const VIEW_ICON = {
-  notFound: Magnifier,
-  denied: Lock,
-  off: Lock,
-  expired: Clock,
-  declined: CircleXmark,
-  closed: CircleXmark,
-  done: CircleCheck,
+/** The brand illustration of each closed state (ui.md: empty, error and no-access states draw one). */
+const VIEW_ILLUSTRATION = {
+  notFound: "empty-inbox",
+  denied: "security",
+  off: "security",
+  expired: "empty-schedule",
+  declined: "security",
+  closed: "empty-inbox",
 } as const;
 
-/** A closed state: an icon, one title, one reason, and the way on. */
+/**
+ * A closed state: the platform's EmptyState (brand illustration, one title, one reason) with the way
+ * on; an approved one is the platform's SuccessState (what was done, what comes next, the link).
+ */
 function Message({
   view,
   vars,
   children,
 }: {
-  view: keyof typeof VIEW_ICON;
+  view: keyof typeof VIEW_ILLUSTRATION | "done";
   vars?: Record<string, string>;
   children?: ReactNode;
 }) {
   const w = useWidgetT();
-  const Icon = VIEW_ICON[view];
+  const title = w(`console.website.widgets.connect.${view}.title`, vars);
+  const body = w(`console.website.widgets.connect.${view}.body`, vars);
   return (
-    <section aria-labelledby="connect-title" className="flex flex-col gap-3" data-view={view}>
-      <span
-        className={
-          view === "done"
-            ? "grid size-10 place-items-center rounded-full bg-success-soft text-success-soft-foreground"
-            : "grid size-10 place-items-center rounded-full bg-surface-secondary text-muted"
-        }
-      >
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <h1 className="type-h3" id="connect-title">
-        {w(`console.website.widgets.connect.${view}.title`, vars)}
-      </h1>
-      <p className="type-small text-pretty text-muted">
-        {w(`console.website.widgets.connect.${view}.body`, vars)}
-      </p>
-      {children}
+    <section aria-label={title} data-view={view}>
+      {view === "done" ? (
+        <SuccessState
+          links={[
+            {
+              label: w("console.website.widgets.connect.manage"),
+              to: "/website/widgets?tab=keys",
+            },
+          ]}
+          next={body}
+          title={title}
+        >
+          {children}
+        </SuccessState>
+      ) : (
+        <EmptyState
+          action={children}
+          className="py-6"
+          illustration={VIEW_ILLUSTRATION[view]}
+          title={title}
+          why={body}
+        />
+      )}
     </section>
   );
 }
@@ -163,19 +174,11 @@ function Answer({ code, preview }: { code: string; preview: WidgetConnectPreview
   if (view === "done")
     return (
       <Message vars={vars} view="done">
-        <div className="flex flex-wrap items-center gap-3">
-          {preview.backTo ? (
-            <ExternalLink button="primary" href={preview.backTo}>
-              {w("console.website.widgets.connect.done.back")}
-            </ExternalLink>
-          ) : null}
-          <Link
-            className="type-small font-semibold! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            to="/website/widgets?tab=keys"
-          >
-            {w("console.website.widgets.connect.manage")}
-          </Link>
-        </div>
+        {preview.backTo ? (
+          <ExternalLink button="primary" href={preview.backTo}>
+            {w("console.website.widgets.connect.done.back")}
+          </ExternalLink>
+        ) : null}
       </Message>
     );
   return <Message vars={vars} view={view} />;
@@ -217,7 +220,7 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
           role="admin"
           userId={me?.user.id ?? null}
         />
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-col gap-1">
           <b className="type-small font-semibold!">
             {w("console.website.widgets.connect.ask.signedInAs", { name })}
           </b>
@@ -243,12 +246,9 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
       {limit ? (
         <Notice
           actions={
-            <Link
-              className="type-small font-semibold! text-link underline"
-              to="/website/widgets?tab=keys"
-            >
+            <ArrowLink to="/website/widgets?tab=keys">
               {w("console.website.widgets.connect.ask.openKeys")}
-            </Link>
+            </ArrowLink>
           }
           kind="warning"
         >

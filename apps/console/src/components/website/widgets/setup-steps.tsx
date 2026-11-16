@@ -21,7 +21,6 @@ import {
 } from "@academorix/domain";
 import { CodeBlock } from "@heroui-pro/react/code-block";
 import {
-  ArrowRight,
   Check,
   CircleCheck,
   CircleInfo,
@@ -48,13 +47,13 @@ import {
 } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { formatShortDate, formatTime } from "@/components/dashboard/format";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { Notice, StatusChip, notify } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -131,7 +130,7 @@ function NotYetButton({ label, reason }: { label: string; reason: string }) {
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${label}. ${reason}`}
-        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder variant="secondary">
           {label}
@@ -247,15 +246,15 @@ export function StyleStep({
         />
         <div
           aria-hidden
-          className="grid grid-cols-2 overflow-hidden rounded-(--r-control) shadow-[inset_0_0_0_1px_var(--border)]"
+          className="grid grid-cols-2 overflow-hidden rounded-control shadow-[inset_0_0_0_1px_var(--border)]"
         >
           {(["light", "dark"] as const).map((mode) =>
             draft.theme === "auto" || draft.theme === mode ? (
               <Frame key={mode} className="rounded-none! border-0!" mode={mode} output={output}>
                 <span className="flex items-center gap-2 bg-surface p-3">
                   <Crest academyName={academyName} mode={mode} output={output} size={18} />
-                  <i className="block h-1 flex-auto rounded-sm bg-surface-tertiary" />
-                  <em className="block h-3.5 w-11 shrink-0 rounded-sm bg-accent" />
+                  <i className="block h-1 flex-auto rounded-control bg-surface-tertiary" />
+                  <em className="block h-3.5 w-11 shrink-0 rounded-control bg-accent" />
                 </span>
               </Frame>
             ) : (
@@ -423,7 +422,7 @@ export function ShowsStep({
               <li
                 key={s.key}
                 className={clsx(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold!",
+                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 type-caption font-semibold!",
                   s.shown
                     ? "border-mark bg-accent-soft text-accent-soft-foreground"
                     : "border-field-border text-foreground opacity-50",
@@ -461,31 +460,31 @@ export function ShowsStep({
         ) : records.isPending && chosen.length === 0 ? (
           <div className="grid gap-1.5">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-12 w-full rounded-lg" />
+              <Skeleton key={i} className="h-12 w-full rounded-surface" />
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <p className="type-small rounded-lg border border-separator bg-surface p-3 text-muted">
+          <p className="type-small rounded-surface border border-separator bg-surface p-3 text-muted">
             {w("console.website.widgets.shows.none")}
           </p>
         ) : (
           <ul
             aria-label={listLabel}
-            className="flex flex-col divide-y divide-separator overflow-hidden rounded-(--r-surface) bg-surface-secondary"
+            className="flex flex-col divide-y divide-separator overflow-hidden rounded-surface bg-surface-secondary"
           >
             {rows.map((r) => (
               <li key={r.key} className="flex items-start gap-3 px-4 py-3">
                 {r.onSite ? (
                   <span
                     aria-hidden
-                    className="mt-px grid size-[18px] shrink-0 place-items-center rounded-(--r-mark) bg-accent text-accent-foreground"
+                    className="mt-px grid size-[18px] shrink-0 place-items-center rounded-control bg-accent text-accent-foreground"
                   >
                     <Check className="size-3.5" />
                   </span>
                 ) : (
                   <span
                     aria-hidden
-                    className="mt-px size-[18px] shrink-0 rounded-(--r-mark) border border-field-border opacity-50"
+                    className="mt-px size-[18px] shrink-0 rounded-control border border-field-border opacity-50"
                   />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -502,12 +501,9 @@ export function ShowsStep({
                         label={w("console.website.widgets.shows.notOnSite")}
                         tone="warning"
                       />
-                      <Link
-                        className="type-caption inline-flex items-center gap-1 font-semibold! text-link hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                        to="/website"
-                      >
+                      <ArrowLink size="caption" to="/website">
                         {w("console.website.widgets.shows.addInEditor")}
-                      </Link>
+                      </ArrowLink>
                     </span>
                   )}
                 </span>
@@ -663,8 +659,8 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
         aria-label={w("console.website.widgets.loading")}
         className="flex flex-col gap-3"
       >
-        <Skeleton className="h-4 w-3/4 rounded-md" />
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-4 w-3/4 rounded-control" />
+        <Skeleton className="h-28 w-full rounded-surface" />
       </div>
     );
   if (keys.isError) return <ErrorNote error={keys.error} onRetry={() => void keys.refetch()} />;
@@ -692,13 +688,13 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
           </span>
         </div>
         {key?.sites.length ? (
-          <ul className="flex flex-col divide-y divide-separator overflow-hidden rounded-(--r-surface) bg-surface-secondary">
+          <ul className="flex flex-col divide-y divide-separator overflow-hidden rounded-surface bg-surface-secondary">
             {key.sites.map((s) => {
               const name = s.site.replace(/^https?:\/\//, "");
               return (
                 <li key={s.site} className="flex items-center gap-3 px-4 py-3">
                   <Globe aria-hidden className="size-4 shrink-0 text-muted" />
-                  <span className="flex min-w-0 grow flex-col gap-0.5">
+                  <span className="flex min-w-0 grow flex-col gap-1">
                     <bdi className="type-small truncate font-mono!" dir="ltr">
                       {s.site}
                     </bdi>
@@ -739,7 +735,7 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
             })}
           </ul>
         ) : (
-          <div className="type-small rounded-lg border border-dashed border-separator px-4 py-3 text-muted">
+          <div className="type-small rounded-surface border border-dashed border-separator px-4 py-3 text-muted">
             {w(key ? "console.website.widgets.sites.none" : "console.website.widgets.sites.noKey")}
           </div>
         )}
@@ -878,13 +874,9 @@ export function CodeStep({
               ? w("console.website.widgets.code.keyPublic", { count: key.sites.length })
               : w("console.website.widgets.code.keyNone")}
           </Hint>
-          <Link
-            className="type-small inline-flex shrink-0 items-center gap-1.5 font-semibold! text-foreground hover:underline"
-            to="/website/widgets?tab=keys"
-          >
+          <ArrowLink className="shrink-0" to="/website/widgets?tab=keys">
             {w("console.website.widgets.tab.keys")}
-            <ArrowRight aria-hidden className="size-3.5 text-mark rtl:-scale-x-100" />
-          </Link>
+          </ArrowLink>
         </div>
       </div>
 
@@ -911,7 +903,7 @@ export function CodeStep({
                 </CodeBlock.Header>
                 <pre
                   aria-label={w("console.website.widgets.code.label")}
-                  className="m-0 overflow-x-auto rounded-(--r-surface) bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
+                  className="m-0 overflow-x-auto rounded-surface bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
                   dir="ltr"
                   tabIndex={0}
                   translate="no"
@@ -1130,10 +1122,10 @@ function CheckMySite() {
         <ul
           aria-label={w("console.website.widgets.test.check.results")}
           aria-live="polite"
-          className="flex flex-col gap-1 rounded-lg bg-surface-secondary p-1.5"
+          className="flex flex-col gap-1 rounded-surface bg-surface-secondary p-1.5"
         >
           {results.map((r) => (
-            <li key={r.url} className="flex flex-col gap-1.5 rounded-md px-3 py-2.5">
+            <li key={r.url} className="flex flex-col gap-1.5 rounded-control px-3 py-2.5">
               <span className="flex flex-wrap items-center gap-2">
                 {chip(r)}
                 <bdi className="type-small min-w-0 truncate font-mono!" dir="ltr">

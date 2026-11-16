@@ -346,7 +346,7 @@ export function PublishBrandSummary() {
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-1 rounded-lg border border-separator p-3"
+      className="grid gap-1 rounded-surface border border-separator p-3"
       data-testid="publish-brand-summary"
     >
       <h3 className="type-small font-semibold!" id={id}>

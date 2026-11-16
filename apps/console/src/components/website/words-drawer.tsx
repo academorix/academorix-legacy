@@ -106,8 +106,8 @@ export function WordsDrawer({
       >
         {q.isPending ? (
           <div aria-busy className="grid gap-3">
-            <Skeleton className="h-12 w-full rounded-lg" />
-            <Skeleton className="h-48 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-surface" />
+            <Skeleton className="h-48 w-full rounded-surface" />
           </div>
         ) : q.isError || !view ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
@@ -283,9 +283,9 @@ function PhraseCard({
 
   const Field = long ? TextArea : Input;
   return (
-    <div className="grid gap-2 rounded-(--r-control) bg-surface-secondary p-3">
+    <div className="grid gap-2 rounded-control bg-surface-secondary p-3">
       <div className="flex items-start justify-between gap-3">
-        <span className="grid min-w-0 gap-0.5">
+        <span className="grid min-w-0 gap-1">
           <b className="type-small">
             {t.dynamic(`console.website.words.slot.${p.slot}.name`, p.slot)}
           </b>
@@ -297,7 +297,7 @@ function PhraseCard({
       </div>
       <TextField isInvalid={problems.length > 0} value={value} onChange={onChange}>
         <div className="flex items-baseline justify-between gap-2">
-          <Label className="text-[13px] font-semibold">
+          <Label className="type-small font-semibold!">
             {t("console.website.words.yourWords")}
           </Label>
           <span
@@ -318,7 +318,7 @@ function PhraseCard({
           rows={long ? 3 : undefined}
         />
         {problems.length ? (
-          <span className="type-caption flex flex-col gap-0.5 text-danger" role="alert">
+          <span className="type-caption flex flex-col gap-1 text-danger" role="alert">
             {problems.map((c) => (
               <span key={c.problem}>
                 {t.dynamic(`console.website.words.problem.${c.problem}`, "", {
@@ -380,7 +380,7 @@ function DefaultText({ text }: { text: string }) {
         return m ? (
           <span
             key={i}
-            className="type-caption mx-0.5 rounded-md bg-default px-1.5 py-0.5 font-medium!"
+            className="type-caption mx-0.5 rounded-control bg-default px-1.5 py-0.5 font-medium!"
           >
             {t.dynamic(`console.website.words.placeholder.${m[1]}`, m[1]!)}
           </span>
@@ -407,18 +407,18 @@ function Preview({
   const t = useT();
   const { output } = useStagedTheme("light");
   return (
-    <div className="flex items-center gap-2.5 rounded-(--r-control) bg-background px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--separator)]">
+    <div className="flex items-center gap-2.5 rounded-control bg-background px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--separator)]">
       <span className="shrink-0 type-caption font-semibold! text-muted">
         {t("console.website.words.preview")}
       </span>
       <div
-        className="light flex min-w-0 flex-1 items-center rounded-(--r-mark) bg-background px-3 py-2.5 text-foreground"
+        className="light flex min-w-0 flex-1 items-center rounded-control bg-background px-3 py-2.5 text-foreground"
         dir={dirOf(locale)}
         lang={locale}
         style={output ? frameVars(output, "light") : undefined}
       >
         {group === "buttons" ? (
-          <span className="rounded-md bg-accent px-3.5 py-2.5 type-small font-semibold! text-accent-foreground">
+          <span className="rounded-control bg-accent px-3.5 py-2.5 type-small font-semibold! text-accent-foreground">
             {text}
           </span>
         ) : group === "eyebrows" ? (
@@ -427,12 +427,12 @@ function Preview({
             {text}
           </span>
         ) : slot === "emailSubject" ? (
-          <span className="grid gap-0.5">
+          <span className="grid gap-1">
             <b className="type-caption">{t("console.website.words.subject")}</b>
             <span className="type-small">{text}</span>
           </span>
         ) : group === "form" ? (
-          <span className="flex items-start gap-2 text-[12.5px] text-muted">
+          <span className="flex items-start gap-2 type-caption text-muted">
             <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
             {text}
           </span>

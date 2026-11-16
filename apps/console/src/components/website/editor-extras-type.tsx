@@ -48,7 +48,7 @@ export function TypePairingPicker({
   const t = useT();
   return (
     <section aria-labelledby="website-type-title" className="grid gap-3">
-      <div className="grid gap-0.5">
+      <div className="grid gap-1">
         <h3 className="type-small font-semibold!" id="website-type-title">
           {t("console.website.type.title")}
         </h3>

@@ -47,7 +47,7 @@ export function TeamSwitchesTable({
       <p className="type-small text-muted">{t("console.website.teams.help")}</p>
       <SummaryTable<SiteTeamRowView>
         caption={t("console.website.teams.caption")}
-        headClassName="text-[11px] font-semibold tracking-[0.06em] uppercase"
+        headClassName="type-caption font-semibold! tracking-[0.06em] uppercase"
         columns={[
           {
             id: "team",
@@ -124,7 +124,7 @@ export function TeamSwitchesTable({
           }
           kind="info"
         >
-          <span className="grid gap-0.5">
+          <span className="grid gap-1">
             <b className="font-semibold">
               {t("console.website.teams.waiting", { count: view.changes })}
             </b>
@@ -144,9 +144,9 @@ function TeamCell({ row }: { row: SiteTeamRowView }) {
       : row.ageGroup;
   const sub = [ages, row.branchName].filter(Boolean).join(" · ");
   return (
-    <span className="grid gap-0.5">
+    <span className="grid gap-1">
       <span className="flex flex-wrap items-center gap-2">
-        <b className="text-[13px] leading-tight font-semibold">{row.name}</b>
+        <b className="type-small leading-tight font-semibold!">{row.name}</b>
         <span className="sr-only">{sport(row.sportKey).name}</span>
         {row.changed ? (
           <StatusChip icon={Clock} label={t("console.website.teams.changed")} tone="warning" />
@@ -241,8 +241,8 @@ function CoachCell({
           seed={row.coach.userId}
           userId={row.coach.userId}
         />
-        <span className="grid min-w-0 gap-0.5">
-          <span className="text-[13px] leading-tight font-semibold">{row.coach.name}</span>
+        <span className="grid min-w-0 gap-1">
+          <span className="type-small leading-tight font-semibold!">{row.coach.name}</span>
           {off ? (
             <span className="flex items-center gap-1 type-caption text-muted">
               <Lock aria-hidden className="size-3" />
@@ -287,7 +287,7 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
         {t("console.website.teams.publicHeading")}
       </h2>
       <div
-        className="overflow-hidden rounded-(--r-surface) shadow-[0_0_0_1px_var(--separator)]"
+        className="overflow-hidden rounded-surface shadow-[0_0_0_1px_var(--separator)]"
         dir="ltr"
       >
         <div className="flex items-center gap-3 bg-surface-secondary px-3 py-2.5">
@@ -296,7 +296,7 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
             <span className="size-2.5 rounded-full bg-default" />
             <span className="size-2.5 rounded-full bg-default" />
           </span>
-          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-1 text-center font-mono text-[11.5px] text-muted">
+          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-1 text-center font-mono! type-caption text-muted">
             {host ? `${host}/teams` : "/teams"}
           </span>
         </div>
@@ -305,7 +305,7 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
           style={output ? frameVars(output, "light") : undefined}
         >
           <div className="grid gap-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-mark uppercase">
+            <span className="flex items-center gap-1.5 type-caption font-semibold! tracking-[0.08em] text-mark uppercase">
               <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-mark" />
               {t("console.website.teams.publicEyebrow")}
             </span>
@@ -322,9 +322,9 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
             return (
               <div
                 key={r.teamId}
-                className="grid gap-1.5 rounded-(--r-control) border border-separator p-3"
+                className="grid gap-1.5 rounded-control border border-separator p-3"
               >
-                <b className="text-[13px] leading-tight">{r.name}</b>
+                <b className="type-small leading-tight">{r.name}</b>
                 <span className="type-caption text-muted">
                   {[ages, r.branchName].filter(Boolean).join(" · ")}
                 </span>

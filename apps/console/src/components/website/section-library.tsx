@@ -202,7 +202,7 @@ export function SectionLibrary({
           data-editor-modal=""
         >
           <Modal.Header className="flex flex-row items-center gap-3 border-b border-separator px-5 py-3">
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
               <h2 className="type-body-lg font-semibold!">{t("console.website.library.title")}</h2>
               <span className="type-caption text-muted">{where}</span>
             </span>

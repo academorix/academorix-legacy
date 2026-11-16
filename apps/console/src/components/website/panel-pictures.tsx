@@ -1,4 +1,4 @@
-import { useApi, useMe } from "@academorix/api/react";
+import { useAdminAthletes, useApi, useMe } from "@academorix/api/react";
 import {
   SITE_IMAGE_MAX_ATHLETES,
   SITE_IMAGE_MAX_BYTES,
@@ -21,7 +21,7 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { DropZone } from "@heroui-pro/react/drop-zone";
-import { Button, Checkbox, Label, Link, Radio, RadioGroup } from "@heroui/react";
+import { Button, Checkbox, Label, Radio, RadioGroup } from "@heroui/react";
 import { clsx } from "clsx";
 import {
   createContext,
@@ -37,6 +37,8 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { Notice, notify, StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -153,7 +155,7 @@ function Thumb({
   return (
     <span
       className={clsx(
-        "relative flex aspect-[3/2] shrink-0 items-center justify-center overflow-hidden rounded-(--r-control) border border-separator bg-surface-secondary",
+        "relative flex aspect-[3/2] shrink-0 items-center justify-center overflow-hidden rounded-control border border-separator bg-surface-secondary",
         className,
       )}
     >
@@ -333,7 +335,7 @@ function PictureCard({
   const alt = image.alt[lang] || image.alt[defaultLocale] || "";
   const withdrawn = stored?.removed === "withdrawn";
   return (
-    <div className="grid gap-3 rounded-(--r-surface) border border-separator bg-surface p-3">
+    <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
       <div className="flex items-start gap-3">
         <StoredThumb className="w-20" imageKey={image.key} />
         <div className="grid min-w-0 flex-1 gap-1">
@@ -392,7 +394,7 @@ function LogoCard({
 }) {
   const t = useT();
   return (
-    <div className="grid gap-3 rounded-(--r-surface) border border-separator bg-surface p-3">
+    <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
       <div className="flex items-center gap-3">
         <StoredThumb className="w-20" imageKey={image.key} />
         <div className="grid min-w-0 flex-1 gap-1">
@@ -461,7 +463,7 @@ export function GalleryPictures({
               content: (
                 <span className="flex min-w-0 items-center gap-2">
                   <StoredThumb className="w-12" imageKey={img.key} />
-                  <span className="grid min-w-0 gap-0.5">
+                  <span className="grid min-w-0 gap-1">
                     <span className="type-small truncate font-medium!">
                       <bdi dir="auto">{name}</bdi>
                     </span>
@@ -508,7 +510,7 @@ export function GalleryPictures({
           }}
         />
       ) : (
-        <p className="type-small rounded-(--r-surface) border border-dashed border-separator px-3 py-4 text-center text-muted">
+        <p className="type-small rounded-surface border border-dashed border-separator px-3 py-4 text-center text-muted">
           {t("console.website.gallery.empty")}
         </p>
       )}
@@ -754,7 +756,7 @@ function DrawerBody({
             ) : picked || image ? (
               <StoredThumb className="w-24" imageKey={(picked ?? image)!.key} />
             ) : null}
-            <div className="grid min-w-0 flex-1 gap-0.5">
+            <div className="grid min-w-0 flex-1 gap-1">
               <span className="type-small truncate font-semibold!">
                 <bdi dir="auto">
                   {file?.name ??
@@ -841,7 +843,7 @@ function DrawerBody({
               <Radio key={s} className="mt-0! w-full" value={s}>
                 <Radio.Content
                   className={clsx(
-                    "flex w-full items-start gap-3 rounded-(--r-surface) border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
+                    "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
                     s === "other"
                       ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
                       : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
@@ -850,7 +852,7 @@ function DrawerBody({
                   <Radio.Control className="mt-0.5">
                     <Radio.Indicator />
                   </Radio.Control>
-                  <span className="grid min-w-0 gap-0.5">
+                  <span className="grid min-w-0 gap-1">
                     <span className="type-small font-semibold!">
                       {t.dynamic(`console.website.picture.people.${s}`, s)}
                     </span>
@@ -930,9 +932,9 @@ function DrawerBody({
               label={t("console.website.picture.chooseAnother")}
               onPick={(f) => pick(f)}
             />
-            <Link className="type-small" href="/health/consents">
+            <ArrowLink to="/health/consents">
               {t("console.website.picture.consentCentre")}
-            </Link>
+            </ArrowLink>
           </div>
         ) : null}
       </div>
@@ -973,24 +975,24 @@ function MediaLibrary({
       <span className="type-small font-medium!">{t("console.website.picture.library")}</span>
       <ul
         aria-label={t("console.website.picture.library")}
-        className="grid grid-cols-3 gap-1.5 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5"
+        className="grid grid-cols-3 gap-1.5 rounded-surface border border-separator bg-surface-secondary p-1.5"
       >
         {rows.slice(0, 24).map((p) => (
           <li key={p.key}>
-            <button
+            <Pressable
               aria-label={t("console.website.picture.libraryUse", {
                 size: `${p.width} × ${p.height}`,
               })}
               aria-pressed={selected === p.key}
               className={clsx(
-                "block w-full rounded-(--r-control) border p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface",
+                "block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
                 selected === p.key ? "border-mark bg-accent-soft/40" : "border-transparent",
               )}
-              type="button"
-              onClick={() => onPick(p)}
+              isSelected={selected === p.key}
+              onPress={() => onPick(p)}
             >
               <StoredThumb className="w-full" imageKey={p.key} />
-            </button>
+            </Pressable>
           </li>
         ))}
       </ul>
@@ -1045,33 +1047,27 @@ function AthleteTags({
 }) {
   const t = useT();
   const api = useApi();
-  const [known, setKnown] = useState<
+  // Names for children already tagged (the draft keeps ids only): the roster read, cached, with
+  // its refusal said in a toast; the ones found by searching below are kept beside it.
+  const roster = useAdminAthletes({});
+  const [found, setFound] = useState<
     Map<string, { name: string; team: string; avatar: Athlete["avatar"] }>
   >(() => new Map());
+  const known = useMemo(() => {
+    const map = new Map(found);
+    for (const r of roster.data ?? [])
+      if (athletes.includes(r.athlete.id))
+        map.set(r.athlete.id, {
+          name: `${r.athlete.firstName} ${r.athlete.lastName}`.trim(),
+          team: r.teams.map((x) => x.name).join(", "),
+          avatar: r.athlete.avatar ?? null,
+        });
+    return map;
+  }, [found, roster.data, athletes]);
   const headId = useId();
-  // Names for children already tagged (the draft keeps ids only).
   useEffect(() => {
-    const missing = athletes.filter((id) => !known.has(id));
-    if (!missing.length) return;
-    let live = true;
-    void api.adminAthletes({}).then((rows) => {
-      if (!live) return;
-      setKnown((m) => {
-        const next = new Map(m);
-        for (const r of rows)
-          if (athletes.includes(r.athlete.id))
-            next.set(r.athlete.id, {
-              name: `${r.athlete.firstName} ${r.athlete.lastName}`.trim(),
-              team: r.teams.map((x) => x.name).join(", "),
-              avatar: r.athlete.avatar ?? null,
-            });
-        return next;
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, [api, athletes, known]);
+    if (roster.isError) notify.apiError(roster.error);
+  }, [roster.isError, roster.error]);
   const full = athletes.length >= SITE_IMAGE_MAX_ATHLETES;
   return (
     <div aria-labelledby={headId} className="grid gap-2" role="group">
@@ -1097,7 +1093,7 @@ function AthleteTags({
             .slice(0, 50)
             .map((r) => {
               const name = `${r.athlete.firstName} ${r.athlete.lastName}`.trim();
-              setKnown((m) =>
+              setFound((m) =>
                 m.has(r.athlete.id)
                   ? m
                   : new Map(m).set(r.athlete.id, {
@@ -1120,15 +1116,12 @@ function AthleteTags({
         }}
       />
       {athletes.length ? (
-        <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+        <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
           {athletes.map((id) => {
             const a = known.get(id);
             const name = a?.name || t("console.website.picture.childLoading");
             return (
-              <li
-                key={id}
-                className="flex items-center gap-2 rounded-(--r-control) bg-surface p-1.5"
-              >
+              <li key={id} className="flex items-center gap-2 rounded-control bg-surface p-1.5">
                 <RoleAvatar
                   decorative
                   avatar={a?.avatar ?? null}
@@ -1138,7 +1131,7 @@ function AthleteTags({
                   seed={id}
                   shape="circle"
                 />
-                <span className="grid min-w-0 flex-1 gap-0.5">
+                <span className="grid min-w-0 flex-1 gap-1">
                   <span className="type-small truncate font-semibold!">
                     <bdi dir="auto">{name}</bdi>
                   </span>

@@ -25,6 +25,7 @@ import { useMemo, useState } from "react";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatBps, formatShortDate } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip } from "@/components/platform";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -162,7 +163,7 @@ export function FeesOffers({
   const max = data?.limits.offers ?? SITE_V2_LIMITS.offers;
   const campMax = data?.limits.camps ?? SITE_V2_LIMITS.camps;
 
-  if (q.isPending) return <Skeleton aria-busy className="h-32 w-full rounded-lg" />;
+  if (q.isPending) return <Skeleton aria-busy className="h-32 w-full rounded-surface" />;
   if (q.isError || !data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   // A chosen offer Finance no longer lists (switched off, deleted), or one that has ended, blocks the save.
@@ -428,17 +429,16 @@ function ChooseOffers({
                     const full = !on && refs.length >= max;
                     return (
                       <li key={o.ref}>
-                        <button
+                        <Pressable
                           aria-pressed={on}
                           className={clsx(
-                            "flex w-full items-start gap-3 rounded-(--r-control) p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                            "flex w-full items-start gap-3 rounded-control p-2 text-start",
                             on && "bg-accent-soft",
-                            !blocked && !full && "[@media(hover:hover)]:hover:bg-surface-secondary",
-                            (blocked || full) && "opacity-60",
+                            !blocked && !full && "data-[hovered=true]:bg-surface-secondary",
                           )}
-                          disabled={blocked || full}
-                          type="button"
-                          onClick={() => toggle(o)}
+                          isDisabled={blocked || full}
+                          isSelected={on}
+                          onPress={() => toggle(o)}
                         >
                           <span
                             aria-hidden
@@ -457,7 +457,7 @@ function ChooseOffers({
                               <WhenChip now={now} o={o} />
                             </span>
                           </span>
-                        </button>
+                        </Pressable>
                       </li>
                     );
                   })}

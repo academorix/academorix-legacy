@@ -81,7 +81,7 @@
       "version": "0.0.1",
       "date": "2026-11-16",
       "totalGzip": 4194304,
-      "note": "Total (lazy chunks) raised 3900 -> 4096 KiB: the academy sites and Website editor revamp (editor panels, widget set-up and keys, Teams page, Words and Policies, tiptap rich text for news posts, Ops Website screens) measured 3989.3 KiB, all in lazy route chunks. Initial (1256.0 of 1341 KiB) and largest chunk (502.5 of 512 KiB) are under budget and unchanged. Follow-up: ratchet total back down after the editor's rich text is split."
+      "note": "Total (lazy chunks) raised 3900 -> 4096 KiB: the academy sites and Website editor revamp (editor panels, widget set-up and keys, Teams page, Words and Policies, tiptap rich text for news posts, Ops Website screens) measured 3989.3 KiB, all in lazy route chunks. Initial (1256.0 of 1341 KiB) and largest chunk (502.5 of 512 KiB) are under budget and unchanged. Approval: a LEAD decision of the sites revamp (2026-11-16), not an owner decision (the owner's 2026-11-13 decision covers 3900 KiB); the owner confirms it in the revamp's review. It is not raised again: the next growth must come out of the lazy chunks. Follow-up: ratchet total back down after the editor's rich text is split (the news editor's tiptap into its own lazy chunk)."
     }
   ]
 }

@@ -49,7 +49,8 @@ export async function ensurePrivacyPolicy(page: Page): Promise<"already" | "publ
   await page.getByText("Words and policies", { exact: true }).first().click();
   await page.getByRole("button", { name: "Open" }).last().click();
   const policies = page.getByRole("dialog").filter({ hasText: /Pages your website links to/ });
-  await expect(policies).toBeVisible();
+  // The drawer shows its loading rows until the policies come back: slow on a busy laptop.
+  await expect(policies).toBeVisible({ timeout: 45_000 });
   const card = policies.getByRole("region", { name: "Privacy policy" });
   let outcome: "already" | "published" = "already";
   if (await card.getByText("Draft, not published").isVisible()) {

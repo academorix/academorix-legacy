@@ -104,7 +104,7 @@ function ResultsTeams({ section: s, onChange, locales }: ResultsFieldsProps) {
       {teams.isPending ? (
         <div aria-busy className="grid gap-2 pt-2">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-11 w-full rounded-lg" />
+            <Skeleton key={i} className="h-11 w-full rounded-surface" />
           ))}
         </div>
       ) : teams.isError ? (
@@ -185,7 +185,7 @@ function TeamRow({
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="grid min-w-0 flex-1 gap-1">
             <Label className="type-small font-semibold!">
               <bdi dir="auto">{team.name}</bdi>
             </Label>
@@ -210,7 +210,7 @@ function TeamRow({
           )
         }
       >
-        <Switch.Content className="flex flex-col items-end gap-0.5">
+        <Switch.Content className="flex flex-col items-end gap-1">
           <span className="type-caption text-muted">{t("console.website.results.hide")}</span>
           <Switch.Control>
             <Switch.Thumb />

@@ -87,8 +87,8 @@ export function StatusRow({
   chip?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-separator bg-surface-secondary p-3">
-      <span className="grid min-w-0 gap-0.5">
+    <div className="flex items-start justify-between gap-3 rounded-surface border border-separator bg-surface-secondary p-3">
+      <span className="grid min-w-0 gap-1">
         <b className="type-small">{title}</b>
         {detail ? <span className="type-caption text-muted">{detail}</span> : null}
       </span>

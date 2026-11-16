@@ -157,7 +157,7 @@ export function AllLangText({
   const id = useId();
   return (
     <fieldset aria-describedby={help ? `${id}-help` : undefined} className="grid min-w-0 gap-1.5">
-      <legend className="mb-1.5 text-[13px] leading-snug font-semibold">{label}</legend>
+      <legend className="mb-1.5 type-small leading-snug font-semibold!">{label}</legend>
       {locales.map((l) => {
         const text = value?.[l] ?? "";
         return (
@@ -251,7 +251,7 @@ export function Toggle({
       onChange={onChange}
     >
       <Switch.Content className="flex w-full items-start justify-between gap-3">
-        <span className="grid min-w-0 gap-0.5">
+        <span className="grid min-w-0 gap-1">
           <Label className="type-small font-semibold!">{label}</Label>
           {help ? (
             <span className="type-caption text-muted" id={id}>
@@ -321,7 +321,7 @@ export function PictureChoice<T extends string>({
   const id = useId();
   return (
     <div className="grid gap-2">
-      <span className="text-[13px] leading-snug font-semibold" id={id}>
+      <span className="type-small leading-snug font-semibold!" id={id}>
         {label}
       </span>
       <ChoiceCards<T>
@@ -353,7 +353,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div className="grid gap-1.5">
-      <span aria-hidden className="text-[13px] leading-snug font-semibold">
+      <span aria-hidden className="type-small leading-snug font-semibold!">
         {label}
       </span>
       <EditorSegment<T>
@@ -511,7 +511,7 @@ export function FieldGroup({
   return (
     <section
       aria-label={title}
-      className="grid gap-4 rounded-(--r-surface) border border-separator bg-surface p-3"
+      className="grid gap-4 rounded-surface border border-separator bg-surface p-3"
     >
       <div className="flex min-h-8 items-center gap-2">
         <h4 className="type-small min-w-0 flex-1 font-semibold!">{title}</h4>
@@ -526,7 +526,7 @@ export function FieldGroup({
 export function ListHead({ label, count, id }: { label: string; count?: string; id?: string }) {
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-2">
-      <span className="text-[13px] leading-snug font-semibold" id={id}>
+      <span className="type-small leading-snug font-semibold!" id={id}>
         {label}
       </span>
       {count ? <span className="type-caption shrink-0 text-muted">{count}</span> : null}

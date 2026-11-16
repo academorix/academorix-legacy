@@ -61,7 +61,7 @@ export function UsageTab({ query }: { query: Query }) {
         className="grid gap-4 md:grid-cols-4"
       >
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
+          <Skeleton key={i} className="h-28 rounded-surface" />
         ))}
       </div>
     );
@@ -142,7 +142,7 @@ export function UsageTab({ query }: { query: Query }) {
         <div className="grid items-start gap-4 lg:grid-cols-12">
           <section
             aria-labelledby="usage-by-site"
-            className="overflow-hidden rounded-xl border border-separator bg-surface lg:col-span-7"
+            className="overflow-hidden rounded-surface border border-separator bg-surface lg:col-span-7"
           >
             <div className="flex items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
               <h2 className="type-small font-semibold!" id="usage-by-site">
@@ -220,7 +220,7 @@ export function UsageTab({ query }: { query: Query }) {
           </section>
           <section
             aria-labelledby="usage-by-widget"
-            className="overflow-hidden rounded-xl border border-separator bg-surface lg:col-span-5"
+            className="overflow-hidden rounded-surface border border-separator bg-surface lg:col-span-5"
           >
             <div className="flex items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
               <h2 className="type-small font-semibold!" id="usage-by-widget">
@@ -283,7 +283,7 @@ export function UsageTab({ query }: { query: Query }) {
 
       <section
         aria-labelledby="usage-how"
-        className="flex flex-col gap-2 rounded-xl border border-separator bg-surface-secondary p-4"
+        className="flex flex-col gap-2 rounded-surface border border-separator bg-surface-secondary p-4"
       >
         <h2 className="type-small font-semibold!" id="usage-how">
           {w("console.website.widgets.usage.how.title")}

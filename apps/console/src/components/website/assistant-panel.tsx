@@ -169,7 +169,7 @@ function AssistantChat({
       <header className="flex items-start gap-3 border-b border-separator px-4 py-3">
         <span
           aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary"
+          className="grid size-9 shrink-0 place-items-center rounded-control bg-surface-secondary"
         >
           <AiMark size={16} />
         </span>
@@ -348,7 +348,7 @@ function Exchange({
           shape="circle"
           userId={draft.createdById}
         />
-        <div className="rounded-lg bg-surface-secondary px-3 py-2 type-small">
+        <div className="rounded-surface bg-surface-secondary px-3 py-2 type-small">
           {t("console.website.assistant.askAbout")}{" "}
           <b>@{section ? name(section, draft.locale) : t("console.website.assistant.removed")}</b>
           {". "}
@@ -356,7 +356,7 @@ function Exchange({
         </div>
       </div>
       {/* The board's AI card: a 1 px ring and a 6 % wash in the AI ink (Academorix lime). */}
-      <div className="grid gap-2 rounded-lg bg-[color-mix(in_oklch,var(--ai-ink)_6%,var(--surface))] p-3.5 shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--ai-ink)_55%,transparent)]">
+      <div className="grid gap-2 rounded-surface bg-[color-mix(in_oklch,var(--ai-ink)_6%,var(--surface))] p-3.5 shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--ai-ink)_55%,transparent)]">
         <div className="grid gap-2">
           <AiDraftTag className="w-fit" />
           <div className="grid gap-2" lang={draft.locale}>
@@ -499,7 +499,7 @@ function AskField({
       {options.length ? (
         <ul
           aria-label={t("console.website.assistant.pickSection")}
-          className="flex flex-col gap-1 rounded-lg border border-separator bg-overlay p-1.5 shadow-overlay"
+          className="flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1.5 shadow-overlay"
         >
           {options.map((s) => (
             <li key={s.id}>

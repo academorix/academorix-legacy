@@ -32,8 +32,7 @@ import {
   Skeleton,
   TextField,
 } from "@heroui/react";
-import { clsx } from "clsx";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
@@ -128,7 +127,7 @@ export function KeysTab({
       ) : null}
       <section
         aria-label={w("console.website.widgets.tab.keys")}
-        className="overflow-hidden rounded-xl border border-separator bg-surface"
+        className="overflow-hidden rounded-surface border border-separator bg-surface"
       >
         {data.keys.length ? (
           <KeysTable
@@ -185,7 +184,7 @@ function TableSkeleton() {
       className="flex flex-col gap-3"
     >
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-12 w-full rounded-lg" />
+        <Skeleton key={i} className="h-12 w-full rounded-surface" />
       ))}
     </div>
   );
@@ -248,7 +247,7 @@ function KeysTable({
       id: "key",
       header: w("console.website.widgets.keys.col.key"),
       cell: (k) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex flex-col gap-1">
           <b className="type-small font-semibold!">{k.name}</b>
           <bdi className="type-caption font-mono! text-muted" dir="ltr">
             {k.prefix}…
@@ -360,7 +359,7 @@ function KeysTable({
         {seen.length ? (
           <ul className="flex flex-col gap-1 border-t border-separator p-1.5">
             {seen.map(({ k, s }) => (
-              <li key={`${k.id}:${s.host}`} className="rounded-lg bg-warning-soft px-3 py-2.5">
+              <li key={`${k.id}:${s.host}`} className="rounded-surface bg-warning-soft px-3 py-2.5">
                 {seenRow(k, s)}
               </li>
             ))}
@@ -369,46 +368,17 @@ function KeysTable({
       </>
     );
   // Wider: the board's table, a key's "seen on" note as a full-width row right under it.
-  const th =
-    "px-4 py-3 text-start type-caption font-semibold! tracking-[0.06em] text-muted uppercase rtl:tracking-normal rtl:normal-case";
   return (
-    <div className="overflow-x-auto">
-      <table className="type-small w-full min-w-[880px]">
-        <caption className="sr-only">{w("console.website.widgets.tab.keys")}</caption>
-        <thead>
-          <tr>
-            {columns.map((c) => (
-              <th key={c.id} className={clsx(th, c.align === "end" && "text-end")} scope="col">
-                {c.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {keys.map((k, i) => (
-            <Fragment key={k.id}>
-              <tr className="border-t border-separator">
-                {columns.map((c) => (
-                  <td
-                    key={c.id}
-                    className={clsx("px-3 py-2.5 align-middle", c.align === "end" && "text-end")}
-                  >
-                    {c.cell(k, i)}
-                  </td>
-                ))}
-              </tr>
-              {k.seenElsewhere.map((s) => (
-                <tr key={`${k.id}:${s.host}`} className="bg-warning-soft">
-                  <td className="px-3 py-2.5" colSpan={columns.length}>
-                    {seenRow(k, s)}
-                  </td>
-                </tr>
-              ))}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SummaryTable
+      caption={w("console.website.widgets.tab.keys")}
+      columns={columns}
+      getRowId={(k) => k.id}
+      headClassName="tracking-[0.06em] uppercase rtl:tracking-normal rtl:normal-case"
+      minWidth={880}
+      noteClassName="bg-warning-soft"
+      rows={keys}
+      rowNotes={(k) => k.seenElsewhere.map((s) => <span key={s.host}>{seenRow(k, s)}</span>)}
+    />
   );
 }
 
@@ -536,7 +506,7 @@ function OldKeys({
   return (
     <section
       aria-labelledby="widget-old-keys"
-      className="overflow-hidden rounded-xl border border-separator bg-surface"
+      className="overflow-hidden rounded-surface border border-separator bg-surface"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
         <h2 className="type-small font-semibold!" id="widget-old-keys">
@@ -548,9 +518,9 @@ function OldKeys({
       </div>
       <ul className="flex flex-col gap-1 p-1.5">
         {old.map((o) => (
-          <li key={o.id} className="flex flex-wrap items-start gap-3 rounded-lg px-2.5 py-2.5">
+          <li key={o.id} className="flex flex-wrap items-start gap-3 rounded-surface px-2.5 py-2.5">
             <Key aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-            <span className="flex min-w-0 grow basis-64 flex-col gap-0.5">
+            <span className="flex min-w-0 grow basis-64 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-2">
                 <b className="type-small font-semibold!">
                   {o.rotatedAt
@@ -606,7 +576,7 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
       <Modal.Container size="sm">
         <Modal.Dialog data-editor-modal="">
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
-          <Modal.Header className="flex flex-col items-start gap-0.5">
+          <Modal.Header className="flex flex-col items-start gap-1">
             <Modal.Heading className="type-h3">
               {w("console.website.widgets.rotate.title", { name: keyRow?.name ?? "" })}
             </Modal.Heading>
@@ -627,11 +597,11 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
               onChange={(v) => setGrace(v as "keep" | "stop")}
             >
               <Radio className="group" value="keep">
-                <Radio.Content className="flex items-start gap-3 rounded-lg border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
                   <Radio.Control className="mt-0.5">
                     <Radio.Indicator />
                   </Radio.Control>
-                  <span className="flex flex-col gap-0.5">
+                  <span className="flex flex-col gap-1">
                     <Label className="type-small font-semibold!">
                       {w("console.website.widgets.rotate.keep")}
                     </Label>
@@ -644,11 +614,11 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
                 </Radio.Content>
               </Radio>
               <Radio className="group" value="stop">
-                <Radio.Content className="flex items-start gap-3 rounded-lg border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
                   <Radio.Control className="mt-0.5">
                     <Radio.Indicator />
                   </Radio.Control>
-                  <span className="flex flex-col gap-0.5">
+                  <span className="flex flex-col gap-1">
                     <Label className="type-small font-semibold!">
                       {w("console.website.widgets.rotate.stop")}
                     </Label>
@@ -753,7 +723,7 @@ function RevokeFlow({
           <AlertDialog.Dialog className="sm:max-w-[460px]" data-editor-modal="">
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex min-w-0 flex-col gap-1">
                 <AlertDialog.Heading>
                   {w("console.website.widgets.revoke.title", { name: target?.name ?? "" })}
                 </AlertDialog.Heading>
@@ -919,11 +889,11 @@ function NewKeyDialog({
                 <Label>{w("console.website.widgets.newKey.kind")}</Label>
                 {(["live", "test"] as const).map((k) => (
                   <Radio key={k} className="group" value={k}>
-                    <Radio.Content className="flex items-start gap-3 rounded-lg border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                    <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>
-                      <span className="flex flex-col gap-0.5">
+                      <span className="flex flex-col gap-1">
                         <Label className="type-small font-semibold!">
                           {w(`console.website.widgets.newKey.${k}`)}
                         </Label>

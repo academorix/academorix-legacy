@@ -33,6 +33,7 @@ import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode } from "react";
 
 import { ContextMenu, StatusChip, type ContextMenuAction } from "@/components/platform";
+import { Pressable, usePressableState } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { isLiveKind, sectionActions, sectionHeading, type SectionAction } from "./website-model";
@@ -54,12 +55,12 @@ export type { SectionAction };
 
 /** A row's look, shared by the sections, the fixed frame rows and the pages list. */
 export const ROW =
-  "group/row relative flex min-w-0 items-center gap-1.5 rounded-(--r-control) p-1 transition-colors duration-150 hover:bg-surface-secondary active:bg-surface-tertiary";
+  "group/row relative flex min-w-0 items-center gap-1.5 rounded-control p-1 transition-colors duration-(--motion-quick) hover:bg-surface-secondary";
 /** The selected row: the accent tint and its mark (never the hover look: that is a lighter grey). */
 export const ROW_ON = "bg-accent-soft hover:bg-accent-soft";
 /** The pressable middle of a row (its name), with the focus ring. */
 export const ROW_PRESS =
-  "flex min-h-8 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-(--r-control) px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-8 min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-control px-1 text-start";
 
 /** The selected row's mark (ui.md: selected is tint plus mark): a bar on the row's start edge. */
 export function RowMark() {
@@ -234,8 +235,8 @@ export function SectionList({
 /** The kind in bold and the first heading under it, muted (cut short, never wrapped). */
 function RowText({ kind, heading, dim }: { kind: string; heading: string; dim?: boolean }) {
   return (
-    <span className={clsx("flex w-full min-w-0 flex-1 flex-col gap-0.5", dim && "opacity-60")}>
-      <span className="max-w-full truncate text-[13.5px] leading-tight font-semibold">{kind}</span>
+    <span className={clsx("flex w-full min-w-0 flex-1 flex-col gap-1", dim && "opacity-60")}>
+      <span className="max-w-full truncate type-small leading-tight font-semibold!">{kind}</span>
       {heading ? (
         <span className="max-w-full truncate type-caption text-muted">{heading}</span>
       ) : null}
@@ -263,17 +264,17 @@ export function FrameRow({
       <span aria-hidden className="flex shrink-0 text-muted">
         {icon}
       </span>
-      <button
+      <Pressable
         aria-current={isSelected ? "true" : undefined}
         className={ROW_PRESS}
-        type="button"
-        onClick={onPress}
+        isSelected={isSelected}
+        onPress={onPress}
       >
-        <span className="w-full truncate text-[13.5px] leading-tight font-semibold">{label}</span>
+        <span className="w-full truncate type-small leading-tight font-semibold!">{label}</span>
         {summary ? (
           <span className="w-full truncate type-caption text-muted">{summary}</span>
         ) : null}
-      </button>
+      </Pressable>
     </li>
   );
 }
@@ -303,6 +304,7 @@ function SectionRow({
 }) {
   const t = useT();
   const sortable = useSortable({ id: s.id, disabled: readOnly });
+  const grip = usePressableState();
   return (
     <li
       ref={sortable.setNodeRef}
@@ -329,22 +331,23 @@ function SectionRow({
         <button
           ref={sortable.setActivatorNodeRef}
           aria-label={t("console.website.dragSection", { name })}
-          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-(--r-control) text-muted outline-none transition-colors duration-150 hover:bg-surface-tertiary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:cursor-grabbing"
+          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none transition-colors duration-(--motion-quick) data-[hovered=true]:bg-surface-tertiary data-[hovered=true]:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus active:cursor-grabbing"
           type="button"
+          {...grip.props}
           {...sortable.attributes}
           {...sortable.listeners}
         >
           <Grip aria-hidden className="size-4" />
         </button>
       )}
-      <button
+      <Pressable
         aria-current={isSelected ? "true" : undefined}
         className={ROW_PRESS}
-        type="button"
-        onClick={onSelect}
+        isSelected={isSelected}
+        onPress={onSelect}
       >
         <RowText dim={s.hidden} heading={heading} kind={kind} />
-      </button>
+      </Pressable>
       <span className="flex shrink-0 items-center gap-1">
         {marker}
         {isLiveKind(s.kind) ? (

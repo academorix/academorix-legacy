@@ -52,26 +52,18 @@ test("the editor's corner and field scale is scoped, never global", () => {
   assert.match(css, /\[data-overlay-floating\]:has\(\[data-editor-drawer\]\)/);
   assert.match(css, /\[data-editor-modal\]/);
   assert.match(css, /--field-radius: 0\.25rem/);
-  // Only the three corner-role variables are global; nothing else lives on :root, body or html.
+  // Nothing lives on :root, body or html: the corner roles (`rounded-control`, `rounded-surface`)
+  // are declared once in styles.css, no variable is born in the editor's sheet.
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(bare, /^(body|html)/m);
-  assert.equal(
-    [...bare.matchAll(/^:root \{([^}]*)\}/gm)]
-      .flatMap((m) => m[1].match(/--[\w-]+/g))
-      .sort()
-      .join(),
-    "--r-control,--r-mark,--r-surface",
-  );
+  assert.doesNotMatch(bare, /^(body|html|:root)/m);
+  const app = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(app, /--radius-control: 4px;[\s\S]*--radius-surface: 6px;/);
 });
 
 test("no class the console does not define, and no weight a type-* utility beats", () => {
   for (const f of all) {
     const t = read(f);
-    assert.doesNotMatch(
-      t,
-      /\btype-h4\b|rounded-surface|rounded-control/,
-      `${f} uses an undefined class`,
-    );
+    assert.doesNotMatch(t, /\btype-h4\b|rounded-\(--r-/, `${f} uses an undefined class`);
     for (const m of t.matchAll(/"[^"\n]*"/g)) {
       const s = m[0];
       if (!/\btype-(small|caption|body|body-lg|label|h[1-3]|data)\b/.test(s)) continue;
@@ -109,7 +101,7 @@ test("a drawer of the editor and the widget set-up is flush and square, and its 
 
 test("the widget set-up's picture cards are the board's: field fill, 4 px corners, a 2 px mark edge", () => {
   const cards = read("widgets/picture-choices.tsx");
-  assert.match(cards, /rounded-\(--r-control\) border border-field-border bg-field-background/);
+  assert.match(cards, /rounded-control border border-field-border bg-field-background/);
   assert.match(cards, /data-\[selected=true\]:shadow-\[0_0_0_1px_var\(--mark\)\]/);
 });
 

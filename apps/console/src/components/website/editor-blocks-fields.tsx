@@ -105,7 +105,7 @@ function LinkPicture({
   if (image)
     return (
       <div className="grid gap-3">
-        <span className="text-[13px] leading-snug font-semibold">
+        <span className="type-small leading-snug font-semibold!">
           {t("console.website.blocks.picture.title")}
         </span>
         <div className="flex items-start gap-3">
@@ -130,7 +130,7 @@ function LinkPicture({
     );
   return (
     <div className="grid gap-2">
-      <span className="text-[13px] leading-snug font-semibold">
+      <span className="type-small leading-snug font-semibold!">
         {t("console.website.blocks.picture.title")}
       </span>
       <p className="type-caption text-muted">
@@ -233,10 +233,10 @@ function LatestPostsComing() {
   return (
     <section
       aria-labelledby="social-latest"
-      className="grid gap-3 rounded-(--r-surface) border border-separator bg-surface p-3"
+      className="grid gap-3 rounded-surface border border-separator bg-surface p-3"
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="grid gap-0.5">
+        <span className="grid gap-1">
           <b className="type-small" id="social-latest">
             {t("console.website.blocks.social.latest")}
           </b>
@@ -249,7 +249,7 @@ function LatestPostsComing() {
       <ul className="grid gap-2">
         {(["instagram", "facebook", "tiktok"] as const).map((n) => (
           <li key={n} className="flex items-center justify-between gap-2">
-            <span className="grid gap-0.5">
+            <span className="grid gap-1">
               <b className="type-small">
                 {t.dynamic(`console.website.blocks.social.service.${n}`, n)}
               </b>

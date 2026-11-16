@@ -157,7 +157,7 @@ function Diff({ before, after }: { before: string | null; after: string }) {
         ) : p.kind === "old" ? (
           <del
             key={i}
-            className="rounded-sm bg-danger-soft px-0.5 text-danger-soft-foreground"
+            className="rounded-control bg-danger-soft px-0.5 text-danger-soft-foreground"
             title={t("console.website.assistant.diffOld")}
           >
             {p.text}
@@ -165,7 +165,7 @@ function Diff({ before, after }: { before: string | null; after: string }) {
         ) : (
           <ins
             key={i}
-            className="rounded-sm bg-success-soft px-0.5 text-success-soft-foreground no-underline"
+            className="rounded-control bg-success-soft px-0.5 text-success-soft-foreground no-underline"
             title={t("console.website.assistant.diffNew")}
           >
             {p.text}

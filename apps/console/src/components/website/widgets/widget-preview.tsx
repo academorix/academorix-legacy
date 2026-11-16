@@ -120,7 +120,9 @@ export function WidgetPreview({
       aria-label={w("console.website.widgets.preview.label")}
       className={clsx(
         "flex min-h-0 min-w-0 flex-col bg-surface-secondary",
-        stacked ? "rounded-xl border border-separator" : "h-full flex-1 border-e border-separator",
+        stacked
+          ? "rounded-surface border border-separator"
+          : "h-full flex-1 border-e border-separator",
       )}
     >
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
@@ -404,7 +406,10 @@ function DrawnWidget({
       <div className="flex flex-col gap-3">
         <ul className="flex flex-col gap-2">
           {items.slice(0, 4).map((c) => (
-            <li key={c.ref} className="rounded-md border border-separator bg-background px-3 py-2">
+            <li
+              key={c.ref}
+              className="rounded-control border border-separator bg-background px-3 py-2"
+            >
               <b className="type-small block font-semibold!">
                 {choiceLabel(c, lang, fallbackLocale)}
               </b>
@@ -424,7 +429,7 @@ function DrawnWidget({
         </span>
       </div>
     ) : draft.widget === "open-day" ? (
-      <div className="flex flex-wrap items-center gap-3 rounded-md bg-accent-soft px-3 py-3 text-accent-soft-foreground">
+      <div className="flex flex-wrap items-center gap-3 rounded-control bg-accent-soft px-3 py-3 text-accent-soft-foreground">
         <span className="flex min-w-0 flex-1 flex-col">
           <b className="type-small font-semibold!">
             {choiceLabel(items[0]!, lang, fallbackLocale)}
@@ -442,7 +447,7 @@ function DrawnWidget({
         {items.slice(0, 4).map((c) => (
           <li
             key={c.ref}
-            className="flex flex-col gap-1 rounded-md border border-separator bg-background px-3 py-2"
+            className="flex flex-col gap-1 rounded-control border border-separator bg-background px-3 py-2"
           >
             <b className="type-small font-semibold!">{choiceLabel(c, lang, fallbackLocale)}</b>
             {c.description ? (
@@ -461,7 +466,10 @@ function DrawnWidget({
     ) : draft.widget === "branches" ? (
       <ul className="flex flex-col gap-2">
         {items.slice(0, 4).map((c) => (
-          <li key={c.ref} className="rounded-md border border-separator bg-background px-3 py-2">
+          <li
+            key={c.ref}
+            className="rounded-control border border-separator bg-background px-3 py-2"
+          >
             <b className="type-small block font-semibold!">
               {choiceLabel(c, lang, fallbackLocale)}
             </b>
@@ -479,7 +487,7 @@ function DrawnWidget({
         ))}
       </ul>
     ) : (
-      <ul className="flex flex-col divide-y divide-separator rounded-md border border-separator bg-background">
+      <ul className="flex flex-col divide-y divide-separator rounded-control border border-separator bg-background">
         {items.slice(0, 6).map((c) => (
           <li key={c.ref} className="type-small px-3 py-2">
             {choiceLabel(c, lang, fallbackLocale)}
@@ -495,9 +503,9 @@ function DrawnWidget({
       })}
       className={clsx(
         "flex flex-col gap-4",
-        draft.look === "card" && "rounded-lg border border-separator bg-surface p-4 shadow-sm",
+        draft.look === "card" && "rounded-surface border border-separator bg-surface p-4 shadow-sm",
         draft.look === "compact" &&
-          "mx-auto w-full max-w-[320px] rounded-lg border border-separator bg-surface p-3",
+          "mx-auto w-full max-w-[320px] rounded-surface border border-separator bg-surface p-3",
       )}
       role="region"
     >
@@ -527,8 +535,10 @@ function DrawnWidget({
   return (
     <div className="relative flex min-h-[420px] flex-col items-start gap-3">
       <SampleButton>{buttonLabel || title}</SampleButton>
-      <span aria-hidden className="absolute inset-0 rounded-lg bg-foreground opacity-20" />
-      <div className="absolute inset-x-3 top-12 rounded-lg bg-surface shadow-overlay">{card}</div>
+      <span aria-hidden className="absolute inset-0 rounded-surface bg-foreground opacity-20" />
+      <div className="absolute inset-x-3 top-12 rounded-surface bg-surface shadow-overlay">
+        {card}
+      </div>
     </div>
   );
 }
@@ -536,7 +546,7 @@ function DrawnWidget({
 /** A drawn button: it looks like the widget's own, but it is a picture (nothing to press). */
 function SampleButton({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex min-h-10 w-fit items-center rounded-lg bg-accent px-4 type-small font-semibold! text-accent-foreground">
+    <span className="inline-flex min-h-10 w-fit items-center rounded-surface bg-accent px-4 type-small font-semibold! text-accent-foreground">
       {children}
     </span>
   );

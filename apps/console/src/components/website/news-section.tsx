@@ -19,6 +19,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { notify } from "@/components/platform";
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { Segmented, type LangProps } from "./fields";
@@ -141,9 +142,9 @@ export function NewsPosts({
   return (
     <section
       aria-label={t("console.website.news.panelLabel")}
-      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border border-separator bg-surface"
+      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-surface border border-separator bg-surface"
     >
-      <header className="grid gap-0.5 border-b border-separator px-3 py-2.5">
+      <header className="grid gap-1 border-b border-separator px-3 py-2.5">
         <b className="type-body font-semibold!">{t("console.website.news.panelTitle")}</b>
         <span className="type-caption text-muted">{t("console.website.news.panelWhere")}</span>
       </header>
@@ -151,7 +152,7 @@ export function NewsPosts({
         {q.isPending ? (
           <ul aria-busy="true" aria-label={t("console.website.news.posts")} className="grid gap-1">
             {[0, 1, 2].map((i) => (
-              <li key={i} className="grid gap-1.5 rounded-md px-3 py-2.5">
+              <li key={i} className="grid gap-1.5 rounded-control px-3 py-2.5">
                 <Skeleton className="h-4 w-3/4 rounded" />
                 <Skeleton className="h-3 w-1/2 rounded" />
               </li>
@@ -256,15 +257,14 @@ function PostRow({
   const canPublish = post.publishProblems.length === 0;
   const actions = safe.filter((a) => a.id !== "publish" || canPublish);
   return (
-    <li className="flex items-center gap-2 rounded-md bg-surface hover:bg-surface-secondary">
-      <button
-        className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-md px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.98]"
-        type="button"
-        onClick={() => onAction("edit")}
+    <li className="flex items-center gap-2 rounded-control bg-surface hover:bg-surface-secondary">
+      <Pressable
+        className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-control px-3 py-2.5 text-start"
+        onPress={() => onAction("edit")}
       >
         <b className="type-small w-full truncate font-semibold!">{title}</b>
         <span className="type-caption w-full truncate text-muted">{line}</span>
-      </button>
+      </Pressable>
       <NewsStatusChip status={post.shownStatus} />
       <Dropdown>
         <Button

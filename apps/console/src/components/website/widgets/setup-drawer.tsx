@@ -28,15 +28,16 @@ import {
 } from "@/components/dashboard/flows/flow-draft";
 import { formatTime } from "@/components/dashboard/format";
 import { usePersistentFlag } from "@/components/dashboard/layout";
-import { notify } from "@/components/platform";
+import { SuccessState, notify } from "@/components/platform";
 
 import { WebsiteStrings } from "../website-strings";
+import { EditorStepStrip } from "../editor-bits";
 import { CodeStep, ShowsStep, SitesStep, StyleStep, TestStep, WidgetStep } from "./setup-steps";
 import { useWidgetT } from "./strings";
 import { useWidgetsSite, type WidgetsSite } from "./use-widgets-site";
 import { WidgetsGate } from "./widgets-page";
 import { WidgetPreview } from "./widget-preview";
-import { DEFAULT_DRAFT, draftFrom, STEPS, stepStates, type WidgetDraft } from "./widgets-model";
+import { DEFAULT_DRAFT, draftFrom, STEPS, type WidgetDraft } from "./widgets-model";
 
 /*
  * Route: /website/widgets/new — "Add a widget to your site" (canvas EmbedSetup, EmbedSnippet;
@@ -189,6 +190,8 @@ function SetupFlow({
     };
   });
   const { draft, step, savedAt } = state;
+  /** Saved: the last step of the drawer is the platform's success state. */
+  const [finished, setFinished] = useState(false);
 
   const save = useCallback(
     (next: { draft: WidgetDraft; step: number }) => {
@@ -240,10 +243,7 @@ function SetupFlow({
       return;
     }
     writeDraft(storage, key, null);
-    notify.success(w("console.website.widgets.saved.title"), {
-      description: w("console.website.widgets.saved.body"),
-    });
-    overlay.handleSuccess();
+    setFinished(true);
   };
 
   const last = step === STEPS.length - 1;
@@ -294,7 +294,7 @@ function SetupFlow({
           data-editor-drawer=""
           data-drawer-width={sideBySide ? "with-preview" : undefined}
         >
-          <div className="flex min-w-0 grow flex-col gap-0.5">
+          <div className="flex min-w-0 grow flex-col gap-1">
             <Sheet.Heading className="type-title">
               {w("console.website.widgets.drawer.title")}
             </Sheet.Heading>
@@ -333,38 +333,79 @@ function SetupFlow({
           </IconButton>
         </Sheet.Header>
 
-        <StepHead step={step} stepName={stepName} />
+        {finished ? null : (
+          <div className="shrink-0 border-b border-separator px-5 py-3">
+            <EditorStepStrip
+              doneLabel={w("console.website.widgets.drawer.stepDone")}
+              label={w("console.website.widgets.drawer.progress", {
+                step: step + 1,
+                total: STEPS.length,
+                name: stepName(step),
+              })}
+              names={STEPS.map((_, i) => stepName(i))}
+              step={step}
+            />
+          </div>
+        )}
 
         <Sheet.Body className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto py-4 [scrollbar-gutter:stable]">
-          {showPreviewStacked ? <div className="h-[480px] shrink-0">{preview(true)}</div> : null}
-          {body}
+          {finished ? (
+            // The last step of a drawer is the platform's one success state (ui.md).
+            <SuccessState
+              links={[{ label: w("console.website.widgets.tab.widgets"), to: "/website/widgets" }]}
+              next={w("console.website.widgets.saved.body")}
+              title={w("console.website.widgets.saved.title")}
+              onFinish={() => overlay.handleSuccess()}
+            />
+          ) : (
+            <>
+              {showPreviewStacked ? (
+                <div className="h-[480px] shrink-0">{preview(true)}</div>
+              ) : null}
+              {body}
+            </>
+          )}
         </Sheet.Body>
 
         <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {step === 0 ? (
-            <Button variant="ghost" onPress={() => layer.requestClose()}>
-              {w("console.website.widgets.drawer.cancel")}
-            </Button>
+          {finished ? (
+            <>
+              <span className="grow" />
+              <Button onPress={() => overlay.handleSuccess()}>
+                {w("console.website.widgets.drawer.done")}
+              </Button>
+            </>
           ) : (
-            <Button variant="outline" onPress={() => go(step - 1)}>
-              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-              {w(`console.website.widgets.back.${STEPS[step - 1]}`)}
-            </Button>
-          )}
-          <span className="grow" />
-          <span className="type-caption hidden text-muted sm:inline">
-            {w("console.website.widgets.drawer.asYouGo")}
-          </span>
-          {last ? (
-            <Button isPending={create.isPending || update.isPending} onPress={() => void finish()}>
-              <Check aria-hidden className="size-4" />
-              {w("console.website.widgets.drawer.save")}
-            </Button>
-          ) : (
-            <Button onPress={() => go(step + 1)}>
-              {w(`console.website.widgets.continue.${STEPS[step + 1]}`)}
-              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
+            <>
+              {step === 0 ? (
+                <Button variant="ghost" onPress={() => layer.requestClose()}>
+                  {w("console.website.widgets.drawer.cancel")}
+                </Button>
+              ) : (
+                <Button variant="outline" onPress={() => go(step - 1)}>
+                  <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+                  {w(`console.website.widgets.back.${STEPS[step - 1]}`)}
+                </Button>
+              )}
+              <span className="grow" />
+              <span className="type-caption hidden text-muted sm:inline">
+                {w("console.website.widgets.drawer.asYouGo")}
+              </span>
+              {last ? (
+                <Button
+                  isPending={create.isPending || update.isPending}
+                  onPress={() => void finish()}
+                >
+                  <Check aria-hidden className="size-4" />
+                  {w("console.website.widgets.drawer.save")}
+                </Button>
+              ) : (
+                <Button onPress={() => go(step + 1)}>
+                  {w(`console.website.widgets.continue.${STEPS[step + 1]}`)}
+                  <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                </Button>
+              )}
+            </>
           )}
         </Sheet.Footer>
       </div>
@@ -392,7 +433,7 @@ function IconButton({
         aria-label={label}
         aria-pressed={on}
         className={clsx(
-          "rounded-(--r-control)",
+          "rounded-control",
           on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]",
         )}
         size="sm"
@@ -403,62 +444,5 @@ function IconButton({
       </Button>
       <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
     </Tooltip>
-  );
-}
-
-/**
- * The step strip under the header (canvas `.w6-stephead`): six slanted speed bars filled up to
- * the current step, then the six names, done ones with a tick, the current one marked.
- */
-function StepHead({ step, stepName }: { step: number; stepName: (i: number) => string }) {
-  const w = useWidgetT();
-  const states = stepStates(step);
-  return (
-    <div className="flex shrink-0 flex-col gap-2 border-b border-separator px-5 py-3">
-      <span
-        aria-label={w("console.website.widgets.drawer.progress", {
-          step: step + 1,
-          total: STEPS.length,
-          name: stepName(step),
-        })}
-        className="grid grid-cols-6 gap-1"
-        role="img"
-      >
-        {states.map((s, i) => (
-          <i
-            key={i}
-            className={clsx(
-              "block h-1.5 -skew-x-[20deg] rounded-sm",
-              s === "upcoming" ? "bg-surface-tertiary" : "bg-accent",
-              s === "current" && "opacity-60",
-            )}
-          />
-        ))}
-      </span>
-      <ol className="flex justify-between gap-x-3">
-        {states.map((s, i) => (
-          <li
-            key={STEPS[i]}
-            aria-current={s === "current" ? "step" : undefined}
-            className={clsx(
-              "flex min-w-0 items-start gap-1 type-caption ",
-              s === "current" ? "font-semibold! text-foreground" : "text-muted",
-            )}
-          >
-            {s === "done" ? (
-              <>
-                <Check aria-hidden className="mt-px size-3 shrink-0 text-mark" />
-                <span className="whitespace-nowrap">{stepName(i)}</span>
-                <span className="sr-only">{w("console.website.widgets.drawer.stepDone")}</span>
-              </>
-            ) : (
-              <span className="whitespace-nowrap">
-                {i + 1} {stepName(i)}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }

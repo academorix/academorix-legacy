@@ -143,8 +143,8 @@ export function PoliciesDrawer({
           />
         ) : q.isPending ? (
           <div aria-busy className="grid gap-3">
-            <Skeleton className="h-28 w-full rounded-lg" />
-            <Skeleton className="h-28 w-full rounded-lg" />
+            <Skeleton className="h-28 w-full rounded-surface" />
+            <Skeleton className="h-28 w-full rounded-surface" />
           </div>
         ) : q.isError || !q.data ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
@@ -234,7 +234,7 @@ function PolicyCard({
   return (
     <section
       aria-label={name}
-      className="grid gap-3 rounded-xl border border-separator bg-surface-secondary p-4"
+      className="grid gap-3 rounded-surface border border-separator bg-surface-secondary p-4"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-wrap items-baseline gap-2">
@@ -377,7 +377,7 @@ function PolicyDetail({
         </div>
       ) : null}
       {q.isPending ? (
-        <Skeleton className="h-48 w-full rounded-lg" />
+        <Skeleton className="h-48 w-full rounded-surface" />
       ) : q.isError || !d ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : mode === "review" ? (
@@ -524,7 +524,7 @@ function Editor({
         {content.sections.map((s) => (
           <div
             key={s.id}
-            className="grid gap-2 rounded-lg border border-separator bg-surface-secondary p-3"
+            className="grid gap-2 rounded-surface border border-separator bg-surface-secondary p-3"
           >
             <div className="flex items-end gap-2">
               <TextField
@@ -676,7 +676,7 @@ function Editor({
 function PolicyPreview({ content, lang }: { content: SitePolicyContent; lang: SiteLocale }) {
   return (
     <article
-      className="grid gap-3 rounded-lg border border-separator bg-surface p-4"
+      className="grid gap-3 rounded-surface border border-separator bg-surface p-4"
       dir={dirOf(lang)}
       lang={lang}
     >
@@ -730,7 +730,7 @@ function Review({
         return (
           <fieldset
             key={r.id}
-            className="grid gap-2 rounded-xl border border-separator bg-surface-secondary p-3"
+            className="grid gap-2 rounded-surface border border-separator bg-surface-secondary p-3"
           >
             <legend className="sr-only">{heading(r.id)}</legend>
             <div className="flex items-center justify-between gap-2">
@@ -749,7 +749,7 @@ function Review({
             >
               {(["mine", "template"] as const).map((u) => (
                 <Radio key={u} value={u}>
-                  <Radio.Content className="grid gap-1 rounded-lg border border-separator p-2">
+                  <Radio.Content className="grid gap-1 rounded-surface border border-separator p-2">
                     <span className="flex items-center gap-2">
                       <Radio.Control>
                         <Radio.Indicator />
@@ -837,11 +837,11 @@ function Versions({
               <li
                 key={v.version}
                 className={clsx(
-                  "flex items-start justify-between gap-3 rounded-lg border-s-2 p-3",
+                  "flex items-start justify-between gap-3 rounded-surface border-s-2 p-3",
                   live ? "border-accent bg-surface-secondary" : "border-transparent",
                 )}
               >
-                <span className="grid gap-0.5">
+                <span className="grid gap-1">
                   <b className="type-small">
                     {live
                       ? t("console.website.policies.versionLive", { version: v.version })
@@ -932,7 +932,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
         }}
       >
         <Radio value="free">
-          <Radio.Content className="grid gap-0.5 rounded-lg border border-separator p-3">
+          <Radio.Content className="grid gap-1 rounded-surface border border-separator p-3">
             <span className="flex items-center gap-2">
               <Radio.Control>
                 <Radio.Indicator />
@@ -945,7 +945,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
           </Radio.Content>
         </Radio>
         <Radio value="priced">
-          <Radio.Content className="grid gap-0.5 rounded-lg border border-separator p-3">
+          <Radio.Content className="grid gap-1 rounded-surface border border-separator p-3">
             <span className="flex items-center gap-2">
               <Radio.Control>
                 <Radio.Indicator />
@@ -997,7 +997,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
       >
         {registered ? (
           <Radio value="included">
-            <Radio.Content className="grid gap-0.5 rounded-lg border border-separator p-3">
+            <Radio.Content className="grid gap-1 rounded-surface border border-separator p-3">
               <span className="flex items-center gap-2">
                 <Radio.Control>
                   <Radio.Indicator />
@@ -1013,7 +1013,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
           </Radio>
         ) : null}
         <Radio value="none">
-          <Radio.Content className="grid gap-0.5 rounded-lg border border-separator p-3">
+          <Radio.Content className="grid gap-1 rounded-surface border border-separator p-3">
             <span className="flex items-center gap-2">
               <Radio.Control>
                 <Radio.Indicator />

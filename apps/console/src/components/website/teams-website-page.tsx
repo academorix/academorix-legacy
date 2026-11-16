@@ -80,7 +80,7 @@ function TeamsWebsitePage() {
       {q.isPending ? (
         <div aria-busy className="grid gap-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-lg" />
+            <Skeleton key={i} className="h-14 w-full rounded-surface" />
           ))}
         </div>
       ) : q.isError || !view ? (

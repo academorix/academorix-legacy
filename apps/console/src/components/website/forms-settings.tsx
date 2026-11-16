@@ -15,11 +15,11 @@ import {
 } from "@heroui/react";
 import { CircleXmark } from "@gravity-ui/icons";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -41,7 +41,7 @@ const CONFIRM: ConfirmBy[] = ["email", "sms", "choose"];
 const SMS_PROVIDERS: Record<string, string> = { unifonic: "Unifonic", twilio: "Twilio" };
 
 const cardCls =
-  "flex w-full items-start gap-3 rounded-(--r-surface) border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40";
+  "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40";
 
 export function FormsSettingsDrawer({
   isOpen,
@@ -153,7 +153,7 @@ export function FormsSettingsDrawer({
                     {t("console.website.forms.ticked", { n: ticked, total: programmes.length })}
                   </span>
                 </div>
-                <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+                <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
                   {programmes.map((p) => {
                     const on = draft.bookable === "all" || draft.programmes.includes(p.ref);
                     return (
@@ -247,17 +247,17 @@ export function FormsSettingsDrawer({
                       ? t("console.website.forms.smsVia", { provider })
                       : t("console.website.forms.smsReady")}
                   </span>
-                  <Link className="text-link underline-offset-2 hover:underline" to="/apps">
+                  <ArrowLink size="caption" to="/apps">
                     {t("console.website.forms.change")}
-                  </Link>
+                  </ArrowLink>
                 </span>
               ) : (
                 <Notice kind="warning" title={t("console.website.forms.smsMissing")}>
                   <span className="grid gap-1">
                     <span>{t("console.website.forms.smsMissingHelp")}</span>
-                    <Link className="text-link underline-offset-2 hover:underline" to="/apps">
+                    <ArrowLink size="caption" to="/apps">
                       {t("console.website.forms.openSmsApp")}
-                    </Link>
+                    </ArrowLink>
                   </span>
                 </Notice>
               )}
@@ -280,7 +280,7 @@ export function FormsSettingsDrawer({
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>
-                      <span className="grid gap-0.5">
+                      <span className="grid gap-1">
                         <span className="type-small font-semibold!">
                           {t.dynamic(`console.website.forms.mode.${m}`, m)}
                         </span>
@@ -333,7 +333,7 @@ export function FormsSettingsDrawer({
               <h3 className="type-small font-semibold!" id="f-note">
                 {t("console.website.forms.noteTitle")}
               </h3>
-              <blockquote className="rounded-(--r-surface) border border-separator bg-surface-secondary p-3 type-small">
+              <blockquote className="rounded-surface border border-separator bg-surface-secondary p-3 type-small">
                 {t("console.website.forms.note", { name: academyName })}
               </blockquote>
               <span className="type-caption text-muted">{t("console.website.forms.noteHelp")}</span>
@@ -344,9 +344,9 @@ export function FormsSettingsDrawer({
               <h3 className="type-small font-semibold!" id="f-land">
                 {t("console.website.forms.landTitle")}
               </h3>
-              <ul className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface-secondary p-1.5">
+              <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
                 {(["leads", "board", "kept"] as const).map((k) => (
-                  <li className="grid gap-0.5 rounded-field p-2" key={k}>
+                  <li className="grid gap-1 rounded-field p-2" key={k}>
                     <b className="type-small">{t.dynamic(`console.website.forms.land.${k}`, k)}</b>
                     <span className="type-caption text-muted">
                       {t.dynamic(`console.website.forms.land.${k}Help`, "")}
@@ -354,12 +354,9 @@ export function FormsSettingsDrawer({
                   </li>
                 ))}
               </ul>
-              <Link
-                className="type-caption text-link underline-offset-2 hover:underline"
-                to="/enrollment/leads"
-              >
+              <ArrowLink size="caption" to="/enrollment/leads">
                 {t("console.website.forms.openLeads")}
-              </Link>
+              </ArrowLink>
             </section>
 
             {/* Tell your staff */}

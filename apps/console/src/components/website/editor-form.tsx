@@ -163,12 +163,12 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
             </span>
             <ul
               aria-label={t("console.website.formPanel.programmes")}
-              className="grid gap-1 rounded-(--r-surface) border border-separator bg-surface p-1.5"
+              className="grid gap-1 rounded-surface border border-separator bg-surface p-1.5"
             >
               {offered.map((p) => (
                 <li key={p.ref}>
                   <Checkbox
-                    className="w-full rounded-(--r-control) px-1.5 py-1.5"
+                    className="w-full rounded-control px-1.5 py-1.5"
                     isSelected={ticked.has(p.ref)}
                     onChange={(on) => toggle(p.ref, p.label, on)}
                   >
@@ -176,7 +176,7 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
                       <Checkbox.Control className="mt-0.5">
                         <Checkbox.Indicator />
                       </Checkbox.Control>
-                      <span className="grid min-w-0 gap-0.5">
+                      <span className="grid min-w-0 gap-1">
                         <b className="type-small">{p.label}</b>
                         {p.place ? (
                           <span className="type-caption text-muted">{p.place}</span>
@@ -236,10 +236,10 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
         </FieldProblem>
       ) : null}
 
-      <ul className="grid gap-3 rounded-(--r-surface) border border-separator bg-surface p-3">
+      <ul className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
         <li className="type-caption flex items-start gap-2 text-muted">
           <Tray aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span className="grid gap-0.5">
+          <span className="grid gap-1">
             <b className="type-small text-foreground">
               {t("console.website.formPanel.leadsTitle")}
             </b>
@@ -248,7 +248,7 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
         </li>
         <li className="type-caption flex items-start gap-2 text-muted">
           <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span className="grid gap-0.5">
+          <span className="grid gap-1">
             <b className="type-small text-foreground">
               {noticeOn && who.length
                 ? t("console.website.formPanel.noticeTo", { who: who.join(", ") })
@@ -260,7 +260,7 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
         {s.variant === "enquiry" ? (
           <li className="type-caption flex items-start gap-2 text-muted">
             <PersonsLock aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="grid min-w-0 flex-1 gap-1">
               <b className="type-small text-foreground">
                 {t("console.website.formPanel.enquiryTitle")}
               </b>

@@ -73,7 +73,7 @@ export function EditorTabs<T extends string>({
             >
               {tab.label}
               {tab.count != null ? (
-                <span className="ms-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-default px-1 text-[11px] leading-none font-semibold tabular-nums text-default-foreground">
+                <span className="ms-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-default px-1 type-caption leading-none font-semibold! tabular-nums text-default-foreground">
                   {tab.count}
                 </span>
               ) : null}
@@ -137,7 +137,9 @@ export function EditorCrumb({ children }: { children: ReactNode }) {
 
 /**
  * The step strip of a guided drawer (board `w6-stephead`): slanted bars filled up to the current
- * step, then the names: done ones with a tick, the current one bold, the rest numbered.
+ * step, then the names: done ones with a tick, the current one bold, the rest numbered. The one
+ * step strip of the console's guided drawers (the Start drawer and the widget set-up); with more
+ * than three steps the phone shows the current name only and says the others to screen readers.
  */
 export function EditorStepStrip({
   names,
@@ -165,7 +167,7 @@ export function EditorStepStrip({
           <i
             key={n}
             className={clsx(
-              "block h-1.5 -skew-x-[20deg] rounded-sm",
+              "block h-1.5 -skew-x-[20deg] rounded-control",
               state(i) === "upcoming" ? "bg-surface-tertiary" : "bg-accent",
               state(i) === "current" && "opacity-60",
             )}
@@ -180,6 +182,8 @@ export function EditorStepStrip({
             className={clsx(
               "flex min-w-0 items-start gap-1 type-caption ",
               state(i) === "current" ? "font-semibold text-foreground" : "text-muted",
+              // Six names do not fit a phone: only the current one stays (the bars above show the rest).
+              names.length > 3 && state(i) !== "current" && "max-sm:sr-only",
             )}
           >
             {state(i) === "done" ? (
@@ -227,7 +231,7 @@ export function EditorSegment<T extends string>({
     <Segment
       aria-label={ariaLabel}
       className={clsx(
-        "max-w-full gap-0.5 rounded-(--r-control)! bg-field-background! p-0.5! shadow-[inset_0_0_0_1px_var(--field-border)]",
+        "max-w-full gap-1 rounded-control! bg-field-background! p-0.5! shadow-[inset_0_0_0_1px_var(--field-border)]",
         className,
       )}
       selectedKey={value}
@@ -239,9 +243,9 @@ export function EditorSegment<T extends string>({
           key={o.id}
           aria-label={o.textValue}
           className={clsx(
-            "h-7! gap-1.5 rounded-(--r-mark)! px-2.5! text-[13px]! font-medium whitespace-nowrap",
+            "h-7! gap-1.5 rounded-control! px-2.5! type-small font-medium! whitespace-nowrap",
             "data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-            "[&_[data-slot=segment-indicator]]:rounded-(--r-mark) [&_[data-slot=segment-indicator]]:bg-accent-soft [&_[data-slot=segment-indicator]]:shadow-[inset_0_-2px_0_var(--mark)]",
+            "[&_[data-slot=segment-indicator]]:rounded-control [&_[data-slot=segment-indicator]]:bg-accent-soft [&_[data-slot=segment-indicator]]:shadow-[inset_0_-2px_0_var(--mark)]",
           )}
           id={o.id}
           isDisabled={o.isDisabled}
@@ -366,7 +370,7 @@ export function EditorDrawer({
           <Button
             isIconOnly
             aria-label={backLabel ?? t("console.website.drawer.back")}
-            className="size-7 min-w-7 shrink-0 rounded-(--r-control) -ms-1"
+            className="size-7 min-w-7 shrink-0 rounded-control -ms-1"
             size="sm"
             variant="ghost"
             onPress={() => (onBack ? onBack() : layer.requestClose())}
@@ -374,7 +378,7 @@ export function EditorDrawer({
             <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
           </Button>
         )}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           {plain ? null : (
             <span className="flex items-center gap-1.5 type-caption text-muted">
               {crumb ?? t("console.website.words.crumb")}
@@ -391,7 +395,7 @@ export function EditorDrawer({
           <span className="flex min-w-0 items-center gap-2">
             <Sheet.Heading
               className={
-                plain ? "type-title truncate" : "truncate text-[13px] leading-snug font-semibold"
+                plain ? "type-title truncate" : "truncate type-small leading-snug font-semibold!"
               }
             >
               {title}
@@ -406,7 +410,7 @@ export function EditorDrawer({
         <Button
           isIconOnly
           aria-label={t("console.drawer.close")}
-          className="size-7 min-w-7 shrink-0 rounded-(--r-control) -me-1"
+          className="size-7 min-w-7 shrink-0 rounded-control -me-1"
           size="sm"
           variant="ghost"
           onPress={() => layer.requestClose()}

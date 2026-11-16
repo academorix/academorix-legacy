@@ -211,11 +211,6 @@ export const stepIndex = (id: string | null | undefined): number => {
   return i < 0 ? 0 : i;
 };
 
-/** Each step's state for the step strip: done before the current one, then current, then upcoming. */
-export function stepStates(current: number): ("done" | "current" | "upcoming")[] {
-  return STEPS.map((_, i) => (i < current ? "done" : i === current ? "current" : "upcoming"));
-}
-
 // --- the published website's own choices --------------------------------------------------------
 
 type LiveSection = Extract<SiteSectionV2, { kind: WidgetSectionKind }>;

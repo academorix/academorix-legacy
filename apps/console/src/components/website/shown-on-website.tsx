@@ -1,10 +1,9 @@
-import type { SiteReferenceKind, SiteReferences } from "@academorix/api";
-import { useApi, useFlag, websiteKeys } from "@academorix/api/react";
+import type { SiteReferenceKind } from "@academorix/api";
+import { useSiteReference } from "@academorix/api/react";
 import { Globe } from "@gravity-ui/icons";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
 
 import { StatusChip } from "@/components/platform";
+import { ArrowLink } from "@/components/platform/arrow-link";
 import { useI18n, useT } from "@/lib/i18n";
 
 /*
@@ -17,8 +16,6 @@ import { useI18n, useT } from "@/lib/i18n";
  * off. The read shares `useSiteReferences`' cache entry (same key), only the selection differs.
  * Its words stay in the main catalogue (this chip shows on screens outside the editor).
  */
-
-type Ref = SiteReferences["refs"][number];
 
 export function ShownOnWebsite({
   kind,
@@ -35,17 +32,7 @@ export function ShownOnWebsite({
 }) {
   const t = useT();
   const { locale } = useI18n();
-  const api = useApi();
-  const on = useFlag("sites.builder");
-  const q = useQuery({
-    queryKey: websiteKeys.references(kind),
-    queryFn: () => api.siteReferences(kind),
-    select: (r: SiteReferences): Ref | null =>
-      r.refs?.find((x) => x.id === id) ??
-      (r.ids.includes(id) ? { id, label: null, pages: [] } : null),
-    enabled: on,
-    staleTime: 60_000,
-  });
+  const q = useSiteReference(kind, id);
   const ref = q.data;
   if (!ref) return null;
   const pages = ref.pages.map((p) => p.title || p.path);
@@ -65,12 +52,9 @@ export function ShownOnWebsite({
     >
       <StatusChip icon={Globe} label={t("console.website.shownOnWebsite")} tone="accent" />
       {line ? (
-        <Link
-          className="type-caption font-medium! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          to="/website"
-        >
+        <ArrowLink size="caption" to="/website">
           {line}
-        </Link>
+        </ArrowLink>
       ) : null}
     </span>
   );

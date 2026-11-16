@@ -53,7 +53,7 @@ export function PictureChoices<T extends string>({
         <Radio key={o.id} className="mt-0! min-w-0" isDisabled={o.isDisabled} value={o.id}>
           <Radio.Content
             className={clsx(
-              "group flex h-full w-full cursor-(--cursor-interactive) flex-col gap-2 rounded-(--r-control) border border-field-border bg-field-background p-3",
+              "group flex h-full w-full cursor-(--cursor-interactive) flex-col gap-2 rounded-control border border-field-border bg-field-background p-3",
               "transition-[background-color,border-color,transform] duration-[140ms]",
               "data-[hovered=true]:bg-surface-secondary motion-safe:data-[pressed=true]:scale-[0.98]",
               "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[0_0_0_1px_var(--mark)]",
@@ -68,7 +68,7 @@ export function PictureChoices<T extends string>({
               <Radio.Control className="mt-0.5 shrink-0">
                 <Radio.Indicator />
               </Radio.Control>
-              <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="type-small font-semibold!">{o.label}</span>
                   {o.badge}

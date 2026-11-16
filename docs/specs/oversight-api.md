@@ -223,6 +223,13 @@ Details the server must honour:
 - `brief` is `null` when the official may not use the Assistant or the authority has not agreed in
   writing to AI processing (off by default for authority data).
 - Places on the map are area centres and academy branches, never a person's place.
+- **Free text holds no person, in every field.** Every field an official or an academy writes in its
+  own words (notes, grounds, reasons, questions, descriptions, names of a chain or a connection) is
+  checked by the server, not only the academy note: a reference to a child, an email address, six
+  digits or more in any script (Latin, Arabic-Indic, Persian) or a date of birth is refused with
+  `invalid_argument`, reason `person_in_text`, on that field; nothing is kept. A file name, a
+  reference the official is asked for, a recipient's address and a person's name given on purpose
+  (an invitation, a declaration's signer) are not free text in this sense.
 
 ### MAP (`VITE_OVERSIGHT_DATA_MAP`)
 

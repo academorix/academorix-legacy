@@ -3199,6 +3199,7 @@
   "oversight.map.byArea": "حسب {Area}",
   "oversight.map.card.inspection": "{inspection} اليوم {time} · {kind}",
   "oversight.map.card.open": "فتح التفاصيل",
+  "oversight.map.card.openList": "فتح القائمة",
   "oversight.map.card.opens": "انقر لفتح لوحته · Enter من لوحة المفاتيح",
   "oversight.map.cluster": "{name}: {count, plural, one {أكاديمية واحدة} two {أكاديميتان} few {# أكاديميات} other {# أكاديمية}}. {mix}",
   "oversight.map.emergency.facility": "تنبيه طارئ · المنشأة",

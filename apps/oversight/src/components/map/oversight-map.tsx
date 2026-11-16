@@ -810,6 +810,62 @@ const MARK_BUTTON =
 const MARK_STATES =
   "transition-shadow group-data-[hovered=true]/mark:ring-[3px] group-data-[hovered=true]/mark:ring-foreground group-data-[pressed=true]/mark:ring-[3px] group-data-[pressed=true]/mark:ring-mark";
 
+/**
+ * The card a mark shows while it is pointed at, holds the keyboard focus or is tapped (owner
+ * rule: a point on a map is a button with a popover on hover, focus and tap). A mouse or the
+ * keyboard presses the mark to open its drawer, the card having shown already; a tap (touch)
+ * shows the card first, and its own action opens the drawer. A tap elsewhere, or Escape, closes.
+ */
+function usePinnedCard() {
+  const [pinned, setPinned] = useState(false);
+  const holder = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (e: PointerEvent) => {
+      if (!holder.current?.contains(e.target as Node)) setPinned(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPinned(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [pinned]);
+  return { pinned, setPinned, holder };
+}
+
+/** The floating card over a mark: shown on hover and focus when `hover`, and while `pinned`. */
+function MarkCard({
+  pinned,
+  hover,
+  children,
+}: {
+  pinned: boolean;
+  hover: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden={pinned ? undefined : true}
+      className={clsx(
+        "absolute inset-x-0 bottom-full z-10 justify-center pb-2",
+        pinned
+          ? "flex"
+          : hover
+            ? "pointer-events-none hidden group-focus-within/pin:flex group-hover/pin:flex"
+            : "hidden",
+      )}
+    >
+      <span className="block w-64 shrink-0 space-y-2 rounded-surface bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
+        {children}
+      </span>
+    </span>
+  );
+}
+
 function Cluster({
   c,
   largest,
@@ -825,6 +881,8 @@ function Cluster({
 }) {
   const { t, band } = useI18n();
   const { n } = useFmt();
+  const { map } = useMap();
+  const card = usePinnedCard();
   // Three sizes by share of the largest cluster, so a small area is still readable.
   const share = c.count / largest;
   const size = share > 0.6 ? "l" : share > 0.25 ? "m" : "s";
@@ -892,14 +950,23 @@ function Cluster({
   const base = c.label ?? t("oversight.map.cluster", { name: c.name, count: c.count, mix });
   const label = c.notes?.length ? `${base}. ${c.notes.join(". ")}` : base;
   return (
-    <span className="flex items-center gap-2" data-mark="cluster">
+    <span
+      ref={card.holder}
+      className="group/pin relative flex items-center gap-2"
+      data-mark="cluster"
+      data-pinned={card.pinned || undefined}
+    >
       {onPress ? (
         <Button
+          aria-expanded={card.pinned}
           aria-haspopup="dialog"
           aria-label={label}
           className={clsx(MARK_BUTTON, "flex-col items-center")}
           variant="ghost"
-          onPress={onPress}
+          onPress={(e) => {
+            if (e.pointerType === "touch") card.setPinned((on) => !on);
+            else onPress();
+          }}
         >
           {ring}
           {name}
@@ -912,6 +979,42 @@ function Cluster({
           {notes}
         </span>
       )}
+      {onPress ? (
+        <MarkCard hover pinned={card.pinned}>
+          <span className="block font-medium">{c.name}</span>
+          <span className="block text-muted">{base}</span>
+          {card.pinned ? (
+            <span className="flex gap-2">
+              <Button
+                fullWidth
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  card.setPinned(false);
+                  map?.easeTo({
+                    center: [c.at[0], c.at[1]],
+                    zoom: map.getZoom() + 2,
+                    duration: 400,
+                  });
+                }}
+              >
+                {t("oversight.map.zoomIn")}
+              </Button>
+              <Button
+                fullWidth
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  card.setPinned(false);
+                  onPress();
+                }}
+              >
+                {t("oversight.map.card.openList")}
+              </Button>
+            </span>
+          ) : null}
+        </MarkCard>
+      ) : null}
     </span>
   );
 }
@@ -1003,24 +1106,16 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       </span>
     );
   // A tap (touch) shows the card first and the drawer opens from the card's own action; a mouse
-  // or the keyboard opens the drawer at once, the card having shown on hover and on focus.
-  const [pinned, setPinned] = useState(false);
-  const holder = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!pinned) return;
-    const away = (e: PointerEvent) => {
-      if (!holder.current?.contains(e.target as Node)) setPinned(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPinned(false);
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [pinned]);
+  // or the keyboard opens the drawer at once, the card having shown on hover and on focus. A mark
+  // the screen gave no card (a visit, an alert, an office) has its own name for one; a place's
+  // name and a gap's tick are not cards' business: a tap on them acts at once.
+  const { pinned, setPinned, holder } = usePinnedCard();
+  const cardable = onPress !== undefined && pin.kind !== "label" && pin.kind !== "gap";
+  const card =
+    pin.card ?? (cardable ? <span className="block font-medium">{pin.label}</span> : null);
+  // The card shows on hover and focus when the screen drew one, and for an office (its mark does
+  // not say its count); a visit or an alert already has its tooltip.
+  const hover = pin.card !== undefined || (cardable && pin.kind === "office");
   // What the spacing rule reads (`spreadMarks`): where the mark is, what kind it is, and whether
   // it can be pressed (a place name that can be pressed is a mark, one that cannot is a label).
   const spacing = {
@@ -1030,57 +1125,51 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
   };
   const body = onPress ? (
     <Button
-      {...(pin.card ? {} : spacing)}
-      aria-expanded={pin.card ? pinned : undefined}
+      {...(card ? {} : spacing)}
+      aria-expanded={card ? pinned : undefined}
       aria-haspopup="dialog"
       aria-label={pin.label}
       className={MARK_BUTTON}
       variant="ghost"
       onPress={(e) => {
-        if (pin.card && e.pointerType === "touch") setPinned((on) => !on);
+        if (card && e.pointerType === "touch") setPinned((on) => !on);
         else onPress();
       }}
     >
       {mark}
     </Button>
   ) : (
-    <span {...(pin.card ? {} : spacing)} aria-label={pin.label} className="block" role="img">
+    <span {...(card ? {} : spacing)} aria-label={pin.label} className="block" role="img">
       {mark}
     </span>
   );
-  if (!pin.card) return body;
-  // The card shows while the mark is pointed at, focused or tapped (styles.css lifts its marker
-  // over the others). It is a picture of what the drawer holds: the mark's own name already says
-  // it aloud; once tapped it carries the action that opens the drawer.
+  if (!card) return body;
+  // The card is a picture of what the drawer holds: the mark's own name already says it aloud;
+  // once tapped it carries the action that opens the drawer (styles.css lifts its marker).
   return (
-    <span ref={holder} {...spacing} className="group/pin relative block">
+    <span
+      ref={holder}
+      {...spacing}
+      className="group/pin relative block"
+      data-pinned={pinned || undefined}
+    >
       {body}
-      <span
-        aria-hidden={pinned ? undefined : true}
-        className={clsx(
-          "absolute inset-x-0 bottom-full z-10 justify-center pb-2",
-          pinned
-            ? "flex"
-            : "pointer-events-none hidden group-focus-within/pin:flex group-hover/pin:flex",
-        )}
-      >
-        <span className="block w-64 shrink-0 space-y-2 rounded-surface bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
-          {pin.card}
-          {pinned && onPress ? (
-            <Button
-              fullWidth
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                setPinned(false);
-                onPress();
-              }}
-            >
-              {t("oversight.map.card.open")}
-            </Button>
-          ) : null}
-        </span>
-      </span>
+      <MarkCard hover={hover} pinned={pinned}>
+        {card}
+        {pinned && onPress ? (
+          <Button
+            fullWidth
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              setPinned(false);
+              onPress();
+            }}
+          >
+            {t("oversight.map.card.open")}
+          </Button>
+        ) : null}
+      </MarkCard>
     </span>
   );
 }

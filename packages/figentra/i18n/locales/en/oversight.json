@@ -3199,6 +3199,7 @@
   "oversight.map.byArea": "By {area}",
   "oversight.map.card.inspection": "{kind} {inspection} today {time}",
   "oversight.map.card.open": "Open details",
+  "oversight.map.card.openList": "Open list",
   "oversight.map.card.opens": "Click to open its drawer · Enter on the keyboard",
   "oversight.map.cluster": "{name}: {count, plural, one {# academy} other {# academies}}. {mix}",
   "oversight.map.emergency.facility": "Emergency alert · facility",

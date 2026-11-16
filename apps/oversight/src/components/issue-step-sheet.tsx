@@ -395,6 +395,7 @@ export function IssueStepSheet({
                 : undefined
             }
             isInvalid={approverRefusal}
+            isOptional={!needsApprover}
             isRequired={needsApprover}
             label={t("oversight.issue.approver")}
             options={[

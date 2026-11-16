@@ -19,6 +19,7 @@ import { Button, Checkbox, Input, Label, SearchField, TextField } from "@heroui/
 import { useDeferredValue, useState } from "react";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
+import { FieldLabel } from "@/components/field-label";
 import { CountedText } from "@/components/fields";
 import {
   BandChip,
@@ -314,7 +315,7 @@ function ComplaintForm({
           value={phone}
           onChange={setPhone}
         >
-          <Label>{t("oversight.calls.complaint.callback")}</Label>
+          <FieldLabel optional>{t("oversight.calls.complaint.callback")}</FieldLabel>
           <Input className="text-base sm:text-sm" dir="ltr" inputMode="tel" />
           <span className="text-xs text-muted">
             {errors.includes("callbackNumber")
@@ -510,7 +511,7 @@ function NoMatch({
               onChange={setDescription}
             />
             <TextField fullWidth value={phone} onChange={setPhone}>
-              <Label>{t("oversight.calls.complaint.callback")}</Label>
+              <FieldLabel optional>{t("oversight.calls.complaint.callback")}</FieldLabel>
               <Input className="text-base sm:text-sm" dir="ltr" inputMode="tel" />
             </TextField>
             <Button isPending={log.isPending} size="sm" type="submit" variant="primary">

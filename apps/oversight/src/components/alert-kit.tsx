@@ -361,6 +361,7 @@ export function AssignAlertSheet({
           />
         ) : null}
         <Picker
+          isRequired
           label={t("oversight.alerts.assignTo")}
           options={[
             ...assignees.map((o) => ({ id: o.id, label: text(o.name) })),

@@ -166,7 +166,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | One field look: 1 px edge, field fill, 4 px corners, 2 px focus ring; no raw `<input>` | [One field look](#one-field-look) |
 | MUST | A visible label above every field; the placeholder is never the label; the hint under the field | [5g.6](#5g6-forms) |
-| MUST | Required fields pass `isRequired`; SHOULD mark "optional" where most fields are required | [5g.6](#5g6-forms) |
+| MUST | Required fields pass `isRequired` and carry no mark (no asterisk); an optional field says "(optional)" after its label | [5g.6](#5g6-forms) |
 | MUST | Validate on blur and on Continue or Save, never on the first keystroke; re-check while fixing | [5g.6](#5g6-forms) |
 | MUST | Errors under the field with icon and words, saying how to fix; form errors in a `Notice` under the header; focus the first field; never clear input | [5g.6](#5g6-forms) |
 | MUST | Saving by kind: Your settings as you go with Undo; Academy settings on Save; editors autosave; drafts; plain forms on the primary | [5g.6](#5g6-forms) |
@@ -1908,9 +1908,12 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 - **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
   never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
   "2 min").
-- **Required and optional.** **MUST** A required field passes `isRequired` (the label draws the mark and the field
-  gets `aria-required`). **SHOULD** On a form where most fields are required, an optional field adds the word
-  "optional" after its label instead (public forms do this) (owner decision 14 Nov, on recommendation).
+- **Required and optional.** **MUST** A required field passes `isRequired` (the field gets `aria-required`) and its
+  label carries **no mark**: no red asterisk anywhere. **MUST** An optional field says "(optional)" after its label,
+  on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
+  one place (`components/field-label.tsx`: `FieldLabel` / `OptionalMark`; the shared Picker, DayField, ClockField,
+  CountedText and ChoiceCards take `isOptional` or `isRequired` and write it themselves; `styles.css` takes HeroUI's
+  asterisk off). A hint never repeats the word ("Optional.").
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.

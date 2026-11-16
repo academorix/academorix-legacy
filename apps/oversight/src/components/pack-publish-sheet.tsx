@@ -622,6 +622,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
               {t("oversight.standards.publish.dateNow", { date: longDate(plan.takesEffect) })}
             </p>
             <DayField
+              isRequired
               description={t("oversight.standards.publish.dateHint", {
                 min: n(view.rules.minNoticeDays),
               })}
@@ -639,6 +640,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
               onChange={(value) => change({ takesEffect: value || undefined })}
             />
             <Picker
+              isRequired
               description={t("oversight.standards.publish.graceHint")}
               label={t("oversight.standards.publish.graceLabel")}
               options={view.rules.graceDays.map((d) => ({
@@ -665,6 +667,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
             />
             {form.later ? (
               <DayField
+                isRequired
                 label={t("oversight.standards.publish.tellOn")}
                 onChange={(value) => change({ noticeOn: value || undefined })}
               />

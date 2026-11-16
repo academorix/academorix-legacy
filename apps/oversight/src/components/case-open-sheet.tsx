@@ -207,6 +207,7 @@ function Form({
           ownerRefusal ? t("oversight.openCase.error.owner_not_allowed") : fieldError("ownerId")
         }
         isInvalid={ownerRefusal || Boolean(fieldError("ownerId"))}
+        isOptional
         label={t("oversight.openCase.owner")}
         options={options.owners.map((o) => ({
           id: o.id,

@@ -1289,3 +1289,13 @@ body {
     transform: translateX(3px);
   }
 }
+
+/*
+ * Required and optional (ui.md 5g.6): a required field is unmarked, an optional one says
+ * "(optional)" (`components/field-label.tsx`). HeroUI draws a red asterisk after the label of
+ * a field that passes `isRequired`; the field keeps `aria-required`, the label loses the mark.
+ */
+.label--required::after,
+[data-required="true"] > .label::after {
+  content: none;
+}

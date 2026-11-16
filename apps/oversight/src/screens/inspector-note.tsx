@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { CountedText } from "@/components/fields";
 import { PhotoStep } from "@/components/field-kit";
+import { OptionalMark } from "@/components/field-label";
 import { QueryState, ToneChip } from "@/components/kit";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
@@ -130,6 +131,7 @@ function NoteForm({
       <section aria-labelledby="note-photo" className="space-y-2">
         <h2 className="text-sm font-medium" id="note-photo">
           {t("oversight.inspector.note.photo")}
+          <OptionalMark />
         </h2>
         {photo ? (
           <div className="space-y-2 rounded-surface bg-surface p-3 shadow-surface">

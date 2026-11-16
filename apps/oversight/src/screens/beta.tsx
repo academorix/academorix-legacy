@@ -23,6 +23,7 @@ import { useNavigate } from "react-router";
 import { BetaFrame } from "@/components/beta-frame";
 import { BetaStrip } from "@/components/beta-strip";
 import { CodeField, type CodeState } from "@/components/code-field";
+import { FieldLabel } from "@/components/field-label";
 import { ChoiceCards } from "@/components/fields";
 import { Loading, LoadError, PersonAvatar } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -285,10 +286,7 @@ function RequestForm({ access }: { access: BetaAccess }) {
           ) : null}
         </div>
         <CheckboxGroup value={interests} onChange={setInterests}>
-          <Label>
-            {t("oversight.beta.request.interests")}{" "}
-            <span className="text-muted">{t("oversight.beta.request.optional")}</span>
-          </Label>
+          <FieldLabel optional>{t("oversight.beta.request.interests")}</FieldLabel>
           <div className="grid gap-2 sm:grid-cols-2">
             {BETA_INTERESTS.map((i) => (
               <Checkbox key={i} value={i}>

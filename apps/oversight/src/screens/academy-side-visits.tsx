@@ -156,6 +156,7 @@ function TaskSheet({
         <FieldError>{t("oversight.academySide.visits.task.error")}</FieldError>
       </TextField>
       <Picker
+        isRequired
         label={t("oversight.academySide.visits.task.who")}
         options={team.map((p, i) => ({ id: String(i), label: text(p.name) }))}
         value={who ?? "0"}

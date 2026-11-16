@@ -2,13 +2,13 @@ import {
   Autocomplete,
   Description,
   FieldError,
-  Label,
   ListBox,
   SearchField,
   type Key,
 } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { FieldLabel } from "@/components/field-label";
 import { useI18n } from "@/lib/i18n";
 import { matchesQuery, type PickerOption } from "@/lib/picker";
 
@@ -28,6 +28,7 @@ export function Picker({
   description,
   errorMessage,
   isRequired,
+  isOptional = false,
   isDisabled,
   isInvalid,
   chip = false,
@@ -42,6 +43,8 @@ export function Picker({
   description?: ReactNode;
   errorMessage?: ReactNode;
   isRequired?: boolean;
+  /** The field may be left empty: the label says "(optional)". */
+  isOptional?: boolean;
   isDisabled?: boolean;
   isInvalid?: boolean;
   /**
@@ -77,7 +80,9 @@ export function Picker({
         if (open && query) setQuery("");
       }}
     >
-      <Label className={chip ? "sr-only" : undefined}>{label}</Label>
+      <FieldLabel className={chip ? "sr-only" : undefined} optional={isOptional && !chip}>
+        {label}
+      </FieldLabel>
       <Autocomplete.Trigger className={chip ? "min-h-8 py-1 text-sm" : undefined}>
         <Autocomplete.Value className="min-w-0">
           {({ defaultChildren }) =>

@@ -4,7 +4,6 @@ import {
   DatePicker,
   Description,
   FieldError,
-  Label,
   Radio,
   RadioGroup,
   TextArea,
@@ -13,6 +12,8 @@ import {
 } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
+
+import { FieldLabel } from "@/components/field-label";
 
 /*
  * Form fields of the Oversight sheets, on HeroUI parts (ui.md §3): a calendar day, a time of day,
@@ -41,7 +42,7 @@ export function DayField({
       isRequired={isRequired}
       onChange={(d) => onChange(d ? d.toString().slice(0, 10) : "")}
     >
-      <Label>{label}</Label>
+      <FieldLabel optional={!isRequired}>{label}</FieldLabel>
       <DateField.Group fullWidth>
         <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
         <DateField.Suffix>
@@ -104,7 +105,7 @@ export function ClockField({
       isRequired={isRequired}
       onChange={(t) => onChange(t ? `${two(t.hour)}:${two(t.minute)}` : "")}
     >
-      <Label>{label}</Label>
+      <FieldLabel optional={!isRequired}>{label}</FieldLabel>
       <TimeField.Group fullWidth>
         <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
       </TimeField.Group>
@@ -146,7 +147,7 @@ export function CountedText({
       value={value}
       onChange={onChange}
     >
-      <Label>{label}</Label>
+      <FieldLabel optional={!isRequired}>{label}</FieldLabel>
       <TextArea fullWidth className="text-base sm:text-sm" maxLength={max} rows={rows} />
       <Description>
         {description ? <span className="block">{description}</span> : null}
@@ -175,12 +176,15 @@ export function ChoiceCards<T extends string>({
   value,
   onChange,
   columns = 1,
+  isOptional = false,
 }: {
   label: string;
   options: readonly ChoiceOption<T>[];
   value: T | null;
   onChange: (value: T) => void;
   columns?: 1 | 2 | 3;
+  /** The choice may be left unmade: the label says "(optional)". */
+  isOptional?: boolean;
 }) {
   return (
     <RadioGroup
@@ -192,7 +196,7 @@ export function ChoiceCards<T extends string>({
         if (next) onChange(next.id);
       }}
     >
-      <Label>{label}</Label>
+      <FieldLabel optional={isOptional}>{label}</FieldLabel>
       <div
         className={clsx(
           "grid w-full gap-2",

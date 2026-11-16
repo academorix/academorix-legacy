@@ -12,7 +12,7 @@ import {
   useReturnEvidenceUnread,
 } from "@academorix/oversight-api/react";
 import { ChevronLeft, ChevronRight, CircleCheck, FileText, Lock } from "@gravity-ui/icons";
-import { Button, Label, TextArea, TextField } from "@heroui/react";
+import { Button, TextArea, TextField } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -24,6 +24,7 @@ import {
   SafetyChip,
   useWaitWords,
 } from "@/components/evidence-kit";
+import { FieldLabel } from "@/components/field-label";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { Fact, Facts, Loading, OrgTile, Panel } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -308,7 +309,7 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
         ) : null}
 
         <TextField fullWidth className="w-full" value={note} onChange={setNote}>
-          <Label>{t("oversight.evidence.decision.note")}</Label>
+          <FieldLabel optional>{t("oversight.evidence.decision.note")}</FieldLabel>
           <TextArea fullWidth className="text-base sm:text-sm" maxLength={REASON_MAX} rows={2} />
           <span className="text-xs text-muted">{t("oversight.evidence.decision.noteHint")}</span>
         </TextField>

@@ -4,6 +4,7 @@ import { Display, ListCheck, TriangleExclamation, Xmark } from "@gravity-ui/icon
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
@@ -196,6 +197,64 @@ const WALL_PANEL = "xl:flex xl:min-h-0 xl:flex-col xl:overflow-hidden";
  */
 const WALL_ROWS = "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:flex-wrap xl:overflow-hidden";
 
+/**
+ * The rows of a wall list. On the wall (one picture, xl) a row that does not fit wraps to a column
+ * outside the box where it is cut off: those rows are made `inert` (out of the tab order, out of
+ * the accessibility tree) and a quiet line says how many are not shown. Below xl every row shows
+ * and none is touched.
+ */
+function WallRows({
+  wall,
+  className,
+  children,
+}: {
+  wall: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const list = useRef<HTMLUListElement>(null);
+  const [hidden, setHidden] = useState(0);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const oneColumn = getComputedStyle(el).display !== "flex";
+      let out = 0;
+      for (const row of Array.from(el.children) as HTMLElement[]) {
+        const r = row.getBoundingClientRect();
+        // Outside the box: a column past its edge (either direction), or below its foot.
+        const cut =
+          !oneColumn &&
+          (r.left >= box.right - 1 || r.right <= box.left + 1 || r.bottom > box.bottom + 1);
+        row.inert = cut;
+        if (cut) row.setAttribute("aria-hidden", "true");
+        else row.removeAttribute("aria-hidden");
+        if (cut) out += 1;
+      }
+      setHidden(out);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  });
+  return (
+    <>
+      <ul ref={list} className={className}>
+        {children}
+      </ul>
+      {wall && hidden > 0 ? (
+        <p className="hidden px-5 pb-3 text-lg text-muted xl:block">
+          {t("oversight.wall.moreRows", { count: n(hidden) })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall: boolean }) {
   const { t } = useI18n();
   const { day, time } = useFmt();
@@ -284,11 +343,11 @@ function AlertsFeed({
         </p>
       </header>
       {data.alerts.top.length ? (
-        <ul className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)}>
+        <WallRows className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)} wall={wall}>
           {data.alerts.top.slice(0, wall ? 6 : 5).map((a) => (
             <AlertRow key={a.id} alert={a} now={now} wall={wall} />
           ))}
-        </ul>
+        </WallRows>
       ) : (
         <p className={clsx("text-muted", wall ? "p-5 text-lg" : "p-4 text-sm")}>
           {t("oversight.wall.noAlerts")}
@@ -321,7 +380,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
         </p>
       </header>
       {data.inspectionsToday.length ? (
-        <ul className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)}>
+        <WallRows className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)} wall={wall}>
           {data.inspectionsToday.map((i) => (
             <li
               key={i.id}
@@ -361,7 +420,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
               </span>
             </li>
           ))}
-        </ul>
+        </WallRows>
       ) : (
         <p className={clsx("text-muted", wall ? "p-5 text-lg" : "p-4 text-sm")}>
           {t("oversight.wall.noInspections")}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ALL_REACH, officeReach } from "./auth-test-kit";
 import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "./index";
 
@@ -94,7 +95,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
       api.inviteOfficial({
         email: `new.person@${view.invite.emailDomains[0]}`,
         role: "inspector",
-        reach: "all",
+        admin: false,
+        reach: ALL_REACH,
         extraRoles: [],
         idempotencyKey: key(),
       }),
@@ -116,7 +118,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
       api.inviteOfficial({
         email: "sara.hill@elsewhere.example",
         role: "inspector",
-        reach: "nowhere",
+        admin: false,
+        reach: { allReach: false, officeIds: ["nowhere"], areaIds: [], sports: null },
         extraRoles: [],
         idempotencyKey: key(),
       }),
@@ -130,7 +133,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
     const row = await api.inviteOfficial({
       email,
       role: "inspector",
-      reach: invite.offices[0]!.officeId,
+      admin: false,
+      reach: officeReach(invite.offices[0]!.officeId),
       extraRoles: ["reviewer"],
       idempotencyKey: key(),
     });
@@ -142,7 +146,8 @@ describe.each(AUTHORITIES)("access (%s)", (authorityId) => {
       api.inviteOfficial({
         email,
         role: "analyst",
-        reach: "all",
+        admin: false,
+        reach: ALL_REACH,
         extraRoles: [],
         idempotencyKey: key(),
       }),

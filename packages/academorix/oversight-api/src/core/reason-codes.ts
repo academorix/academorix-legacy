@@ -80,6 +80,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   code_invalid: ["permission_denied"],
   csrf: ["permission_denied"],
   document_removed: ["failed_precondition"],
+  domain_taken: ["failed_precondition"],
   duplicate_rows: ["invalid_argument"],
   ended: ["failed_precondition"],
   expired: ["failed_precondition", "permission_denied"],
@@ -137,12 +138,14 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   not_your_step: ["permission_denied"],
   nothing_changed: ["invalid_argument"],
   nothing_to_approve: ["failed_precondition"],
+  nothing_to_change: ["failed_precondition"],
   nothing_to_confirm: ["failed_precondition"],
   nothing_to_publish: ["failed_precondition"],
   nothing_to_reuse: ["failed_precondition"],
   nothing_waiting: ["failed_precondition"],
   notice_too_short: ["invalid_argument"],
   out_of_period: ["invalid_argument"],
+  own_account: ["failed_precondition"],
   own_request: ["failed_precondition"],
   owner_not_allowed: ["failed_precondition"],
   owner_only: ["permission_denied"],
@@ -155,13 +158,17 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   publication_pending: ["failed_precondition"],
   quote_accepted: ["failed_precondition"],
   read_only: ["permission_denied"],
+  principal_not_allowed: ["not_found"],
+  authority_principal_required: ["not_found"],
   reauth_required: ["failed_precondition"],
+  record_not_found: ["failed_precondition"],
   request_in_progress: ["failed_precondition"],
   same_approver: ["failed_precondition"],
   scan_pending: ["failed_precondition"],
   scan_timeout: ["unavailable"],
   scope_not_allowed: ["failed_precondition"],
   senior_approver_required: ["failed_precondition"],
+  second_factor_required: ["failed_precondition"],
   session_expired: ["unauthenticated"],
   session_idle: ["unauthenticated"],
   session_revoked: ["unauthenticated"],
@@ -211,6 +218,24 @@ export const PLATFORM_REASON_CODES = {
   reauth_required: "step_up_required",
 } as const satisfies Readonly<Record<string, ErrorCode>>;
 
+/**
+ * The sign-in session's own codes (branch `claude/signin-realms-48f164`, `error-codes-platform.ts`,
+ * `services/lib/principal-guard.ts` and `authz.ts`): confirmed by that session, not yet in this
+ * branch's catalogue, so they are typed as plain strings here and `satisfies ErrorCode` once it lands.
+ *
+ * - `second_factor_required` is `realm_second_factor_required` (`failed_precondition`): the authority
+ *   requires a second factor and the session has none yet; only personal endpoints answer until a step-up.
+ * - `principal_not_allowed` (`not_found`): an authority session on a non-authority endpoint.
+ * - `authority_principal_required` (`not_found`): a non-official on an Oversight endpoint.
+ *
+ * The last two are non-leaking `not_found`s: a screen shows the plain "not found", never the reason.
+ */
+export const SIGN_IN_SESSION_REASON_CODES: Readonly<Record<string, string>> = {
+  second_factor_required: "realm_second_factor_required",
+  principal_not_allowed: "principal_not_allowed",
+  authority_principal_required: "authority_principal_required",
+};
+
 /** The prefix of a proposed code: the service's name, as every service's codes carry theirs. */
 export const OVERSIGHT_CODE_PREFIX = "oversight_";
 
@@ -218,6 +243,7 @@ export const OVERSIGHT_CODE_PREFIX = "oversight_";
 export function reasonCode(reason: string): string {
   return (
     (PLATFORM_REASON_CODES as Readonly<Record<string, string>>)[reason] ??
+    SIGN_IN_SESSION_REASON_CODES[reason] ??
     `${OVERSIGHT_CODE_PREFIX}${reason}`
   );
 }
@@ -236,7 +262,9 @@ export const OVERSIGHT_PROPOSED_CODES: readonly string[] = OVERSIGHT_REASONS.map
   .sort();
 
 const REASON_OF_PLATFORM_CODE: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(PLATFORM_REASON_CODES).map(([reason, code]) => [code, reason]),
+  [...Object.entries(PLATFORM_REASON_CODES), ...Object.entries(SIGN_IN_SESSION_REASON_CODES)].map(
+    ([reason, code]) => [code, reason],
+  ),
 );
 
 /**

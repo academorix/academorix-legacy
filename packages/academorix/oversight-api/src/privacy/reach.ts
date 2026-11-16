@@ -29,11 +29,38 @@ export interface ReachPlace {
 export type ReachGrant = Pick<Reach, "all" | "officeIds" | "areaIds" | "sports">;
 
 /**
+ * The same grant as the sign-in session's authority principal, the invitation and the group mapping
+ * carry it (`AuthorityReach`): `allReach`, offices, areas and a sport list (`null` for every sport).
+ * Every function below takes either shape; `reachGrantOf` turns the second into the first.
+ */
+export interface WireReach {
+  allReach: boolean;
+  officeIds: readonly string[];
+  areaIds: readonly string[];
+  sports: readonly SportKey[] | null;
+}
+
+/** A grant in either shape. */
+export type ReachInput = ReachGrant | WireReach;
+
+/** The session's grant of a wire reach: `allReach` is `all`, no sport list is every sport. */
+export const reachGrantOf = (reach: ReachInput): ReachGrant =>
+  "allReach" in reach
+    ? {
+        all: reach.allReach,
+        officeIds: reach.officeIds,
+        areaIds: reach.areaIds,
+        sports: reach.sports ?? "all",
+      }
+    : reach;
+
+/**
  * Every area the grant covers: the whole geography when it is `all`, else the areas of its
  * offices and the areas granted directly, each with every area under it. An id the geography
  * does not have covers nothing.
  */
-export function areasInReach(grant: ReachGrant, geography: ReachGeography): ReadonlySet<string> {
+export function areasInReach(input: ReachInput, geography: ReachGeography): ReadonlySet<string> {
+  const grant = reachGrantOf(input);
   if (grant.all) return new Set(geography.areas.map((a) => a.id));
   const children = new Map<string, string[]>();
   for (const a of geography.areas) {
@@ -65,7 +92,8 @@ export interface ResolvedReach {
   includes(place: ReachPlace): boolean;
 }
 
-export function resolveReach(grant: ReachGrant, geography: ReachGeography): ResolvedReach {
+export function resolveReach(input: ReachInput, geography: ReachGeography): ResolvedReach {
+  const grant = reachGrantOf(input);
   const areas = areasInReach(grant, geography);
   return {
     areas,
@@ -79,21 +107,25 @@ export function resolveReach(grant: ReachGrant, geography: ReachGeography): Reso
 }
 
 /** Whether the grant covers this area (an area includes everything under it). */
-export const areaInReach = (grant: ReachGrant, geography: ReachGeography, areaId: string) =>
+export const areaInReach = (grant: ReachInput, geography: ReachGeography, areaId: string) =>
   resolveReach(grant, geography).covers(areaId);
 
 /** Whether the grant covers this sport (`"all"` covers every sport). */
-export const sportInReach = (grant: ReachGrant, sport: SportKey) =>
-  grant.sports === "all" || grant.sports.includes(sport);
+export const sportInReach = (input: ReachInput, sport: SportKey) => {
+  const grant = reachGrantOf(input);
+  return grant.sports === "all" || grant.sports.includes(sport);
+};
 
 /**
  * Whether a place is inside reach: any one of its areas is covered (an academy with a branch in
  * a covered area is in reach whatever its other branches are), and, when the grant limits sports,
  * at least one of its sports is covered (a place with no sport stands for none and passes).
  */
-export const inReach = (grant: ReachGrant, geography: ReachGeography, place: ReachPlace) =>
+export const inReach = (grant: ReachInput, geography: ReachGeography, place: ReachPlace) =>
   resolveReach(grant, geography).includes(place);
 
 /** The offices whose areas the grant covers: all of them when it is `all`. */
-export const officesInReach = (grant: ReachGrant, geography: ReachGeography) =>
-  geography.offices.filter((o) => grant.all || grant.officeIds.includes(o.id));
+export const officesInReach = (input: ReachInput, geography: ReachGeography) => {
+  const grant = reachGrantOf(input);
+  return geography.offices.filter((o) => grant.all || grant.officeIds.includes(o.id));
+};

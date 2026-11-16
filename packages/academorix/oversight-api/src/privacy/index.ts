@@ -11,12 +11,15 @@ export {
   areasInReach,
   inReach,
   officesInReach,
+  reachGrantOf,
   resolveReach,
   sportInReach,
   type ReachGeography,
   type ReachGrant,
+  type ReachInput,
   type ReachPlace,
   type ResolvedReach,
+  type WireReach,
 } from "./reach";
 export {
   holdsAPerson,

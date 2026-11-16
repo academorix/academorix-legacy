@@ -19,7 +19,11 @@ import type {
   SignInSettings,
   SignInTest,
 } from "../contracts/settings";
-import { BRAND_LOGO_EXTENSIONS, BRAND_LOGO_MAX_BYTES } from "../contracts/settings";
+import {
+  AUTHORITY_SIGN_IN_POLICY,
+  BRAND_LOGO_EXTENSIONS,
+  BRAND_LOGO_MAX_BYTES,
+} from "../contracts/settings";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { adminOf, recordAudit, type StoredBoundarySet, type StoredBrand } from "./admin-state";
 import { objectStoreOf } from "./files-data";
@@ -36,7 +40,8 @@ import {
   type OfficeSlot,
 } from "./base";
 import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
-import { effectiveDirectory, signInSteps } from "./directory";
+import { domainsOf, effectiveDirectory, scimOf, signInSteps } from "./directory";
+import { checkSignInPolicy } from "./policy";
 import { figuresOf } from "./figures";
 import { addDays, notFound } from "./reach";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
@@ -79,7 +84,6 @@ const t = (key: string, params?: TextRef["params"]): TextRef =>
 
 /* ───────────────────────────── Sign-in and directory ───────────────────────────── */
 
-const DEFAULT_POLICY: SignInPolicy = { requireSso: true, sessionHours: 12, reauthForRecords: true };
 /** A work address made from a person's name: the sample world has no real mailbox. */
 function emailOf(world: World, name: string): string {
   const words = name
@@ -151,11 +155,11 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
       provider: world.def.directory.provider,
       protocol: directory.protocol,
       connectedOn: CONNECTED_ON,
-      metadataUrl: directory.url ?? directory.file?.name ?? `${host}/${base}/metadata`,
+      metadataUrl: directory.url ?? `${host}/${base}/metadata`,
       metadataReadAt: world.at("2026-11-14T16:02:00"),
       refreshHours: 24,
-      entityId: `${host}/idp`,
-      signInUrl: `${host}/${base}/sso`,
+      entityId: directory.saml?.entityId ?? `${host}/idp`,
+      signInUrl: directory.saml?.signInUrl ?? directory.oidc?.issuer ?? `${host}/${base}/sso`,
     },
     service: {
       entityId: `${own}/sso/${base}`,
@@ -164,10 +168,10 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
     },
     certificate: {
       subject: `CN=${host}`,
-      fingerprintEnding: CERTIFICATE.ending,
+      fingerprintEnding: directory.saml?.fingerprintEnding ?? CERTIFICATE.ending,
       validFrom: CERTIFICATE.validFrom,
-      validTo: CERTIFICATE.validTo,
-      daysLeft: daysUntil(CERTIFICATE.validTo),
+      validTo: directory.saml?.validTo ?? CERTIFICATE.validTo,
+      daysLeft: daysUntil(directory.saml?.validTo ?? CERTIFICATE.validTo),
       nextInMetadata: false,
     },
     attributes: [
@@ -183,18 +187,25 @@ function signIn(caller: Caller, rt: FixtureRuntime): SignInSettings {
       { field: "groups", attribute: "groups", optional: false, lastTest: "2" },
     ],
     test: lastTest,
-    policy: admin.signInPolicy ?? DEFAULT_POLICY,
-    domains: world.def.access.emailDomains,
+    policy: admin.signInPolicy ?? AUTHORITY_SIGN_IN_POLICY,
+    domains: domainsOf(rt, world)
+      .filter((d) => d.status === "verified")
+      .map((d) => d.domain),
     outside: { people: 1, maxDays: 90 },
     groups: directory.groups,
     provisioning: {
-      on: true,
+      on: scimOf(rt).on,
       lastSyncAt: world.at("2026-11-14T16:30:00"),
       everyMinutes: 40,
       joinersThisWeek: 1,
       leaversThisWeek: 1,
       address: `${own}/scim/v2`,
-      token: { ending: "4F7Q", madeOn: CONNECTED_ON, by: licensing, endsOn: "2027-09-02" },
+      token: {
+        ending: scimOf(rt).tokenEnding ?? "4F7Q",
+        madeOn: CONNECTED_ON,
+        by: licensing,
+        endsOn: "2027-09-02",
+      },
       events: [
         { at: world.at("2026-11-13T09:12:00"), kind: "joiner", detail: t("joiner_no_group") },
         {
@@ -719,17 +730,13 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
         const caller = manager(rt);
         const record = `signin:${caller.world.authority.id}`;
         checkRevision(rt.state, record, revision);
-        if (![4, 8, 12].includes(input.sessionHours))
-          throw invalid([{ field: "sessionHours", message: "Choose 4, 8 or 12 hours." }]);
-        adminOf(rt).signInPolicy = {
-          requireSso: input.requireSso === true,
-          sessionHours: input.sessionHours,
-          reauthForRecords: input.reauthForRecords === true,
-        };
+        const checked = checkSignInPolicy(input);
+        if (!checked.policy) throw invalid(checked.details);
+        adminOf(rt).signInPolicy = checked.policy;
         bumpRevision(rt.state, record);
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
-          what: t("saved_sign_in_policy", { hours: input.sessionHours }),
+          what: t("saved_sign_in_policy", { hours: checked.policy.session.absoluteHours }),
           academy: "all",
         });
         return signIn(caller, rt);
@@ -744,7 +751,9 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
           what: t("tested_sign_in"),
           academy: "all",
         });
-        return testOf(rt, caller.world, LOCAL_NOW, caller.world.officialRef(caller.official.key));
+        // The demo has no provider: its start address is on the demo's own origin, and the result
+        // (`lastTest` of the directory connection, `test` of the settings) is there at once.
+        return { startUrl: `/auth/sso-test?state=sso_test_${adminOf(rt).auditLog.length}` };
       }),
 
     getBrandSettings: () => rt.read("getBrandSettings", () => brand(manager(rt), rt)),

@@ -60,7 +60,7 @@ describe.each(AUTHORITIES)("session shape and lifetimes (%s)", (authorityId) => 
     const settings = await t.api.getSignInSettings();
     await t.api.saveSignInPolicy({
       ...settings.policy,
-      sessionHours: 4,
+      session: { ...settings.policy.session, absoluteHours: 4 },
       revision: settings.revision,
       idempotencyKey: key(),
     });

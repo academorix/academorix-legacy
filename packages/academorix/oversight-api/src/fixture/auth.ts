@@ -12,6 +12,7 @@ import {
   type StoredSession,
 } from "./auth-data";
 import { authFlowsFixture, authPortalFixture } from "./auth-flows";
+import { authorityMembersFixture } from "./authority-members";
 import type { FixtureRuntime } from "./runtime";
 
 /*
@@ -39,7 +40,12 @@ type SessionCalls = Pick<
 >;
 
 export function authFixture(rt: FixtureRuntime): AuthApi {
-  return { ...sessionCalls(rt), ...authFlowsFixture(rt), ...authPortalFixture(rt) };
+  return {
+    ...sessionCalls(rt),
+    ...authFlowsFixture(rt),
+    ...authPortalFixture(rt),
+    ...authorityMembersFixture(rt),
+  };
 }
 
 function sessionCalls(rt: FixtureRuntime): SessionCalls {
@@ -66,14 +72,16 @@ function sessionCalls(rt: FixtureRuntime): SessionCalls {
       rt.write("signOutEverywhere", idempotencyKey, () => {
         const caller = rt.caller();
         const now = rt.nowMs();
-        const sessions = live(caller.official.id);
+        // Every other session; the one that asked stays (Better Auth's `revoke-other-sessions`).
+        const current = authStateOf(rt).currentSessionId;
+        const sessions = live(caller.official.id).filter((s) => s.id !== current);
         for (const s of sessions) s.endedAt = now;
-        recordAudit(rt, caller, LOCAL_NOW, {
-          kind: "sign_in",
-          what: { key: "signed_out_everywhere", params: { count: sessions.length } },
-          academy: "all",
-        });
-        rt.endCurrentSession();
+        if (sessions.length)
+          recordAudit(rt, caller, LOCAL_NOW, {
+            kind: "sign_in",
+            what: { key: "revoked_session", params: { count: sessions.length } },
+            academy: "all",
+          });
         return { revoked: sessions.length };
       }),
 
@@ -90,23 +98,21 @@ function sessionCalls(rt: FixtureRuntime): SessionCalls {
           );
       }),
 
-    revokeSession: ({ sessionId, idempotencyKey }) =>
+    revokeSession: ({ token, idempotencyKey }) =>
       rt.write("revokeSession", idempotencyKey, () => {
         const caller = rt.caller();
-        const target = live(caller.official.id).find((s) => s.id === sessionId);
+        const target = live(caller.official.id).find((s) => s.id === token);
         if (!target) throw notFound();
         const current = target.id === authStateOf(rt).currentSessionId;
-        if (current) {
-          rt.endCurrentSession();
-        } else {
-          target.endedAt = rt.nowMs();
-          recordAudit(rt, caller, LOCAL_NOW, {
-            kind: "sign_in",
-            what: { key: "revoked_session" },
-            academy: "all",
-          });
-        }
-        return { sessionId, current };
+        // Every revoke is recorded, the caller's own included (it is a sign-out).
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "sign_in",
+          what: { key: "revoked_session" },
+          academy: "all",
+        });
+        if (current) rt.endCurrentSession();
+        else target.endedAt = rt.nowMs();
+        return { sessionId: token, current };
       }),
   };
 }

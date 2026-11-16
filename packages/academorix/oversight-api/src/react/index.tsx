@@ -231,6 +231,7 @@ export {
 export {
   useAcceptInvitation,
   useAuthCall,
+  useAuthorityPrincipal,
   useBeginPasskeyAuthentication,
   useBeginPasskeyRegistration,
   useBeginPortalSignIn,
@@ -251,6 +252,7 @@ export {
   useRequestNewInvitation,
   useRevokeSession,
   useSessionEndReason,
+  useSecurityEvents,
   useSessionExpiry,
   useSignOutEverywhere,
   useSignOutPortal,
@@ -274,6 +276,7 @@ export {
   useInviteOfficial,
   useRemindOfficial,
   useRemoveOfficial,
+  useUpdateOfficial,
 } from "./access";
 export {
   useAddAuditNote,
@@ -327,10 +330,12 @@ export {
 export { useAnswerCall, useEndCall, useSetAgentAvailability } from "./calls";
 export { useApiKeys, useCreateApiKey, useRevokeApiKey, useRotateApiKey } from "./api-keys";
 export {
+  useChangeDirectoryDomain,
   useDirectoryConnection,
   useProvisioningStatus,
   useRunProvisioningSync,
   useSaveDirectoryConnection,
+  useSetProvisioning,
 } from "./directory";
 export { useTestConnection } from "./customadmin";
 export {

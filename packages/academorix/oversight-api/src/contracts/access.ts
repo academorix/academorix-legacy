@@ -8,7 +8,7 @@ import type {
   SportKey,
 } from "./common";
 import type { Delivery } from "./deliveries";
-import type { OfficialRole } from "./session";
+import type { AuthorityReach, OfficialRole } from "./session";
 
 /*
  * ACCESS domain (design canvas, boards CcRoles and CcApprovalChain): who signs in to the
@@ -49,10 +49,16 @@ export interface AccessOfficial {
   lastActiveAt: IsoDateTime | null;
   isYou: boolean;
   /**
-   * `active`; `waiting_approval` for an invitation the approver has not answered;
-   * `removal_waiting` for a removal sent for approval.
+   * An administrator of the authority's sign-in and members. Never made, changed or removed by single
+   * sign-on, SCIM or a directory sync: only another administrator does it (`updateOfficial`).
    */
-  status: "active" | "waiting_approval" | "removal_waiting";
+  admin: boolean;
+  /**
+   * `active`; `waiting_approval` for an invitation the approver has not answered;
+   * `removal_waiting` for a removal sent for approval; `suspended` for a member an administrator
+   * suspended: no sign-in, and no sync lifts it.
+   */
+  status: "active" | "waiting_approval" | "removal_waiting" | "suspended";
   /** The address an invitation went to (invitations only). */
   email?: string;
   /** The server's answers for this row. */
@@ -121,9 +127,30 @@ export interface AccessView {
 export interface InviteOfficialInput extends Idempotent {
   email: string;
   role: OfficialRole;
-  /** An office id, or `all` for the whole jurisdiction. */
-  reach: string;
+  /** Makes the invited person an administrator. Only an administrator may ask. */
+  admin: boolean;
+  /**
+   * The reach the member will have, as the sign-in session's member carries it. The sample offers
+   * the whole authority (`allReach`) or one office (`officeIds` of one id); an area or a sport
+   * limit on an invitation is refused with `invalid_argument` (field `reach`).
+   */
+  reach: AuthorityReach;
+  /** Oversight's own extra roles beside the main one (the member table has no field for them). */
   extraRoles: readonly ExtraRole[];
+}
+
+/**
+ * A change an administrator makes to a member (`PATCH /authority/members/:userId`). At least one
+ * field. An administrator's own administration, role and suspension are not theirs to change
+ * (`own_account`), and the last administrator stays one (`last_holder`).
+ */
+export interface UpdateOfficialInput extends Idempotent {
+  officialId: string;
+  role?: OfficialRole;
+  admin?: boolean;
+  reach?: AuthorityReach;
+  /** `true` suspends, `false` lifts a suspension (only an administrator, never a sync). */
+  suspended?: boolean;
 }
 
 /** One action an approval chain governs. */
@@ -234,6 +261,13 @@ export interface AccessApi {
    * `own_account` for the caller, `already_waiting` for a removal already sent.
    */
   removeOfficial(input: { officialId: string } & Idempotent): Promise<AccessView>;
+  /**
+   * Changes a member's role, administration, reach or suspension (identity: `PATCH
+   * /authority/members/:userId`). `permission_denied` unless the caller is an administrator with
+   * `can.manageAccess`; `invalid_argument` (fields `role`, `reach`); `failed_precondition` with
+   * reason `own_account`, `last_holder` or `nothing_to_change`. Audited.
+   */
+  updateOfficial(input: UpdateOfficialInput): Promise<AccessOfficial>;
   /** Chains, people with more than one role, recent approvals, covering and delegations. */
   getApprovals(): Promise<ApprovalsView>;
   /**

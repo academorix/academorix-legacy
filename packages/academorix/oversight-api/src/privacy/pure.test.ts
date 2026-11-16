@@ -40,6 +40,7 @@ describe("the privacy module", () => {
       "officesInReach",
       "personInTextRefusal",
       "privacyFor",
+      "reachGrantOf",
       "refuseAPerson",
       "resolveReach",
       "sportInReach",

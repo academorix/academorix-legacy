@@ -13,5 +13,6 @@ const CHANGED = ["access", "audit"] as const;
 
 export const useInviteOfficial = () => useOversightWrite("inviteOfficial", CHANGED);
 export const useRemindOfficial = () => useOversightWrite("remindOfficial", CHANGED);
+export const useUpdateOfficial = () => useOversightWrite("updateOfficial", CHANGED);
 export const useRemoveOfficial = () => useOversightWrite("removeOfficial", CHANGED);
 export const useDelegateApprovals = () => useOversightWrite("delegateApprovals", CHANGED);

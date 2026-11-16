@@ -1,6 +1,6 @@
 import type { AcademyRef, Idempotent, IsoDateTime, LocalizedText, PersonPicture } from "./common";
 import type { OversightCalls } from "./api";
-import type { AuthorityBrand, OfficialRole } from "./session";
+import type { AuthorityBrand, AuthorityReach, OfficialRole } from "./session";
 
 /*
  * AUTH and SESSION lifetime (docs/specs/oversight-api.md, SESSION and 7.8 "Session, sign-in and
@@ -43,7 +43,7 @@ export type SessionEndReason = "session_expired" | "session_idle" | "session_rev
 export interface SessionLifetimes {
   /** Signed out after this long without the person acting (`extendSession` moves it). */
   idleSeconds: number;
-  /** Signed out this long after sign-in, whatever the person does (`SignInPolicy.sessionHours`). */
+  /** Signed out this long after sign-in, whatever the person does (`SignInPolicy.session.absoluteHours`). */
   absoluteSeconds: number;
   /** How long a step-up counts. */
   stepUpSeconds: number;
@@ -51,7 +51,7 @@ export interface SessionLifetimes {
 
 /** What the session says about itself. Part of `OversightSession.auth`. */
 export interface SessionAuth {
-  /** The session's own id: what `listMySessions` and `revokeSession` call it. Opaque. */
+  /** The session's own handle: what `listMySessions` lists and `revokeSession` takes as `token`. Opaque. */
   sessionId: string;
   method: AuthMethod;
   /** A second factor (a code, or a passkey with user verification) was used to sign in. */
@@ -94,7 +94,7 @@ export const SESSION_DEFAULTS = {
 
 /**
  * Why a person is asked to prove who they are again (step-up). The purposes that follow the
- * authority's `reauthForRecords` switch are named record, approval and sensitive export;
+ * authority's `stepUp.forRecords` switch are named record, approval and sensitive export;
  * `security_setting` is always asked.
  */
 export type StepUpPurpose = "named_record" | "approval" | "export_sensitive" | "security_setting";
@@ -367,25 +367,76 @@ export interface BeginSignInInput {
 
 /* ----------------------------------------------------------------------- invitations */
 
-export interface InvitationView {
-  authority: AuthorityPublic;
-  role: OfficialRole;
-  allOfAuthority: boolean;
-  /** The offices the invited official works for (empty when `allOfAuthority`). */
-  offices: readonly { id: string; name: LocalizedText }[];
-  /** The domain of the invited address, and nothing else about the person. */
-  emailDomain: string;
-  /** The authority's own sign-in, or a code sent to the address (an outside reviewer). */
-  via: "directory" | "email_code";
-  expiresAt: IsoDateTime;
-  /** The invitation was accepted already and the sign-in is not finished. */
-  accepted: boolean;
+/**
+ * What an invitation link says before anything is accepted (`GET /public/authority/invitations/:token`,
+ * identity). It names nobody: the authority, the role and the **domain** of the invited address.
+ * `expired` and `used` are states of the answer so the page can say so; a token nobody made is
+ * `unknown` (a state, never a 404 that says whether a token exists).
+ */
+export type InvitationLookup =
+  | {
+      state: "open" | "expired";
+      authority: AuthorityPublic;
+      role: OfficialRole;
+      emailDomain: string;
+      expiresAt: IsoDateTime;
+    }
+  | { state: "used" }
+  | { state: "unknown" };
+
+/**
+ * The authority principal of the calling session (`GET /identity/authority/me`, identity): what the
+ * Oversight service sees as `AuthData` on every request. An authority is not a tenant: there is no
+ * tenant, no grants and no scope here, and a tenant hint on the request is ignored. Membership and the
+ * authority's status are read again on every request.
+ */
+export interface AuthorityPrincipalView {
+  principal: "authority";
+  authority: {
+    authorityId: string;
+    role: OfficialRole;
+    /** An administrator of the authority's sign-in and members (never made by single sign-on or SCIM). */
+    admin: boolean;
+  } & AuthorityReach;
+  realm: { kind: "authority"; id: string };
 }
 
-export type InvitationLookup =
-  | { state: "open"; invitation: InvitationView }
-  | { state: "expired"; expiredOn: IsoDateTime; authority: AuthorityPublic }
-  | { state: "used" };
+/** What a security event did, in words (ids, actions and words only: never an address, a name or a value). */
+export type SecurityAction =
+  | "sign_in.succeeded"
+  | "sign_in.failed"
+  | "sign_in.locked"
+  | "sso.connection.updated"
+  | "sso.connection.tested"
+  | "sso.domain.changed"
+  | "sso.scim.enabled"
+  | "sso.scim.disabled"
+  | "sso.sync.ran"
+  | "passkey.added"
+  | "passkey.removed"
+  | "session.revoked"
+  /** The realm's policy ended a session: `reason` says which limit (`idle`, `absolute`) or a method rule. */
+  | "session.ended_by_policy"
+  | "session.signed_out_everywhere"
+  | "step_up.succeeded"
+  | "sign_in_policy.changed"
+  | "authority.member.invited"
+  | "authority.member.joined"
+  | "authority.member.changed"
+  | "authority.member.removed";
+
+/** One line of the authority's security log. */
+export interface SecurityEvent {
+  id: string;
+  at: IsoDateTime;
+  action: SecurityAction;
+  /** The official who did it (an id and a role word), or `null` when the provider or the clock did. */
+  actor: { id: string; role: OfficialRole } | null;
+  /** For `session.ended_by_policy` and a refused sign-in: which rule (a word, never a value). */
+  reason?: "idle" | "absolute" | "method";
+  /** Counts of what it did (`{ joiners: 1 }`), never a value. */
+  counts?: Readonly<Record<string, number>>;
+}
 
 /* ----------------------------------------------------------------------------- step-up */
 
@@ -415,7 +466,7 @@ export type StepUpResult =
  * older than the window) they answer `403 permission_denied`, reason `reauth_required` (the platform's `step_up_required`), with
  * `details: [{ field: "purpose", message: <purpose> }]`; the app asks (`beginStepUp`,
  * `completeStepUp`) and sends the call again. `named_record`, `approval` and `export_sensitive` are
- * asked only while the authority's sign-in policy has `reauthForRecords` on; `security_setting`
+ * asked only while the authority's sign-in policy has `stepUp.forRecords` on; `security_setting`
  * is always asked. (A screen that opens a named record, approves, exports the audit log or
  * changes a security setting is what the policy's own words say: docs/specs/oversight-api.md 7.8.5.)
  */
@@ -433,11 +484,14 @@ export const OVERSIGHT_STEP_UP = {
   confirmAppealDecision: "approval",
   recordAuditExport: "export_sensitive",
   saveSignInPolicy: "security_setting",
+  saveDirectoryConnection: "security_setting",
+  changeDirectoryDomain: "security_setting",
+  setProvisioning: "security_setting",
   beginPasskeyRegistration: "security_setting",
   removePasskey: "security_setting",
 } as const satisfies Partial<Record<keyof OversightCalls, StepUpPurpose>>;
 
-/** Whether a purpose is asked only while the authority's `reauthForRecords` is on. */
+/** Whether a purpose is asked only while the authority's `stepUp.forRecords` is on. */
 export const STEP_UP_FOLLOWS_POLICY: Record<StepUpPurpose, boolean> = {
   named_record: true,
   approval: true,
@@ -539,9 +593,9 @@ export interface AuthApi {
   submitSecondFactor(input: { state: string; code: string }): Promise<AuthStep>;
 
   /**
-   * What an invitation link says, before anything is accepted. Public. A token nobody made is
-   * `not_found`; an expired or used one is a state of the answer, so the page can say so and offer
-   * a new one. Names no one but the authority: the invited address is only its domain.
+   * What an invitation link says, before anything is accepted. Public. A token nobody made is the
+   * state `unknown`; an expired or used one is a state too, so the page can say so and offer a new
+   * link. Names no one but the authority: the invited address is only its domain.
    */
   getInvitation(input: { token: string }): Promise<InvitationLookup>;
   /**
@@ -560,11 +614,28 @@ export interface AuthApi {
     input: { token: string } & Idempotent,
   ): Promise<{ requestedAt: IsoDateTime }>;
 
+  /**
+   * The demo's keep-alive. A real server has none: the realm's idle timer is touched by any request,
+   * at most once a minute (the sign-in session's rule), so the page never asks for it. Not mapped
+   * by the HTTP adapter (`NotAvailableError`).
+   * @deprecated Demo only (the route table marks it `demoOnly`).
+   */
   extendSession(): Promise<SessionAuth>;
+  /**
+   * Ends every **other** session of the caller (identity: `POST /auth/revoke-other-sessions`, Better
+   * Auth's own route); the current one stays. Answers how many it ended. Each is recorded as
+   * `session.revoked` in the security log.
+   */
   signOutEverywhere(input: Idempotent): Promise<{ revoked: number }>;
+  /** The caller's live sessions (identity: `GET /auth/list-sessions`), the current one first. */
   listMySessions(): Promise<readonly MySession[]>;
+  /**
+   * Ends one session by its handle (`MySession.id`; identity: `POST /auth/revoke-session { token }`).
+   * Ending the current one is a sign-out; another person's, an ended one and an unknown one are all
+   * `not_found`. Recorded as `session.revoked`.
+   */
   revokeSession(
-    input: { sessionId: string } & Idempotent,
+    input: { token: string } & Idempotent,
   ): Promise<{ sessionId: string; current: boolean }>;
 
   /** Options to add a passkey to the caller's account. Asks for a step-up (`security_setting`). */
@@ -590,6 +661,18 @@ export interface AuthApi {
    * and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.
    */
   completeStepUp(input: { code: string }): Promise<StepUpResult>;
+
+  /**
+   * The authority principal of the calling session (identity: `GET /identity/authority/me`): the
+   * authority id, role, whether the caller administers it and their reach, with the realm. No tenant.
+   * `unauthenticated` when nobody is signed in.
+   */
+  getAuthorityPrincipal(): Promise<AuthorityPrincipalView>;
+  /**
+   * The authority's security log (identity: `GET /authority/security-events`), newest first, for
+   * its administrators: ids, actions and words only. `permission_denied` for anyone else.
+   */
+  listSecurityEvents(input?: { limit?: number }): Promise<{ items: readonly SecurityEvent[] }>;
 
   /** The academy portal's session (`unauthenticated` when none). See `PortalSession`. Domain `portal`. */
   getPortalSession(): Promise<PortalSession>;

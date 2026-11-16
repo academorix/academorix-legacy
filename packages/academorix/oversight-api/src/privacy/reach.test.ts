@@ -5,10 +5,12 @@ import {
   areasInReach,
   inReach,
   officesInReach,
+  reachGrantOf,
   resolveReach,
   sportInReach,
   type ReachGeography,
   type ReachGrant,
+  type WireReach,
 } from "./index";
 
 /*
@@ -116,5 +118,39 @@ describe("a place in reach", () => {
   it("lists the offices in reach", () => {
     expect(officesInReach(o1, geography).map((o) => o.id)).toEqual(["o1"]);
     expect(officesInReach(grant({ all: true }), geography).map((o) => o.id)).toEqual(["o1", "o2"]);
+  });
+
+  it("takes the sign-in session's wire shape as well: allReach, offices, areas, a sport list or null", () => {
+    const wire = (w: Partial<WireReach>): WireReach => ({
+      allReach: false,
+      officeIds: [],
+      areaIds: [],
+      sports: null,
+      ...w,
+    });
+    expect(reachGrantOf(wire({ allReach: true }))).toEqual({
+      all: true,
+      officeIds: [],
+      areaIds: [],
+      sports: "all",
+    });
+    expect(reachGrantOf(wire({ officeIds: ["o1"], sports: ["swimming"] }))).toEqual({
+      all: false,
+      officeIds: ["o1"],
+      areaIds: [],
+      sports: ["swimming"],
+    });
+    // A grant already in the session's shape is itself.
+    expect(reachGrantOf(o1)).toBe(o1);
+    // The same answers either way.
+    const fromWire = wire({ officeIds: ["o1"] });
+    expect(ids(areasInReach(fromWire, geography))).toEqual(ids(areasInReach(o1, geography)));
+    expect(resolveReach(fromWire, geography).covers("a1")).toBe(true);
+    expect(resolveReach(fromWire, geography).covers("a2")).toBe(false);
+    expect(officesInReach(wire({ allReach: true }), geography)).toHaveLength(2);
+    expect(areaInReach(wire({ areaIds: ["w2"] }), geography, "b2")).toBe(true);
+    expect(sportInReach(wire({ allReach: true, sports: ["swimming"] }), "football")).toBe(false);
+    expect(sportInReach(wire({ allReach: true }), "football")).toBe(true);
+    expect(inReach(wire({ officeIds: ["o2"] }), geography, { areaIds: ["a2"] })).toBe(true);
   });
 });

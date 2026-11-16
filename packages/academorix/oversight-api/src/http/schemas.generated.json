@@ -25,6 +25,46 @@
     "$ref": "#/$defs/SignInContext"
    }
   },
+  "getAuthorityPrincipal": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/AuthorityPrincipalView"
+   }
+  },
+  "listSecurityEvents": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "limit": false
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
+   "output": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/SecurityEvent"
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   }
+  },
   "getSession": {
    "deprecated": false,
    "inputOptional": false,
@@ -89,7 +129,7 @@
    "output": null
   },
   "extendSession": {
-   "deprecated": false,
+   "deprecated": true,
    "inputOptional": false,
    "inputFields": null,
    "input": null,
@@ -135,13 +175,13 @@
    "deprecated": false,
    "inputOptional": false,
    "inputFields": {
-    "sessionId": true,
+    "token": true,
     "idempotencyKey": true
    },
    "input": {
     "type": "object",
     "properties": {
-     "sessionId": {
+     "token": {
       "type": "string"
      },
      "idempotencyKey": {
@@ -149,7 +189,7 @@
      }
     },
     "required": [
-     "sessionId",
+     "token",
      "idempotencyKey"
     ],
     "additionalProperties": false
@@ -3346,12 +3386,31 @@
    "inputFields": {
     "email": true,
     "role": true,
+    "admin": true,
     "reach": true,
     "extraRoles": true,
     "idempotencyKey": true
    },
    "input": {
     "$ref": "#/$defs/InviteOfficialInput"
+   },
+   "output": {
+    "$ref": "#/$defs/AccessOfficial"
+   }
+  },
+  "updateOfficial": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "officialId": true,
+    "role": false,
+    "admin": false,
+    "reach": false,
+    "suspended": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/UpdateOfficialInput"
    },
    "output": {
     "$ref": "#/$defs/AccessOfficial"
@@ -3711,30 +3770,140 @@
    "deprecated": false,
    "inputOptional": false,
    "inputFields": {
-    "requireSso": true,
-    "sessionHours": true,
-    "reauthForRecords": true,
+    "methods": true,
+    "secondFactor": true,
+    "session": true,
+    "stepUp": true,
+    "invitations": true,
+    "sso": true,
     "idempotencyKey": true,
     "revision": false
    },
    "input": {
     "type": "object",
     "properties": {
-     "requireSso": {
-      "type": "boolean",
-      "description": "Addresses at the authority's domains must use single sign-on."
+     "methods": {
+      "type": "object",
+      "properties": {
+       "allowed": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/SignInMethodKey"
+        }
+       },
+       "required": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/SignInMethodKey"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When not `null`, only these are offered (a subset of `allowed`)."
+       }
+      },
+      "required": [
+       "allowed",
+       "required"
+      ],
+      "additionalProperties": false
      },
-     "sessionHours": {
-      "type": "number",
+     "secondFactor": {
+      "type": "string",
       "enum": [
-       4,
-       8,
-       12
-      ]
+       "staff",
+       "off",
+       "everyone"
+      ],
+      "description": "`off` is refused for an authority: officials always have a second factor unless the provider proved one."
      },
-     "reauthForRecords": {
-      "type": "boolean",
-      "description": "Sign in again within ten minutes before asking for, approving or opening a named record."
+     "session": {
+      "type": "object",
+      "properties": {
+       "idleMinutes": {
+        "type": "number"
+       },
+       "absoluteHours": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "idleMinutes",
+       "absoluteHours"
+      ],
+      "additionalProperties": false
+     },
+     "stepUp": {
+      "type": "object",
+      "properties": {
+       "minutes": {
+        "type": "number"
+       },
+       "forRecords": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "minutes",
+       "forRecords"
+      ],
+      "additionalProperties": false
+     },
+     "invitations": {
+      "type": "object",
+      "properties": {
+       "emailDomains": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "`null`: the authority's own domains."
+       },
+       "expiresDays": {
+        "type": "number"
+       },
+       "whoMayInvite": {
+        "type": "string",
+        "enum": [
+         "admins",
+         "managers"
+        ]
+       }
+      },
+      "required": [
+       "emailDomains",
+       "expiresDays",
+       "whoMayInvite"
+      ],
+      "additionalProperties": false
+     },
+     "sso": {
+      "type": "object",
+      "properties": {
+       "required": {
+        "type": "boolean"
+       },
+       "jit": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "required",
+       "jit"
+      ],
+      "additionalProperties": false,
+      "description": "`required`: no sign-in but single sign-on for the verified domains; `jit`: accounts made at first sign-in."
      },
      "idempotencyKey": {
       "type": "string"
@@ -3744,9 +3913,12 @@
      }
     },
     "required": [
-     "requireSso",
-     "sessionHours",
-     "reauthForRecords",
+     "methods",
+     "secondFactor",
+     "session",
+     "stepUp",
+     "invitations",
+     "sso",
      "idempotencyKey"
     ],
     "additionalProperties": false
@@ -3765,7 +3937,16 @@
     "$ref": "#/$defs/Idempotent"
    },
    "output": {
-    "$ref": "#/$defs/SignInTest"
+    "type": "object",
+    "properties": {
+     "startUrl": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "startUrl"
+    ],
+    "additionalProperties": false
    }
   },
   "getDirectoryConnection": {
@@ -3782,15 +3963,81 @@
    "inputOptional": false,
    "inputFields": {
     "protocol": true,
-    "metadataUrl": false,
-    "metadataFileId": false,
-    "attributeMapping": true,
+    "label": true,
+    "saml": false,
+    "oidc": false,
+    "attributeMap": true,
+    "jit": true,
     "groupToRole": true,
     "idempotencyKey": true,
     "revision": false
    },
    "input": {
     "$ref": "#/$defs/SaveDirectoryConnectionInput"
+   },
+   "output": {
+    "$ref": "#/$defs/DirectoryConnection"
+   }
+  },
+  "setProvisioning": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "enabled": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "enabled",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/ProvisioningChange"
+   }
+  },
+  "changeDirectoryDomain": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "action": true,
+    "domain": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "add",
+       "verify",
+       "remove"
+      ]
+     },
+     "domain": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "action",
+     "domain",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
    },
    "output": {
     "$ref": "#/$defs/DirectoryConnection"
@@ -3806,7 +4053,7 @@
    }
   },
   "runProvisioningSync": {
-   "deprecated": false,
+   "deprecated": true,
    "inputOptional": false,
    "inputFields": {
     "idempotencyKey": true
@@ -9995,14 +10242,19 @@
     "isYou": {
      "type": "boolean"
     },
+    "admin": {
+     "type": "boolean",
+     "description": "An administrator of the authority's sign-in and members. Never made, changed or removed by single\nsign-on, SCIM or a directory sync: only another administrator does it (`updateOfficial`)."
+    },
     "status": {
      "type": "string",
      "enum": [
+      "suspended",
       "active",
       "waiting_approval",
       "removal_waiting"
      ],
-     "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval."
+     "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval; `suspended` for a member an administrator\nsuspended: no sign-in, and no sync lifts it."
     },
     "email": {
      "type": "string",
@@ -10046,6 +10298,7 @@
     "blocked",
     "lastActiveAt",
     "isYou",
+    "admin",
     "status",
     "can",
     "remindedToday"
@@ -16089,6 +16342,90 @@
    ],
    "additionalProperties": false
   },
+  "AuthorityPrincipalView": {
+   "type": "object",
+   "properties": {
+    "principal": {
+     "const": "authority"
+    },
+    "authority": {
+     "type": "object",
+     "properties": {
+      "authorityId": {
+       "type": "string"
+      },
+      "role": {
+       "$ref": "#/$defs/OfficialRole"
+      },
+      "admin": {
+       "type": "boolean",
+       "description": "An administrator of the authority's sign-in and members (never made by single sign-on or SCIM)."
+      },
+      "allReach": {
+       "type": "boolean"
+      },
+      "officeIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "areaIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sports": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/SportKey"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "authorityId",
+      "role",
+      "admin",
+      "allReach",
+      "officeIds",
+      "areaIds",
+      "sports"
+     ],
+     "additionalProperties": false
+    },
+    "realm": {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "authority"
+      },
+      "id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "id"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "principal",
+    "authority",
+    "realm"
+   ],
+   "additionalProperties": false,
+   "description": "The authority principal of the calling session (`GET /identity/authority/me`, identity): what the\nOversight service sees as `AuthData` on every request. An authority is not a tenant: there is no\ntenant, no grants and no scope here, and a tenant hint on the request is ignored. Membership and the\nauthority's status are read again on every request."
+  },
   "AuthorityPublic": {
    "type": "object",
    "properties": {
@@ -16109,6 +16446,47 @@
    ],
    "additionalProperties": false,
    "description": "An authority as the public may see it: what a sign-in page and a public header need."
+  },
+  "AuthorityReach": {
+   "type": "object",
+   "properties": {
+    "allReach": {
+     "type": "boolean"
+    },
+    "officeIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "areaIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sports": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SportKey"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "allReach",
+    "officeIds",
+    "areaIds",
+    "sports"
+   ],
+   "additionalProperties": false,
+   "description": "An authority member's reach as the sign-in session carries it (the authority principal of\n`AuthData`, the invitation and the group mapping): `allReach`, or offices, or areas, each with\neverything under it, and optionally only some sports (`null`: every sport). Never an id of the\nauthority and never a request's: it is what `resolveReach` (`@academorix/oversight-api/privacy`) takes,\nthrough `reachGrantOf`."
   },
   "BadgeCase": {
    "type": "string",
@@ -22342,22 +22720,26 @@
     "bounced"
    ]
   },
-  "DirectoryAttribute": {
+  "DirectoryAttributeMap": {
    "type": "object",
    "properties": {
-    "field": {
-     "$ref": "#/$defs/DirectoryField"
+    "email": {
+     "type": "string"
     },
-    "attribute": {
-     "type": "string",
-     "description": "The attribute's name in the directory (`mail`, `displayName`, `groups`)."
+    "name": {
+     "type": "string"
+    },
+    "groups": {
+     "type": "string"
     }
    },
    "required": [
-    "field",
-    "attribute"
+    "email",
+    "name",
+    "groups"
    ],
-   "additionalProperties": false
+   "additionalProperties": false,
+   "description": "Which attribute of the provider carries each field Oversight reads (`mail`, `displayName`, `groups`)."
   },
   "DirectoryConnection": {
    "type": "object",
@@ -22377,123 +22759,128 @@
     "protocol": {
      "$ref": "#/$defs/DirectoryProtocol"
     },
-    "metadata": {
-     "type": "object",
-     "properties": {
-      "url": {
-       "anyOf": [
-        {
+    "label": {
+     "type": "string",
+     "description": "The provider's own name, as the authority wants it on the button."
+    },
+    "saml": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "entityId": {
          "type": "string"
         },
-        {
-         "type": "null"
-        }
-       ]
-      },
-      "file": {
-       "anyOf": [
-        {
+        "signInUrl": {
+         "type": "string"
+        },
+        "certificate": {
          "type": "object",
          "properties": {
-          "fileId": {
+          "subject": {
            "type": "string"
           },
-          "name": {
+          "fingerprintEnding": {
            "type": "string"
+          },
+          "validTo": {
+           "type": "string"
+          },
+          "daysLeft": {
+           "type": "number"
           }
          },
          "required": [
-          "fileId",
-          "name"
+          "subject",
+          "fingerprintEnding",
+          "validTo",
+          "daysLeft"
          ],
-         "additionalProperties": false
-        },
-        {
-         "type": "null"
+         "additionalProperties": false,
+         "description": "By fingerprint ending, end date and days left only; the certificate itself is public material kept server side."
         }
-       ]
+       },
+       "required": [
+        "entityId",
+        "signInUrl",
+        "certificate"
+       ],
+       "additionalProperties": false
       },
-      "readAt": {
-       "anyOf": [
-        {
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The SAML provider, or `null` for OpenID Connect."
+    },
+    "oidc": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "issuer": {
          "type": "string"
         },
-        {
-         "type": "null"
+        "clientId": {
+         "type": "string"
+        },
+        "clientSecretSet": {
+         "type": "boolean"
         }
-       ]
+       },
+       "required": [
+        "issuer",
+        "clientId",
+        "clientSecretSet"
+       ],
+       "additionalProperties": false
       },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The OpenID Connect provider, or `null` for SAML. The secret is write-only."
+    },
+    "serviceProvider": {
+     "type": "object",
+     "properties": {
       "entityId": {
        "type": "string"
       },
-      "signInUrl": {
+      "acsUrl": {
+       "type": "string"
+      },
+      "metadataUrl": {
        "type": "string"
       }
      },
      "required": [
-      "url",
-      "file",
-      "readAt",
       "entityId",
-      "signInUrl"
+      "acsUrl",
+      "metadataUrl"
      ],
      "additionalProperties": false,
-     "description": "Where the directory's metadata comes from: an address, or an uploaded file (`directory_metadata`)."
+     "description": "What the provider's IT team needs from Oversight (the service provider's side)."
     },
-    "certificate": {
-     "type": "object",
-     "properties": {
-      "subject": {
-       "type": "string"
-      },
-      "fingerprintEnding": {
-       "type": "string"
-      },
-      "validTo": {
-       "type": "string"
-      },
-      "daysLeft": {
-       "type": "number"
-      }
-     },
-     "required": [
-      "subject",
-      "fingerprintEnding",
-      "validTo",
-      "daysLeft"
-     ],
-     "additionalProperties": false
+    "attributeMap": {
+     "$ref": "#/$defs/DirectoryAttributeMap"
     },
-    "attributeMapping": {
-     "type": "array",
-     "items": {
-      "type": "object",
-      "properties": {
-       "field": {
-        "$ref": "#/$defs/DirectoryField"
-       },
-       "attribute": {
-        "type": "string",
-        "description": "The attribute's name in the directory (`mail`, `displayName`, `groups`)."
-       },
-       "optional": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "field",
-       "attribute",
-       "optional"
-      ],
-      "additionalProperties": false
-     }
+    "jit": {
+     "type": "boolean",
+     "description": "Accounts are made at first sign-in (never an administrator, and only for a mapped group)."
     },
     "groupToRole": {
      "type": "array",
      "items": {
-      "$ref": "#/$defs/DirectoryGroup"
+      "$ref": "#/$defs/DirectoryGroupRow"
      },
      "description": "The mapping, with how many people each group has now and whether it needs two administrators."
+    },
+    "domains": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/DirectoryDomain"
+     }
     },
     "lastTest": {
      "anyOf": [
@@ -22521,7 +22908,12 @@
         "type": "object",
         "properties": {
          "field": {
-          "$ref": "#/$defs/DirectoryField"
+          "type": "string",
+          "enum": [
+           "email",
+           "name",
+           "groups"
+          ]
          },
          "optional": {
           "type": "boolean"
@@ -22570,15 +22962,80 @@
     "revision",
     "status",
     "protocol",
-    "metadata",
-    "certificate",
-    "attributeMapping",
+    "label",
+    "saml",
+    "oidc",
+    "serviceProvider",
+    "attributeMap",
+    "jit",
     "groupToRole",
+    "domains",
     "lastTest",
     "options",
     "can"
    ],
    "additionalProperties": false
+  },
+  "DirectoryDomain": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "verified"
+     ]
+    },
+    "record": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "const": "TXT"
+        },
+        "name": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "name",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The DNS record to add while `pending`; `null` once verified."
+    },
+    "verifiedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "domain",
+    "status",
+    "record",
+    "verifiedAt"
+   ],
+   "additionalProperties": false,
+   "description": "A domain the connection covers: an address at it signs in through the provider."
   },
   "DirectoryField": {
    "type": "string",
@@ -22669,58 +23126,13 @@
    "properties": {
     "group": {
      "type": "string",
-     "description": "The directory group's name, exactly as the directory sends it."
+     "description": "The provider's group name, exactly as the provider sends it."
     },
     "role": {
      "$ref": "#/$defs/AccessRole"
     },
     "reach": {
-     "anyOf": [
-      {
-       "type": "object",
-       "properties": {
-        "kind": {
-         "const": "all"
-        }
-       },
-       "required": [
-        "kind"
-       ],
-       "additionalProperties": false
-      },
-      {
-       "type": "object",
-       "properties": {
-        "kind": {
-         "const": "office"
-        },
-        "officeId": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "kind",
-        "officeId"
-       ],
-       "additionalProperties": false
-      },
-      {
-       "type": "object",
-       "properties": {
-        "kind": {
-         "const": "area"
-        },
-        "areaId": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "kind",
-        "areaId"
-       ],
-       "additionalProperties": false
-      }
-     ]
+     "$ref": "#/$defs/AuthorityReach"
     }
    },
    "required": [
@@ -22729,6 +23141,36 @@
     "reach"
    ],
    "additionalProperties": false
+  },
+  "DirectoryGroupRow": {
+   "type": "object",
+   "properties": {
+    "people": {
+     "type": "number"
+    },
+    "twoAdministrators": {
+     "type": "boolean"
+    },
+    "group": {
+     "type": "string",
+     "description": "The provider's group name, exactly as the provider sends it."
+    },
+    "role": {
+     "$ref": "#/$defs/AccessRole"
+    },
+    "reach": {
+     "$ref": "#/$defs/AuthorityReach"
+    }
+   },
+   "required": [
+    "people",
+    "twoAdministrators",
+    "group",
+    "role",
+    "reach"
+   ],
+   "additionalProperties": false,
+   "description": "One saved mapping, with how many people the group has now and whether it gives a role that needs two administrators."
   },
   "DirectoryProtocol": {
    "type": "string",
@@ -27574,35 +28016,31 @@
      "type": "object",
      "properties": {
       "state": {
-       "const": "open"
-      },
-      "invitation": {
-       "$ref": "#/$defs/InvitationView"
-      }
-     },
-     "required": [
-      "state",
-      "invitation"
-     ],
-     "additionalProperties": false
-    },
-    {
-     "type": "object",
-     "properties": {
-      "state": {
-       "const": "expired"
-      },
-      "expiredOn": {
-       "type": "string"
+       "type": "string",
+       "enum": [
+        "open",
+        "expired"
+       ]
       },
       "authority": {
        "$ref": "#/$defs/AuthorityPublic"
+      },
+      "role": {
+       "$ref": "#/$defs/OfficialRole"
+      },
+      "emailDomain": {
+       "type": "string"
+      },
+      "expiresAt": {
+       "type": "string"
       }
      },
      "required": [
       "state",
-      "expiredOn",
-      "authority"
+      "authority",
+      "role",
+      "emailDomain",
+      "expiresAt"
      ],
      "additionalProperties": false
     },
@@ -27617,72 +28055,21 @@
       "state"
      ],
      "additionalProperties": false
-    }
-   ]
-  },
-  "InvitationView": {
-   "type": "object",
-   "properties": {
-    "authority": {
-     "$ref": "#/$defs/AuthorityPublic"
     },
-    "role": {
-     "$ref": "#/$defs/OfficialRole"
-    },
-    "allOfAuthority": {
-     "type": "boolean"
-    },
-    "offices": {
-     "type": "array",
-     "items": {
-      "type": "object",
-      "properties": {
-       "id": {
-        "type": "string"
-       },
-       "name": {
-        "$ref": "#/$defs/LocalizedText"
-       }
-      },
-      "required": [
-       "id",
-       "name"
-      ],
-      "additionalProperties": false
+    {
+     "type": "object",
+     "properties": {
+      "state": {
+       "const": "unknown"
+      }
      },
-     "description": "The offices the invited official works for (empty when `allOfAuthority`)."
-    },
-    "emailDomain": {
-     "type": "string",
-     "description": "The domain of the invited address, and nothing else about the person."
-    },
-    "via": {
-     "type": "string",
-     "enum": [
-      "directory",
-      "email_code"
+     "required": [
+      "state"
      ],
-     "description": "The authority's own sign-in, or a code sent to the address (an outside reviewer)."
-    },
-    "expiresAt": {
-     "type": "string"
-    },
-    "accepted": {
-     "type": "boolean",
-     "description": "The invitation was accepted already and the sign-in is not finished."
+     "additionalProperties": false
     }
-   },
-   "required": [
-    "authority",
-    "role",
-    "allOfAuthority",
-    "offices",
-    "emailDomain",
-    "via",
-    "expiresAt",
-    "accepted"
    ],
-   "additionalProperties": false
+   "description": "What an invitation link says before anything is accepted (`GET /public/authority/invitations/:token`,\nidentity). It names nobody: the authority, the role and the **domain** of the invited address.\n`expired` and `used` are states of the answer so the page can say so; a token nobody made is\n`unknown` (a state, never a 404 that says whether a token exists)."
   },
   "InviteOfficialInput": {
    "type": "object",
@@ -27693,15 +28080,19 @@
     "role": {
      "$ref": "#/$defs/OfficialRole"
     },
+    "admin": {
+     "type": "boolean",
+     "description": "Makes the invited person an administrator. Only an administrator may ask."
+    },
     "reach": {
-     "type": "string",
-     "description": "An office id, or `all` for the whole jurisdiction."
+     "$ref": "#/$defs/AuthorityReach"
     },
     "extraRoles": {
      "type": "array",
      "items": {
       "$ref": "#/$defs/ExtraRole"
-     }
+     },
+     "description": "Oversight's own extra roles beside the main one (the member table has no field for them)."
     },
     "idempotencyKey": {
      "type": "string"
@@ -27710,6 +28101,7 @@
    "required": [
     "email",
     "role",
+    "admin",
     "reach",
     "extraRoles",
     "idempotencyKey"
@@ -36972,6 +37364,23 @@
    ],
    "additionalProperties": false
   },
+  "ProvisioningChange": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "$ref": "#/$defs/ProvisioningStatus"
+    },
+    "token": {
+     "type": "string",
+     "description": "The bearer token of `/scim/v2`, only on the call that made it; its last four characters stay in the settings."
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false,
+   "description": "What switching SCIM on or off answers. The token is in the answer **once** (withheld from the mutation cache)."
+  },
   "ProvisioningError": {
    "type": "object",
    "properties": {
@@ -36985,7 +37394,7 @@
       "duplicate_address",
       "missing_attribute"
      ],
-     "description": "`no_group`: the person has no group that gives a role; the others are the directory's."
+     "description": "`no_group`: the person has no group that gives a role; the others are the provider's."
     },
     "subject": {
      "type": "string",
@@ -37010,7 +37419,8 @@
    "type": "object",
    "properties": {
     "on": {
-     "type": "boolean"
+     "type": "boolean",
+     "description": "SCIM 2.0 is switched on (`/scim/v2`, a bearer token shown once when it was made)."
     },
     "state": {
      "$ref": "#/$defs/ProvisioningRunState"
@@ -37031,7 +37441,7 @@
     },
     "people": {
      "type": "number",
-     "description": "People Oversight holds from the directory."
+     "description": "People Oversight holds from the provider."
     },
     "last": {
      "anyOf": [
@@ -37049,13 +37459,30 @@
         },
         "errors": {
          "type": "number"
+        },
+        "skipped": {
+         "type": "object",
+         "properties": {
+          "administrators": {
+           "type": "number"
+          },
+          "suspended": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "administrators",
+          "suspended"
+         ],
+         "additionalProperties": false
         }
        },
        "required": [
         "joiners",
         "leavers",
         "changed",
-        "errors"
+        "errors",
+        "skipped"
        ],
        "additionalProperties": false
       },
@@ -37063,7 +37490,7 @@
        "type": "null"
       }
      ],
-     "description": "What the last sync found."
+     "description": "What the last sync found. `skipped` counts what the provider asked and Oversight refused: a change to\nan administrator, and a re-activation of a suspended member (a sync never lifts a suspension)."
     },
     "errors": {
      "type": "array",
@@ -43258,19 +43685,55 @@
     "protocol": {
      "$ref": "#/$defs/DirectoryProtocol"
     },
-    "metadataUrl": {
-     "type": "string",
-     "description": "Exactly one of `metadataUrl` (https) and `metadataFileId` (an upload of purpose `directory_metadata`, clean)."
-    },
-    "metadataFileId": {
+    "label": {
      "type": "string"
     },
-    "attributeMapping": {
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/DirectoryAttribute"
+    "saml": {
+     "type": "object",
+     "properties": {
+      "entityId": {
+       "type": "string"
+      },
+      "signInUrl": {
+       "type": "string"
+      },
+      "certificate": {
+       "type": "string"
+      }
      },
-     "description": "Every required field once (`unique_id`, `email`, `name`, `groups`); `department` may be left out."
+     "required": [
+      "entityId",
+      "signInUrl",
+      "certificate"
+     ],
+     "additionalProperties": false,
+     "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM)."
+    },
+    "oidc": {
+     "type": "object",
+     "properties": {
+      "issuer": {
+       "type": "string"
+      },
+      "clientId": {
+       "type": "string"
+      },
+      "clientSecret": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "issuer",
+      "clientId"
+     ],
+     "additionalProperties": false,
+     "description": "For `oidc`, and only then. `clientSecret` is kept server side and never read back; it may be left out to keep the saved one."
+    },
+    "attributeMap": {
+     "$ref": "#/$defs/DirectoryAttributeMap"
+    },
+    "jit": {
+     "type": "boolean"
     },
     "groupToRole": {
      "type": "array",
@@ -43287,7 +43750,9 @@
    },
    "required": [
     "protocol",
-    "attributeMapping",
+    "label",
+    "attributeMap",
+    "jit",
     "groupToRole",
     "idempotencyKey"
    ],
@@ -45033,6 +45498,94 @@
    ],
    "additionalProperties": false
   },
+  "SecurityAction": {
+   "type": "string",
+   "enum": [
+    "sign_in.succeeded",
+    "sign_in.failed",
+    "sign_in.locked",
+    "sso.connection.updated",
+    "sso.connection.tested",
+    "sso.domain.changed",
+    "sso.scim.enabled",
+    "sso.scim.disabled",
+    "sso.sync.ran",
+    "passkey.added",
+    "passkey.removed",
+    "session.revoked",
+    "session.ended_by_policy",
+    "session.signed_out_everywhere",
+    "step_up.succeeded",
+    "sign_in_policy.changed",
+    "authority.member.invited",
+    "authority.member.joined",
+    "authority.member.changed",
+    "authority.member.removed"
+   ],
+   "description": "What a security event did, in words (ids, actions and words only: never an address, a name or a value)."
+  },
+  "SecurityEvent": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string"
+    },
+    "action": {
+     "$ref": "#/$defs/SecurityAction"
+    },
+    "actor": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "role": {
+         "$ref": "#/$defs/OfficialRole"
+        }
+       },
+       "required": [
+        "id",
+        "role"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The official who did it (an id and a role word), or `null` when the provider or the clock did."
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "idle",
+      "absolute",
+      "method"
+     ],
+     "description": "For `session.ended_by_policy` and a refused sign-in: which rule (a word, never a value)."
+    },
+    "counts": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number"
+     },
+     "description": "Counts of what it did (`{ joiners: 1 }`), never a value."
+    }
+   },
+   "required": [
+    "id",
+    "at",
+    "action",
+    "actor"
+   ],
+   "additionalProperties": false,
+   "description": "One line of the authority's security log."
+  },
   "SendAssistantDraftInput": {
    "type": "object",
    "properties": {
@@ -45114,7 +45667,7 @@
    "properties": {
     "sessionId": {
      "type": "string",
-     "description": "The session's own id: what `listMySessions` and `revokeSession` call it. Opaque."
+     "description": "The session's own handle: what `listMySessions` lists and `revokeSession` takes as `token`. Opaque."
     },
     "method": {
      "$ref": "#/$defs/AuthMethod"
@@ -45211,7 +45764,7 @@
     },
     "absoluteSeconds": {
      "type": "number",
-     "description": "Signed out this long after sign-in, whatever the person does (`SignInPolicy.sessionHours`)."
+     "description": "Signed out this long after sign-in, whatever the person does (`SignInPolicy.session.absoluteHours`)."
     },
     "stepUpSeconds": {
      "type": "number",
@@ -46824,29 +47377,140 @@
   "SignInPolicy": {
    "type": "object",
    "properties": {
-    "requireSso": {
-     "type": "boolean",
-     "description": "Addresses at the authority's domains must use single sign-on."
+    "methods": {
+     "type": "object",
+     "properties": {
+      "allowed": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/SignInMethodKey"
+       }
+      },
+      "required": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/SignInMethodKey"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "When not `null`, only these are offered (a subset of `allowed`)."
+      }
+     },
+     "required": [
+      "allowed",
+      "required"
+     ],
+     "additionalProperties": false
     },
-    "sessionHours": {
-     "type": "number",
+    "secondFactor": {
+     "type": "string",
      "enum": [
-      4,
-      8,
-      12
-     ]
+      "staff",
+      "off",
+      "everyone"
+     ],
+     "description": "`off` is refused for an authority: officials always have a second factor unless the provider proved one."
     },
-    "reauthForRecords": {
-     "type": "boolean",
-     "description": "Sign in again within ten minutes before asking for, approving or opening a named record."
+    "session": {
+     "type": "object",
+     "properties": {
+      "idleMinutes": {
+       "type": "number"
+      },
+      "absoluteHours": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "idleMinutes",
+      "absoluteHours"
+     ],
+     "additionalProperties": false
+    },
+    "stepUp": {
+     "type": "object",
+     "properties": {
+      "minutes": {
+       "type": "number"
+      },
+      "forRecords": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "minutes",
+      "forRecords"
+     ],
+     "additionalProperties": false
+    },
+    "invitations": {
+     "type": "object",
+     "properties": {
+      "emailDomains": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`null`: the authority's own domains."
+      },
+      "expiresDays": {
+       "type": "number"
+      },
+      "whoMayInvite": {
+       "type": "string",
+       "enum": [
+        "admins",
+        "managers"
+       ]
+      }
+     },
+     "required": [
+      "emailDomains",
+      "expiresDays",
+      "whoMayInvite"
+     ],
+     "additionalProperties": false
+    },
+    "sso": {
+     "type": "object",
+     "properties": {
+      "required": {
+       "type": "boolean"
+      },
+      "jit": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "required",
+      "jit"
+     ],
+     "additionalProperties": false,
+     "description": "`required`: no sign-in but single sign-on for the verified domains; `jit`: accounts made at first sign-in."
     }
    },
    "required": [
-    "requireSso",
-    "sessionHours",
-    "reauthForRecords"
+    "methods",
+    "secondFactor",
+    "session",
+    "stepUp",
+    "invitations",
+    "sso"
    ],
-   "additionalProperties": false
+   "additionalProperties": false,
+   "description": "An authority's sign-in policy (identity and tenancy share one validator, `@academorix/domain`\n`SignInPolicy`; saved with `PUT /authority/sign-in`, tenancy). Names are the sign-in session's.\nThe authority defaults are `AUTHORITY_SIGN_IN_POLICY`: 30 minutes idle, 12 hours absolute, a second\nfactor required, a 10 minute step-up before a named record or an approval. Officials never use\npasswords: `methods` can only be `sso` and `passkey`."
   },
   "SignInSettings": {
    "type": "object",
@@ -48891,7 +49555,7 @@
     "export_sensitive",
     "security_setting"
    ],
-   "description": "Why a person is asked to prove who they are again (step-up). The purposes that follow the\nauthority's `reauthForRecords` switch are named record, approval and sensitive export;\n`security_setting` is always asked."
+   "description": "Why a person is asked to prove who they are again (step-up). The purposes that follow the\nauthority's `stepUp.forRecords` switch are named record, approval and sensitive export;\n`security_setting` is always asked."
   },
   "StepUpResult": {
    "anyOf": [
@@ -49213,6 +49877,46 @@
     "alertRaised"
    ],
    "additionalProperties": false
+  },
+  "UpdateOfficialInput": {
+   "type": "object",
+   "properties": {
+    "officialId": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "chairman",
+      "head_of_licensing",
+      "inspector",
+      "safeguarding_lead",
+      "analyst",
+      "technical_director",
+      "call_centre",
+      "auditor"
+     ]
+    },
+    "admin": {
+     "type": "boolean"
+    },
+    "reach": {
+     "$ref": "#/$defs/AuthorityReach"
+    },
+    "suspended": {
+     "type": "boolean",
+     "description": "`true` suspends, `false` lifts a suspension (only an administrator, never a sync)."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "officialId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false,
+   "description": "A change an administrator makes to a member (`PATCH /authority/members/:userId`). At least one\nfield. An administrator's own administration, role and suspension are not theirs to change\n(`own_account`), and the last administrator stays one (`last_holder`)."
   },
   "UploadTicket": {
    "type": "object",

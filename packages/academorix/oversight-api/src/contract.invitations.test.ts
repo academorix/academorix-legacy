@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, DAY, hostsOf, key, makeAuth, START } from "./auth-test-kit";
+import {
+  apiFailure,
+  AUTHORITIES,
+  DAY,
+  hostsOf,
+  key,
+  makeAuth,
+  officeReach,
+  START,
+} from "./auth-test-kit";
 import type { AuthStep } from "./index";
 
 /*
@@ -24,19 +33,19 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     const got = await t.api.getInvitation({ token: open });
     expect(got.state).toBe("open");
     if (got.state !== "open") throw new Error("unreachable");
-    const v = got.invitation;
-    expect(v.role).toBe("analyst");
-    expect(v.allOfAuthority).toBe(true);
-    expect(v.via).toBe("directory");
-    expect(v.emailDomain).toMatch(/\.example$/);
-    expect(v.accepted).toBe(false);
-    expect(Date.parse(v.expiresAt)).toBeGreaterThan(START);
-    expect(v.authority.shortName).toBeTruthy();
+    // The state, the authority, the role, the domain and the end: nothing else, nobody named.
+    expect(Object.keys(got).sort()).toEqual(
+      ["authority", "emailDomain", "expiresAt", "role", "state"].sort(),
+    );
+    expect(got.role).toBe("analyst");
+    expect(got.emailDomain).toMatch(/\.example$/);
+    expect(Date.parse(got.expiresAt)).toBeGreaterThan(START);
+    expect(got.authority.shortName).toBeTruthy();
     // No address, no name of the invitee, no id of an official.
-    expect(JSON.stringify(v)).not.toMatch(/@|"official"/);
+    expect(JSON.stringify(got)).not.toMatch(/@|"official"/);
   });
 
-  it("lists the offices of an invitation that has a narrower reach", async () => {
+  it("says the role of an invitation an administrator sent in the demo", async () => {
     const t = makeAuth(authorityId);
     // The sample the demo's own invite flow makes: an inspector for one office.
     await t.signInAs("head_of_licensing");
@@ -46,26 +55,28 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     const invited = await t.api.inviteOfficial({
       email: `new.person@${domain}`,
       role: "inspector",
-      reach: office.id,
+      admin: false,
+      reach: officeReach(office.id),
       extraRoles: [],
       idempotencyKey: key(),
     });
     expect(invited.official.id).toBeTruthy();
     const got = await t.api.getInvitation({ token: `invite-${invited.official.id}` });
     if (got.state !== "open") throw new Error("expected open");
-    expect(got.invitation.allOfAuthority).toBe(false);
-    expect(got.invitation.offices.map((o) => o.id)).toEqual([office.id]);
-    expect(got.invitation.role).toBe("inspector");
+    expect(got.role).toBe("inspector");
+    expect(got.emailDomain).toBe(domain);
   });
 
-  it("answers not_found for a token nobody made, and states for expired and used ones", async () => {
+  it("answers the state unknown for a token nobody made, and states for expired and used ones", async () => {
     const t = makeAuth(authorityId);
     const { expired, used } = await samples(t);
-    expect((await apiFailure(() => t.api.getInvitation({ token: "nope" }))).code).toBe("not_found");
+    // A token nobody made is a state of the answer, never a 404 that says whether it exists.
+    expect(await t.api.getInvitation({ token: "nope" })).toEqual({ state: "unknown" });
     const e = await t.api.getInvitation({ token: expired });
     expect(e.state).toBe("expired");
     if (e.state !== "expired") throw new Error("unreachable");
-    expect(Date.parse(e.expiredOn)).toBeLessThan(START);
+    expect(Date.parse(e.expiresAt)).toBeLessThan(START);
+    expect(e.emailDomain).toMatch(/\.example$/);
     expect(e.authority.shortName).toBeTruthy();
     expect(await t.api.getInvitation({ token: used })).toEqual({ state: "used" });
   });
@@ -87,9 +98,7 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
       "redirect",
     );
     expect(again.state).not.toBe(first.state);
-    const got = await t.api.getInvitation({ token: open });
-    if (got.state !== "open") throw new Error("expected open");
-    expect(got.invitation.accepted).toBe(true);
+    expect((await t.api.getInvitation({ token: open })).state).toBe("open");
 
     const back = await t.api.demo!.answerAsIdentityProvider({
       state: first.state,
@@ -112,8 +121,7 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     const { outside } = await samples(t);
     const got = await t.api.getInvitation({ token: outside });
     if (got.state !== "open") throw new Error("expected open");
-    expect(got.invitation.via).toBe("email_code");
-    expect(got.invitation.emailDomain).toBe("partner.example");
+    expect(got.emailDomain).toBe("partner.example");
     const asked = step(
       await t.api.acceptInvitation({ token: outside, idempotencyKey: key() }),
       "code",
@@ -199,9 +207,7 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     await t.api.acceptInvitation({ token: open, idempotencyKey: key() });
     await t.api.requestNewInvitation({ token: expired, idempotencyKey: key() });
     await t.api.demo!.resetDemoData({ idempotencyKey: key() });
-    const got = await t.api.getInvitation({ token: open });
-    if (got.state !== "open") throw new Error("expected open");
-    expect(got.invitation.accepted).toBe(false);
+    expect((await t.api.getInvitation({ token: open })).state).toBe("open");
     await t.api.requestNewInvitation({ token: expired, idempotencyKey: key() });
   });
 });

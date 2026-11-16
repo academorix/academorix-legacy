@@ -189,6 +189,150 @@
     }
    }
   },
+  "/identity/authority/me": {
+   "get": {
+    "operationId": "getAuthorityPrincipal",
+    "tags": [
+     "session",
+     "service:identity"
+    ],
+    "summary": "The authority principal of the calling session (identity: `GET /identity/authority/me`): the authority id, role, whether the caller admin...",
+    "description": "the authority principal of the calling session (`principal: \"authority\"`, `authorityID`, `role`, `admin`, `allReach`, `officeIDs`, `areaIDs`, `sports`) and its realm; no tenant, no grants, no scope, and a tenant hint is ignored. `401` when signed out\n\nContract: The authority principal of the calling session (identity: `GET /identity/authority/me`): the authority id, role, whether the caller administers it and their reach, with the realm. No tenant. `unauthenticated` when nobody is signed in.\n\nWho: signed-in official. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthorityPrincipalView"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "signed-in official",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/security-events": {
+   "get": {
+    "operationId": "listSecurityEvents",
+    "tags": [
+     "session",
+     "service:identity"
+    ],
+    "summary": "The authority's security log (identity: `GET /authority/security-events`), newest first, for its administrators: ids, actions and words o...",
+    "description": "the authority's security log, newest first: sign-ins and their refusals, single sign-on changes and tests, SCIM, passkeys, sessions ended, step-ups, policy and member changes. Ids, actions and words only (an actor is an id and a role word; `counts` are numbers); never an address, a name or a value. `permission_denied` for anyone but an administrator\n\nContract: The authority's security log (identity: `GET /authority/security-events`), newest first, for its administrators: ids, actions and words only. `permission_denied` for anyone else.\n\nWho: an administrator of the authority. Levels: B.",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "description": "Rows per page (1 to 100)."
+      }
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/SecurityEvent"
+           }
+          }
+         },
+         "required": [
+          "items"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "an administrator of the authority",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
   "/oversight/session": {
    "get": {
     "operationId": "getSession",
@@ -351,7 +495,7 @@
     }
    }
   },
-  "/oversight/sign-out": {
+  "/auth/sign-out": {
    "post": {
     "operationId": "signOut",
     "tags": [
@@ -359,7 +503,7 @@
      "service:identity"
     ],
     "summary": "signOut",
-    "description": "Who: signed-in official. Levels: -.",
+    "description": "ends this session (Better Auth's own route on the host session cookie; identity); recorded as `session.revoked` in the security log\n\nWho: signed-in official. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -412,8 +556,7 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "service": "identity"
     }
    }
   },
@@ -424,8 +567,9 @@
      "session",
      "service:identity"
     ],
-    "summary": "extendSession",
-    "description": "**Write:** no, no `Idempotency-Key` (repeating it is harmless). the keep-alive: moves the idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. The app calls it only when the person acts, at most once a minute. `401` with reason `session_idle` / `session_expired` when the session already ended\n\nWho: signed-in official. Levels: -.",
+    "summary": "The demo's keep-alive.",
+    "description": "**Write:** no, no `Idempotency-Key`. the demo's keep-alive: a real server has none (any request touches the realm's idle timer, at most once a minute), so the HTTP adapter does not map it. Moves the demo's idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. `401` with reason `session_idle` / `session_expired` when the session already ended\n\nContract: The demo's keep-alive. A real server has none: the realm's idle timer is touched by any request, at most once a minute (the sign-in session's rule), so the page never asks for it. Not mapped by the HTTP adapter (`NotAvailableError`).\n\nWho: signed-in official. Levels: -.",
+    "deprecated": true,
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -482,20 +626,20 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "demoOnly": true,
+     "service": "identity"
     }
    }
   },
-  "/oversight/session/sign-out-everywhere": {
+  "/auth/revoke-other-sessions": {
    "post": {
     "operationId": "signOutEverywhere",
     "tags": [
      "session",
      "service:identity"
     ],
-    "summary": "signOutEverywhere",
-    "description": "ends every session of the caller, this one included; answers `{ revoked }`; one audit line (kind `sign_in`, `signed_out_everywhere`, count)\n\nWho: signed-in official. Levels: -.",
+    "summary": "Ends every **other** session of the caller (identity: `POST /auth/revoke-other-sessions`, Better Auth's own route); the current one stays.",
+    "description": "ends every **other** session of the caller (Better Auth's `revoke-other-sessions`; the current one stays); answers `{ revoked }`; recorded as `session.revoked`\n\nContract: Ends every **other** session of the caller (identity: `POST /auth/revoke-other-sessions`, Better Auth's own route); the current one stays. Answers how many it ended. Each is recorded as `session.revoked` in the security log.\n\nWho: signed-in official. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -569,20 +713,19 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "service": "identity"
     }
    }
   },
-  "/oversight/session/devices": {
+  "/auth/list-sessions": {
    "get": {
     "operationId": "listMySessions",
     "tags": [
      "session",
      "service:identity"
     ],
-    "summary": "listMySessions",
-    "description": "the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first\n\nWho: signed-in official. Levels: B.",
+    "summary": "The caller's live sessions (identity: `GET /auth/list-sessions`), the current one first.",
+    "description": "the caller's live sessions (Better Auth's `list-sessions`): handle, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first\n\nContract: The caller's live sessions (identity: `GET /auth/list-sessions`), the current one first.\n\nWho: signed-in official. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -633,29 +776,20 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "service": "identity"
     }
    }
   },
-  "/oversight/session/devices/{sessionId}": {
-   "delete": {
+  "/auth/revoke-session": {
+   "post": {
     "operationId": "revokeSession",
     "tags": [
      "session",
      "service:identity"
     ],
-    "summary": "revokeSession",
-    "description": "ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`)\n\nWho: signed-in official. Levels: -.",
+    "summary": "Ends one session by its handle (`MySession.id`; identity: `POST /auth/revoke-session { token }`).",
+    "description": "ends one of the caller's own sessions by its handle (`token`; Better Auth's `revoke-session`); its next call is `401` reason `session_revoked`, ending the current one is a sign-out; another person's, an ended and an unknown handle are all `404` with the same message; recorded as `session.revoked`\n\nContract: Ends one session by its handle (`MySession.id`; identity: `POST /auth/revoke-session { token }`). Ending the current one is a sign-out; another person's, an ended one and an unknown one are all `not_found`. Recorded as `session.revoked`.\n\nWho: signed-in official. Levels: -.",
     "parameters": [
-     {
-      "name": "sessionId",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
      {
       "$ref": "#/components/parameters/OversightRequest"
      },
@@ -669,6 +803,25 @@
       "$ref": "#/components/parameters/AcceptLanguage"
      }
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "The call's result, no envelope.",
@@ -732,8 +885,7 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "service": "identity"
     }
    }
   },
@@ -1304,7 +1456,7 @@
      "service:identity"
     ],
     "summary": "What an invitation link says, before anything is accepted.",
-    "description": "the authority, the role, the offices (or all), the invited address's **domain** only, how it signs in (`directory` or `email_code`) and when it expires; or the state `expired` / `used`; `404` for a token nobody made\n\nContract: What an invitation link says, before anything is accepted. Public. A token nobody made is `not_found`; an expired or used one is a state of the answer, so the page can say so and offer a new one. Names no one but the authority: the invited address is only its domain.\n\nWho: public. Levels: A.",
+    "description": "the authority, the role, the **domain** of the invited address and when it ends, with the state `open`, `expired`, `used` or `unknown` (a token nobody made is a state, never a 404); names nobody\n\nContract: What an invitation link says, before anything is accepted. Public. A token nobody made is the state `unknown`; an expired or used one is a state too, so the page can say so and offer a new link. Names no one but the authority: the invited address is only its domain.\n\nWho: public. Levels: A.",
     "parameters": [
      {
       "name": "token",
@@ -1365,7 +1517,7 @@
      "service:identity"
     ],
     "summary": "Accepts an invitation and answers the first step of signing in with it (the authority's sign-in for a colleague, a code to the address fo...",
-    "description": "idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used`\n\nContract: Accepts an invitation and answers the first step of signing in with it (the authority's sign-in for a colleague, a code to the address for an outside reviewer). Idempotent: accepting again answers a fresh step of the same kind. `invitation_expired` and `invitation_used` are answers, not errors.\n\nWho: public. Levels: -.",
+    "description": "needs the invited person's account on the sign-in host, not an authority session; idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used`\n\nContract: Accepts an invitation and answers the first step of signing in with it (the authority's sign-in for a colleague, a code to the address for an outside reviewer). Idempotent: accepting again answers a fresh step of the same kind. `invitation_expired` and `invitation_used` are answers, not errors.\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -14384,7 +14536,7 @@
      "service:identity"
     ],
     "summary": "Sends an invitation for approval.",
-    "description": "email, role, reach (an office id or `all`), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`): only the authority's own domains; `failed_precondition` reason `already_invited`\n\nContract: Sends an invitation for approval. `permission_denied` without `can.manageAccess`; `invalid_argument` (fields `email`, `role`, `reach`) for an address outside the authority's domains, a role that is not offered or a reach that is not an office; `failed_precondition` with reason `already_invited` for an address already on the list.\n\nWho: `can.manageAccess`. Levels: B.",
+    "description": "email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`; the sample offers all or one office), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited`\n\nContract: Sends an invitation for approval. `permission_denied` without `can.manageAccess`; `invalid_argument` (fields `email`, `role`, `reach`) for an address outside the authority's domains, a role that is not offered or a reach that is not an office; `failed_precondition` with reason `already_invited` for an address already on the list.\n\nWho: `can.manageAccess`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -14412,8 +14564,11 @@
          "role": {
           "$ref": "#/components/schemas/OfficialRole"
          },
+         "admin": {
+          "type": "boolean"
+         },
          "reach": {
-          "type": "string"
+          "$ref": "#/components/schemas/AuthorityReach"
          },
          "extraRoles": {
           "type": "array",
@@ -14425,6 +14580,7 @@
         "required": [
          "email",
          "role",
+         "admin",
          "reach",
          "extraRoles"
         ],
@@ -14440,6 +14596,209 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AccessOfficial"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageAccess`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/members/{officialId}": {
+   "patch": {
+    "operationId": "updateOfficial",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Changes a member's role, administration, reach or suspension (identity: `PATCH /authority/members/:userId`).",
+    "description": "changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`). Audited\n\nContract: Changes a member's role, administration, reach or suspension (identity: `PATCH /authority/members/:userId`). `permission_denied` unless the caller is an administrator with `can.manageAccess`; `invalid_argument` (fields `role`, `reach`); `failed_precondition` with reason `own_account`, `last_holder` or `nothing_to_change`. Audited.\n\nWho: an administrator with `can.manageAccess`. Levels: B.",
+    "parameters": [
+     {
+      "name": "officialId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "role": {
+          "type": "string",
+          "enum": [
+           "chairman",
+           "head_of_licensing",
+           "inspector",
+           "safeguarding_lead",
+           "analyst",
+           "technical_director",
+           "call_centre",
+           "auditor"
+          ]
+         },
+         "admin": {
+          "type": "boolean"
+         },
+         "reach": {
+          "$ref": "#/components/schemas/AuthorityReach"
+         },
+         "suspended": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOfficial"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "an administrator with `can.manageAccess`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   },
+   "delete": {
+    "operationId": "removeOfficial",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Withdraws an invitation, or sends a removal for approval.",
+    "description": "withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting`\n\nContract: Withdraws an invitation, or sends a removal for approval. `failed_precondition` with reason `last_holder` when the person is the only one with a role the authority needs at all times, `own_account` for the caller, `already_waiting` for a removal already sent.\n\nWho: `can.manageAccess`. Levels: B.",
+    "parameters": [
+     {
+      "name": "officialId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessView"
         }
        }
       },
@@ -14568,91 +14927,6 @@
      "idempotent": true,
      "stepUp": null,
      "service": "oversight"
-    }
-   }
-  },
-  "/authority/members/{officialId}": {
-   "delete": {
-    "operationId": "removeOfficial",
-    "tags": [
-     "access",
-     "service:identity"
-    ],
-    "summary": "Withdraws an invitation, or sends a removal for approval.",
-    "description": "withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting`\n\nContract: Withdraws an invitation, or sends a removal for approval. `failed_precondition` with reason `last_holder` when the person is the only one with a role the authority needs at all times, `own_account` for the caller, `already_waiting` for a removal already sent.\n\nWho: `can.manageAccess`. Levels: B.",
-    "parameters": [
-     {
-      "name": "officialId",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "$ref": "#/components/parameters/OversightRequest"
-     },
-     {
-      "$ref": "#/components/parameters/IdempotencyKey"
-     },
-     {
-      "$ref": "#/components/parameters/RequestId"
-     },
-     {
-      "$ref": "#/components/parameters/AcceptLanguage"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The call's result, no envelope.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/AccessView"
-        }
-       }
-      },
-      "headers": {
-       "Idempotency-Replayed": {
-        "$ref": "#/components/headers/IdempotencyReplayed"
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Error400"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error401"
-     },
-     "403": {
-      "$ref": "#/components/responses/Error403"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
-     "409": {
-      "$ref": "#/components/responses/Error409"
-     },
-     "429": {
-      "$ref": "#/components/responses/Error429"
-     },
-     "5XX": {
-      "$ref": "#/components/responses/Error5XX"
-     }
-    },
-    "security": [
-     {
-      "officialSession": []
-     }
-    ],
-    "x-oversight": {
-     "level": "B",
-     "levels": "B",
-     "who": "`can.manageAccess`",
-     "session": "official",
-     "idempotent": true,
-     "stepUp": null,
-     "service": "identity"
     }
    }
   },
@@ -16164,8 +16438,8 @@
      "settings",
      "service:tenancy"
     ],
-    "summary": "Saves the sign-in policy and answers the settings.",
-    "description": "single sign-on required, session length (4, 8 or 12 hours), sign in again for a named record. `invalid_argument` (field `sessionHours`)\n\nContract: Saves the sign-in policy and answers the settings. `invalid_argument` (field `sessionHours`).\n\nWho: `can.manageSettings`. Levels: B.",
+    "summary": "Saves the sign-in policy and answers the settings (tenancy: `PUT /authority/sign-in`).",
+    "description": "`methods` (`allowed`, `required`: `sso` and `passkey` only, never a password), `secondFactor` (never `off`), `session` (`idleMinutes`, `absoluteHours`), `stepUp` (`minutes`, `forRecords`), `invitations` (`emailDomains`, `expiresDays`, `whoMayInvite`), `sso` (`required`, `jit`). `invalid_argument` (a field name per setting). Asks for a step-up\n\nContract: Saves the sign-in policy and answers the settings (tenancy: `PUT /authority/sign-in`). `invalid_argument` (fields `methods.allowed`, `methods.required`, `secondFactor`, `session.idleMinutes`, `session.absoluteHours`, `stepUp.minutes`, `invitations.expiresDays`, `invitations.emailDomains`): a password is never a method, a required method is allowed, a second factor is never off. Asks for a step-up (`security_setting`).\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -16190,28 +16464,138 @@
        "schema": {
         "type": "object",
         "properties": {
-         "requireSso": {
-          "type": "boolean"
+         "methods": {
+          "type": "object",
+          "properties": {
+           "allowed": {
+            "type": "array",
+            "items": {
+             "$ref": "#/components/schemas/SignInMethodKey"
+            }
+           },
+           "required": {
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "$ref": "#/components/schemas/SignInMethodKey"
+              }
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "When not `null`, only these are offered (a subset of `allowed`)."
+           }
+          },
+          "required": [
+           "allowed",
+           "required"
+          ],
+          "additionalProperties": false
          },
-         "sessionHours": {
-          "type": "number",
+         "secondFactor": {
+          "type": "string",
           "enum": [
-           4,
-           8,
-           12
+           "staff",
+           "off",
+           "everyone"
           ]
          },
-         "reauthForRecords": {
-          "type": "boolean"
+         "session": {
+          "type": "object",
+          "properties": {
+           "idleMinutes": {
+            "type": "number"
+           },
+           "absoluteHours": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "idleMinutes",
+           "absoluteHours"
+          ],
+          "additionalProperties": false
+         },
+         "stepUp": {
+          "type": "object",
+          "properties": {
+           "minutes": {
+            "type": "number"
+           },
+           "forRecords": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "minutes",
+           "forRecords"
+          ],
+          "additionalProperties": false
+         },
+         "invitations": {
+          "type": "object",
+          "properties": {
+           "emailDomains": {
+            "anyOf": [
+             {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "`null`: the authority's own domains."
+           },
+           "expiresDays": {
+            "type": "number"
+           },
+           "whoMayInvite": {
+            "type": "string",
+            "enum": [
+             "admins",
+             "managers"
+            ]
+           }
+          },
+          "required": [
+           "emailDomains",
+           "expiresDays",
+           "whoMayInvite"
+          ],
+          "additionalProperties": false
+         },
+         "sso": {
+          "type": "object",
+          "properties": {
+           "required": {
+            "type": "boolean"
+           },
+           "jit": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "required",
+           "jit"
+          ],
+          "additionalProperties": false
          },
          "revision": {
           "type": "string"
          }
         },
         "required": [
-         "requireSso",
-         "sessionHours",
-         "reauthForRecords"
+         "methods",
+         "secondFactor",
+         "session",
+         "stepUp",
+         "invitations",
+         "sso"
         ],
         "additionalProperties": false
        }
@@ -16279,8 +16663,8 @@
      "settings",
      "service:identity"
     ],
-    "summary": "Runs a test sign-in: it signs no one in and changes nothing, and it is recorded.",
-    "description": "signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded Answers typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, no personal value; a step after the first that fails is not run) beside the older `checks`, `received` and `gets` (section 10.3)\n\nContract: Runs a test sign-in: it signs no one in and changes nothing, and it is recorded.\n\nWho: `can.manageSettings`. Levels: B.",
+    "summary": "Starts a test sign-in through the provider (identity: `POST /authority/sso/test`): it signs no one in and changes nothing but its own rec...",
+    "description": "starts a test sign-in through the provider and answers its start address `{ startUrl }` (single use, withheld from the mutation cache); it signs no one in and changes nothing but its own record, and is audited. The browser comes back to the sign-in host with `#test=` and the result is `lastTest` of `GET /authority/sso`: typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, never a value; a step after the first that fails is not run) (section 10.3)\n\nContract: Starts a test sign-in through the provider (identity: `POST /authority/sso/test`): it signs no one in and changes nothing but its own record, and it is audited. Answers the provider's start address (a single-use link, withheld from the mutation cache); the browser comes back to the sign-in host with `#test=` and the result is `lastTest` of `getDirectoryConnection` (steps `reachable`, `certificate`, `attributes`, `groups`; shapes only, never values). The demo has no provider: its start address is on the demo's own origin and its result is there at once.\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -16301,7 +16685,16 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/SignInTest"
+         "type": "object",
+         "properties": {
+          "startUrl": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "startUrl"
+         ],
+         "additionalProperties": false
         }
        }
       },
@@ -16356,8 +16749,8 @@
      "settings",
      "service:identity"
     ],
-    "summary": "The authority's identity connection, as saved.",
-    "description": "the identity connection as saved (section 10.3): protocol, metadata (address or file), certificate, attribute mapping, group-to-role mapping with people counts, the last typed test, `revision`, the options\n\nContract: The authority's identity connection, as saved. `permission_denied` without `can.manageSettings`.\n\nWho: `can.manageSettings`. Levels: B.",
+    "summary": "The authority's single sign-on connection, as saved.",
+    "description": "the connection as saved: protocol, label, the SAML provider's entity id, sign-in address and certificate by fingerprint ending, end date and days left (or the OIDC issuer and client id, the secret only as `clientSecretSet`), the service provider's entity id, ACS address and metadata address, the attribute map, `jit`, the group mapping with people counts, the domains with their DNS record while pending, and `lastTest`\n\nContract: The authority's single sign-on connection, as saved. `permission_denied` without `can.manageSettings`.\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -16414,8 +16807,8 @@
      "settings",
      "service:identity"
     ],
-    "summary": "Saves the connection and answers it.",
-    "description": "exactly one of the https address and a `directory_metadata` file; every required field mapped; an attribute for an identity number, phone or photo is refused. `aborted` `stale_revision`. Audited (`saved_directory_connection`)\n\nContract: Saves the connection and answers it. `invalid_argument` with fields `metadataUrl`, `metadataFileId` (exactly one), `attributeMapping` (a required field missing, or an attribute that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown role, office or area; too many); `aborted` with reason `stale_revision`; `not_found` / `invalid_argument` for a file that is not the caller's `directory_metadata`. Audited.\n\nWho: `can.manageSettings`. Levels: B.",
+    "summary": "Saves the connection and answers it (identity: `PUT /authority/sso`).",
+    "description": "`protocol`, `label`, `saml` (`entityId`, `signInUrl`, `certificate`: a public PEM, a private key is refused) or `oidc` (`issuer`, `clientId`, `clientSecret`: write-only, never read back), `attributeMap` (`email`, `name`, `groups`: never an identity number, phone or photo), `jit`, `groupToRole` (`group`, `role`, `reach`: a role and a reach, never administration). `aborted` `stale_revision`. Audited (`saved_directory_connection`). Asks for a step-up\n\nContract: Saves the connection and answers it (identity: `PUT /authority/sso`). `invalid_argument` with fields `label`, `saml.entityId`, `saml.signInUrl`, `saml.certificate` (a public certificate: a private key is refused), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time), `attributeMap` (a field missing, or an attribute that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown role, office, area or sport; too many); `aborted` with reason `stale_revision`. Audited. Asks for a step-up (`security_setting`).\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -16443,17 +16836,53 @@
          "protocol": {
           "$ref": "#/components/schemas/DirectoryProtocol"
          },
-         "metadataUrl": {
+         "label": {
           "type": "string"
          },
-         "metadataFileId": {
-          "type": "string"
+         "saml": {
+          "type": "object",
+          "properties": {
+           "entityId": {
+            "type": "string"
+           },
+           "signInUrl": {
+            "type": "string"
+           },
+           "certificate": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "entityId",
+           "signInUrl",
+           "certificate"
+          ],
+          "additionalProperties": false
          },
-         "attributeMapping": {
-          "type": "array",
-          "items": {
-           "$ref": "#/components/schemas/DirectoryAttribute"
-          }
+         "oidc": {
+          "type": "object",
+          "properties": {
+           "issuer": {
+            "type": "string"
+           },
+           "clientId": {
+            "type": "string"
+           },
+           "clientSecret": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "issuer",
+           "clientId"
+          ],
+          "additionalProperties": false
+         },
+         "attributeMap": {
+          "$ref": "#/components/schemas/DirectoryAttributeMap"
+         },
+         "jit": {
+          "type": "boolean"
          },
          "groupToRole": {
           "type": "array",
@@ -16467,7 +16896,9 @@
         },
         "required": [
          "protocol",
-         "attributeMapping",
+         "label",
+         "attributeMap",
+         "jit",
          "groupToRole"
         ],
         "additionalProperties": false
@@ -16524,12 +16955,106 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null,
+     "stepUp": "security_setting",
      "service": "identity"
     }
    }
   },
   "/authority/sso/scim": {
+   "post": {
+    "operationId": "setProvisioning",
+    "tags": [
+     "settings",
+     "service:identity"
+    ],
+    "summary": "Switches SCIM provisioning on or off (identity: `POST /authority/sso/scim`).",
+    "description": "switches SCIM 2.0 (`/scim/v2`) on or off. Switching on answers the bearer token **once** (`token`, withheld from the mutation cache; the settings keep its last four characters); switching on again rotates it. SCIM never makes an administrator and never changes one. Audited. Asks for a step-up\n\nContract: Switches SCIM provisioning on or off (identity: `POST /authority/sso/scim`). Switching on answers the bearer token **once**; switching on again rotates it. SCIM never makes an administrator.\n\nWho: `can.manageSettings`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "enabled"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProvisioningChange"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageSettings`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": "security_setting",
+     "service": "identity"
+    }
+   },
    "get": {
     "operationId": "getProvisioningStatus",
     "tags": [
@@ -16537,7 +17062,7 @@
      "service:identity"
     ],
     "summary": "The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`.",
-    "description": "on, `state` (`idle`, `running`), last sync, the people held, what the last sync found, errors (a reference, never a name); `retryAfterSeconds` while running\n\nContract: The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`.\n\nWho: `can.manageSettings`. Levels: B.",
+    "description": "SCIM on or off, the last sync's counts (`joiners`, `leavers`, `changed`, `errors`, `skipped`: what the provider asked and Oversight refused), the errors as references, and the poll hint while a sync runs\n\nContract: The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`.\n\nWho: `can.manageSettings`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -16585,8 +17110,112 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "identity",
-     "placeholder": "session-path"
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/sso/domains": {
+   "post": {
+    "operationId": "changeDirectoryDomain",
+    "tags": [
+     "settings",
+     "service:identity"
+    ],
+    "summary": "Adds, verifies or removes a domain the connection covers (identity: `POST /authority/sso/domains`).",
+    "description": "`action` `add` (pending, with the DNS TXT record to create), `verify` (looks for the record) or `remove`; answers the connection. `failed_precondition` reasons `domain_taken` (one domain belongs to one connection), `record_not_found`; `not_found` for a domain that is not on the list. Audited. Asks for a step-up\n\nContract: Adds, verifies or removes a domain the connection covers (identity: `POST /authority/sso/domains`). `add` answers it `pending` with the DNS record to create; `verify` looks for the record (the demo accepts any domain whose label does not start with `unverified`); `remove` forgets it. `failed_precondition` with reason `domain_taken`, `not_found` for a domain that is not on the list. Audited.\n\nWho: `can.manageSettings`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "enum": [
+           "add",
+           "verify",
+           "remove"
+          ]
+         },
+         "domain": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "action",
+         "domain"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DirectoryConnection"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.manageSettings`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": "security_setting",
+     "service": "identity"
     }
    }
   },
@@ -16596,8 +17225,9 @@
     "tags": [
      "settings"
     ],
-    "summary": "Starts a sync now.",
-    "description": "starts a sync; finishes by the server's clock. `failed_precondition` `already_running`. Audited (`ran_provisioning_sync`)\n\nContract: Starts a sync now. Answers the status with `state: \"running\"`; it finishes by the server's clock. `failed_precondition` with reason `already_running`.\n\nWho: `can.manageSettings`. Levels: B.",
+    "summary": "Demo stand-in for the provider pushing its changes: starts a sync now.",
+    "description": "demo stand-in for the provider pushing its changes (SCIM): starts a sync; finishes by the server's clock. What it pushes goes through the rules: an administrator is never changed and a suspension never lifted (`last.skipped`). `failed_precondition` `already_running`. Audited (`ran_provisioning_sync`)\n\nContract: Demo stand-in for the provider pushing its changes: starts a sync now. Answers the status with `state: \"running\"`; it finishes by the server's clock. `failed_precondition` with reason `already_running`. A real server has no such call: the provider pushes (SCIM).\n\nWho: `can.manageSettings`. Levels: B.",
+    "deprecated": true,
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -16663,6 +17293,7 @@
      "idempotent": true,
      "stepUp": null,
      "async": true,
+     "demoOnly": true,
      "service": "oversight"
     }
    }
@@ -29329,14 +29960,19 @@
      "isYou": {
       "type": "boolean"
      },
+     "admin": {
+      "type": "boolean",
+      "description": "An administrator of the authority's sign-in and members. Never made, changed or removed by single\nsign-on, SCIM or a directory sync: only another administrator does it (`updateOfficial`)."
+     },
      "status": {
       "type": "string",
       "enum": [
+       "suspended",
        "active",
        "waiting_approval",
        "removal_waiting"
       ],
-      "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval."
+      "description": "`active`; `waiting_approval` for an invitation the approver has not answered;\n`removal_waiting` for a removal sent for approval; `suspended` for a member an administrator\nsuspended: no sign-in, and no sync lifts it."
      },
      "email": {
       "type": "string",
@@ -29380,6 +30016,7 @@
      "blocked",
      "lastActiveAt",
      "isYou",
+     "admin",
      "status",
      "can",
      "remindedToday"
@@ -35423,6 +36060,90 @@
     ],
     "additionalProperties": false
    },
+   "AuthorityPrincipalView": {
+    "type": "object",
+    "properties": {
+     "principal": {
+      "const": "authority"
+     },
+     "authority": {
+      "type": "object",
+      "properties": {
+       "authorityId": {
+        "type": "string"
+       },
+       "role": {
+        "$ref": "#/components/schemas/OfficialRole"
+       },
+       "admin": {
+        "type": "boolean",
+        "description": "An administrator of the authority's sign-in and members (never made by single sign-on or SCIM)."
+       },
+       "allReach": {
+        "type": "boolean"
+       },
+       "officeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "areaIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/SportKey"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "authorityId",
+       "role",
+       "admin",
+       "allReach",
+       "officeIds",
+       "areaIds",
+       "sports"
+      ],
+      "additionalProperties": false
+     },
+     "realm": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "authority"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "principal",
+     "authority",
+     "realm"
+    ],
+    "additionalProperties": false,
+    "description": "The authority principal of the calling session (`GET /identity/authority/me`, identity): what the\nOversight service sees as `AuthData` on every request. An authority is not a tenant: there is no\ntenant, no grants and no scope here, and a tenant hint on the request is ignored. Membership and the\nauthority's status are read again on every request."
+   },
    "AuthorityPublic": {
     "type": "object",
     "properties": {
@@ -35443,6 +36164,47 @@
     ],
     "additionalProperties": false,
     "description": "An authority as the public may see it: what a sign-in page and a public header need."
+   },
+   "AuthorityReach": {
+    "type": "object",
+    "properties": {
+     "allReach": {
+      "type": "boolean"
+     },
+     "officeIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "areaIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sports": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SportKey"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "allReach",
+     "officeIds",
+     "areaIds",
+     "sports"
+    ],
+    "additionalProperties": false,
+    "description": "An authority member's reach as the sign-in session carries it (the authority principal of\n`AuthData`, the invitation and the group mapping): `allReach`, or offices, or areas, each with\neverything under it, and optionally only some sports (`null`: every sport). Never an id of the\nauthority and never a request's: it is what `resolveReach` (`@academorix/oversight-api/privacy`) takes,\nthrough `reachGrantOf`."
    },
    "BadgeCase": {
     "type": "string",
@@ -41676,22 +42438,26 @@
      "bounced"
     ]
    },
-   "DirectoryAttribute": {
+   "DirectoryAttributeMap": {
     "type": "object",
     "properties": {
-     "field": {
-      "$ref": "#/components/schemas/DirectoryField"
+     "email": {
+      "type": "string"
      },
-     "attribute": {
-      "type": "string",
-      "description": "The attribute's name in the directory (`mail`, `displayName`, `groups`)."
+     "name": {
+      "type": "string"
+     },
+     "groups": {
+      "type": "string"
      }
     },
     "required": [
-     "field",
-     "attribute"
+     "email",
+     "name",
+     "groups"
     ],
-    "additionalProperties": false
+    "additionalProperties": false,
+    "description": "Which attribute of the provider carries each field Oversight reads (`mail`, `displayName`, `groups`)."
    },
    "DirectoryConnection": {
     "type": "object",
@@ -41711,123 +42477,128 @@
      "protocol": {
       "$ref": "#/components/schemas/DirectoryProtocol"
      },
-     "metadata": {
-      "type": "object",
-      "properties": {
-       "url": {
-        "anyOf": [
-         {
+     "label": {
+      "type": "string",
+      "description": "The provider's own name, as the authority wants it on the button."
+     },
+     "saml": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "entityId": {
           "type": "string"
          },
-         {
-          "type": "null"
-         }
-        ]
-       },
-       "file": {
-        "anyOf": [
-         {
+         "signInUrl": {
+          "type": "string"
+         },
+         "certificate": {
           "type": "object",
           "properties": {
-           "fileId": {
+           "subject": {
             "type": "string"
            },
-           "name": {
+           "fingerprintEnding": {
             "type": "string"
+           },
+           "validTo": {
+            "type": "string"
+           },
+           "daysLeft": {
+            "type": "number"
            }
           },
           "required": [
-           "fileId",
-           "name"
+           "subject",
+           "fingerprintEnding",
+           "validTo",
+           "daysLeft"
           ],
-          "additionalProperties": false
-         },
-         {
-          "type": "null"
+          "additionalProperties": false,
+          "description": "By fingerprint ending, end date and days left only; the certificate itself is public material kept server side."
          }
-        ]
+        },
+        "required": [
+         "entityId",
+         "signInUrl",
+         "certificate"
+        ],
+        "additionalProperties": false
        },
-       "readAt": {
-        "anyOf": [
-         {
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The SAML provider, or `null` for OpenID Connect."
+     },
+     "oidc": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "issuer": {
           "type": "string"
          },
-         {
-          "type": "null"
+         "clientId": {
+          "type": "string"
+         },
+         "clientSecretSet": {
+          "type": "boolean"
          }
-        ]
+        },
+        "required": [
+         "issuer",
+         "clientId",
+         "clientSecretSet"
+        ],
+        "additionalProperties": false
        },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The OpenID Connect provider, or `null` for SAML. The secret is write-only."
+     },
+     "serviceProvider": {
+      "type": "object",
+      "properties": {
        "entityId": {
         "type": "string"
        },
-       "signInUrl": {
+       "acsUrl": {
+        "type": "string"
+       },
+       "metadataUrl": {
         "type": "string"
        }
       },
       "required": [
-       "url",
-       "file",
-       "readAt",
        "entityId",
-       "signInUrl"
+       "acsUrl",
+       "metadataUrl"
       ],
       "additionalProperties": false,
-      "description": "Where the directory's metadata comes from: an address, or an uploaded file (`directory_metadata`)."
+      "description": "What the provider's IT team needs from Oversight (the service provider's side)."
      },
-     "certificate": {
-      "type": "object",
-      "properties": {
-       "subject": {
-        "type": "string"
-       },
-       "fingerprintEnding": {
-        "type": "string"
-       },
-       "validTo": {
-        "type": "string"
-       },
-       "daysLeft": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "subject",
-       "fingerprintEnding",
-       "validTo",
-       "daysLeft"
-      ],
-      "additionalProperties": false
+     "attributeMap": {
+      "$ref": "#/components/schemas/DirectoryAttributeMap"
      },
-     "attributeMapping": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "field": {
-         "$ref": "#/components/schemas/DirectoryField"
-        },
-        "attribute": {
-         "type": "string",
-         "description": "The attribute's name in the directory (`mail`, `displayName`, `groups`)."
-        },
-        "optional": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "field",
-        "attribute",
-        "optional"
-       ],
-       "additionalProperties": false
-      }
+     "jit": {
+      "type": "boolean",
+      "description": "Accounts are made at first sign-in (never an administrator, and only for a mapped group)."
      },
      "groupToRole": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/DirectoryGroup"
+       "$ref": "#/components/schemas/DirectoryGroupRow"
       },
       "description": "The mapping, with how many people each group has now and whether it needs two administrators."
+     },
+     "domains": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/DirectoryDomain"
+      }
      },
      "lastTest": {
       "anyOf": [
@@ -41855,7 +42626,12 @@
          "type": "object",
          "properties": {
           "field": {
-           "$ref": "#/components/schemas/DirectoryField"
+           "type": "string",
+           "enum": [
+            "email",
+            "name",
+            "groups"
+           ]
           },
           "optional": {
            "type": "boolean"
@@ -41904,15 +42680,80 @@
      "revision",
      "status",
      "protocol",
-     "metadata",
-     "certificate",
-     "attributeMapping",
+     "label",
+     "saml",
+     "oidc",
+     "serviceProvider",
+     "attributeMap",
+     "jit",
      "groupToRole",
+     "domains",
      "lastTest",
      "options",
      "can"
     ],
     "additionalProperties": false
+   },
+   "DirectoryDomain": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "verified"
+      ]
+     },
+     "record": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "type": {
+          "const": "TXT"
+         },
+         "name": {
+          "type": "string"
+         },
+         "value": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "type",
+         "name",
+         "value"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The DNS record to add while `pending`; `null` once verified."
+     },
+     "verifiedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "domain",
+     "status",
+     "record",
+     "verifiedAt"
+    ],
+    "additionalProperties": false,
+    "description": "A domain the connection covers: an address at it signs in through the provider."
    },
    "DirectoryField": {
     "type": "string",
@@ -42003,58 +42844,13 @@
     "properties": {
      "group": {
       "type": "string",
-      "description": "The directory group's name, exactly as the directory sends it."
+      "description": "The provider's group name, exactly as the provider sends it."
      },
      "role": {
       "$ref": "#/components/schemas/AccessRole"
      },
      "reach": {
-      "anyOf": [
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "const": "all"
-         }
-        },
-        "required": [
-         "kind"
-        ],
-        "additionalProperties": false
-       },
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "const": "office"
-         },
-         "officeId": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "kind",
-         "officeId"
-        ],
-        "additionalProperties": false
-       },
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "const": "area"
-         },
-         "areaId": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "kind",
-         "areaId"
-        ],
-        "additionalProperties": false
-       }
-      ]
+      "$ref": "#/components/schemas/AuthorityReach"
      }
     },
     "required": [
@@ -42063,6 +42859,36 @@
      "reach"
     ],
     "additionalProperties": false
+   },
+   "DirectoryGroupRow": {
+    "type": "object",
+    "properties": {
+     "people": {
+      "type": "number"
+     },
+     "twoAdministrators": {
+      "type": "boolean"
+     },
+     "group": {
+      "type": "string",
+      "description": "The provider's group name, exactly as the provider sends it."
+     },
+     "role": {
+      "$ref": "#/components/schemas/AccessRole"
+     },
+     "reach": {
+      "$ref": "#/components/schemas/AuthorityReach"
+     }
+    },
+    "required": [
+     "people",
+     "twoAdministrators",
+     "group",
+     "role",
+     "reach"
+    ],
+    "additionalProperties": false,
+    "description": "One saved mapping, with how many people the group has now and whether it gives a role that needs two administrators."
    },
    "DirectoryProtocol": {
     "type": "string",
@@ -46908,35 +47734,31 @@
       "type": "object",
       "properties": {
        "state": {
-        "const": "open"
-       },
-       "invitation": {
-        "$ref": "#/components/schemas/InvitationView"
-       }
-      },
-      "required": [
-       "state",
-       "invitation"
-      ],
-      "additionalProperties": false
-     },
-     {
-      "type": "object",
-      "properties": {
-       "state": {
-        "const": "expired"
-       },
-       "expiredOn": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+         "open",
+         "expired"
+        ]
        },
        "authority": {
         "$ref": "#/components/schemas/AuthorityPublic"
+       },
+       "role": {
+        "$ref": "#/components/schemas/OfficialRole"
+       },
+       "emailDomain": {
+        "type": "string"
+       },
+       "expiresAt": {
+        "type": "string"
        }
       },
       "required": [
        "state",
-       "expiredOn",
-       "authority"
+       "authority",
+       "role",
+       "emailDomain",
+       "expiresAt"
       ],
       "additionalProperties": false
      },
@@ -46951,72 +47773,21 @@
        "state"
       ],
       "additionalProperties": false
-     }
-    ]
-   },
-   "InvitationView": {
-    "type": "object",
-    "properties": {
-     "authority": {
-      "$ref": "#/components/schemas/AuthorityPublic"
      },
-     "role": {
-      "$ref": "#/components/schemas/OfficialRole"
-     },
-     "allOfAuthority": {
-      "type": "boolean"
-     },
-     "offices": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "name": {
-         "$ref": "#/components/schemas/LocalizedText"
-        }
-       },
-       "required": [
-        "id",
-        "name"
-       ],
-       "additionalProperties": false
+     {
+      "type": "object",
+      "properties": {
+       "state": {
+        "const": "unknown"
+       }
       },
-      "description": "The offices the invited official works for (empty when `allOfAuthority`)."
-     },
-     "emailDomain": {
-      "type": "string",
-      "description": "The domain of the invited address, and nothing else about the person."
-     },
-     "via": {
-      "type": "string",
-      "enum": [
-       "directory",
-       "email_code"
+      "required": [
+       "state"
       ],
-      "description": "The authority's own sign-in, or a code sent to the address (an outside reviewer)."
-     },
-     "expiresAt": {
-      "type": "string"
-     },
-     "accepted": {
-      "type": "boolean",
-      "description": "The invitation was accepted already and the sign-in is not finished."
+      "additionalProperties": false
      }
-    },
-    "required": [
-     "authority",
-     "role",
-     "allOfAuthority",
-     "offices",
-     "emailDomain",
-     "via",
-     "expiresAt",
-     "accepted"
     ],
-    "additionalProperties": false
+    "description": "What an invitation link says before anything is accepted (`GET /public/authority/invitations/:token`,\nidentity). It names nobody: the authority, the role and the **domain** of the invited address.\n`expired` and `used` are states of the answer so the page can say so; a token nobody made is\n`unknown` (a state, never a 404 that says whether a token exists)."
    },
    "InviteOfficialInput": {
     "type": "object",
@@ -47027,15 +47798,19 @@
      "role": {
       "$ref": "#/components/schemas/OfficialRole"
      },
+     "admin": {
+      "type": "boolean",
+      "description": "Makes the invited person an administrator. Only an administrator may ask."
+     },
      "reach": {
-      "type": "string",
-      "description": "An office id, or `all` for the whole jurisdiction."
+      "$ref": "#/components/schemas/AuthorityReach"
      },
      "extraRoles": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ExtraRole"
-      }
+      },
+      "description": "Oversight's own extra roles beside the main one (the member table has no field for them)."
      },
      "idempotencyKey": {
       "type": "string"
@@ -47044,6 +47819,7 @@
     "required": [
      "email",
      "role",
+     "admin",
      "reach",
      "extraRoles",
      "idempotencyKey"
@@ -56306,6 +57082,23 @@
     ],
     "additionalProperties": false
    },
+   "ProvisioningChange": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/ProvisioningStatus"
+     },
+     "token": {
+      "type": "string",
+      "description": "The bearer token of `/scim/v2`, only on the call that made it; its last four characters stay in the settings."
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "additionalProperties": false,
+    "description": "What switching SCIM on or off answers. The token is in the answer **once** (withheld from the mutation cache)."
+   },
    "ProvisioningError": {
     "type": "object",
     "properties": {
@@ -56319,7 +57112,7 @@
        "duplicate_address",
        "missing_attribute"
       ],
-      "description": "`no_group`: the person has no group that gives a role; the others are the directory's."
+      "description": "`no_group`: the person has no group that gives a role; the others are the provider's."
      },
      "subject": {
       "type": "string",
@@ -56344,7 +57137,8 @@
     "type": "object",
     "properties": {
      "on": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "SCIM 2.0 is switched on (`/scim/v2`, a bearer token shown once when it was made)."
      },
      "state": {
       "$ref": "#/components/schemas/ProvisioningRunState"
@@ -56365,7 +57159,7 @@
      },
      "people": {
       "type": "number",
-      "description": "People Oversight holds from the directory."
+      "description": "People Oversight holds from the provider."
      },
      "last": {
       "anyOf": [
@@ -56383,13 +57177,30 @@
          },
          "errors": {
           "type": "number"
+         },
+         "skipped": {
+          "type": "object",
+          "properties": {
+           "administrators": {
+            "type": "number"
+           },
+           "suspended": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "administrators",
+           "suspended"
+          ],
+          "additionalProperties": false
          }
         },
         "required": [
          "joiners",
          "leavers",
          "changed",
-         "errors"
+         "errors",
+         "skipped"
         ],
         "additionalProperties": false
        },
@@ -56397,7 +57208,7 @@
         "type": "null"
        }
       ],
-      "description": "What the last sync found."
+      "description": "What the last sync found. `skipped` counts what the provider asked and Oversight refused: a change to\nan administrator, and a re-activation of a suspended member (a sync never lifts a suspension)."
      },
      "errors": {
       "type": "array",
@@ -62592,19 +63403,55 @@
      "protocol": {
       "$ref": "#/components/schemas/DirectoryProtocol"
      },
-     "metadataUrl": {
-      "type": "string",
-      "description": "Exactly one of `metadataUrl` (https) and `metadataFileId` (an upload of purpose `directory_metadata`, clean)."
-     },
-     "metadataFileId": {
+     "label": {
       "type": "string"
      },
-     "attributeMapping": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/DirectoryAttribute"
+     "saml": {
+      "type": "object",
+      "properties": {
+       "entityId": {
+        "type": "string"
+       },
+       "signInUrl": {
+        "type": "string"
+       },
+       "certificate": {
+        "type": "string"
+       }
       },
-      "description": "Every required field once (`unique_id`, `email`, `name`, `groups`); `department` may be left out."
+      "required": [
+       "entityId",
+       "signInUrl",
+       "certificate"
+      ],
+      "additionalProperties": false,
+      "description": "For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM)."
+     },
+     "oidc": {
+      "type": "object",
+      "properties": {
+       "issuer": {
+        "type": "string"
+       },
+       "clientId": {
+        "type": "string"
+       },
+       "clientSecret": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "issuer",
+       "clientId"
+      ],
+      "additionalProperties": false,
+      "description": "For `oidc`, and only then. `clientSecret` is kept server side and never read back; it may be left out to keep the saved one."
+     },
+     "attributeMap": {
+      "$ref": "#/components/schemas/DirectoryAttributeMap"
+     },
+     "jit": {
+      "type": "boolean"
      },
      "groupToRole": {
       "type": "array",
@@ -62621,7 +63468,9 @@
     },
     "required": [
      "protocol",
-     "attributeMapping",
+     "label",
+     "attributeMap",
+     "jit",
      "groupToRole",
      "idempotencyKey"
     ],
@@ -64367,6 +65216,94 @@
     ],
     "additionalProperties": false
    },
+   "SecurityAction": {
+    "type": "string",
+    "enum": [
+     "sign_in.succeeded",
+     "sign_in.failed",
+     "sign_in.locked",
+     "sso.connection.updated",
+     "sso.connection.tested",
+     "sso.domain.changed",
+     "sso.scim.enabled",
+     "sso.scim.disabled",
+     "sso.sync.ran",
+     "passkey.added",
+     "passkey.removed",
+     "session.revoked",
+     "session.ended_by_policy",
+     "session.signed_out_everywhere",
+     "step_up.succeeded",
+     "sign_in_policy.changed",
+     "authority.member.invited",
+     "authority.member.joined",
+     "authority.member.changed",
+     "authority.member.removed"
+    ],
+    "description": "What a security event did, in words (ids, actions and words only: never an address, a name or a value)."
+   },
+   "SecurityEvent": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "action": {
+      "$ref": "#/components/schemas/SecurityAction"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "role": {
+          "$ref": "#/components/schemas/OfficialRole"
+         }
+        },
+        "required": [
+         "id",
+         "role"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The official who did it (an id and a role word), or `null` when the provider or the clock did."
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "idle",
+       "absolute",
+       "method"
+      ],
+      "description": "For `session.ended_by_policy` and a refused sign-in: which rule (a word, never a value)."
+     },
+     "counts": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Counts of what it did (`{ joiners: 1 }`), never a value."
+     }
+    },
+    "required": [
+     "id",
+     "at",
+     "action",
+     "actor"
+    ],
+    "additionalProperties": false,
+    "description": "One line of the authority's security log."
+   },
    "SendAssistantDraftInput": {
     "type": "object",
     "properties": {
@@ -64448,7 +65385,7 @@
     "properties": {
      "sessionId": {
       "type": "string",
-      "description": "The session's own id: what `listMySessions` and `revokeSession` call it. Opaque."
+      "description": "The session's own handle: what `listMySessions` lists and `revokeSession` takes as `token`. Opaque."
      },
      "method": {
       "$ref": "#/components/schemas/AuthMethod"
@@ -64545,7 +65482,7 @@
      },
      "absoluteSeconds": {
       "type": "number",
-      "description": "Signed out this long after sign-in, whatever the person does (`SignInPolicy.sessionHours`)."
+      "description": "Signed out this long after sign-in, whatever the person does (`SignInPolicy.session.absoluteHours`)."
      },
      "stepUpSeconds": {
       "type": "number",
@@ -66158,29 +67095,140 @@
    "SignInPolicy": {
     "type": "object",
     "properties": {
-     "requireSso": {
-      "type": "boolean",
-      "description": "Addresses at the authority's domains must use single sign-on."
+     "methods": {
+      "type": "object",
+      "properties": {
+       "allowed": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/SignInMethodKey"
+        }
+       },
+       "required": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/SignInMethodKey"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When not `null`, only these are offered (a subset of `allowed`)."
+       }
+      },
+      "required": [
+       "allowed",
+       "required"
+      ],
+      "additionalProperties": false
      },
-     "sessionHours": {
-      "type": "number",
+     "secondFactor": {
+      "type": "string",
       "enum": [
-       4,
-       8,
-       12
-      ]
+       "staff",
+       "off",
+       "everyone"
+      ],
+      "description": "`off` is refused for an authority: officials always have a second factor unless the provider proved one."
      },
-     "reauthForRecords": {
-      "type": "boolean",
-      "description": "Sign in again within ten minutes before asking for, approving or opening a named record."
+     "session": {
+      "type": "object",
+      "properties": {
+       "idleMinutes": {
+        "type": "number"
+       },
+       "absoluteHours": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "idleMinutes",
+       "absoluteHours"
+      ],
+      "additionalProperties": false
+     },
+     "stepUp": {
+      "type": "object",
+      "properties": {
+       "minutes": {
+        "type": "number"
+       },
+       "forRecords": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "minutes",
+       "forRecords"
+      ],
+      "additionalProperties": false
+     },
+     "invitations": {
+      "type": "object",
+      "properties": {
+       "emailDomains": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "`null`: the authority's own domains."
+       },
+       "expiresDays": {
+        "type": "number"
+       },
+       "whoMayInvite": {
+        "type": "string",
+        "enum": [
+         "admins",
+         "managers"
+        ]
+       }
+      },
+      "required": [
+       "emailDomains",
+       "expiresDays",
+       "whoMayInvite"
+      ],
+      "additionalProperties": false
+     },
+     "sso": {
+      "type": "object",
+      "properties": {
+       "required": {
+        "type": "boolean"
+       },
+       "jit": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "required",
+       "jit"
+      ],
+      "additionalProperties": false,
+      "description": "`required`: no sign-in but single sign-on for the verified domains; `jit`: accounts made at first sign-in."
      }
     },
     "required": [
-     "requireSso",
-     "sessionHours",
-     "reauthForRecords"
+     "methods",
+     "secondFactor",
+     "session",
+     "stepUp",
+     "invitations",
+     "sso"
     ],
-    "additionalProperties": false
+    "additionalProperties": false,
+    "description": "An authority's sign-in policy (identity and tenancy share one validator, `@academorix/domain`\n`SignInPolicy`; saved with `PUT /authority/sign-in`, tenancy). Names are the sign-in session's.\nThe authority defaults are `AUTHORITY_SIGN_IN_POLICY`: 30 minutes idle, 12 hours absolute, a second\nfactor required, a 10 minute step-up before a named record or an approval. Officials never use\npasswords: `methods` can only be `sso` and `passkey`."
    },
    "SignInSettings": {
     "type": "object",
@@ -68225,7 +69273,7 @@
      "export_sensitive",
      "security_setting"
     ],
-    "description": "Why a person is asked to prove who they are again (step-up). The purposes that follow the\nauthority's `reauthForRecords` switch are named record, approval and sensitive export;\n`security_setting` is always asked."
+    "description": "Why a person is asked to prove who they are again (step-up). The purposes that follow the\nauthority's `stepUp.forRecords` switch are named record, approval and sensitive export;\n`security_setting` is always asked."
    },
    "StepUpResult": {
     "anyOf": [
@@ -68547,6 +69595,46 @@
      "alertRaised"
     ],
     "additionalProperties": false
+   },
+   "UpdateOfficialInput": {
+    "type": "object",
+    "properties": {
+     "officialId": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "chairman",
+       "head_of_licensing",
+       "inspector",
+       "safeguarding_lead",
+       "analyst",
+       "technical_director",
+       "call_centre",
+       "auditor"
+      ]
+     },
+     "admin": {
+      "type": "boolean"
+     },
+     "reach": {
+      "$ref": "#/components/schemas/AuthorityReach"
+     },
+     "suspended": {
+      "type": "boolean",
+      "description": "`true` suspends, `false` lifts a suspension (only an administrator, never a sync)."
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "officialId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false,
+    "description": "A change an administrator makes to a member (`PATCH /authority/members/:userId`). At least one\nfield. An administrator's own administration, role and suspension are not theirs to change\n(`own_account`), and the last administrator stays one (`last_holder`)."
    },
    "UploadTicket": {
     "type": "object",

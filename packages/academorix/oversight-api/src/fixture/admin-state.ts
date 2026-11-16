@@ -22,9 +22,23 @@ export interface StoredInvite {
   /** An office id, or `all`. */
   reach: string;
   extraRoles: ExtraRole[];
+  /** The invited person will administer the authority's sign-in and members. */
+  admin?: boolean;
   by: OfficialKey;
   /** Local instant. */
   at: string;
+}
+
+/**
+ * What an administrator changed about a member (`updateOfficial`), by official id: the sample's
+ * own values stand for everything not named. Single sign-on, SCIM and a sync never write here.
+ */
+export interface StoredMember {
+  suspended?: boolean;
+  admin?: boolean;
+  role?: OfficialRole;
+  /** An office id, or `all`. */
+  reach?: string;
 }
 
 export interface StoredDelegation {
@@ -103,6 +117,8 @@ export interface AdminState {
   reminders: Record<string, string>;
   /** Removals sent for approval, by official id. */
   removals: Record<string, { by: OfficialKey; on: string }>;
+  /** What administrators changed about a member (role, administration, reach, suspension), by official id. */
+  members: Record<string, StoredMember>;
   delegations: StoredDelegation[];
   auditLog: StoredAuditLine[];
   /** A change to the day the auditor's access ends. */
@@ -130,6 +146,7 @@ export const freshAdminState = (): AdminState => ({
   invites: [],
   reminders: {},
   removals: {},
+  members: {},
   delegations: [],
   auditLog: [],
   auditAccess: null,

@@ -173,6 +173,20 @@ export interface Reach {
   sports: readonly SportKey[] | "all";
 }
 
+/**
+ * An authority member's reach as the sign-in session carries it (the authority principal of
+ * `AuthData`, the invitation and the group mapping): `allReach`, or offices, or areas, each with
+ * everything under it, and optionally only some sports (`null`: every sport). Never an id of the
+ * authority and never a request's: it is what `resolveReach` (`@academorix/oversight-api/privacy`) takes,
+ * through `reachGrantOf`.
+ */
+export interface AuthorityReach {
+  allReach: boolean;
+  officeIds: readonly string[];
+  areaIds: readonly string[];
+  sports: readonly SportKey[] | null;
+}
+
 export type OversightSection =
   | "wall"
   | "overview"
@@ -375,6 +389,12 @@ export interface OversightDemoApi {
   setDemoAuth(
     input: {
       stepUp?: "fresh" | "stale";
+      /**
+       * `missing`: the authority requires a second factor and this session has none yet, so every
+       * call but the personal ones answers `failed_precondition` reason `second_factor_required`
+       * until a step-up (`completeStepUp`); `present` goes back.
+       */
+      secondFactor?: "missing" | "present";
       idleSecondsLeft?: number;
       absoluteSecondsLeft?: number;
       revokeCurrentSession?: boolean;

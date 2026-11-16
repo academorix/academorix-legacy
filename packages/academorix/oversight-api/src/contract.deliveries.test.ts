@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ALL_REACH } from "./auth-test-kit";
 import { DELIVERY_QUEUED_MS } from "./fixture/deliveries";
 import { createFixtureOversightApi } from "./fixture/index";
 import {
@@ -219,7 +220,8 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
       t.api.inviteOfficial({
         email: `${local}@${domain}`,
         role: "analyst",
-        reach: "all",
+        admin: false,
+        reach: ALL_REACH,
         extraRoles: [],
         idempotencyKey: key(),
       });

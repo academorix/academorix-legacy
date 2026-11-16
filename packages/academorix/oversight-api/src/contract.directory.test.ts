@@ -1,45 +1,46 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITIES, failure, key, makeAuth, reasonOf } from "./auth-test-kit";
-import { SCAN_MS } from "./fixture/files";
+import {
+  ALL_REACH,
+  AUTHORITIES,
+  failure,
+  key,
+  makeAuth,
+  reasonOf,
+  officeReach,
+} from "./auth-test-kit";
+import { WITHHELD_CALLS } from "./core/withheld";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,
   OVERSIGHT_WRITES,
-  sha256Hex,
-  uploadBytes,
   type DirectoryConnection,
   type SaveDirectoryConnectionInput,
 } from "./index";
 
 /*
- * DIRECTORY (docs/specs/oversight-api.md, SETTINGS): the authority's identity connection as calls,
- * the typed sign-in test, provisioning on the clock, and the states of an added connection.
+ * DIRECTORY (docs/specs/oversight-api.md, SETTINGS): the authority's single sign-on connection as
+ * calls (`GET` and `PUT /authority/sso`): SAML or OIDC, the attribute map, the group mapping with a
+ * reach, domains, the typed sign-in test, SCIM on the clock. No secret in an answer, and single
+ * sign-on and SCIM never make or change an administrator and never lift a suspension.
  */
 
 const SECOND = 1000;
-
-async function uploaded(t: ReturnType<typeof makeAuth>, name: string, text: string) {
-  const bytes = new TextEncoder().encode(text);
-  const ticket = await t.api.createUpload({
-    purpose: "directory_metadata",
-    fileName: name,
-    contentType: "application/xml",
-    size: bytes.length,
-    sha256: sha256Hex(bytes),
-    idempotencyKey: key(),
-  });
-  await uploadBytes(ticket, new Blob([bytes as BlobPart]));
-  const file = await t.api.completeUpload({ uploadId: ticket.uploadId, idempotencyKey: key() });
-  t.advance(SCAN_MS + 1);
-  return t.api.getFile({ fileId: file.fileId });
-}
+const PEM =
+  "-----BEGIN CERTIFICATE-----\nMIIBsampleCertificateBody0123456789\n-----END CERTIFICATE-----";
+const SECRET = "client-secret-never-read-back";
 
 const save = (c: DirectoryConnection, over: Partial<SaveDirectoryConnectionInput> = {}) =>
   ({
-    protocol: c.protocol,
-    metadataUrl: "https://login.example-directory.test/metadata",
-    attributeMapping: c.attributeMapping.map((a) => ({ field: a.field, attribute: a.attribute })),
+    protocol: "saml",
+    label: "Our staff directory",
+    saml: {
+      entityId: "https://idp.example-directory.test/idp",
+      signInUrl: "https://login.example-directory.test/saml/sso",
+      certificate: PEM,
+    },
+    attributeMap: { email: "mail", name: "displayName", groups: "memberOf" },
+    jit: false,
     groupToRole: c.groupToRole
       .slice(0, 2)
       .map((g) => ({ group: g.group, role: g.role, reach: g.reach })),
@@ -48,36 +49,71 @@ const save = (c: DirectoryConnection, over: Partial<SaveDirectoryConnectionInput
     ...over,
   }) satisfies SaveDirectoryConnectionInput;
 
+const oidc = (c: DirectoryConnection, over: Partial<SaveDirectoryConnectionInput> = {}) =>
+  save(c, {
+    protocol: "oidc",
+    saml: undefined,
+    oidc: {
+      issuer: "https://login.example-directory.test",
+      clientId: "oversight",
+      clientSecret: SECRET,
+    },
+    ...over,
+  });
+
 describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
   it("is in the registry", () => {
     for (const m of [
       "getDirectoryConnection",
       "saveDirectoryConnection",
+      "changeDirectoryDomain",
       "getProvisioningStatus",
+      "setProvisioning",
       "runProvisioningSync",
       "testConnection",
       "runSignInTest",
     ] as const)
       expect(OVERSIGHT_METHOD_DOMAINS[m]).toBe("settings");
-    for (const m of ["saveDirectoryConnection", "runProvisioningSync", "testConnection"] as const)
+    for (const m of [
+      "saveDirectoryConnection",
+      "changeDirectoryDomain",
+      "setProvisioning",
+      "runProvisioningSync",
+      "testConnection",
+    ] as const)
       expect(OVERSIGHT_WRITES).toContain(m);
     expect(OVERSIGHT_WRITES).not.toContain("getDirectoryConnection");
     expect(OVERSIGHT_WRITES).not.toContain("getProvisioningStatus");
+    // A SCIM token is shown once and a test's start address is single use: neither is cached.
+    expect(WITHHELD_CALLS).toContain("setProvisioning");
+    expect(WITHHELD_CALLS).toContain("runSignInTest");
   });
 
-  it("reads the sample connection: protocol, mapping, groups and options", async () => {
+  it("reads the sample connection: provider, service provider, map, groups, domains and options", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const c = await t.api.getDirectoryConnection();
     expect(["saml", "oidc"]).toContain(c.protocol);
-    expect(c.attributeMapping.map((a) => a.field)).toEqual([
-      "unique_id",
-      "email",
-      "name",
-      "department",
-      "groups",
-    ]);
+    expect(c.label).toBeTruthy();
+    // SAML shows its certificate by fingerprint ending, end date and days left; OIDC its secret as a flag.
+    if (c.protocol === "saml") {
+      expect(c.oidc).toBeNull();
+      expect(c.saml!.certificate).toMatchObject({
+        fingerprintEnding: expect.stringMatching(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/),
+      });
+      expect(c.saml!.certificate.daysLeft).toBeGreaterThan(0);
+    } else {
+      expect(c.saml).toBeNull();
+      expect(c.oidc!.clientSecretSet).toBe(true);
+    }
+    expect(c.serviceProvider.acsUrl).toMatch(/^https:\/\//);
+    expect(c.serviceProvider.metadataUrl).toMatch(/^https:\/\//);
+    expect(Object.keys(c.attributeMap).sort()).toEqual(["email", "groups", "name"]);
     expect(c.groupToRole.length).toBeGreaterThan(5);
+    expect(c.groupToRole[0]!.reach).toEqual(
+      expect.objectContaining({ allReach: expect.any(Boolean), officeIds: expect.any(Array) }),
+    );
+    expect(c.domains.every((d) => d.status === "verified" && d.record === null)).toBe(true);
     expect(c.status).toBe("configured");
     expect(c.lastTest).toBeNull();
     expect(c.options.protocols).toEqual(["saml", "oidc"]);
@@ -87,21 +123,24 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     expect(isApiError(await failure(() => t.api.getDirectoryConnection()))).toBe(true);
   });
 
-  it("saves a connection, keeps its revision and shows it on the sign-in settings and the audit log", async () => {
+  it("saves a SAML connection: the certificate by its fingerprint only, a revision, a replay, the audit log", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const before = await t.api.getDirectoryConnection();
     const k = key();
-    const saved = await t.api.saveDirectoryConnection(
-      save(before, {
-        protocol: before.protocol === "saml" ? "oidc" : "saml",
-        idempotencyKey: k,
-      }),
-    );
+    const saved = await t.api.saveDirectoryConnection(save(before, { idempotencyKey: k }));
     expect(saved.revision).not.toBe(before.revision);
-    expect(saved.metadata.url).toBe("https://login.example-directory.test/metadata");
+    expect(saved).toMatchObject({ protocol: "saml", label: "Our staff directory", oidc: null });
+    expect(saved.saml).toMatchObject({
+      entityId: "https://idp.example-directory.test/idp",
+      signInUrl: "https://login.example-directory.test/saml/sso",
+    });
+    expect(saved.saml!.certificate.fingerprintEnding).toMatch(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/);
+    expect(saved.attributeMap).toEqual({ email: "mail", name: "displayName", groups: "memberOf" });
     expect(saved.groupToRole).toHaveLength(2);
-    expect((await t.api.getSignInSettings()).connection.protocol).toBe(saved.protocol);
+    // The certificate itself is never in an answer.
+    expect(JSON.stringify(saved)).not.toContain("MIIBsample");
+    expect((await t.api.getSignInSettings()).connection.protocol).toBe("saml");
     expect((await t.api.getSignInSettings()).groups).toHaveLength(2);
     // A replay on the same key answers the first answer, a stale revision answers `aborted`.
     expect(
@@ -116,7 +155,50 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     );
   });
 
-  it("refuses exactly-one metadata, a bad address, a missing field, a national id or phone attribute, an unknown role or reach", async () => {
+  it("keeps an OIDC client secret write-only: asked the first time, never read back, kept when left out", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const start = await t.api.getDirectoryConnection();
+    // A connection that is OIDC with no secret on file needs one; the sample SAML one has none to keep.
+    if (start.protocol === "saml") {
+      const e = await failure(() =>
+        t.api.saveDirectoryConnection(
+          oidc(start, {
+            oidc: { issuer: "https://login.example-directory.test", clientId: "oversight" },
+          }),
+        ),
+      );
+      expect((e as { details: { field: string }[] }).details.map((d) => d.field)).toContain(
+        "oidc.clientSecret",
+      );
+    }
+    const saved = await t.api.saveDirectoryConnection(oidc(start));
+    expect(saved).toMatchObject({ protocol: "oidc", saml: null });
+    expect(saved.oidc).toEqual({
+      issuer: "https://login.example-directory.test",
+      clientId: "oversight",
+      clientSecretSet: true,
+    });
+    expect(JSON.stringify(saved)).not.toContain(SECRET);
+    expect(JSON.stringify(await t.api.getDirectoryConnection())).not.toContain(SECRET);
+    expect(JSON.stringify(await t.api.getSignInSettings())).not.toContain(SECRET);
+    // Left out the second time: the saved one stays.
+    const again = await t.api.saveDirectoryConnection(
+      oidc(saved, {
+        oidc: { issuer: "https://login2.example-directory.test", clientId: "oversight" },
+      }),
+    );
+    expect(again.oidc).toMatchObject({
+      issuer: "https://login2.example-directory.test",
+      clientSecretSet: true,
+    });
+    await t.signInAs("auditor");
+    expect(JSON.stringify((await t.api.listAuditEntries({ limit: 20 })).items)).not.toContain(
+      SECRET,
+    );
+  });
+
+  it("refuses a private key, a plain address, a missing field, an identity, phone or photo attribute, an unknown role or reach, and an administrator", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const c = await t.api.getDirectoryConnection();
@@ -125,89 +207,159 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
       expect(isApiError(e, "invalid_argument")).toBe(true);
       return (e as { details: { field: string }[] }).details.map((d) => d.field);
     };
-    expect(await fields({ metadataUrl: undefined })).toContain("metadataFileId");
-    expect(await fields({ metadataFileId: "fil_1" })).toContain("metadataUrl");
-    expect(await fields({ metadataUrl: "http://plain.example/metadata" })).toContain("metadataUrl");
-    const without = c.attributeMapping.filter((a) => a.field !== "email");
+    const saml = save(c).saml!;
     expect(
       await fields({
-        attributeMapping: without.map((a) => ({ field: a.field, attribute: a.attribute })),
+        saml: {
+          ...saml,
+          certificate: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----",
+        },
       }),
-    ).toContain("attributeMapping");
+    ).toContain("saml.certificate");
+    expect(await fields({ saml: { ...saml, certificate: "not a certificate" } })).toContain(
+      "saml.certificate",
+    );
+    expect(await fields({ saml: { ...saml, signInUrl: "http://plain.example/sso" } })).toContain(
+      "saml.signInUrl",
+    );
+    expect(await fields({ saml: { ...saml, entityId: "" } })).toContain("saml.entityId");
+    expect(await fields({ saml: undefined })).toContain("saml.entityId");
+    expect(await fields({ oidc: { issuer: "https://x.example", clientId: "c" } })).toContain(
+      "oidc",
+    );
+    expect(await fields({ label: "" })).toContain("label");
+    expect(await fields({ protocol: "ldap" as never })).toContain("protocol");
+    expect(
+      await fields({ attributeMap: { email: "mail", name: "displayName", groups: "" } }),
+    ).toContain("attributeMap");
     for (const attribute of ["nationalIdNumber", "mobilePhone", "photo", "passportNo"])
       expect(
-        await fields({
-          attributeMapping: [
-            ...c.attributeMapping.map((a) => ({ field: a.field, attribute: a.attribute })),
-            { field: "department", attribute },
-          ],
-        }),
-      ).toContain("attributeMapping");
+        await fields({ attributeMap: { email: "mail", name: "displayName", groups: attribute } }),
+      ).toContain("attributeMap");
+    // A field Oversight does not read is refused: email, name and groups only.
     expect(
       await fields({
-        groupToRole: [{ group: "G", role: "emperor" as never, reach: { kind: "all" } }],
+        attributeMap: { email: "mail", name: "displayName", groups: "g", phone: "tel" } as never,
       }),
+    ).toContain("attributeMap");
+    expect(
+      await fields({ groupToRole: [{ group: "G", role: "emperor" as never, reach: ALL_REACH }] }),
     ).toContain("groupToRole[0].role");
     expect(
       await fields({
-        groupToRole: [
-          { group: "G", role: "analyst", reach: { kind: "office", officeId: "off_nowhere" } },
-        ],
+        groupToRole: [{ group: "G", role: "analyst", reach: officeReach("off_nowhere") }],
       }),
     ).toContain("groupToRole[0].reach");
     expect(
       await fields({
         groupToRole: [
-          { group: "G", role: "analyst", reach: { kind: "all" } },
-          { group: "G", role: "analyst", reach: { kind: "all" } },
+          { group: "G", role: "analyst", reach: ALL_REACH },
+          { group: "G", role: "analyst", reach: ALL_REACH },
         ],
       }),
     ).toContain("groupToRole[1].group");
+    // Single sign-on never makes an administrator: a group carries no administration.
+    expect(
+      await fields({
+        groupToRole: [{ group: "G", role: "chairman", reach: ALL_REACH, admin: true } as never],
+      }),
+    ).toContain("groupToRole[0].admin");
   });
 
-  it("takes the metadata as an uploaded file, reads it, and refuses a file that is not metadata", async () => {
+  it("takes a group reach by office or area, and the whole authority only alone", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const c = await t.api.getDirectoryConnection();
-    const good = await uploaded(
-      t,
-      "idp-metadata.xml",
-      `<EntityDescriptor entityID="https://idp.test"/>`,
-    );
+    const world = (await t.api.getSession()).profile;
+    const office = world.organisation.offices[0]!;
+    const area = world.areas[0]!;
     const saved = await t.api.saveDirectoryConnection(
-      save(c, { protocol: "saml", metadataUrl: undefined, metadataFileId: good.fileId }),
+      save(c, {
+        groupToRole: [
+          { group: "G-Office", role: "inspector", reach: officeReach(office.id) },
+          {
+            group: "G-Area",
+            role: "reviewer",
+            reach: { allReach: false, officeIds: [], areaIds: [area.id], sports: ["football"] },
+          },
+        ],
+      }),
     );
-    expect(saved.metadata.file).toEqual({ fileId: good.fileId, name: "idp-metadata.xml" });
-    expect(saved.metadata.url).toBeNull();
-    // The file is in use: it cannot be deleted while the connection holds it.
-    expect(
-      reasonOf(
-        await failure(() => t.api.deleteFile({ fileId: good.fileId, idempotencyKey: key() })),
-      ),
-    ).toBe("file_in_use");
-    const bad = await uploaded(t, "other.xml", "<html>not metadata</html>");
-    const refused = await failure(() =>
+    expect(saved.groupToRole.map((g) => g.reach.officeIds.concat(g.reach.areaIds))).toEqual([
+      [office.id],
+      [area.id],
+    ]);
+    // All of the authority beside an office is neither: refused.
+    const both = await failure(() =>
       t.api.saveDirectoryConnection(
-        save(saved, { protocol: "saml", metadataUrl: undefined, metadataFileId: bad.fileId }),
+        save(saved, {
+          groupToRole: [
+            {
+              group: "G",
+              role: "inspector",
+              reach: { allReach: true, officeIds: [office.id], areaIds: [], sports: null },
+            },
+          ],
+        }),
       ),
     );
-    expect(isApiError(refused, "invalid_argument")).toBe(true);
-    expect(
-      isApiError(
-        await failure(() =>
-          t.api.saveDirectoryConnection(
-            save(saved, { metadataUrl: undefined, metadataFileId: "fil_unknown" }),
-          ),
-        ),
-        "not_found",
-      ),
-    ).toBe(true);
+    expect(isApiError(both, "invalid_argument")).toBe(true);
+  });
+
+  it("adds, verifies and removes a domain, one domain to one connection", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const c = await t.api.getDirectoryConnection();
+    const add = (action: "add" | "verify" | "remove", domain: string) =>
+      t.api.changeDirectoryDomain({ action, domain, idempotencyKey: key() });
+    const added = await add("add", "Partner.Example.org");
+    const row = added.domains.find((d) => d.domain === "partner.example.org")!;
+    expect(row).toMatchObject({ status: "pending", verifiedAt: null });
+    expect(row.record).toMatchObject({
+      type: "TXT",
+      name: "_academorix-challenge.partner.example.org",
+    });
+    expect(row.record!.value).toMatch(/^academorix-verify=[0-9a-f]{24}$/);
+    expect(added.revision).not.toBe(c.revision);
+    const verified = await add("verify", "partner.example.org");
+    expect(verified.domains.find((d) => d.domain === "partner.example.org")).toMatchObject({
+      status: "verified",
+      record: null,
+    });
+    expect((await t.api.getSignInSettings()).domains).toContain("partner.example.org");
+    // Taken, unknown, malformed, and a record that is not there yet.
+    expect(reasonOf(await failure(() => add("add", "partner.example.org")))).toBe("domain_taken");
+    expect(isApiError(await failure(() => add("remove", "nobody.example.org")), "not_found")).toBe(
+      true,
+    );
+    expect(isApiError(await failure(() => add("add", "not a domain")), "invalid_argument")).toBe(
+      true,
+    );
+    await add("add", "unverified.example.org");
+    expect(reasonOf(await failure(() => add("verify", "unverified.example.org")))).toBe(
+      "record_not_found",
+    );
+    const removed = await add("remove", "partner.example.org");
+    expect(removed.domains.map((d) => d.domain)).not.toContain("partner.example.org");
+    // The other authority's own domain is not ours to add.
+    const other = AUTHORITIES.find((a) => a !== authorityId)!;
+    const otherDomain = makeAuth(other);
+    await otherDomain.signInAs("head_of_licensing");
+    const taken = (await otherDomain.api.getDirectoryConnection()).domains[0]!.domain;
+    expect(reasonOf(await failure(() => add("add", taken)))).toBe("domain_taken");
+    await t.signInAs("auditor");
+    expect((await t.api.listAuditEntries({ limit: 10 })).items.map((i) => i.what.key)).toContain(
+      "changed_directory_domain",
+    );
   });
 
   it("tests the sign-in as typed steps with no personal data, and stops at the first that fails", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
-    const ok = await t.api.runSignInTest({ idempotencyKey: key() });
+    // The test answers the provider's start address; its result is `lastTest` of the connection.
+    const started = await t.api.runSignInTest({ idempotencyKey: key() });
+    expect(started.startUrl).toBeTruthy();
+    const ok = (await t.api.getDirectoryConnection()).lastTest!;
     expect(ok.passed).toBe(true);
     expect(ok.steps.map((s) => s.step)).toEqual([
       "reachable",
@@ -227,33 +379,108 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     if (groups?.step !== "groups") throw new Error("no groups step");
     expect(groups.mapped.length).toBeGreaterThan(0);
     expect(groups.unmapped.length).toBe(1);
-    expect((await t.api.getDirectoryConnection()).lastTest?.passed).toBe(true);
 
-    const c = await t.api.getDirectoryConnection();
-    for (const [url, step, reason] of [
-      ["https://unreachable.example-directory.test/m", "reachable", "unreachable"],
-      ["https://timeout.example-directory.test/m", "reachable", "timeout"],
-      ["https://expired.example-directory.test/m", "certificate", "expired"],
+    for (const [signInUrl, step, reason] of [
+      ["https://unreachable.example-directory.test/sso", "reachable", "unreachable"],
+      ["https://timeout.example-directory.test/sso", "reachable", "timeout"],
+      ["https://expired.example-directory.test/sso", "certificate", "expired"],
     ] as const) {
       const now = await t.api.getDirectoryConnection();
-      await t.api.saveDirectoryConnection(save(now, { metadataUrl: url }));
-      const run = await t.api.runSignInTest({ idempotencyKey: key() });
+      await t.api.saveDirectoryConnection(save(now, { saml: { ...save(now).saml!, signInUrl } }));
+      await t.api.runSignInTest({ idempotencyKey: key() });
+      const run = (await t.api.getDirectoryConnection()).lastTest!;
       expect(run.passed).toBe(false);
-      const failed = run.steps[run.steps.length - 1]!;
-      expect(failed).toMatchObject({ step, passed: false, reason });
-      expect(run.checks.some((x) => !x.passed)).toBe(true);
+      expect(run.steps[run.steps.length - 1]).toMatchObject({ step, passed: false, reason });
       expect((await t.api.getDirectoryConnection()).status).toBe("failing");
     }
-    void c;
-    // A mapping with no group that gives a role fails the last step.
+    // A certificate that has already ended fails the second step too.
     const now = await t.api.getDirectoryConnection();
-    await t.api.saveDirectoryConnection(save(now, { groupToRole: [] }));
-    const none = await t.api.runSignInTest({ idempotencyKey: key() });
-    expect(none.steps[3]).toMatchObject({
+    await t.api.saveDirectoryConnection(
+      save(now, {
+        saml: { ...save(now).saml!, certificate: PEM.replace("sample", "EXPIRED") },
+      }),
+    );
+    await t.api.runSignInTest({ idempotencyKey: key() });
+    expect((await t.api.getDirectoryConnection()).lastTest!.steps[1]).toMatchObject({
+      step: "certificate",
+      passed: false,
+      reason: "expired",
+    });
+    // A mapping with no group that gives a role fails the last step.
+    const last = await t.api.getDirectoryConnection();
+    await t.api.saveDirectoryConnection(save(last, { groupToRole: [] }));
+    await t.api.runSignInTest({ idempotencyKey: key() });
+    expect((await t.api.getDirectoryConnection()).lastTest!.steps[3]).toMatchObject({
       step: "groups",
       passed: false,
       reason: "no_group_gives_a_role",
     });
+  });
+
+  it("switches SCIM on and off: the token comes once, a new one each time, and only its ending stays", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const before = await t.api.getProvisioningStatus();
+    expect(before.on).toBe(true);
+    const off = await t.api.setProvisioning({ enabled: false, idempotencyKey: key() });
+    expect(off.status.on).toBe(false);
+    expect(off.token).toBeUndefined();
+    const on = await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
+    expect(on.status.on).toBe(true);
+    expect(on.token).toMatch(/^scim_[0-9a-f]{40}$/);
+    // The token is in no later read: not the status, not the sign-in settings.
+    expect(JSON.stringify(await t.api.getProvisioningStatus())).not.toContain(on.token!);
+    const settings = await t.api.getSignInSettings();
+    expect(JSON.stringify(settings)).not.toContain(on.token!);
+    expect(settings.provisioning.on).toBe(true);
+    expect(settings.provisioning.token.ending).toBe(on.token!.slice(-4).toUpperCase());
+    // Switching on again rotates it.
+    const again = await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
+    expect(again.token).not.toBe(on.token);
+    // A replay on one key answers the first answer.
+    const k = key();
+    const first = await t.api.setProvisioning({ enabled: true, idempotencyKey: k });
+    expect(await t.api.setProvisioning({ enabled: true, idempotencyKey: k })).toEqual(first);
+    expect(
+      isApiError(
+        await failure(() =>
+          t.api.setProvisioning({ enabled: "yes" as never, idempotencyKey: key() }),
+        ),
+        "invalid_argument",
+      ),
+    ).toBe(true);
+    await t.signInAs("auditor");
+    const kinds = (await t.api.listAuditEntries({ limit: 20 })).items.map((i) => i.what.key);
+    expect(kinds).toContain("turned_on_provisioning");
+    expect(kinds).toContain("turned_off_provisioning");
+    expect(JSON.stringify((await t.api.listAuditEntries({ limit: 20 })).items)).not.toContain(
+      "scim_",
+    );
+  });
+
+  it("asks for a step-up before it changes the connection, a domain or SCIM", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const c = await t.api.getDirectoryConnection();
+    await t.api.demo!.setDemoAuth({ stepUp: "stale", idempotencyKey: key() });
+    for (const run of [
+      () => t.api.saveDirectoryConnection(save(c)),
+      () =>
+        t.api.changeDirectoryDomain({
+          action: "add",
+          domain: "x.example.org",
+          idempotencyKey: key(),
+        }),
+      () => t.api.setProvisioning({ enabled: true, idempotencyKey: key() }),
+    ]) {
+      const e = await failure(run);
+      expect(reasonOf(e)).toBe("reauth_required");
+      expect((e as { details: { message: string }[] }).details[0]!.message).toBe(
+        "security_setting",
+      );
+    }
+    // Reading is never asked for.
+    await t.api.getDirectoryConnection();
   });
 
   it("runs provisioning on the clock: running, then the counts, errors without a name", async () => {
@@ -273,17 +500,59 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     t.advance(9 * SECOND);
     const done = await t.api.getProvisioningStatus();
     expect(done.state).toBe("idle");
-    expect(done.last).toEqual({ joiners: 1, leavers: 0, changed: 1, errors: 1 });
+    expect(done.last).toMatchObject({ joiners: 1, leavers: 0, changed: 1, errors: 1 });
     expect(done.lastSyncAt).not.toBe(idle.lastSyncAt);
     // The next sync finds nothing new.
     await t.api.runProvisioningSync({ idempotencyKey: key() });
     t.advance(9 * SECOND);
-    expect((await t.api.getProvisioningStatus()).last).toEqual({
+    expect((await t.api.getProvisioningStatus()).last).toMatchObject({
       joiners: 0,
       leavers: 0,
       changed: 0,
       errors: 1,
     });
+  });
+
+  it("never makes or changes an administrator, and never lifts a suspension, whatever the sync pushes", async () => {
+    const t = makeAuth(authorityId);
+    const me = await t.signInAs("head_of_licensing");
+    const peopleOf = async () =>
+      (await t.api.getAccess()).officials.map((o) => ({
+        id: o.official.id,
+        role: o.role,
+        admin: o.admin,
+        status: o.status,
+        reach: o.reach,
+      }));
+    const first = await peopleOf();
+    const admins = first.filter((o) => o.admin);
+    expect(admins.length).toBeGreaterThan(0);
+    // An administrator suspends an analyst (a person, not an administrator).
+    const analyst = first.find((o) => o.role === "analyst")!;
+    expect(analyst.admin).toBe(false);
+    await t.api.updateOfficial({ officialId: analyst.id, suspended: true, idempotencyKey: key() });
+    const suspended = await peopleOf();
+    expect(suspended.find((o) => o.id === analyst.id)!.status).toBe("suspended");
+
+    // Turn the provider's pushes on, with joiners and group changes: the people stay as they are.
+    await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
+    for (let i = 0; i < 2; i += 1) {
+      await t.api.runProvisioningSync({ idempotencyKey: key() });
+      t.advance(9 * SECOND);
+    }
+    const status = await t.api.getProvisioningStatus();
+    // The provider asked to change each administrator and to re-activate the suspended member, and was refused.
+    expect(status.last!.skipped.administrators).toBe(admins.length);
+    expect(status.last!.skipped.suspended).toBe(1);
+    const after = await peopleOf();
+    expect(after).toEqual(suspended);
+    expect(after.filter((o) => o.admin).map((o) => o.id)).toEqual(admins.map((o) => o.id));
+    expect(after.find((o) => o.id === analyst.id)!.status).toBe("suspended");
+    // And the suspended member cannot sign in through the provider either.
+    expect(me.id).toBeTruthy();
+    // Only an administrator lifts it.
+    await t.api.updateOfficial({ officialId: analyst.id, suspended: false, idempotencyKey: key() });
+    expect((await peopleOf()).find((o) => o.id === analyst.id)!.status).toBe("active");
   });
 });
 

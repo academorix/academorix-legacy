@@ -7,7 +7,6 @@ import {
   type HostSurface,
   type SignInContext,
   type InvitationLookup,
-  type InvitationView,
   type PasskeyAssertion,
   type PasskeyCreationOptions,
   type PasskeyDescriptor,
@@ -19,6 +18,7 @@ import {
 } from "../contracts/auth";
 import type { OversightDemoApi, OfficialRole } from "../contracts/session";
 import { ApiError } from "../core/errors";
+import { isSuspended } from "./access";
 import { academyViewers, signInAsAcademy } from "./academy-side";
 import { adminOf, recordAudit } from "./admin-state";
 import {
@@ -317,6 +317,12 @@ function signedIn(
   secondFactor: boolean,
 ): AuthStep {
   pending.done = true;
+  // A member an administrator suspended does not sign in, whoever the provider says they are.
+  if (isSuspended(rt, official.id))
+    return {
+      step: "not_an_official",
+      account: maskEmail(workEmail(rt.world(), official.name.en)),
+    };
   delete authStateOf(rt).locks[official.id];
   if (pending.invitation) {
     const record = (authStateOf(rt).invitations[pending.invitation] ??= {});
@@ -593,21 +599,6 @@ function inviteOf(rt: FixtureRuntime, token: unknown): InviteRecord {
   return found;
 }
 
-function inviteView(rt: FixtureRuntime, r: InviteRecord): InvitationView {
-  const world = rt.world();
-  const office = world.profile.organisation.offices.find((o) => o.id === r.reach);
-  return {
-    authority: publicOf(world),
-    role: r.role,
-    allOfAuthority: r.reach === "all",
-    offices: office ? [{ id: office.id, name: office.name }] : [],
-    emailDomain: r.email.split("@")[1] ?? "",
-    via: r.via,
-    expiresAt: iso(rt.nowMs() + 5 * DAY),
-    accepted: authStateOf(rt).invitations[r.token]?.acceptedAt !== undefined,
-  };
-}
-
 /** The first step of signing in with an invitation (after it was accepted). */
 function inviteStep(rt: FixtureRuntime, r: InviteRecord, returnTo?: string): AuthStep {
   const world = rt.world();
@@ -844,15 +835,18 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
 
     getInvitation: ({ token }) =>
       rt.read("getInvitation", (): InvitationLookup => {
-        const r = inviteOf(rt, token);
-        if (r.status === "expired")
-          return {
-            state: "expired",
-            expiredOn: iso(rt.nowMs() - 2 * DAY),
-            authority: publicOf(rt.world()),
-          };
+        // A token nobody made is a state of the answer, not a 404: nothing says whether it exists.
+        const r = inviteRecords(rt).find((x) => x.token === token);
+        if (!r) return { state: "unknown" };
         if (r.status === "used") return { state: "used" };
-        return { state: "open", invitation: inviteView(rt, r) };
+        const world = rt.world();
+        return {
+          state: r.status,
+          authority: publicOf(world),
+          role: r.role,
+          emailDomain: r.email.split("@")[1] ?? "",
+          expiresAt: iso(rt.nowMs() + (r.status === "expired" ? -2 : 5) * DAY),
+        };
       }),
 
     acceptInvitation: ({ token, idempotencyKey }) =>
@@ -1014,7 +1008,9 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
         }
         const session = currentSession(rt)!;
         const now = rt.nowMs();
-        session.stepUpUntil = now + stepUpMs();
+        session.stepUpUntil = now + stepUpMs(rt);
+        // A code is a second factor: the authority's requirement is met.
+        authStateOf(rt).secondFactorMissing = false;
         // A screen asked: from now on the window is real.
         authStateOf(rt).stepUp = "enforced";
         delete authStateOf(rt).locks[official.id];

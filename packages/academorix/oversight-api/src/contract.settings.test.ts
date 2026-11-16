@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { policyWith } from "./auth-test-kit";
 import { createFixtureOversightApi } from "./fixture/index";
 import {
   isApiError,
@@ -129,25 +130,21 @@ describe.each(AUTHORITIES)("settings (%s)", (authorityId) => {
     expect(JSON.stringify(s)).not.toMatch(CHILD);
 
     const bad = await failure(() =>
-      api.saveSignInPolicy({
-        requireSso: true,
-        sessionHours: 6 as 8,
-        reauthForRecords: true,
-        idempotencyKey: key(),
-      }),
+      api.saveSignInPolicy({ ...policyWith({ absoluteHours: 13 }), idempotencyKey: key() }),
     );
     expect(isApiError(bad, "invalid_argument")).toBe(true);
     const saved = await api.saveSignInPolicy({
-      requireSso: true,
-      sessionHours: 8,
-      reauthForRecords: true,
+      ...policyWith({ absoluteHours: 8 }),
       idempotencyKey: key(),
     });
-    expect(saved.policy.sessionHours).toBe(8);
+    expect(saved.policy.session.absoluteHours).toBe(8);
     expect(saved.steps.at(-1)!.state).toBe("done");
     expect(saved.changes[0]!.what.key).toBe("saved_sign_in_policy");
 
-    const test = await api.runSignInTest({ idempotencyKey: key() });
+    // The test answers the provider's start address; its result is in the settings and `lastTest`.
+    const started = await api.runSignInTest({ idempotencyKey: key() });
+    expect(started.startUrl).toBeTruthy();
+    const test = (await api.getSignInSettings()).test!;
     expect(test.passed).toBe(true);
     expect(test.checks).toHaveLength(4);
     expect(test.gets.roles).toEqual(["head_of_licensing", "approver"]);

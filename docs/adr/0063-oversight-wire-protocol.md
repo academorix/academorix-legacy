@@ -28,7 +28,7 @@ of 16 Nov asked Oversight to pick one.
    directions; the mock server and `services/oversight` answer through `errorToWire`.
 2. **A reason is a catalogue code.** The word a screen translates (`same_approver`) travels as a code:
    `OVERSIGHT_REASON_CODES` (`src/core/reason-codes.ts`) maps it to the platform's code where one has the
-   meaning, else to the proposed `oversight_<reason>`. `docs/specs/oversight-error-codes.md` lists 168 proposed
+   meaning, else to the proposed `oversight_<reason>`. `docs/specs/oversight-error-codes.md` lists 172 proposed
    codes (plus three family defaults: `oversight_not_found`, `oversight_precondition_failed`,
    `oversight_conflict`) for a new `error-codes-oversight.ts` in `@academorix/domain`; `core.reason-codes.test.ts`
    keeps the file and the table equal. A client keeps a code it does not know and shows the server's message.
@@ -36,8 +36,12 @@ of 16 Nov asked Oversight to pick one.
    10-minute window of `services/lib/step-up.ts`), with the purpose in `details.fields`. Not
    `operator_step_up_required`, which is Ops'. A step-up takes a second-factor code only
    (`POST /identity/me/step-up { code }`).
-   *The stable code names for "needs a fresh step-up" and `realm_second_factor_required` are the sign-in
-   session's to confirm (spec "Open questions to the sign-in session").*
+   The sign-in session confirmed the codes (the platform's `ERROR_CODE_FIELD`, `"code"`): `step_up_required`
+   (`permission_denied`), `realm_second_factor_required` (`failed_precondition`: the authority requires a second
+   factor and the session has none yet; only personal endpoints answer until a step-up, reason
+   `second_factor_required`), `principal_not_allowed` (`not_found`: an authority session on a non-authority
+   endpoint) and `authority_principal_required` (`not_found`: a non-official on an Oversight endpoint). The last
+   two are non-leaking `not_found`s.
 4. **Request id.** The client sends `X-Request-Id` (a UUID) on every call; the server echoes it and makes one
    when absent. `Accept-Language` carries the screen's language.
 5. **`Idempotency-Key`** on every write, made per user intent (`useIntentKey`). The server keeps a completed
@@ -70,10 +74,14 @@ of 16 Nov asked Oversight to pick one.
 ## Consequences
 
 - Any platform client reads an Oversight error; one request id traces a call across the proxy and the service.
-- The 168 codes must be registered before `services/oversight` throws them; the catalogue already holds about
+- The 172 codes must be registered before `services/oversight` throws them; the catalogue already holds about
   two thousand. Copy for `error.code.*` stays optional while only Oversight's screens show them.
-- `services/encore.app` `global_cors` lacks `X-Oversight-Request`, `If-Match`, `Idempotency-Replayed`,
-  `RateLimit-*` and the Oversight origins; the same-origin `/api` proxy Worker is row 21.4.
+- **No cross-origin credentials.** The browser reaches every endpoint (Oversight's and the sign-in session's) through the
+  same-origin `/api` proxy Worker of the authority's host (ADR 0014 section 4); the session is the host-only `__Host-`
+  cookie on that host and the Worker forwards it to `api.academorix.com`. A per-authority origin can never be in a
+  CORS allow-list, so `global_cors` needs no Oversight origin and the adapter's default `baseUrl` `/api` is right.
+  The Worker is rows 21.4 and 21.11 (build lane). The official's own sessions are Better Auth's routes under `/auth`
+  (identity), and any request touches the realm's idle timer at most once a minute, so there is no keep-alive call.
 - The lib `idempotent()` and `ApiError` helpers need an authority-keyed variant; this is part of the service.
 
 ## Alternatives considered
@@ -89,11 +97,11 @@ of 16 Nov asked Oversight to pick one.
 
 ## Revival trigger
 
-The catalogue owner objects to 168 codes in one block; Encore adds first-class `412` or response headers.
+The catalogue owner objects to 172 codes in one block; Encore adds first-class `412` or response headers.
 
 ## Open questions
 
-1. Register all 168 codes, or merge near-duplicates first (build lane)?
+1. Register all 172 codes, or merge near-duplicates first (build lane)?
 2. **Resolved (16 Nov, A2):** `AuthMethod` is `sso | passkey` and spec 7.8.2 says an e-mailed code only enrols
    or recovers a passkey (the `passkey_enrolled` step; no session). How an outside reviewer without a directory
    gets their first passkey is the sign-in session's page on `auth.`; the owner still decides who may be one.

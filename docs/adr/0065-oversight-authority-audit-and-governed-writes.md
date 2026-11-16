@@ -32,9 +32,12 @@ when one official asks. The engine (spec section 9) exists in the fixture (`fixt
    the second row-level-security dimension `app.authority_id` (row 21.7). It reuses the chain, redaction and
    verification code of `@academorix/audit` by generalising the chain's owner from a tenant to an owner id;
    without that change the service would need a second chain implementation (open question 1).
-2. **Sign-in events join it.** Identity writes sign-in, SSO, passkey, session and step-up events of an authority
-   principal to "a system audit stream keyed by authority id" (sign-in plan, step f); Oversight reads that
-   stream into its log. Academy-bound sign-in events stay in the academy's chain.
+2. **Sign-in events are identity's log, not a copy.** Identity writes sign-in refusals, session endings by
+   policy (`session.ended_by_policy`, reason `idle`, `absolute` or `method`), step-ups, passkeys, revocations
+   (`session.revoked`), SSO and SCIM changes and authority member events (invited, joined, changed, removed) to the
+   authority's security log, read by its administrators at `GET /authority/security-events` (`listSecurityEvents`,
+   service identity; ids and words only). Oversight's own audit view stays for Oversight data actions and does not
+   duplicate it (the demo draws both from one log). Academy-bound sign-in events stay in the academy's chain.
 3. **What a line records: ids, actions and words only.** Kind (`opening`, `export`, `request`, `inspection`,
    `sign_in`, `system`, `settings`, `decision`, `enforcement`, `answer`, `read`, `refused`, `granted`), the actor
    (official with role, an academy's adult, or the system), a catalogue sentence, the academy (`one`, `all`,

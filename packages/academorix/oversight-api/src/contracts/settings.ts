@@ -10,6 +10,7 @@ import type {
   OfficialRef,
   TextRef,
 } from "./common";
+import type { SessionLifetimes, SignInMethodKey } from "./auth";
 import type { SignInTestStep } from "./directory";
 import type { AuthorityBrand } from "./session";
 
@@ -32,13 +33,60 @@ export type SignInStep = "connection" | "service" | "attributes" | "test" | "pol
 
 export type DirectoryField = "unique_id" | "email" | "name" | "department" | "groups";
 
+/**
+ * An authority's sign-in policy (identity and tenancy share one validator, `@academorix/domain`
+ * `SignInPolicy`; saved with `PUT /authority/sign-in`, tenancy). Names are the sign-in session's.
+ * The authority defaults are `AUTHORITY_SIGN_IN_POLICY`: 30 minutes idle, 12 hours absolute, a second
+ * factor required, a 10 minute step-up before a named record or an approval. Officials never use
+ * passwords: `methods` can only be `sso` and `passkey`.
+ */
 export interface SignInPolicy {
-  /** Addresses at the authority's domains must use single sign-on. */
-  requireSso: boolean;
-  sessionHours: 4 | 8 | 12;
-  /** Sign in again within ten minutes before asking for, approving or opening a named record. */
-  reauthForRecords: boolean;
+  methods: {
+    allowed: readonly SignInMethodKey[];
+    /** When not `null`, only these are offered (a subset of `allowed`). */
+    required: readonly SignInMethodKey[] | null;
+  };
+  /** `off` is refused for an authority: officials always have a second factor unless the provider proved one. */
+  secondFactor: "off" | "staff" | "everyone";
+  session: { idleMinutes: number; absoluteHours: number };
+  stepUp: { minutes: number; forRecords: boolean };
+  invitations: {
+    /** `null`: the authority's own domains. */
+    emailDomains: readonly string[] | null;
+    expiresDays: number;
+    whoMayInvite: "admins" | "managers";
+  };
+  /** `required`: no sign-in but single sign-on for the verified domains; `jit`: accounts made at first sign-in. */
+  sso: { required: boolean; jit: boolean };
 }
+
+/** The authority's defaults (sign-in plan, `effectiveSignInPolicy`). */
+export const AUTHORITY_SIGN_IN_POLICY: SignInPolicy = {
+  methods: { allowed: ["sso", "passkey"], required: null },
+  secondFactor: "everyone",
+  session: { idleMinutes: 30, absoluteHours: 12 },
+  stepUp: { minutes: 10, forRecords: true },
+  invitations: { emailDomains: null, expiresDays: 7, whoMayInvite: "admins" },
+  sso: { required: true, jit: false },
+};
+
+/** The bounds the demo checks a policy against (the server's are the domain file's). */
+export const SIGN_IN_POLICY_LIMITS = {
+  idleMinutes: { min: 5, max: 60 },
+  absoluteHours: { min: 1, max: 12 },
+  stepUpMinutes: { min: 1, max: 30 },
+  expiresDays: { min: 1, max: 30 },
+} as const;
+
+/**
+ * The one mapping from a policy to the lifetimes a session is made of (idle, absolute, step-up
+ * window, in seconds). The fixture and the tests read lifetimes only through it.
+ */
+export const lifetimesOf = (policy: SignInPolicy): SessionLifetimes => ({
+  idleSeconds: policy.session.idleMinutes * 60,
+  absoluteSeconds: policy.session.absoluteHours * 3600,
+  stepUpSeconds: policy.stepUp.minutes * 60,
+});
 
 export interface SignInTest {
   passed: boolean;
@@ -345,10 +393,23 @@ export interface PlanningZone {
 export interface SettingsApi {
   /** `permission_denied` without `can.manageSettings` (every call of this group but the zones). */
   getSignInSettings(): Promise<SignInSettings>;
-  /** Saves the sign-in policy and answers the settings. `invalid_argument` (field `sessionHours`). */
+  /**
+   * Saves the sign-in policy and answers the settings (tenancy: `PUT /authority/sign-in`).
+   * `invalid_argument` (fields `methods.allowed`, `methods.required`, `secondFactor`,
+   * `session.idleMinutes`, `session.absoluteHours`, `stepUp.minutes`, `invitations.expiresDays`,
+   * `invitations.emailDomains`): a password is never a method, a required method is allowed, a second
+   * factor is never off. Asks for a step-up (`security_setting`).
+   */
   saveSignInPolicy(input: SignInPolicy & Idempotent & Revisioned): Promise<SignInSettings>;
-  /** Runs a test sign-in: it signs no one in and changes nothing, and it is recorded. */
-  runSignInTest(input: Idempotent): Promise<SignInTest>;
+  /**
+   * Starts a test sign-in through the provider (identity: `POST /authority/sso/test`): it signs no
+   * one in and changes nothing but its own record, and it is audited. Answers the provider's start
+   * address (a single-use link, withheld from the mutation cache); the browser comes back to the sign-in
+   * host with `#test=` and the result is `lastTest` of `getDirectoryConnection` (steps `reachable`,
+   * `certificate`, `attributes`, `groups`; shapes only, never values). The demo has no provider: its
+   * start address is on the demo's own origin and its result is there at once.
+   */
+  runSignInTest(input: Idempotent): Promise<{ startUrl: string }>;
 
   getBrandSettings(): Promise<BrandSettings>;
   /**

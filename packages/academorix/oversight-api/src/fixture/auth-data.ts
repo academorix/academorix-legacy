@@ -5,6 +5,7 @@ import {
   type SessionDevice,
   type SessionEndReason,
 } from "../contracts/auth";
+import { AUTHORITY_SIGN_IN_POLICY, lifetimesOf, type SignInPolicy } from "../contracts/settings";
 import { adminOf } from "./admin-state";
 import type { FixtureRuntime } from "./runtime";
 
@@ -104,6 +105,11 @@ export interface AuthState {
    * is real and a write that needs it answers `reauth_required` when it has passed.
    */
   stepUp: "demo_fresh" | "enforced";
+  /**
+   * The authority requires a second factor and this session has none yet (the demo switches it on):
+   * only personal calls answer until a step-up (`second_factor_required`).
+   */
+  secondFactorMissing: boolean;
   pending: Record<string, PendingAuth>;
   /** Wrong codes and locks, by official id. */
   locks: Record<string, { failures: number; lockedUntil: number | null }>;
@@ -122,6 +128,7 @@ export const freshAuthState = (): AuthState => ({
   currentSessionId: null,
   seeded: [],
   stepUp: "demo_fresh",
+  secondFactorMissing: false,
   pending: {},
   locks: {},
   passkeys: [],
@@ -153,12 +160,20 @@ export function nextId(rt: FixtureRuntime, prefix: string): string {
   return `${prefix}_${auth.counter}`;
 }
 
+/** The authority's sign-in policy now: what an administrator saved, else the authority's defaults. */
+export const policyOf = (rt: FixtureRuntime): SignInPolicy =>
+  adminOf(rt).signInPolicy ?? AUTHORITY_SIGN_IN_POLICY;
+
+/**
+ * The lifetimes a new session gets: the one mapping from the policy (`lifetimesOf`), read only
+ * through the three functions below.
+ */
+export const lifetimesNow = (rt: FixtureRuntime) => lifetimesOf(policyOf(rt));
 /** The absolute lifetime the authority's sign-in policy gives a new session. */
-export const absoluteMs = (rt: FixtureRuntime) =>
-  (adminOf(rt).signInPolicy?.sessionHours ?? SESSION_DEFAULTS.absoluteHours) * HOUR;
+export const absoluteMs = (rt: FixtureRuntime) => lifetimesNow(rt).absoluteSeconds * 1000;
 export const idleMs = (rt: FixtureRuntime) =>
-  rt.idleOn ? SESSION_DEFAULTS.idleMinutes * MINUTE : Number.POSITIVE_INFINITY;
-export const stepUpMs = () => SESSION_DEFAULTS.stepUpMinutes * MINUTE;
+  rt.idleOn ? lifetimesNow(rt).idleSeconds * 1000 : Number.POSITIVE_INFINITY;
+export const stepUpMs = (rt: FixtureRuntime) => lifetimesNow(rt).stepUpSeconds * 1000;
 
 /** Why a session no longer counts, or `null` while it does. The first that applies wins. */
 export function sessionEnd(s: StoredSession, now: number): SessionEndReason | null {
@@ -218,7 +233,7 @@ export function startSession(
     idleExpiresAt: Math.min(now + idleMs(rt), now + absoluteMs(rt)),
     expiresAt: now + absoluteMs(rt),
     // The sign-in itself is the first proof.
-    stepUpUntil: now + stepUpMs(),
+    stepUpUntil: now + stepUpMs(rt),
     endedAt: null,
   };
   auth.sessions.push(session);
@@ -260,11 +275,7 @@ export function authOf(rt: FixtureRuntime, s: StoredSession): SessionAuth {
     expiresAt: iso(s.expiresAt),
     idleExpiresAt: iso(s.idleExpiresAt),
     serverNow: iso(now),
-    lifetimes: {
-      idleSeconds: SESSION_DEFAULTS.idleMinutes * 60,
-      absoluteSeconds: Math.round(absoluteMs(rt) / 1000),
-      stepUpSeconds: SESSION_DEFAULTS.stepUpMinutes * 60,
-    },
+    lifetimes: lifetimesNow(rt),
     authLevel: fresh ? "elevated" : "standard",
     stepUpUntil: fresh ? iso(demo ? s.expiresAt : s.stepUpUntil!) : null,
     device: s.device,

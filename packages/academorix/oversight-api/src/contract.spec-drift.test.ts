@@ -159,21 +159,24 @@ describe("route table: services", () => {
     expect(at("completeStepUp")).toBe("POST /identity/me/step-up");
   });
 
-  it("marks exactly the paths the sign-in session has not answered as placeholders", () => {
-    const placeholders = entries.filter(([, r]) => r.placeholder).map(([m]) => m);
-    for (const m of [
-      "signOut",
-      "extendSession",
-      "signOutEverywhere",
-      "listMySessions",
-      "revokeSession",
-    ] as const)
-      expect(placeholders, m).toContain(m);
-    // A placeholder is never an Oversight route (the sign-in session owns the answer), and the spec says so.
-    for (const [m, r] of entries) if (r.placeholder) expect(r.service, m).not.toBe("oversight");
+  it("maps the official's own sessions to Better Auth's routes, and the keep-alive to nothing", () => {
+    const at = (m: OversightMethod) => `${OVERSIGHT_ROUTES[m].verb} ${OVERSIGHT_ROUTES[m].path}`;
+    expect(at("listMySessions")).toBe("GET /auth/list-sessions");
+    expect(at("revokeSession")).toBe("POST /auth/revoke-session");
+    expect(at("signOutEverywhere")).toBe("POST /auth/revoke-other-sessions");
+    expect(at("signOut")).toBe("POST /auth/sign-out");
+    for (const m of ["listMySessions", "revokeSession", "signOutEverywhere", "signOut"] as const)
+      expect(OVERSIGHT_ROUTES[m].service, m).toBe("identity");
+    // A real server has no keep-alive: any request touches the realm's idle timer.
+    expect(OVERSIGHT_ROUTES.extendSession.demoOnly).toBe(true);
+    expect(OVERSIGHT_ROUTES.extendSession.deprecated).toBe(true);
+  });
+
+  it("has no placeholder left: the sign-in session answered, and the spec lists what is still open", () => {
+    for (const [m, r] of entries) expect("placeholder" in r, m).toBe(false);
     const spec = readFileSync(SPEC_PATH, "utf8");
     expect(spec).toContain("Open questions to the sign-in session");
-    expect(spec.match(/TODO\(signin-session\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(spec).not.toContain("TODO(signin-session)");
   });
 });
 

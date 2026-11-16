@@ -23,7 +23,7 @@ instead. Until now that exception was written only in untracked session notes; t
 asked for it to be written in the repo.
 
 What exists (worktree, 16 Nov): the package has the entries `.`, `./react`, `./fixture`, `./privacy`, `./http`
-and `./http/mock-server` (`package.json`), 281 calls in 27 domains (`OVERSIGHT_DOMAINS`), a fixture
+and `./http/mock-server` (`package.json`), 285 calls in 27 domains (`OVERSIGHT_DOMAINS`), a fixture
 adapter that behaves like the server, hand-written hooks, an HTTP adapter and mock server, and about 90 test
 files. It passes `tools/scripts/check-package-shape.mjs`. Its only workspace dependency is `@academorix/domain`
 (sports, data regions, the error-code shape, currency digits). `apps/oversight/scripts/check-no-fixtures.mjs`
@@ -64,8 +64,9 @@ real-server build still holds fixture code.
    contract moves into `@academorix/api` is replaced by this list.
 5. **The swap rule: only the adapter changes.** When the real API exists, `VITE_OVERSIGHT_DATA=http` (or the
    per-domain switch) binds the HTTP adapter; no screen, hook or contract type changes. The proof is
-   `http.parity.test.ts` (every call through the adapter and mock server equals the fixture's answer; 280 of
-   281, `setInspectorDeviceOffline` being demo-only), to be run against `services/oversight`. A contract
+   `http.parity.test.ts` (every call through the adapter and mock server equals the fixture's answer, except the
+   demo-only calls and the sign-in conversation, which the identity provider owns and the adapter does not map
+   (`providerSide`, ADR 0063)), to be run against `services/oversight`. A contract
    change is made in the contract, the fixture and the route table together.
 
 ## Consequences

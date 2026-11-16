@@ -59,10 +59,12 @@ runs in, whether it is an app in the Apps catalogue (ADR 0047), and how `service
    No real official or figure is used before the DPIA is signed (row 21.12).
 6. **The `services/oversight` plan.** One new directory, no edit of an existing service.
    1. Skeletons generated from `OVERSIGHT_ROUTES` (ADR 0062), imports of `@academorix/oversight-api/privacy`.
-   2. The service first answers all 281 routes from the fixture world kept in Postgres, in a beta environment
+   2. The service first answers all 285 routes from the fixture world kept in Postgres, in a beta environment
       only, starting from the mock server that already runs the fixture behind the wire protocol; the app flips
       to `VITE_OVERSIGHT_DATA=http` and the parity suite runs against the real server (row 21.2).
-   3. Modules are then replaced one at a time with real implementations (authority and officials first, then
+   3. Modules are then replaced one at a time with real implementations (the authority's profile first; officials
+      and members are **identity's** and never copied: `/authority/members` and `/authority/invitations` are read
+      through identity and the caller comes from `AuthData.authority`; then
       the figures store fed by each academy's versioned events, requests, cases, audit, files, exports, the
       Assistant), each ending in its isolation test (authority B cannot read A; reach by office and area; an
       authority principal sees no tenant table and a tenant member no authority table).

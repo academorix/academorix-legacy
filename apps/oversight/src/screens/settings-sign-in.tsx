@@ -159,11 +159,13 @@ function PolicyBlock({ view }: { view: SignInSettings }) {
   const [draft, setDraft] = useState<SignInPolicy | null>(null);
   const policy = draft ?? view.policy;
   const changes =
-    (policy.requireSso !== view.policy.requireSso ? 1 : 0) +
-    (policy.sessionHours !== view.policy.sessionHours ? 1 : 0) +
-    (policy.reauthForRecords !== view.policy.reauthForRecords ? 1 : 0);
+    (policy.sso.required !== view.policy.sso.required ? 1 : 0) +
+    (policy.session.absoluteHours !== view.policy.session.absoluteHours ? 1 : 0) +
+    (policy.stepUp.forRecords !== view.policy.stepUp.forRecords ? 1 : 0);
   const can = view.can.manage;
   const set = (patch: Partial<SignInPolicy>) => setDraft({ ...policy, ...patch });
+  const setHours = (absoluteHours: number) =>
+    set({ session: { ...policy.session, absoluteHours } });
 
   return (
     <Block title={t("oversight.settings.signIn.policy.title")}>
@@ -171,8 +173,8 @@ function PolicyBlock({ view }: { view: SignInSettings }) {
         <Switch
           className="w-full"
           isDisabled={!can}
-          isSelected={policy.requireSso}
-          onChange={(on: boolean) => set({ requireSso: on })}
+          isSelected={policy.sso.required}
+          onChange={(on: boolean) => set({ sso: { ...policy.sso, required: on } })}
         >
           <Switch.Content className="flex w-full items-center justify-between gap-4">
             <span className="min-w-0">
@@ -201,11 +203,9 @@ function PolicyBlock({ view }: { view: SignInSettings }) {
           <Segment
             aria-label={t("oversight.settings.signIn.policy.session")}
             isDisabled={!can}
-            selectedKey={String(policy.sessionHours)}
+            selectedKey={String(policy.session.absoluteHours)}
             size="sm"
-            onSelectionChange={(key) =>
-              set({ sessionHours: Number(key) as SignInPolicy["sessionHours"] })
-            }
+            onSelectionChange={(key) => setHours(Number(key))}
           >
             {([4, 8, 12] as const).map((h) => (
               <Segment.Item key={h} id={String(h)}>
@@ -218,8 +218,8 @@ function PolicyBlock({ view }: { view: SignInSettings }) {
         <Switch
           className="w-full"
           isDisabled={!can}
-          isSelected={policy.reauthForRecords}
-          onChange={(on: boolean) => set({ reauthForRecords: on })}
+          isSelected={policy.stepUp.forRecords}
+          onChange={(on: boolean) => set({ stepUp: { ...policy.stepUp, forRecords: on } })}
         >
           <Switch.Content className="flex w-full items-center justify-between gap-4">
             <span className="min-w-0">
@@ -538,7 +538,17 @@ export function SignInSection({ session }: { session: OversightSession }) {
                       run.mutate(
                         {},
                         {
-                          onSuccess: () => notify.success(t("oversight.settings.signIn.test.done")),
+                          onSuccess: ({ startUrl }) => {
+                            // A provider's start address is on another origin: open it, and the result
+                            // comes back to the settings. The demo has no provider: its address is this
+                            // origin's and its result is already here.
+                            if (
+                              new URL(startUrl, window.location.href).origin !==
+                              window.location.origin
+                            )
+                              window.open(startUrl, "_blank", "noopener,noreferrer");
+                            notify.success(t("oversight.settings.signIn.test.done"));
+                          },
                           onError: fail,
                         },
                       )

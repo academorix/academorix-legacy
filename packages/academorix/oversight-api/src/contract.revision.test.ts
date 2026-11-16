@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { policyWith } from "./auth-test-kit";
 import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError } from "./index";
 import { applied } from "./approvals-test-kit";
@@ -65,11 +66,9 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
   it("saveSignInPolicy: a stale save is refused and writes nothing; a current or absent one passes", async () => {
     const { api, signInAs } = make(authorityId);
     await signInAs("head_of_licensing");
-    const save = (revision: string | undefined, hours: 4 | 8 | 12) =>
+    const save = (revision: string | undefined, hours: number) =>
       api.saveSignInPolicy({
-        requireSso: true,
-        sessionHours: hours,
-        reauthForRecords: true,
+        ...policyWith({ absoluteHours: hours }),
         revision,
         idempotencyKey: key(),
       });
@@ -80,14 +79,14 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
     expect((await api.getSignInSettings()).policy).toEqual(before.policy);
 
     const saved = await save(before.revision, 4);
-    expect(saved.policy.sessionHours).toBe(4);
+    expect(saved.policy.session.absoluteHours).toBe(4);
     expect(saved.revision).not.toBe(before.revision);
     expect((await api.getSignInSettings()).revision).toBe(saved.revision);
     // The old token is stale now, even for the same values.
     await expectStale(() => save(before.revision, 4));
     // No token: applied to what is current, and the token moves again.
     const again = await save(undefined, 12);
-    expect(again.policy.sessionHours).toBe(12);
+    expect(again.policy.session.absoluteHours).toBe(12);
     expect(again.revision).not.toBe(saved.revision);
   });
 
@@ -326,9 +325,7 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
     await signInAs("head_of_licensing");
     const before = await api.getSignInSettings();
     const input = {
-      requireSso: false,
-      sessionHours: 8 as const,
-      reauthForRecords: false,
+      ...policyWith({ ssoRequired: false, absoluteHours: 8, forRecords: false }),
       revision: before.revision,
       idempotencyKey: key(),
     };
@@ -342,12 +339,7 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
     const { api, signInAs } = make(authorityId);
     await signInAs("head_of_licensing");
     const before = await api.getSignInSettings();
-    await api.saveSignInPolicy({
-      requireSso: true,
-      sessionHours: 4,
-      reauthForRecords: true,
-      idempotencyKey: key(),
-    });
+    await api.saveSignInPolicy({ ...policyWith({ absoluteHours: 4 }), idempotencyKey: key() });
     expect((await api.getSignInSettings()).revision).not.toBe(before.revision);
     await api.demo!.resetDemoData({ idempotencyKey: key() });
     await signInAs("head_of_licensing");

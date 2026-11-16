@@ -1,5 +1,7 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
+import { recordAudit } from "./admin-state";
+import { LOCAL_NOW } from "./base";
 import { authOf, authStateOf, currentSession } from "./auth-data";
 import { demoAuthFixture } from "./auth-flows";
 import { dismissedInDemo } from "./alerts-data";
@@ -90,6 +92,19 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
 
     signOut: ({ idempotencyKey }) =>
       rt.write("signOut", idempotencyKey, () => {
+        // A sign-out is recorded like a revoke (`session.revoked`).
+        let caller: ReturnType<typeof rt.caller> | null = null;
+        try {
+          caller = rt.caller();
+        } catch {
+          // Nobody is signed in: nothing to record.
+        }
+        if (caller)
+          recordAudit(rt, caller, LOCAL_NOW, {
+            kind: "sign_in",
+            what: { key: "revoked_session" },
+            academy: "all",
+          });
         rt.endCurrentSession();
       }),
   };
@@ -137,6 +152,7 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
       }),
     setDemoAuth: ({
       stepUp,
+      secondFactor,
       idleSecondsLeft,
       absoluteSecondsLeft,
       revokeCurrentSession,
@@ -163,6 +179,8 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
           auth.stepUp = "enforced";
           session.stepUpUntil = now - 1000;
         }
+        if (secondFactor === "missing") auth.secondFactorMissing = true;
+        if (secondFactor === "present") auth.secondFactorMissing = false;
         if (revokeCurrentSession) session.endedAt = now;
       }),
     getDemoApprovals: async () => ({ enforced: approvalsEnforced(rt) }),

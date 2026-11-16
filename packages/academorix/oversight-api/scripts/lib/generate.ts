@@ -100,7 +100,6 @@ function wireCell(r: RouteSpec): string {
   if (r.demoOnly) parts.push("demo only");
   if (r.service !== "oversight") parts.push(`service ${r.service}`);
   if (r.providerSide) parts.push("provider side (not mapped by the HTTP adapter)");
-  if (r.placeholder) parts.push("path is a placeholder (`TODO(signin-session)`)");
   return parts.join("; ");
 }
 
@@ -387,7 +386,6 @@ function operation(method: OversightMethod, r: RouteSpec, schemas: GeneratedSche
       ...(r.demoOnly ? { demoOnly: true } : {}),
       service: r.service,
       ...(r.providerSide ? { providerSide: true } : {}),
-      ...(r.placeholder ? { placeholder: r.placeholder } : {}),
       ...(paged ? { paginated: true } : {}),
     },
   };

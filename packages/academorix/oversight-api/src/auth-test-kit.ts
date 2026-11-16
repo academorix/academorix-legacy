@@ -1,6 +1,7 @@
 import { createFixtureOversightApi } from "./fixture/index";
 import type { FixtureOptions } from "./fixture/index";
 import { WORLDS } from "./fixture/world";
+import { AUTHORITY_SIGN_IN_POLICY, type SignInPolicy } from "./index";
 import { isApiError, type ApiError, type OversightApi } from "./index";
 
 /*
@@ -22,6 +23,35 @@ export const DAY = 86_400_000;
  */
 export const worldOf = (authorityId: string) => WORLDS.find((w) => w.authority.id === authorityId)!;
 export const hostsOf = (authorityId: string) => worldOf(authorityId).authority.hosts;
+
+/** The reach of a whole authority and of one office, as a member carries it. */
+export const ALL_REACH = { allReach: true, officeIds: [], areaIds: [], sports: null } as const;
+export const officeReach = (officeId: string) =>
+  ({ allReach: false, officeIds: [officeId], areaIds: [], sports: null }) as const;
+
+/** A whole sign-in policy: the authority's defaults with the few things a test changes. */
+export const policyWith = (
+  over: {
+    absoluteHours?: number;
+    idleMinutes?: number;
+    forRecords?: boolean;
+    ssoRequired?: boolean;
+  } = {},
+): SignInPolicy => ({
+  ...AUTHORITY_SIGN_IN_POLICY,
+  session: {
+    idleMinutes: over.idleMinutes ?? AUTHORITY_SIGN_IN_POLICY.session.idleMinutes,
+    absoluteHours: over.absoluteHours ?? AUTHORITY_SIGN_IN_POLICY.session.absoluteHours,
+  },
+  stepUp: {
+    ...AUTHORITY_SIGN_IN_POLICY.stepUp,
+    forRecords: over.forRecords ?? AUTHORITY_SIGN_IN_POLICY.stepUp.forRecords,
+  },
+  sso: {
+    ...AUTHORITY_SIGN_IN_POLICY.sso,
+    required: over.ssoRequired ?? AUTHORITY_SIGN_IN_POLICY.sso.required,
+  },
+});
 
 let counter = 0;
 export const key = () => `auth-test-${(counter += 1)}`;

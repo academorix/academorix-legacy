@@ -7,6 +7,23 @@ import {
   type StepUpPurpose,
 } from "../contracts/auth";
 import { ApiError, CancelledError, type ApiErrorCode } from "../core/errors";
+
+/** The calls that answer before a second factor is held: what is needed to give one, and to end the session. */
+const PERSONAL_CALLS: ReadonlySet<string> = new Set([
+  "getSession",
+  "getAuthorityPrincipal",
+  "beginStepUp",
+  "completeStepUp",
+  "listMySessions",
+  "revokeSession",
+  "signOutEverywhere",
+  "signOut",
+  "extendSession",
+  "listMyPasskeys",
+  "beginPasskeyRegistration",
+  "finishPasskeyRegistration",
+  "removePasskey",
+]);
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import { adminOf, freshAdminState, type AdminState } from "./admin-state";
@@ -421,8 +438,26 @@ export class FixtureRuntime {
     if (!official) throw new ApiError("unauthenticated", "Sign in to continue.");
     if (section && !official.can.sections.includes(section))
       throw new ApiError("permission_denied", "Your role does not include this section.");
+    this.requireSecondFactor();
     this.requireStepUp(session);
     return { world, official };
+  }
+
+  /**
+   * The authority requires a second factor and the session has none yet: every call but the
+   * personal ones (`PERSONAL_CALLS`: the principal, the caller's own sessions and passkeys, the
+   * step-up) answers `failed_precondition`, reason `second_factor_required` (the platform's
+   * `realm_second_factor_required`), until a step-up gives one. Off unless the demo switches it on.
+   */
+  private requireSecondFactor(): void {
+    if (!authStateOf(this).secondFactorMissing) return;
+    if (PERSONAL_CALLS.has(this.method ?? "")) return;
+    throw new ApiError(
+      "failed_precondition",
+      "This authority requires a second factor. Prove it to continue.",
+      [],
+      "second_factor_required",
+    );
   }
 
   /**
@@ -436,7 +471,7 @@ export class FixtureRuntime {
       this.method ?? ""
     ];
     if (!purpose) return;
-    if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.reauthForRecords === false)
+    if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.stepUp.forRecords === false)
       return;
     if (stepUpFresh(this, session)) return;
     throw new ApiError(

@@ -3,7 +3,8 @@ import type { ApiKeyScope } from "../contracts/api-keys";
 import type { ApplicationEventKind, ApplicationStatus } from "../contracts/applications";
 import type { CallOutcome, CallerRelation } from "../contracts/calls";
 import type { ConnectionState } from "../contracts/customconnections";
-import type { DirectoryProtocol } from "../contracts/directory";
+import type { DirectoryAttributeMap, DirectoryProtocol } from "../contracts/directory";
+import type { AuthorityReach } from "../contracts/session";
 import type { BoundaryFinding } from "../contracts/boundary-import";
 import type { OfficialKey } from "./base";
 import type { FixtureRuntime } from "./runtime";
@@ -55,12 +56,32 @@ export interface StoredApiKey {
 
 export interface StoredDirectory {
   protocol: DirectoryProtocol;
-  metadataUrl: string | null;
-  metadataFileId: string | null;
-  attributeMapping: Record<string, string>;
-  groupToRole: { group: string; role: string; reach: string }[];
+  label: string;
+  /** The provider's public certificate is kept as its fingerprint and end date only. */
+  saml: { entityId: string; signInUrl: string; fingerprint: string; validTo: string } | null;
+  /** The client secret is never kept in the demo: only that one was given. */
+  oidc: { issuer: string; clientId: string; secretSet: boolean } | null;
+  attributeMap: DirectoryAttributeMap;
+  jit: boolean;
+  groupToRole: { group: string; role: string; reach: AuthorityReach }[];
   savedAt: number;
   savedBy: OfficialKey;
+}
+
+/** SCIM: on or off, and the last four characters of the token made (never the token). */
+export interface StoredScim {
+  on: boolean;
+  tokenEnding: string | null;
+  madeAt: number | null;
+  /** How many tokens were made, so each one differs. */
+  made: number;
+}
+
+/** A domain the connection covers, as an administrator added it. */
+export interface StoredDomain {
+  domain: string;
+  status: "pending" | "verified";
+  verifiedAt: number | null;
 }
 
 export interface StoredProvisioningRun {
@@ -162,6 +183,9 @@ export interface OpsState {
   apiKeys: StoredApiKey[];
   apiKeysSeeded: boolean;
   directory: StoredDirectory | null;
+  /** SCIM and the domains, `null` while nobody changed the sample's own. */
+  scim: StoredScim | null;
+  domains: StoredDomain[] | null;
   provisioningRuns: StoredProvisioningRun[];
   connections: Record<string, StoredConnection>;
   boundaryImports: StoredBoundaryImport[];
@@ -182,6 +206,8 @@ export const freshOpsState = (): OpsState => ({
   apiKeys: [],
   apiKeysSeeded: false,
   directory: null,
+  scim: null,
+  domains: null,
   provisioningRuns: [],
   connections: {},
   boundaryImports: [],

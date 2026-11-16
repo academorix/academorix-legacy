@@ -31,6 +31,9 @@ export const WITHHELD_CALLS = [
   "createUpload",
   "createDownload",
   "createExportDownload",
+  // A SCIM token shown once, and the provider's start address of a sign-in test (a single-use link).
+  "setProvisioning",
+  "runSignInTest",
   // Single-use sign-in handles, provider links and passkey / step-up challenges.
   "acceptInvitation",
   "beginSignIn",

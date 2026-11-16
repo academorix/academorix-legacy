@@ -40,6 +40,15 @@ other service's codes do.
 | Reason | Platform code |
 | --- | --- |
 | `reauth_required` | `step_up_required` |
+| `second_factor_required` | `realm_second_factor_required` |
+| `principal_not_allowed` | `principal_not_allowed` |
+| `authority_principal_required` | `authority_principal_required` |
+
+The last three are the sign-in session's own codes (branch `claude/signin-realms-48f164`, `services/lib/principal-guard.ts` and
+`authz.ts`; `ERROR_CODE_FIELD` is the platform's constant, `"code"`): `realm_second_factor_required` is a
+`failed_precondition` (the authority requires a second factor and the session has none yet: only personal endpoints
+answer until a step-up), and the other two are non-leaking `not_found`s (an authority session on a non-authority endpoint;
+a non-official on an Oversight endpoint). They are in that branch's catalogue, not yet in this one.
 
 `reauth_required` moves from `failed_precondition` to the platform's `permission_denied` (`services/lib/step-up.ts`
 `requireFreshSecondFactor`, the same ten-minute window as spec 7.8.5).
@@ -57,7 +66,7 @@ other service's codes do.
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Proposed new codes (168 from reasons)
+## Proposed new codes (172 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -116,6 +125,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_code_invalid` | `permission_denied` | 403 |
 | `oversight_csrf` | `permission_denied` | 403 |
 | `oversight_document_removed` | `failed_precondition` | 400 |
+| `oversight_domain_taken` | `failed_precondition` | 400 |
 | `oversight_duplicate_rows` | `invalid_argument` | 400 |
 | `oversight_ended` | `failed_precondition` | 400 |
 | `oversight_expired` | `failed_precondition`, `permission_denied` | 400, 403 |
@@ -173,12 +183,14 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_not_your_step` | `permission_denied` | 403 |
 | `oversight_nothing_changed` | `invalid_argument` | 400 |
 | `oversight_nothing_to_approve` | `failed_precondition` | 400 |
+| `oversight_nothing_to_change` | `failed_precondition` | 400 |
 | `oversight_nothing_to_confirm` | `failed_precondition` | 400 |
 | `oversight_nothing_to_publish` | `failed_precondition` | 400 |
 | `oversight_nothing_to_reuse` | `failed_precondition` | 400 |
 | `oversight_nothing_waiting` | `failed_precondition` | 400 |
 | `oversight_notice_too_short` | `invalid_argument` | 400 |
 | `oversight_out_of_period` | `invalid_argument` | 400 |
+| `oversight_own_account` | `failed_precondition` | 400 |
 | `oversight_own_request` | `failed_precondition` | 400 |
 | `oversight_owner_not_allowed` | `failed_precondition` | 400 |
 | `oversight_owner_only` | `permission_denied` | 403 |
@@ -191,6 +203,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_publication_pending` | `failed_precondition` | 400 |
 | `oversight_quote_accepted` | `failed_precondition` | 400 |
 | `oversight_read_only` | `permission_denied` | 403 |
+| `oversight_record_not_found` | `failed_precondition` | 400 |
 | `oversight_request_in_progress` | `failed_precondition` | 400 |
 | `oversight_same_approver` | `failed_precondition` | 400 |
 | `oversight_scan_pending` | `failed_precondition` | 400 |

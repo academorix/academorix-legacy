@@ -30,7 +30,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 <!-- gen:routes:start contents -->
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 24 | 8 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 26 | 8 |
 | OVERVIEW | 3 | 0 |
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
@@ -44,9 +44,9 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | PORTAL (the import API guide, the portal's session and its appeals) | 12 | 3 |
 | ASSISTANT (runs: start, poll, stop) | 6 | 4 |
 | SETUP | 2 | 1 |
-| ACCESS (the approvals engine, section 9, is in this domain) | 13 | 7 |
+| ACCESS (the approvals engine, section 9, is in this domain) | 14 | 8 |
 | AUDIT | 7 | 4 |
-| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 32 | 21 |
+| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 34 | 23 |
 | STANDARDS | 13 | 5 |
 | EVIDENCE | 6 | 3 |
 | ALERTS (the rules and their editing are in this domain) | 7 | 4 |
@@ -57,7 +57,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 5 | 4 |
 | EXPORTS (section 8.2) | 4 | 3 |
-| **All** | **280** | **139** |
+| **All** | **285** | **142** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -198,13 +198,15 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `getSignInContext({ host })` | `GET /public/sign-in/context` | A | public | no | 200; session none; query `host`; service tenancy | what a host name stands for, before any session: `found` with the realm (`kind` authority, name, short name, `surface`: officials, register or portal), the brand (`accent`, `logoUrl`, `logoDarkUrl`; `null` until the brand is published), the sign-in copy, the languages and default locale, the methods (`allowed`, `required`, the single sign-on buttons with label and protocol), `discovery`, the legal links, the environment and the cleaned host; or `unknown_host` with every other field `null` (a result, not a 404). **Presentation-safe only**: no jurisdiction profile, id or count (the profile is `getSession().profile`). Rate limited per address |
+| `getAuthorityPrincipal()` | `GET /identity/authority/me` | B | signed-in official | no | 200; session official; service identity | the authority principal of the calling session (`principal: "authority"`, `authorityID`, `role`, `admin`, `allReach`, `officeIDs`, `areaIDs`, `sports`) and its realm; no tenant, no grants, no scope, and a tenant hint is ignored. `401` when signed out |
+| `listSecurityEvents({ limit? })` | `GET /authority/security-events` | B | an administrator of the authority | no | 200; session official; query `limit`; service identity | the authority's security log, newest first: sign-ins and their refusals, single sign-on changes and tests, SCIM, passkeys, sessions ended, step-ups, policy and member changes. Ids, actions and words only (an actor is an id and a role word; `counts` are numbers); never an address, a name or a value. `permission_denied` for anyone but an administrator |
 | `getSession()` | `GET /oversight/session` | B | signed-in official | no | 200; session official | authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended |
 | `startSignIn({ method })` | `POST /oversight/sign-in/start` | - | public | yes | 200; session none; body `method`; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | `method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none |
-| `signOut()` | `POST /oversight/sign-out` | - | signed-in official | yes | 204; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) |  |
-| `extendSession()` | `POST /oversight/session/extend` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; `X-Oversight-Request`; service identity; path is a placeholder (`TODO(signin-session)`) | **Write:** no, no `Idempotency-Key` (repeating it is harmless). the keep-alive: moves the idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. The app calls it only when the person acts, at most once a minute. `401` with reason `session_idle` / `session_expired` when the session already ended |
-| `signOutEverywhere()` | `POST /oversight/session/sign-out-everywhere` | - | signed-in official | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) | ends every session of the caller, this one included; answers `{ revoked }`; one audit line (kind `sign_in`, `signed_out_everywhere`, count) |
-| `listMySessions()` | `GET /oversight/session/devices` | B | signed-in official | no | 200; session official; service identity; path is a placeholder (`TODO(signin-session)`) | the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first |
-| `revokeSession({ sessionId })` | `DELETE /oversight/session/devices/:sessionId` | - | signed-in official | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; path is a placeholder (`TODO(signin-session)`) | ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`) |
+| `signOut()` | `POST /auth/sign-out` | - | signed-in official | yes | 204; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | ends this session (Better Auth's own route on the host session cookie; identity); recorded as `session.revoked` in the security log |
+| `extendSession()` | `POST /oversight/session/extend` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; `X-Oversight-Request`; deprecated; demo only; service identity | **Write:** no, no `Idempotency-Key`. the demo's keep-alive: a real server has none (any request touches the realm's idle timer, at most once a minute), so the HTTP adapter does not map it. Moves the demo's idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. `401` with reason `session_idle` / `session_expired` when the session already ended |
+| `signOutEverywhere()` | `POST /auth/revoke-other-sessions` | - | signed-in official | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | ends every **other** session of the caller (Better Auth's `revoke-other-sessions`; the current one stays); answers `{ revoked }`; recorded as `session.revoked` |
+| `listMySessions()` | `GET /auth/list-sessions` | B | signed-in official | no | 200; session official; service identity | the caller's live sessions (Better Auth's `list-sessions`): handle, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first |
+| `revokeSession({ token })` | `POST /auth/revoke-session` | - | signed-in official | yes | 200; session official; body `token`; `X-Oversight-Request`, `Idempotency-Key`; service identity | ends one of the caller's own sessions by its handle (`token`; Better Auth's `revoke-session`); its next call is `401` reason `session_revoked`, ending the current one is a sign-out; another person's, an ended and an unknown handle are all `404` with the same message; recorded as `session.revoked` |
 | `getLiveStatus()` | `GET /oversight/live/status` | A | session | no | 200; session official | per surface the official may open (`rail_counts`, `alerts`, `requests`, `approvals`, `cases`, `evidence`, `calls`, `wall`): `asOf`, `staleAfterSeconds`, `connection` (`live`, `delayed`, `offline`), the server's `serverNow` and `retryAfterSeconds`. Section 10.8. Does not move the idle lifetime |
 | `listChanges({ sinceCursor?, limit? })` | `GET /oversight/live/changes` | A | session | no | 200; session official; query `sinceCursor`, `limit` | a small typed feed (`alert.created`, `approval.requested`, `request.updated`, `case.updated`, `count.changed`), each with the domain roots it makes stale (`refresh`) and never a record; cut to the caller's sections. `cursor` to send back, `hasMore`, `reset`, `retryAfterSeconds`. Section 10.8; a server-sent stream can later use the same shapes |
 | `beginSignIn({ method, provider?, email?, recover?, invitation?, returnTo? })` | `POST /oversight/sign-in` | - | public | no, no `Idempotency-Key` | 200; session none; body `method`, `provider`, `email`, `recover`, `invitation`, `returnTo`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Provider-side** (the sign-in conversation lives on `auth.`; the HTTP adapter offers `buildSignInRedirect` instead). **Write:** no, no `Idempotency-Key` (its `state` is the handle). `method` is `sso` or `passkey` (never a password); `recover` with an address sends a code that enrols a new passkey (7.8.2); answers an `AuthStep`. Rate limited |
@@ -212,8 +214,8 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `beginPasskeyAuthentication({ email? })` | `POST /oversight/sign-in/passkey` | - | public | no, no `Idempotency-Key` | 200; session none; body `email`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | answers a `passkey` step with WebAuthn request options (an unknown address answers the same, with no credential named), or `locked` / `unknown_host` |
 | `finishPasskeyAuthentication({ state, credential })` | `POST /oversight/sign-in/passkey/complete` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `credential`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Write:** no (state-bound). `signed_in` (the session counts a second factor), `passkey_failed`, `locked` or `session_expired`. Rate limited |
 | `submitSecondFactor({ state, code })` | `POST /oversight/sign-in/second-factor` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `code`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out |
-| `getInvitation({ token })` | `GET /public/authority/invitations/:token` | A | public | no | 200; session none; service identity | the authority, the role, the offices (or all), the invited address's **domain** only, how it signs in (`directory` or `email_code`) and when it expires; or the state `expired` / `used`; `404` for a token nobody made |
-| `acceptInvitation({ token })` | `POST /authority/invitations/accept` | - | public | yes | 200; session none; body `token`; `X-Oversight-Request`, `Idempotency-Key`; service identity | idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used` |
+| `getInvitation({ token })` | `GET /public/authority/invitations/:token` | A | public | no | 200; session none; service identity | the authority, the role, the **domain** of the invited address and when it ends, with the state `open`, `expired`, `used` or `unknown` (a token nobody made is a state, never a 404); names nobody |
+| `acceptInvitation({ token })` | `POST /authority/invitations/accept` | - | public | yes | 200; session none; body `token`; `X-Oversight-Request`, `Idempotency-Key`; service identity | needs the invited person's account on the sign-in host, not an authority session; idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used` |
 | `requestNewInvitation({ token })` | `POST /oversight/invitations/:token/request-new` | - | public | yes | 200; session none; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested` |
 | `beginPasskeyRegistration()` | `POST /oversight/me/passkeys/begin` | - | signed-in official | no, no `Idempotency-Key`, step-up `security_setting` | 200; session official; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | WebAuthn creation options and a `state`; asks for a step-up (`security_setting`) |
 | `finishPasskeyRegistration({ state, credential, name? })` | `POST /oversight/me/passkeys` | - | signed-in official | yes | 201; session official; body `state`, `credential`, `name`; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | saves the passkey (`name` 1 to 40 characters); one audit line; reasons `state_expired`, `passkey_exists`, `passkey_limit` (10) |
@@ -945,7 +947,8 @@ Nothing here is about a child. Opened from the Settings window, never a rail sec
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `getAccess()` | `GET /oversight/access` | B | `can.viewAccess` (`settings` section) | no | 200; session official | officials with main role, extra roles (reviewer, approver), reach, sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), status (`active`, `waiting_approval`, `removal_waiting`), per-row `can.remind` / `can.remove`; the one official who needs someone (`attention`); the roles with how many people hold each; the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport); what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export` |
-| `inviteOfficial({ email, role, reach, extraRoles })` | `POST /authority/invitations` | B | `can.manageAccess` | yes | 201; session official; body `email`, `role`, `reach`, `extraRoles`; `X-Oversight-Request`, `Idempotency-Key`; service identity | email, role, reach (an office id or `all`), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`): only the authority's own domains; `failed_precondition` reason `already_invited` |
+| `inviteOfficial({ email, role, admin, reach, extraRoles })` | `POST /authority/invitations` | B | `can.manageAccess` | yes | 201; session official; body `email`, `role`, `admin`, `reach`, `extraRoles`; `X-Oversight-Request`, `Idempotency-Key`; service identity | email, role, `admin` (only an administrator may make one), `reach` (`allReach`, `officeIds`, `areaIds`, `sports`; the sample offers all or one office), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`, `admin`): only the authority's own domains; `failed_precondition` reason `already_invited` |
+| `updateOfficial({ officialId, role?, admin?, reach?, suspended? })` | `PATCH /authority/members/:officialId` | B | an administrator with `can.manageAccess` | yes | 200; session official; body `role`, `admin`, `reach`, `suspended`; `X-Oversight-Request`, `Idempotency-Key`; service identity | changes a member's role, administration, reach or suspension (`PATCH /authority/members/:userId` of the sign-in session; the path name is the input's `officialId`). Only an administrator; single sign-on, SCIM and a sync never do. `failed_precondition` reason `own_account` (your own administration, role or suspension), `last_holder` (the last administrator), `nothing_to_change`; `invalid_argument` (fields `role`, `reach`). Audited |
 | `remindOfficial({ officialId })` | `POST /oversight/access/officials/:officialId/reminders` | B | `can.manageAccess` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | reminds an official with no second factor; one a day. `failed_precondition` reason `not_blocked` or `already_reminded`; unknown id `not_found` |
 | `removeOfficial({ officialId })` | `DELETE /authority/members/:officialId` | B | `can.manageAccess` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting` |
 | `getApprovals()` | `GET /oversight/access/approvals` | B | `can.viewAccess` | no | 200; session official | the six chains (warning, fine up to and over the threshold, measure, suspension or revocation, publishing a pack) with their steps and how many different people each needs; people with more than one role; recent approvals **cut to reach**; covering and delegations; what the caller may delegate (`null` unless they hold the approver role) |
@@ -997,12 +1000,14 @@ fingerprint. Every write is a line of the audit log.
 | Method | Route | Level | Who | Write | Wire | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `getSignInSettings()` | `GET /oversight/settings/sign-in` | B | `can.manageSettings` | no | 200; session official | the five set-up steps with their state (done / to finish / current / upcoming), the connection (provider, protocol, metadata link and when it was read, their entity id and sign-in address), what the authority's IT team needs from us, the signing certificate (subject, fingerprint ending, validity, days left, whether the next one is in the metadata), attribute mapping with the last test's masked values, the last test, the policy, covered domains, outside reviewers, directory groups mapped to roles and reach, provisioning (last sync, joiners and leavers, address, token ending), break-glass accounts, recent changes |
-| `saveSignInPolicy({ requireSso, sessionHours, reauthForRecords, revision? })` | `PUT /authority/sign-in` | B | `can.manageSettings` | yes, step-up `security_setting` | 200; session official; body `requireSso`, `sessionHours`, `reauthForRecords`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match`; service tenancy | single sign-on required, session length (4, 8 or 12 hours), sign in again for a named record. `invalid_argument` (field `sessionHours`) |
-| `runSignInTest()` | `POST /authority/sso/test` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded Answers typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, no personal value; a step after the first that fails is not run) beside the older `checks`, `received` and `gets` (section 10.3) |
-| `getDirectoryConnection()` | `GET /authority/sso` | B | `can.manageSettings` | no | 200; session official; service identity | the identity connection as saved (section 10.3): protocol, metadata (address or file), certificate, attribute mapping, group-to-role mapping with people counts, the last typed test, `revision`, the options |
-| `saveDirectoryConnection({ protocol, metadataUrl?, metadataFileId?, attributeMapping, groupToRole, revision? })` | `PUT /authority/sso` | B | `can.manageSettings` | yes | 200; session official; body `protocol`, `metadataUrl`, `metadataFileId`, `attributeMapping`, `groupToRole`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match`; service identity | exactly one of the https address and a `directory_metadata` file; every required field mapped; an attribute for an identity number, phone or photo is refused. `aborted` `stale_revision`. Audited (`saved_directory_connection`) |
-| `getProvisioningStatus()` | `GET /authority/sso/scim` | B | `can.manageSettings` | no | 200; session official; service identity; path is a placeholder (`TODO(signin-session)`) | on, `state` (`idle`, `running`), last sync, the people held, what the last sync found, errors (a reference, never a name); `retryAfterSeconds` while running |
-| `runProvisioningSync()` | `POST /oversight/settings/directory/provisioning/syncs` | B | `can.manageSettings` | yes | 202; session official; `X-Oversight-Request`, `Idempotency-Key`; async (poll) | starts a sync; finishes by the server's clock. `failed_precondition` `already_running`. Audited (`ran_provisioning_sync`) |
+| `saveSignInPolicy({ methods, secondFactor, session, stepUp, invitations, sso, revision? })` | `PUT /authority/sign-in` | B | `can.manageSettings` | yes, step-up `security_setting` | 200; session official; body `methods`, `secondFactor`, `session`, `stepUp`, `invitations`, `sso`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match`; service tenancy | `methods` (`allowed`, `required`: `sso` and `passkey` only, never a password), `secondFactor` (never `off`), `session` (`idleMinutes`, `absoluteHours`), `stepUp` (`minutes`, `forRecords`), `invitations` (`emailDomains`, `expiresDays`, `whoMayInvite`), `sso` (`required`, `jit`). `invalid_argument` (a field name per setting). Asks for a step-up |
+| `runSignInTest()` | `POST /authority/sso/test` | B | `can.manageSettings` | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity | starts a test sign-in through the provider and answers its start address `{ startUrl }` (single use, withheld from the mutation cache); it signs no one in and changes nothing but its own record, and is audited. The browser comes back to the sign-in host with `#test=` and the result is `lastTest` of `GET /authority/sso`: typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, never a value; a step after the first that fails is not run) (section 10.3) |
+| `getDirectoryConnection()` | `GET /authority/sso` | B | `can.manageSettings` | no | 200; session official; service identity | the connection as saved: protocol, label, the SAML provider's entity id, sign-in address and certificate by fingerprint ending, end date and days left (or the OIDC issuer and client id, the secret only as `clientSecretSet`), the service provider's entity id, ACS address and metadata address, the attribute map, `jit`, the group mapping with people counts, the domains with their DNS record while pending, and `lastTest` |
+| `saveDirectoryConnection({ protocol, label, saml?, oidc?, attributeMap, jit, groupToRole, revision? })` | `PUT /authority/sso` | B | `can.manageSettings` | yes, step-up `security_setting` | 200; session official; body `protocol`, `label`, `saml`, `oidc`, `attributeMap`, `jit`, `groupToRole`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match`; service identity | `protocol`, `label`, `saml` (`entityId`, `signInUrl`, `certificate`: a public PEM, a private key is refused) or `oidc` (`issuer`, `clientId`, `clientSecret`: write-only, never read back), `attributeMap` (`email`, `name`, `groups`: never an identity number, phone or photo), `jit`, `groupToRole` (`group`, `role`, `reach`: a role and a reach, never administration). `aborted` `stale_revision`. Audited (`saved_directory_connection`). Asks for a step-up |
+| `setProvisioning({ enabled })` | `POST /authority/sso/scim` | B | `can.manageSettings` | yes, step-up `security_setting` | 200; session official; body `enabled`; `X-Oversight-Request`, `Idempotency-Key`; service identity | switches SCIM 2.0 (`/scim/v2`) on or off. Switching on answers the bearer token **once** (`token`, withheld from the mutation cache; the settings keep its last four characters); switching on again rotates it. SCIM never makes an administrator and never changes one. Audited. Asks for a step-up |
+| `changeDirectoryDomain({ action, domain })` | `POST /authority/sso/domains` | B | `can.manageSettings` | yes, step-up `security_setting` | 200; session official; body `action`, `domain`; `X-Oversight-Request`, `Idempotency-Key`; service identity | `action` `add` (pending, with the DNS TXT record to create), `verify` (looks for the record) or `remove`; answers the connection. `failed_precondition` reasons `domain_taken` (one domain belongs to one connection), `record_not_found`; `not_found` for a domain that is not on the list. Audited. Asks for a step-up |
+| `getProvisioningStatus()` | `GET /authority/sso/scim` | B | `can.manageSettings` | no | 200; session official; service identity | SCIM on or off, the last sync's counts (`joiners`, `leavers`, `changed`, `errors`, `skipped`: what the provider asked and Oversight refused), the errors as references, and the poll hint while a sync runs |
+| `runProvisioningSync()` | `POST /oversight/settings/directory/provisioning/syncs` | B | `can.manageSettings` | yes | 202; session official; `X-Oversight-Request`, `Idempotency-Key`; async (poll); deprecated; demo only | demo stand-in for the provider pushing its changes (SCIM): starts a sync; finishes by the server's clock. What it pushes goes through the rules: an administrator is never changed and a suspension never lifted (`last.skipped`). `failed_precondition` `already_running`. Audited (`ran_provisioning_sync`) |
 | `getBrandSettings()` | `GET /oversight/settings/brand` | A | `can.manageSettings` | no | 200; session official | what is published (`null` while none is), the draft, how many fields differ, the allowed heading faces, the authority's own address with its set-up steps and DNS records, the email sender, versions, how many officials a publish reaches, `can.edit` / `can.publish` |
 | `saveBrandDraft({ colour, headingFont, markInitials, logo?, letterhead, onRegister, onPortal, revision? })` | `PUT /oversight/settings/brand/draft` | A | `can.manageSettings` | yes | 200; session official; body `colour`, `headingFont`, `markInitials`, `logo`, `letterhead`, `onRegister`, `onPortal`, `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | colour (`#rrggbb`), heading face, one to three initials, `logo` (optional, by version `light`, `dark`, `tab`: each file's name and size, an SVG or a PNG of at most 2 MB; the image itself is never sent or kept, so the initials stand in wherever the editor has no file to draw), the two letterhead lines, use on the register and the portal. The logo files count as one change. Nothing changes for anyone. `invalid_argument` per field (`logo.light`, `logo.dark`, `logo.tab`) |
 | `publishBrand({ revision? })` | `POST /oversight/settings/brand/publish` | A | `can.manageSettings` | yes | 200; session official; body `revision`; `X-Oversight-Request`, `Idempotency-Key`, `If-Match` | the draft becomes the authority's brand: `getSession().authority.brand` carries it from the next answer. `failed_precondition` reason `nothing_to_publish` |
@@ -1782,10 +1787,12 @@ domain; the fixture is `src/fixture/auth.ts`, `auth-data.ts` and `runtime.ts`; t
   host). It holds an opaque id; the server keeps the session. No script reads it and no request
   carries a token, an authority id or a role (section 1, rule 1).
 - **Idle lifetime** (default **30 minutes**) and **absolute lifetime** (default **12 hours**) are
-  the authority's settings (`SignInPolicy.sessionHours` is the absolute one, 4, 8 or 12; the idle
-  one is a server setting of the authority with the same default). The idle end moves on
-  `extendSession` and on every successful **write** (the person acted) and **never** on a read, so
-  a screen that polls cannot keep a session open. It never moves past the absolute end, which never
+  the authority's sign-in policy (`SignInPolicy.session.idleMinutes` and `.absoluteHours`; one mapping,
+  `lifetimesOf`, turns a policy into the lifetimes of `SessionAuth`). On a real server **any request touches
+  the realm's idle timer, at most once a minute**, and there is no keep-alive call. The demo keeps its own
+  rule so the states can be shown: the idle end moves on every successful **write** (and on the demo's
+  `extendSession`, which the HTTP adapter does not map) and **never** on a read, so a screen that polls cannot
+  keep a demo session open. It never moves past the absolute end, which never
   moves. A session that ends answers `401` on the next call (7.2): `unauthenticated` with reason
   `session_expired` (absolute end), `session_idle` (idle end) or `session_revoked` (ended from
   another device or by "sign out everywhere"). A person who signed out, or who never signed in, gets
@@ -1794,8 +1801,8 @@ domain; the fixture is `src/fixture/auth.ts`, `auth-data.ts` and `runtime.ts`; t
 - `getSession().auth` carries the lifetimes as times of the **server's clock** (`serverNow` is that
   clock when the answer was made), so a countdown is `expiresAt - (device clock + (serverNow -
   device clock at receipt))` and a wrong device clock changes nothing (`useSessionExpiry`). The
-  contract has no timer: the keep-alive is a call the app makes **only when the person acts**
-  (throttled to once a minute), the warning is drawn from the countdown (2 minutes before the end).
+  contract has no timer and no keep-alive call: the warning is drawn from the countdown (2 minutes before
+  the end), and a person acting is a request like any other (the realm touches its idle timer, 7.8.1).
 - **Step-up window** (default **10 minutes**): `authLevel` is `elevated` and `stepUpUntil` is the
   time the last proof counts until while it counts; otherwise `standard` and `null`. A sign-in
   counts as the first proof. 7.8.5 lists what asks for one.
@@ -1880,15 +1887,25 @@ Sign-in calls are limited to 10 a minute per address (7.8.1); an answer that is 
 
 #### 7.8.4 Invitations
 
-`getInvitation(token)` is public and names nobody: the authority, the role, the offices (or "all"),
-how the invitee signs in and when the link ends, plus the **domain** of the invited address. The
-token is 256 bits and single use. `expired` and `used` are states of the answer so the page can say
-so; a token nobody made is `404`. `acceptInvitation` (idempotent, keyed) records that the invitee
-accepted and answers the first `AuthStep` of signing in with it: `redirect` for a colleague (the
-authority's own sign-in, bound to the invitation) or `code` for an outside reviewer (a code to the
-invited address). The invitation is **used** by the sign-in that completes, not by accepting.
-`beginSignIn({ method: "invitation" })` continues the sign-in of an accepted invitation after a
-reload (`failed_precondition`, reason `invitation_not_accepted`, before it was accepted).
+`getInvitation(token)` (`GET /public/authority/invitations/:token`, identity) is public and names nobody:
+`state` (`open`, `expired`, `used` or `unknown`), and for the first two the authority, the role, the **domain**
+of the invited address and when the link ends. The token is 256 bits and single use. `expired`, `used` and
+`unknown` are states of the answer so the page can say so (a token nobody made is never a `404` that says
+whether it exists). `acceptInvitation` (`POST /authority/invitations/accept`, idempotent, keyed; the invited
+person's account on the sign-in host, not an authority session) records that the invitee accepted and answers
+the first `AuthStep` of signing in with it: `redirect` for a colleague (the authority's own single sign-on,
+bound to the invitation) or `code` for an outside reviewer (a code to the invited address that **enrols a
+passkey**, 7.8.2). The invitation is **used** by the sign-in (or the enrolment) that completes, not by
+accepting. `beginSignIn({ method: "sso", invitation })` continues the sign-in of an accepted invitation after a
+reload (`failed_precondition`, reason `invitation_not_accepted`, before it was accepted). An administrator
+invites with `inviteOfficial({ email, role, admin, reach, extraRoles })` (`POST /authority/invitations`): `reach`
+is `{ allReach, officeIds, areaIds, sports }` (the sample offers all or one office) and `admin` only by an
+administrator; members are changed with `updateOfficial` (`PATCH /authority/members/:userId`) and removed with
+`removeOfficial` (`DELETE /authority/members/:userId`). Members are read through identity only
+(`/authority/members`, `/authority/invitations`): the Oversight service keeps no copy of the member table and
+reads the caller from `AuthData.authority`; `getAccess` composes the matrix and the chains (Oversight's) with the
+members it asks identity for. A suspended member does not sign in, and neither single sign-on, SCIM nor a sync
+makes an administrator, changes one or lifts a suspension (10.3).
 `requestNewInvitation` tells the inviter an expired link was asked for again (once; reasons
 `invitation_open`, `invitation_used`, `already_requested`). An outside reviewer's access ends on the
 date the invitation set (Settings, "Sign-in and directory": at most `outside.maxDays`).
@@ -1902,10 +1919,10 @@ rules, while the session is `standard`. The table is `OVERSIGHT_STEP_UP`.
 
 | Purpose | Calls | Asked when |
 | --- | --- | --- |
-| `named_record` | `getRequestView`, `openEvidenceDocument`, `openAcademyDocument`, `createRequest` | the authority's `reauthForRecords` is on |
-| `approval` | `approveRequest`, `declineRequest`, `approvePackPublication`, `confirmAppealDecision`, `decideApproval` | `reauthForRecords` is on |
-| `export_sensitive` | `recordAuditExport` | `reauthForRecords` is on |
-| `security_setting` | `saveSignInPolicy`, `beginPasskeyRegistration`, `removePasskey` | always |
+| `named_record` | `getRequestView`, `openEvidenceDocument`, `openAcademyDocument`, `createRequest` | the authority's `stepUp.forRecords` is on |
+| `approval` | `approveRequest`, `declineRequest`, `approvePackPublication`, `confirmAppealDecision`, `decideApproval` | `stepUp.forRecords` is on |
+| `export_sensitive` | `recordAuditExport` | `stepUp.forRecords` is on |
+| `security_setting` | `saveSignInPolicy`, `saveDirectoryConnection`, `changeDirectoryDomain`, `setProvisioning`, `beginPasskeyRegistration`, `removePasskey` | always |
 
 (Exports of a report about safeguarding or a named record, and any reveal of a masked audit value, are
 asked for by the server the same way when they exist: `recordReportExport` answers `reauth_required`
@@ -1953,6 +1970,8 @@ answers `unknown_host` too where it has a step to say it.
 | `unauthenticated` | `session_idle` | any call | the idle lifetime ended |
 | `unauthenticated` | `session_revoked` | any call | ended from another device, or by "sign out everywhere" |
 | `permission_denied` | `reauth_required` (`step_up_required`) | the calls of 7.8.5 | the last step-up is older than the window; `details[purpose]` says why |
+| `failed_precondition` | `second_factor_required` (`realm_second_factor_required`) | any call but the personal ones | the authority requires a second factor and the session has none yet; only the principal, the caller's own sessions and passkeys and the step-up answer until a step-up |
+| `not_found` | (none; `principal_not_allowed`, `authority_principal_required`) | any call | an authority session on a non-authority endpoint, a non-official on an Oversight endpoint: the plain "not found", never said why |
 | `failed_precondition` | `state_expired` | `submitSecondFactor`, `finishPasskeyRegistration` | the half-done step is unknown, used, for another person, or older than 10 minutes |
 | `failed_precondition` | `invitation_not_accepted` | `beginSignIn` (invitation) | accept it first |
 | `failed_precondition` | `invitation_open`, `invitation_used`, `already_requested` | `requestNewInvitation` | see 7.8.4 |
@@ -1975,7 +1994,6 @@ fails when it disagrees with the contract or a generated file is stale (`gen:spe
 | `verb`, `path` | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, and the path with `:name` parameters; every name is a field of the call's input. A static segment beats a parameter (`/oversight/academies/compare` before `/oversight/academies/:academyId`). Paths are kebab-case; roots: `/oversight/...` (officials; Oversight's own data), `/portal/...` and `/academy/...` (the academy's session), `/register/...` (public), and the sign-in session's own `/public/...` (before a session), `/authority/...` (members, invitations, single sign-on, the sign-in policy, security events) and `/identity/...` (the principal, step-up) |
 | `service` | which service owns the route: `oversight` (`services/oversight`, Oversight's own data), `identity` or `tenancy` (the sign-in session's: the authority principal, members, invitations and single sign-on are identity's; the realm registry, the public sign-in context and the authority's sign-in policy are tenancy's). The generated OpenAPI tags the latter `service:identity` / `service:tenancy`; `services/oversight` implements only the `oversight` ones, and the adapter calls all of them through one base path |
 | `providerSide` | the call is the sign-in conversation of the identity provider (7.8.2): the fixture plays it for the demo, the HTTP adapter rejects it with `NotAvailableError("provider-side")` and exposes `buildSignInRedirect` instead |
-| `placeholder` | the path is assumed until the sign-in session answers (`TODO(signin-session)`, section 11); never read it as final |
 | `pathParams`, `query`, `body` | where each field of the input travels: the path; the query string (`GET`, an array repeated); the JSON body (`"whole"` when the input is a union: `askAssistant`). `idempotencyKey` is the `Idempotency-Key` header, never a body field; `revision` stays in the body and may come as `If-Match` (7.5) |
 | `headers` | `X-Oversight-Request` on every call that is not a `GET` (7.8.1), `Idempotency-Key` on every write, `If-Match` on an edit that carries a `revision` |
 | `level`, `levels`, `who`, `note` | the Level, Who and Notes columns of section 4 (`level` is the highest letter of `levels`) |
@@ -2283,7 +2301,7 @@ Rules that hold in every row:
   a second decision with a new key finds the approval closed. A concurrent decision loses to the first (`approval_closed`).
 - **Revisions.** An approval has a `revision` that changes on every decision; `decideApproval` and `withdrawApproval` send it
   back (`If-Match`) and answer `aborted` `stale_revision` from an older view, as every edit-like write does (7.5).
-- **Step-up.** `decideApproval` is in `OVERSIGHT_STEP_UP` (purpose `approval`, asked while `reauthForRecords` is on).
+- **Step-up.** `decideApproval` is in `OVERSIGHT_STEP_UP` (purpose `approval`, asked while `stepUp.forRecords` is on).
 - **Visibility.** An approval is seen by the official who asked, by the officials who can decide any step of it inside their
   reach, and by `viewAccess`; any other id is `not_found`. `listApprovals` never lists an approval the caller may not see.
 - **Audit.** Request, each decision and the application are lines of the audit log (`kind: decision`, the approval's id as
@@ -2374,19 +2392,40 @@ in any committed file** (AGENTS.md rule 8): the fixture makes its sample keys an
 
 ### 10.3 Directory, sign-in test and provisioning
 
-`getDirectoryConnection` / `saveDirectoryConnection` are the identity connection: protocol (`saml`, `oidc`),
-metadata as an https address or an uploaded `directory_metadata` file (an XML document, 2 MB), the
-attribute mapping (every required field once: `unique_id`, `email`, `name`, `groups`; `department` may be
-left out; an attribute that carries an identity number, phone number or photo is refused) and the group
-mapping (a role and a reach for each directory group). Saving is idempotent, takes the `revision`, is audited
-and restarts the test. `runSignInTest` answers typed `steps` in the order they run, stopping at the first that
-fails: `reachable` (ms, or `unreachable` / `timeout`), `certificate` (valid to, days left, or `expired` /
+`getDirectoryConnection` / `saveDirectoryConnection` (`GET` and `PUT /authority/sso`, identity) are the single
+sign-on connection: `protocol` (`saml`, `oidc`), a `label` for the button, the SAML provider (`entityId`,
+`signInUrl`, the public `certificate` in PEM: a private key is refused; the answer shows it by **fingerprint
+ending, end date and days left** only) or the OIDC provider (`issuer`, `clientId` and a write-only
+`clientSecret`: asked the first time, kept when left out, never read back: the answer says `clientSecretSet`),
+what the service provider's side needs (`serviceProvider`: entity id, ACS address, metadata address), the
+`attributeMap` (`email`, `name`, `groups`; an attribute that carries an identity number, phone number or photo
+is refused), `jit` (accounts at first sign-in, never an administrator) and the `groupToRole` mapping (a role and
+a reach `{ allReach, officeIds, areaIds, sports }` for each provider group, **never administration**: a group
+that carries `admin` is refused). Saving is idempotent, takes the `revision`, asks for a step-up
+(`security_setting`), is audited and restarts the test. `changeDirectoryDomain` (`POST /authority/sso/domains`)
+adds a domain (pending, with the DNS TXT record to create), verifies it or removes it; one domain belongs to one
+connection (`domain_taken`). `runSignInTest` (`POST /authority/sso/test`) answers `{ startUrl }` (single use,
+withheld from the mutation cache); the browser comes back to the sign-in host with `#test=` and the result is
+`lastTest` of the connection: typed `steps` in the order they run, stopping at the first that fails:
+`reachable` (ms, or `unreachable` / `timeout`), `certificate` (valid to, days left, or `expired` /
 `expires_soon`), `attributes` (a shape per mapped attribute, never a value, and the fields missing) and
-`groups` (the groups that give a role, the ones that give none). The fixture decides from the address: a
-metadata address or file name with `unreachable` or `timeout` does not answer, one with `expired` has an
-expired certificate. `getProvisioningStatus` / `runProvisioningSync`: a sync takes eight seconds of the
-clock (`state: running`, `retryAfterSeconds`); the first one in the demo finds one joiner and one change,
-later ones nothing new; errors carry a reference (`•••• 4b9e`), never a name or an address.
+`groups` (the groups that give a role, the ones that give none). The demo has no provider: its `startUrl` is on
+its own origin and the result is there at once, decided from the address (a sign-in address with `unreachable`
+or `timeout` does not answer, one with `expired`, or a certificate that says so, has an expired certificate).
+`setProvisioning({ enabled })` (`POST /authority/sso/scim`) switches SCIM 2.0 (`/scim/v2`) on or off: switching
+on answers the bearer token **once** (withheld from the mutation cache; the settings keep only its last four
+characters) and again rotates it. `getProvisioningStatus` reads the status: the last sync's counts include
+`skipped` (what the provider asked and Oversight refused). **A provider's push** goes through the rules
+(`src/fixture/directory-rules.ts`, pure and tested): it never changes an administrator (role, reach,
+suspension) and never lifts a suspension. `runProvisioningSync` is the demo's stand-in for the provider pushing
+(`demoOnly`: a sync takes eight seconds of the clock, `state: running`, `retryAfterSeconds`; the first one in
+the demo finds one joiner and one change, later ones nothing new; errors carry a reference (`•••• 4b9e`), never a
+name or an address). `getAuthorityPrincipal` (`GET /identity/authority/me`) answers the principal of the session
+(no tenant) and `listSecurityEvents` (`GET /authority/security-events`, administrators) the authority's
+sign-in and security log: ids, actions and words only (`session.ended_by_policy` carries its reason `idle`,
+`absolute` or `method`; the demo does not raise it). The sign-in policy (`saveSignInPolicy`, `PUT
+/authority/sign-in`, tenancy) is `{ methods, secondFactor, session, stepUp, invitations, sso }`; its bounds and
+the authority's defaults are `SIGN_IN_POLICY_LIMITS` and `AUTHORITY_SIGN_IN_POLICY`.
 
 States of an added connection (`CustomConnection.status`): `asked` until the other system answers
 (20 seconds in the fixture; `answerDue`), then `connected`, `failing` or `expired` (the fixture reads it from
@@ -2489,32 +2528,41 @@ errors; the Assistant panel still waits for one answer (no streaming, Stop or re
 The route table, the contract and the fixture follow the sign-in-by-realm design of 16 November 2026
 (plan `docs/plans/signin-by-realm-2026-11-16.md` and ADRs 0056 and 0057 of the sign-in session, branch
 `claude/signin-realms-48f164`; officials never use passwords, a realm session never mints a JWT, the
-authority principal has no tenant). Three answers were not known when this was written. Each is marked
-`TODO(signin-session)` where it is used and **must not be read as final**; the sign-in session was asked and
-has not answered.
+authority principal has no tenant). The sign-in session answered the three questions this section first
+asked, and the answers are folded in:
 
-1. **The identity session paths of the official's own sessions.** `listMySessions`, `revokeSession`,
-   `signOutEverywhere` (and, because they belong with them, `signOut` and `extendSession`) are identity's
-   (`service: identity`), but the session has not said their paths. The route table keeps the placeholder
-   paths `GET /oversight/session/devices`, `DELETE /oversight/session/devices/:sessionId`, `POST
-   /oversight/session/sign-out-everywhere`, `POST /oversight/sign-out` and `POST /oversight/session/extend`
-   with `placeholder: "session-path"`; the mock server serves them from the fixture. `getProvisioningStatus`
-   (`GET /authority/sso/scim`, a sibling of the listed enable call at the same path) is the same kind of guess.
-   *Needed:* the real paths, and whether `signOut` / `extendSession` are identity calls.
-2. **The stable error code names.** "Needs a fresh step-up" is the demo's reason `reauth_required`, mapped to
-   the platform's `step_up_required` (ADR 0063, `reasonCode`); and `realm_second_factor_required` (a realm
-   asks for a second factor the session does not hold) has no reason in the contract at all. *Needed:* the
-   exact code names the identity service throws for both, and the reason each maps to in
-   `OVERSIGHT_REASON_CODES` (`docs/specs/oversight-error-codes.md`).
-3. **The same-origin `/api` proxy.** The adapter assumes the browser reaches every endpoint, Oversight's and
-   the sign-in session's, through one same-origin `/api` base on the authority host (`baseUrl`), proxied by the
-   host's Worker (row 21.4), so no CORS and no token travel. *Needed:* confirmation that the Worker proxies
-   `/public/*`, `/authority/*` and `/identity/*` as well as `/oversight/*`, and which Worker holds the PKCE
-   code verifier for the round trip of 7.8.2 (the console's custom-host Worker keeps it in a short-lived
-   host-only cookie; `buildSignInRedirect` returns it to its caller and sends it nowhere).
+1. **The official's own sessions** are Better Auth's routes under `/auth`, called with the host session
+   cookie (identity): `GET /auth/list-sessions` (`listMySessions`), `POST /auth/revoke-session { token }`
+   (`revokeSession`), `POST /auth/revoke-other-sessions` (`signOutEverywhere`: every other session, the current
+   one stays) and `POST /auth/sign-out` (`signOut`). Each revoke and sign-out is `session.revoked` in the security
+   log. There is **no `extendSession`**: any request touches the realm's idle timer at most once a minute, so
+   the call is the demo's only (`demoOnly`, deprecated, the adapter does not map it). The lifetimes of a session
+   come from the policy (`lifetimesOf`).
+2. **The stable error codes** (the platform's `ERROR_CODE_FIELD`, `"code"`, imported from `@academorix/domain`):
+   `step_up_required` (`permission_denied`: a fresh step-up is needed; the reason `reauth_required`),
+   `realm_second_factor_required` (`failed_precondition`: the authority requires a second factor and the session
+   has none yet; only personal endpoints answer until a step-up; the reason `second_factor_required`),
+   `principal_not_allowed` (`not_found`: an authority session on a non-authority endpoint) and
+   `authority_principal_required` (`not_found`: a non-official on an Oversight endpoint). The last two are
+   non-leaking `not_found`s. They are in `OVERSIGHT_REASON_CODES` (`SIGN_IN_SESSION_REASON_CODES`) and in
+   `docs/specs/oversight-error-codes.md`; the demo raises `second_factor_required` (`setDemoAuth({ secondFactor: "missing" })`).
+3. **The same-origin `/api` proxy.** The browser reaches every endpoint, Oversight's and the sign-in session's,
+   through the same-origin `/api` proxy Worker of the authority's host (ADR 0014 section 4): the session is the
+   host-only `__Host-` cookie on that host, which the Worker forwards to `api.academorix.com`. There is no
+   cross-origin CORS with credentials (per-authority origins will never be in an allow-list), so the adapter's
+   default `baseUrl` `/api` is right. The Worker itself is a build lane task (rows 21.4 and 21.11); until it
+   exists the app runs on the fixture.
 
-Smaller assumptions, listed so they are not mistaken for decisions: the sign-in host's page that takes
-`return`, `state` and `code_challenge` is `/realm-host` (the console's is `/custom-host`);
-`acceptInvitation` answers an `AuthStep` where the plan's `/authority/invitations/:token/accept` may answer
-the membership; `requestNewInvitation` has no endpoint in the session's list and is provider-side;
-`extraRoles` (reviewer, approver) are Oversight's own and have no field in `authority_members`.
+Two things stay open, listed so they are not mistaken for decisions:
+
+- **A passkey step-up.** Step-up is code-only (`POST /identity/me/step-up { code }`); a passkey sign-in also
+  stamps a fresh factor, but there is no passkey step-up endpoint. If one is needed it is requested from the build
+  lane as `/identity/me/step-up/passkey`; it is not built here.
+- **Assumptions.** The sign-in host's page that takes `return`, `state` and `code_challenge` is `/realm-host`
+  (the console's is `/custom-host`) and which Worker holds the PKCE code verifier (the console's custom-host Worker
+  keeps it in a short-lived host-only cookie; `buildSignInRedirect` returns it to its caller and sends it nowhere);
+  `GET /authority/sso/scim` (the status read, a sibling of the enable call at the same path);
+  `acceptInvitation` answers an `AuthStep` where the plan's `/authority/invitations/:token/accept` may answer the
+  membership; `requestNewInvitation` has no endpoint in the session's list and is provider-side; `extraRoles`
+  (reviewer, approver) are Oversight's own and have no field in `authority_members`; an invitation carries a reach of
+  the whole authority or one office in the sample.

@@ -351,7 +351,7 @@ describe("mock server: the wire protocol", () => {
   it("answers 403 reason csrf for a write without the custom header", async () => {
     const t = make();
     await t.signIn("chairman");
-    const res = await t.fetcher("/oversight/session/sign-out-everywhere", {
+    const res = await t.fetcher("/auth/revoke-other-sessions", {
       method: "POST",
       headers: { "Idempotency-Key": key() },
     });
@@ -394,7 +394,7 @@ describe("mock server: the wire protocol", () => {
   it("answers 400 for a missing Idempotency-Key, an unknown field and an unknown query", async () => {
     const t = make();
     await t.signIn("chairman");
-    const noKey = await t.fetcher("/oversight/session/sign-out-everywhere", {
+    const noKey = await t.fetcher("/auth/revoke-other-sessions", {
       method: "POST",
       headers: { "X-Oversight-Request": "1" },
     });

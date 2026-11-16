@@ -112,14 +112,14 @@ describe.each(AUTHORITIES)("my sessions (%s)", (authorityId) => {
     await t.signInAs("head_of_licensing");
     const other = (await t.api.listMySessions()).find((s) => !s.current)!;
     const key1 = key();
-    const out = await t.api.revokeSession({ sessionId: other.id, idempotencyKey: key1 });
+    const out = await t.api.revokeSession({ token: other.id, idempotencyKey: key1 });
     expect(out).toEqual({ sessionId: other.id, current: false });
     expect((await t.api.listMySessions()).some((s) => s.id === other.id)).toBe(false);
     // Replaying the key answers the first result.
-    expect(await t.api.revokeSession({ sessionId: other.id, idempotencyKey: key1 })).toEqual(out);
+    expect(await t.api.revokeSession({ token: other.id, idempotencyKey: key1 })).toEqual(out);
     // A new key finds nothing to end: not found, no leak.
     const again = await apiFailure(() =>
-      t.api.revokeSession({ sessionId: other.id, idempotencyKey: key() }),
+      t.api.revokeSession({ token: other.id, idempotencyKey: key() }),
     );
     expect(again.code).toBe("not_found");
   });
@@ -130,10 +130,10 @@ describe.each(AUTHORITIES)("my sessions (%s)", (authorityId) => {
     const mine = await t.api.listMySessions();
     await t.signInAs("chairman");
     const stranger = await apiFailure(() =>
-      t.api.revokeSession({ sessionId: mine[0]!.id, idempotencyKey: key() }),
+      t.api.revokeSession({ token: mine[0]!.id, idempotencyKey: key() }),
     );
     const missing = await apiFailure(() =>
-      t.api.revokeSession({ sessionId: "ses_does_not_exist", idempotencyKey: key() }),
+      t.api.revokeSession({ token: "ses_does_not_exist", idempotencyKey: key() }),
     );
     expect(stranger.code).toBe("not_found");
     expect(stranger.message).toBe(missing.message);
@@ -143,7 +143,7 @@ describe.each(AUTHORITIES)("my sessions (%s)", (authorityId) => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const current = (await t.api.listMySessions()).find((s) => s.current)!;
-    const out = await t.api.revokeSession({ sessionId: current.id, idempotencyKey: key() });
+    const out = await t.api.revokeSession({ token: current.id, idempotencyKey: key() });
     expect(out.current).toBe(true);
     expect((await apiFailure(() => t.api.getSession())).code).toBe("unauthenticated");
   });
@@ -166,15 +166,16 @@ describe.each(AUTHORITIES)("my sessions (%s)", (authorityId) => {
     // The auditor reads the audit log afterwards, so look at it from the chairman's own view
     // first: the line is written by the caller and read back by whoever may read the log.
     const out = await t.api.signOutEverywhere({ idempotencyKey: key() });
-    expect(out.revoked).toBe(count);
-    expect((await apiFailure(() => t.api.getSession())).code).toBe("unauthenticated");
-    await t.signInAs("head_of_licensing");
-    // Only the new session is left: the two other devices were ended.
+    // Every other session ends (Better Auth's `revoke-other-sessions`); this one stays.
+    expect(out.revoked).toBe(count - 1);
+    expect((await t.api.getSession()).official.id).toBeTruthy();
     const after = await t.api.listMySessions();
-    expect(after.filter((s) => !s.current)).toHaveLength(0);
+    expect(after).toHaveLength(1);
+    expect(after[0]!.current).toBe(true);
     await t.signInAs("auditor");
     const log = await t.api.listAuditEntries({ kind: "sign_in", limit: 100 });
-    expect(log.items.some((e) => e.what.key === "signed_out_everywhere")).toBe(true);
+    // Recorded as a revoke (`session.revoked` in the security log).
+    expect(log.items.some((e) => e.what.key === "revoked_session")).toBe(true);
   });
 
   it("clears the idle clock only for a person's own write, not another official's", async () => {

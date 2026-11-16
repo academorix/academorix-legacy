@@ -20,3 +20,8 @@ export const useProvisioningStatus = (running = false, enabled = true) =>
     staleTime: 0,
   });
 export const useRunProvisioningSync = () => useOversightWrite("runProvisioningSync", CHANGED);
+
+/** Adds, verifies or removes a domain the connection covers. */
+export const useChangeDirectoryDomain = () => useOversightWrite("changeDirectoryDomain", CHANGED);
+/** Switches SCIM on or off; its token is in the answer once (withheld from the mutation cache). */
+export const useSetProvisioning = () => useOversightWrite("setProvisioning", CHANGED);

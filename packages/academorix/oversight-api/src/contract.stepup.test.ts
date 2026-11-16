@@ -102,7 +102,7 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     const settings = await t.api.getSignInSettings();
     await t.api.saveSignInPolicy({
       ...settings.policy,
-      reauthForRecords: false,
+      stepUp: { ...settings.policy.stepUp, forRecords: false },
       revision: settings.revision,
       idempotencyKey: key(),
     });

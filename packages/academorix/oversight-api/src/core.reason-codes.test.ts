@@ -12,6 +12,7 @@ import {
   OVERSIGHT_REASON_FAMILIES,
   OVERSIGHT_REASONS,
   PLATFORM_REASON_CODES,
+  SIGN_IN_SESSION_REASON_CODES,
   reasonCode,
   reasonOfCode,
 } from "./core/reason-codes";
@@ -90,11 +91,31 @@ describe("the codes", () => {
 
   it("are a proposal, `oversight_<reason>`, for every other reason", () => {
     for (const reason of OVERSIGHT_REASONS)
-      if (!(reason in PLATFORM_REASON_CODES))
+      if (!(reason in PLATFORM_REASON_CODES) && !(reason in SIGN_IN_SESSION_REASON_CODES))
         expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
     expect(OVERSIGHT_PROPOSED_CODES.length).toBe(
-      OVERSIGHT_REASONS.length - Object.keys(PLATFORM_REASON_CODES).length,
+      OVERSIGHT_REASONS.length -
+        Object.keys(PLATFORM_REASON_CODES).length -
+        Object.keys(SIGN_IN_SESSION_REASON_CODES).length,
     );
+  });
+
+  it("are the sign-in session's own for the second factor and the two principal refusals", () => {
+    expect(SIGN_IN_SESSION_REASON_CODES).toEqual({
+      second_factor_required: "realm_second_factor_required",
+      principal_not_allowed: "principal_not_allowed",
+      authority_principal_required: "authority_principal_required",
+    });
+    for (const [reason, code] of Object.entries(SIGN_IN_SESSION_REASON_CODES)) {
+      expect(OVERSIGHT_REASON_CODES[reason]).toBe(code);
+      expect(code).toMatch(ERROR_CODE_SHAPE);
+      expect(reasonOfCode(code)).toBe(reason);
+      expect(OVERSIGHT_PROPOSED_CODES).not.toContain(code);
+    }
+    // The two principal refusals never say why: they are `not_found` under the platform's codes.
+    expect(OVERSIGHT_REASON_FAMILIES["principal_not_allowed"]).toEqual(["not_found"]);
+    expect(OVERSIGHT_REASON_FAMILIES["authority_principal_required"]).toEqual(["not_found"]);
+    expect(OVERSIGHT_REASON_FAMILIES["second_factor_required"]).toEqual(["failed_precondition"]);
   });
 
   it("never take a proposed family default for a reason", () => {
@@ -123,7 +144,10 @@ describe("the proposal for the build lane", () => {
       (code) => !doc.includes(`\`${code}\``),
     );
     expect(missing).toEqual([]);
-    for (const [reason, code] of Object.entries(PLATFORM_REASON_CODES))
+    for (const [reason, code] of Object.entries({
+      ...PLATFORM_REASON_CODES,
+      ...SIGN_IN_SESSION_REASON_CODES,
+    }))
       expect(doc).toContain(`\`${reason}\` | \`${code}\``);
   });
 

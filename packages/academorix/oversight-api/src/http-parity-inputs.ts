@@ -147,6 +147,7 @@ const A = {
   reportId: "licences_expiring",
 };
 
+const ALL = { allReach: true, officeIds: [], areaIds: [], sports: null };
 const STRING_OF_20 = "The visit plan was reviewed with the office.";
 const REASON = "The measure follows the corrective period that ended without a reply.";
 const POLYGON = [
@@ -169,7 +170,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   revokeSession: {
     input: async (w, key) => ({
-      sessionId: (await w.api.listMySessions()).find((s: Api) => !s.current)?.id ?? "ses_other",
+      token: (await w.api.listMySessions()).find((s: Api) => !s.current)?.id ?? "ses_other",
       idempotencyKey: key,
     }),
   },
@@ -458,6 +459,12 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
             });
       return { inspectionId: "ins_today_3", signature: "declined", idempotencyKey: key };
     },
+  },
+  extendSession: {
+    skip: "demoOnly: a real server has no keep-alive; the HTTP adapter rejects it with NotAvailableError and sends nothing",
+  },
+  runProvisioningSync: {
+    skip: "demoOnly: the provider pushes (SCIM); the HTTP adapter rejects it with NotAvailableError and sends nothing",
   },
   setInspectorDeviceOffline: {
     skip: "demoOnly: the HTTP adapter rejects it with NotAvailableError and sends nothing (own test)",
@@ -755,10 +762,30 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     input: async (w, key) => ({
       email: `new.person@${(await w.api.getAccess()).invite.emailDomains[0]}`,
       role: "inspector",
-      reach: "all",
+      admin: false,
+      reach: ALL,
       extraRoles: [],
       idempotencyKey: key,
     }),
+  },
+  updateOfficial: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      officialId: (await w.api.getAccess()).officials.find((o: Api) => o.role === "analyst")
+        .official.id,
+      suspended: true,
+      idempotencyKey: key,
+    }),
+  },
+  getAuthorityPrincipal: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  listSecurityEvents: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  setProvisioning: {
+    input: (_w, key) => ({ enabled: true, idempotencyKey: key }),
+    // The token is made at run time: two worlds make two.
+    scrub: (v) => JSON.parse(JSON.stringify(v).replace(/scim_[0-9a-f]{40}/, "scim_<token>")),
+  },
+  changeDirectoryDomain: {
+    input: (_w, key) => ({ action: "add", domain: "parity.example.org", idempotencyKey: key }),
   },
   remindOfficial: { input: (_w, key) => ({ officialId: "ofc_outside", idempotencyKey: key }) },
   removeOfficial: {
@@ -767,7 +794,8 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       await w.api.inviteOfficial({
         email,
         role: "inspector",
-        reach: "all",
+        admin: false,
+        reach: ALL,
         extraRoles: [],
         idempotencyKey: `${key}-invite`,
       });
@@ -887,9 +915,8 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     input: async (w, key) => {
       const s = await w.api.getSignInSettings();
       return {
-        requireSso: true,
-        sessionHours: 8,
-        reauthForRecords: true,
+        ...s.policy,
+        session: { ...s.policy.session, absoluteHours: 8 },
         revision: s.revision,
         idempotencyKey: key,
       };
@@ -959,10 +986,20 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     input: async (w, key) => {
       const before = await w.api.getDirectoryConnection();
       return {
-        protocol: before.protocol === "saml" ? "oidc" : "saml",
-        metadataUrl: "https://login.example-directory.test/metadata",
-        attributeMapping: before.attributeMapping,
-        groupToRole: before.groupToRole,
+        protocol: "oidc",
+        label: "Our staff directory",
+        oidc: {
+          issuer: "https://login.example-directory.test",
+          clientId: "oversight",
+          clientSecret: "parity-secret",
+        },
+        attributeMap: before.attributeMap,
+        jit: false,
+        groupToRole: before.groupToRole.map((g: Api) => ({
+          group: g.group,
+          role: g.role,
+          reach: g.reach,
+        })),
         revision: before.revision,
         idempotencyKey: key,
       };

@@ -106,7 +106,12 @@ function InviteSheet({ view, session }: { view: AccessView; session: OversightSe
       {
         email,
         role: (role ?? "") as OfficialRole,
-        reach: reach ?? "",
+        // The sample offers the whole authority or one office; administration is never asked for here.
+        admin: false,
+        reach:
+          reach === "all"
+            ? { allReach: true, officeIds: [], areaIds: [], sports: null }
+            : { allReach: false, officeIds: reach ? [reach] : [], areaIds: [], sports: null },
         extraRoles: extra,
       },
       {
@@ -339,7 +344,9 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             id: "active",
             header: t("oversight.access.col.lastActive"),
             cell: (o) =>
-              o.status === "removal_waiting" ? (
+              o.status === "suspended" ? (
+                <StateChip label={t("oversight.access.status.suspended")} tone="waiting" />
+              ) : o.status === "removal_waiting" ? (
                 <StateChip label={t("oversight.access.status.removal_waiting")} tone="waiting" />
               ) : o.lastActiveAt === null ? (
                 <span className="text-muted">{t("oversight.access.active.never")}</span>
@@ -457,11 +464,13 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                     ...o.signIn.methods.map(methodName),
                     ...(o.signIn.passkey ? [t("oversight.access.signIn.passkey")] : []),
                   ].join("; "),
-            o.status === "removal_waiting"
-              ? t("oversight.access.status.removal_waiting")
-              : o.lastActiveAt === null
-                ? t("oversight.access.active.never")
-                : `${day(o.lastActiveAt)} ${time(o.lastActiveAt)}`,
+            o.status === "suspended"
+              ? t("oversight.access.status.suspended")
+              : o.status === "removal_waiting"
+                ? t("oversight.access.status.removal_waiting")
+                : o.lastActiveAt === null
+                  ? t("oversight.access.active.never")
+                  : `${day(o.lastActiveAt)} ${time(o.lastActiveAt)}`,
           ]),
         });
 

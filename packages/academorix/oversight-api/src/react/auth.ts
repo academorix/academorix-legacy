@@ -94,6 +94,20 @@ export function useAuthCall<K extends Call>(
 
 /* ---- Before a session --------------------------------------------------------------------- */
 
+/**
+ * The authority principal of this session (identity): authority id, role, whether the caller
+ * administers it and their reach, with no tenant. `unauthenticated` when signed out.
+ */
+export const useAuthorityPrincipal = (enabled = true) =>
+  useOversightRead("session", "getAuthorityPrincipal", undefined, { enabled });
+
+/** The authority's security log (administrators): ids, actions and words only. */
+export const useSecurityEvents = (limit?: number, enabled = true) =>
+  useOversightRead("session", "listSecurityEvents", limit === undefined ? undefined : { limit }, {
+    enabled,
+    staleTime: 0,
+  });
+
 /** Starts a sign-in and answers its first step. */
 export const useBeginSignIn = () => useAuthCall("beginSignIn");
 /** The provider's return, or the typed e-mailed code. A signed-in answer asks everything again. */

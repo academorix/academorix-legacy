@@ -16,10 +16,10 @@ import type {
   RecentApproval,
 } from "../contracts/access";
 import type { OfficialRef } from "../contracts/common";
-import type { OfficialRole } from "../contracts/session";
+import type { AuthorityReach, OfficialRole } from "../contracts/session";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
-import { adminOf, recordAudit, type StoredDelegation } from "./admin-state";
+import { adminOf, recordAudit, type StoredDelegation, type StoredMember } from "./admin-state";
 import {
   BASE_ACADEMIES,
   LOCAL_NOW,
@@ -239,6 +239,29 @@ const nameOfEmail = (email: string) =>
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 
+/** What an administrator changed about a member: nothing, unless `updateOfficial` was called. */
+export const memberOf = (rt: FixtureRuntime, officialId: string): StoredMember =>
+  adminOf(rt).members[officialId] ?? {};
+
+/**
+ * Whether a sample official administers the authority's sign-in and members: the sample's own rule
+ * (whoever may change settings), unless an administrator changed it (`updateOfficial`). Single
+ * sign-on, SCIM and a sync never decide it.
+ */
+export const isAdministrator = (rt: FixtureRuntime, official: WorldOfficial): boolean =>
+  memberOf(rt, official.id).admin ?? official.can.manageSettings;
+
+/** Whether an administrator suspended the member (no sign-in; no sync lifts it). */
+export const isSuspended = (rt: FixtureRuntime, officialId: string): boolean =>
+  memberOf(rt, officialId).suspended === true;
+
+const reachFromText = (text: string, world: World): AccessReach => {
+  if (text === "all") return { kind: "all" };
+  return world.profile.organisation.offices.some((o) => o.id === text)
+    ? { kind: "office", officeId: text }
+    : { kind: "all" };
+};
+
 function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
   const { world, official: me } = caller;
   const admin = adminOf(rt);
@@ -247,16 +270,18 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
 
   const sample: AccessOfficial[] = world.officials.map((o) => {
     const s = SAMPLE[o.key];
+    const changed = memberOf(rt, o.id);
     return {
       official: refOf(o),
-      role: o.role,
+      role: changed.role ?? o.role,
       extraRoles: s.extra,
-      reach: reachOf(o),
+      reach: changed.reach !== undefined ? reachFromText(changed.reach, world) : reachOf(o),
       signIn: { methods: s.directory && directoryKey ? [directoryKey] : [], passkey: s.passkey },
       blocked: false,
       lastActiveAt: world.at(o.id === me.id ? LOCAL_NOW : s.lastActive),
       isYou: o.id === me.id,
-      status: admin.removals[o.id] ? "removal_waiting" : "active",
+      admin: isAdministrator(rt, o),
+      status: changed.suspended ? "suspended" : admin.removals[o.id] ? "removal_waiting" : "active",
       can: { remind: false, remove: manage && !admin.removals[o.id] },
       remindedToday: false,
     };
@@ -273,6 +298,7 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
     blocked: true,
     lastActiveAt: world.at(OUTSIDE_LAST_ACTIVE),
     isYou: false,
+    admin: false,
     status: admin.removals[OUTSIDE_ID] ? "removal_waiting" : "active",
     can: { remind: manage && !reminded, remove: manage && !admin.removals[OUTSIDE_ID] },
     remindedToday: reminded,
@@ -298,6 +324,7 @@ function officialsOf(caller: Caller, rt: FixtureRuntime): AccessOfficial[] {
       blocked: false,
       lastActiveAt: null,
       isYou: false,
+      admin: i.admin === true,
       status: "waiting_approval",
       email: i.email,
       can: { remind: false, remove: manage },
@@ -503,6 +530,26 @@ function approvals(caller: Caller, rt: FixtureRuntime): ApprovalsView {
 
 const invalid = (details: ApiFieldError[]) =>
   new ApiError("invalid_argument", "Some fields need another look.", details);
+
+/**
+ * A member's reach as the sample keeps it (`all`, or an office id). The sample offers the whole
+ * authority or one office: an area or a sport limit is refused, so an invitation never promises
+ * a reach the access view cannot show.
+ */
+function reachTextOf(world: World, reach: AuthorityReach, details: ApiFieldError[]): string {
+  const offices = new Set(world.profile.organisation.offices.map((o) => o.id));
+  const ok = reach !== null && typeof reach === "object";
+  if (ok && reach.allReach === true && !reach.officeIds?.length && !reach.areaIds?.length)
+    return "all";
+  const one = ok && reach.officeIds?.length === 1 ? reach.officeIds[0]! : null;
+  if (ok && reach.allReach === false && one && offices.has(one) && !reach.areaIds?.length)
+    return one;
+  details.push({
+    field: "reach",
+    message: "Choose the whole authority or one of its offices.",
+  });
+  return "all";
+}
 const refused = (message: string, reason: string) =>
   new ApiError("failed_precondition", message, [], reason);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -538,9 +585,9 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           details.push({ field: "email", message: "Use a work address of the authority." });
         if (!INVITE_ROLES.includes(input.role))
           details.push({ field: "role", message: "Choose a role." });
-        const office = OFFICES.find((slot) => world.officeOf[slot].id === input.reach);
-        if (input.reach !== "all" && !office)
-          details.push({ field: "reach", message: "Choose a reach." });
+        const reachText = reachTextOf(world, input.reach, details);
+        if (input.admin === true && !isAdministrator(rt, caller.official))
+          details.push({ field: "admin", message: "Only an administrator can make one." });
         const extraRoles = (input.extraRoles ?? []).filter(
           (r): r is ExtraRole => r === "reviewer" || r === "approver",
         );
@@ -552,8 +599,9 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           id,
           email,
           role: input.role,
-          reach: input.reach,
+          reach: reachText,
           extraRoles: [...new Set(extraRoles)],
+          admin: input.admin === true,
           by: caller.official.key,
           at: LOCAL_NOW,
         });
@@ -619,6 +667,70 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
           academy: "all",
         });
         return view(caller, rt);
+      }),
+
+    updateOfficial: ({ idempotencyKey, officialId, ...change }) =>
+      rt.write("updateOfficial", idempotencyKey, () => {
+        const caller = manager();
+        const { world } = caller;
+        if (!isAdministrator(rt, caller.official))
+          throw new ApiError("permission_denied", "Only an administrator can change a member.");
+        const target = world.officials.find((o) => o.id === officialId);
+        if (!target) throw notFound();
+        const details: ApiFieldError[] = [];
+        const next: StoredMember = { ...memberOf(rt, target.id) };
+        const asked = [change.role, change.admin, change.reach, change.suspended].filter(
+          (v) => v !== undefined,
+        );
+        if (!asked.length) throw refused("Nothing was asked to change.", "nothing_to_change");
+        if (change.role !== undefined) {
+          if (!INVITE_ROLES.includes(change.role) && change.role !== target.role)
+            details.push({ field: "role", message: "Choose a role." });
+          else next.role = change.role;
+        }
+        if (change.reach !== undefined) next.reach = reachTextOf(world, change.reach, details);
+        if (details.length) throw invalid(details);
+        const me = target.id === caller.official.id;
+        // Your own administration, role and suspension are another administrator's to change.
+        if (
+          me &&
+          (change.admin === false || change.suspended === true || change.role !== undefined)
+        )
+          throw refused("You cannot change your own account.", "own_account");
+        if (change.admin !== undefined) {
+          if (change.admin === false && isAdministrator(rt, target)) {
+            const left = world.officials.filter(
+              (o) => o.id !== target.id && isAdministrator(rt, o) && !isSuspended(rt, o.id),
+            );
+            if (!left.length)
+              throw refused("The authority needs one administrator at all times.", "last_holder");
+          }
+          next.admin = change.admin;
+        }
+        if (change.suspended !== undefined) {
+          if (change.suspended && isAdministrator(rt, target)) {
+            const left = world.officials.filter(
+              (o) => o.id !== target.id && isAdministrator(rt, o) && !isSuspended(rt, o.id),
+            );
+            if (!left.length)
+              throw refused("The authority needs one administrator at all times.", "last_holder");
+          }
+          next.suspended = change.suspended;
+        }
+        adminOf(rt).members[target.id] = next;
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: {
+            key:
+              change.suspended === true
+                ? "suspended_official"
+                : change.suspended === false
+                  ? "lifted_suspension"
+                  : "changed_official",
+          },
+          academy: "all",
+        });
+        return officialsOf(caller, rt).find((o) => o.official.id === target.id)!;
       }),
 
     getApprovals: () => rt.read("getApprovals", () => approvals(reader(), rt)),

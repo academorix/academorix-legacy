@@ -12,7 +12,7 @@
 
 ADR 0019 declares an endpoint beside its handler and emits `services/endpoints.json`, from which the hooks
 (ADR 0018) are generated: the service comes first. Oversight has no service. Its contract, adapters and
-screens were built first, so something must say, for each of the 281 calls, how it travels (verb, path, where
+screens were built first, so something must say, for each of the 285 calls, how it travels (verb, path, where
 each field goes, headers, level, who, step-up, idempotency, success status), and the future service must
 match it exactly. `services/endpoints.json` has no `oversight.*` entry today and has no fields for level,
 who, step-up or governed writes.
@@ -23,8 +23,8 @@ who, step-up or governed writes.
    `RouteSpec` per call (`Record<OversightMethod, RouteSpec>`): `verb`, `path` with `:param` names that are
    fields of the input, `pathParams` / `query` / `body`, `headers`, `level` / `levels`, `who`, `session`
    (`none`, `official`, `portal`, `either`), `idempotent`, `stepUp`, `success` (`200`, `201`, `202` with `async`,
-   `204`), `governed`, `deprecated`, `demoOnly`, `note`. A read is a `GET` unless listed in
-   `OVERSIGHT_READ_EXCEPTIONS` with its reason. Today: 281 calls, 139 writes.
+   `204`), `governed`, `deprecated`, `demoOnly`, `providerSide`, `service` (`oversight`, `identity` or `tenancy`: who owns the route), `note`. A read is a `GET` unless listed in
+   `OVERSIGHT_READ_EXCEPTIONS` with its reason. Today: 285 calls, 142 writes.
 2. **Everything else is generated or checked from it** (`pnpm --filter @academorix/oversight-api gen:spec`,
    `gen:spec:check`):
    - the route tables and the contents table in `docs/specs/oversight-api.md` (between `gen:routes` markers);
@@ -65,7 +65,7 @@ who, step-up or governed writes.
 
 - **Derive the routes from the service (ADR 0019's direction).** Impossible while there is no service, and it
   would hide the contract the demo is built on.
-- **Hand-write 281 entries in `endpoints.json` first.** Rejected: that file has no field for level, who,
+- **Hand-write 285 entries in `endpoints.json` first.** Rejected: that file has no field for level, who,
   step-up or governing, and a second hand copy would drift.
 - **OpenAPI as the source.** Rejected: the TypeScript types are the contract and the compiler checks them;
   OpenAPI generated from them loses nothing.

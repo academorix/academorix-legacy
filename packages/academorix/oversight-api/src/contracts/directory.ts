@@ -1,35 +1,56 @@
 import type { AccessRole } from "./access";
 import type { Idempotent, IsoDate, IsoDateTime, OfficialRef, Revisioned } from "./common";
-import type { DirectoryField, DirectoryGroup } from "./settings";
+import type { AuthorityReach } from "./session";
+import type { DirectoryField } from "./settings";
 
 /*
- * DIRECTORY (section 4, SETTINGS): the authority's identity connection, as calls. The authority's
- * IT team connects its own directory (SAML or OpenID Connect), says which attribute carries which
- * field and which directory group gives which role, tests the sign-in without signing anyone in,
- * and watches the provisioning (joiners and leavers) that keeps Oversight's people in step.
+ * DIRECTORY (section 4, SETTINGS): the authority's single sign-on connection, as calls
+ * (identity: `GET` and `PUT /authority/sso`). The authority's IT team connects its own provider (SAML
+ * or OpenID Connect), says which attribute carries email, name and groups and which group gives which
+ * role and reach, verifies the domains the connection covers, tests the sign-in without signing anyone
+ * in, and switches SCIM provisioning on.
  *
- * - **No personal data in a test or a status.** A test answers shapes ("an e-mail address"), counts
- *   and group names; never a person's value. Oversight never asks a directory for a national
- *   identity number, a phone number or a photo: a mapping for one is refused.
- * - Nothing is read from the directory by the browser. The fixture simulates it (no network): a
- *   metadata address with `unreachable` in it does not answer, one with `expired` has an expired
- *   certificate, and a group mapping that names no role fails the group step.
- * - Needs `can.manageSettings`. Every write is a line of the audit log.
+ * - **No personal data and no secret in an answer.** A test answers shapes ("an e-mail address"),
+ *   counts and group names; never a person's value. The SAML certificate is shown by its
+ *   fingerprint ending, its end date and the days left; the OIDC client secret is write-only (an answer
+ *   says only that one is set); the SCIM token is shown once, when it is made. Oversight never asks a
+ *   directory for a national identity number, a phone number or a photo: a mapping for one is refused.
+ * - **Single sign-on and SCIM never make an administrator.** A group gives a role and a reach, never
+ *   administration, and neither sign-in, a just-in-time account, a group sync nor SCIM changes an
+ *   administrator or lifts a suspension (`ProvisioningStatus.last.skipped`).
+ * - Needs `can.manageSettings`. Every write is a line of the audit log and of the security log.
  */
 
 export type DirectoryProtocol = "saml" | "oidc";
 
-export interface DirectoryAttribute {
-  field: DirectoryField;
-  /** The attribute's name in the directory (`mail`, `displayName`, `groups`). */
-  attribute: string;
+/** Which attribute of the provider carries each field Oversight reads (`mail`, `displayName`, `groups`). */
+export interface DirectoryAttributeMap {
+  email: string;
+  name: string;
+  groups: string;
 }
 
 export interface DirectoryGroupMapping {
-  /** The directory group's name, exactly as the directory sends it. */
+  /** The provider's group name, exactly as the provider sends it. */
   group: string;
   role: AccessRole;
-  reach: DirectoryGroup["reach"];
+  /** The reach the group gives (what `resolveReach` takes), never administration. */
+  reach: AuthorityReach;
+}
+
+/** One saved mapping, with how many people the group has now and whether it gives a role that needs two administrators. */
+export interface DirectoryGroupRow extends DirectoryGroupMapping {
+  people: number;
+  twoAdministrators: boolean;
+}
+
+/** A domain the connection covers: an address at it signs in through the provider. */
+export interface DirectoryDomain {
+  domain: string;
+  status: "pending" | "verified";
+  /** The DNS record to add while `pending`; `null` once verified. */
+  record: { type: "TXT"; name: string; value: string } | null;
+  verifiedAt: IsoDateTime | null;
 }
 
 export interface DirectoryConnection {
@@ -38,29 +59,36 @@ export interface DirectoryConnection {
   /** `configured`: saved and its last test passed (or none yet); `failing`: its last test failed. */
   status: "configured" | "failing";
   protocol: DirectoryProtocol;
-  /** Where the directory's metadata comes from: an address, or an uploaded file (`directory_metadata`). */
-  metadata: {
-    url: string | null;
-    file: { fileId: string; name: string } | null;
-    readAt: IsoDateTime | null;
+  /** The provider's own name, as the authority wants it on the button. */
+  label: string;
+  /** The SAML provider, or `null` for OpenID Connect. */
+  saml: {
     entityId: string;
     signInUrl: string;
-  };
-  certificate: {
-    subject: string;
-    fingerprintEnding: string;
-    validTo: IsoDate;
-    daysLeft: number;
-  };
-  attributeMapping: readonly (DirectoryAttribute & { optional: boolean })[];
+    /** By fingerprint ending, end date and days left only; the certificate itself is public material kept server side. */
+    certificate: {
+      subject: string;
+      fingerprintEnding: string;
+      validTo: IsoDate;
+      daysLeft: number;
+    };
+  } | null;
+  /** The OpenID Connect provider, or `null` for SAML. The secret is write-only. */
+  oidc: { issuer: string; clientId: string; clientSecretSet: boolean } | null;
+  /** What the provider's IT team needs from Oversight (the service provider's side). */
+  serviceProvider: { entityId: string; acsUrl: string; metadataUrl: string };
+  attributeMap: DirectoryAttributeMap;
+  /** Accounts are made at first sign-in (never an administrator, and only for a mapped group). */
+  jit: boolean;
   /** The mapping, with how many people each group has now and whether it needs two administrators. */
-  groupToRole: readonly DirectoryGroup[];
+  groupToRole: readonly DirectoryGroupRow[];
+  domains: readonly DirectoryDomain[];
   /** The last test, or `null`. */
   lastTest: SignInTestRun | null;
   /** What the form may offer. */
   options: {
     protocols: readonly DirectoryProtocol[];
-    fields: readonly { field: DirectoryField; optional: boolean }[];
+    fields: readonly { field: keyof DirectoryAttributeMap; optional: boolean }[];
     roles: readonly AccessRole[];
     maxGroups: number;
   };
@@ -69,11 +97,13 @@ export interface DirectoryConnection {
 
 export interface SaveDirectoryConnectionInput extends Idempotent, Revisioned {
   protocol: DirectoryProtocol;
-  /** Exactly one of `metadataUrl` (https) and `metadataFileId` (an upload of purpose `directory_metadata`, clean). */
-  metadataUrl?: string;
-  metadataFileId?: string;
-  /** Every required field once (`unique_id`, `email`, `name`, `groups`); `department` may be left out. */
-  attributeMapping: readonly DirectoryAttribute[];
+  label: string;
+  /** For `saml`, and only then: the provider's entity id, its sign-in address (https) and its public certificate (PEM). */
+  saml?: { entityId: string; signInUrl: string; certificate: string };
+  /** For `oidc`, and only then. `clientSecret` is kept server side and never read back; it may be left out to keep the saved one. */
+  oidc?: { issuer: string; clientId: string; clientSecret?: string };
+  attributeMap: DirectoryAttributeMap;
+  jit: boolean;
   groupToRole: readonly DirectoryGroupMapping[];
 }
 
@@ -121,44 +151,78 @@ export type ProvisioningRunState = "idle" | "running";
 
 export interface ProvisioningError {
   at: IsoDateTime;
-  /** `no_group`: the person has no group that gives a role; the others are the directory's. */
+  /** `no_group`: the person has no group that gives a role; the others are the provider's. */
   reason: "no_group" | "duplicate_address" | "missing_attribute";
   /** A reference only (`•••• 4b9e`), never a name or an address. */
   subject: string;
 }
 
 export interface ProvisioningStatus {
+  /** SCIM 2.0 is switched on (`/scim/v2`, a bearer token shown once when it was made). */
   on: boolean;
   state: ProvisioningRunState;
   /** The last finished sync, or `null` when none. */
   lastSyncAt: IsoDateTime | null;
   everyMinutes: number;
-  /** People Oversight holds from the directory. */
+  /** People Oversight holds from the provider. */
   people: number;
-  /** What the last sync found. */
-  last: { joiners: number; leavers: number; changed: number; errors: number } | null;
+  /**
+   * What the last sync found. `skipped` counts what the provider asked and Oversight refused: a change to
+   * an administrator, and a re-activation of a suspended member (a sync never lifts a suspension).
+   */
+  last: {
+    joiners: number;
+    leavers: number;
+    changed: number;
+    errors: number;
+    skipped: { administrators: number; suspended: number };
+  } | null;
   errors: readonly ProvisioningError[];
   /** While `running`: when it started and the seconds to ask again after (a poll hint). */
   startedAt?: IsoDateTime;
   retryAfterSeconds?: number;
 }
 
+/** What switching SCIM on or off answers. The token is in the answer **once** (withheld from the mutation cache). */
+export interface ProvisioningChange {
+  status: ProvisioningStatus;
+  /** The bearer token of `/scim/v2`, only on the call that made it; its last four characters stay in the settings. */
+  token?: string;
+}
+
 export interface DirectoryApi {
-  /** The authority's identity connection, as saved. `permission_denied` without `can.manageSettings`. */
+  /** The authority's single sign-on connection, as saved. `permission_denied` without `can.manageSettings`. */
   getDirectoryConnection(): Promise<DirectoryConnection>;
   /**
-   * Saves the connection and answers it. `invalid_argument` with fields `metadataUrl`,
-   * `metadataFileId` (exactly one), `attributeMapping` (a required field missing, or an attribute
-   * that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown
-   * role, office or area; too many); `aborted` with reason `stale_revision`; `not_found` /
-   * `invalid_argument` for a file that is not the caller's `directory_metadata`. Audited.
+   * Saves the connection and answers it (identity: `PUT /authority/sso`). `invalid_argument` with
+   * fields `label`, `saml.entityId`, `saml.signInUrl`, `saml.certificate` (a public certificate: a private
+   * key is refused), `oidc.issuer`, `oidc.clientId`, `oidc.clientSecret` (required the first time),
+   * `attributeMap` (a field missing, or an attribute that carries a national identity number, a phone
+   * number or a photo), `groupToRole` (an unknown role, office, area or sport; too many); `aborted` with
+   * reason `stale_revision`. Audited. Asks for a step-up (`security_setting`).
    */
   saveDirectoryConnection(input: SaveDirectoryConnectionInput): Promise<DirectoryConnection>;
+  /**
+   * Adds, verifies or removes a domain the connection covers (identity: `POST /authority/sso/domains`).
+   * `add` answers it `pending` with the DNS record to create; `verify` looks for the record (the demo
+   * accepts any domain whose label does not start with `unverified`); `remove` forgets it. `failed_precondition`
+   * with reason `domain_taken`, `not_found` for a domain that is not on the list. Audited.
+   */
+  changeDirectoryDomain(
+    input: { action: "add" | "verify" | "remove"; domain: string } & Idempotent,
+  ): Promise<DirectoryConnection>;
   /** The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`. */
   getProvisioningStatus(): Promise<ProvisioningStatus>;
   /**
-   * Starts a sync now. Answers the status with `state: "running"`; it finishes by the server's
-   * clock. `failed_precondition` with reason `already_running`.
+   * Switches SCIM provisioning on or off (identity: `POST /authority/sso/scim`). Switching on answers
+   * the bearer token **once**; switching on again rotates it. SCIM never makes an administrator.
+   */
+  setProvisioning(input: { enabled: boolean } & Idempotent): Promise<ProvisioningChange>;
+  /**
+   * Demo stand-in for the provider pushing its changes: starts a sync now. Answers the status with
+   * `state: "running"`; it finishes by the server's clock. `failed_precondition` with reason
+   * `already_running`. A real server has no such call: the provider pushes (SCIM).
+   * @deprecated Demo only (the route table marks it `demoOnly`).
    */
   runProvisioningSync(input: Idempotent): Promise<ProvisioningStatus>;
 }

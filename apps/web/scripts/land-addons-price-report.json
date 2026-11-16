@@ -1,0 +1,608 @@
+{
+  "own-domain": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 29.00",
+      "leadNote": "a month on Starter",
+      "lines": ["Included on Pro, Business and Enterprise", "Needs any plan"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Pro",
+        "contentFile": "AED 29.00",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Business",
+        "contentFile": "AED 29.00",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Enterprise",
+        "contentFile": "AED 29.00",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "How you get it",
+        "plan": "Pro",
+        "contentFile": "Add-on",
+        "priceBook": "In the plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "How you get it",
+        "plan": "Business",
+        "contentFile": "Add-on",
+        "priceBook": "In the plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "How you get it",
+        "plan": "Enterprise",
+        "contentFile": "Add-on",
+        "priceBook": "In the plan"
+      }
+    ],
+    "warnings": []
+  },
+  "white-label": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 299.00",
+      "leadNote": "a month on Pro",
+      "lines": ["Included on Business and Enterprise", "Needs Pro or higher"]
+    },
+    "differences": [],
+    "warnings": []
+  },
+  "email-sender": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 149.00",
+      "leadNote": "a month on Starter and Pro",
+      "lines": ["Included on Business and Enterprise", "Needs any plan"]
+    },
+    "differences": [],
+    "warnings": []
+  },
+  "whatsapp-number": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 149.00",
+      "leadNote": "a month on Starter, AED 99.00 on Pro",
+      "lines": ["Included on Business and Enterprise", "Set-up AED 399.00 once", "Needs any plan"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Needs",
+        "plan": "Starter",
+        "contentFile": "Any plan",
+        "priceBook": "AED 399.00"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Needs",
+        "plan": "Pro",
+        "contentFile": "Any plan",
+        "priceBook": "AED 399.00"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Needs",
+        "plan": "Business",
+        "contentFile": "Any plan",
+        "priceBook": "None"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Needs",
+        "plan": "Enterprise",
+        "contentFile": "Any plan",
+        "priceBook": "None"
+      },
+      {
+        "where": "priceByPlan",
+        "note": "2 rows in the content file, 3 from the price book"
+      }
+    ],
+    "warnings": [
+      "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+    ]
+  },
+  "sms-sender": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "shipped",
+      "decidedBy": "content"
+    },
+    "capsule": {
+      "lead": "Free",
+      "leadNote": "to connect, on every plan",
+      "lines": ["Needs any plan", "Your own provider bills the texts, and we never count them"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Billed by",
+        "plan": "Starter",
+        "contentFile": "Your provider",
+        "priceBook": "Your own provider"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Billed by",
+        "plan": "Pro",
+        "contentFile": "Your provider",
+        "priceBook": "Your own provider"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Billed by",
+        "plan": "Business",
+        "contentFile": "Your provider",
+        "priceBook": "Your own provider"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Billed by",
+        "plan": "Enterprise",
+        "contentFile": "Your provider",
+        "priceBook": "Your own provider"
+      }
+    ],
+    "warnings": [
+      "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+    ]
+  },
+  "store-app": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 749.00",
+      "leadNote": "a month on Business, AED 549.00 on Enterprise, billed yearly",
+      "lines": ["Set-up AED 2,900.00 once", "Needs Business or higher"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Set-up, once",
+        "plan": "Starter",
+        "contentFile": "Needs Business",
+        "priceBook": "Not sold"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Set-up, once",
+        "plan": "Pro",
+        "contentFile": "Needs Business",
+        "priceBook": "Not sold"
+      },
+      {
+        "where": "priceByPlan",
+        "note": "2 rows in the content file, 4 from the price book"
+      }
+    ],
+    "warnings": [
+      "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+    ]
+  },
+  "video-analysis": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "shipped",
+      "decidedBy": "content"
+    },
+    "capsule": {
+      "lead": "AED 29.00",
+      "leadNote": "an hour of footage beyond your plan's allowance",
+      "lines": [
+        "Or 10 hours for AED 269.00",
+        "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise",
+        "Needs any plan"
+      ]
+    },
+    "differences": [],
+    "warnings": []
+  },
+  "payroll-wps": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 79.00",
+      "leadNote": "a month on Starter, AED 59.00 on Pro, with 5 employees",
+      "lines": [
+        "Included on Business for 25 and Enterprise for 100",
+        "Then AED 9.00 an employee a month",
+        "Needs any plan"
+      ]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Each employee beyond that, a month",
+        "plan": "Business",
+        "contentFile": "AED 9.00",
+        "priceBook": "AED 7.00"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Each employee beyond that, a month",
+        "plan": "Enterprise",
+        "contentFile": "AED 9.00",
+        "priceBook": "AED 5.00"
+      },
+      {
+        "where": "priceByPlan",
+        "note": "3 rows in the content file, 4 from the price book"
+      }
+    ],
+    "warnings": []
+  },
+  "e-signatures": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "shipped",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "Included",
+      "leadNote": "on every plan, with no monthly price",
+      "lines": ["Fair use is 500 envelopes a month", "Needs any plan"]
+    },
+    "differences": [],
+    "warnings": []
+  },
+  "developer-api": {
+    "status": {
+      "contentFile": "live",
+      "priceBook": "shipped",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "100,000",
+      "leadNote": "requests a month included on Business, 1,000,000 on Enterprise",
+      "lines": ["Then AED 5.00 per 10,000 requests", "Needs Business or higher"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Each 10,000 beyond that",
+        "plan": "Starter",
+        "contentFile": "None",
+        "priceBook": "Needs Business"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Each 10,000 beyond that",
+        "plan": "Pro",
+        "contentFile": "None",
+        "priceBook": "Needs Business"
+      }
+    ],
+    "warnings": []
+  },
+  "live-streaming": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 249.00",
+      "leadNote": "a month on Pro, AED 199.00 on Business",
+      "lines": ["Included on Enterprise", "Needs Pro or higher"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "note": "1 rows in the content file, 2 from the price book"
+      }
+    ],
+    "warnings": []
+  },
+  "ads-connector": {
+    "status": {
+      "contentFile": "Coming",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 199.00",
+      "leadNote": "a month on Pro, AED 169.00 on Business",
+      "lines": ["Included on Enterprise", "Needs Pro or higher"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "note": "1 rows in the content file, 2 from the price book"
+      }
+    ],
+    "warnings": []
+  },
+  "background-check": {
+    "status": {
+      "contentFile": "Live",
+      "priceBook": "coming",
+      "decidedBy": "price-book"
+    },
+    "capsule": {
+      "lead": "AED 235.00",
+      "leadNote": "a check, on every plan",
+      "lines": ["Billed per check, no monthly fee", "Needs any plan"]
+    },
+    "differences": [],
+    "warnings": []
+  },
+  "showcase-studio": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "content"
+    },
+    "capsule": {
+      "lead": "Price shown at checkout",
+      "leadNote": "",
+      "lines": ["Needs any plan"]
+    },
+    "differences": [
+      {
+        "where": "priceByPlan",
+        "row": "Price",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Guardian's yes",
+        "note": "no such row in the price book's table"
+      },
+      {
+        "where": "priceByPlan",
+        "note": "3 rows in the content file, 2 from the price book"
+      }
+    ],
+    "warnings": []
+  },
+  "shop": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "content"
+    },
+    "capsule": {
+      "lead": "Price shown at checkout",
+      "leadNote": "",
+      "lines": ["Included on Business and Enterprise", "Needs any plan"]
+    },
+    "differences": [
+      {
+        "where": "priceLines",
+        "text": "AED 99.00 a month on Starter and Pro",
+        "notInPriceBook": ["99.00"]
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "text",
+        "note": "amounts quoted in the page's words that the price book does not give for this add-on",
+        "amounts": ["99.00"]
+      }
+    ],
+    "warnings": []
+  },
+  "operations": {
+    "status": {
+      "contentFile": "coming",
+      "priceBook": "coming",
+      "decidedBy": "content"
+    },
+    "capsule": {
+      "lead": "Price shown at checkout",
+      "leadNote": "",
+      "lines": ["Included on Business and Enterprise", "Needs any plan"]
+    },
+    "differences": [
+      {
+        "where": "priceLines",
+        "text": "AED 79.00 a month on Starter and Pro",
+        "notInPriceBook": ["79.00"]
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Price shown at checkout"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Price, a month",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Included"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Starter",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Pro",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Business",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "priceByPlan",
+        "row": "Plan needed",
+        "plan": "Enterprise",
+        "contentFile": "",
+        "priceBook": "Any plan"
+      },
+      {
+        "where": "text",
+        "note": "amounts quoted in the page's words that the price book does not give for this add-on",
+        "amounts": ["79.00"]
+      }
+    ],
+    "warnings": []
+  }
+}

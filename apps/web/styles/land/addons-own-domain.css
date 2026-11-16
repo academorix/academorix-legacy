@@ -1,0 +1,1363 @@
+/* Your own domain (`/pricing/add-ons/own-domain`): the address bar hero, the three-step thread on a
+   night stage and "where it shows" on a lime stage. Ported from the boards LandAddOnOwnDomainP1 / P2
+   and the phone parts. Every class is `.ao-od-`; tokens only (the crest's colours are the demo
+   academy's, in addons-brand.css); logical properties; the address is always left to right.
+
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the hero is one 6 s timeline, the
+   thread one 6.2 s timeline; each plays once, when its section is in view (`data-in`, set by the kit's
+   runtime). The plain CSS is the final frame; every start state exists only under
+   `:root[data-motion-ready]`, which reduced motion, no JavaScript and the first paint never have.
+   Only transform, opacity and clip-path move. No loop on this page. */
+
+@layer components {
+  /* ── the hero: the address is the hero ───────────────────────────────────────────────────────── */
+  .ao-od-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-block-end: 72px;
+  }
+  /* the shell's column and copy block dissolve so the bar can sit between the headline and the
+     sentence; every child takes the column's width itself */
+  .ao-od-hero .ao-hero-in,
+  .ao-od-hero .ao-hero-copy {
+    display: contents;
+  }
+  .ao-od-hero > *,
+  .ao-od-hero .ao-hero-in > *,
+  .ao-od-hero .ao-hero-copy > * {
+    max-inline-size: 100%;
+  }
+  .ao-od-hero .ao-crumb {
+    order: 0;
+    align-self: center;
+    inline-size: min(100%, var(--ld-wrap));
+  }
+  .ao-od-hero .ao-id {
+    order: 1;
+    margin-block-start: 22px;
+    text-align: start;
+  }
+  .ao-od-hero .ao-h1 {
+    order: 2;
+    margin-block: 28px 0;
+    max-inline-size: 16em;
+    font-size: clamp(40px, 5vw, 68px);
+    text-wrap: balance;
+  }
+  .ao-od-field {
+    order: 3;
+  }
+  .ao-od-note {
+    order: 4;
+  }
+  .ao-od-hero .ao-lead {
+    order: 5;
+    margin-block-start: 22px;
+    max-inline-size: 46ch;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+  .ao-od-hero .ao-cap {
+    order: 6;
+    inline-size: min(100%, 1040px);
+    max-inline-size: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 36px;
+    margin-block-start: 30px;
+    padding: 22px 28px 22px 32px;
+    text-align: start;
+  }
+  .ao-od-hero .ao-cap-p,
+  .ao-od-hero .ao-cap-f,
+  .ao-od-hero .ao-cap-a {
+    padding: 0;
+    border: 0;
+    max-inline-size: none;
+    grid-column: auto;
+  }
+  .ao-od-hero .ao-cap-big {
+    font-size: 54px;
+    line-height: 0.95;
+  }
+  .ao-od-hero .ao-cap-p:only-of-type {
+    grid-column: auto;
+  }
+
+  .ao-od-field {
+    container-type: inline-size;
+    box-sizing: border-box;
+    inline-size: min(100%, 1280px);
+    block-size: 150px;
+    margin-block-start: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding-inline: 38px 30px;
+    border-radius: 999px;
+    background: var(--surface);
+    text-align: start;
+    box-shadow:
+      0 0 0 2px var(--foreground),
+      0 0 0 12px color-mix(in oklch, var(--volt) 42%, transparent),
+      0 50px 80px -48px color-mix(in oklch, var(--ink) 55%, transparent);
+  }
+  .ao-od-lock {
+    position: relative;
+    display: grid;
+    flex: none;
+    inline-size: min(60px, 4.4cqw);
+    aspect-ratio: 1;
+  }
+  .ao-od-lock > svg {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .ao-od-lo {
+    opacity: 0;
+    color: var(--foreground);
+  }
+  .ao-od-lc {
+    color: var(--success);
+  }
+  .ao-od-txt {
+    display: grid;
+    flex: none;
+    inline-size: 22ch;
+    font: 500 min(60px, 4.5cqw) / 1 var(--font-mono);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .ao-od-txt > * {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+  }
+  .ao-od-old {
+    opacity: 0;
+  }
+  .ao-od-part {
+    display: block;
+  }
+  .ao-od-sel {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    color: var(--ink);
+  }
+  .ao-od-sel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--volt-300);
+    transform-origin: left;
+  }
+  .ao-od-typed {
+    display: block;
+    color: var(--foreground);
+  }
+  .ao-od-stat {
+    display: grid;
+    flex: none;
+    justify-items: start;
+    min-inline-size: 170px;
+  }
+  .ao-od-stat > * {
+    grid-area: 1 / 1;
+  }
+  .ao-od-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 40px;
+    padding-inline: 12px 16px;
+    border-radius: 999px;
+    font: 600 18px/1 var(--font-sans);
+    white-space: nowrap;
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .ao-od-chip svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+  }
+  .ao-od-chip.ao-od-ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .ao-od-chk {
+    opacity: 0;
+  }
+  .ao-od-chk::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid var(--warning);
+    opacity: 0;
+  }
+  .ao-od-note {
+    margin: 22px 0 0;
+    font: 500 15px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── the thread (night) ──────────────────────────────────────────────────────────────────────── */
+  .ao-od-night {
+    position: relative;
+    padding: clamp(56px, 6vw, 88px) var(--ld-gutter);
+    scroll-margin-block-start: var(--ld-header-h);
+  }
+  .ao-od-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
+    column-gap: clamp(40px, 7vw, 96px);
+    align-items: start;
+  }
+  .ao-od-counter {
+    position: sticky;
+    inset-block-start: 104px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-block-start: 6px;
+  }
+  .ao-od-clab {
+    font: 600 13px/1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ao-od-cnum {
+    display: grid;
+    font: italic 900 clamp(120px, 15vw, 220px) / 0.82 var(--font-display);
+    color: var(--mark);
+    font-variant-numeric: tabular-nums;
+  }
+  .ao-od-cnum > b {
+    grid-area: 1 / 1;
+    font: inherit;
+    opacity: 0;
+  }
+  .ao-od-cnum > b:last-child {
+    opacity: 1;
+  }
+  .ao-od-ctot {
+    margin-block-end: 22px;
+    font: italic 800 30px/1 var(--font-display);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ao-od-cnames {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ao-od-cnames li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 500 17px/1.3 var(--font-sans);
+    opacity: 0.45;
+  }
+  .ao-od-cnames li::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 16px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    opacity: 0;
+  }
+  .ao-od-cnames li:last-child {
+    opacity: 1;
+  }
+  .ao-od-cnames li:last-child::before {
+    opacity: 1;
+  }
+  .ao-od-col .ld-head {
+    margin-block-end: 44px;
+  }
+  .ao-od-thwrap {
+    position: relative;
+  }
+  .ao-od-rail {
+    position: absolute;
+    inset-inline-start: 19px;
+    inset-block: 20px 40px;
+    inline-size: 2px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+  .ao-od-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: var(--accent);
+    transform-origin: top;
+  }
+  .ao-od-dotbox {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  .ao-od-dot {
+    position: absolute;
+    inset-block-end: -7px;
+    inset-inline-start: -6px;
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 6px color-mix(in oklch, var(--accent) 28%, transparent);
+  }
+  .ao-od-thread {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ao-od-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 0 0 48px;
+    padding-inline-start: 76px;
+  }
+  .ao-od-step:last-child {
+    padding-block-end: 0;
+  }
+  .ao-od-node {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 0 0 6px var(--background);
+  }
+  .ao-od-node svg {
+    inline-size: 22px;
+    block-size: 22px;
+  }
+  .ao-od-sh {
+    margin: 6px 0 0;
+    font: 600 26px/1.25 var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .ao-od-sp {
+    margin: 0;
+    max-inline-size: 52ch;
+    font: 400 17px/1.55 var(--font-sans);
+    color: var(--muted);
+  }
+  .ao-od-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: stretch;
+    margin-block-start: 8px;
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .ao-od-f1 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ao-od-in {
+    flex: 1 1 220px;
+    display: flex;
+    align-items: center;
+    block-size: 42px;
+    padding-inline: 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--field-border);
+    background: var(--field-background);
+  }
+  .ao-od-mono {
+    font: 500 15px/1.45 var(--font-mono);
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .ao-od-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius);
+    background: var(--default);
+  }
+  .ao-od-seg i {
+    display: grid;
+    place-items: center;
+    block-size: 34px;
+    padding-inline: 14px;
+    border-radius: var(--radius);
+    font: 500 14px/1 var(--font-sans);
+    font-style: normal;
+    color: var(--muted);
+  }
+  .ao-od-seg i.on {
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .ao-od-rec {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--surface-secondary);
+  }
+  .ao-od-rt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ao-od-ty {
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 700 13px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+  .ao-od-rs,
+  .ao-od-state {
+    display: grid;
+    justify-items: end;
+  }
+  .ao-od-rs > *,
+  .ao-od-state > * {
+    grid-area: 1 / 1;
+  }
+  .ao-od-fd,
+  .ao-od-c3 {
+    opacity: 1;
+  }
+  .ao-od-nf,
+  .ao-od-c3 {
+    opacity: 0;
+  }
+  .ao-od-kv {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .ao-od-kv i {
+    font-style: normal;
+    color: var(--muted);
+  }
+  .ao-od-kv .ao-od-mono {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ao-od-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 32px;
+    padding-inline: 10px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 500 14px/1 var(--font-sans);
+  }
+  .ao-od-copy svg {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  .ao-od-chkrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+  }
+  .ao-od-addr {
+    font-size: 16px;
+  }
+  .ao-od-prog {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ao-od-pg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font: 500 13px/1.3 var(--font-sans);
+  }
+  .ao-od-pg i {
+    display: block;
+    block-size: 6px;
+    border-radius: 3px;
+    background: var(--accent);
+    transform-origin: left;
+  }
+  .ao-od-cert {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-self: stretch;
+    margin-block-start: 12px;
+    box-sizing: border-box;
+    padding: 22px 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 30px 50px -30px color-mix(in oklch, var(--ink) 80%, transparent);
+  }
+  .ao-od-ct {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .ao-od-ctw {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ao-od-ctw b {
+    font: 600 19px/1.3 var(--font-sans);
+  }
+  .ao-od-ctw .ao-od-mono {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ao-od-seal {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 60px;
+    block-size: 60px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .ao-od-seal svg {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+  .ao-od-cl {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ao-od-cl i {
+    display: block;
+    block-size: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    inline-size: var(--w);
+    transform-origin: left;
+  }
+  .ao-od-cf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ao-od-cm {
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── where it shows (lime) ───────────────────────────────────────────────────────────────────── */
+  .ao-od-volt {
+    --background: var(--volt);
+    --foreground: var(--ink);
+    --muted: color-mix(in oklch, var(--ink) 74%, var(--volt));
+    --separator: color-mix(in oklch, var(--ink) 18%, transparent);
+    --border: color-mix(in oklch, var(--ink) 30%, transparent);
+    --mark: var(--ink);
+    --accent: var(--ink);
+    --accent-foreground: var(--volt);
+    --mo-hl-ink: var(--ink);
+    position: relative;
+    padding: clamp(48px, 6vw, 80px) var(--ld-gutter);
+    background: var(--volt);
+    color: var(--ink);
+    scroll-margin-block-start: var(--ld-header-h);
+  }
+  .ao-od-volt .ld-head {
+    margin-block-end: 40px;
+    max-inline-size: 760px;
+  }
+  .ao-od-sfs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .ao-od-sf {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .ao-od-sf:nth-child(2) {
+    margin-block-start: 36px;
+  }
+  .ao-od-sf:nth-child(3) {
+    margin-block-start: 72px;
+  }
+  .ao-od-sf figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ao-od-sf figcaption b {
+    font: italic 800 26px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .ao-od-sf figcaption span {
+    font: 500 15px/1.35 var(--font-sans);
+    color: var(--muted);
+  }
+  .ao-od-sfr {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ao-od-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    block-size: 52px;
+    padding-inline: 16px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 14px 26px -18px color-mix(in oklch, var(--ink) 60%, transparent);
+  }
+  .ao-od-pill > svg {
+    inline-size: 18px;
+    block-size: 18px;
+    flex: none;
+    color: var(--success);
+  }
+  .ao-od-pill .ao-od-mono {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: 16px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ao-od-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    min-block-size: 236px;
+    padding: 18px;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--ink) 14%, transparent),
+      0 22px 36px -26px color-mix(in oklch, var(--ink) 60%, transparent);
+    font: 400 14px/1.35 var(--font-sans);
+  }
+  .ao-od-ph {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block-end: 6px;
+  }
+  .ao-od-ph b {
+    font: 600 15px/1.2 var(--font-sans);
+  }
+  .ao-od-pt {
+    margin-block-start: 2px;
+    font: italic 800 24px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .ao-od-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-secondary);
+    font-size: 14px;
+  }
+  .ao-od-row b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .ao-od-stripe {
+    display: block;
+    inline-size: 4px;
+    block-size: 20px;
+    border-radius: 2px;
+    background: var(--success);
+  }
+  .ao-od-t-bad {
+    background: var(--danger);
+  }
+  .ao-od-t-warn {
+    background: var(--warning);
+  }
+  .ao-od-fld {
+    display: block;
+    block-size: 40px;
+    line-height: 38px;
+    padding-inline: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--field-border);
+    background: var(--field-background);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ao-od-pbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    block-size: 40px;
+    padding-inline: 22px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font: 600 14px/1 var(--font-sans);
+  }
+  .ao-od-mh {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ao-od-mc {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ao-od-mc b {
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .ao-od-mc span,
+  .ao-od-mt {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ao-od-ln {
+    display: block;
+    block-size: 7px;
+    border-radius: 4px;
+    inline-size: var(--w);
+    background: color-mix(in oklch, var(--foreground) 14%, transparent);
+  }
+  .ao-od-link {
+    align-self: flex-start;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ao-od-auth {
+    max-inline-size: 62ch;
+    margin: 40px 0 0;
+    font: 500 16px/1.5 var(--font-sans);
+  }
+
+  /* ── tablets and phones ──────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .ao-od-sfs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .ao-od-sf:nth-child(n) {
+      margin-block-start: 0;
+    }
+  }
+  @media (max-width: 899px) {
+    .ao-od-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ao-od-counter {
+      inset-block-start: var(--ld-header-h);
+      z-index: 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 10px;
+      margin-inline: calc(var(--ld-gutter) * -1);
+      margin-block-end: 28px;
+      padding: 10px var(--ld-gutter);
+      background: color-mix(in oklch, var(--background) 92%, transparent);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 1px 0 var(--separator);
+    }
+    .ao-od-cnum {
+      order: 2;
+      font-size: 44px;
+      line-height: 1;
+    }
+    .ao-od-clab {
+      order: 1;
+    }
+    .ao-od-ctot {
+      order: 3;
+      margin: 0;
+      font-size: 22px;
+    }
+    .ao-od-cnames {
+      display: none;
+    }
+  }
+  @media (max-width: 759px) {
+    .ao-od-hero {
+      align-items: stretch;
+      text-align: start;
+      padding-block-end: 56px;
+    }
+    .ao-od-hero .ao-crumb,
+    .ao-od-hero .ao-id,
+    .ao-od-hero .ao-h1,
+    .ao-od-hero .ao-lead,
+    .ao-od-hero .ao-cap,
+    .ao-od-note {
+      align-self: stretch;
+      inline-size: auto;
+    }
+    .ao-od-hero .ao-h1 {
+      margin-block-start: 24px;
+      font-size: clamp(30px, 9.2vw, 46px);
+    }
+    .ao-od-field {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      align-items: center;
+      row-gap: 14px;
+      block-size: auto;
+      margin-block-start: 32px;
+      padding: 22px 22px 24px;
+      border-radius: 30px;
+      box-shadow:
+        0 0 0 2px var(--foreground),
+        0 0 0 8px color-mix(in oklch, var(--volt) 42%, transparent),
+        0 36px 56px -36px color-mix(in oklch, var(--ink) 55%, transparent);
+    }
+    .ao-od-lock {
+      grid-column: 1;
+      grid-row: 1;
+      inline-size: 44px;
+    }
+    .ao-od-stat {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      justify-items: end;
+      min-inline-size: 0;
+    }
+    .ao-od-chip {
+      block-size: 34px;
+      font-size: 15px;
+    }
+    .ao-od-txt {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      inline-size: auto;
+      font-size: 42px;
+      line-height: 1.05;
+    }
+    .ao-od-txt > * {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .ao-od-note {
+      margin-block-start: 20px;
+    }
+    .ao-od-hero .ao-lead {
+      margin-block-start: 20px;
+      font-size: 19px;
+      text-wrap: pretty;
+    }
+    .ao-od-hero .ao-cap {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 16px;
+      margin-block-start: 28px;
+      padding: 20px 20px 22px;
+    }
+    .ao-od-hero .ao-cap-big {
+      font-size: 46px;
+    }
+    .ao-od-hero .ao-cap-a {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .ao-od-step {
+      gap: 10px;
+      padding-block-end: 48px;
+      padding-inline-start: 56px;
+    }
+    .ao-od-node {
+      inline-size: 34px;
+      block-size: 34px;
+    }
+    .ao-od-node svg {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+    .ao-od-rail {
+      inset-inline-start: 16px;
+      inset-block: 17px 48px;
+    }
+    .ao-od-sh {
+      margin-block-start: 4px;
+      font-size: 22px;
+    }
+    .ao-od-sp {
+      font-size: 16px;
+    }
+    .ao-od-frame {
+      padding: 12px;
+    }
+    .ao-od-kv {
+      grid-template-columns: 44px minmax(0, 1fr);
+    }
+    .ao-od-kv .ao-od-copy {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .ao-od-prog {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .ao-od-cert {
+      padding: 18px;
+    }
+    .ao-od-mini {
+      min-block-size: 0;
+    }
+    .ao-od-pill .ao-od-mono {
+      font-size: 15px;
+    }
+    .ao-od-auth {
+      margin-block-start: 32px;
+      font-size: 15px;
+    }
+  }
+}
+
+/* ── motion: outside any layer; every rule exists only while motion is welcome ─────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* a section that has not been seen yet holds its first frame (the animations are paused) */
+  :root[data-motion-ready]
+    :is(.ao-od-hero, .ao-od-night):not([data-in])
+    :is(*, *::before, *::after) {
+    animation-play-state: paused;
+  }
+
+  /* hero: 0.9 s select, 1.7 s retype, 3.6 s Checking, 4.8 s the lock closes and Verified lands */
+  @keyframes ao-od-old {
+    0%,
+    26.6% {
+      opacity: 1;
+    }
+    26.7%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-sel {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes ao-od-type {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes ao-od-lo {
+    0%,
+    79.9% {
+      opacity: 1;
+    }
+    80%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-lc {
+    0%,
+    79.9% {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+    83% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+    86%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ao-od-chk {
+    0%,
+    57.9% {
+      opacity: 0;
+    }
+    60%,
+    79% {
+      opacity: 1;
+    }
+    80%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-ring {
+    0% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.18, 1.5);
+    }
+  }
+  @keyframes ao-od-ver {
+    0%,
+    79.9% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    83% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    86%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  :root[data-motion-ready] .ao-od-old {
+    animation: ao-od-old 6s linear both;
+  }
+  :root[data-motion-ready] .ao-od-sel {
+    animation: ao-od-sel calc(0.6s * var(--n) / var(--tot)) linear
+      calc(0.9s + 0.6s * var(--start) / var(--tot)) both;
+  }
+  :root[data-motion-ready] .ao-od-typed {
+    animation: ao-od-type calc(var(--n) * 77ms) steps(var(--n), end)
+      calc(1.7s + var(--start) * 77ms) both;
+  }
+  :root[data-motion-ready] .ao-od-lo {
+    animation: ao-od-lo 6s linear both;
+  }
+  :root[data-motion-ready] .ao-od-lc {
+    animation: ao-od-lc 6s linear both;
+  }
+  :root[data-motion-ready] .ao-od-chk {
+    animation: ao-od-chk 6s linear both;
+  }
+  :root[data-motion-ready] .ao-od-chk::after {
+    animation: ao-od-ring 0.6s ease-out 3.6s 2 both;
+  }
+  :root[data-motion-ready] .ao-od-ver {
+    animation: ao-od-ver 6s linear both;
+  }
+
+  /* the thread: the rail fills and a pulse travels down it, the records are found, the check
+     resolves, the certificate issues itself (6.2 s from 0.4 s) */
+  @keyframes ao-od-rail {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes ao-od-travel {
+    0% {
+      opacity: 1;
+      transform: translateY(-100%);
+    }
+    92% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+  }
+  @keyframes ao-od-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ao-od-n0 {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-n1 {
+    0%,
+    50% {
+      opacity: 0;
+    }
+    51%,
+    92% {
+      opacity: 1;
+    }
+    93%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-n2 {
+    0%,
+    93% {
+      opacity: 0;
+    }
+    94%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes ao-od-l0 {
+    0%,
+    36% {
+      opacity: 1;
+    }
+    40%,
+    100% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes ao-od-l1 {
+    0%,
+    36% {
+      opacity: 0.45;
+    }
+    40%,
+    68% {
+      opacity: 1;
+    }
+    72%,
+    100% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes ao-od-l2 {
+    0%,
+    68% {
+      opacity: 0.45;
+    }
+    72%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes ao-od-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-swap {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ao-od-c3 {
+    0% {
+      opacity: 0;
+    }
+    10%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ao-od-land {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ao-od-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes ao-od-card {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ao-od-stamp {
+    0% {
+      opacity: 0;
+      transform: scale(2.2) rotate(calc(-14deg * var(--mo-dir)));
+    }
+    65% {
+      opacity: 1;
+      transform: scale(0.92) rotate(calc(2deg * var(--mo-dir)));
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(0);
+    }
+  }
+  :root[data-motion-ready] .ao-od-fill {
+    animation: ao-od-rail 3.9s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-dotbox {
+    animation: ao-od-travel 3.9s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnum > b:nth-child(1) {
+    animation: ao-od-n0 3.2s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnum > b:nth-child(2) {
+    animation: ao-od-n1 3.2s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnum > b:nth-child(3) {
+    animation: ao-od-n2 3.2s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnames li:nth-child(1) {
+    animation: ao-od-l0 4s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnames li:nth-child(2) {
+    animation: ao-od-l1 4s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-cnames li:nth-child(3) {
+    animation: ao-od-l2 4s linear 0.4s both;
+  }
+  :root[data-motion-ready] .ao-od-step:nth-child(1) .ao-od-node {
+    animation: ao-od-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.5s both;
+  }
+  :root[data-motion-ready] .ao-od-step:nth-child(2) .ao-od-node {
+    animation: ao-od-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 1.9s both;
+  }
+  :root[data-motion-ready] .ao-od-step:nth-child(3) .ao-od-node {
+    animation: ao-od-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 4.2s both;
+  }
+  :root[data-motion-ready] .ao-od-nf {
+    animation: ao-od-out 0.3s ease calc(1.7s + var(--k) * 0.5s) both;
+  }
+  :root[data-motion-ready] .ao-od-fd {
+    animation: ao-od-swap 0.35s ease calc(1.7s + var(--k) * 0.5s) both;
+  }
+  :root[data-motion-ready] .ao-od-c3 {
+    animation: ao-od-c3 1.5s ease 2.8s both;
+  }
+  :root[data-motion-ready] .ao-od-v3 {
+    animation: ao-od-land 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) 4.3s both;
+  }
+  :root[data-motion-ready] .ao-od-pg i {
+    animation: ao-od-grow 0.35s ease both;
+  }
+  :root[data-motion-ready] .ao-od-pg:nth-child(1) i {
+    animation-delay: 0.6s;
+  }
+  :root[data-motion-ready] .ao-od-pg:nth-child(2) i {
+    animation-delay: 2.6s;
+  }
+  :root[data-motion-ready] .ao-od-pg:nth-child(3) i {
+    animation-delay: 4.9s;
+  }
+  :root[data-motion-ready] .ao-od-pg:nth-child(4) i {
+    animation-delay: 5.4s;
+  }
+  :root[data-motion-ready] .ao-od-cert {
+    animation: ao-od-card 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 4.7s both;
+  }
+  :root[data-motion-ready] .ao-od-cl i {
+    animation: ao-od-grow 0.5s ease both;
+  }
+  :root[data-motion-ready] .ao-od-cl i:nth-child(1) {
+    animation-delay: 5.1s;
+  }
+  :root[data-motion-ready] .ao-od-cl i:nth-child(2) {
+    animation-delay: 5.3s;
+  }
+  :root[data-motion-ready] .ao-od-seal {
+    animation: ao-od-stamp 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) 5.6s both;
+  }
+}

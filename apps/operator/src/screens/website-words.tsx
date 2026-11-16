@@ -355,7 +355,8 @@ function WordsReady({
           value={filter === "missing" ? "none" : filter}
           onChange={(next) => setParam({ group: next === "all" ? null : next, page: null })}
         />
-        <span className="ms-auto">
+        <span className="grow" />
+        <span>
           <PillSwitch
             isSelected={filter === "missing"}
             onChange={(on) => setParam({ group: on ? "missing" : null, page: null })}
@@ -371,7 +372,7 @@ function WordsReady({
           <p className="text-sm text-muted">
             {t("ops.words.noneOf", { count: format.number(0), total: format.number(counts.all) })}
           </p>
-          <Empty>
+          <Empty art="empty-inbox">
             <span className="block font-semibold text-foreground">
               {search.trim()
                 ? t("ops.words.noneSays", { search: search.trim() })

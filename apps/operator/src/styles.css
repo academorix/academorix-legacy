@@ -68,6 +68,10 @@
   .toggle-button {
     border-radius: var(--radius-control);
   }
+  /* The accent button wears the keyline (graphite on paper, volt on night), as the boards draw it. */
+  .button--primary {
+    box-shadow: 0 0 0 1.5px var(--keyline);
+  }
   .card,
   .popover,
   .dropdown__popover {

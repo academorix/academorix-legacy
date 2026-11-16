@@ -19,6 +19,7 @@ import {
   useSuits,
   type CardActions,
 } from "@/components/website/template-card";
+import { LIST_CLASS } from "@/components/website/words-list";
 import { LoadFailed, NoWebsiteAccess, TemplatesSkeleton } from "@/components/website/states";
 import { useI18n } from "@/lib/i18n";
 import { listJoin } from "@/lib/list-join";
@@ -244,7 +245,7 @@ function TemplatesReady({
             </Button>
           ) : (
             <>
-              <Button size="sm" variant="secondary" onPress={() => cardActions.onEdit(c)}>
+              <Button size="sm" variant="outline" onPress={() => cardActions.onEdit(c)}>
                 {t("ops.templates.edit")}
               </Button>
               <Button
@@ -342,8 +343,8 @@ function TemplatesReady({
           value={language}
           onChange={(v) => setParam({ language: v })}
         />
+        <span className="grow" />
         <Seg
-          className="ms-auto"
           label={t("ops.templates.viewLabel")}
           options={[
             { id: "cards", label: t("ops.templates.viewCards") },
@@ -359,7 +360,7 @@ function TemplatesReady({
           <p className="text-sm text-muted">
             {t("ops.templates.noneOf", { count: format.number(counts.all) })}
           </p>
-          <Empty>
+          <Empty art="empty-inbox">
             <span className="block font-semibold text-foreground">
               {search.trim()
                 ? t("ops.templates.noneSuits", { search: search.trim() })
@@ -387,11 +388,12 @@ function TemplatesReady({
       ) : list ? (
         <DataGrid<TemplateCard>
           aria-label={t("ops.templates.title")}
+          className={LIST_CLASS}
           columns={columns}
           contentClassName="min-w-[1000px]"
           data={shown}
           getRowId={(c) => c.id}
-          variant="secondary"
+          variant="primary"
         />
       ) : (
         <ul

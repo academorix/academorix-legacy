@@ -17,8 +17,8 @@ import { isChanged, type WordRow } from "@/lib/words-view";
  * The board's table: uppercase muted headings, no fill under them, and the open row as one lime
  * strip (the whole row tinted, a 3 px mark at its start edge, mirrored in Arabic).
  */
-const LIST_CLASS =
-  "rounded-surface [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
+export const LIST_CLASS =
+  "rounded-surface border border-separator bg-surface p-0 [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
   "[&_tr[aria-selected=true]_td]:bg-accent-soft [&_tr[aria-selected=true]_td:first-child]:relative " +
   "[&_tr[aria-selected=true]_td:first-child]:before:absolute [&_tr[aria-selected=true]_td:first-child]:before:inset-y-0 " +
   "[&_tr[aria-selected=true]_td:first-child]:before:start-0 [&_tr[aria-selected=true]_td:first-child]:before:w-[3px] " +
@@ -54,14 +54,10 @@ export function WordsList({
       cell: (r) => {
         const missing = r.missing;
         return (
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold">
-              <bdi dir="auto">{r.text.en || r.key}</bdi>
-            </p>
+          <div className="min-w-0" dir="ltr">
+            <p className="truncate text-[13px] font-semibold">{r.text.en || r.key}</p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <code className="truncate font-mono text-xs text-muted" dir="ltr">
-                {r.key}
-              </code>
+              <code className="truncate font-mono text-xs text-muted">{r.key}</code>
               {isChanged(r) ? (
                 <Tag tone="accent">
                   <Pencil aria-hidden />

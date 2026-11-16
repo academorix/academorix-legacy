@@ -84,7 +84,8 @@ export function ApprovalDrawer({
           <>
             <Button
               isPending={isPending}
-              variant="danger-soft"
+              className="border-danger text-danger"
+              variant="outline"
               onPress={() => {
                 setTried(true);
                 if (reasonOk) onReject(reason.trim());

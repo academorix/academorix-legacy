@@ -373,7 +373,8 @@ export function RetireDialog({
                 </Button>
                 <Button
                   isPending={isPending}
-                  variant="danger-soft"
+                  className="border-danger text-danger"
+                  variant="outline"
                   onPress={() => {
                     setTried(true);
                     if (ok) onConfirm(reason.trim());

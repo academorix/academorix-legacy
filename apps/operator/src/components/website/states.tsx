@@ -1,4 +1,4 @@
-import { ArrowRotateRight, CircleExclamation, Lock } from "@gravity-ui/icons";
+import { ArrowRotateRight } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, buttonVariants, Skeleton } from "@heroui/react";
 
@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { accessMailto } from "@/lib/website-access";
 
 import { ArrowLink } from "./arrow-link";
+import { Spot } from "./spot";
 
 /*
  * The states the Website pages share (boards: loading keeps the shape of the page, an error says
@@ -31,7 +32,7 @@ export function LoadFailed({
     <EmptyState role="alert">
       <EmptyState.Header>
         <EmptyState.Media>
-          <CircleExclamation aria-hidden className="size-6 text-danger" />
+          <Spot name="error" />
         </EmptyState.Media>
         <EmptyState.Title>{title}</EmptyState.Title>
         <EmptyState.Description>
@@ -73,7 +74,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
     <EmptyState role="status">
       <EmptyState.Header>
         <EmptyState.Media>
-          <Lock aria-hidden className="size-6 text-muted" />
+          <Spot name="security" />
         </EmptyState.Media>
         <EmptyState.Title>{title}</EmptyState.Title>
         <EmptyState.Description>{t("ops.website.noAccessBody")}</EmptyState.Description>
@@ -82,7 +83,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
         <div className="flex flex-wrap items-center justify-center gap-3">
           {first?.email ? (
             <a
-              className={buttonVariants({ size: "sm", variant: "ghost" })}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
               href={accessMailto(
                 first.email,
                 t("ops.website.askMailSubject"),

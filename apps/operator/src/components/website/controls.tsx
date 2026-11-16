@@ -79,7 +79,7 @@ export function ListSearch({
   return (
     <SearchField
       aria-label={label}
-      className="min-w-52 max-w-[420px] flex-1"
+      className="min-w-60 max-w-[420px] flex-1"
       name="search"
       value={value}
       onChange={onChange}

@@ -26,3 +26,13 @@ test("a moment today reads Today and the time; another day reads the date and th
     "21 Oct 15:12",
   );
 });
+
+test("a day reads day first even where the language's own date order is month first", () => {
+  const us = {
+    date: (v: string | number | Date, o?: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("en-US", o).format(new Date(v)),
+    time: (v: string | number | Date, o?: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("en-US", { timeStyle: "short", ...o }).format(new Date(v)),
+  };
+  assert.equal(shortDay(us, "2026-11-10T10:00:00Z"), "10 Nov");
+});

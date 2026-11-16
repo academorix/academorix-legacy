@@ -1,4 +1,5 @@
 import { requestIdOf } from "@academorix/api";
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
@@ -21,6 +22,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { PageActions } from "./components/page-actions";
+import { Spot } from "./components/website/spot";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 
@@ -176,11 +178,14 @@ export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?
 export function Empty({
   children,
   icon = "search",
+  art,
   size = "lg",
   announce = true,
 }: {
   children: ReactNode;
   icon?: "search" | "ok" | "none";
+  /** A brand illustration in place of the icon (the Website boards' states). */
+  art?: BrandIllustrationName;
   size?: "sm" | "lg";
   announce?: boolean;
 }) {
@@ -188,7 +193,11 @@ export function Empty({
   return (
     <EmptyState role={announce ? "status" : undefined} size={size}>
       <EmptyState.Header>
-        {icon === "none" ? null : (
+        {art ? (
+          <EmptyState.Media>
+            <Spot name={art} />
+          </EmptyState.Media>
+        ) : icon === "none" ? null : (
           <EmptyState.Media>
             {icon === "ok" ? (
               <CircleCheck aria-hidden className={`${iconSize} text-success`} />

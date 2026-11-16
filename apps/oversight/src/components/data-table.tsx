@@ -27,6 +27,22 @@ export interface Column<T> {
   noCard?: boolean;
 }
 
+/**
+ * A table whose rows open something names each row's target: `rowTitle` is required with
+ * `onRowAction`, so two cards never share the same "Open <caption>" name. Without a row action
+ * there is no target to name.
+ */
+type RowTarget<T> =
+  | { onRowAction?: undefined; rowOpens?: undefined; rowTitle?: undefined }
+  | {
+      /** What the whole row opens: a click, Enter and Space; the row shows hover, pressed and focus. */
+      onRowAction: (row: T) => void;
+      /** Rows for which this is false have no row target. Absent: all rows. */
+      rowOpens?: (row: T) => boolean;
+      /** Names a row's target on a phone's card ("Open Ace Tennis Club"). */
+      rowTitle: (row: T) => string;
+    };
+
 export function DataTable<T>({
   caption,
   columns,
@@ -46,13 +62,7 @@ export function DataTable<T>({
   minWidth?: number;
   /** What a phone gets: a card per row (default) or the table scrolling in its own box. */
   phone?: "cards" | "scroll";
-  /** What the whole row opens: a click, Enter and Space; the row shows hover, pressed and focus. */
-  onRowAction?: (row: T) => void;
-  /** Rows for which this is false have no row target. Absent: all rows. */
-  rowOpens?: (row: T) => boolean;
-  /** Names a row's target on a phone's card ("Open Ace Tennis Club"); the caption when absent. */
-  rowTitle?: (row: T) => string;
-}) {
+} & RowTarget<T>) {
   const opens = (row: T) => onRowAction !== undefined && (rowOpens?.(row) ?? true);
   const viewportWide = useIsDesktopTable();
   // The table needs its width: in a box narrower than that (a phone, a tablet, the Assistant
@@ -95,7 +105,11 @@ export function DataTable<T>({
             title={rowTitle?.(r) ?? caption}
             onOpen={() => onRowAction?.(r)}
           >
-            {first ? <div className="min-w-0 font-medium">{first.render(r)}</div> : null}
+            {first ? (
+              <div className="min-w-0 font-medium" data-card-title>
+                {first.render(r)}
+              </div>
+            ) : null}
             {fields.length ? (
               <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2">
                 {fields.map((c) => (

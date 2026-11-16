@@ -525,7 +525,9 @@ export function ResourceTable<T>({
                     </Checkbox.Content>
                   </Checkbox>
                 ) : null}
-                <div className="min-w-0 flex-1 font-medium">{primary?.cell(row)}</div>
+                <div className="min-w-0 flex-1 font-medium" data-card-title>
+                  {primary?.cell(row)}
+                </div>
                 {hasMenu ? <RowMenu actions={rowActions} row={row} title={rowTitle(row)} /> : null}
               </div>
               {fields.length ? (

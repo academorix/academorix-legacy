@@ -102,10 +102,22 @@ describe("add-ons an academy has", () => {
     const guardian = authAs({ tenantID: t.tenantId, grants: [grant("guardian", t.rootPath)] });
     const own = async () =>
       (await tenancy.academyAddOns({ authData: owner })).addOns.find((x) => x.id === "own_domain")!;
-    expect(await own()).toEqual({ id: "own_domain", active: false, since: null, source: null });
+    expect(await own()).toEqual({
+      id: "own_domain",
+      active: false,
+      since: null,
+      source: null,
+      endedAt: null,
+    });
     const at = "2026-11-02T08:00:00.000Z";
     await tenancy.startAddOn({ tenantId: t.tenantId, addOn: "own_domain", source: "purchase", at });
-    expect(await own()).toEqual({ id: "own_domain", active: true, since: at, source: "purchase" });
+    expect(await own()).toEqual({
+      id: "own_domain",
+      active: true,
+      since: at,
+      source: "purchase",
+      endedAt: null,
+    });
     // A second start while it runs keeps the running stretch's date.
     await tenancy.startAddOn({
       tenantId: t.tenantId,
@@ -116,11 +128,15 @@ describe("add-ons an academy has", () => {
     expect((await tenancy.endAddOn({ tenantId: t.tenantId, addOn: "own_domain" })).ended).toBe(
       true,
     );
-    expect((await own()).active).toBe(false);
+    // Ended: when its last stretch stopped (the Website editor's "Add-on ended"), not running.
+    const stopped = await own();
+    expect(stopped).toMatchObject({ active: false, since: null, source: null });
+    expect(stopped.endedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const again = (
       await tenancy.startAddOn({ tenantId: t.tenantId, addOn: "own_domain", source: "operator" })
     ).addOn;
     expect(again.active).toBe(true);
+    expect(again.endedAt).toBeNull();
     expect(again.since).not.toBe(at);
     expect(await code(tenancy.startAddOn({ tenantId: t.tenantId, addOn: "not_an_add_on" }))).toBe(
       "invalid_argument",

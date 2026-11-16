@@ -37,6 +37,11 @@ export interface AcademyAddOnWire {
   /** Start of the running stretch (ISO); null when not running. */
   since: string | null;
   source: AddOnSource | null;
+  /**
+   * Not running: when its last stretch ended (ISO), so the Website editor can say "Add-on ended";
+   * null while it runs or when it never ran.
+   */
+  endedAt: string | null;
 }
 
 const ADD_ON_IDS = Object.keys(ADD_ONS) as AddOnId[];
@@ -66,14 +71,38 @@ export async function runningAddOns(
   return out;
 }
 
+/** The last stretch of each add-on that has ended, by id (the end of the latest one). */
+async function endedAddOns(em: EntityManager, tenantId: string): Promise<Map<AddOnId, string>> {
+  const rows = await em.execute<{ add_on: string; ended_at: Date }[]>(
+    `SELECT add_on, max(ended_at) AS ended_at FROM tenant_add_ons
+      WHERE tenant_id = ?::uuid AND ended_at IS NOT NULL GROUP BY add_on`,
+    [fromPublicId("tenant", tenantId)],
+  );
+  const out = new Map<AddOnId, string>();
+  for (const r of rows)
+    if (isAddOn(r.add_on)) out.set(r.add_on, new Date(r.ended_at).toISOString());
+  return out;
+}
+
 /** Every catalogue add-on with whether it runs for one academy (catalogue order). */
 export async function academyAddOnList(tenantId: string): Promise<AcademyAddOnWire[]> {
-  const running = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    runningAddOns(em, tenantId),
+  const { running, ended } = await withTenant(
+    await getOrm(),
+    { tenantID: tenantId },
+    async (em) => ({
+      running: await runningAddOns(em, tenantId),
+      ended: await endedAddOns(em, tenantId),
+    }),
   );
   return ADD_ON_IDS.map((id) => {
     const r = running.get(id);
-    return { id, active: !!r, since: r?.since ?? null, source: r?.source ?? null };
+    return {
+      id,
+      active: !!r,
+      since: r?.since ?? null,
+      source: r?.source ?? null,
+      endedAt: r ? null : (ended.get(id) ?? null),
+    };
   });
 }
 

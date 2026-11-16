@@ -43,24 +43,59 @@ const NONE: SiteBrandedApp = {
   appStoreId: null,
   playPackage: null,
   since: null,
+  endedAt: null,
 };
 
-/** Since when the branded app add-on runs for the academy, or null (not running, or unreadable). */
-async function addOnSince(tenantId: string): Promise<string | null> {
+/**
+ * The branded app add-on's state for the academy: since when it runs, or (not running) when its
+ * last stretch ended. Both null: never taken, or unreadable.
+ */
+async function addOnState(
+  tenantId: string,
+): Promise<{ since: string | null; endedAt: string | null }> {
   try {
     const { addOns } = await tenancy.academyAddOnsInternal({ tenantId });
     const a = addOns.find((x) => x.id === "branded_app");
-    return a?.active ? (a.since ?? new Date(0).toISOString()) : null;
+    if (a?.active) return { since: a.since ?? new Date(0).toISOString(), endedAt: null };
+    return { since: null, endedAt: a?.endedAt ?? null };
   } catch (e) {
     warn("site app: add-ons unreadable", { code: (e as { code?: string }).code ?? "unknown" });
-    return null;
+    return { since: null, endedAt: null };
   }
 }
 
-/** The branded app add-on as the website sees it; "none" when not running or on any doubt. */
+/**
+ * The branded app add-on as the website sees it; "none" when never taken or on any doubt. An add-on
+ * that stopped after its app was live is `ended`: the site promotes the Academorix app by itself and
+ * the editor says "Add-on ended" with the app's name.
+ */
 export async function brandedAppOf(tenantId: string): Promise<SiteBrandedApp> {
-  const since = await addOnSince(tenantId);
-  if (!since) return NONE;
+  const { since, endedAt } = await addOnState(tenantId);
+  if (!since) {
+    if (!endedAt) return NONE;
+    try {
+      const [r] = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.execute<Row[]>(
+          `SELECT status, name, app_store_id, play_package
+             FROM site_branded_apps WHERE tenant_id = ?::uuid`,
+          [tid(em)],
+        ),
+      );
+      // Only an app that was live is "ended"; one that never got past review is simply not taken.
+      if (!r || r.status !== "live") return NONE;
+      return {
+        status: "ended",
+        name: r.name,
+        appStoreId: r.app_store_id,
+        playPackage: r.play_package,
+        since: null,
+        endedAt,
+      };
+    } catch (e) {
+      warn("site app: listing unreadable", { error: e instanceof Error ? e.message : "unknown" });
+      return NONE;
+    }
+  }
   try {
     const [r] = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute<Row[]>(
@@ -77,6 +112,7 @@ export async function brandedAppOf(tenantId: string): Promise<SiteBrandedApp> {
       appStoreId: r.app_store_id,
       playPackage: r.play_package,
       since,
+      endedAt: null,
     };
   } catch (e) {
     warn("site app: listing unreadable", { error: e instanceof Error ? e.message : "unknown" });

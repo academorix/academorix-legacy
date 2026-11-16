@@ -1,5 +1,4 @@
 import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-api";
-import { useCases } from "@academorix/oversight-api/react";
 import { Plus } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
@@ -216,12 +215,10 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     { tableId: CASES_TABLE, getId: (row) => row.id },
   );
   const s = head?.summary;
-  // The owners to choose from: whoever owns a case in view (read without the owner filter, so the
-  // choice does not shrink to the one chosen), and the signed-in official first.
-  const everyone = useCases({ ...(scope ? { scope } : {}), limit: 100 });
+  // The owners to choose from are the server's (whoever owns a case in the scope, whatever the
+  // owner, tab and words say), and the signed-in official is always a choice.
   const owners = new Map<string, string>([[session.official.id, text(session.official.name)]]);
-  for (const row of [...(everyone.data?.items ?? []), ...(resource.rows ?? [])])
-    owners.set(row.owner.id, text(row.owner.name));
+  for (const o of head?.owners ?? []) owners.set(o.id, text(o.name));
 
   const filters: ResourceFilter[] = [
     {

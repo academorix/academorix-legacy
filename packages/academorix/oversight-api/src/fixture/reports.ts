@@ -15,6 +15,7 @@ import { LEAVES, LOCAL_NOW, LOCAL_TODAY, OFFICES, type OfficialKey } from "./bas
 import { caseFigures } from "./cases-data";
 import { figuresOf, MORE_SPORTS, officeFigures, TOP_SPORTS } from "./figures";
 import { allInspections, inspectionFigures } from "./inspections-data";
+import { decodeCursor, encodeCursor } from "./paging";
 import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
@@ -847,17 +848,28 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         return exportLine(caller, stored, `exp_demo_${rt.state.reportExports.length}`);
       }),
 
-    listReportExports: () =>
+    listReportExports: ({ cursor, limit = 25, reportIds } = {}) =>
       rt.read("listReportExports", () => {
         const caller = rt.caller("reports");
+        if (limit < 1 || limit > 100)
+          throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
+            { field: "limit", message: "1 to 100" },
+          ]);
         const demo = rt.state.reportExports
           .map((e, i) => ({
             ...exportLine(caller, e, `exp_demo_${i + 1}`),
             ...exportLineFields(rt, e.jobId),
           }))
           .reverse();
+        const all = [
+          ...demo,
+          ...EXPORT_SEEDS.map((e, i) => exportLine(caller, e, `exp_${i + 1}`)),
+        ].filter((e) => !reportIds || reportIds.includes(e.reportId));
+        const start = decodeCursor(cursor, all.length);
         return {
-          items: [...demo, ...EXPORT_SEEDS.map((e, i) => exportLine(caller, e, `exp_${i + 1}`))],
+          items: all.slice(start, start + limit),
+          nextCursor: start + limit < all.length ? encodeCursor(start + limit) : undefined,
+          total: all.length,
           thisMonth: EXPORTS_THIS_MONTH + demo.length,
           keptYears: KEPT_YEARS,
         };

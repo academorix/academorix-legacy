@@ -17,6 +17,8 @@ import {
   SafetyValue,
 } from "@/components/kit";
 import { MenuButton } from "@/components/menu-button";
+import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
+import type { CursorPaging } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice";
 import { ActionLink, Pressable } from "@/components/pressable";
 import { useLightUp, useLit } from "@/components/work-surface/hover";
@@ -42,21 +44,20 @@ export type ListSort = Extract<RegisterSortKey, "band" | "name">;
 export const SORTS: readonly ListSort[] = ["band", "name"];
 
 export interface ListRead {
-  data: { items: readonly RegisterRow[]; total: number } | undefined;
+  /** The rows loaded so far, in the server's order. */
+  data: readonly RegisterRow[] | undefined;
   isPending: boolean;
   isError: boolean;
+  error?: unknown;
   refetch: () => unknown;
 }
 
-/** How many academies the map shows: all that match, or those inside the box once it was moved. */
-export function inViewCount(
-  data: MapAcademiesView,
-  bounds: readonly [number, number, number, number] | null,
-): number {
-  const inside = new Set(
-    data.branches.filter((b) => inBounds(b.at, bounds)).map((b) => b.academy.id),
-  );
-  return data.branches.some((b) => !inBounds(b.at, bounds)) ? inside.size : data.matching;
+/** The box as the server is asked for it: four numbers to three places, so a pan does not ask each pixel. */
+export function roundBox(
+  box: readonly [number, number, number, number],
+): readonly [number, number, number, number] {
+  const r = (x: number) => Math.round(x * 1000) / 1000;
+  return [r(box[0]), r(box[1]), r(box[2]), r(box[3])];
 }
 
 /** The head: "In view 214 · 214 in your reach", the sort, and when the figures were worked out. */
@@ -209,6 +210,7 @@ export function ListBody({
   view,
   data,
   list,
+  paging,
   bounds,
   selection,
   onChooseAcademy,
@@ -218,6 +220,8 @@ export function ListBody({
   view: MapView;
   data: MapAcademiesView;
   list: ListRead;
+  paging: CursorPaging;
+  /** The box the map shows now: it limits the offices and areas listed, a view of the map. */
   bounds: readonly [number, number, number, number] | null;
   selection: Selection | null;
   onChooseAcademy: (row: RegisterRow) => void;
@@ -226,11 +230,6 @@ export function ListBody({
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  // The map was moved when some branch it could show is outside what it shows now.
-  const inside = new Set(
-    data.branches.filter((b) => inBounds(b.at, bounds)).map((b) => b.academy.id),
-  );
-  const moved = data.branches.some((b) => !inBounds(b.at, bounds));
   const notOnMap = data.areas.reduce((sum, a) => sum + a.notOnMap, 0);
   const areas = data.areas.filter((a) => inBounds(a.centre, bounds));
   const offices = data.offices.filter((o) => inBounds(o.centre, bounds));
@@ -238,9 +237,9 @@ export function ListBody({
   return (
     <div className="space-y-5">
       <QueryState query={list} rows={4}>
-        {(page) => {
-          const rows = moved ? page.items.filter((r) => inside.has(r.academy.id)) : page.items;
-          const total = moved ? inside.size : data.matching;
+        {(rows) => {
+          // Once the map was moved the server answers the academies inside the box: say so.
+          const moved = data.branches.some((b) => !inBounds(b.at, bounds));
           return (
             <div>
               {moved ? (
@@ -260,18 +259,25 @@ export function ListBody({
               ) : (
                 <p className="px-2 py-2 text-sm text-muted">{t("oversight.map.noneNamed")}</p>
               )}
-              <p className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-muted">
-                <span>
-                  {rows.length
-                    ? t("oversight.map.inView.range", { shown: n(rows.length), total: n(total) })
-                    : null}
-                </span>
+              <div className="mt-2 space-y-2 px-2 text-xs text-muted">
+                <LoadMoreFoot
+                  bare
+                  paging={paging}
+                  summary={
+                    rows.length
+                      ? t("oversight.map.inView.range", {
+                          shown: n(rows.length),
+                          total: n(paging.total ?? data.matching),
+                        })
+                      : null
+                  }
+                />
                 {session.can.sections.includes("academies") ? (
                   <ActionLink href={register}>
                     {t("oversight.map.inView.all", { total: n(data.matching) })}
                   </ActionLink>
                 ) : null}
-              </p>
+              </div>
             </div>
           );
         }}

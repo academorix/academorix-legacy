@@ -1,5 +1,6 @@
 import {
   Autocomplete,
+  Button,
   Description,
   FieldError,
   ListBox,
@@ -34,6 +35,7 @@ export function Picker({
   chip = false,
   placeholder,
   emptyMessage,
+  server,
 }: {
   label: string;
   options: readonly PickerOption[];
@@ -57,11 +59,33 @@ export function Picker({
   placeholder?: string;
   /** What the list says when nothing fits the search, in place of "No matches". */
   emptyMessage?: ReactNode;
+  /**
+   * The options are the server's, a page at a time, narrowed by what is typed: the picker then
+   * does not filter them itself (the server matched more than the label shows, a licence number
+   * too), tells the caller what was typed, and offers "Load more" under the last option. The
+   * caller keeps the chosen value's words in `selectedLabel` (it may no longer be in `options`).
+   */
+  server?: {
+    onQuery: (typed: string) => void;
+    /** The first page of this search is on its way. */
+    loading?: boolean;
+    hasMore?: boolean;
+    loadingMore?: boolean;
+    onLoadMore?: () => void;
+    selectedLabel?: string;
+  };
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => options.filter((o) => matchesQuery(o, query)), [options, query]);
-  const selected = options.find((o) => o.id === value);
+  const visible = useMemo(
+    () => (server ? options : options.filter((o) => matchesQuery(o, query))),
+    [options, query, server],
+  );
+  const selected =
+    options.find((o) => o.id === value) ??
+    (server?.selectedLabel && value !== null
+      ? { id: value, label: server.selectedLabel }
+      : undefined);
   return (
     <Autocomplete<object, "single">
       allowsEmptyCollection
@@ -77,7 +101,10 @@ export function Picker({
         onChange(k === null || Array.isArray(k) ? null : String(k))
       }
       onOpenChange={(open) => {
-        if (open && query) setQuery("");
+        if (open && query) {
+          setQuery("");
+          server?.onQuery("");
+        }
       }}
     >
       <FieldLabel className={chip ? "sr-only" : undefined} optional={isOptional && !chip}>
@@ -104,7 +131,14 @@ export function Picker({
       {/* A select opens 4 px below its field, lined up with the field's start edge (ui.md "Where
           a menu opens"). */}
       <Autocomplete.Popover className="min-w-64" offset={4} placement="bottom start">
-        <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
+        <Autocomplete.Filter
+          filter={server ? () => true : undefined}
+          inputValue={query}
+          onInputChange={(typed) => {
+            setQuery(typed);
+            server?.onQuery(typed);
+          }}
+        >
           <SearchField
             autoFocus
             aria-label={t("oversight.picker.searchLabel", { label })}
@@ -124,7 +158,9 @@ export function Picker({
             className="max-h-80 overflow-y-auto"
             renderEmptyState={() => (
               <div className="px-3 py-2 text-sm text-muted" role="status">
-                {emptyMessage ?? t("oversight.picker.noMatches")}
+                {server?.loading
+                  ? t("oversight.state.loading")
+                  : (emptyMessage ?? t("oversight.picker.noMatches"))}
               </div>
             )}
           >
@@ -135,6 +171,19 @@ export function Picker({
               </ListBox.Item>
             ))}
           </ListBox>
+          {server?.hasMore ? (
+            <div className="border-t border-separator p-1">
+              <Button
+                fullWidth
+                isPending={server.loadingMore}
+                size="sm"
+                variant="ghost"
+                onPress={server.onLoadMore}
+              >
+                {t("oversight.kit.table.loadMore")}
+              </Button>
+            </div>
+          ) : null}
         </Autocomplete.Filter>
       </Autocomplete.Popover>
     </Autocomplete>

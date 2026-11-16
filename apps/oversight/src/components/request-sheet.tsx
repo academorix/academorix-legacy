@@ -6,7 +6,7 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import {
-  useAcademies,
+  useAcademy,
   useCreateRequest,
   useIntentKey,
   useRequestOptions,
@@ -20,6 +20,7 @@ import { ChoiceCards, CountedText, DayField } from "@/components/fields";
 import { Facts, Fact, PersonAvatar, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { AcademyPicker } from "@/components/academy-picker";
 import { Picker } from "@/components/picker";
 import { useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
@@ -75,7 +76,6 @@ function Form({
   const create = useCreateRequest();
   // One key for this form: a press after a failure nobody saw replays the first one, never asks twice.
   const intent = useIntentKey();
-  const academies = useAcademies({ limit: 100 });
 
   const [academyId, setAcademyId] = useState<string | null>(preset);
   const [kind, setKind] = useState<RecordKind | null>(null);
@@ -103,8 +103,10 @@ function Form({
         ? td(`oversight.requestNew.error.field.${field}`, t("oversight.requestNew.error.generic"))
         : undefined;
   const approverRefusal = refusal !== null && APPROVER_REFUSALS.includes(refusal);
-  const academyName =
-    academies.data?.items.find((a) => a.academy.id === academyId)?.academy.name ?? null;
+  // The chosen academy's name for the preview: one read of the academy, whether it came with the
+  // address or from the search.
+  const chosenAcademy = useAcademy(academyId);
+  const academyName = chosenAcademy.data?.academy.name ?? null;
   const approver = options.approvers.find((a) => a.official.id === approverId);
   const basis = options.legalBases.find((b) => b.id === basisId);
   const scopeLine = scope === "record" ? recordRef.trim() : scope === "date" && date ? date : "";
@@ -202,15 +204,12 @@ function Form({
         ) : null}
 
         <Step n={n(1)} title={t("oversight.requestNew.step.record")}>
-          <Picker
+          <AcademyPicker
             isRequired
             errorMessage={fieldError("academyId")}
             isInvalid={Boolean(fieldError("academyId"))}
             label={t("oversight.requestNew.academy")}
-            options={(academies.data?.items ?? []).map((a) => ({
-              id: a.academy.id,
-              label: text(a.academy.name),
-            }))}
+            selectedLabel={academyName ? text(academyName) : undefined}
             value={academyId}
             onChange={setAcademyId}
           />

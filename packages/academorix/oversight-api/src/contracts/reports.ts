@@ -9,6 +9,8 @@ import type {
   IsoDate,
   IsoDateTime,
   OfficialRef,
+  Page,
+  PageQuery,
   Rate,
   ReportsThrough,
   SportKey,
@@ -118,11 +120,16 @@ export interface ReportExport {
   expiresAt?: IsoDateTime;
 }
 
-export interface ReportExportsView {
-  items: readonly ReportExport[];
+export interface ReportExportsView extends Page<ReportExport> {
   /** Exports this month, the listed ones included. */
   thisMonth: number;
   keptYears: number;
+}
+
+/** The record of exports is read a cursor page at a time, newest first. */
+export interface ReportExportsQuery extends PageQuery {
+  /** Only the exports of these reports (a page that lists its own reports' exports). Absent: all. */
+  reportIds?: readonly string[];
 }
 
 export interface MinisterReport {
@@ -377,7 +384,7 @@ export interface ReportsApi {
   recordReportExport(
     input: { reportId: string; format: ReportFormat } & Idempotent,
   ): Promise<ReportExport>;
-  listReportExports(): Promise<ReportExportsView>;
+  listReportExports(query?: ReportExportsQuery): Promise<ReportExportsView>;
   setReportStarred(
     input: { reportId: string; starred: boolean } & Idempotent,
   ): Promise<{ reportId: string; starred: boolean }>;

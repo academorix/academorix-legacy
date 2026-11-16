@@ -11,11 +11,7 @@ import {
   type RetentionRow,
   type SportKey,
 } from "@academorix/oversight-api";
-import {
-  useParticipation,
-  useRecordReportExport,
-  useReportExports,
-} from "@academorix/oversight-api/react";
+import { useParticipation, useRecordReportExport } from "@academorix/oversight-api/react";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
@@ -24,6 +20,7 @@ import { useSearchParams } from "react-router";
 import { OfficialLine } from "@/components/case-kit";
 import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { KpiTile, KpiTiles } from "@/components/kpi";
@@ -447,8 +444,14 @@ function Retention({ view }: { view: ParticipationView }) {
 function Exports({ session }: { session: OversightSession }) {
   const { t, td, text } = useI18n();
   const { date, time, n } = useFmt();
-  const exports = useReportExports();
-  type Row = NonNullable<typeof exports.data>["items"][number];
+  // Only the exports of this page's own reports: the server's filter, a page at a time.
+  const { state: exports, paging } = useCursorList(
+    "reports",
+    "listReportExports",
+    { reportIds: REPORTS },
+    { tableId: "participation-exports", getId: (r) => r.id },
+  );
+  type Row = NonNullable<typeof exports.data>[number];
   const columns: SummaryColumn<Row>[] = [
     {
       id: "report",
@@ -486,8 +489,7 @@ function Exports({ session }: { session: OversightSession }) {
   ];
   return (
     <QueryState query={exports} rows={4}>
-      {(d) => {
-        const mine = d.items.filter((r) => REPORTS.includes(r.reportId));
+      {(mine) => {
         return (
           <Panel title={t("oversight.participation.exports.title")}>
             <p className="mb-3 text-xs text-muted">
@@ -501,6 +503,7 @@ function Exports({ session }: { session: OversightSession }) {
                 columns={columns}
                 getRowId={(r) => r.id}
                 minWidth={720}
+                paging={paging}
                 rows={mine}
               />
             ) : (

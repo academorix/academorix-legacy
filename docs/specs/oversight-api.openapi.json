@@ -3540,7 +3540,7 @@
      "academies"
     ],
     "summary": "The register: lowest band first.",
-    "description": "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. The list is never ordered by a number about children: an order would give away a suppressed count\n\nContract: The register: lowest band first. `total` counts every academy in view, named or not.\n\nWho: `academies` section. Levels: A, B, C.",
+    "description": "`Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended`. `sort` is `band` (the default), `name`, `licenceExpiry` or `lastInspection`, with `order` `asc` (the default) or `desc`; a row without the value comes last; anything else answers `invalid_argument`. `bounds` is west, south, east, north in degrees (four `bounds` query values, in that order): only academies with a branch inside the box, which is the map's \"In view\" list (an academy with no place on the map is not in it, and `total` counts the academies in the box); a box that is not four ordered numbers answers `invalid_argument` on `bounds`. `plannable` `true` keeps the academies the caller may plan an inspection for (the sheet's choice; `total` counts them). The list is never ordered by a number about children: an order would give away a suppressed count\n\nContract: The register: lowest band first. `total` counts every academy in view, named or not.\n\nWho: `academies` section. Levels: A, B, C.",
     "parameters": [
      {
       "name": "sort",
@@ -3651,6 +3651,41 @@
         "academorix",
         "import"
        ]
+      }
+     },
+     {
+      "name": "bounds",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "items": false,
+       "minItems": 4,
+       "maxItems": 4
+      },
+      "style": "form",
+      "explode": true
+     },
+     {
+      "name": "plannable",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
       }
      },
      {
@@ -6950,7 +6985,7 @@
      "cases"
     ],
     "summary": "Cases in reach, in the order they were opened, with the figures of the head.",
-    "description": "`Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }` and `canIssueSteps`. `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)\n\nContract: Cases in reach, in the order they were opened, with the figures of the head.\n\nWho: `cases` section. Levels: B.",
+    "description": "`Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, measureKinds, lateAppeals, notStarted, closedThisYear }`, `canIssueSteps` and `owners` (whoever owns a case in the `scope`, before `ownerId`, `step` and `search` narrow it: the choices of the Owner filter, by name). `academyId` cuts the list to one academy's cases (an academy outside reach or unknown is an empty list). `search` matches the case number, the academy's name or its licence number (case and surrounding space ignored, inside the caller's reach and the chosen view, `total` counts what matched); it never matches a person. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal` (a pending appeal, a late one waiting for the chair included); `closed` (this year). The `summary` follows `scope`, `ownerId`, `academyId` and `search` (never `step` or the page): narrowed by any of the last three, each figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens); unnarrowed it is the whole view's figures, which also count cases the sample cannot name (`contract.casescounts.test.ts`)\n\nContract: Cases in reach, in the order they were opened, with the figures of the head.\n\nWho: `cases` section. Levels: B.",
     "parameters": [
      {
       "name": "scope",
@@ -9831,8 +9866,42 @@
      "reports"
     ],
     "summary": "listReportExports",
-    "description": "the one log: a job's line gains `exportId`, `state` and `expiresAt`; there is no second list (`listExports` is this call)\n\nWho: . Levels: -.",
+    "description": "the one log: a job's line gains `exportId`, `state` and `expiresAt`; there is no second list (`listExports` is this call). A `Page` of the lines, newest first (`cursor`, `limit` 1 to 100, default 25; `total` is every line the filter keeps; `reportIds` keeps only the lines of those reports), with `thisMonth` and `keptYears` on every page\n\nWho: . Levels: -.",
     "parameters": [
+     {
+      "name": "reportIds",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "style": "form",
+      "explode": true
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "description": "Opaque: send back exactly the `nextCursor` of the last page; never build one."
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "description": "Rows per page (1 to 100)."
+      }
+     },
      {
       "$ref": "#/components/parameters/RequestId"
      },
@@ -25475,6 +25544,31 @@
        "import"
       ]
      },
+     "bounds": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "West, south, east, north in degrees: only academies with a branch inside the box (the map's\n\"In view\" list). An academy with no place on the map is not in it. `total` counts the academies\nin the box. Not four numbers in order, or west east of east, is `invalid_argument` (`bounds`)."
+     },
+     "plannable": {
+      "type": "boolean",
+      "description": "`true`: only academies the caller may plan an inspection for (a row's `canPlanInspection`),\nwhich is the choice of the \"Plan an inspection\" sheet. `total` counts them."
+     },
      "cursor": {
       "type": "string"
      },
@@ -39352,6 +39446,13 @@
      "canIssueSteps": {
       "type": "boolean"
      },
+     "owners": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OfficialRef"
+      },
+      "description": "Who owns a case in the query's `scope`, before `ownerId`, `step` and `search` narrow it (so the\nowner filter does not shrink to the one chosen): the choices of the Owner filter, by name."
+     },
      "items": {
       "type": "array",
       "items": {
@@ -39370,6 +39471,7 @@
     "required": [
      "summary",
      "canIssueSteps",
+     "owners",
      "items",
      "total"
     ],
@@ -59779,27 +59881,57 @@
     "additionalProperties": false,
     "description": "One line of the record of exports."
    },
+   "ReportExportsQuery": {
+    "type": "object",
+    "properties": {
+     "reportIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only the exports of these reports (a page that lists its own reports' exports). Absent: all."
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number",
+      "description": "1 to 100; the server's default is 25."
+     }
+    },
+    "additionalProperties": false,
+    "description": "The record of exports is read a cursor page at a time, newest first."
+   },
    "ReportExportsView": {
     "type": "object",
     "properties": {
-     "items": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/ReportExport"
-      }
-     },
      "thisMonth": {
       "type": "number",
       "description": "Exports this month, the listed ones included."
      },
      "keptYears": {
       "type": "number"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ReportExport"
+      }
+     },
+     "nextCursor": {
+      "type": "string",
+      "description": "Opaque. Absent on the last page."
+     },
+     "total": {
+      "type": "number",
+      "description": "Rows matching the query across all pages."
      }
     },
     "required": [
-     "items",
      "thisMonth",
-     "keptYears"
+     "keptYears",
+     "items",
+     "total"
     ],
     "additionalProperties": false
    },

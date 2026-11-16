@@ -1,10 +1,6 @@
 import type { InspectionKind, InspectionPlanOptions } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import {
-  useAcademies,
-  useInspectionPlanOptions,
-  usePlanInspection,
-} from "@academorix/oversight-api/react";
+import { useInspectionPlanOptions, usePlanInspection } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
@@ -14,6 +10,7 @@ import { BandChip, LicenceChip, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
+import { AcademyPicker } from "@/components/academy-picker";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -342,11 +339,8 @@ export function PlanInspectionSheet({
   // The last step: what was planned, as a sentence. Nothing is left to lose once it shows.
   const [done, setDone] = useState<string | null>(null);
   const academyId = preset ?? picked;
-  const academies = useAcademies({ limit: 100 });
   const options = useInspectionPlanOptions(academyId);
   const plan = usePlanInspection();
-
-  const choices = (academies.data?.items ?? []).filter((a) => a.canPlanInspection);
 
   return (
     <OverlaySheet
@@ -389,10 +383,11 @@ export function PlanInspectionSheet({
       ) : (
         <>
           {preset ? null : (
-            <Picker
+            <AcademyPicker
+              plannable
               isRequired
               label={t("oversight.drawer.academy.label")}
-              options={choices.map((a) => ({ id: a.academy.id, label: text(a.academy.name) }))}
+              selectedLabel={options.data ? text(options.data.academy.name) : undefined}
               value={picked}
               onChange={setPicked}
             />

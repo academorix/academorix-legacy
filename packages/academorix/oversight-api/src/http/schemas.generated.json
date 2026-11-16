@@ -974,6 +974,8 @@
     "band": false,
     "licenceStatus": false,
     "reportsThrough": false,
+    "bounds": false,
+    "plannable": false,
     "cursor": false,
     "limit": false
    },
@@ -2288,9 +2290,15 @@
   },
   "listReportExports": {
    "deprecated": false,
-   "inputOptional": false,
-   "inputFields": null,
-   "input": null,
+   "inputOptional": true,
+   "inputFields": {
+    "reportIds": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/ReportExportsQuery"
+   },
    "output": {
     "$ref": "#/$defs/ReportExportsView"
    }
@@ -5756,6 +5764,31 @@
       "academorix",
       "import"
      ]
+    },
+    "bounds": {
+     "type": "array",
+     "prefixItems": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "number"
+      },
+      {
+       "type": "number"
+      },
+      {
+       "type": "number"
+      }
+     ],
+     "items": false,
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "West, south, east, north in degrees: only academies with a branch inside the box (the map's\n\"In view\" list). An academy with no place on the map is not in it. `total` counts the academies\nin the box. Not four numbers in order, or west east of east, is `invalid_argument` (`bounds`)."
+    },
+    "plannable": {
+     "type": "boolean",
+     "description": "`true`: only academies the caller may plan an inspection for (a row's `canPlanInspection`),\nwhich is the choice of the \"Plan an inspection\" sheet. `total` counts them."
     },
     "cursor": {
      "type": "string"
@@ -19634,6 +19667,13 @@
     "canIssueSteps": {
      "type": "boolean"
     },
+    "owners": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OfficialRef"
+     },
+     "description": "Who owns a case in the query's `scope`, before `ownerId`, `step` and `search` narrow it (so the\nowner filter does not shrink to the one chosen): the choices of the Owner filter, by name."
+    },
     "items": {
      "type": "array",
      "items": {
@@ -19652,6 +19692,7 @@
    "required": [
     "summary",
     "canIssueSteps",
+    "owners",
     "items",
     "total"
    ],
@@ -40061,27 +40102,57 @@
    "additionalProperties": false,
    "description": "One line of the record of exports."
   },
+  "ReportExportsQuery": {
+   "type": "object",
+   "properties": {
+    "reportIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Only the exports of these reports (a page that lists its own reports' exports). Absent: all."
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
+   "additionalProperties": false,
+   "description": "The record of exports is read a cursor page at a time, newest first."
+  },
   "ReportExportsView": {
    "type": "object",
    "properties": {
-    "items": {
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/ReportExport"
-     }
-    },
     "thisMonth": {
      "type": "number",
      "description": "Exports this month, the listed ones included."
     },
     "keptYears": {
      "type": "number"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReportExport"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
     }
    },
    "required": [
-    "items",
     "thisMonth",
-    "keptYears"
+    "keptYears",
+    "items",
+    "total"
    ],
    "additionalProperties": false
   },

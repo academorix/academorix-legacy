@@ -100,7 +100,7 @@ import {
   lastInspectionOf,
   nextInspectionOf,
 } from "./inspections-data";
-import { BAND_ORDER, filtered, licenceMatches, namedIn } from "./map";
+import { BAND_ORDER, filtered, licenceMatches, namedIn, onMap } from "./map";
 import { privacyFor } from "./privacy";
 import {
   academyInitials,
@@ -140,6 +140,16 @@ const REGISTER_SORTS: readonly RegisterSortKey[] = [
   "licenceExpiry",
   "lastInspection",
 ];
+
+/** A branch of the academy sits inside the box (west, south, east, north): the map's "In view". */
+function placedIn(a: WorldAcademy, box: readonly number[]): boolean {
+  return (
+    onMap(a) &&
+    a.branches.some(
+      (b) => b.at[0] >= box[0]! && b.at[0] <= box[2]! && b.at[1] >= box[1]! && b.at[1] <= box[3]!,
+    )
+  );
+}
 
 function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
   // An academy added in the demo has no place in the sample tables below.
@@ -941,6 +951,21 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
             { field: "limit", message: "1 to 100" },
           ]);
         const q = query.q?.trim().toLowerCase();
+        const box = query.bounds;
+        if (
+          box !== undefined &&
+          (box.length !== 4 ||
+            !box.every(Number.isFinite) ||
+            box[0] > box[2] ||
+            box[1] > box[3] ||
+            box[0] < -180 ||
+            box[2] > 180 ||
+            box[1] < -90 ||
+            box[3] > 90)
+        )
+          throw new ApiError("invalid_argument", "The box is west, south, east, north.", [
+            { field: "bounds", message: "west, south, east, north in degrees" },
+          ]);
         const added = addedIn(caller.world, rt.state, leaves).filter(
           (a) =>
             (!query.sport || a.sports.includes(query.sport)) &&
@@ -962,6 +987,9 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
           .filter(
             (a) =>
               (!query.band || a.band === query.band) &&
+              (!box || placedIn(a, box)) &&
+              (!query.plannable ||
+                (caller.official.can.planInspections && a.licence.status !== "applicant")) &&
               licenceMatches(a.licence.status, query.licenceStatus) &&
               (!q ||
                 Object.values(a.name).some((n) => n.toLowerCase().includes(q)) ||
@@ -1010,12 +1038,13 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
           nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           // Every academy of the view counts; the sample world can name only some of them. A
           // search finds named academies only.
-          total: q
-            ? named.length
-            : Math.max(
-                named.length - kept,
-                leaves.reduce((n, l) => n + countIn(l, query), 0),
-              ) + kept,
+          total:
+            q || box || query.plannable
+              ? named.length
+              : Math.max(
+                  named.length - kept,
+                  leaves.reduce((n, l) => n + countIn(l, query), 0),
+                ) + kept,
         };
       }),
 

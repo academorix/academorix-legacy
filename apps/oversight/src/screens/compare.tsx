@@ -1,6 +1,6 @@
 import type { CompareColumn, CompareView, OversightSession } from "@academorix/oversight-api";
 import { COMPARE_MAX } from "@academorix/oversight-api";
-import { useAcademies, useCompare } from "@academorix/oversight-api/react";
+import { useCompare } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleXmark, Xmark } from "@gravity-ui/icons";
 import { useSearchParams } from "react-router";
 
@@ -26,7 +26,7 @@ import {
   usePrivacyText,
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
+import { AcademyPicker } from "@/components/academy-picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -466,22 +466,17 @@ export function CompareScreen({ session }: { session: OversightSession }) {
         };
       }
     : null;
-  const options = useAcademies({ limit: 100 });
-
-  const choices = (options.data?.items ?? [])
-    .filter((a) => !ids.includes(a.academy.id))
-    .map((a) => ({ id: a.academy.id, label: text(a.academy.name) }));
   const picker = (
     <div className="max-w-sm min-w-60">
-      <Picker
-        isDisabled={ids.length >= COMPARE_MAX}
-        label={t("oversight.compare.add")}
+      <AcademyPicker
         description={
           ids.length >= COMPARE_MAX
             ? t("oversight.compare.full", { max: COMPARE_MAX })
             : t("oversight.compare.addUpTo", { max: COMPARE_MAX })
         }
-        options={choices}
+        exclude={ids}
+        isDisabled={ids.length >= COMPARE_MAX}
+        label={t("oversight.compare.add")}
         value={null}
         onChange={(id) => id && setIds([...ids, id])}
       />

@@ -4,7 +4,8 @@ import type {
   InspectionRow,
   OversightSession,
 } from "@academorix/oversight-api";
-import { useAcademyInspections, useCases } from "@academorix/oversight-api/react";
+import { useAcademyInspections } from "@academorix/oversight-api/react";
+
 import { CircleCheck, ListCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
@@ -19,6 +20,7 @@ import {
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import {
   Panel,
   PersonLine,
@@ -224,22 +226,28 @@ function useCaseColumns(): SummaryColumn<CaseRow>[] {
 export function CasesTab({ page }: { page: AcademyPage }) {
   const { t } = useI18n();
   const routeSheet = useRouteSheet();
-  const cases = useCases({ academyId: page.academy.id, limit: 100 });
+  const { state: cases, paging } = useCursorList(
+    "cases",
+    "listCases",
+    { academyId: page.academy.id },
+    { tableId: "academy-cases", getId: (row) => row.id },
+  );
   const columns = useCaseColumns();
   return (
     <QueryState query={cases} rows={5}>
-      {(data) => (
+      {(rows) => (
         <Panel
           aside={<ActionLink href="/cases">{t("oversight.academy.cases.all")}</ActionLink>}
           title={t("oversight.academy.cases.title")}
         >
-          {data.items.length ? (
+          {rows.length ? (
             <SummaryTable
               caption={t("oversight.academy.cases.title")}
               columns={columns}
               getRowId={(row) => row.id}
               minWidth={900}
-              rows={data.items}
+              paging={paging}
+              rows={rows}
             />
           ) : (
             <EmptyState

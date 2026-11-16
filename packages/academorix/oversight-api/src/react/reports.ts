@@ -1,3 +1,4 @@
+import type { ReportExportsQuery } from "../contracts/reports";
 import { useOversightRead, useOversightWrite } from "./hooks";
 
 /** The catalogue in groups, the scheduled sends and the head's counts. */
@@ -7,8 +8,9 @@ export const useReports = () => useOversightRead("reports", "listReports");
 export const useMinisterReport = (month?: string) =>
   useOversightRead("reports", "getMinisterReport", { month });
 
-/** The record of exports, newest first. */
-export const useReportExports = () => useOversightRead("reports", "listReportExports");
+/** The record of exports, newest first, one page (a screen's list reads it with `useCursorList`). */
+export const useReportExports = (query: ReportExportsQuery = {}) =>
+  useOversightRead("reports", "listReportExports", query);
 
 /** Records an export. The record and the catalogue's "last run" follow. */
 export const useRecordReportExport = () => useOversightWrite("recordReportExport", ["reports"]);

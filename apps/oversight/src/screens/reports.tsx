@@ -8,7 +8,6 @@ import type {
 } from "@academorix/oversight-api";
 import {
   useRemoveReportSchedule,
-  useReportExports,
   useReports,
   useSetReportStarred,
 } from "@academorix/oversight-api/react";
@@ -20,6 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Panel, QueryState, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { MenuButton } from "@/components/menu-button";
@@ -462,7 +462,19 @@ function Exports() {
   const { t } = useI18n();
   const { n, date, time } = useFmt();
   const words = useReportWords();
-  const exports = useReportExports();
+  const {
+    state: exports,
+    paging,
+    first,
+  } = useCursorList(
+    "reports",
+    "listReportExports",
+    {},
+    {
+      tableId: "report-exports",
+      getId: (r) => r.id,
+    },
+  );
   const columns: SummaryColumn<ReportExport>[] = [
     {
       id: "when",
@@ -500,25 +512,28 @@ function Exports() {
   ];
   return (
     <QueryState query={exports} rows={6}>
-      {(d) => (
+      {(rows) => (
         <Panel
           aside={
-            <span className="text-xs text-muted">
-              {t("oversight.reports.exports.head", {
-                count: n(d.thisMonth),
-                years: n(d.keptYears),
-              })}
-            </span>
+            first ? (
+              <span className="text-xs text-muted">
+                {t("oversight.reports.exports.head", {
+                  count: n(first.thisMonth),
+                  years: n(first.keptYears),
+                })}
+              </span>
+            ) : null
           }
           title={t("oversight.reports.exports.title")}
         >
-          {d.items.length ? (
+          {rows.length ? (
             <SummaryTable
               caption={t("oversight.reports.exports.title")}
               columns={columns}
               getRowId={(r) => r.id}
               minWidth={760}
-              rows={d.items}
+              paging={paging}
+              rows={rows}
             />
           ) : (
             <p className="text-sm text-muted">{t("oversight.reports.exports.empty")}</p>

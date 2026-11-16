@@ -69,6 +69,17 @@ export interface AcademiesQuery extends PageQuery {
   band?: Band;
   licenceStatus?: RegisterLicenceFilter;
   reportsThrough?: ReportsThrough;
+  /**
+   * West, south, east, north in degrees: only academies with a branch inside the box (the map's
+   * "In view" list). An academy with no place on the map is not in it. `total` counts the academies
+   * in the box. Not four numbers in order, or west east of east, is `invalid_argument` (`bounds`).
+   */
+  bounds?: readonly [west: number, south: number, east: number, north: number];
+  /**
+   * `true`: only academies the caller may plan an inspection for (a row's `canPlanInspection`),
+   * which is the choice of the "Plan an inspection" sheet. `total` counts them.
+   */
+  plannable?: boolean;
 }
 
 export interface AcademyLicenceSummary {

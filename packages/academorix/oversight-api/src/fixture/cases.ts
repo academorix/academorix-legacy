@@ -773,6 +773,12 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           total: narrowed ? named.length : Math.max(named.length, counted),
           summary: narrowed ? narrowedSummary(inView, year) : casesSummary(rt.state, leaves),
           canIssueSteps: caller.official.can.issueCaseSteps,
+          // Whoever owns a case in the scope, before the owner, tab and words narrow it.
+          owners: [
+            ...new Map(
+              all.map((c) => world.officialRef(c.seed.owner)).map((o) => [o.id, o]),
+            ).values(),
+          ].sort((a, b) => a.name.en.localeCompare(b.name.en) || a.id.localeCompare(b.id)),
         };
       }),
 

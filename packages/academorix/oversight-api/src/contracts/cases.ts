@@ -133,6 +133,11 @@ export interface CasesSummary {
 export interface CasesPage extends Page<CaseRow> {
   summary: CasesSummary;
   canIssueSteps: boolean;
+  /**
+   * Who owns a case in the query's `scope`, before `ownerId`, `step` and `search` narrow it (so the
+   * owner filter does not shrink to the one chosen): the choices of the Owner filter, by name.
+   */
+  owners: readonly OfficialRef[];
 }
 
 export type CaseEntryKind =

@@ -8,7 +8,6 @@ import type {
   RegisterRow,
 } from "@academorix/oversight-api";
 import {
-  useAcademies,
   useCoverage,
   useDrawnArea,
   usePlanningZones,
@@ -33,6 +32,7 @@ import { useSearchParams } from "react-router";
 import { AcademiesSwitch } from "@/components/academies-switch";
 import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import {
   LazyOversightMap,
   type MapBounds,
@@ -51,6 +51,7 @@ import { useI18n } from "@/lib/i18n";
 import { AREA_ZOOM } from "@/lib/map-config";
 import {
   DEFAULT_COVERAGE_SPORT,
+  inBounds,
   metricOf,
   modeOf,
   parseMapView,
@@ -77,7 +78,7 @@ import {
 import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
 import { HeatFigures, useHeatMarks } from "./map-layer-heat";
 import { LayersBody } from "./map-layers";
-import { ListBody, ListHead, inViewCount, type ListSort } from "./map-list";
+import { ListBody, ListHead, roundBox, type ListSort } from "./map-list";
 import { MapDetails, NothingChosen } from "./map-details";
 import { LegendBody, MonthSlider } from "./map-panels";
 import { Block } from "./map-parts";
@@ -204,7 +205,6 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const academies = useMapAcademies(filters);
   // The same call without filters: who is inside reach, for the search and the area groups.
   const reach = useMapAcademies({});
-  const list = useAcademies({ ...filters, sort, limit: 100 });
 
   const metric = metricOf(view.figures);
   const heatQuery = {
@@ -235,6 +235,16 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const heatMarks = useHeatMarks(session);
   const coverageMarks = useCoverageMarks();
   const data = academies.data;
+  // The "In view" list is the server's: once the map was moved (some branch is outside the box) the
+  // list asks for the academies inside it, a cursor page at a time; until then it is every match.
+  const moved = data ? data.branches.some((b) => !inBounds(b.at, bounds)) : false;
+  const box = moved && bounds ? roundBox(bounds) : undefined;
+  const { state: list, paging: listPaging } = useCursorList(
+    "academies",
+    "listAcademies",
+    { ...filters, sort, ...(box ? { bounds: box } : {}) },
+    { tableId: "map-list", getId: (row) => row.academy.id, enabled: data !== undefined },
+  );
 
   /* What is chosen: in the address, so a link and a reload keep it (UI standard W7). */
   const selection = useMemo(() => parseSelection(new URLSearchParams(query).get("sel")), [query]);
@@ -643,7 +653,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
     select({ kind, id }, { at, zoom: kind === "office" ? SPLIT_ZOOM : 10 });
   };
 
-  const inView = data ? inViewCount(data, bounds) : undefined;
+  const inView = data ? (box ? listPaging.total : data.matching) : undefined;
   const listHead = <ListHead data={data} inView={inView} sort={sort} onSort={setSort} />;
   const listBody = data ? (
     <div className="space-y-5">
@@ -653,6 +663,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
         bounds={bounds}
         data={data}
         list={list}
+        paging={listPaging}
         selection={selection}
         session={session}
         view={view}

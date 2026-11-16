@@ -101,7 +101,7 @@ describe("website migrations", () => {
         "/pricing/add-ons/own-domain",
         "/pricing/add-ons/payroll-wps",
         "/pricing/add-ons/shop",
-        "/pricing/add-ons/operations",
+        "/pricing/add-ons/workforce",
         "/product/shop",
       ])
         expect(chips.find((x) => x.key === key)?.status, key).toBe("live");

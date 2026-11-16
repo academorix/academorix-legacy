@@ -1085,15 +1085,11 @@ const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => stri
   ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
 
 /**
- * The status chip from the price book: on sale today is Live, the rest is Coming. Own domain and
- * payroll are Live by the owner's decision of 2026-11-16 (`OWNER_LIVE_SLUGS`, the site's own record)
- * until the price book says so too.
+ * The status chip of an add-on row. Every add-on is day one (owner, 2026-11-16), so every row is Live:
+ * the same list as `OWNER_LIVE_SLUGS` (the site's own record) until the price book says `live` for
+ * each of them. A row the price book does not hold keeps what its own definition says.
  */
-const OWNER_LIVE_IDS: readonly AddOnId[] = ["own_domain", "payroll"];
-const STATUS = (id: AddOnId) =>
-  ADD_ONS[id].launchState === "live" || OWNER_LIVE_IDS.includes(id)
-    ? ({ kind: "live", label: "Live" } as const)
-    : ({ kind: "coming", label: "Coming" } as const);
+const STATUS = (_id: AddOnId) => ({ kind: "live", label: "Live" }) as const;
 const LIVE = { kind: "live", label: "Live" } as const;
 
 const row = (
@@ -1234,7 +1230,7 @@ const PRICE_TABLE: GrowPricesSection = {
           note: "Cuts and collages from match video",
           // Owner decision of 15 Nov: not priced yet.
           cells: ACADEMY_PLAN_IDS.map(() => ({ text: "Price shown at checkout" })),
-          status: { kind: "coming", label: "Coming" },
+          status: LIVE,
         },
       ],
     },

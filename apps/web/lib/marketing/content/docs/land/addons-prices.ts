@@ -42,7 +42,7 @@ export const ADDON_SLUGS = [
   "background-check",
   "showcase-studio",
   "shop",
-  "operations",
+  "workforce",
 ] as const;
 export type AddOnSlug = (typeof ADDON_SLUGS)[number];
 
@@ -63,7 +63,20 @@ export const ADDON_OF: Readonly<Record<AddOnSlug, AddOnId | null>> = {
   "background-check": "background_checks",
   "showcase-studio": null,
   shop: null,
-  operations: null,
+  workforce: null,
+};
+
+/**
+ * Workforce (tasks, checklists, duty rota) was the Operations add-on: the page address and the words
+ * say Workforce (owner, 16 Nov, D2), the price book's id stays `operations` until the build lane
+ * renames it. Where a page's slug and an add-on id are mapped (the pricing cards' ids, the Ops
+ * record), this is the mapping.
+ */
+export const PRICE_BOOK_ID: Readonly<Partial<Record<AddOnSlug, string>>> = {
+  workforce: "operations",
+};
+export const SLUG_OF_PRICE_BOOK_ID: Readonly<Record<string, AddOnSlug>> = {
+  operations: "workforce",
 };
 
 /* ─── formatting ────────────────────────────────────────────────────────────────────────── */
@@ -121,20 +134,17 @@ function needsLine(id: AddOnId | null, fallback: string): string {
 }
 
 /**
- * Add-ons the owner said are Live (2026-11-16: "the release will contain them and the price book
- * must say so"): own domain, payroll and WPS, Shop, Operations. The price book (`launchState`
- * "soon") is the build lane's and is not edited here, so the site's own status record carries the
- * decision: this list is its build-time copy, and the Ops status chips `/pricing/add-ons/<slug>`
- * (seeded Live by `services/platform/website/migrations/5_*`) are the same record read at run time
+ * Add-ons the owner said are Live (2026-11-16: "every add-on is day one": own domain, white label,
+ * own email sender, own WhatsApp number, SMS sender, branded store app, video analysis, payroll and
+ * WPS, e-signatures, developer API, live streaming, ads connector, background check, Showcase
+ * studio, Shop and Workforce). The price book (`launchState` "soon") is the build lane's and is not
+ * edited here, so the site's own status record carries the decision: this list is its build-time
+ * copy, and the Ops status chips `/pricing/add-ons/<slug>` (seeded Live by
+ * `services/platform/website/migrations/5_*`) are the same record read at run time
  * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
  * `live` for it: the two then agree on their own.
  */
-export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = [
-  "own-domain",
-  "payroll-wps",
-  "shop",
-  "operations",
-];
+export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS;
 
 /** The status chip key of an add-on page in the Ops status record. */
 export const addOnChipKey = (slug: string): string => `/pricing/add-ons/${slug}`;
@@ -248,8 +258,8 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     };
   }
   if (!id) {
-    // Showcase, Shop and Operations: the price book does not price them yet. As the pricing page
-    // has it, Shop and Operations are included on Business and Enterprise.
+    // Showcase, Shop and Workforce: the price book does not price them yet. As the pricing page
+    // has it, Shop and Workforce are included on Business and Enterprise.
     return {
       lead: AT_CHECKOUT,
       leadNote: "",
@@ -492,7 +502,7 @@ const TITLES: Partial<Record<AddOnSlug, string>> = {
   "background-check": "Background check",
   "showcase-studio": "Showcase studio",
   shop: "Shop",
-  operations: "Operations",
+  workforce: "Workforce",
 };
 export const titleFor = (slug: AddOnSlug): string => TITLES[slug] ?? slug;
 

@@ -15,8 +15,8 @@
  * `ACADEMY_PLANS` / `PLAN_CATALOGUE`, add-on prices and inclusion from `ADD_ONS` (the pricing
  * catalogue, D1–D29 accepted 2026-11-15, AED), usage prices from `METERS`, the example month from
  * the catalogue's rater (`cappedMonth`), the trial from `TRIAL_*`. Canvas v22 (LandPricing,
- * LandPricingAddOns, LandPricingCurrencies, LandPricingPhone) shows add-on prices with a "Coming"
- * chip where the purchase flow is not built yet; the chips follow the boards.
+ * LandPricingAddOns, LandPricingCurrencies, LandPricingPhone) showed add-on prices with a "Coming"
+ * chip; since the owner's review (16 Nov: every add-on is day one) no add-on card carries one.
  *
  * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices show, the page says no VAT
  * is charged (`VAT_NOTE`; owner, 15 Nov 2026: "No VAT charged", never "before VAT").
@@ -672,8 +672,8 @@ const ADD_ON_ITEMS = [
   },
   {
     id: "operations",
-    name: "Operations",
-    body: "Staff tasks and checklists, the duty rota and inventory, in one place for your team.",
+    name: "Workforce",
+    body: "Staff tasks and checklists and the duty rota, in one place for your team.",
     price: null,
   },
 ];
@@ -698,7 +698,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "white_label",
     icon: "tag",
-    status: "coming",
     featured: true,
     price: `${tok(priceOn("white_label", "pro"))} a month`,
     summary: `From ${NAME("pro")}: no Powered by Academorix. Included on ${includedOn("white_label").replace(", ", " and ")}.`,
@@ -711,7 +710,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "email_sender",
     icon: "mail",
-    status: "coming",
     facts: [
       { label: "Price", value: `${tok(priceOn("email_sender", "starter"))} a month` },
       { label: "Included on", value: includedOn("email_sender") },
@@ -721,7 +719,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "whatsapp_number",
     icon: "comments",
-    status: "coming",
     facts: [
       { label: "Price", value: pricesOn("whatsapp_number") },
       { label: "Set-up", value: `${tok(setupOf("whatsapp_number"))} once` },
@@ -740,7 +737,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "branded_app",
     icon: "phone",
-    status: "coming",
     featured: true,
     price: `${tok(priceOn("branded_app", "business"))} a month`,
     summary: `From ${NAME("business")}, billed yearly, plus ${tok(setupOf("branded_app"))} to set up.`,
@@ -815,7 +811,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "live_streaming",
     icon: "video",
-    status: "coming",
     facts: [
       { label: "Price", value: pricesOn("live_streaming") },
       { label: "Included on", value: includedOn("live_streaming") },
@@ -825,7 +820,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "ads_connector",
     icon: "megaphone",
-    status: "coming",
     facts: [
       { label: "Price", value: pricesOn("ads_connector") },
       { label: "Included on", value: includedOn("ads_connector") },
@@ -844,7 +838,6 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
     id: "showcase",
     icon: "person",
-    status: "coming",
     facts: [
       { label: "Price", value: AT_CHECKOUT },
       { label: "Consent", value: "A guardian's yes for every child" },
@@ -1023,13 +1016,14 @@ const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "m
       { item: "Training top", price: "AED 120.00", basket: "Basket, 2 items", count: "2" },
     ),
   },
+  // The card id is the price book's (`operations`); the page is Workforce (owner, 16 Nov, D2).
   operations: {
-    slug: "operations",
+    slug: "workforce",
     moment: moment(
       "A staff checklist with two tasks done and one waiting, and the person on duty",
       {
         t1: "Open the hall",
-        t2: "Count the balls",
+        t2: "Set out the cones",
         t3: "Lock up",
         duty: "On duty: Mariam Saleh",
       },
@@ -1497,15 +1491,6 @@ const PRICING_ADD_ONS: PageDoc = {
         termMonths: "{count} months",
         caption: "Prices in {currency}",
         phoneHint: "No VAT charged. Open a group to see its rows.",
-        statuses: [
-          "White label",
-          "Own email sender",
-          "Own WhatsApp number",
-          "Live streaming",
-          "Branded store app, billed yearly",
-          "Ads connector",
-          "Showcase studio",
-        ].map((feature) => ({ feature, status: "coming" as const })),
         checkCells: CHECK_CELLS,
         dashCells: DASH_CELLS,
         groupNotes: [
@@ -1590,7 +1575,7 @@ const PRICING_ADD_ONS: PageDoc = {
             // One cell across every plan: not priced in the price book yet.
             row("Showcase studio", `${AT_CHECKOUT}, on every plan`),
             perPlan("Shop", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
-            perPlan("Operations", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
+            perPlan("Workforce", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
             perPlan("Extra branch", (p) => addOnCell("extra_branch", p)),
             perPlan("Extra academy", (p) => addOnCell("extra_academy", p)),
             perPlan("Extra staff login", (p) => addOnCell("extra_staff_login", p)),

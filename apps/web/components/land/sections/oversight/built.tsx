@@ -55,7 +55,7 @@ export function OvsBuilt({ section }: SectionProps<OvsBuiltSection>) {
             <span className="ov-also-l">{section.providers.label}</span>
             <ul aria-label={section.providers.label} className="ov-also-list">
               {section.providers.items.map((item) => (
-                <li key={item} className="ov-tile">
+                <li key={item} className="ov-name">
                   {item}
                 </li>
               ))}

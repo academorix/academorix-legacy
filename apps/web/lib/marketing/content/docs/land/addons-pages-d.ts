@@ -325,8 +325,8 @@ function liveStreaming(base: AoHeroWords): Section[] {
         placeholder: "Write to the families",
         reactions: ["Heart", "Thumbs up", "Star"],
       },
-      caption: "A drawing of the planned view. Live streaming is not ready yet.",
-      alt: "A video player showing a planned preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.",
+      caption: "A drawing of the view, for an example academy.",
+      alt: "A video player showing a preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.",
       railAlt:
         "The families-only rail beside the player: a guardian writes that it is a great save by the keeper, another message is held for a moderator because it carries contact details, and reaction buttons sit below.",
     },
@@ -468,11 +468,11 @@ function adsConnector(base: AoHeroWords): Section[] {
           { who: "Athlete under 18", yes: false },
         ],
         targets: [
-          { name: "Meta", state: "Planned", note: "Connect on its own page" },
-          { name: "Google", state: "Planned", note: "Connect on its own page" },
+          { name: "Meta", state: "Not connected", note: "Connect on its own page" },
+          { name: "Google", state: "Not connected", note: "Connect on its own page" },
         ],
       },
-      alt: "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both marked Planned. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.",
+      alt: "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.",
     },
     {
       _type: "aoAdsLeaves",

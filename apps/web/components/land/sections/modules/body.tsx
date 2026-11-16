@@ -198,12 +198,13 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
   return (
     <Band section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
-      <div className={cn("mod-figs", `is-${layout}`)}>
+      <div className={cn("mod-figs", `is-${layout}`, section.panel && "is-panel")}>
         {section.figures.map((f, i) => (
           <Figure
             key={f.shot.src}
             delay={Math.min(i, 2) * 80}
             figure={f}
+            uid={`${section._key}-${i}`}
             settings={site.settings}
             sizes={
               layout === "wideTwo" && i === 0

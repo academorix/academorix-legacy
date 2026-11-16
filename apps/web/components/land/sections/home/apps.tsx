@@ -6,7 +6,7 @@ import type { AppShowcaseSection, HomeAppsSection, ProductShot } from "@/lib/mar
 import { More, Picto, Section } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { Lift, PhoneCrop } from "../../kit/frames";
-import { MotionRuntime, Stagger, motion } from "../../kit/motion";
+import { MotionRuntime, Stagger, Wipe, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
@@ -96,13 +96,19 @@ export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
         </>
       ) : null}
       {section.link ? (
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        // The way to the downloads moves in like the rest (owner, 16 Nov, H5): the brand's speed bars
+        // cross the row, then the button and its note rise 60 ms apart.
+        <Wipe
+          bg={section.tone === "muted" ? "var(--surface-secondary)" : "var(--background)"}
+          className="mt-10 flex flex-wrap items-center justify-center gap-3"
+          also={["stagger"]}
+        >
           <Cta href={section.link.href} size="lg" track="cta.home.apps.download" variant="outline">
             <ArrowDownToLine aria-hidden="true" className="size-4" />
             {section.link.label}
           </Cta>
           {section.linkNote ? <span className="ld-fine">{section.linkNote}</span> : null}
-        </div>
+        </Wipe>
       ) : null}
     </Section>
   );

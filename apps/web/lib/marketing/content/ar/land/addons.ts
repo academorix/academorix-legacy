@@ -5,12 +5,9 @@
  */
 export const STRINGS: Record<string, string> = {
   "You switch on Shop in Apps.": "تفعّل المتجر من التطبيقات.",
-  "You switch on Operations in Apps.": "تفعّل التشغيل من التطبيقات.",
   "How do I get it, and what will it cost?": "كيف أحصل عليه، وكم سيكلّف؟",
   "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "المتجر متاح الآن. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
-  "Operations is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "التشغيل متاح الآن. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
   "Your own domain: Your academy, at your own address": "نطاقك الخاص: أكاديميتك على عنوانك الخاص",
   "Add-on · built by Academorix": "إضافة · من تطوير Academorix",
   "All add-ons": "كل الإضافات",
@@ -256,10 +253,8 @@ export const STRINGS: Record<string, string> = {
     "يحتفظ باسم Academorix. أما تطبيق المتجر بعلامتك فإضافة منفصلة.",
   "Families must know who handles their data.": "على العائلات أن تعرف من يتولى بياناتها.",
   "What always keeps the Academorix name": "ما يحتفظ دائماً باسم Academorix",
-  "Three things for when it opens": "ثلاثة أمور لحين فتحها",
   "{{price:addon.white_label.pro}} a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
     "{{price:addon.white_label.pro}} شهرياً على الاحترافية. مشمولة في الأعمال والمؤسسات. تتطلب الاحترافية أو أعلى.",
-  "How it is planned to work": "كيف نخطط أن تعمل",
   "Add it in Apps": "أضفها من التطبيقات",
   "On Pro the owner adds it. On Business and Enterprise it is already in your plan.":
     "في الاحترافية يضيفها المالك. وفي الأعمال والمؤسسات هي ضمن خطتك أصلاً.",
@@ -327,7 +322,6 @@ export const STRINGS: Record<string, string> = {
   "Return them at the desk or renew them online.": "أعدهما عند المكتب أو جدّد إعارتهما عبر الإنترنت.",
   "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
     "صندوق وارد في تطبيق بريد. تُظهر أول رسالة، «جدول الفصل الثاني»، تغيّر المرسل من Elite Sports Academy عبر Academorix، notifications@academorix.com، إلى Elite Sports Academy مع علامة توثيق وhello@elitesports.ae.",
-  "Planned · Records": "مخطط · السجلات",
   "Open any email. See the proof.": "افتح أي رسالة. وانظر الدليل.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "يستطيع كل تطبيق بريد أن يُظهر من أرسل الرسالة ومن وقّعها ومن بعث بها. ومع مرسلك الخاص تكون الثلاثة نطاقك.",
@@ -360,7 +354,6 @@ export const STRINGS: Record<string, string> = {
   "Sent from hello@elitesports.ae": "Sent from hello@elitesports.ae",
   "One email opened to its header details. From Elite Sports Academy, hello@elitesports.ae. Signed by mail.elitesports.ae. Mailed by mail.elitesports.ae. The three records SPF, DKIM and Return path light up one by one.":
     "رسالة واحدة مفتوحة على تفاصيل رأسها. من Elite Sports Academy، hello@elitesports.ae. موقّعة من mail.elitesports.ae. ومُرسلة بواسطة mail.elitesports.ae. وتضيء السجلات الثلاثة SPF وDKIM ومسار العودة واحداً تلو الآخر.",
-  "Planned · A safe start": "مخطط · بداية آمنة",
   "A test first, and a safe fallback": "اختبار أولاً، وبديل آمن",
   "Nothing goes out from your address until a test passes. If a record breaks later, nothing is held back.":
     "لا يخرج شيء من عنوانك حتى ينجح الاختبار. وإن تعطل سجل لاحقاً فلن يُحجب شيء.",
@@ -1296,10 +1289,6 @@ export const STRINGS: Record<string, string> = {
   Heart: "قلب",
   "Thumbs up": "إعجاب",
   Star: "نجمة",
-  "A drawing of the planned view. Live streaming is not ready yet.":
-    "رسم للعرض المخطَّط. البث المباشر ليس جاهزاً بعد.",
-  "A video player showing a planned preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.":
-    "مشغّل فيديو يعرض معاينة مخطَّطة لمباراة فتيات تحت 12 سنة ضد Harbour Juniors. حالة «معاينة» تومض، وعدّاد أمثلة للعائلات يرتفع إلى 42، وشريط الإعادة يمتلئ حتى 27:30 من 38:12.",
   "The families-only rail beside the player: a guardian writes that it is a great save by the keeper, another message is held for a moderator because it carries contact details, and reaction buttons sit below.":
     "شريط العائلات فقط بجانب المشغّل: ولي أمر يكتب أنها تصدٍّ رائع من الحارسة، ورسالة أخرى محجوبة بانتظار مشرف لأنها تحمل بيانات تواصل، وأزرار التفاعل تحتها.",
   "Who can watch": "من يستطيع المشاهدة",
@@ -1358,8 +1347,6 @@ export const STRINGS: Record<string, string> = {
   "A stream paused for review keeps its replay until the review ends. If a guardian withdraws video consent, the replays their child is in are deleted within a day.":
     "يحتفظ البث المتوقف للمراجعة بإعادته إلى أن تنتهي المراجعة. وإذا سحب ولي أمر موافقته على الفيديو، تُحذف خلال يوم الإعادات التي يظهر فيها طفله.",
   "Three things before the first stream": "ثلاثة أمور قبل أول بث",
-  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "الاحترافية أو أعلى. {{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
   "The owner switches on Live streaming. Nothing is charged before then.":
     "يفعّل المالك البث المباشر. ولا يُحاسَب شيء قبل ذلك.",
   "Check video consent": "تحقق من موافقة الفيديو",
@@ -1403,8 +1390,6 @@ export const STRINGS: Record<string, string> = {
   "Athlete under 18": "رياضي دون 18 عاماً",
   "Connect on its own page": "اربط من صفحته الخاصة",
   Google: "Google",
-  "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both marked Planned. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.":
-    "تدفق حجوزات التجربة من اليسار إلى اليمين. ولي أمر وافق ورياضي بالغ وافق، كلٌّ منهما يمر ببوابة موافقة تُفتح له، ويُشفَّر، ويظهر وهو يصل إلى Meta وGoogle، وكلاهما موسوم «مخطَّط». أما ولي الأمر الذي لا موافقة مسجلة له والرياضي دون 18 عاماً فيتوقفان عند البوابة ويتلاشيان. ولا شيء مربوط.",
   "What leaves": "ما يخرج",
   "What leaves, and what never does": "ما يخرج، وما لا يخرج أبداً",
   "Email and mobile become one-way hashes on our servers before anything leaves. Results come back as totals, never joined to a person in Academorix.":
@@ -1449,8 +1434,6 @@ export const STRINGS: Record<string, string> = {
     "أوافق على أن تشارك Elite Sports Academy بصمة أحادية الاتجاه لبريدي الإلكتروني ورقم هاتفي المحمول مع Meta وGoogle، لتتمكن من إبلاغ إعلاناتها بحجز تجربتي. وهذا منفصل عن الأخبار والعروض عبر البريد أو الرسائل النصية. ويمكنني سحبها في أي وقت.",
   "An adult reads this and says yes. Their yes is recorded on its own line in the consent ledger, with the wording they saw.":
     "يقرأ البالغ هذا ويوافق. وتُسجَّل موافقته في سطر مستقل في سجل الموافقات، مع الصياغة التي رآها.",
-  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "الاحترافية أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
   "The owner switches on the Ads connector. Nothing is charged before then.":
     "يفعّل المالك رابط الإعلانات. ولا يُحاسَب شيء قبل ذلك.",
   "Sign in on each platform": "سجّل الدخول في كل منصة",
@@ -1644,8 +1627,6 @@ export const STRINGS: Record<string, string> = {
     "الطقم والكرة والمخاريط لا تُصنع أبداً من صورة شخص.",
   "A gate drawn in two lanes. The photo of a child reaches the gate. Where a guardian has said yes, the gate is open and a stylised figure is made. Where there is no yes, the gate stays shut and a drawn character stands in.":
     "بوابة مرسومة في مسارين. صورة طفل تصل إلى البوابة. حيث وافق ولي الأمر تُفتح البوابة وتُصنع شخصية مرسومة. وحيث لا موافقة تبقى البوابة مغلقة وتحل محلها شخصية مرسومة.",
-  "Any plan. When Showcase studio is ready, its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
-    "أي خطة. حين يصبح استوديو العرض جاهزاً يظهر سعره عند الدفع. ويحتاج إلى موافقة ولي أمر كل طفل في كل صورة.",
   "When it is ready, you switch on Showcase studio in Apps.":
     "حين يصبح جاهزاً، تفعّل استوديو العرض من التطبيقات.",
   "Get a yes from each guardian": "احصل على موافقة كل ولي أمر",
@@ -1669,9 +1650,6 @@ export const STRINGS: Record<string, string> = {
   "Where can a piece go?": "أين يمكن أن تذهب القطعة؟",
   "To your academy community and your website news page. Pieces that show children never go to social channels or an ads app.":
     "إلى مجتمع أكاديميتك وصفحة أخبار موقعك. والقطع التي تُظهر أطفالاً لا تذهب أبداً إلى القنوات الاجتماعية أو تطبيق إعلانات.",
-  "When is it ready, and what will it cost?": "متى يكون جاهزاً، وكم سيكلّف؟",
-  "Showcase studio is Coming. We have no date yet. It needs any plan, and the price is shown at checkout.":
-    "استوديو العرض قادم. ولا يوجد موعد بعد. ويناسب أي خطة، ويظهر السعر عند الدفع.",
   "Shop: Kit, sold where families already are": "المتجر: طقم يُباع حيث توجد العائلات أصلاً",
   "Kit, sold where families already are": "طقم يُباع حيث توجد العائلات أصلاً",
   "Leave your email and we write to you once, the day Shop opens. We charge nothing before then.":
@@ -1785,10 +1763,7 @@ export const STRINGS: Record<string, string> = {
     "يظهر المقاس «نفد»، ويعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "المتجر قادم. ولا يوجد موعد بعد. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
-  "Operations: The week, staffed": "العمليات: الأسبوع، مكتمل الطاقم",
   "The week, staffed": "الأسبوع، مكتمل الطاقم",
-  "Leave your email and we write to you once, the day Operations opens. We charge nothing before then.":
-    "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح التشغيل. لا نحاسبك على شيء قبل ذلك.",
   "Duty rota": "جدول المناوبات",
   "Sat 14 to Fri 20 Nov 2026 · both branches":
     "من السبت 14 إلى الجمعة 20 نوفمبر 2026 · الفرعان معاً",
@@ -1813,10 +1788,6 @@ export const STRINGS: Record<string, string> = {
   "Open shift": "مناوبة شاغرة",
   "The duty rota for the week of Saturday 14 to Friday 20 November 2026: four staff with their shifts and branches, 21 shifts placed, and one open shift on Friday 20 November, Closing 15:00 to 21:00 at Al Ain, that Omar Haddad is free to take and is filled, leaving no open shifts":
     "جدول المناوبات لأسبوع السبت 14 إلى الجمعة 20 نوفمبر 2026: أربعة موظفين بمناوباتهم وفروعهم، و21 مناوبة مُسندة، ومناوبة شاغرة واحدة يوم الجمعة 20 نوفمبر، الإغلاق من 15:00 إلى 21:00 في Al Ain، يتوفر Omar Haddad لأخذها فتُشغَل ولا تبقى مناوبات شاغرة",
-  "Tasks and kit": "المهام والطقم",
-  "Tick the list. Count the kit.": "ضع علامة على القائمة. وعُدّ الطقم.",
-  "Give each task a checklist, a person and a time. Count kit and equipment by location, set a minimum, and see what is low.":
-    "امنح كل مهمة قائمة ومسؤولاً ووقتاً. وعُدّ الطقم والمعدات حسب الموقع، وحدد حداً أدنى، وانظر ما يقل.",
   "My tasks": "مهامي",
   "Saturday 14 Nov": "السبت 14 نوفمبر",
   "2 of 6 done": "أُنجز 2 من 6",
@@ -1831,8 +1802,6 @@ export const STRINGS: Record<string, string> = {
   "Check the goal posts and crossbars": "افحص عوارض المرمى وقوائمه",
   "Issue opened 09:31 · 09:15": "فُتحت مشكلة 09:31 · 09:15",
   "Failed check": "فحص فاشل",
-  "Count balls and cones": "عُدّ الكرات والمخاريط",
-  "Al Ain · Kit room": "Al Ain · غرفة الطقم",
   "Close the pitches": "أغلق الملاعب",
   "Al Ain · 4 items, 1 photo": "Al Ain · 4 عناصر، صورة واحدة",
   "Staff tick items and add photos on their phone, even with no signal.":
@@ -1844,7 +1813,6 @@ export const STRINGS: Record<string, string> = {
   Good: "جيد",
   "Training cones, sets of 20": "مخاريط تدريب، مجموعات من 20",
   "min 4": "الحد الأدنى 4",
-  "Reorder · AED 96.00 each": "إعادة طلب · AED 96.00 للمجموعة",
   "Match footballs, size 4": "كرات قدم للمباريات، مقاس 4",
   "min 12": "الحد الأدنى 12",
   "Someone else signs the task off, or sends it back with a reason":
@@ -1853,14 +1821,8 @@ export const STRINGS: Record<string, string> = {
   "Sign off": "اعتمد",
   "Send back": "أعِد",
   "A failed check opens an issue · opened 09:31": "الفحص الفاشل يفتح مشكلة · فُتحت 09:31",
-  "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Count balls and cones is due at 16:00 and close the pitches at 20:30":
-    "مهامي ليوم السبت 14 نوفمبر: أُنجز اثنتان من ست. «افتح الملاعب» اعتمدتها Mariam Saleh. وفحص جهاز إزالة الرجفان بانتظار الاعتماد. وغرف تبديل الملابس متأخرة ساعة و50 دقيقة. وفشل فحص عوارض المرمى وفُتحت مشكلة. و«عُدّ الكرات والمخاريط» تستحق عند 16:00 و«أغلق الملاعب» عند 20:30",
-  "Kit room count: training bibs 14 against a minimum of 8, good; training cones 3 against a minimum of 4, low, with a reorder at AED 96.00 each; match footballs 18 against a minimum of 12, good":
-    "جرد غرفة الطقم: صدريات التدريب 14 مقابل حد أدنى 8، جيد؛ ومخاريط التدريب 3 مقابل حد أدنى 4، منخفض، مع إعادة طلب بـ AED 96.00 للمجموعة؛ وكرات القدم للمباريات 18 مقابل حد أدنى 12، جيد",
   "Sign-off: the defibrillator check done at 07:48 by Noor Kareem waits for another person to sign it off or send it back with a reason; a failed check on the goal crossbar has opened an issue":
     "الاعتماد: فحص جهاز إزالة الرجفان الذي أنجزته Noor Kareem في 07:48 ينتظر شخصاً آخر يعتمده أو يعيده مع سبب؛ وفحص فاشل على عارضة المرمى فتح مشكلة",
-  "When it is ready, you switch on Operations in Apps.":
-    "حين يصبح جاهزاً، تفعّل التشغيل من التطبيقات.",
   "Set up your places and people": "جهّز أماكنك وأشخاصك",
   "Add locations, shifts and the checklists you want, like opening and closing.":
     "أضف المواقع والمناوبات والقوائم التي تريدها، مثل الافتتاح والإغلاق.",
@@ -1873,8 +1835,6 @@ export const STRINGS: Record<string, string> = {
   Duties: "الواجبات",
   "A person with an expired credential can't be assigned a duty that needs it":
     "لا يمكن إسناد واجب إلى شخص انتهى اعتماد يتطلبه الواجب",
-  "Operations price by plan, in {{currency}} a month":
-    "سعر التشغيل حسب الخطة، بـ {{currency}} شهرياً",
   "Do staff need the app?": "هل يحتاج الموظفون إلى التطبيق؟",
   "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
     "يستخدم الموظفون تطبيق Academorix على هواتفهم لوضع العلامات على العناصر وإضافة الصور. ويستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",
@@ -1882,13 +1842,9 @@ export const STRINGS: Record<string, string> = {
   "Someone other than the person who did it, such as an admin. They can sign it off or send it back with a reason.":
     "شخص غير من أنجزها، مثل مسؤول. يستطيع أن يعتمدها أو يعيدها مع سبب.",
   "What happens when a check fails?": "ماذا يحدث حين يفشل فحص؟",
-  "The task shows Failed check and an issue is opened. An item, like a goal, can be marked out of use.":
-    "تظهر على المهمة عبارة «فحص فاشل» وتُفتح مشكلة. ويمكن وسم عنصر، مثل مرمى، بأنه خارج الخدمة.",
   "Can anyone be put on any duty?": "هل يمكن إسناد أي واجب لأي شخص؟",
   "No. A person whose first aid or another credential has expired can't be assigned to a duty that needs it.":
     "لا. لا يمكن إسناد واجب يتطلب اعتماداً إلى شخص انتهت إسعافاته الأولية أو اعتماد آخر لديه.",
-  "Operations is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "التشغيل قادم. ولا يوجد موعد بعد. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
   "Day off": "إجازة",
   "One email to {email} when Ads connector is ready.":
     "رسالة واحدة إلى {email} حين يصبح رابط الإعلانات جاهزاً.",
@@ -1898,8 +1854,6 @@ export const STRINGS: Record<string, string> = {
     "رسالة واحدة إلى {email} حين يصبح تطبيق المتجر بعلامتك جاهزاً.",
   "One email to {email} when Live streaming is ready.":
     "رسالة واحدة إلى {email} حين يصبح البث المباشر جاهزاً.",
-  "One email to {email} when Operations is ready.":
-    "رسالة واحدة إلى {email} حين يصبح التشغيل جاهزاً.",
   "One email to {email} when Own WhatsApp number is ready.":
     "رسالة واحدة إلى {email} حين يصبح رقم WhatsApp الخاص جاهزاً.",
   "One email to {email} when Own email sender is ready.":
@@ -1919,12 +1873,60 @@ export const STRINGS: Record<string, string> = {
   "Report trials, only with a yes.": "أبلغ عن التجارب، بموافقة فقط.",
   "Checked before the first session.": "يُفحص قبل أول حصة.",
   "Your players, with a yes.": "لاعبوك، بموافقة.",
-  "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.":
-    "أخبرنا إن كنت تريد استوديو العرض وسنقول لك حين يصبح جاهزاً. احجز عرضاً توضيحياً لترى الأكاديمية التجريبية اليوم.",
   "Kit orders, sorted.": "طلبات الطقم، منظَّمة.",
   "Book a demo to see Shop on the practice academy today.":
     "احجز عرضاً توضيحياً لترى المتجر على الأكاديمية التجريبية اليوم.",
   "The week, staffed.": "الأسبوع، مكتمل الطاقم.",
+  "The same staff records run the working day: opening and closing checklists with evidence, a duty rota that respects credentials, and an inventory that knows what is out of use.":
+    "تدير سجلات الموظفين نفسها يوم العمل: قوائم افتتاح وإغلاق مع أدلة، وجدول مناوبات يحترم المؤهلات، ومخزون يعرف ما خرج من الخدمة.",
+  "Three things to switch it on": "ثلاثة أمور لتفعيلها",
+  "How do I get it?": "كيف أحصل عليه؟",
+  "White label is Live. Book a demo and we show you the set-up on a practice academy.":
+    "العلامة البيضاء متاحة الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
+  "A safe start": "بداية آمنة",
+  "Own email sender is Live. Book a demo and we show you the set-up on a practice academy.":
+    "مرسل بريد خاص بك متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
+  "Is it available?": "هل هو متاح؟",
+  "Yes. Book a demo and we show you the set-up on a practice academy.":
+    "نعم. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
+  "A drawing of the view, for an example academy.": "رسم للعرض، لأكاديمية مثال.",
+  "A video player showing a preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.":
+    "مشغّل فيديو يعرض معاينة لمباراة فتيات تحت 12 سنة ضد Harbour Juniors. حالة «معاينة» تومض، وعدّاد أمثلة للعائلات يرتفع إلى 42، وشريط الإعادة يمتلئ حتى 27:30 من 38:12.",
+  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps.":
+    "الاحترافية أو أعلى. {{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات.",
+  "Live streaming is Live. Book a demo and we show you the set-up on a practice academy.":
+    "البث المباشر متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
+  "Not connected": "غير مربوط",
+  "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.":
+    "تدفق حجوزات التجربة من اليسار إلى اليمين. ولي أمر وافق ورياضي بالغ وافق، كلٌّ منهما يمر ببوابة موافقة تُفتح له، ويُشفَّر، ويظهر وهو يصل إلى Meta وGoogle، وكلاهما يظهر غير مربوط. أما ولي الأمر الذي لا موافقة مسجلة له والرياضي دون 18 عاماً فيتوقفان عند البوابة ويتلاشيان. ولا شيء مربوط.",
+  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps.":
+    "الاحترافية أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات.",
+  "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.":
+    "موصّل الإعلانات متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
+  "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
+    "أي خطة. يظهر سعره عند الدفع. ويحتاج إلى موافقة ولي أمر كل طفل في كل صورة.",
+  "You switch on Showcase studio in Apps.": "تفعّل استوديو العرض من التطبيقات.",
+  "Showcase studio is Live. It needs any plan, and the price is shown at checkout.":
+    "استوديو العرض متاح الآن. ويحتاج إلى أي خطة، ويظهر السعر عند الدفع.",
+  "Book a demo to see Showcase studio on the practice academy today.":
+    "احجز عرضاً توضيحياً لترى استوديو العرض على الأكاديمية التجريبية اليوم.",
+  "Workforce: The week, staffed": "فريق العمل: الأسبوع، مكتمل الطاقم",
+  "Tasks and sign-off": "المهام والاعتماد",
+  "Tick the list. Sign it off.": "ضع علامة على القائمة. واعتمدها.",
+  "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.":
+    "امنح كل مهمة قائمة ومسؤولاً ووقتاً، ويعتمدها شخص آخر. المخزون والمعدات في المخزون، على كل خطة.",
+  "Set out the cones for U10": "رتّب المخاريط لفريق تحت 10",
+  "Al Ain · Pitch 2": "Al Ain · الملعب 2",
+  "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
+    "مهامي ليوم السبت 14 نوفمبر: أُنجز اثنتان من ست. «افتح الملاعب» اعتمدتها Mariam Saleh. وفحص جهاز إزالة الرجفان بانتظار الاعتماد. وغرف تبديل الملابس متأخرة ساعة و50 دقيقة. وفشل فحص عوارض المرمى وفُتحت مشكلة. و«رتّب المخاريط لفريق تحت 10» تستحق عند 16:00 و«أغلق الملاعب» عند 20:30",
+  "You switch on Workforce in Apps.": "تفعّل فريق العمل من التطبيقات.",
+  "Workforce price by plan, in {{currency}} a month":
+    "سعر فريق العمل حسب الخطة، بـ {{currency}} شهرياً",
+  "The task shows Failed check and an issue is opened.":
+    "تظهر على المهمة عبارة «فحص فاشل» وتُفتح مشكلة.",
+  "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
+    "فريق العمل متاح الآن. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
+  Records: "السجلات",
 };
 
 export const MARKS: Record<string, string> = {
@@ -1987,11 +1989,11 @@ export const MARKS: Record<string, string> = {
   "Paid, packed, collected at the desk": "ويُستلم من المكتب",
   "A size that has run out says so": "نفد",
   "The week, staffed": "مكتمل الطاقم",
-  "Tick the list. Count the kit.": "وعُدّ الطقم",
   "Your name, in the stores.": "في المتاجر",
   "Report trials, only with a yes.": "بموافقة فقط",
   "Checked before the first session.": "قبل أول حصة",
   "Your players, with a yes.": "بموافقة",
   "Kit orders, sorted.": "منظَّمة",
   "The week, staffed.": "مكتمل الطاقم",
+  "Tick the list. Sign it off.": "واعتمدها",
 };

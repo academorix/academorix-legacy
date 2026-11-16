@@ -5,17 +5,10 @@
  */
 import { cn } from "@heroui/styles";
 
-import { ProviderTile } from "../../kit/provider";
-import { PROVIDER_MARKS } from "../../kit/provider-marks";
-
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+import { ProviderTile, providerMarkFor } from "../../kit/provider";
 
 export function ProviderName({ name, small }: { name: string; small?: boolean }) {
-  const mark = Object.hasOwn(PROVIDER_MARKS, slug(name)) ? PROVIDER_MARKS[slug(name)] : null;
+  const mark = providerMarkFor(name);
   if (mark?.src)
     return (
       <span className={cn("tr-tile has-file", small && "sm")}>

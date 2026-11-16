@@ -289,7 +289,7 @@ function emailSender(base: AoHeroWords): Section[] {
       ...hero("aoEmailHero", base),
       inbox: {
         search: "Search mail",
-        planned: "Planned",
+        planned: "Sample",
         folders: [
           { name: "Inbox", count: "12", on: true },
           { name: "Starred" },
@@ -336,7 +336,7 @@ function emailSender(base: AoHeroWords): Section[] {
       _type: "aoEmailProof",
       _key: "proof",
       anchor: "how",
-      label: "Planned · Records",
+      label: "Records",
       title: "Open any email. See the proof.",
       titleMark: "See the proof.",
       lead: "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.",
@@ -351,7 +351,7 @@ function emailSender(base: AoHeroWords): Section[] {
       fine: "You add the records where you manage your domain. We check them every 10 minutes for 3 days and tell you in Activity when they are found. A DMARC record is recommended.",
       mail: {
         subject: "Term 2 timetable",
-        planned: "Planned",
+        planned: "Sample",
         name: "Elite Sports Academy",
         to: "to me",
         time: "09:10",
@@ -382,7 +382,7 @@ function emailSender(base: AoHeroWords): Section[] {
     {
       _type: "aoEmailSafe",
       _key: "safe",
-      label: "Planned · A safe start",
+      label: "A safe start",
       title: "A test first, and a safe fallback",
       titleMark: "and a safe fallback",
       lead: "Nothing goes out from your address until a test passes. If a record breaks later, nothing is held back.",
@@ -568,15 +568,15 @@ export const BRAND_CLOSING: Partial<
   "whatsapp-number": {
     headline: "Your name at the top.",
     emphasis: "at the top.",
-    text: "Tell us you want it and we will write when it is ready. Until then, messages reach families from Academorix's number.",
+    text: "Book a demo and we show you the set-up on a practice academy.",
   },
   // Canvas v4 (16 Nov): every add-on page ends related add-ons, lime slab, footer. These pages had no
   // closing words in their content file; the boards' slabs carry the hero's words (Background check)
-  // or the words below. Shop and Operations are Live (owner, 16 Nov), so no "when it is ready".
+  // or the words below. Every add-on is Live (owner, 16 Nov), so no "when it is ready".
   "ads-connector": {
     headline: "Report trials, only with a yes.",
     emphasis: "only with a yes.",
-    text: "Tell us you want it. We will email you when it is ready, and we will not charge anything before then.",
+    text: "Book a demo and we show you the set-up on a practice academy.",
   },
   "background-check": {
     headline: "Checked before the first session.",
@@ -586,21 +586,21 @@ export const BRAND_CLOSING: Partial<
   "store-app": {
     headline: "Your name, in the stores.",
     emphasis: "in the stores.",
-    text: "Tell us you want it and we will write when it is ready. Families keep using the Academorix app meanwhile.",
+    text: "Book a demo and we show you the set-up on a practice academy.",
   },
   "showcase-studio": {
     headline: "Your players, with a yes.",
     emphasis: "with a yes.",
-    text: "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.",
+    text: "Book a demo to see Showcase studio on the practice academy today.",
   },
   shop: {
     headline: "Kit orders, sorted.",
     emphasis: "sorted.",
     text: "Book a demo to see Shop on the practice academy today.",
   },
-  operations: {
+  workforce: {
     headline: "The week, staffed.",
     emphasis: "staffed.",
-    text: "Staff tasks and checklists, the duty rota and inventory, in one place for your team.",
+    text: "Staff tasks and checklists and the duty rota, in one place for your team.",
   },
 };

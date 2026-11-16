@@ -10,6 +10,26 @@ import {
   statusRefusal,
 } from "./status-rule";
 
+/** The sixteen add-on pages (apps/web `ADDON_SLUGS`); Workforce was Operations. */
+const ADD_ON_PAGES = [
+  "own-domain",
+  "white-label",
+  "email-sender",
+  "whatsapp-number",
+  "sms-sender",
+  "store-app",
+  "video-analysis",
+  "payroll-wps",
+  "e-signatures",
+  "developer-api",
+  "live-streaming",
+  "ads-connector",
+  "background-check",
+  "showcase-studio",
+  "shop",
+  "workforce",
+];
+
 describe("status chips against the product code", () => {
   it("a chip that stands for an add-on that is not on sale can only be Coming", () => {
     for (const [key, id] of Object.entries(ADD_ON_CHIPS)) {
@@ -24,8 +44,13 @@ describe("status chips against the product code", () => {
         expect(statusRefusal(key, "coming")).toBeNull();
       }
     }
-    // The current catalogue has at least one such chip, so the rule is exercised.
-    expect(Object.keys(ADD_ON_CHIPS).some((k) => codeCeiling(k) === "coming")).toBe(true);
+    // Every add-on chip is day one today (owner, 2026-11-16), so each is an override and none has a
+    // ceiling; the rule above still applies to any chip added to ADD_ON_CHIPS without an override.
+    expect(Object.keys(ADD_ON_CHIPS).filter((k) => codeCeiling(k) === "coming")).toEqual(
+      Object.keys(ADD_ON_CHIPS).filter(
+        (k) => !(k in OWNER_LIVE_OVERRIDES) && ADD_ONS[ADD_ON_CHIPS[k]!].launchState !== "live",
+      ),
+    );
   });
 
   it("a key with no evidence in code has no ceiling: the operator decides", () => {
@@ -34,14 +59,17 @@ describe("status chips against the product code", () => {
     expect(statusRefusal("/oversight", "beta_invite")).toBeNull();
   });
 
-  it("the add-ons the owner said are Live are an explicit override the ceiling honours", () => {
-    for (const slug of ["own-domain", "payroll-wps", "shop", "operations"]) {
+  it("every add-on the owner said is day one is an explicit override the ceiling honours", () => {
+    for (const slug of ADD_ON_PAGES) {
       const key = `/pricing/add-ons/${slug}`;
       expect(OWNER_LIVE_OVERRIDES[key], key).toBeDefined();
       expect(codeCeiling(key)).toBeNull();
       expect(statusRefusal(key, "live")).toBeNull();
     }
-    // The two the code knows are mapped, so the override is visibly against a "soon" add-on.
+    // The topic chips that stand for an add-on are overridden too (they would be forced to Coming).
+    for (const key of Object.keys(ADD_ON_CHIPS))
+      expect(OWNER_LIVE_OVERRIDES[key], key).toBeDefined();
+    // The two the code maps by page are overridden against a "soon" add-on.
     expect(ADD_ON_CHIPS["/pricing/add-ons/own-domain"]).toBe("own_domain");
     expect(ADD_ON_CHIPS["/pricing/add-ons/payroll-wps"]).toBe("payroll");
     const overridden = Object.keys(ADD_ON_CHIPS).filter((k) => k in OWNER_LIVE_OVERRIDES);

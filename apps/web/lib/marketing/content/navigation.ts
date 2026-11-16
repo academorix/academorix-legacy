@@ -6,8 +6,8 @@
  * Company in the footer; on the right the language, Sign in and the one lime action.
  *
  * Owner rules of 15 Nov: no case studies or webinars, the Help Centre is the separate docs app (an
- * outside link), System status carries Coming, Oversight is "Beta · by invitation" (the footer's
- * short chip says "Beta"), Shop carries Coming, no figures.
+ * outside link), Oversight is "Beta · by invitation" (the footer's short chip says "Beta"), no
+ * figures. Owner review, 16 Nov: System status and Shop carry no Coming chip (both are day one).
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
@@ -110,7 +110,6 @@ const MONEY_AND_GROWTH: NavItem[] = [
     href: "/product/shop",
     glyph: "receipt",
     product: "shop",
-    badge: "Coming",
   },
 ];
 
@@ -289,7 +288,6 @@ const RESOURCES: NavItem[] = [
     description: "Is it down or is it me",
     href: STATUS_URL,
     glyph: "pulse",
-    badge: "Coming",
   },
 ];
 
@@ -309,7 +307,7 @@ const TRUST: NavItem[] = [
   { title: "Security", href: "/security" },
   { title: "Guardian safety", href: "/safety" },
   { title: "How academies are verified", href: "/trust/how-academies-are-verified" },
-  { title: "System status", href: STATUS_URL, badge: "Coming" },
+  { title: "System status", href: STATUS_URL },
   { title: "Legal", href: "/legal" },
 ];
 

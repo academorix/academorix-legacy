@@ -32,19 +32,49 @@ UPDATE website_promotions
  WHERE key = 'founding_announcement'
    AND targets = '{"mode":"paths","groups":[],"paths":["/"],"excludePaths":[]}'::jsonb;
 
--- Add-ons say Live (owner, 2026-11-16: own domain, payroll and WPS, Shop, Operations; "the release
--- will contain them and the price book must say so"). The price book is the build lane's: until it
--- says `live`, this record is what the site reads (the website status endpoint wins over the price
--- book on the landing: apps/web `addon-status-overlay.ts`). One chip per add-on page, keyed by its
--- address. The code ceiling (status-rule.ts) honours this as an explicit override list, OWNER_LIVE_OVERRIDES, for
--- exactly these four keys; the list is deleted once the price book says `live` (its test says when).
+-- Every add-on says Live (owner, 2026-11-16: "every add-on is day one": own domain, white label, own
+-- email sender, own WhatsApp number, SMS sender, branded store app, video analysis, payroll and WPS,
+-- e-signatures, developer API, live streaming, ads connector, background check, Showcase studio, Shop
+-- and Workforce, which was Operations; "the release will contain them and the price book must say
+-- so"). The price book is the build lane's: until it says `live`, this record is what the site reads
+-- (the website status endpoint wins over the price book on the landing: apps/web
+-- `addon-status-overlay.ts`). One chip per add-on page, keyed by its address. The code ceiling
+-- (status-rule.ts) honours this as an explicit override list, OWNER_LIVE_OVERRIDES, for exactly these
+-- keys; the list is deleted once the price book says `live` (its test says when).
 INSERT INTO website_status_chips (key, label, kind, status, notes, changed_by, changed_at, reason) VALUES
-  ('/pricing/add-ons/own-domain',  'Add-on: Own domain',      'page', 'live', '{}', NULL, now(), NULL),
-  ('/pricing/add-ons/payroll-wps', 'Add-on: Payroll and WPS', 'page', 'live', '{}', NULL, now(), NULL),
-  ('/pricing/add-ons/shop',        'Add-on: Shop',            'page', 'live', '{}', NULL, now(), NULL),
-  ('/pricing/add-ons/operations',  'Add-on: Operations',      'page', 'live', '{}', NULL, now(), NULL);
+  ('/pricing/add-ons/own-domain',       'Add-on: Own domain',         'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/white-label',      'Add-on: White label',        'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/email-sender',     'Add-on: Own email sender',   'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/whatsapp-number',  'Add-on: Own WhatsApp number','page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/sms-sender',       'Add-on: SMS sender name',    'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/store-app',        'Add-on: Branded store app',  'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/video-analysis',   'Add-on: Video analysis',     'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/payroll-wps',      'Add-on: Payroll and WPS',    'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/e-signatures',     'Add-on: E-signatures',       'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/developer-api',    'Add-on: Developer API',      'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/live-streaming',   'Add-on: Live streaming',     'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/ads-connector',    'Add-on: Ads connector',      'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/background-check', 'Add-on: Background check',   'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/showcase-studio',  'Add-on: Showcase studio',    'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/shop',             'Add-on: Shop',               'page', 'live', '{}', NULL, now(), NULL),
+  ('/pricing/add-ons/workforce',        'Add-on: Workforce',          'page', 'live', '{}', NULL, now(), NULL);
 
--- The Shop product page says the same as its add-on (it was seeded Coming).
+-- The pages and topics around the add-ons were seeded Coming in migration 1 and say Live too: the Shop
+-- page (the same product as its add-on), the topic chips of the add-ons (white label, own email sender,
+-- ads, guided onboarding), and Workforce and Inventory on the staff page (tasks and checklists, the rota
+-- and inventory). The System status page is a real page (Better Stack), never Coming (owner, 16 Nov,
+-- W6): the footer's chip next to it is gone. Rows an operator has edited are left alone.
 UPDATE website_status_chips
    SET status = 'live'
- WHERE key = '/product/shop' AND changed_by IS NULL;
+ WHERE changed_by IS NULL
+   AND key IN (
+     '/product/shop',
+     '/status',
+     '/white-label#white-label',
+     '/white-label#own-email-sender',
+     '/product/marketing#ads',
+     '/product/setup#guided-onboarding',
+     '/product/staff#inventory',
+     '/product/staff#rota',
+     '/product/staff#tasks-and-checklists'
+   );

@@ -49,7 +49,7 @@ const TILE: Record<string, IconKey> = {
   "background-check": "shield",
   "showcase-studio": "medal",
   shop: "tag",
-  operations: "checklist",
+  workforce: "checklist",
 };
 export const tileIcon = (slug: string): IconKey => TILE[slug] ?? "layers";
 

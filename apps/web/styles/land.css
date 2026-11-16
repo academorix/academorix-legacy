@@ -463,6 +463,24 @@
       background-color 140ms ease-out,
       border-color 140ms ease-out;
   }
+  /* Headroom (W3): the header hides on scroll down and returns on any scroll up (useHeadroom sets
+     <html data-head>). `translate` only, so the box keeps its place in the flow; the pinned product
+     bar follows (.lk-pbar.is-stuck below). Reduced motion: it still hides and returns, without the slide. */
+  html[data-head="hide"] .ld-header {
+    translate: 0 calc(-100% - 2px);
+    box-shadow: none;
+  }
+  html[data-head] .ld-header {
+    transition:
+      translate var(--motion-sweep) var(--ease-press),
+      background-color 140ms ease-out,
+      border-color 140ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-head] .ld-header {
+      transition: none;
+    }
+  }
   /* Header and hero are one surface (PAGE-TYPES section 11): at the top of the page the header has
      the hero's ground (a hero on another ground sets --ld-ground), no line and no blur; the box
      is the same, so nothing shifts when the page scrolls and it takes its hairline and blur. */
@@ -2091,10 +2109,8 @@
       gap: 8px;
     }
   }
-  /* A page with a product bar: the header scrolls away and the bar pins in its place. */
-  .ld-page:has([data-pbar]) > .ld-header {
-    position: relative;
-  }
+  /* A page with a product bar: the header is sticky like any other (headroom); the bar pins under it
+     while it shows and at the top while it is hidden (.lk-pbar.is-stuck). */
 
   /* the mega menu (LandNavMega B): four groups, the feature card, the footer row, the band */
   .lk-mgrid {
@@ -2728,8 +2744,23 @@
   .lk-pbar.is-stuck {
     position: fixed;
     z-index: 39;
+    /* under the header while it shows; the page's headroom (html[data-head="hide"]) lifts it to the top */
+    translate: 0 var(--ld-header-h);
     background: color-mix(in oklab, var(--background) 85%, transparent);
     box-shadow: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
+  }
+  html[data-head="hide"] .lk-pbar.is-stuck {
+    translate: 0 0;
+  }
+  /* the slide plays only once the bar has settled in its pinned place (.is-settled, product-bar-client):
+     becoming stuck is a change of place, not of translate, so it must not animate */
+  .lk-pbar.is-stuck.is-settled {
+    transition: translate var(--motion-sweep) var(--ease-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lk-pbar.is-stuck.is-settled {
+      transition: none;
+    }
   }
   .dark .lk-pbar.is-stuck,
   .lk-pbar.dark.is-stuck {

@@ -119,20 +119,20 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "white-label",
     name: "White label",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "One product, any academy's skin",
     emphasis: "any academy's skin",
     sentence:
       "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.",
     features: [
       {
-        label: "Planned · Powered by",
+        label: "Powered by",
         title: "One switch, every surface",
         body: "Turn it off once. It goes from the sign-in page, your website, widgets, emails, invoices and certificates.",
         points: ["Admins change the switch and the fonts", "Owners buy or remove the add-on"],
       },
       {
-        label: "Planned · Fonts",
+        label: "Fonts",
         title: "Your own fonts, checked before they go live",
         body: "Upload WOFF2 files you have the right to use, for headings and for Arabic. Barlow stays for body text unless you upload your own.",
         points: [
@@ -141,7 +141,7 @@ export const WORDS: readonly AddOnWords[] = [
         ],
       },
       {
-        label: "Planned · Preview",
+        label: "Preview",
         title: "See it before families do",
         body: "A preview shows each place with and without Powered by Academorix, before you save.",
         points: [
@@ -151,13 +151,13 @@ export const WORDS: readonly AddOnWords[] = [
       },
     ],
     needs: {
-      heading: "Three things for when it opens",
+      heading: "Three things to switch it on",
       plan: {
         title: "A plan",
         text: "Pro or higher. White label is {{price:addon.white_label.pro}} a month on Pro and included on Business and Enterprise. It is not sold on Starter.",
       },
       steps: {
-        title: "How it is planned to work",
+        title: "How it works",
         items: [
           {
             title: "Add it in Apps",
@@ -193,8 +193,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "When will it be ready?",
-        a: "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.",
+        q: "How do I get it?",
+        a: "White label is Live. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "Does everything lose the Academorix name?",
@@ -216,20 +216,20 @@ export const WORDS: readonly AddOnWords[] = [
     related: ["own-domain", "email-sender", "store-app"],
     closing: {
       headline: "Your name, your look.",
-      text: "Tell us you want it and we write to you when white label opens. We have no date yet.",
+      text: "Book a demo and we show you the set-up on a practice academy.",
     },
   },
   {
     slug: "email-sender",
     name: "Own email sender",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Email from your own address",
     emphasis: "your own address",
     sentence:
       "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.",
     features: [
       {
-        label: "Planned · Seen in the inbox",
+        label: "Seen in the inbox",
         title: "Families see your name and address",
         body: "Pick the address to send from, and a part of your domain used only for mail. Your other email keeps working.",
         points: [
@@ -238,7 +238,7 @@ export const WORDS: readonly AddOnWords[] = [
         ],
       },
       {
-        label: "Planned · Records",
+        label: "Records",
         title: "Open any email, see the proof",
         body: "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain. You add the records where you manage your domain, and we check them.",
         points: [
@@ -249,7 +249,7 @@ export const WORDS: readonly AddOnWords[] = [
         ],
       },
       {
-        label: "Planned · A safe start",
+        label: "A safe start",
         title: "A test first, and a safe fallback",
         body: "Send a test to your own address before anything goes live. If a record breaks later, mail goes back to the Academorix address and nothing is held back.",
         points: [
@@ -259,13 +259,13 @@ export const WORDS: readonly AddOnWords[] = [
       },
     ],
     needs: {
-      heading: "Three things for when it opens",
+      heading: "Three things to switch it on",
       plan: {
         title: "A plan",
         text: "Any plan. Own email sender is {{price:addon.email_sender.starter}} a month on Starter and Pro, and included on Business and Enterprise.",
       },
       steps: {
-        title: "How it is planned to work",
+        title: "How it works",
         items: [
           {
             title: "Add it in Apps",
@@ -301,8 +301,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "When will it be ready?",
-        a: "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.",
+        q: "How do I get it?",
+        a: "Own email sender is Live. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "What do I change at my domain?",
@@ -324,13 +324,13 @@ export const WORDS: readonly AddOnWords[] = [
     related: ["own-domain", "white-label", "sms-sender"],
     closing: {
       headline: "Your address, in every inbox.",
-      text: "Tell us you want it and we write to you when Own email sender opens. We have no date yet.",
+      text: "Book a demo and we show you the set-up on a practice academy.",
     },
   },
   {
     slug: "whatsapp-number",
     name: "Own WhatsApp number",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Your number, your name",
     sentence:
       "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.",
@@ -354,8 +354,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "Is it ready?",
-        a: "Not yet. It is planned, and we have no date to share. Tell us you want it and we will write when it is ready.",
+        q: "Is it available?",
+        a: "Yes. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "What does it cost?",
@@ -465,7 +465,7 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "store-app",
     name: "Branded store app",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Your icon on their phone",
     sentence: "Your own app in the App Store and Google Play, with your name and icon.",
     features: [],
@@ -488,8 +488,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "Is it ready?",
-        a: "Not yet. It is planned, and we have no date to share. Tell us you want it and we will write when it is ready.",
+        q: "Is it available?",
+        a: "Yes. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "What does it cost?",
@@ -1189,7 +1189,7 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "live-streaming",
     name: "Live streaming",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Front row from anywhere",
     emphasis: "anywhere",
     sentence:
@@ -1231,7 +1231,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Three things before the first stream",
       plan: {
         title: "A plan",
-        text: "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
+        text: "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1274,8 +1274,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "When will it be ready?",
-        a: "We have no date to share. Tell us you are interested and we will email you the day it opens.",
+        q: "How do I get it?",
+        a: "Live streaming is Live. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "Can any child be filmed?",
@@ -1298,13 +1298,13 @@ export const WORDS: readonly AddOnWords[] = [
     closing: {
       headline: "Match day, shared.",
       emphasis: "shared.",
-      text: "Tell us you want it. We will email you when it is ready, and we will not charge anything before then.",
+      text: "Book a demo and we show you the set-up on a practice academy.",
     },
   },
   {
     slug: "ads-connector",
     name: "Ads connector",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Only with a yes",
     emphasis: "yes",
     sentence: "Trial bookings reported to your ad accounts, for adults who said yes.",
@@ -1341,7 +1341,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "A plan, then three steps",
       plan: {
         title: "A plan",
-        text: "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
+        text: "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1384,8 +1384,8 @@ export const WORDS: readonly AddOnWords[] = [
     },
     questions: [
       {
-        q: "When will it be ready?",
-        a: "We are building it and have no date to share. Tell us you are interested and we will email you the day it opens.",
+        q: "How do I get it?",
+        a: "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.",
       },
       {
         q: "Who is in the audience?",
@@ -1409,7 +1409,7 @@ export const WORDS: readonly AddOnWords[] = [
   {
     slug: "background-check",
     name: "Background check",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Checked before the first session",
     emphasis: "the first session",
     sentence:
@@ -1482,12 +1482,12 @@ export const WORDS: readonly AddOnWords[] = [
         a: "Yes. Any coach or staff member can have a check ordered from their profile.",
       },
     ],
-    related: ["e-signatures", "payroll-wps", "operations"],
+    related: ["e-signatures", "payroll-wps", "workforce"],
   },
   {
     slug: "showcase-studio",
     name: "Showcase studio",
-    fallbackStatus: "coming",
+    fallbackStatus: "live",
     headline: "Made for the highlight",
     emphasis: "highlight",
     sentence:
@@ -1525,14 +1525,14 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. When Showcase studio is ready, its price is shown at checkout. It needs a guardian's yes for every child in every picture.",
+        text: "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.",
       },
       steps: {
         title: "Set up in three steps",
         items: [
           {
             title: "Add it in Apps",
-            text: "When it is ready, you switch on Showcase studio in Apps.",
+            text: "You switch on Showcase studio in Apps.",
           },
           {
             title: "Get a yes from each guardian",
@@ -1584,8 +1584,8 @@ export const WORDS: readonly AddOnWords[] = [
         a: "To your academy community and your website news page. Pieces that show children never go to social channels or an ads app.",
       },
       {
-        q: "When is it ready, and what will it cost?",
-        a: "Showcase studio is Coming. We have no date yet. It needs any plan, and the price is shown at checkout.",
+        q: "How do I get it, and what will it cost?",
+        a: "Showcase studio is Live. It needs any plan, and the price is shown at checkout.",
       },
     ],
     related: ["video-analysis", "live-streaming", "e-signatures"],
@@ -1694,16 +1694,15 @@ export const WORDS: readonly AddOnWords[] = [
         a: "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
-    related: ["store-app", "own-domain", "operations"],
+    related: ["store-app", "own-domain", "workforce"],
   },
   {
-    slug: "operations",
-    name: "Operations",
+    slug: "workforce",
+    name: "Workforce",
     fallbackStatus: "live",
     headline: "The week, staffed",
     emphasis: "staffed",
-    sentence:
-      "Staff tasks and checklists, the duty rota and inventory, in one place for your team.",
+    sentence: "Staff tasks and checklists and the duty rota, in one place for your team.",
     features: [],
     needs: {
       heading: "",
@@ -1716,7 +1715,7 @@ export const WORDS: readonly AddOnWords[] = [
         items: [
           {
             title: "Add it in Apps",
-            text: "You switch on Operations in Apps.",
+            text: "You switch on Workforce in Apps.",
           },
           {
             title: "Set up your places and people",
@@ -1761,7 +1760,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What happens when a check fails?",
-        a: "The task shows Failed check and an issue is opened. An item, like a goal, can be marked out of use.",
+        a: "The task shows Failed check and an issue is opened.",
       },
       {
         q: "Can anyone be put on any duty?",
@@ -1769,7 +1768,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "How do I get it, and what will it cost?",
-        a: "Operations is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+        a: "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
       },
     ],
     related: ["background-check", "payroll-wps", "shop"],

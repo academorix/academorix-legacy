@@ -1,11 +1,11 @@
 /**
  * Section components of the three add-on pages drawn in this group: Showcase studio, Shop and
- * Operations. `./index.tsx` spreads this map into the area's registry.
+ * Workforce. `./index.tsx` spreads this map into the area's registry.
  */
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
-import { OpsDesk, OpsHero } from "./operations";
+import { OpsDesk, OpsHero } from "./workforce";
 import { ShopHero, ShopOrders, ShopSizes } from "./shop";
 import { ShowcaseFormats, ShowcaseGate, ShowcaseHero } from "./showcase-studio";
 

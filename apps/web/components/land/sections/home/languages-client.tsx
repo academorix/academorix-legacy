@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
-import { useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
 import type { HomeLanguagesSection } from "@/lib/marketing/content";
@@ -44,7 +44,8 @@ const PEOPLE = [
 const line = (l: Language, i: number) => l.language[i] ?? "";
 
 /** The console's new-notice screen in one language; the layout follows that language's direction. */
-function Console({ l }: { l: Language }) {
+function Console({ l, typed }: { l: Language; typed: number | null }) {
+  const notice = Array.from(line(l, L.nT));
   return (
     <div className="h3l-cv" dir={l.dir} lang={l.code}>
       <span className="h3l-row">
@@ -62,7 +63,19 @@ function Console({ l }: { l: Language }) {
       </span>
       <span className="h3l-fl">
         <small>{line(l, L.nl)}</small>
-        <b>{line(l, L.nT)}</b>
+        {typed === null ? (
+          <b>{line(l, L.nT)}</b>
+        ) : (
+          // The notice being written: the text typed so far, the caret, and the rest kept (hidden) so
+          // the line never reflows while it types.
+          <b className="h3l-typed">
+            <span>{notice.slice(0, typed).join("")}</span>
+            <i aria-hidden="true" className="h3l-caret" />
+            <span aria-hidden="true" className="h3l-rest">
+              {notice.slice(typed).join("")}
+            </span>
+          </b>
+        )}
       </span>
       <span className="h3l-meta">
         <span>{line(l, L.date)}</span>
@@ -88,7 +101,7 @@ function Console({ l }: { l: Language }) {
 }
 
 /** The family's phone: the same notice, the same time and amount, in the family's own language. */
-function Phone({ l, i }: { l: Language; i: number }) {
+const Phone = memo(function Phone({ l, i }: { l: Language; i: number }) {
   const sentence = `${line(l, L.name)}: ${line(l, L.nT)}. ${line(l, L.body)} ${line(l, L.pfee)}`;
   return (
     <div className="h3l-pw" style={{ "--i": i } as CSSProperties}>
@@ -100,14 +113,22 @@ function Phone({ l, i }: { l: Language; i: number }) {
               <ArrowLeft aria-hidden="true" className="h3l-dirx" />
               {line(l, L.pn)}
             </span>
-            <span className="h3l-note">
-              <span className="h3l-nl">
-                <i />
-                {line(l, L.label)} · {line(l, L.sender)}
+            <span className="h3l-slot">
+              {/* the typing dots a reply comes after (shown only while the demo plays) */}
+              <span aria-hidden="true" className="h3l-typing">
+                <i style={{ "--k": 0 } as CSSProperties} />
+                <i style={{ "--k": 1 } as CSSProperties} />
+                <i style={{ "--k": 2 } as CSSProperties} />
               </span>
-              <b className="h3l-nt">{line(l, L.nT)}</b>
-              <span className="h3l-nb">{line(l, L.body)}</span>
-              <span className="h3l-nf">{line(l, L.pfee)}</span>
+              <span className="h3l-note">
+                <span className="h3l-nl">
+                  <i />
+                  {line(l, L.label)} · {line(l, L.sender)}
+                </span>
+                <b className="h3l-nt">{line(l, L.nT)}</b>
+                <span className="h3l-nb">{line(l, L.body)}</span>
+                <span className="h3l-nf">{line(l, L.pfee)}</span>
+              </span>
             </span>
             {/* the next notice in the list, drawn faded (decorative, no words) */}
             <span className="h3l-note2" />
@@ -119,6 +140,83 @@ function Phone({ l, i }: { l: Language; i: number }) {
       </span>
     </div>
   );
+});
+
+/** The demo's phases, in order: the notice is typed, sent, the phones show typing, the replies land. */
+type Chat = "type" | "send" | "dots" | "reply";
+
+/**
+ * Plays the notice being written and answered (owner, 16 Nov, H2): while the picture is in view and
+ * the tab is visible, the console types the notice (a caret), "Send" is pressed, each phone shows a
+ * typing dot and then its reply in the family's own language; it rests, then calmly goes round again.
+ * Reduced motion, no JavaScript and the first paint show the settled end (the whole notice, every
+ * reply): `typed === null`, `chat === "reply"`. Typing a language switch writes it again.
+ */
+function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
+  const [chat, setChat] = useState<Chat>("reply");
+  const [typed, setTyped] = useState<number | null>(null);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!el || mq.matches || !("IntersectionObserver" in window)) return;
+    let seen = false;
+    const sync = () => setLive(seen && !document.hidden && !mq.matches);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        seen = e?.isIntersecting ?? false;
+        sync();
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [box]);
+
+  useEffect(() => {
+    if (!live) {
+      setChat("reply");
+      setTyped(null);
+      return;
+    }
+    const chars = Array.from(text).length;
+    const step = Math.min(46, Math.max(24, 1700 / Math.max(1, chars)));
+    const timers: number[] = [];
+    let interval = 0;
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    const round = () => {
+      setChat("type");
+      setTyped(0);
+      let n = 0;
+      interval = window.setInterval(() => {
+        n += 1;
+        setTyped(n);
+        if (n < chars) return;
+        window.clearInterval(interval);
+        at(380, () => {
+          setChat("send");
+          setTyped(null);
+        });
+        at(380 + 520, () => setChat("dots"));
+        at(380 + 520 + 1150, () => setChat("reply"));
+        at(380 + 520 + 1150 + 5600, round);
+      }, step);
+    };
+    at(700, round);
+    return () => {
+      window.clearInterval(interval);
+      for (const t of timers) window.clearTimeout(t);
+      setChat("reply");
+      setTyped(null);
+    };
+  }, [live, text]);
+
+  return { chat: live ? chat : undefined, typed };
 }
 
 /**
@@ -144,15 +242,17 @@ export function LanguagesDemo({
   const first = languages.find((l) => l.code === locale) ?? languages[0];
   const [code, setCode] = useState(first?.code ?? "en");
   const active = languages.find((l) => l.code === code) ?? first;
+  const pic = useRef<HTMLDivElement>(null);
+  const { chat, typed } = useChat(active ? line(active, L.nT) : "", pic);
   if (!active) return null;
   return (
     <div className="h3l">
-      <div className="h3l-pic" {...motion("rise")}>
+      <div ref={pic} className="h3l-pic" data-chat={chat} {...motion("rise")}>
         <div className="h3l-con" {...motion("wipe")}>
           <div aria-label={labels.console} className="h3l-conf" role="img">
             <BrowserFrame bar="none" theme="light">
               <div key={active.code} className="h3l-slide" data-dir={active.dir}>
-                <Console l={active} />
+                <Console l={active} typed={typed} />
               </div>
             </BrowserFrame>
           </div>

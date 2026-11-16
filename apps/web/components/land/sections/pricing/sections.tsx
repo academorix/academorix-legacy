@@ -40,7 +40,7 @@ import {
 } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Faq } from "../../kit/faq";
-import { PrevNextFor } from "../../shell/product-bar";
+import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import { FOUNDING_PLAN, FoundingPricingCallout } from "../founding/pricing-callout";
 import { OfferGate } from "../founding/gate";
@@ -530,7 +530,7 @@ function PricingFaq({ section }: SectionProps<PricingFaqSection>) {
 
 /** `pricingNext` — the previous / next cards of the Pricing group, above the closing band. */
 function Next({ section, site }: SectionProps<PricingNextSection>) {
-  return <PrevNextFor id={section.anchor ?? section._key} locale={site.locale} path="/pricing" />;
+  return <RelatedFor id={section.anchor ?? section._key} locale={site.locale} path="/pricing" />;
 }
 
 export const PRICING_SECTIONS = {

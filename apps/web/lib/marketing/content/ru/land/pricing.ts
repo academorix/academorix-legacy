@@ -269,9 +269,9 @@ export const STRINGS: Record<string, string> = {
     "Стилизованные портреты игроков и реквизит для карточек и публикаций, создаются только по фото, которым родитель согласился поделиться.",
   "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
     "Магазин формы и экипировки для ваших семей: товары, размеры и заказы, оплата в приложении.",
-  Operations: "Операции",
-  "Staff tasks and checklists, the duty rota and inventory, in one place for your team.":
-    "Задачи и чек-листы сотрудников, график дежурств и инвентарь в одном месте для вашей команды.",
+  Workforce: "Персонал",
+  "Staff tasks and checklists and the duty rota, in one place for your team.":
+    "Задачи и чек-листы сотрудников и график дежурств в одном месте для вашей команды.",
   "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
     "Дополнения подключаются в разделе «Приложения» панели управления. Цены в {{currency}}, НДС не взимается.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} в месяц",
@@ -474,7 +474,7 @@ export const STRINGS: Record<string, string> = {
   "A staff checklist with two tasks done and one waiting, and the person on duty":
     "Чек-лист сотрудников: две задачи выполнены, одна ждёт, и указан дежурный",
   "Open the hall": "Открыть зал",
-  "Count the balls": "Пересчитать мячи",
+  "Set out the cones": "Расставить конусы",
   "Lock up": "Закрыть помещение",
   "On duty: Mariam Saleh": "Дежурный: Mariam Saleh",
   "How {name} works": "Как работает {name}",

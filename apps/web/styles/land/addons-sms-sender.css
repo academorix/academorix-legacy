@@ -65,7 +65,7 @@
 }
 .ao-sms-r {
   grid-row: 5;
-  margin-block-start: -84px;
+  margin-block-start: 28px;
   position: relative;
 }
 .ao-sms-hero .ao-lead {
@@ -103,22 +103,21 @@
   position: relative;
   z-index: 2;
   inline-size: 318px;
-  block-size: 640px;
+  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
+  block-size: 690px;
   margin-inline: auto;
   padding: 9px;
-  border-radius: 46px 46px 0 0;
+  border-radius: 46px;
   background: var(--surface-tertiary);
   box-shadow:
     0 0 0 1px var(--border),
     0 50px 90px -30px black;
-  -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent);
-  mask-image: linear-gradient(to bottom, #000 74%, transparent);
 }
 .ao-sms-screen {
   position: relative;
   block-size: 100%;
   overflow: hidden;
-  border-radius: 38px 38px 0 0;
+  border-radius: 38px;
   background: linear-gradient(
     180deg,
     color-mix(in oklch, var(--volt) 9%, var(--background)) 0%,
@@ -566,10 +565,10 @@
   }
   .ao-sms-phone {
     position: absolute;
-    inset-block-start: 36px;
+    inset-block-start: 30px;
     inset-inline-start: 50%;
     inline-size: 372px;
-    block-size: 900px;
+    block-size: 800px;
     margin: 0;
     margin-inline-start: -186px;
     padding: 11px;
@@ -1603,9 +1602,8 @@
   box-shadow:
     0 0 0 2px color-mix(in oklch, var(--ink) 55%, var(--volt)),
     0 50px 70px -34px color-mix(in oklch, var(--ink) 80%, transparent);
-  margin: 14px auto 0;
-  max-block-size: 360px;
-  overflow: hidden;
+  /* the whole phone at true proportions, never cut by the stage (owner, 16 Nov, A1) */
+  margin: 14px auto 8px;
 }
 .ao-sa-scr {
   position: relative;
@@ -1737,7 +1735,7 @@
   position: relative;
   z-index: 2;
   box-sizing: border-box;
-  margin-block-start: -70px;
+  margin-block-start: 28px;
   padding: 16px;
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -1864,7 +1862,7 @@
 }
 .ao-sa-hero .ao-cap {
   grid-row: 7;
-  margin-block-start: 6px;
+  margin-block-start: 20px;
   max-width: none;
   gap: 10px;
   padding: 16px 18px 18px;
@@ -2120,7 +2118,8 @@
      the bottom; the store page preview on the right. Positions are inside the column (the page's
      `ld-wrap`): `.ao-hero-in` and `.ao-sa-stage` are both that box. */
   .ao-hero.ao-sa-hero {
-    block-size: 860px;
+    /* tall enough for the whole phone (top 332 + 640) and room under it */
+    block-size: 1020px;
     padding: 0;
     display: block;
   }
@@ -2185,8 +2184,6 @@
     inset-block-start: 332px;
     inset-inline-start: calc(50% - 200px);
     margin: 0;
-    max-block-size: none;
-    overflow: visible;
   }
   .ao-sa-store {
     position: absolute;

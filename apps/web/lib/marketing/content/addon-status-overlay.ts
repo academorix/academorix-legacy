@@ -33,7 +33,8 @@ const CARD_SLUG: Readonly<Record<string, AddOnSlug>> = {
   background_checks: "background-check",
   showcase: "showcase-studio",
   shop: "shop",
-  operations: "operations",
+  // The card id is the price book's (`operations`); the page is Workforce (owner, 16 Nov, D2).
+  operations: "workforce",
 };
 
 const isSlug = (v: unknown): v is AddOnSlug =>

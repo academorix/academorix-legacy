@@ -543,7 +543,7 @@ describe("website control", () => {
       const { statuses } = await website.websiteStatuses({ authData: W.reader });
       expect(statuses.find((s) => s.key === "/product/shop")!.status).toBe("live");
       // The four add-ons that say Live: one chip per add-on page, none with a code ceiling.
-      for (const slug of ["own-domain", "payroll-wps", "shop", "operations"]) {
+      for (const slug of ["own-domain", "payroll-wps", "shop", "workforce"]) {
         const chip = statuses.find((s) => s.key === `/pricing/add-ons/${slug}`)!;
         expect(chip, slug).toMatchObject({ status: "live", kind: "page", codeCeiling: null });
       }

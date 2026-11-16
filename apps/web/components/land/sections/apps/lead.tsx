@@ -73,7 +73,7 @@ function Variant({
       data-platform={action?.platform ?? "any"}
     >
       <div className="flex min-w-0 items-start gap-5">
-        <span aria-hidden="true" className="ap-appico">
+        <span aria-hidden="true" className="ap-appico" data-ld-enter="mark">
           <i />
         </span>
         <div className="flex min-w-0 flex-col gap-1.5">

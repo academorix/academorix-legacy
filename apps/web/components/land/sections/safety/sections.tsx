@@ -23,7 +23,7 @@ import { faqLd } from "@/lib/marketing/ld";
 
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";
-import { PrevNextFor } from "../../shell/product-bar";
+import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import type { SectionProps } from "../types";
 import { Points, SafetyRow, SafetyShot } from "./parts";
@@ -122,7 +122,7 @@ export function SafetyQuestions({ section }: SectionProps<SafetyQuestionsSection
 export function SafetyNext({ section, doc, site }: SectionProps<SafetyNextSection>) {
   const path = "path" in doc && typeof doc.path === "string" ? doc.path : null;
   if (!path) return null;
-  return <PrevNextFor id={section.anchor} locale={site.locale} path={path} />;
+  return <RelatedFor id={section.anchor} locale={site.locale} path={path} />;
 }
 
 /* ------------------------------------------------------------------------------- ratio */

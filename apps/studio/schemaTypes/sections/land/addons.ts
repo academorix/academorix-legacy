@@ -38,7 +38,7 @@ const SLUGS = [
   "background-check",
   "showcase-studio",
   "shop",
-  "operations",
+  "workforce",
 ];
 
 const FROM_BOOK = `Written from the price book when the seed is built; edit it there. ${PRICE_TOKEN_NOTE}`;

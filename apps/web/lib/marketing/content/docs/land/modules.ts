@@ -882,6 +882,157 @@ const ENROLMENT: PageDoc = {
         1015,
         "The Leads board in the console: seven stages from New to Lost, each lead with its child, source, next step, owner and due date, beside a completed registration and a lead that went from enquiry to trial to registered",
       ),
+      board: {
+        label:
+          "The enrolment pipeline in the console: five stages from New enquiry to Registered, each card with the child, the owner, the date and one status chip; a card moves from Trial done to Offer sent",
+        heading: "Enrolment",
+        subheading:
+          "Enquiries, trials and registrations in one pipeline, by stage. 22 open, 3 follow-ups due, 7 registrations waiting for review.",
+        columns: [
+          {
+            title: "New enquiry",
+            tone: "neutral",
+            count: 6,
+            more: "Add enquiry",
+            cards: [
+              {
+                title: "Yousef",
+                meta: "Age 9 · Football",
+                date: "13 Nov",
+                chip: { label: "Unassigned 2 h", tone: "warn" },
+              },
+              {
+                title: "Noura",
+                meta: "Age 6 · Swimming",
+                owner: "Noor Kareem",
+                date: "11 Nov",
+                chip: { label: "Overdue 2 d", tone: "bad" },
+              },
+              {
+                title: "Grace Mensah",
+                meta: "Adult · Tennis",
+                date: "12 Nov",
+                chip: { label: "Unassigned 1 d", tone: "warn" },
+              },
+              {
+                title: "Anaya",
+                meta: "Age 8 · Tennis",
+                owner: "Noor Kareem",
+                date: "13 Nov",
+                chip: { label: "Contacted", tone: "neutral" },
+              },
+            ],
+          },
+          {
+            title: "Trial booked",
+            tone: "warn",
+            count: 4,
+            more: "Book a trial",
+            cards: [
+              {
+                title: "Leen Odeh",
+                meta: "Age 10 · U12 Girls",
+                owner: "Noor Kareem",
+                date: "14 Nov",
+                chip: { label: "Tomorrow 10:00", tone: "warn" },
+              },
+              {
+                title: "Lana Barakat",
+                meta: "Age 11 · U12 Girls",
+                owner: "Noor Kareem",
+                date: "14 Nov",
+                chip: { label: "Tomorrow 10:00", tone: "warn" },
+              },
+              {
+                title: "Luka",
+                meta: "Age 9 · Football",
+                owner: "Noor Kareem",
+                date: "14 Nov",
+                chip: { label: "Confirm time", tone: "warn" },
+              },
+              {
+                title: "Ayaan",
+                meta: "Age 8 · Swimming",
+                owner: "Noor Kareem",
+                date: "10 Nov",
+                chip: { label: "Did not attend", tone: "bad" },
+              },
+            ],
+          },
+          {
+            title: "Trial done",
+            tone: "info",
+            count: 2,
+            cards: [
+              {
+                title: "Hamad",
+                meta: "Age 9 · Football",
+                owner: "Omar Haddad",
+                date: "7 Nov",
+                chip: { label: "Waiting 6 d", tone: "warn" },
+              },
+              {
+                title: "Reem Taha",
+                meta: "Age 11 · U12 Girls",
+                owner: "Omar Haddad",
+                date: "7 Nov",
+                chip: { label: "Outcome due", tone: "warn" },
+              },
+            ],
+          },
+          {
+            title: "Offer sent",
+            tone: "accent",
+            count: 2,
+            cards: [
+              {
+                title: "Zara Khan",
+                meta: "Age 11 · U12 Girls",
+                owner: "Omar Haddad",
+                date: "7 Nov",
+                chip: { label: "Offer open", tone: "ok" },
+                moveFrom: 2,
+              },
+              {
+                title: "Mira Saad",
+                meta: "Age 11 · U12 Girls",
+                owner: "Noor Kareem",
+                date: "15 Nov",
+                chip: { label: "2 d 4 h left", tone: "warn" },
+              },
+            ],
+          },
+          {
+            title: "Registered",
+            tone: "ok",
+            count: 7,
+            more: "Enrolled this term: 7",
+            cards: [
+              {
+                title: "Rania Saeed",
+                meta: "Age 11 · U12 Girls",
+                owner: "Noor Kareem",
+                date: "10 Nov",
+                chip: { label: "In review 3 d", tone: "warn" },
+              },
+              {
+                title: "Ziad Hamdi",
+                meta: "Age 9 · U10 Boys",
+                owner: "Noor Kareem",
+                date: "13 Nov",
+                chip: { label: "Duplicate?", tone: "warn" },
+              },
+              {
+                title: "Jana Khoury",
+                meta: "Age 12 · Swimming",
+                owner: "Noor Kareem",
+                date: "12 Nov",
+                chip: { label: "To review", tone: "neutral" },
+              },
+            ],
+          },
+        ],
+      },
       phoneShot: shot(
         "enrolment-hero-phone",
         1050,
@@ -893,6 +1044,7 @@ const ENROLMENT: PageDoc = {
       _type: "moduleOverview",
       _key: "leads",
       headLayout: "center",
+      layout: "wideTwo",
       anchor: "leads-and-trials",
       eyebrow: "Overview",
       title: "One board for everyone who asked",
@@ -900,6 +1052,120 @@ const ENROLMENT: PageDoc = {
       phoneLede:
         "A lead keeps its source, the family's consent and every call, so the next person never starts from zero.",
       figures: [
+        {
+          title: "A trial ends in a verdict",
+          plan: PRO_AND_UP,
+          body: "The team's coach marks who came and gives the outcome. An offer or a waitlist place follows.",
+          shot: shot(
+            "enrolment-leads-2",
+            1152,
+            993,
+            "The trial board for U12 Girls with invited, attended and offer columns",
+          ),
+          board: {
+            label:
+              "The U12 Girls trial on Saturday 14 November: the session with its places and coach, then the trial board with Trial booked, Trial done, Offer sent and Registered; Zara Khan moves from Trial done to Offer sent",
+            session: {
+              team: "U12 Girls",
+              detail: "Football · age 10 to 12",
+              when: "Sat 14 Nov · 10:00 to 11:00",
+              chip: { label: "Tomorrow", tone: "warn" },
+              place: "Pitch 2 · Downtown Sports Park · 2 of 12 invited · 1 booked from Leads",
+              placesLabel: "Places left",
+              placesValue: "1 place left",
+              fill: 94,
+              fillLabel: "16 of 18 places enrolled, 1 held by an open offer, 1 free",
+              placesNote:
+                "18 places · 16 enrolled · 1 held by an open offer · 4 waiting on the waitlist",
+              coach: "Omar Haddad",
+              coachNote: "Coach · marks who came",
+            },
+            columns: [
+              {
+                title: "Trial booked",
+                note: "Coming tomorrow",
+                tone: "warn",
+                count: 2,
+                cards: [
+                  {
+                    title: "Leen Odeh",
+                    meta: "Age 10 · U12 Girls",
+                    owner: "Noor Kareem",
+                    date: "14 Nov",
+                    chip: { label: "Tomorrow 10:00", tone: "warn" },
+                  },
+                  {
+                    title: "Lana Barakat",
+                    meta: "Age 11 · U12 Girls",
+                    owner: "Noor Kareem",
+                    date: "14 Nov",
+                    chip: { label: "Tomorrow 10:00", tone: "warn" },
+                  },
+                ],
+              },
+              {
+                title: "Trial done",
+                note: "Came, outcome not given",
+                tone: "info",
+                count: 2,
+                cards: [
+                  {
+                    title: "Reem Taha",
+                    meta: "Age 11 · U12 Girls",
+                    owner: "Omar Haddad",
+                    date: "7 Nov",
+                    chip: { label: "Outcome due", tone: "warn" },
+                  },
+                  {
+                    title: "Tala Yousef",
+                    meta: "Age 12 · U12 Girls",
+                    owner: "Omar Haddad",
+                    date: "7 Nov",
+                    chip: { label: "Did not attend", tone: "bad" },
+                  },
+                ],
+              },
+              {
+                title: "Offer sent",
+                note: "Holds a place",
+                tone: "accent",
+                count: 2,
+                cards: [
+                  {
+                    title: "Zara Khan",
+                    meta: "Age 11 · U12 Girls",
+                    owner: "Omar Haddad",
+                    date: "7 Nov",
+                    chip: { label: "Offer open", tone: "ok" },
+                    moveFrom: 1,
+                  },
+                  {
+                    title: "Nadia Karim",
+                    meta: "Age 10 · U12 Girls",
+                    owner: "Noor Kareem",
+                    date: "16 Nov",
+                    chip: { label: "2 d 4 h left", tone: "warn" },
+                  },
+                ],
+              },
+              {
+                title: "Registered",
+                note: "Guardian completed the registration",
+                tone: "ok",
+                count: 1,
+                cards: [
+                  {
+                    title: "Mira Saad",
+                    meta: "Age 11 · U12 Girls",
+                    owner: "Noor Kareem",
+                    date: "15 Nov",
+                    chip: { label: "Registered", tone: "ok" },
+                  },
+                ],
+              },
+            ],
+          },
+        },
         {
           title: "Every enquiry has an owner",
           phoneHide: true,
@@ -910,17 +1176,6 @@ const ENROLMENT: PageDoc = {
             1152,
             993,
             "A lead card showing the child, the owner, marketing consent and the call history",
-          ),
-        },
-        {
-          title: "A trial ends in a verdict",
-          plan: PRO_AND_UP,
-          body: "The team's coach marks who came and gives the outcome. An offer or a waitlist place follows.",
-          shot: shot(
-            "enrolment-leads-2",
-            1152,
-            993,
-            "The trial board for U12 Girls with invited, attended and offer columns",
           ),
         },
         {
@@ -942,6 +1197,7 @@ const ENROLMENT: PageDoc = {
       headLayout: "split",
       anchor: "registration-forms",
       eyebrow: "Registration",
+      panel: true,
       title: "Registration you review, not retype",
       lede: "Requests arrive from the family app and your public link with the answers to your own form. You see duplicates and age problems before you decide, and accepting creates the athlete, the membership and the first invoice in one step.",
       phoneLede:
@@ -1375,13 +1631,10 @@ const STAFF: PageDoc = {
       anchor: "tasks-and-checklists",
       eyebrow: "Workforce",
       title: "Tasks, checklists, rota and stock, signed off",
-      lede: "The same staff records will run the working day: opening and closing checklists with evidence, a duty rota that respects credentials, and an inventory that knows what is out of use.",
-      status: "coming",
-      statusNote: "Drawn as designed. These workforce tools follow launch.",
+      lede: "The same staff records run the working day: opening and closing checklists with evidence, a duty rota that respects credentials, and an inventory that knows what is out of use.",
       figures: [
         {
           title: "Tasks with evidence",
-          status: "coming",
           body: "Opening and closing checklists with photos and readings, sign-off by a named person and a late alert.",
           shot: shot(
             "staff-workforce-1",
@@ -1393,7 +1646,6 @@ const STAFF: PageDoc = {
         {
           anchor: "rota",
           title: "A duty rota that knows credentials",
-          status: "coming",
           body: "Publish a week, cover open shifts and approve swaps. Nobody who cannot be assigned is offered a shift.",
           shot: shot(
             "staff-workforce-2",
@@ -1405,7 +1657,6 @@ const STAFF: PageDoc = {
         {
           anchor: "inventory",
           title: "Inventory and stocktake",
-          status: "coming",
           body: "Kit by location with condition, loans and next checks. Low stock and failed checks surface on their own.",
           shot: shot(
             "staff-workforce-3",
@@ -1458,7 +1709,6 @@ const STAFF: PageDoc = {
             },
             {
               text: `Background checks in the UAE, ${price("meter.checks.background")} a check`,
-              status: "coming",
             },
             { text: "Verified coach mark on your academy website", status: "coming" },
             { text: "Verified academy mark", status: "coming" },
@@ -1468,11 +1718,11 @@ const STAFF: PageDoc = {
           title: "Workforce",
           note: "The working day, signed off.",
           items: [
-            { text: "Workforce tasks with evidence and sign-off", status: "coming" },
-            { text: "Opening and closing checklists", status: "coming" },
-            { text: "Duty rota with swaps and open shifts", status: "coming" },
-            { text: "Inventory, equipment issue and stocktake", status: "coming" },
-            { text: "Staff offline queue on the phone", status: "coming" },
+            { text: "Workforce tasks with evidence and sign-off" },
+            { text: "Opening and closing checklists" },
+            { text: "Duty rota with swaps and open shifts" },
+            { text: "Inventory, equipment issue and stocktake" },
+            { text: "Staff offline queue on the phone" },
             { text: "Payroll and payslips, see Finance" },
           ],
         },

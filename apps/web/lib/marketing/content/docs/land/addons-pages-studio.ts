@@ -1,5 +1,5 @@
 /**
- * The words of three add-on pages drawn from their own boards: Showcase studio, Shop and Operations
+ * The words of three add-on pages drawn from their own boards: Showcase studio, Shop and Workforce (was Operations)
  * (`landing-addons-canvas/project/LandAddOn{Showcase,Shop,Operations}P1/P2` and the phone parts; the
  * content files `showcase-studio.json`, `shop.json`, `operations.json`). Each page's own hero and own
  * signature sections, everything between the hero and "What you need". The shared sections (needs,
@@ -273,7 +273,7 @@ function shop(base: AoHeroWords): Section[] {
   ];
 }
 
-/* ─── operations ──────────────────────────────────────────────────────────────────────────── */
+/* ─── workforce (was operations) ──────────────────────────────────────────────────────────────────────────── */
 
 const sh = (title: string, time: string, place: string, filled?: boolean): AoRotaCell => ({
   kind: "shift",
@@ -375,7 +375,7 @@ const ROTA: AoOpsHeroSection["rota"] = {
   legend: { shift: "Shift", open: "Open shift", leave: "Annual leave" },
 };
 
-function operations(base: AoHeroWords): Section[] {
+function workforce(base: AoHeroWords): Section[] {
   return [
     {
       ...hero("aoOpsHero", base),
@@ -386,10 +386,10 @@ function operations(base: AoHeroWords): Section[] {
       _type: "aoOpsDesk",
       _key: "desk",
       anchor: "how",
-      label: "Tasks and kit",
-      title: "Tick the list. Count the kit.",
-      titleMark: "Count the kit.",
-      body: "Give each task a checklist, a person and a time. Count kit and equipment by location, set a minimum, and see what is low.",
+      label: "Tasks and sign-off",
+      title: "Tick the list. Sign it off.",
+      titleMark: "Sign it off.",
+      body: "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.",
       tasks: {
         title: "My tasks",
         sub: "Saturday 14 Nov",
@@ -421,33 +421,10 @@ function operations(base: AoHeroWords): Section[] {
             chip: "Failed check",
             tone: "bad",
           },
-          { title: "Count balls and cones", meta: "Al Ain · Kit room", time: "16:00" },
+          { title: "Set out the cones for U10", meta: "Al Ain · Pitch 2", time: "16:00" },
           { title: "Close the pitches", meta: "Al Ain · 4 items, 1 photo", time: "20:30" },
         ],
         foot: "Staff tick items and add photos on their phone, even with no signal.",
-      },
-      kit: {
-        title: "Kit room count",
-        sub: "Count kit by location, set a minimum",
-        items: [
-          {
-            label: "Training bibs, sets of 10",
-            count: "14",
-            min: "min 8",
-            fill: 100,
-            word: "Good",
-          },
-          {
-            label: "Training cones, sets of 20",
-            count: "3",
-            min: "min 4",
-            fill: 75,
-            word: "Low",
-            low: true,
-            reorder: "Reorder · AED 96.00 each",
-          },
-          { label: "Match footballs, size 4", count: "18", min: "min 12", fill: 100, word: "Good" },
-        ],
       },
       signoff: {
         title: "Sign-off",
@@ -466,9 +443,7 @@ function operations(base: AoHeroWords): Section[] {
         ],
       },
       tasksAlt:
-        "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Count balls and cones is due at 16:00 and close the pitches at 20:30",
-      kitAlt:
-        "Kit room count: training bibs 14 against a minimum of 8, good; training cones 3 against a minimum of 4, low, with a reorder at AED 96.00 each; match footballs 18 against a minimum of 12, good",
+        "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30",
       signoffAlt:
         "Sign-off: the defibrillator check done at 07:48 by Noor Kareem waits for another person to sign it off or send it back with a reason; a failed check on the goal crossbar has opened an issue",
     },
@@ -479,5 +454,5 @@ function operations(base: AoHeroWords): Section[] {
 export const OWN_PAGES_STUDIO: Partial<Record<string, (base: AoHeroWords) => Section[]>> = {
   "showcase-studio": showcase,
   shop,
-  operations,
+  workforce,
 };

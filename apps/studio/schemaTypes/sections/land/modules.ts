@@ -75,6 +75,80 @@ const look = () =>
     radio: true,
   });
 
+/** `KanbanBoard`: the console's kanban drawn in HTML (kit/kanban.tsx). Mirrors the web schema. */
+const KANBAN_TONES = [
+  { title: "Neutral", value: "neutral" },
+  { title: "Warning", value: "warn" },
+  { title: "Info", value: "info" },
+  { title: "Accent", value: "accent" },
+  { title: "Success", value: "ok" },
+  { title: "Danger", value: "bad" },
+];
+const kanbanChip = (name: string) =>
+  obj(name, [str("label", req), str("tone", { list: KANBAN_TONES, required: true })], {
+    description: "An icon and words; the colour is never the only signal.",
+  });
+const kanbanCard = objList(
+  "cards",
+  "kanbanCard",
+  [
+    str("title", { required: true, description: "The person or thing the card is about." }),
+    str("meta", { description: "Age, team, sport: a muted line." }),
+    str("owner", { description: "The owner's name (the card draws initials). Empty: unassigned." }),
+    str("date", { description: "A short date or time." }),
+    kanbanChip("chip"),
+    num("moveFrom", {
+      description:
+        "Zero-based index of the column this card arrived from: it glides from there once when the board comes into view.",
+    }),
+  ],
+  { required: true },
+);
+const kanbanColumns = objList(
+  "columns",
+  "kanbanColumn",
+  [
+    str("title", { required: true, description: "The status word." }),
+    str("note", { description: "A muted line under the head." }),
+    str("tone", { list: KANBAN_TONES, required: true }),
+    num("count", { required: true, description: "The column's real count." }),
+    kanbanCard,
+    str("more", { description: "A foot line when the column holds more than it shows." }),
+  ],
+  { required: true, min: 2 },
+);
+const kanbanBoard = (name = "board") =>
+  obj(
+    name,
+    [
+      str("label", {
+        required: true,
+        description: "What the board shows, for assistive technology.",
+      }),
+      str("heading", { description: "A page head over the columns." }),
+      str("subheading"),
+      obj("session", [
+        str("team", req),
+        str("detail"),
+        str("when", req),
+        kanbanChip("chip"),
+        str("place"),
+        str("placesLabel", req),
+        str("placesValue", req),
+        num("fill", { required: true, description: "0 to 100: how full the session is." }),
+        str("fillLabel", { required: true, description: "The bar's description in words." }),
+        str("placesNote"),
+        str("coach", req),
+        str("coachNote"),
+      ]),
+      kanbanColumns,
+    ],
+    {
+      description:
+        "The screen drawn as the console's kanban instead of the picture (the picture stays as the fallback).",
+    },
+  );
+
 export const moduleHero = defineSection(
   "moduleHero",
   "Capability hero",
@@ -98,6 +172,7 @@ export const moduleHero = defineSection(
       radio: true,
     }),
     shot("shot", { required: true, description: "The hero scene." }),
+    kanbanBoard(),
     num("sceneHeight", {
       description: "How much of the scene shows before the hero ends (board px at 1200 wide).",
     }),
@@ -124,6 +199,7 @@ const figure = objList(
     }),
     str("plan", { description: 'A plan chip, e.g. "Pro and up".' }),
     shot("shot", { required: true }),
+    kanbanBoard(),
     shot("phoneShot", { description: "The phone board's own crop of this screen (below 768 px)." }),
     bool("phoneHide", { description: "Leave this figure out at phone width." }),
   ],
@@ -154,6 +230,9 @@ export const moduleOverview = defineSection(
         { title: "One wide, then two", value: "wideTwo" },
       ],
       radio: true,
+    }),
+    bool("panel", {
+      description: "Put the screens on one white panel with its shadow on the page ground.",
     }),
     typed("link", "linkRef"),
     status("A chip after the lede."),

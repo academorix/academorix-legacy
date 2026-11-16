@@ -33,7 +33,7 @@ import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import { PhoneCrop } from "../../kit/frames";
 import { PROVIDER_MARKS, ProviderTile, type ProviderMark } from "../../kit/provider";
 import { Shot, type StatusWords } from "../../kit/shot";
-import { PrevNextFor } from "../../shell/product-bar";
+import { RelatedFor } from "../../util/related-products";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 
@@ -323,7 +323,7 @@ export function SportFaq({ section, site }: SectionProps<SportFaqSection>) {
 /** `sportNext` — the previous and next sports with their briefs, from the product bar's data. */
 export async function SportNext({ section, doc, site }: SectionProps<SportNextSection>) {
   const path = doc._type === "sport" ? `/sports/${doc.slug}` : "/sports";
-  return <PrevNextFor id={section.anchor ?? section._key} locale={site.locale} path={path} />;
+  return <RelatedFor id={section.anchor ?? section._key} locale={site.locale} path={path} />;
 }
 
 /* -------------------------------------------------------------------------------- the index */

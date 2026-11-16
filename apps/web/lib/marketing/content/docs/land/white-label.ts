@@ -206,9 +206,6 @@ const WHITE_LABEL: PageDoc = {
       body: "Your own web address, your own email sender and your own app, with no Powered by Academorix. Families see your academy. Academorix stays in the background, except in the few places where it keeps them safe.",
       action: { label: "See the prices", href: "#prices" },
       link: { label: "Compare plans", href: "/pricing" },
-      status: "coming",
-      statusNote:
-        "Your own domain works today. White label, the own email sender and the branded store app are on the way.",
       shots: [
         heroShot(
           "hero-elite",
@@ -269,14 +266,12 @@ const WHITE_LABEL: PageDoc = {
             "If a record is removed, sending moves back to Academorix at once, so nothing is lost",
             priceLine("email_sender"),
           ],
-          status: "coming",
           shot: {
             frame: "window",
             src: "/shots/white-label/email-sender.webp",
             width: 1600,
             height: 1184,
             theme: "light",
-            status: "coming",
             tray: true,
             flush: ["r", "b"],
             alt: "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified",
@@ -293,7 +288,6 @@ const WHITE_LABEL: PageDoc = {
           ],
           card: {
             title: "Your own app in the stores",
-            status: "coming",
             body: `A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. ${brandedAppLine()}`.trim(),
           },
           shot: {
@@ -374,7 +368,6 @@ const WHITE_LABEL: PageDoc = {
       anchor: "white-label",
       tone: "muted",
       eyebrow: "White label",
-      status: "coming",
       title: "No Powered by Academorix",
       lede: "Your crest, colours and name show on every plan. White label also removes our name from the places families and staff see, and brings your own fonts.",
       price: fromLine("white_label"),
@@ -441,15 +434,14 @@ const WHITE_LABEL: PageDoc = {
         rows: [
           row("Crest, colours and name", "basic_look"),
           row("Your own domain", "own_domain"),
-          row("White label", "white_label", "coming"),
-          row("Own email sender", "email_sender", "coming"),
+          row("White label", "white_label"),
+          row("Own email sender", "email_sender"),
           row("SMS sender name, through your own provider", "sms_sender_ae"),
           row(
             ADD_ONS.branded_app.billing === "year"
               ? "Branded store app, billed yearly"
               : "Branded store app",
             "branded_app",
-            "coming",
           ),
         ],
       },

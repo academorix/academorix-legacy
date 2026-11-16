@@ -138,7 +138,7 @@ export interface AoShopSizesSection extends SectionBase {
   desksAlt: string;
 }
 
-/* ─── Operations ──────────────────────────────────────────────────────────────────────────── */
+/* ─── Workforce (was Operations) ──────────────────────────────────────────────────────────────────────────── */
 
 /** One cell of the rota: a shift, a day off or annual leave. */
 export type AoRotaCell =
@@ -165,7 +165,7 @@ export interface AoOpsHeroSection extends AoHeroBase {
   alt: string;
 }
 
-/** `aoOpsDesk`: tasks, kit and sign-off, on the lime stage. */
+/** `aoOpsDesk`: tasks and sign-off, on the lime stage (no inventory: it is core, owner 16 Nov). */
 export interface AoOpsDeskSection extends SectionBase {
   _type: "aoOpsDesk";
   label: string;
@@ -187,19 +187,6 @@ export interface AoOpsDeskSection extends SectionBase {
     }[];
     foot: string;
   };
-  kit: {
-    title: string;
-    sub: string;
-    items: {
-      label: string;
-      count: string;
-      min: string;
-      fill: number;
-      word: string;
-      low?: boolean;
-      reorder?: string;
-    }[];
-  };
   signoff: {
     title: string;
     sub: string;
@@ -211,7 +198,6 @@ export interface AoOpsDeskSection extends SectionBase {
     }[];
   };
   tasksAlt: string;
-  kitAlt: string;
   signoffAlt: string;
 }
 

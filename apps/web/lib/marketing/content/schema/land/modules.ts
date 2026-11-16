@@ -76,6 +76,75 @@ export interface ModuleCheck {
   logos?: string[];
 }
 
+/**
+ * The console's kanban, drawn in HTML (components/land/kit/kanban.tsx): ONE pattern for every board
+ * on the site (design lane boards ViewsRule, EnrolmentViews, TasksViews, IssuesViews). A column has
+ * a head with the status word and its count, a 3 px status bar and cards; a card has the name, a
+ * line of meta, the owner's photo or initials, a date and one status chip. Cards that moved
+ * carry `moveFrom`: they glide from that column when the board comes into view, once.
+ */
+export type KanbanTone = "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+
+/** A chip is always an icon and words; the tone is never the only signal. */
+export interface KanbanChip {
+  label: string;
+  tone: KanbanTone;
+}
+
+export interface KanbanCard {
+  /** The person or thing the card is about (one line, an ellipsis after two). */
+  title: string;
+  /** Age, team, sport: a muted line under the title. */
+  meta?: string;
+  /** Who owns it, as their name (the card draws the initials). Empty: unassigned (a dashed ring). */
+  owner?: string;
+  /** The date or time, a short word. */
+  date?: string;
+  chip?: KanbanChip;
+  /** This card arrived from the column at this index (zero based): it glides from there once. */
+  moveFrom?: number;
+}
+
+export interface KanbanColumn {
+  /** The status word. */
+  title: string;
+  /** A muted line under the title (the trial board's "Coming tomorrow"). */
+  note?: string;
+  tone: KanbanTone;
+  /** The column's real count (more than the cards shown when `more` is set). */
+  count: number;
+  cards: KanbanCard[];
+  /** The foot line when the column holds more than it shows ("Add enquiry", "Enrolled this term: 7"). */
+  more?: string;
+}
+
+/** A session header above the columns (the trial card: team, time, places left, the coach). */
+export interface KanbanSession {
+  team: string;
+  detail?: string;
+  when: string;
+  chip?: KanbanChip;
+  place?: string;
+  placesLabel: string;
+  placesValue: string;
+  /** 0 to 100: how full the session is. */
+  fill: number;
+  fillLabel: string;
+  placesNote?: string;
+  coach: string;
+  coachNote?: string;
+}
+
+export interface KanbanBoard {
+  /** What the board shows, for assistive technology. */
+  label: string;
+  /** A page head over the columns (the hero's "Enrolment"); the trial board has a `session` instead. */
+  heading?: string;
+  subheading?: string;
+  session?: KanbanSession;
+  columns: KanbanColumn[];
+}
+
 /** A framed screen with its caption. */
 export interface ModuleFigure {
   /** In-page anchor of this figure (a product bar topic that lands on one figure). */
@@ -91,6 +160,11 @@ export interface ModuleFigure {
   /** A plan chip beside the title, e.g. "Pro and up". */
   plan?: string;
   shot: ProductShot;
+  /**
+   * The screen drawn as the console's kanban (kit/kanban.tsx) instead of `shot`: the pattern,
+   * with the cards that moved gliding from their old column once. `shot` stays as the fallback.
+   */
+  board?: KanbanBoard;
   /**
    * The phone board's own crop of this screen (below 768 px). Leave empty where the desktop
    * picture is already about phone width.
@@ -118,6 +192,8 @@ export interface ModuleHeroSection extends SectionBase {
   note?: string;
   layout?: "center" | "split";
   shot: ProductShot;
+  /** The scene drawn as the console's kanban instead of `shot` (the phone keeps `phoneShot`). */
+  board?: KanbanBoard;
   /**
    * How much of the scene shows before the hero ends, in board pixels at 1200 wide (the board cuts
    * the scene with the hero's bottom edge). Unset: the whole scene.
@@ -144,6 +220,8 @@ export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
   _type: "moduleOverview";
   headLayout?: ModuleHeadLayout;
   layout?: "three" | "two" | "wideTwo";
+  /** The screens sit on one white (surface) panel with its shadow on the page ground (owner, 16 Nov, E3). */
+  panel?: boolean;
   link?: LinkRef;
   /** A chip after the lede, with `statusNote` beside it. */
   status?: ShipStatus;

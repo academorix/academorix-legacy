@@ -1,6 +1,6 @@
 /**
- * Operations (`/pricing/add-ons/operations`, boards LandAddOnOperationsP1 / P2 and the three phone
- * parts). A Coming add-on. Its own parts:
+ * Workforce (`/pricing/add-ons/workforce`, was Operations; boards LandAddOnOperationsP1 / P2 and the
+ * three phone parts). A Live add-on. Its own parts:
  *
  *   OpsHero  paper stage. The headline (two lines, the second on its own) beside the sentence and the
  *            price capsule, then the week's duty rota on a hatched stage. The signature motion plays
@@ -12,7 +12,8 @@
  *            the open count goes from 1 to 0 and its colour settles. On a phone the rota is one row
  *            a day with compact chips and the same order. No loop. Only transform, opacity and
  *            clip-path move.
- *   OpsDesk  the lime stage: tasks (two of six done), the kit room count and sign-off. Does not move.
+ *   OpsDesk  the lime stage: tasks (two of six done) and sign-off. Does not move. No inventory here:
+ *            stock and equipment are in Inventory, on every plan (owner, 16 Nov, D2).
  *
  * Shared parts are in `../shared`. CSS: `styles/land/addons-showcase-studio.css`, every class
  * `.ao-ops-`. Start states exist only under `:root[data-motion-ready]` and `:not([data-in])`, so
@@ -238,7 +239,7 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
   );
 }
 
-/* ─── tasks, kit, sign-off ──────────────────────────────────────────────────────────────── */
+/* ─── tasks and sign-off ──────────────────────────────────────────────────────────────── */
 
 export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
   const id = `${s._key}-h`;
@@ -250,7 +251,7 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
           <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title ?? ""} />
           <p>{s.body}</p>
         </div>
-        <div className="ao-ops-panels">
+        <div className="ao-ops-panels no-kit">
           <div aria-label={s.tasksAlt} className="ao-ops-p tall light" role="img">
             <div aria-hidden="true" className="contents">
               <div className="ao-ops-ph">
@@ -286,30 +287,6 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
               <div className="ao-ops-foot">
                 <Check aria-hidden="true" />
                 <span>{t.foot}</span>
-              </div>
-            </div>
-          </div>
-          <div aria-label={s.kitAlt} className="ao-ops-p light" role="img">
-            <div aria-hidden="true" className="contents">
-              <div className="ao-ops-ph">
-                <span>
-                  <b>{s.kit.title}</b>
-                  <span className="s">{s.kit.sub}</span>
-                </span>
-              </div>
-              <div className="ao-ops-kit">
-                {s.kit.items.map((k) => (
-                  <div className={cn("ao-ops-k", k.low && "low")} key={k.label}>
-                    <span className="l">{k.label}</span>
-                    <span className="n">{k.count}</span>
-                    <span className="mt">
-                      <i style={{ width: `${k.fill}%` }} />
-                    </span>
-                    <span className="mn">{k.min}</span>
-                    <Tone tone={k.low ? "warn" : "ok"}>{k.word}</Tone>
-                    {k.reorder ? <span className="rp">{k.reorder}</span> : null}
-                  </div>
-                ))}
               </div>
             </div>
           </div>

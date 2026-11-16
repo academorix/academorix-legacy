@@ -89,7 +89,7 @@
   flex-direction: column;
   gap: 10px;
   max-inline-size: none;
-  margin: -96px 0 0;
+  margin: 28px 0 0;
   padding: 20px 20px 22px;
   border-radius: 16px;
 }
@@ -114,12 +114,13 @@
   position: relative;
   z-index: 1;
   inline-size: min(340px, 100%);
-  block-size: 744px;
+  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
+  block-size: 740px;
   justify-self: center;
   box-sizing: border-box;
   margin-block-start: 26px;
-  padding: 10px 10px 0;
-  border-radius: 50px 50px 0 0;
+  padding: 10px;
+  border-radius: 50px;
   background: var(--ink);
   box-shadow:
     0 0 0 1.5px color-mix(in oklch, var(--chalk) 24%, transparent),
@@ -129,7 +130,7 @@
   position: relative;
   block-size: 100%;
   overflow: hidden;
-  border-radius: 41px 41px 0 0;
+  border-radius: 41px;
   background: color-mix(in oklch, var(--volt) 13%, var(--surface-secondary));
   color: var(--foreground);
 }
@@ -349,7 +350,8 @@
   .ao-hero.ao-wa-hero {
     grid-template-columns: 580px minmax(0, 1fr);
     align-content: center;
-    min-block-size: 840px;
+    /* the phone (top 48 + 808) with 44 under it */
+    min-block-size: 900px;
     padding: 24px var(--ao-x) 24px;
   }
   .ao-wa-hero .ao-crumb,
@@ -401,15 +403,23 @@
     grid-row: auto;
     grid-column: auto;
     position: absolute;
-    inset-block-start: 64px;
+    inset-block-start: 48px;
     inset-inline-start: calc(var(--ao-x) + 96px);
-    inline-size: 384px;
-    block-size: 960px;
+    inline-size: 372px;
+    block-size: 808px;
     margin: 0;
-    border-radius: 58px 58px 0 0;
+    border-radius: 58px;
   }
   .ao-wa-screen {
-    border-radius: 48px 48px 0 0;
+    border-radius: 48px;
+  }
+  /* the content moves inside the screen, the phone does not grow (owner, 16 Nov, A1) */
+  .ao-wa-chat {
+    padding-block-start: 22px;
+    font-size: 17px;
+  }
+  .ao-wa-it {
+    padding-block-start: 22px;
   }
 }
 @media (max-width: 1099px) {

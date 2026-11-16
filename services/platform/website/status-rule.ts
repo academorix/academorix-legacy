@@ -24,19 +24,42 @@ export const ADD_ON_CHIPS: Readonly<Record<string, AddOnId>> = {
 };
 
 /**
- * Owner decision 2026-11-16: these add-on pages say Live ("the release will contain them and the price
- * book must say so"). The code price book still has `launchState: "soon"` for `own_domain` and `payroll`
- * and no add-on at all for Shop and Operations, so the ceiling would otherwise force Coming. The ceiling
- * honours this list instead of ignoring the keys: migration 5 seeds these chips Live, and an operator may
- * keep them Live. When the build lane sets `launchState: "live"` (and adds Shop / Operations to the price
- * book) the entry is redundant: `staleOverrides()` names it and status-rule.test.ts fails until the entry
- * is deleted. Delete the whole list then; nothing else changes.
+ * Owner decision 2026-11-16: every add-on is day one, so every add-on page (and every topic chip that
+ * stands for one) says Live ("the release will contain them and the price book must say so"). The code
+ * price book still has `launchState: "soon"` for most of them and no entry at all for video analysis,
+ * Showcase studio, Shop and Workforce, so the ceiling would otherwise force Coming. The ceiling honours
+ * this list instead of ignoring the keys: migration 5 seeds these chips Live, and an operator may keep
+ * them Live. `addOn` is the price-book entry the key stands for (null: none, or the code already sells
+ * it). When the build lane sets `launchState: "live"` (and adds the missing add-ons to the price book,
+ * Workforce as `operations`) the entry is redundant: `staleOverrides()` names it and status-rule.test.ts
+ * fails until the entry is deleted. Delete the whole list then; nothing else changes.
  */
 export const OWNER_LIVE_OVERRIDES: Readonly<Record<string, { addOn: AddOnId | null }>> = {
+  // The sixteen add-on pages (/pricing/add-ons/<slug>), in the landing's order.
   "/pricing/add-ons/own-domain": { addOn: "own_domain" },
+  "/pricing/add-ons/white-label": { addOn: "white_label" },
+  "/pricing/add-ons/email-sender": { addOn: "email_sender" },
+  "/pricing/add-ons/whatsapp-number": { addOn: "whatsapp_number" },
+  "/pricing/add-ons/sms-sender": { addOn: "sms_sender_ae" },
+  "/pricing/add-ons/store-app": { addOn: "branded_app" },
+  "/pricing/add-ons/video-analysis": { addOn: null },
   "/pricing/add-ons/payroll-wps": { addOn: "payroll" },
+  // E-signatures is already `live` in the code: no override is needed (the chip has no ceiling).
+  "/pricing/add-ons/e-signatures": { addOn: null },
+  // Developer API is already `live` in the code too.
+  "/pricing/add-ons/developer-api": { addOn: null },
+  "/pricing/add-ons/live-streaming": { addOn: "live_streaming" },
+  "/pricing/add-ons/ads-connector": { addOn: "ads_connector" },
+  "/pricing/add-ons/background-check": { addOn: "background_checks" },
+  "/pricing/add-ons/showcase-studio": { addOn: null },
   "/pricing/add-ons/shop": { addOn: null },
-  "/pricing/add-ons/operations": { addOn: null },
+  // Workforce was Operations (owner, 16 Nov, D2); its price-book id will be `operations`.
+  "/pricing/add-ons/workforce": { addOn: null },
+  // The topic chips that stand for an add-on, on the pages that sell it.
+  "/white-label#white-label": { addOn: "white_label" },
+  "/white-label#own-email-sender": { addOn: "email_sender" },
+  "/product/marketing#ads": { addOn: "ads_connector" },
+  "/product/setup#guided-onboarding": { addOn: "guided_onboarding" },
 };
 
 /** Override keys whose add-on the code now sells (`live`): the override is no longer needed, delete it. */

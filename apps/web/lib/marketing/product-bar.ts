@@ -2,8 +2,9 @@
  * The product bar (PAGE-TYPES section 3; board LandProductBar, canvas-v21-4): for every page that has
  * one, its name, its sibling group, the topics (anchors on the same page) and the Help Centre article.
  *
- * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late); edit the kit and
- * regenerate rather than editing by hand. Kept from the kit: `topicsProposed` (PAGE-TYPES has no
+ * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late), and MAINTAINED BY HAND
+ * since 16 Nov 2026 (owner review: Shop, the System status page and the add-on topics are no longer
+ * Coming, so their `coming` flags are removed here; a regeneration must keep that). Kept from the kit: `topicsProposed` (PAGE-TYPES has no
  * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip).
  *
  * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/docs` that
@@ -78,7 +79,7 @@ export interface ProductBarPage {
   brief?: string;
   /** Status chip words beside the name ("Beta · by invitation"). */
   status?: string;
-  /** The whole page is not on sale yet (Shop): its name carries the Coming chip. */
+  /** The whole page is not on sale yet: its name carries the Coming chip (none today: Shop is day one). */
   coming?: boolean;
   /** A page on night (Enterprise, Oversight). */
   dark?: boolean;
@@ -218,7 +219,6 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
   },
@@ -483,7 +483,6 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
       {
         name: "System status",
         address: "/status",
-        coming: true,
       },
     ],
   },
@@ -767,17 +766,14 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "Tasks and checklists",
         id: "tasks-and-checklists",
-        coming: true,
       },
       {
         label: "Rota",
         id: "rota",
-        coming: true,
       },
       {
         label: "Inventory",
         id: "inventory",
-        coming: true,
       },
     ],
     active: "Product",
@@ -820,7 +816,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -884,7 +879,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -947,7 +941,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -1015,7 +1008,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -1082,7 +1074,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -1105,7 +1096,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "Ads",
         id: "ads",
-        coming: true,
       },
       {
         label: "Website analytics",
@@ -1150,7 +1140,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -1656,12 +1645,10 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "White label",
         id: "white-label",
-        coming: true,
       },
       {
         label: "Own email sender",
         id: "own-email-sender",
-        coming: true,
       },
     ],
     active: "Product",
@@ -1722,7 +1709,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "Guided onboarding",
         id: "guided-onboarding",
-        coming: true,
       },
     ],
     active: "Product",
@@ -3168,7 +3154,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "System status",
         address: "/status",
-        coming: true,
       },
     ],
     seeAll: {
@@ -3576,7 +3561,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Shop",
         address: "/product/shop",
-        coming: true,
       },
     ],
     seeAll: {
@@ -3612,7 +3596,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     active: "Product",
     brief:
       "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
-    coming: true,
   },
 ];
 

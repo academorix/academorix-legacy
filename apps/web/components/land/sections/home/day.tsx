@@ -79,7 +79,8 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
               </div>
               <div className="hd-kiosk">
                 <TimeChip chip={scene.kiosk.chip} className="hd-time-kiosk" />
-                <BrowserFrame theme={scene.kiosk.shot.theme} tray url={scene.kiosk.shot.url}>
+                {/* One border: the kiosk is a card of its own, so no tray ring around its window (owner, 16 Nov: double border). */}
+                <BrowserFrame theme={scene.kiosk.shot.theme} url={scene.kiosk.shot.url}>
                   <ShotScreen preferLive shot={scene.kiosk.shot} sizes="280px" />
                 </BrowserFrame>
               </div>

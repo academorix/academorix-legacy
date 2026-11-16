@@ -786,17 +786,10 @@
     padding: 0;
     list-style: none;
   }
-  .ov-tile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--radius);
-    background: var(--surface-secondary);
-    box-shadow: inset 0 0 0 1px var(--separator);
+  /* a provider with no approved mark: its name, plain, in the body face (never a tile) */
+  .ov-name {
     color: var(--muted);
-    font: 600 13px/1 var(--font-sans);
+    font: 400 14px/1.4 var(--font-sans);
     white-space: nowrap;
   }
 

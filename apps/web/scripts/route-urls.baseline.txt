@@ -100,8 +100,6 @@
 /ar/pricing/add-ons/live-streaming
 /ar/pricing/add-ons/live-streaming/opengraph-image
 /ar/pricing/add-ons/opengraph-image
-/ar/pricing/add-ons/operations
-/ar/pricing/add-ons/operations/opengraph-image
 /ar/pricing/add-ons/own-domain
 /ar/pricing/add-ons/own-domain/opengraph-image
 /ar/pricing/add-ons/payroll-wps
@@ -120,6 +118,8 @@
 /ar/pricing/add-ons/whatsapp-number/opengraph-image
 /ar/pricing/add-ons/white-label
 /ar/pricing/add-ons/white-label/opengraph-image
+/ar/pricing/add-ons/workforce
+/ar/pricing/add-ons/workforce/opengraph-image
 /ar/pricing/opengraph-image
 /ar/product
 /ar/product/app
@@ -335,8 +335,6 @@
 /pricing/add-ons/live-streaming
 /pricing/add-ons/live-streaming/opengraph-image
 /pricing/add-ons/opengraph-image
-/pricing/add-ons/operations
-/pricing/add-ons/operations/opengraph-image
 /pricing/add-ons/own-domain
 /pricing/add-ons/own-domain/opengraph-image
 /pricing/add-ons/payroll-wps
@@ -355,6 +353,8 @@
 /pricing/add-ons/whatsapp-number/opengraph-image
 /pricing/add-ons/white-label
 /pricing/add-ons/white-label/opengraph-image
+/pricing/add-ons/workforce
+/pricing/add-ons/workforce/opengraph-image
 /pricing/opengraph-image
 /product
 /product/app
@@ -515,8 +515,6 @@
 /ru/pricing/add-ons/live-streaming
 /ru/pricing/add-ons/live-streaming/opengraph-image
 /ru/pricing/add-ons/opengraph-image
-/ru/pricing/add-ons/operations
-/ru/pricing/add-ons/operations/opengraph-image
 /ru/pricing/add-ons/own-domain
 /ru/pricing/add-ons/own-domain/opengraph-image
 /ru/pricing/add-ons/payroll-wps
@@ -535,6 +533,8 @@
 /ru/pricing/add-ons/whatsapp-number/opengraph-image
 /ru/pricing/add-ons/white-label
 /ru/pricing/add-ons/white-label/opengraph-image
+/ru/pricing/add-ons/workforce
+/ru/pricing/add-ons/workforce/opengraph-image
 /ru/pricing/opengraph-image
 /ru/product
 /ru/product/app

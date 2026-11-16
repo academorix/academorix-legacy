@@ -12,10 +12,13 @@ import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
 
+import { BrowserFrame } from "../../kit/frames";
+import { Kanban } from "../../kit/kanban";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import type { ReactNode } from "react";
 
 import type {
+  KanbanBoard,
   ModuleCheck,
   ModuleFigure,
   ModuleMarkStyle,
@@ -24,6 +27,8 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Status } from "../../kit/base";
+import { providerMarkFor } from "../../kit/provider";
+import { ProviderName } from "../trust/provider-name";
 import { type MotionToken, Wipe } from "../../kit/motion";
 
 /** The section's anchor id, offset under the sticky header and the product bar. */
@@ -81,6 +86,39 @@ export function Scene({
   );
 }
 
+/**
+ * A screen drawn as the console's kanban (kit/kanban.tsx): the same wipe-in as a captured screen,
+ * the board's own glide after it. `uid` keeps the board's ids unique on the page.
+ */
+export function BoardScene({
+  board,
+  uid,
+  className,
+  bg = "var(--mod-ground, var(--background))",
+  delay,
+  variant = "tray",
+}: {
+  board: KanbanBoard;
+  uid: string;
+  className?: string;
+  bg?: string;
+  delay?: number;
+  variant?: "scene" | "tray";
+}) {
+  return (
+    <Wipe bg={bg} className={className} delay={delay}>
+      {variant === "scene" ? (
+        // the page's own screen: the console's window, cut by the hero's bottom edge
+        <BrowserFrame flush="b" tray>
+          <Kanban board={board} uid={uid} variant="scene" />
+        </BrowserFrame>
+      ) : (
+        <Kanban board={board} uid={uid} variant="tray" />
+      )}
+    </Wipe>
+  );
+}
+
 /** The small label over a title: a slanted bar, the words, and a muted note behind a dot. */
 export function Label({ children, note }: { children: ReactNode; note?: string }) {
   return (
@@ -117,9 +155,14 @@ export function MarkTitle({
   );
 }
 
-/** A provider named on a point: its name on a neutral tile ("works with", never an endorsement). */
+/**
+ * A provider named on a point ("works with", never an endorsement). Its official mark and name on
+ * a neutral tile where the approved set has one (kit/provider-marks.ts); where it has none the
+ * name is plain text in the body face, never a typed word posing as a logo.
+ */
 export function ProviderTile({ name }: { name: string }) {
-  return <span className="mod-logo">{name}</span>;
+  if (providerMarkFor(name)) return <ProviderName name={name} small />;
+  return <span className="mod-logo-t">{name}</span>;
 }
 
 /** One point: a slash (or a check), the words and their chips. */
@@ -215,8 +258,11 @@ export function Figure({
   settings,
   sizes,
   delay,
+  uid,
 }: {
   figure: ModuleFigure;
+  /** Unique id prefix of the figure on its page (the board's ids). */
+  uid?: string;
   settings: SiteSettingsDoc;
   sizes: string;
   /** Start the screen's wipe after this many milliseconds (figures of one row arrive 80 ms apart). */
@@ -232,13 +278,23 @@ export function Figure({
       )}
       id={figure.anchor}
     >
-      <Scene
-        className={cn("mod-tray", figure.phoneShot && "max-md:hidden")}
-        delay={delay}
-        shot={figure.shot}
-        sizes={sizes}
-      />
-      {figure.phoneShot ? (
+      {figure.board ? (
+        // the board adapts to the phone itself (one column at a time): no second crop
+        <BoardScene
+          board={figure.board}
+          className="mod-tray"
+          delay={delay}
+          uid={uid ?? figure.anchor ?? "kb"}
+        />
+      ) : (
+        <Scene
+          className={cn("mod-tray", figure.phoneShot && "max-md:hidden")}
+          delay={delay}
+          shot={figure.shot}
+          sizes={sizes}
+        />
+      )}
+      {figure.phoneShot && !figure.board ? (
         <Scene className="mod-tray md:hidden" delay={delay} shot={figure.phoneShot} sizes="94vw" />
       ) : null}
       {figure.title || figure.body ? (

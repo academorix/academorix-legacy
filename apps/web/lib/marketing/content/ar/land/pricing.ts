@@ -267,9 +267,9 @@ export const STRINGS: Record<string, string> = {
     "صور لاعبين مرسومة بأسلوب فني ولوازم للبطاقات والمنشورات، تُصنع فقط من صورة وافق ولي الأمر على مشاركتها.",
   "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
     "متجر أزياء ومعدات لعائلاتك: منتجات ومقاسات وطلبات، تُدفع داخل التطبيق.",
-  Operations: "العمليات",
-  "Staff tasks and checklists, the duty rota and inventory, in one place for your team.":
-    "مهام الموظفين وقوائم المراجعة وجدول المناوبات والمخزون، في مكان واحد لفريقك.",
+  Workforce: "فريق العمل",
+  "Staff tasks and checklists and the duty rota, in one place for your team.":
+    "مهام الموظفين وقوائم المراجعة وجدول المناوبات، في مكان واحد لفريقك.",
   "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
     "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بـ {{currency}}، دون ضريبة القيمة المضافة.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} في الشهر",
@@ -470,7 +470,7 @@ export const STRINGS: Record<string, string> = {
   "A staff checklist with two tasks done and one waiting, and the person on duty":
     "قائمة مهام للموظفين فيها مهمتان منجزتان وواحدة قيد الانتظار، مع اسم المناوب",
   "Open the hall": "افتح الصالة",
-  "Count the balls": "عُدّ الكرات",
+  "Set out the cones": "رتّب المخاريط",
   "Lock up": "أغلق المكان",
   "On duty: Mariam Saleh": "المناوب: Mariam Saleh",
 };

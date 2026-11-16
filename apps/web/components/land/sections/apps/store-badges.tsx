@@ -15,6 +15,7 @@ import type { UiLabels } from "@/lib/marketing/content";
 import { BETA_PLATFORM_EVENT } from "@/lib/marketing/store-link";
 
 import { useNewTabLabel } from "../../kit/link";
+import { motion } from "../../kit/motion";
 
 /** Where the beta form sits on the page. */
 export const BETA_ANCHOR = "#beta";
@@ -102,7 +103,11 @@ export function StoreBadges({
 }) {
   const icon = size === "lg" ? "size-6.5" : "size-6";
   return (
-    <div className={cn("flex flex-wrap", size === "lg" ? "gap-3" : "gap-2", className)}>
+    // The store buttons rise 60 ms apart when they come into view (kit stagger, brand motion).
+    <div
+      className={cn("flex flex-wrap", size === "lg" ? "gap-3" : "gap-2", className)}
+      {...motion("stagger")}
+    >
       {only === "android" ? null : (
         <Badge
           href={links.appStore ?? BETA_ANCHOR}

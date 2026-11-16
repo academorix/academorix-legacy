@@ -1,0 +1,219 @@
+/* ═══ Landing enter · enter.css ═══════════════════════════════════════════════════════════════════════
+   The generic entrance of what a page shows (owner review 16 Nov, W1: "every element has motion, and
+   nobody will know on hover"). Driven by components/land/kit/enter-client.ts, which marks parts and,
+   when they are in view, sets `data-ld-in` once (an entrance plays once per page load, never again).
+
+   - The hidden start state exists only once the page script has set `<html data-motion-ready>` and
+     only on an element the script marked, so with no JavaScript, before it runs, or with reduced
+     motion (the script does not start) every part shows its settled end state: the plain CSS.
+   - Keyframes name only their `from`: the end is whatever the element already is, so a part's own
+     opacity, size and place are never overridden once it has arrived.
+   - Only opacity, transform (the individual `translate` / `scale`) and an SVG line's dash offset
+     move. No box changes size: there is no layout shift.
+   - Delays are ms custom properties the script sets (--ld-d inside a frame, --ld-i for a row of
+     cards); a frame under a speed-bar wipe waits for it (--ld-base).
+   Outside any @layer on purpose (like motion.css): these rules win over the components layer.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* the digits of a count never change width as they run */
+[data-ld-counting] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-ld-bar="x"] {
+  transform-origin: 0 50%;
+}
+[dir="rtl"] [data-ld-bar="x"] {
+  transform-origin: 100% 50%;
+}
+[data-ld-bar="y"] {
+  transform-origin: 50% 100%;
+}
+[data-ld-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+[data-ld-dot],
+[data-ld-col] {
+  transform-box: fill-box;
+}
+[data-ld-dot] {
+  transform-origin: center;
+}
+[data-ld-col] {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── the frame and the cards of a page: up 18 px and in, a row cascading 55 ms apart ──────────── */
+  :root[data-motion-ready] [data-ld-enter]:not([data-ld-in]) {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  :root[data-motion-ready] [data-ld-enter="frame"]:not([data-ld-in]) {
+    translate: 0 26px;
+  }
+  [data-ld-enter][data-ld-in] {
+    animation: ld-enter 560ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-i, 0) * 55ms);
+  }
+  /* the app's mark: the tile pops in and its slanted bar slides in along the lean (brand motion) */
+  :root[data-motion-ready] [data-ld-enter="mark"]:not([data-ld-in]) {
+    translate: 0 0;
+    scale: 0.82;
+  }
+  [data-ld-enter="mark"][data-ld-in] {
+    animation: ld-mark-pop 480ms var(--ease-burst) backwards;
+  }
+  [data-ld-enter="mark"] {
+    overflow: clip;
+  }
+  [data-ld-enter="mark"][data-ld-in] > i {
+    animation: ld-mark-bar 620ms var(--ease-burst) 140ms backwards;
+  }
+
+  /* ── inside a product frame: parts of the screen, never its chrome ────────────────────────────── */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-e] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-e] {
+    animation: ld-e-in 440ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  [data-ld-frame][data-ld-in] [data-ld-e="in"] {
+    animation-duration: 360ms;
+  }
+
+  /* bars and progress fills grow from their start edge; a column grows from its foot */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-bar="x"] {
+    scale: 0 1;
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-bar="y"],
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-col] {
+    scale: 1 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-bar="x"] {
+    animation: ld-grow-x 700ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  [data-ld-frame][data-ld-in] [data-ld-bar="y"],
+  [data-ld-frame][data-ld-in] [data-ld-col] {
+    animation: ld-grow-y 700ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+
+  /* a chart: the line draws, its area fades in behind it, its points pop */
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-draw] {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-draw] {
+    animation: ld-draw 1100ms var(--ease-sweep) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  /* a signature is written in real time (its own length sets --ld-dur), then the stamp lands */
+  [data-ld-frame][data-ld-in] [data-ld-draw="sign"] {
+    animation: ld-draw var(--ld-dur, 1500ms) cubic-bezier(0.35, 0.1, 0.55, 0.9) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-stamp] {
+    opacity: 0;
+    scale: 1.35;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-stamp] {
+    animation: ld-stamp 380ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  /* a check mark draws in the time of a tick, not of a chart */
+  [data-ld-frame][data-ld-in] [data-ld-draw="tick"] {
+    animation: ld-draw 420ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-area] {
+    opacity: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-area] {
+    animation: ld-fade 600ms ease-out backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+  :root[data-motion-ready] [data-ld-frame]:not([data-ld-in]) [data-ld-dot] {
+    scale: 0;
+  }
+  [data-ld-frame][data-ld-in] [data-ld-dot] {
+    animation: ld-pop 360ms var(--ease-burst) backwards;
+    animation-delay: calc(var(--ld-base, 0ms) + var(--ld-d, 0ms));
+  }
+}
+
+@keyframes ld-enter {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes ld-mark-pop {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+@keyframes ld-mark-bar {
+  from {
+    opacity: 0;
+    translate: calc(var(--mo-dir, 1) * -140%) 0;
+  }
+}
+@keyframes ld-e-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes ld-grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes ld-grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes ld-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+}
+@keyframes ld-stamp {
+  from {
+    opacity: 0;
+    scale: 1.35;
+    rotate: -4deg;
+  }
+}
+@keyframes ld-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ld-pop {
+  from {
+    scale: 0;
+  }
+}
+
+/* ── a fix to one captured screen, kept out of the generated stylesheet ────────────────────────────
+   The register control of the coach card (home, "Present Late Absent Excused"): the chosen cell is
+   exactly as wide as its check and word, so the check touched the cell's edge. The chosen cell gets
+   the room (the screen's own markup and sizes are untouched). */
+.axl .h2-mk:has(> span.on:first-child) {
+  grid-template-columns: 1.5fr 1fr 1.05fr 1.15fr;
+}
+.axl .h2-mk > span.on {
+  padding-inline: 10px;
+}

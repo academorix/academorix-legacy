@@ -5,12 +5,9 @@
  */
 export const STRINGS: Record<string, string> = {
   "You switch on Shop in Apps.": "Вы включаете магазин в «Приложениях».",
-  "You switch on Operations in Apps.": "Вы включаете «Операции» в «Приложениях».",
   "How do I get it, and what will it cost?": "Как его получить и сколько он будет стоить?",
   "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Магазин уже доступен. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
-  "Operations is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "Дополнение «Операции» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   "Your own domain: Your academy, at your own address": "Ваш домен: Ваша академия по вашему адресу",
   "Add-on · built by Academorix": "Дополнение · разработано Academorix",
   "All add-ons": "Все дополнения",
@@ -258,10 +255,8 @@ export const STRINGS: Record<string, string> = {
     "Сохраняет имя Academorix. Приложение для магазинов под вашим именем — отдельное дополнение.",
   "Families must know who handles their data.": "Семьи должны знать, кто обрабатывает их данные.",
   "What always keeps the Academorix name": "Что всегда сохраняет имя Academorix",
-  "Three things for when it opens": "Три вещи к запуску",
   "{{price:addon.white_label.pro}} a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
     "{{price:addon.white_label.pro}} в месяц на Pro. Входит в Business и Enterprise. Нужен Pro или выше.",
-  "How it is planned to work": "Как это должно работать",
   "Add it in Apps": "Добавьте в «Приложениях»",
   "On Pro the owner adds it. On Business and Enterprise it is already in your plan.":
     "На Pro владелец добавляет его сам. На Business и Enterprise оно уже в вашем тарифе.",
@@ -332,7 +327,6 @@ export const STRINGS: Record<string, string> = {
   "Return them at the desk or renew them online.": "Верните их на стойке или продлите онлайн.",
   "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
     "Папка «Входящие» в почтовом приложении. Верхнее письмо «Расписание на 2-й семестр» меняет отправителя с Elite Sports Academy через Academorix, notifications@academorix.com, на Elite Sports Academy с галочкой подтверждения и hello@elitesports.ae.",
-  "Planned · Records": "В планах · Записи",
   "Open any email. See the proof.": "Откройте любое письмо. И увидите подтверждение.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "Любое почтовое приложение показывает, от кого письмо, кто его подписал и кто отправил. С собственным отправителем во всех трёх случаях стоит ваш домен.",
@@ -365,7 +359,6 @@ export const STRINGS: Record<string, string> = {
   "Sent from hello@elitesports.ae": "Sent from hello@elitesports.ae",
   "One email opened to its header details. From Elite Sports Academy, hello@elitesports.ae. Signed by mail.elitesports.ae. Mailed by mail.elitesports.ae. The three records SPF, DKIM and Return path light up one by one.":
     "Одно письмо, раскрытое до служебных заголовков. От Elite Sports Academy, hello@elitesports.ae. Подписано mail.elitesports.ae. Отправлено mail.elitesports.ae. Три записи SPF, DKIM и Return path загораются по очереди.",
-  "Planned · A safe start": "В планах · Безопасный старт",
   "A test first, and a safe fallback": "Сначала тест и надёжный запасной вариант",
   "Nothing goes out from your address until a test passes. If a record breaks later, nothing is held back.":
     "Ничего не уйдёт с вашего адреса, пока тест не пройден. Если запись позже сломается, письма не задержатся.",
@@ -1313,10 +1306,6 @@ export const STRINGS: Record<string, string> = {
   Heart: "Сердце",
   "Thumbs up": "Палец вверх",
   Star: "Звезда",
-  "A drawing of the planned view. Live streaming is not ready yet.":
-    "Рисунок задуманного вида. Прямые трансляции ещё не готовы.",
-  "A video player showing a planned preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.":
-    "Видеоплеер с запланированным предпросмотром матча девочек до 12 лет против Harbour Juniors. Статус «Предпросмотр» мигает, пример числа семей растёт до 42, а шкала повтора заполняется до 27:30 из 38:12.",
   "The families-only rail beside the player: a guardian writes that it is a great save by the keeper, another message is held for a moderator because it carries contact details, and reaction buttons sit below.":
     "Лента только для семей рядом с плеером: родитель пишет, что у вратаря отличный сейв, другое сообщение задержано для модератора, потому что содержит контактные данные, а ниже расположены кнопки реакций.",
   "Who can watch": "Кто может смотреть",
@@ -1377,8 +1366,6 @@ export const STRINGS: Record<string, string> = {
   "A stream paused for review keeps its replay until the review ends. If a guardian withdraws video consent, the replays their child is in are deleted within a day.":
     "Трансляция, приостановленная для проверки, хранит свой повтор до конца проверки. Если родитель отзовёт согласие на видео, повторы с его ребёнком удаляются в течение суток.",
   "Three things before the first stream": "Три вещи перед первой трансляцией",
-  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "Pro или выше. {{price:addon.live_streaming.pro}} в месяц на Pro, {{amount:addon.live_streaming.business}} на Business, входит в Enterprise. Владелец добавляет её в «Приложениях», когда она будет готова.",
   "The owner switches on Live streaming. Nothing is charged before then.":
     "Владелец включает прямые трансляции. До этого ничего не списывается.",
   "Check video consent": "Проверьте согласие на видео",
@@ -1422,8 +1409,6 @@ export const STRINGS: Record<string, string> = {
   "Athlete under 18": "Спортсмен младше 18 лет",
   "Connect on its own page": "Подключение на отдельной странице",
   Google: "Google",
-  "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both marked Planned. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.":
-    "Поток записей на пробное слева направо. Родитель, давший согласие, и взрослый спортсмен, давший согласие, проходят каждый через открывающийся для них шлюз согласия, хешируются и доходят до Meta и Google, оба с пометкой «Запланировано». Родитель без записанного согласия и спортсмен младше 18 лет останавливаются у шлюза и исчезают. Ничего не подключено.",
   "What leaves": "Что уходит",
   "What leaves, and what never does": "Что уходит и что не уходит никогда",
   "Email and mobile become one-way hashes on our servers before anything leaves. Results come back as totals, never joined to a person in Academorix.":
@@ -1468,8 +1453,6 @@ export const STRINGS: Record<string, string> = {
     "Я согласен(на), чтобы Elite Sports Academy передавала Meta и Google односторонний хеш моей почты и мобильного номера, чтобы сообщать своей рекламе о моей записи на пробное. Это отдельно от новостей и предложений по почте или SMS. Я могу отозвать согласие в любой момент.",
   "An adult reads this and says yes. Their yes is recorded on its own line in the consent ledger, with the wording they saw.":
     "Взрослый читает это и соглашается. Его согласие записывается отдельной строкой в журнале согласий вместе с формулировкой, которую он видел.",
-  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "Pro или выше. {{price:addon.ads_connector.pro}} в месяц на Pro, {{amount:addon.ads_connector.business}} на Business, входит в Enterprise. Владелец добавляет его в «Приложениях», когда оно будет готово.",
   "The owner switches on the Ads connector. Nothing is charged before then.":
     "Владелец включает коннектор рекламы. До этого ничего не списывается.",
   "Sign in on each platform": "Войдите на каждой платформе",
@@ -1667,8 +1650,6 @@ export const STRINGS: Record<string, string> = {
     "Форма, мяч и конусы никогда не создаются по фото человека.",
   "A gate drawn in two lanes. The photo of a child reaches the gate. Where a guardian has said yes, the gate is open and a stylised figure is made. Where there is no yes, the gate stays shut and a drawn character stands in.":
     "Шлюз в двух полосах. Фото ребёнка доходит до шлюза. Где родитель согласился, шлюз открыт, и создаётся стилизованная фигура. Где согласия нет, шлюз остаётся закрытым, а фигуру заменяет нарисованный персонаж.",
-  "Any plan. When Showcase studio is ready, its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
-    "Любой тариф. Когда студия витрины будет готова, цена будет показана при оформлении. Нужно согласие родителя каждого ребёнка на каждом изображении.",
   "When it is ready, you switch on Showcase studio in Apps.":
     "Когда она будет готова, вы включите студию витрины в «Приложениях».",
   "Get a yes from each guardian": "Получите согласие каждого родителя",
@@ -1693,9 +1674,6 @@ export const STRINGS: Record<string, string> = {
   "Where can a piece go?": "Куда может попасть работа?",
   "To your academy community and your website news page. Pieces that show children never go to social channels or an ads app.":
     "В сообщество вашей академии и на страницу новостей вашего сайта. Работы с детьми никогда не попадают в соцсети или рекламное приложение.",
-  "When is it ready, and what will it cost?": "Когда она будет готова и сколько будет стоить?",
-  "Showcase studio is Coming. We have no date yet. It needs any plan, and the price is shown at checkout.":
-    "Студия витрины скоро появится. Даты пока нет. Нужен любой тариф, цена показывается при оформлении.",
   "Shop: Kit, sold where families already are":
     "Магазин: Форма продаётся там, где уже находятся семьи",
   "Kit, sold where families already are": "Форма продаётся там, где уже находятся семьи",
@@ -1815,10 +1793,7 @@ export const STRINGS: Record<string, string> = {
     "Размер показывается как «Закончился», а каждая стойка показывает свои остатки, поэтому семья никогда не платит за размер, которого там нет.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Магазин скоро появится. Даты пока нет. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
-  "Operations: The week, staffed": "Операции: Неделя, смены закрыты",
   "The week, staffed": "Неделя, смены закрыты",
-  "Leave your email and we write to you once, the day Operations opens. We charge nothing before then.":
-    "Оставьте адрес почты, и мы напишем вам один раз, в день запуска «Операций». До этого мы ничего не списываем.",
   "Duty rota": "График дежурств",
   "Sat 14 to Fri 20 Nov 2026 · both branches": "Сб, 14 – пт, 20 ноя 2026 · оба филиала",
   "shifts placed": "смен назначено",
@@ -1842,10 +1817,6 @@ export const STRINGS: Record<string, string> = {
   "Open shift": "Свободная смена",
   "The duty rota for the week of Saturday 14 to Friday 20 November 2026: four staff with their shifts and branches, 21 shifts placed, and one open shift on Friday 20 November, Closing 15:00 to 21:00 at Al Ain, that Omar Haddad is free to take and is filled, leaving no open shifts":
     "График дежурств на неделю с субботы 14 по пятницу 20 ноября 2026: четыре сотрудника со сменами и филиалами, 21 смена назначена и одна свободная смена в пятницу 20 ноября, «Закрытие» с 15:00 до 21:00 в Al Ain, которую может взять свободный Omar Haddad, и она занята, свободных смен не остаётся",
-  "Tasks and kit": "Задачи и инвентарь",
-  "Tick the list. Count the kit.": "Отмечайте пункты. Считайте инвентарь.",
-  "Give each task a checklist, a person and a time. Count kit and equipment by location, set a minimum, and see what is low.":
-    "Дайте каждой задаче чек-лист, исполнителя и время. Считайте форму и оборудование по местам, задавайте минимум и смотрите, чего мало.",
   "My tasks": "Мои задачи",
   "Saturday 14 Nov": "Суббота, 14 ноя",
   "2 of 6 done": "Выполнено 2 из 6",
@@ -1860,8 +1831,6 @@ export const STRINGS: Record<string, string> = {
   "Check the goal posts and crossbars": "Проверить штанги и перекладины ворот",
   "Issue opened 09:31 · 09:15": "Проблема открыта в 09:31 · 09:15",
   "Failed check": "Проверка не пройдена",
-  "Count balls and cones": "Пересчитать мячи и конусы",
-  "Al Ain · Kit room": "Al Ain · Склад формы",
   "Close the pitches": "Закрыть поля",
   "Al Ain · 4 items, 1 photo": "Al Ain · 4 пункта, 1 фото",
   "Staff tick items and add photos on their phone, even with no signal.":
@@ -1873,7 +1842,6 @@ export const STRINGS: Record<string, string> = {
   Good: "Хорошо",
   "Training cones, sets of 20": "Тренировочные конусы, комплекты по 20",
   "min 4": "мин. 4",
-  "Reorder · AED 96.00 each": "Дозаказ · AED 96.00 за комплект",
   "Match footballs, size 4": "Футбольные мячи для матчей, размер 4",
   "min 12": "мин. 12",
   "Someone else signs the task off, or sends it back with a reason":
@@ -1883,14 +1851,8 @@ export const STRINGS: Record<string, string> = {
   "Send back": "Вернуть",
   "A failed check opens an issue · opened 09:31":
     "Непройденная проверка открывает проблему · открыта в 09:31",
-  "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Count balls and cones is due at 16:00 and close the pitches at 20:30":
-    "Мои задачи на субботу, 14 ноября: выполнено две из шести. «Открыть поля» подтвердила Mariam Saleh. Проверка дефибриллятора ждёт подтверждения. Раздевалки просрочены на 1 час 50 минут. Проверка штанг ворот не пройдена, открыта проблема. «Пересчитать мячи и конусы» к 16:00, «Закрыть поля» к 20:30",
-  "Kit room count: training bibs 14 against a minimum of 8, good; training cones 3 against a minimum of 4, low, with a reorder at AED 96.00 each; match footballs 18 against a minimum of 12, good":
-    "Пересчёт на складе формы: манишки 14 при минимуме 8, хорошо; тренировочные конусы 3 при минимуме 4, мало, дозаказ по AED 96.00 за комплект; футбольные мячи для матчей 18 при минимуме 12, хорошо",
   "Sign-off: the defibrillator check done at 07:48 by Noor Kareem waits for another person to sign it off or send it back with a reason; a failed check on the goal crossbar has opened an issue":
     "Подтверждение: проверка дефибриллятора, выполненная в 07:48 Noor Kareem, ждёт, пока другой человек подтвердит её или вернёт с причиной; непройденная проверка перекладины ворот открыла проблему",
-  "When it is ready, you switch on Operations in Apps.":
-    "Когда оно будет готово, вы включите «Операции» в «Приложениях».",
   "Set up your places and people": "Настройте места и людей",
   "Add locations, shifts and the checklists you want, like opening and closing.":
     "Добавьте места, смены и нужные чек-листы, например открытие и закрытие.",
@@ -1904,8 +1866,6 @@ export const STRINGS: Record<string, string> = {
   Duties: "Дежурства",
   "A person with an expired credential can't be assigned a duty that needs it":
     "Человека с просроченным документом нельзя назначить на дежурство, которое его требует",
-  "Operations price by plan, in {{currency}} a month":
-    "Цена «Операций» по тарифам, в {{currency}} в месяц",
   "Do staff need the app?": "Нужно ли сотрудникам приложение?",
   "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
     "Сотрудники используют приложение Academorix на телефоне, чтобы отмечать пункты и добавлять фото. Оно работает без сигнала и отправляет данные, когда связь возвращается.",
@@ -1913,13 +1873,9 @@ export const STRINGS: Record<string, string> = {
   "Someone other than the person who did it, such as an admin. They can sign it off or send it back with a reason.":
     "Не тот, кто её выполнил, а другой человек, например администратор. Он может подтвердить её или вернуть с причиной.",
   "What happens when a check fails?": "Что происходит, когда проверка не пройдена?",
-  "The task shows Failed check and an issue is opened. An item, like a goal, can be marked out of use.":
-    "У задачи появляется статус «Проверка не пройдена» и открывается проблема. Предмет, например ворота, можно отметить как выведенный из эксплуатации.",
   "Can anyone be put on any duty?": "Можно ли назначить любого на любое дежурство?",
   "No. A person whose first aid or another credential has expired can't be assigned to a duty that needs it.":
     "Нет. Человека, у которого истекла первая помощь или другой документ, нельзя назначить на дежурство, которое этого требует.",
-  "Operations is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "Дополнение «Операции» скоро появится. Даты пока нет. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   "Day off": "Выходной",
   "One email to {email} when Ads connector is ready.":
     "Одно письмо на {email}, когда «Коннектор рекламы» будет готово.",
@@ -1929,8 +1885,6 @@ export const STRINGS: Record<string, string> = {
     "Одно письмо на {email}, когда «Приложение под вашим именем» будет готово.",
   "One email to {email} when Live streaming is ready.":
     "Одно письмо на {email}, когда «Прямые трансляции» будет готово.",
-  "One email to {email} when Operations is ready.":
-    "Одно письмо на {email}, когда «Операции» будет готово.",
   "One email to {email} when Own WhatsApp number is ready.":
     "Одно письмо на {email}, когда «Собственный номер WhatsApp» будет готово.",
   "One email to {email} when Own email sender is ready.":
@@ -1951,12 +1905,60 @@ export const STRINGS: Record<string, string> = {
   "Report trials, only with a yes.": "Отчёт о пробных занятиях, только с согласием.",
   "Checked before the first session.": "Проверка до первого занятия.",
   "Your players, with a yes.": "Ваши игроки, с согласием.",
-  "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.":
-    "Скажите, что вам нужна студия витрины, и мы сообщим, когда она будет готова. Запишитесь на демо и посмотрите учебную академию уже сегодня.",
   "Kit orders, sorted.": "Заказы формы, без хлопот.",
   "Book a demo to see Shop on the practice academy today.":
     "Запишитесь на демо и посмотрите магазин на учебной академии уже сегодня.",
   "The week, staffed.": "Неделя, смены закрыты.",
+  "The same staff records run the working day: opening and closing checklists with evidence, a duty rota that respects credentials, and an inventory that knows what is out of use.":
+    "Те же записи о сотрудниках ведут рабочий день: чек-листы открытия и закрытия с подтверждениями, график дежурств с учётом допусков и инвентарь, который знает, что выведено из использования.",
+  "Three things to switch it on": "Три условия для включения",
+  "How do I get it?": "Как его получить?",
+  "White label is Live. Book a demo and we show you the set-up on a practice academy.":
+    "White label уже доступен. Запишитесь на демо, и мы покажем настройку на учебной академии.",
+  "A safe start": "Безопасный старт",
+  "Own email sender is Live. Book a demo and we show you the set-up on a practice academy.":
+    "Собственный отправитель писем уже доступен. Запишитесь на демо, и мы покажем настройку на учебной академии.",
+  "Is it available?": "Доступно ли оно?",
+  "Yes. Book a demo and we show you the set-up on a practice academy.":
+    "Да. Запишитесь на демо, и мы покажем настройку на учебной академии.",
+  "A drawing of the view, for an example academy.": "Рисунок этого вида для примера академии.",
+  "A video player showing a preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.":
+    "Видеоплеер с предпросмотром матча девочек до 12 лет против Harbour Juniors. Статус «Предпросмотр» мигает, пример числа семей растёт до 42, а шкала повтора заполняется до 27:30 из 38:12.",
+  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps.":
+    "Pro или выше. {{price:addon.live_streaming.pro}} в месяц на Pro, {{amount:addon.live_streaming.business}} на Business, входит в Enterprise. Владелец добавляет её в «Приложениях».",
+  "Live streaming is Live. Book a demo and we show you the set-up on a practice academy.":
+    "Прямые трансляции уже доступны. Запишитесь на демо, и мы покажем настройку на учебной академии.",
+  "Not connected": "Не подключено",
+  "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.":
+    "Поток записей на пробное слева направо. Родитель, давший согласие, и взрослый спортсмен, давший согласие, проходят каждый через открывающийся для них шлюз согласия, хешируются и доходят до Meta и Google, оба показаны как неподключённые. Родитель без записанного согласия и спортсмен младше 18 лет останавливаются у шлюза и исчезают. Ничего не подключено.",
+  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps.":
+    "Pro или выше. {{price:addon.ads_connector.pro}} в месяц на Pro, {{amount:addon.ads_connector.business}} на Business, входит в Enterprise. Владелец добавляет его в «Приложениях».",
+  "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.":
+    "Рекламный коннектор уже доступен. Запишитесь на демо, и мы покажем настройку на учебной академии.",
+  "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
+    "Любой тариф. Цена показывается при оформлении. Нужно согласие родителя каждого ребёнка на каждом изображении.",
+  "You switch on Showcase studio in Apps.": "Вы включаете студию витрины в «Приложениях».",
+  "Showcase studio is Live. It needs any plan, and the price is shown at checkout.":
+    "Студия витрины уже доступна. Нужен любой тариф, цена показывается при оформлении.",
+  "Book a demo to see Showcase studio on the practice academy today.":
+    "Запишитесь на демо и посмотрите студию витрины на учебной академии уже сегодня.",
+  "Workforce: The week, staffed": "Персонал: Неделя, смены закрыты",
+  "Tasks and sign-off": "Задачи и подтверждение",
+  "Tick the list. Sign it off.": "Отметьте список. Подтвердите.",
+  "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.":
+    "Дайте каждой задаче чек-лист, исполнителя и время, а подтверждает её другой человек. Склад и оборудование — в разделе «Инвентарь», на любом тарифе.",
+  "Set out the cones for U10": "Расставить конусы для U10",
+  "Al Ain · Pitch 2": "Al Ain · Поле 2",
+  "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
+    "Мои задачи на субботу, 14 ноября: выполнено две из шести. «Открыть поля» подтвердила Mariam Saleh. Проверка дефибриллятора ждёт подтверждения. Раздевалки просрочены на 1 час 50 минут. Проверка штанг ворот не пройдена, открыта проблема. «Расставить конусы для U10» к 16:00, «Закрыть поля» к 20:30",
+  "You switch on Workforce in Apps.": "Вы включаете «Персонал» в «Приложениях».",
+  "Workforce price by plan, in {{currency}} a month":
+    "Цена «Персонала» по тарифам, в {{currency}} в месяц",
+  "The task shows Failed check and an issue is opened.":
+    "У задачи появляется статус «Проверка не пройдена» и открывается проблема.",
+  "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
+    "Дополнение «Персонал» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
+  Records: "Записи",
 };
 
 export const MARKS: Record<string, string> = {
@@ -2019,11 +2021,11 @@ export const MARKS: Record<string, string> = {
   "Paid, packed, collected at the desk": "получен на стойке",
   "A size that has run out says so": "так и написано",
   "The week, staffed": "смены закрыты",
-  "Tick the list. Count the kit.": "Считайте инвентарь",
   "Your name, in the stores.": "в магазинах приложений",
   "Report trials, only with a yes.": "только с согласием",
   "Checked before the first session.": "до первого занятия",
   "Your players, with a yes.": "с согласием",
   "Kit orders, sorted.": "без хлопот",
   "The week, staffed.": "смены закрыты",
+  "Tick the list. Sign it off.": "Подтвердите",
 };

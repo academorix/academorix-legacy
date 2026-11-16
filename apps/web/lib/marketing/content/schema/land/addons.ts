@@ -45,7 +45,7 @@ export type AddOnSlugKey =
   | "background-check"
   | "showcase-studio"
   | "shop"
-  | "operations";
+  | "workforce";
 
 /** How an add-on stands on one plan: included (a tick), not sold (a dash), a price or a number. */
 export interface AoPriceCell {

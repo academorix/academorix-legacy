@@ -140,7 +140,7 @@ export function ProviderCell({
   );
 }
 
-/** `integrationsNext` — the previous and next pages, with "see all". */
+/** `integrationsNext` — two plain related cards, with "see all" (no previous / next, owner 16 Nov). */
 export function IntegrationsNext({ section }: SectionProps<IntegrationsNextSection>) {
   const id = section.anchor ?? section._key;
   return (
@@ -155,22 +155,12 @@ export function IntegrationsNext({ section }: SectionProps<IntegrationsNextSecti
           </Link>
         </div>
         <div className="ig-next-grid">
-          <Link className="ig-next-card" href={section.prev.href} rel="prev">
-            <span className="ig-next-dir">
-              <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
-              {section.previousLabel}
-            </span>
-            <b>{section.prev.title}</b>
-            <p>{section.prev.body}</p>
-          </Link>
-          <Link className="ig-next-card is-next" href={section.next.href} rel="next">
-            <span className="ig-next-dir">
-              {section.nextLabel}
-              <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-            </span>
-            <b>{section.next.title}</b>
-            <p>{section.next.body}</p>
-          </Link>
+          {[section.prev, section.next].map((card) => (
+            <Link className="ig-next-card" href={card.href} key={card.href}>
+              <b>{card.title}</b>
+              <p>{card.body}</p>
+            </Link>
+          ))}
         </div>
       </div>
     </section>

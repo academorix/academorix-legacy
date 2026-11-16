@@ -36,7 +36,7 @@ import { Icon } from "../../brand/icon";
 import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { Shot } from "../../kit/shot";
-import { PrevNextFor } from "../../shell/product-bar";
+import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
 import { InverseStage } from "../../kit/inverse-stage";
 import { Flag, isFlagCode } from "./flag";
@@ -787,7 +787,7 @@ export function TrustQa({ section }: SectionProps<TrustQaSection>) {
 
 /** `trustNext` — the previous / next cards of the page's sibling group, above the closing band. */
 export function TrustNext({ section, doc, site }: SectionProps<TrustNextSection>) {
-  return <PrevNextFor id={section.anchor} locale={site.locale} path={pathOf(doc)} />;
+  return <RelatedFor id={section.anchor} locale={site.locale} path={pathOf(doc)} />;
 }
 
 /* ----------------------------------------------------------------------------- closing band */

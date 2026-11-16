@@ -7,7 +7,7 @@ import { Eyebrow } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { Land, MotionRuntime, motion, PRESS } from "../../kit/motion";
 import type { SectionProps } from "../types";
-import { Label, MarkTitle, Scene } from "./parts";
+import { BoardScene, Label, MarkTitle, Scene } from "./parts";
 
 /**
  * `moduleHero` — a capability page's own hero. `center`: the words centred over the scene, which
@@ -24,7 +24,17 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
   // the hero's own ground where the scene starts: the wipe's tail
   const ground = split ? "var(--mod-hero-ground)" : "var(--mod-hero-ground-end)";
   const bleed = !split && section.bleed === true;
-  const desktop = (
+  // the board draws the console's kanban itself, in its window; the phone keeps its composition
+  const desktop = section.board ? (
+    <BoardScene
+      bg={ground}
+      board={section.board}
+      className={cn(section.phoneShot && "max-md:hidden")}
+      delay={160}
+      uid={`${id}-board`}
+      variant="scene"
+    />
+  ) : (
     <Scene
       bg={ground}
       className={cn(section.phoneShot && "max-md:hidden")}
@@ -48,7 +58,7 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
     <div
       className={cn("mod-hero-scene", split && "is-split")}
       style={
-        !split && !bleed && section.sceneHeight
+        !split && !bleed && section.sceneHeight && !section.board
           ? ({ "--mod-scene-ratio": `1200 / ${section.sceneHeight}` } as CSSProperties)
           : undefined
       }

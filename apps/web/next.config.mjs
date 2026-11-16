@@ -98,6 +98,8 @@ const nextConfig = {
         ["/product/safety", "/safety"],
         ["/product/ai", "/ai"],
         ["/solutions/sports-authorities", "/oversight"],
+        // 2026-11-16 (owner, D2): the Operations add-on is Workforce (tasks, checklists, duty rota).
+        ["/pricing/add-ons/operations", "/pricing/add-ons/workforce"],
       ].flatMap(([from, to]) =>
         LOCALE_ROOTS.map((l) => ({
           source: `${l}${from}`,

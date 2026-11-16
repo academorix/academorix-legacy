@@ -394,7 +394,7 @@ export const aoOpsHero = defineSection(
 
 export const aoOpsDesk = defineSection(
   "aoOpsDesk",
-  "Operations: tasks, kit and sign-off",
+  "Workforce: tasks and sign-off",
   [
     str("label", req),
     text("body", { required: true, rows: 3 }),
@@ -433,28 +433,6 @@ export const aoOpsDesk = defineSection(
       { required: true, collapsed: true },
     ),
     obj(
-      "kit",
-      [
-        str("title", req),
-        str("sub", req),
-        objList(
-          "items",
-          "aoOpsKit",
-          [
-            str("label", req),
-            str("count", req),
-            str("min", req),
-            num("fill", { required: true, min: 0, max: 100 }),
-            str("word", req),
-            bool("low"),
-            str("reorder"),
-          ],
-          { required: true, preview: { select: { title: "label", subtitle: "count" } } },
-        ),
-      ],
-      { required: true, collapsed: true },
-    ),
-    obj(
       "signoff",
       [
         str("title", req),
@@ -474,12 +452,11 @@ export const aoOpsDesk = defineSection(
       { required: true, collapsed: true },
     ),
     alt("tasksAlt"),
-    alt("kitAlt"),
     alt("signoffAlt"),
   ],
   {
     requireTitle: true,
-    description: "Operations: tasks, kit count and sign-off, on the lime stage.",
+    description: "Workforce: tasks and sign-off, on the lime stage.",
   },
 );
 

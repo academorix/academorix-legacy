@@ -109,10 +109,6 @@ const SAMPLES = [
     "an invented receipt in a sample store listing",
   ],
   [
-    /^page:add-on-operations\.sections\[1\]\.kit/,
-    "an invented kit room: the reorder price of a cone",
-  ],
-  [
     /^page:integration-quickbooks\.sections\[1\]\.scene/,
     "a sample family invoice and its postings in the accounting tool",
   ],
@@ -390,6 +386,9 @@ const SAMPLE_LITERALS = new Set(
   ),
 );
 SAMPLE_LITERALS.add("USD 100");
+// A stale key of the twelve asset dictionaries: Workforce no longer draws a kit room (owner, 16 Nov, D2:
+// inventory is core). Delete this line when the translation run rebuilds public/i18n without it.
+SAMPLE_LITERALS.add("AED 96.00");
 const literalOutsideSamples = (text) =>
   literals(text).filter((l) => !SAMPLE_LITERALS.has(l.text.replace(/ /g, " ")));
 

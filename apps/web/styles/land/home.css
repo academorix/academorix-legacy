@@ -3127,3 +3127,96 @@
   font-style: normal;
   font-weight: 800;
 }
+
+/* ══ "One academy, every family's language": the notice is typed and answered (H2) ═══════════════════
+   useChat (languages-client.tsx) sets data-chat on .h3l-pic only while the picture is in view and the
+   tab is visible, and never under reduced motion: type (a caret writes the notice), send (the button
+   presses), dots (each phone shows typing), reply (the notes land). Without data-chat everything is
+   the settled end: the whole notice, every reply. Only opacity and transform move; the typed line
+   keeps its full text (hidden) so nothing reflows. */
+.h3l-slot {
+  display: grid;
+}
+.h3l-slot > * {
+  grid-area: 1 / 1;
+}
+.h3l-typing {
+  align-self: start;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+.h3l-typing i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+.h3l-rest {
+  visibility: hidden;
+}
+.h3l-caret {
+  display: inline-block;
+  inline-size: 0;
+  block-size: 1.05em;
+  margin-inline: -1px;
+  vertical-align: text-bottom;
+  border-inline-start: 2px solid var(--mark);
+  animation: h3l-caret 900ms steps(1) infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .h3l-pic[data-chat="type"] .h3l-send {
+    opacity: 0.5;
+  }
+  .h3l-pic[data-chat="send"] .h3l-send {
+    scale: 0.94;
+    transition: scale 140ms var(--ease-press, ease-out);
+  }
+  .h3l-pic[data-chat]:not([data-chat="reply"]) .h3l-note {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  .h3l-pic[data-chat="dots"] .h3l-typing {
+    opacity: 1;
+    transition: opacity 160ms ease-out;
+  }
+  .h3l-pic[data-chat="dots"] .h3l-typing i {
+    animation: h3l-dot 900ms ease-in-out infinite;
+    animation-delay: calc(var(--k, 0) * 140ms);
+  }
+  .h3l-pic[data-chat="reply"] .h3l-note {
+    animation: h3l-reply 460ms var(--ease-burst, cubic-bezier(0.2, 0.9, 0.2, 1)) backwards;
+    animation-delay: calc(var(--i, 0) * 150ms);
+  }
+}
+@keyframes h3l-caret {
+  50% {
+    border-color: transparent;
+  }
+}
+@keyframes h3l-dot {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+    opacity: 0.45;
+  }
+  30% {
+    translate: 0 -4px;
+    opacity: 1;
+  }
+}
+@keyframes h3l-reply {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}

@@ -22,6 +22,7 @@ import * as apps from "./apps";
 import * as library from "./library";
 import * as flows from "./flows";
 import * as modules from "./modules";
+import * as kanban from "./kanban";
 import * as oversight from "./oversight";
 import * as integrations from "./integrations";
 import * as helpChat from "./help-chat";
@@ -50,6 +51,7 @@ export const LAND_PARTS: DictionaryPart[] = [
   library,
   flows,
   modules,
+  kanban,
   oversight,
   integrations,
   helpChat,

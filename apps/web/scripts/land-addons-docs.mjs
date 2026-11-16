@@ -4,6 +4,8 @@
  *
  *   node scripts/land-addons-docs.mjs [content-dir]
  *
+ * NOTE (16 Nov): `docs/land/addons.ts` has since been edited by hand (every add-on Live, Workforce, no
+ * Coming wording): a re-run overwrites those edits until the content files say the same.
  * Reads `<content-dir>/<slug>.json` for the sixteen add-ons (default: the design lane's folder
  * `academorix-design-canvases/landing-addons-canvas/content`), normalises the words every page
  * shares (name, headline, sentence, needs, questions, related, closing, feature rows) and writes
@@ -324,7 +326,7 @@ const SOURCE_FIXES = {
       "It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
     ],
   ],
-  operations: [
+  workforce: [
     [
       "On Starter and Pro, Operations is AED 79.00 a month. On Business and Enterprise it is included.",
       "On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
@@ -369,7 +371,8 @@ const report = {};
 const FALLBACK_STATUS = { live: "live", beta: "beta", coming: "coming" };
 
 for (const slug of ADDON_SLUGS) {
-  const file = resolve(DIR, `${slug}.json`);
+  // Workforce was Operations: the design lane's content file is still `operations.json`.
+  const file = resolve(DIR, `${slug === "workforce" ? "operations" : slug}.json`);
   if (!existsSync(file)) throw new Error(`missing content file ${file}`);
   const j = JSON.parse(readFileSync(file, "utf8"));
   const name = fix(j.title ?? j.name);

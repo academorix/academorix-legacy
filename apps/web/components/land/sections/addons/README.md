@@ -12,7 +12,7 @@
 One page type and one content type for all sixteen slugs: `own-domain`, `white-label`,
 `email-sender`, `whatsapp-number`, `sms-sender`, `store-app`, `video-analysis`, `payroll-wps`,
 `e-signatures`, `developer-api`, `live-streaming`, `ads-connector`, `background-check`,
-`showcase-studio`, `shop`, `operations`.
+`showcase-studio`, `shop`, `workforce` (was `operations`; the price book id stays `operations`).
 
 ```
 app/[locale]/pricing/add-ons/[slug]/page.tsx, opengraph-image.tsx   the routes (addOnRoute, addOnOg)

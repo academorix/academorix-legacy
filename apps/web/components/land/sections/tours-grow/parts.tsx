@@ -11,7 +11,7 @@ import type { GrowTile, SectionBase, ShipStatus, SiteSettingsDoc } from "@/lib/m
 
 import { Status } from "../../kit/base";
 import { LiveMoment } from "../../kit/motion";
-import { PROVIDER_MARKS } from "../integrations/marks";
+import { providerMarkFor } from "../../kit/provider";
 import { ProviderTile } from "../integrations/provider-mark";
 import { ANCHOR_CLASS, MarkTitle, Pic } from "../modules/parts";
 
@@ -155,8 +155,7 @@ export function GrowHead({
 }
 
 /** A provider's name → its slug in the shared mark set (integrations/marks.ts). */
-const markOf = (name: string) =>
-  PROVIDER_MARKS[name.toLowerCase().replaceAll(" ", "-")] ?? undefined;
+const markOf = (name: string) => providerMarkFor(name) ?? undefined;
 
 /**
  * A provider named by the product: its mark (the integrations directory's open-licensed set; a

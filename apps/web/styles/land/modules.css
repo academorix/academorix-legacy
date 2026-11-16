@@ -78,17 +78,10 @@
     margin: 0;
     text-wrap: pretty;
   }
-  /* a provider tile shares the chip box of its row (PAGE-TYPES 22): 28 px, 13 px text */
-  .mod-logo {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
-    font: 600 13px/1 var(--font-sans);
-    color: var(--foreground);
+  /* a provider without an approved mark: its name, plain, in the body face (never a tile) */
+  .mod-logo-t {
+    font: 400 14px/1.4 var(--font-sans);
+    color: var(--muted);
     white-space: nowrap;
   }
   .mod-checks {
@@ -247,6 +240,22 @@
   }
   .mod-figs.is-wideTwo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The registration screens sit on one white panel (owner, 16 Nov, E3: "everything sits on the same
+     ground with no panel"): a surface with a hairline and its shadow on the page ground, so the form
+     reads as the thing being reviewed. The shadow has room around it: no ancestor clips it. */
+  .mod-figs.is-panel {
+    padding: 28px;
+    border-radius: var(--radius-xl, 24px);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 28px 56px -28px color-mix(in oklch, var(--foreground) 28%, transparent),
+      0 6px 16px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
+  }
+  /* the panel is the edge: the screens inside lose their own hairline (no double border) */
+  .mod-figs.is-panel .mod-tray {
+    box-shadow: none;
   }
   .mod-figs.is-wideTwo > :first-child {
     grid-column: 1 / -1;
@@ -860,6 +869,10 @@
     }
     .mod-figs {
       gap: 32px;
+    }
+    .mod-figs.is-panel {
+      padding: 16px;
+      border-radius: 20px;
     }
     .mod-split-t,
     .mod-split-g.is-flip > .mod-split-t {

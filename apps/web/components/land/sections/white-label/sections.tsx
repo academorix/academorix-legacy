@@ -15,7 +15,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
-import { PrevNextFor } from "../../shell/product-bar";
+import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
 import { TryColour } from "./try-colour";
 
@@ -195,5 +195,5 @@ export function WlApps({ section, site }: SectionProps<WlAppsSection>) {
 export function WlNext({ section, doc, site }: SectionProps<WlNextSection>) {
   const path = "path" in doc && typeof doc.path === "string" ? doc.path : null;
   if (!path) return null;
-  return <PrevNextFor id={section.anchor} locale={site.locale} path={path} />;
+  return <RelatedFor id={section.anchor} locale={site.locale} path={path} />;
 }

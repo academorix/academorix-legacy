@@ -68,7 +68,8 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     expect(auth.authLevel).toBe("standard");
     expect(auth.stepUpUntil).toBeNull();
     const e = await apiFailure(() => exportAudit(t.api));
-    expect(e.code).toBe("failed_precondition");
+    // The platform's own step-up refusal is a 403 (`step_up_required`, services/lib/step-up.ts).
+    expect(e.code).toBe("permission_denied");
     expect(e.reason).toBe("reauth_required");
     expect(e.details).toEqual([{ field: "purpose", message: "export_sensitive" }]);
     // Reading the log is not asked for.

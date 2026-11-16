@@ -384,7 +384,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     stepUp: null,
     success: 200,
     domain: "session",
-    note: "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `409 failed_precondition` reason `state_expired` for a state that is unknown or ran out",
+    note: "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out",
   },
   getInvitation: {
     verb: "GET",
@@ -435,7 +435,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     stepUp: null,
     success: 200,
     domain: "session",
-    note: "asks the inviter for a new link to an expired invitation; answers when; `409 failed_precondition` reasons `invitation_open`, `invitation_used`, `already_requested`",
+    note: "asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested`",
   },
   beginPasskeyRegistration: {
     verb: "POST",

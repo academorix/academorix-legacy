@@ -108,7 +108,7 @@ describe("the error helpers", () => {
 
   it("reads reauth_required and its purpose", () => {
     const e = new ApiError(
-      "failed_precondition",
+      "permission_denied",
       "x",
       [{ field: "purpose", message: "approval" }],
       "reauth_required",
@@ -117,7 +117,7 @@ describe("the error helpers", () => {
     expect(reauthPurpose(e)).toBe("approval");
     expect(isReauthRequired(new ApiError("failed_precondition", "x", [], "expired"))).toBe(false);
     expect(
-      reauthPurpose(new ApiError("failed_precondition", "x", [], "reauth_required")),
+      reauthPurpose(new ApiError("permission_denied", "x", [], "reauth_required")),
     ).toBeUndefined();
   });
 });

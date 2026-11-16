@@ -3,7 +3,7 @@
  * must answer, and a `fetch` that calls it. It is driven by the route table (`routes.ts`) and the
  * generated JSON Schemas (to read a query string back into a typed input), calls the fixture
  * runtime for the answer, and applies the wire protocol of docs/specs/oversight-api.md section 7:
- * the error envelope (`errorToWire`, the inverse of `apiErrorFromWire`), `Idempotency-Key` (and
+ * the platform's error body (`errorToWire`, the inverse of `apiErrorFromWire`), `Idempotency-Key` (and
  * `Idempotency-Replayed`), `If-Match` as the revision, `Retry-After`, `202` for a held write,
  * the CSRF header and the session cookies.
  *
@@ -174,8 +174,8 @@ const SIGN_IN_METHODS = new Set([
 ]);
 const SIGN_OUT_METHODS = new Set(["signOut", "signOutEverywhere", "signOutPortal"]);
 
-const failure = (error: ApiError, requestId: string, ifMatch = false): MockResponse => {
-  const wire = errorToWire(error, { requestId, ifMatch });
+const failure = (error: ApiError, requestId: string): MockResponse => {
+  const wire = errorToWire(error, { requestId });
   return {
     status: wire.status,
     headers: { "Content-Type": "application/json", ...wire.headers },
@@ -215,7 +215,7 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
   async function handleRequest(request: MockRequest): Promise<MockResponse> {
     const headers = lower(request.headers);
     const requestId = headers["x-request-id"] || next("req_mock");
-    const fail = (e: ApiError, ifMatch = false) => failure(e, requestId, ifMatch);
+    const fail = (e: ApiError) => failure(e, requestId);
 
     const match = matchRoute(request.verb, request.path);
     if (!match) return fail(new ApiError("not_found", "Not found.", [], "no_route"));
@@ -265,8 +265,13 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
         problems.push({ field: "Idempotency-Key", message: "Send an Idempotency-Key header." });
       else input["idempotencyKey"] = key;
     }
-    if (problems.length)
-      return fail(new ApiError("invalid_argument", "The request is not valid.", problems));
+    if (problems.length) {
+      const refused = new ApiError("invalid_argument", "The request is not valid.", problems);
+      // A missing Idempotency-Key is the platform's own refusal, with its own stable code.
+      if (problems.some((p) => p.field === "Idempotency-Key") && problems.length === 1)
+        refused.errorCode = "idempotency_key_required";
+      return fail(refused);
+    }
 
     // Idempotency-Key reuse with another body (spec 7.4).
     let replayed = false;
@@ -294,7 +299,7 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
     if (planned) {
       planned.times -= 1;
       if (planned.times <= 0) injected.delete(method);
-      return fail(planned.error, hasIfMatch);
+      return fail(planned.error);
     }
 
     const call = (api as unknown as Record<string, (i?: unknown, o?: unknown) => Promise<unknown>>)[
@@ -311,7 +316,7 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
     } catch (error) {
       if (error instanceof CancelledError) throw error;
       if (isApiError(error)) {
-        const out = fail(error, hasIfMatch);
+        const out = fail(error);
         if (error.code === "unauthenticated" && sessionKind(cookies)) {
           const name = cookies[OFFICIAL_COOKIE] ? OFFICIAL_COOKIE : PORTAL_COOKIE;
           sessions.delete(cookies[name] ?? "");

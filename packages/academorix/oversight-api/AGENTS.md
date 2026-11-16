@@ -43,6 +43,13 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    `useOversightWrite` and `useAuthCall` themselves (`gcTime: 0`, the cache is given nothing, the answer
    reaches the screen in `mutate`'s callbacks, from `mutateAsync` and in `data`, which `reset()` and the
    screen's end drop). A new call of that kind goes in the list; `react.withheld.test.ts` checks the cache.
+7e. **A failure is the platform's error, not our own envelope.** `errorToWire` / `apiErrorFromWire`
+   (`src/core/errors.ts`) speak Encore's error JSON, `{ code, message, details }`, with the stable code in
+   `details.fields[code]`; the `reason` word a screen switches on travels as a code of the platform's catalogue
+   (`OVERSIGHT_REASON_CODES`, `src/core/reason-codes.ts`: the platform's own where it has the meaning, else
+   `oversight_<reason>`, listed in `docs/specs/oversight-error-codes.md` for the build lane to register). A new
+   reason is added to `OVERSIGHT_REASON_FAMILIES` (a test fails otherwise) and to that document. Statuses are
+   Encore's: `failed_precondition` is 400, a stale revision `aborted` 409, never 412.
 7b. **Bytes never travel in a call.** A file is sent to a signed URL (`createUpload`, `uploadBytes`,
    `completeUpload`) and every other write names it by `fileId`; a download is a signed URL that works five
    minutes (`createDownload`, `fetchDownload`); a server-made export is a job (`requestExport`, polled, then

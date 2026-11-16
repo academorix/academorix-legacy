@@ -4,7 +4,7 @@
  "info": {
   "title": "Academorix Oversight API",
   "version": "0.1.0",
-  "description": "The contract of `services/oversight`, generated from the route table and the contract's types (docs/specs/oversight-api.md is the prose; this file is derived: do not edit, run `pnpm --filter @academorix/oversight-api gen:spec` and commit the result). A success is the call's result with no envelope; a failure is the error envelope of section 7.2."
+  "description": "The contract of `services/oversight`, generated from the route table and the contract's types (docs/specs/oversight-api.md is the prose; this file is derived: do not edit, run `pnpm --filter @academorix/oversight-api gen:spec` and commit the result). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2."
  },
  "servers": [
   {
@@ -1225,7 +1225,7 @@
      "session"
     ],
     "summary": "The second factor of a sign-in that asked for one (`second_factor_required`).",
-    "description": "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `409 failed_precondition` reason `state_expired` for a state that is unknown or ran out\n\nContract: The second factor of a sign-in that asked for one (`second_factor_required`). `attemptsLeft` counts down on every wrong code; the 5th wrong code locks the account for 15 minutes (`locked`). A `state` that is unknown or ran out is `failed_precondition`, reason `state_expired`.\n\nWho: public. Levels: -.",
+    "description": "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out\n\nContract: The second factor of a sign-in that asked for one (`second_factor_required`). `attemptsLeft` counts down on every wrong code; the 5th wrong code locks the account for 15 minutes (`locked`). A `state` that is unknown or ran out is `failed_precondition`, reason `state_expired`.\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -1440,7 +1440,7 @@
      "session"
     ],
     "summary": "Asks the inviter for a new link to an invitation that expired.",
-    "description": "asks the inviter for a new link to an expired invitation; answers when; `409 failed_precondition` reasons `invitation_open`, `invitation_used`, `already_requested`\n\nContract: Asks the inviter for a new link to an invitation that expired. Answers when it was asked; `failed_precondition`: `invitation_open` (it has not expired), `invitation_used`, `already_requested`.\n\nWho: public. Levels: -.",
+    "description": "asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested`\n\nContract: Asks the inviter for a new link to an invitation that expired. Answers when it was asked; `failed_precondition`: `invitation_open` (it has not expired), `invitation_used`, `already_requested`.\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "name": "token",
@@ -4201,9 +4201,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -4311,9 +4308,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -5052,9 +5046,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -7183,9 +7174,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -7621,9 +7609,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -13017,9 +13002,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -13227,9 +13209,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -14066,9 +14045,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -15061,9 +15037,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -15168,9 +15141,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -16089,9 +16059,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -16342,9 +16309,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -16679,9 +16643,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -16848,9 +16809,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -18493,9 +18451,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -18892,9 +18847,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -22197,9 +22149,6 @@
      "409": {
       "$ref": "#/components/responses/Error409"
      },
-     "412": {
-      "$ref": "#/components/responses/Error412"
-     },
      "429": {
       "$ref": "#/components/responses/Error429"
      },
@@ -23233,9 +23182,6 @@
      },
      "409": {
       "$ref": "#/components/responses/Error409"
-     },
-     "412": {
-      "$ref": "#/components/responses/Error412"
      },
      "429": {
       "$ref": "#/components/responses/Error429"
@@ -24274,7 +24220,7 @@
     "schema": {
      "type": "string"
     },
-    "description": "The `revision` the screen was showing; a stale one is `412` `aborted` `stale_revision` (spec 7.5). The body may carry `revision` instead."
+    "description": "The `revision` the screen was showing; a stale one is `409` `aborted` `oversight_stale_revision` (spec 7.5). The body may carry `revision` instead."
    },
    "OversightRequest": {
     "name": "X-Oversight-Request",
@@ -24320,7 +24266,7 @@
   },
   "responses": {
    "Error400": {
-    "description": "`invalid_argument`: the request is wrong; `details` names each field, `reason` a refusal such as `person_in_text`.",
+    "description": "`invalid_argument`: the request is wrong; `details.fields` names each field. Or `failed_precondition`, Encore's other 400: the call is right but the state refuses it. The stable code in `details.fields[code]` says which refusal (`oversight_person_in_text`, `oversight_same_approver`, ...).",
     "headers": {
      "X-Request-Id": {
       "schema": {
@@ -24331,13 +24277,13 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
    },
    "Error401": {
-    "description": "`unauthenticated`: no session, or it ended (`reason` `session_expired`, `session_idle`, `session_revoked`).",
+    "description": "`unauthenticated`: no session, or it ended (stable code `oversight_session_expired`, `oversight_session_idle`, `oversight_session_revoked`, else `sign_in_required`).",
     "headers": {
      "X-Request-Id": {
       "schema": {
@@ -24348,13 +24294,13 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
    },
    "Error403": {
-    "description": "`permission_denied`: the role does not include the call, or the `X-Oversight-Request` header is missing (`reason` `csrf`).",
+    "description": "`permission_denied`: the role does not include the call (`missing_permission`), a step-up is due (`step_up_required`), or the `X-Oversight-Request` header is missing (`oversight_csrf`).",
     "headers": {
      "X-Request-Id": {
       "schema": {
@@ -24365,7 +24311,7 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
@@ -24382,13 +24328,13 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
    },
    "Error409": {
-    "description": "`failed_precondition` with a stable `reason`, or `aborted` (`stale_revision`) when the revision came in the body.",
+    "description": "`aborted`, Encore's 409: a stale revision (`oversight_stale_revision`), whether it came in the body or in `If-Match`; nothing was written. An Encore endpoint cannot answer 412.",
     "headers": {
      "X-Request-Id": {
       "schema": {
@@ -24399,30 +24345,13 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
-      }
-     }
-    }
-   },
-   "Error412": {
-    "description": "`aborted` with reason `stale_revision`: `If-Match` is not the record's current revision; nothing was written.",
-    "headers": {
-     "X-Request-Id": {
-      "schema": {
-       "type": "string"
-      }
-     }
-    },
-    "content": {
-     "application/json": {
-      "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
    },
    "Error429": {
-    "description": "`resource_exhausted`: a rate limit; `Retry-After` says when.",
+    "description": "`resource_exhausted`: a rate limit (`rate_limited`); `Retry-After` and `details.retryAfter` say when.",
     "headers": {
      "X-Request-Id": {
       "schema": {
@@ -24439,7 +24368,7 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
@@ -24462,50 +24391,49 @@
     "content": {
      "application/json": {
       "schema": {
-       "$ref": "#/components/schemas/ErrorEnvelope"
+       "$ref": "#/components/schemas/ErrorBody"
       }
      }
     }
    }
   },
   "schemas": {
-   "ErrorEnvelope": {
+   "ErrorBody": {
     "type": "object",
     "required": [
-     "error"
+     "code",
+     "message",
+     "details"
     ],
     "properties": {
-     "error": {
-      "type": "object",
-      "required": [
-       "code",
-       "message"
+     "code": {
+      "type": "string",
+      "description": "Encore's error code; the status follows it (400, 401, 403, 404, 409, 429, 500, 503).",
+      "enum": [
+       "unauthenticated",
+       "permission_denied",
+       "not_found",
+       "invalid_argument",
+       "failed_precondition",
+       "aborted",
+       "resource_exhausted",
+       "unavailable",
+       "internal"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "description": "Words a person may read."
+     },
+     "details": {
+      "type": [
+       "object",
+       "null"
       ],
+      "description": "`null` when there is nothing to add. `fields` holds the field errors, then the stable code as `{ field: \"code\", message }`.",
       "properties": {
-       "code": {
-        "type": "string",
-        "enum": [
-         "unauthenticated",
-         "permission_denied",
-         "not_found",
-         "invalid_argument",
-         "failed_precondition",
-         "aborted",
-         "resource_exhausted",
-         "unavailable"
-        ]
-       },
-       "message": {
-        "type": "string",
-        "description": "Words a person may read."
-       },
-       "reason": {
-        "type": "string",
-        "description": "A stable word a screen may translate (`suppressed_group`, `same_approver`, ...)."
-       },
-       "details": {
+       "fields": {
         "type": "array",
-        "description": "On `invalid_argument` only.",
         "items": {
          "type": "object",
          "required": [
@@ -24519,8 +24447,9 @@
           "message": {
            "type": "string"
           },
-          "reason": {
-           "type": "string"
+          "code": {
+           "type": "string",
+           "description": "The stable code of this one field's reason (the message stays the fallback)."
           },
           "row": {
            "type": "integer"
@@ -24534,6 +24463,10 @@
        "requestId": {
         "type": "string",
         "description": "Repeats the `X-Request-Id` header."
+       },
+       "retryAfter": {
+        "type": "integer",
+        "description": "Seconds to wait, on 429 and 503 (also `Retry-After`)."
        }
       }
      }

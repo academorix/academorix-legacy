@@ -1,9 +1,14 @@
 /*
  * The error model, the same as `@academorix/api` (which mirrors Encore's APIError codes), so a
- * screen handles a fixture error and a live error the same way. When the contract moves into
- * `@academorix/api` this file is replaced by that package's own export.
+ * screen handles a fixture error and a live error the same way. On the wire an error is the
+ * platform's own: Encore's error JSON with the stable code in `details.fields` (ADR 0060, spec 7.2,
+ * `./reason-codes.ts`). When the contract moves into `@academorix/api` this file is replaced by
+ * that package's own export.
  */
+import { ERROR_CODE_FIELD, hasErrorCodeShape, stableCodeIn } from "@academorix/domain";
+
 import type { AuthStep, SessionEndReason, StepUpPurpose } from "../contracts/auth";
+import { FAMILY_DEFAULT_CODES, reasonCode, reasonOfCode } from "./reason-codes";
 
 export type ApiErrorCode =
   | "unauthenticated"
@@ -61,6 +66,12 @@ export class ApiError extends Error {
    * transport only (`docs/specs/oversight-api.md` 7.7).
    */
   declare retryHandled?: boolean;
+  /**
+   * The stable machine code the server sent (`details.fields[code]`): a code of the platform's
+   * catalogue, or one newer than this build. `reason` is its Oversight word when it has one.
+   * Set by `apiErrorFromWire` only; `errorToWire` falls back to the reason's code.
+   */
+  declare errorCode?: string;
 }
 
 export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
@@ -142,30 +153,84 @@ export interface WireHeaders {
   get(name: string): string | null;
 }
 
-/** The body of every failed response: `{ error: { code, message, reason?, details?, requestId? } }`. */
-export interface WireErrorBody {
-  error: {
-    code?: string;
-    message?: string;
-    reason?: string;
-    details?: readonly {
-      field?: unknown;
-      message?: unknown;
-      reason?: unknown;
-      row?: unknown;
-      column?: unknown;
-    }[];
-    requestId?: string;
-  };
+/** A field entry as the platform sends it, with the stable code of its own reason when it has one. */
+export interface WireFieldEntry {
+  field: string;
+  message: string;
+  /** The stable code of this one field's reason (`PortalReportRefusal`); the message stays the fallback. */
+  code?: string;
+  /** For an uploaded table: the line the problem is on (1 is the header). */
+  row?: number;
+  /** For an uploaded table: the column's header, as the file wrote it. */
+  column?: string;
 }
 
-/** The code a status stands for. 409 and 412 may be refined to `aborted` by the body. Any other status is `unavailable`. */
-function codeOfStatus(status: number): ApiErrorCode {
+/** What `details` carries on a failed response, beside Encore's own `fields`. */
+export interface WireDetails {
+  /** Field errors, then the stable code as `{ field: "code", message: <code> }`. */
+  fields?: readonly WireFieldEntry[];
+  /** Repeats the `X-Request-Id` header. */
+  requestId?: string;
+  /** Seconds to wait, on a `429` and a `503` (also `Retry-After`). */
+  retryAfter?: number;
+}
+
+/**
+ * The body of every failed response, the platform's own (Encore's error JSON,
+ * `services/lib/errors.ts`): `{ code, message, details }`. `code` is Encore's coarse code, the
+ * contract's family; `details` is `null` when there is nothing to add.
+ */
+export interface WireErrorBody {
+  code: ApiErrorCode;
+  message: string;
+  details: WireDetails | null;
+}
+
+/** Encore's error codes (the body's `code`) onto the contract's families. */
+const FAMILY_OF_ENCORE_CODE: Readonly<Record<string, ApiErrorCode>> = {
+  unauthenticated: "unauthenticated",
+  permission_denied: "permission_denied",
+  not_found: "not_found",
+  invalid_argument: "invalid_argument",
+  out_of_range: "invalid_argument",
+  failed_precondition: "failed_precondition",
+  already_exists: "failed_precondition",
+  aborted: "aborted",
+  canceled: "aborted",
+  resource_exhausted: "resource_exhausted",
+  unavailable: "unavailable",
+  deadline_exceeded: "unavailable",
+  unimplemented: "unavailable",
+  internal: "unavailable",
+  data_loss: "unavailable",
+  unknown: "unavailable",
+};
+
+/**
+ * The HTTP status Encore gives each family (its `ErrCode` table): `failed_precondition` is 400
+ * like `invalid_argument` (the body's `code` tells them apart), `aborted` is 409. An Encore
+ * `api()` cannot answer 412, so a stale revision is `aborted` 409 whether it came in the body or
+ * in `If-Match`.
+ */
+export const STATUS_OF_FAMILY: Readonly<Record<ApiErrorCode, number>> = {
+  unauthenticated: 401,
+  permission_denied: 403,
+  not_found: 404,
+  invalid_argument: 400,
+  failed_precondition: 400,
+  aborted: 409,
+  resource_exhausted: 429,
+  unavailable: 503,
+};
+
+/** The family a status stands for when the body is not the platform's (a proxy's page, nothing). */
+function familyOfStatus(status: number): ApiErrorCode {
   if (status === 401) return "unauthenticated";
   if (status === 403) return "permission_denied";
   if (status === 404) return "not_found";
   if (status === 400 || status === 422) return "invalid_argument";
-  if (status === 409 || status === 412) return "failed_precondition";
+  if (status === 409) return "aborted";
+  if (status === 412) return "failed_precondition";
   if (status === 429) return "resource_exhausted";
   return "unavailable";
 }
@@ -179,12 +244,16 @@ function retryAfterOf(value: string | null, now: number): number | undefined {
   return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
 /**
- * The typed error of a failed response (docs/specs/oversight-api.md, Wire protocol). The status
- * decides the code; a body that names a known code of the same family may refine it (a 409 whose
- * body says `aborted` is a stale revision, any other 409 or 412 is `failed_precondition`). A
- * body that is not the envelope (an HTML page from a proxy, plain text, nothing) still gives a
- * typed error from the status alone. `reason`, `details` and the request id are kept.
+ * The typed error of a failed response (docs/specs/oversight-api.md, Wire protocol). A body in the
+ * platform's shape (`{ code, message, details }`) decides the family by its `code`, the way
+ * `@academorix/api` reads Encore; any other body (an HTML page from a proxy, plain text, nothing)
+ * still gives a typed error from the status alone. The stable code in `details.fields[code]` is
+ * kept as `errorCode` and turned into the Oversight `reason` its screens switch on; the field
+ * errors, the request id and the seconds to wait are kept.
  */
 export function apiErrorFromWire(
   status: number,
@@ -192,53 +261,55 @@ export function apiErrorFromWire(
   headers: WireHeaders,
   now: number = Date.now(),
 ): ApiError {
-  const env = (body as Partial<WireErrorBody> | null | undefined)?.error;
-  const e = env && typeof env === "object" ? env : undefined;
-  let code = codeOfStatus(status);
-  if (
-    (status === 409 || status === 412) &&
-    typeof e?.code === "string" &&
-    (e.code === "aborted" || e.code === "failed_precondition")
-  )
-    code = e.code;
-  const details: ApiFieldError[] = Array.isArray(e?.details)
-    ? e.details.flatMap((d) =>
-        d && typeof d.field === "string" && typeof d.message === "string"
-          ? [
-              {
-                field: d.field,
-                message: d.message,
-                ...(typeof d.reason === "string" ? { reason: d.reason } : {}),
-                ...(typeof d.row === "number" ? { row: d.row } : {}),
-                ...(typeof d.column === "string" ? { column: d.column } : {}),
-              },
-            ]
-          : [],
-      )
-    : [];
+  const b = isRecord(body) && typeof body.code === "string" ? body : undefined;
+  const family = (b && FAMILY_OF_ENCORE_CODE[b.code as string]) || familyOfStatus(status);
+  const details = b && isRecord(b.details) ? b.details : undefined;
+  const entries: unknown[] = Array.isArray(details?.fields) ? details.fields : [];
+  const fields: ApiFieldError[] = entries.flatMap((d) => {
+    if (!isRecord(d) || typeof d.field !== "string" || typeof d.message !== "string") return [];
+    // The stable code rides as a pseudo field; it is not a field error.
+    if (d.field === ERROR_CODE_FIELD && hasErrorCodeShape(d.message)) return [];
+    const reason = typeof d.code === "string" ? reasonOfCode(d.code) : undefined;
+    return [
+      {
+        field: d.field,
+        message: d.message,
+        ...(reason ? { reason } : {}),
+        ...(typeof d.row === "number" ? { row: d.row } : {}),
+        ...(typeof d.column === "string" ? { column: d.column } : {}),
+      },
+    ];
+  });
+  const stable = stableCodeIn(details);
   const message =
-    typeof e?.message === "string" && e.message
-      ? e.message
-      : code === "unavailable"
+    typeof b?.message === "string" && b.message
+      ? b.message
+      : family === "unavailable"
         ? "The server could not answer."
         : "The request failed.";
   const requestId =
-    (typeof e?.requestId === "string" && e.requestId) || headers.get("X-Request-Id") || undefined;
+    (typeof details?.requestId === "string" && details.requestId) ||
+    headers.get("X-Request-Id") ||
+    undefined;
   const retryAfterSeconds =
-    code === "resource_exhausted" || code === "unavailable"
-      ? retryAfterOf(headers.get("Retry-After"), now)
+    family === "resource_exhausted" || family === "unavailable"
+      ? ((typeof details?.retryAfter === "number" && details.retryAfter >= 0
+          ? Math.ceil(details.retryAfter)
+          : undefined) ?? retryAfterOf(headers.get("Retry-After"), now))
       : undefined;
-  return new ApiError(
-    code,
+  const error = new ApiError(
+    family,
     message,
-    details,
-    typeof e?.reason === "string" ? e.reason : undefined,
+    fields,
+    stable ? reasonOfCode(stable) : undefined,
     requestId,
     retryAfterSeconds,
   );
+  if (stable) error.errorCode = stable;
+  return error;
 }
 
-/** What a server answers for a failure: the status, its headers and the envelope body. */
+/** What a server answers for a failure: the status, its headers and the platform's body. */
 export interface WireFailure {
   status: number;
   headers: Record<string, string>;
@@ -246,54 +317,47 @@ export interface WireFailure {
 }
 
 /**
- * The inverse of `apiErrorFromWire`: the status, headers and envelope a server sends for an
- * `ApiError` (docs/specs/oversight-api.md 7.2). The status decides the code, so `aborted` and
- * `failed_precondition` share 409 (and 412 when the call's `If-Match` is what failed: pass
- * `ifMatch`) and the body's `code` tells them apart. `Retry-After` carries `retryAfterSeconds`.
- * `apiErrorFromWire(failure.status, failure.body, headers)` gives back an equal error. The mock
- * server and `services/oversight` both answer through this one mapping.
+ * The inverse of `apiErrorFromWire`: the status, headers and body a server sends for an
+ * `ApiError` (docs/specs/oversight-api.md 7.2), the platform's own shape. The status is Encore's
+ * for the family (`STATUS_OF_FAMILY`). The stable code is the error's `errorCode`, else its
+ * reason's (`reasonCode`: the platform's code where one exists, else `oversight_<reason>`), else
+ * the family's default, so every refusal names a code of the catalogue. `Retry-After` carries
+ * `retryAfterSeconds`. `apiErrorFromWire(failure.status, failure.body, headers)` gives back an
+ * equal error. The mock server and `services/oversight` both answer through this one mapping.
  */
-export function errorToWire(
-  error: ApiError,
-  options: { requestId?: string; ifMatch?: boolean } = {},
-): WireFailure {
-  const status =
-    error.code === "unauthenticated"
-      ? 401
-      : error.code === "permission_denied"
-        ? 403
-        : error.code === "not_found"
-          ? 404
-          : error.code === "invalid_argument"
-            ? 400
-            : error.code === "failed_precondition"
-              ? 409
-              : error.code === "aborted"
-                ? options.ifMatch
-                  ? 412
-                  : 409
-                : error.code === "resource_exhausted"
-                  ? 429
-                  : 503;
+export function errorToWire(error: ApiError, options: { requestId?: string } = {}): WireFailure {
   const requestId = error.requestId ?? options.requestId;
   const headers: Record<string, string> = {};
   if (requestId) headers["X-Request-Id"] = requestId;
-  if (
+  const waits =
     error.retryAfterSeconds !== undefined &&
-    (error.code === "resource_exhausted" || error.code === "unavailable")
-  )
-    headers["Retry-After"] = String(Math.max(0, Math.ceil(error.retryAfterSeconds)));
+    (error.code === "resource_exhausted" || error.code === "unavailable");
+  const retryAfter = waits ? Math.max(0, Math.ceil(error.retryAfterSeconds!)) : undefined;
+  if (retryAfter !== undefined) headers["Retry-After"] = String(retryAfter);
+  const stable =
+    error.errorCode ?? (error.reason ? reasonCode(error.reason) : FAMILY_DEFAULT_CODES[error.code]);
+  const fields: WireFieldEntry[] = [
+    ...error.details.map((d) => ({
+      field: d.field,
+      message: d.message,
+      ...(d.reason ? { code: reasonCode(d.reason) } : {}),
+      ...(d.row !== undefined ? { row: d.row } : {}),
+      ...(d.column !== undefined ? { column: d.column } : {}),
+    })),
+    ...(stable ? [{ field: ERROR_CODE_FIELD, message: stable }] : []),
+  ];
+  const details: WireDetails = {
+    ...(fields.length ? { fields } : {}),
+    ...(requestId ? { requestId } : {}),
+    ...(retryAfter !== undefined ? { retryAfter } : {}),
+  };
   return {
-    status,
+    status: STATUS_OF_FAMILY[error.code],
     headers,
     body: {
-      error: {
-        code: error.code,
-        message: error.message,
-        ...(error.reason ? { reason: error.reason } : {}),
-        ...(error.details.length ? { details: error.details.map((d) => ({ ...d })) } : {}),
-        ...(requestId ? { requestId } : {}),
-      },
+      code: error.code,
+      message: error.message,
+      details: Object.keys(details).length ? details : null,
     },
   };
 }
@@ -319,7 +383,7 @@ export function sessionEndReason(e: unknown): SessionEndReason | undefined {
 
 /** The call needs a step-up first (`beginStepUp`, `completeStepUp`), then the same call again. */
 export const isReauthRequired = (e: unknown): e is ApiError =>
-  isApiError(e, "failed_precondition") && e.reason === "reauth_required";
+  isApiError(e, "permission_denied") && e.reason === "reauth_required";
 
 const STEP_UP_PURPOSES: readonly StepUpPurpose[] = [
   "named_record",

@@ -9,6 +9,7 @@ import {
   isNetworkError,
   isRetryableError,
 } from "./index";
+import { reasonCode } from "./core/reason-codes";
 import { createTransport, encodeQuery, type TransportOptions } from "./http/transport";
 
 /*
@@ -36,8 +37,31 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
     headers: { "Content-Type": "application/json", ...headers },
   });
 
-const failBody = (code: string, message = "No.", extra: object = {}) => ({
-  error: { code, message, ...extra },
+/**
+ * A failed body in the platform's shape: Encore's `{ code, message, details }`, the reason as the
+ * stable code in `details.fields[code]`, then `fields` and `requestId` as given.
+ */
+const failBody = (
+  code: string,
+  message = "No.",
+  extra: {
+    reason?: string;
+    fields?: readonly { field: string; message: string }[];
+    requestId?: string;
+  } = {},
+) => ({
+  code,
+  message,
+  details:
+    extra.reason || extra.fields || extra.requestId
+      ? {
+          fields: [
+            ...(extra.fields ?? []),
+            ...(extra.reason ? [{ field: "code", message: reasonCode(extra.reason) }] : []),
+          ],
+          ...(extra.requestId ? { requestId: extra.requestId } : {}),
+        }
+      : null,
 });
 
 function script(replies: Reply[]) {
@@ -212,42 +236,56 @@ describe("transport: the answer", () => {
   });
 
   it.each([
+    [400, "invalid_argument", "invalid_argument"],
+    [400, "failed_precondition", "failed_precondition"],
+    [401, "unauthenticated", "unauthenticated"],
+    [403, "permission_denied", "permission_denied"],
+    [404, "not_found", "not_found"],
+    [409, "aborted", "aborted"],
+    [429, "resource_exhausted", "resource_exhausted"],
+    [500, "internal", "unavailable"],
+    [503, "unavailable", "unavailable"],
+  ] as const)(
+    "maps %i with Encore's %s to %s, keeping the platform body's words",
+    async (status, encore, family) => {
+      const t = make([
+        json(
+          status,
+          failBody(encore, "Words.", {
+            reason: "why",
+            fields: [{ field: "reason", message: "Write more." }],
+            requestId: "srv-1",
+          }),
+        ),
+      ]);
+      const e = (await fails(() =>
+        t.transport.send({ method: "POST", path: "/x", idempotencyKey: "k" }),
+      )) as ApiError;
+      expect(e).toBeInstanceOf(ApiError);
+      expect(e.code).toBe(family);
+      expect(e.message).toBe("Words.");
+      expect(e.reason).toBe("why");
+      expect(e.errorCode).toBe("oversight_why");
+      expect(e.details).toEqual([{ field: "reason", message: "Write more." }]);
+      expect(e.requestId).toBe("srv-1");
+    },
+  );
+
+  it.each([
     [400, "invalid_argument"],
-    [401, "unauthenticated"],
-    [403, "permission_denied"],
-    [404, "not_found"],
-    [409, "failed_precondition"],
-    [412, "failed_precondition"],
     [422, "invalid_argument"],
-    [429, "resource_exhausted"],
-    [500, "unavailable"],
-    [503, "unavailable"],
-  ] as const)("maps status %i to %s with the envelope's words", async (status, code) => {
-    const t = make([
-      json(
-        status,
-        failBody(code, "Words.", {
-          reason: "why",
-          details: [{ field: "reason", message: "Write more." }],
-          requestId: "srv-1",
-        }),
-      ),
-    ]);
-    const e = (await fails(() =>
-      t.transport.send({ method: "POST", path: "/x", idempotencyKey: "k" }),
-    )) as ApiError;
-    expect(e).toBeInstanceOf(ApiError);
-    expect(e.code).toBe(code);
-    expect(e.message).toBe("Words.");
-    expect(e.reason).toBe("why");
-    expect(e.details).toEqual([{ field: "reason", message: "Write more." }]);
-    expect(e.requestId).toBe("srv-1");
+    [409, "aborted"],
+    [412, "failed_precondition"],
+  ] as const)("maps a %i with no platform body to %s from the status", async (status, family) => {
+    const t = make([new Response("<html>proxy</html>", { status })]);
+    const e = (await fails(() => t.transport.send({ method: "POST", path: "/x" }))) as ApiError;
+    expect(e.code).toBe(family);
   });
 
-  it("tells a stale revision (aborted) from a state refusal on 409 and 412", async () => {
+  it("tells a stale revision (aborted, 409) from a state refusal (failed_precondition, 400)", async () => {
     const t = make([
-      json(412, failBody("aborted", "Stale.", { reason: "stale_revision" })),
-      json(409, failBody("failed_precondition", "Wrong.", { reason: "wrong_status" })),
+      json(409, failBody("aborted", "Stale.", { reason: "stale_revision" })),
+      json(400, failBody("failed_precondition", "Wrong.", { reason: "wrong_status" })),
     ]);
     const stale = (await fails(() =>
       t.transport.send({ method: "PUT", path: "/x", idempotencyKey: "k", ifMatch: "r" }),
@@ -258,6 +296,7 @@ describe("transport: the answer", () => {
       t.transport.send({ method: "POST", path: "/x", idempotencyKey: "k" }),
     )) as ApiError;
     expect(wrong.code).toBe("failed_precondition");
+    expect(wrong.reason).toBe("wrong_status");
   });
 
   it("echoes the client's request id into the error when the server sent none", async () => {
@@ -286,7 +325,7 @@ describe("transport: the answer", () => {
     expect(b.retryAfterSeconds).toBeLessThanOrEqual(31);
   });
 
-  it("reads a status from a body that is not the envelope (a proxy's page)", async () => {
+  it("reads a status from a body that is not the platform's (a proxy's page)", async () => {
     const t = make(
       [
         new Response("<html>Bad gateway</html>", { status: 502 }),

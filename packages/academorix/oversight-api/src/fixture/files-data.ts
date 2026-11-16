@@ -2,7 +2,13 @@ import type { ExportFile, ExportReason } from "../contracts/exports";
 import type { UploadPurpose, UploadRefusal } from "../contracts/files";
 import type { DeliveryChannel, DeliveryRecipient } from "../contracts/deliveries";
 import type { ReportFormat } from "../contracts/reports";
-import { CancelledError, networkError } from "../core/errors";
+import {
+  ApiError,
+  CancelledError,
+  errorToWire,
+  networkError,
+  type ApiErrorCode,
+} from "../core/errors";
 import {
   registerFixtureObjectStore,
   type ObjectRequest,
@@ -219,11 +225,17 @@ export class FixtureObjectStore implements ObjectTransport {
     this.open.delete(id);
   }
 
-  private fail(status: number, code: string, reason: string, message: string): ObjectResponse {
+  private fail(
+    status: number,
+    code: ApiErrorCode,
+    reason: string,
+    message: string,
+  ): ObjectResponse {
     return {
       status,
       headers: { get: () => null },
-      body: { error: { code, message, reason } },
+      // The object store's refusals read like the API's: the platform's body, with the reason as its stable code.
+      body: errorToWire(new ApiError(code, message, [], reason)).body,
     };
   }
 

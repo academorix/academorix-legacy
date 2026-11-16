@@ -212,15 +212,15 @@ export function schemasFile(schemas: GeneratedSchemas): string {
 const ERROR_RESPONSES: Record<string, { description: string; retryAfter?: boolean }> = {
   "400": {
     description:
-      "`invalid_argument`: the request is wrong; `details` names each field, `reason` a refusal such as `person_in_text`.",
+      "`invalid_argument`: the request is wrong; `details.fields` names each field. Or `failed_precondition`, Encore's other 400: the call is right but the state refuses it. The stable code in `details.fields[code]` says which refusal (`oversight_person_in_text`, `oversight_same_approver`, ...).",
   },
   "401": {
     description:
-      "`unauthenticated`: no session, or it ended (`reason` `session_expired`, `session_idle`, `session_revoked`).",
+      "`unauthenticated`: no session, or it ended (stable code `oversight_session_expired`, `oversight_session_idle`, `oversight_session_revoked`, else `sign_in_required`).",
   },
   "403": {
     description:
-      "`permission_denied`: the role does not include the call, or the `X-Oversight-Request` header is missing (`reason` `csrf`).",
+      "`permission_denied`: the role does not include the call (`missing_permission`), a step-up is due (`step_up_required`), or the `X-Oversight-Request` header is missing (`oversight_csrf`).",
   },
   "404": {
     description:
@@ -228,14 +228,11 @@ const ERROR_RESPONSES: Record<string, { description: string; retryAfter?: boolea
   },
   "409": {
     description:
-      "`failed_precondition` with a stable `reason`, or `aborted` (`stale_revision`) when the revision came in the body.",
-  },
-  "412": {
-    description:
-      "`aborted` with reason `stale_revision`: `If-Match` is not the record's current revision; nothing was written.",
+      "`aborted`, Encore's 409: a stale revision (`oversight_stale_revision`), whether it came in the body or in `If-Match`; nothing was written. An Encore endpoint cannot answer 412.",
   },
   "429": {
-    description: "`resource_exhausted`: a rate limit; `Retry-After` says when.",
+    description:
+      "`resource_exhausted`: a rate limit (`rate_limited`); `Retry-After` and `details.retryAfter` say when.",
     retryAfter: true,
   },
   "5XX": {
@@ -343,7 +340,6 @@ function operation(method: OversightMethod, r: RouteSpec, schemas: GeneratedSche
   if (r.session !== "none" || r.verb !== "GET") responses["403"] = ref("responses/Error403");
   if (r.pathParams.length || r.session !== "none") responses["404"] = ref("responses/Error404");
   if (r.verb !== "GET") responses["409"] = ref("responses/Error409");
-  if (r.headers.includes("If-Match")) responses["412"] = ref("responses/Error412");
   if (r.verb !== "GET" || r.session === "none") responses["429"] = ref("responses/Error429");
   responses["5XX"] = ref("responses/Error5XX");
 
@@ -400,49 +396,56 @@ export function openApiFile(schemas: GeneratedSchemas): string {
     const p = toOpenApiPath(r.path);
     (paths[p] ??= {})[r.verb.toLowerCase()] = operation(method, r, schemas);
   }
+  // The platform's own error body (Encore's error JSON, services/lib/errors.ts): `{ code, message, details }`.
   const errorSchema: JsonSchema = {
     type: "object",
-    required: ["error"],
+    required: ["code", "message", "details"],
     properties: {
-      error: {
-        type: "object",
-        required: ["code", "message"],
+      code: {
+        type: "string",
+        description:
+          "Encore's error code; the status follows it (400, 401, 403, 404, 409, 429, 500, 503).",
+        enum: [
+          "unauthenticated",
+          "permission_denied",
+          "not_found",
+          "invalid_argument",
+          "failed_precondition",
+          "aborted",
+          "resource_exhausted",
+          "unavailable",
+          "internal",
+        ],
+      },
+      message: { type: "string", description: "Words a person may read." },
+      details: {
+        type: ["object", "null"],
+        description:
+          '`null` when there is nothing to add. `fields` holds the field errors, then the stable code as `{ field: "code", message }`.',
         properties: {
-          code: {
-            type: "string",
-            enum: [
-              "unauthenticated",
-              "permission_denied",
-              "not_found",
-              "invalid_argument",
-              "failed_precondition",
-              "aborted",
-              "resource_exhausted",
-              "unavailable",
-            ],
-          },
-          message: { type: "string", description: "Words a person may read." },
-          reason: {
-            type: "string",
-            description:
-              "A stable word a screen may translate (`suppressed_group`, `same_approver`, ...).",
-          },
-          details: {
+          fields: {
             type: "array",
-            description: "On `invalid_argument` only.",
             items: {
               type: "object",
               required: ["field", "message"],
               properties: {
                 field: { type: "string" },
                 message: { type: "string" },
-                reason: { type: "string" },
+                code: {
+                  type: "string",
+                  description:
+                    "The stable code of this one field's reason (the message stays the fallback).",
+                },
                 row: { type: "integer" },
                 column: { type: "string" },
               },
             },
           },
           requestId: { type: "string", description: "Repeats the `X-Request-Id` header." },
+          retryAfter: {
+            type: "integer",
+            description: "Seconds to wait, on 429 and 503 (also `Retry-After`).",
+          },
         },
       },
     },
@@ -462,7 +465,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
             }
           : {}),
       },
-      content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } },
+      content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorBody" } } },
     };
   const document = {
     openapi: "3.1.0",
@@ -470,7 +473,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
     info: {
       title: "Academorix Oversight API",
       version: pkg.version,
-      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (docs/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the error envelope of section 7.2.`,
+      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (docs/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2.`,
     },
     servers: [
       {
@@ -512,7 +515,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
           required: false,
           schema: { type: "string" },
           description:
-            "The `revision` the screen was showing; a stale one is `412` `aborted` `stale_revision` (spec 7.5). The body may carry `revision` instead.",
+            "The `revision` the screen was showing; a stale one is `409` `aborted` `oversight_stale_revision` (spec 7.5). The body may carry `revision` instead.",
         },
         OversightRequest: {
           name: "X-Oversight-Request",
@@ -543,7 +546,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
         },
       },
       responses,
-      schemas: { ErrorEnvelope: errorSchema, ...schemas.$defs },
+      schemas: { ErrorBody: errorSchema, ...schemas.$defs },
     },
   };
   return JSON.stringify(document, null, 1).replaceAll('"#/$defs/', '"#/components/schemas/') + "\n";

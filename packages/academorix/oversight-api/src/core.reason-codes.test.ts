@@ -1,0 +1,135 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { ERROR_CODE_SHAPE, isErrorCode } from "@academorix/domain";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+import {
+  FAMILY_DEFAULT_CODES,
+  OVERSIGHT_FAMILY_PROPOSED_CODES,
+  OVERSIGHT_PROPOSED_CODES,
+  OVERSIGHT_REASON_CODES,
+  OVERSIGHT_REASON_FAMILIES,
+  OVERSIGHT_REASONS,
+  PLATFORM_REASON_CODES,
+  reasonCode,
+  reasonOfCode,
+} from "./core/reason-codes";
+
+/*
+ * Oversight's reasons on the platform's wire (core/reason-codes.ts): one stable code per reason,
+ * the platform's where its catalogue has one, else a proposal for the build lane
+ * (docs/specs/oversight-error-codes.md).
+ */
+
+const src = new URL("./", import.meta.url).pathname;
+const files = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return files(path);
+    return name.endsWith(".ts") && !name.includes(".test.") ? [path] : [];
+  });
+
+/** The reasons written as a string in `new ApiError(code, message, details, "<reason>")`. */
+function literalReasons(): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const file of files(src)) {
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const visit = (node: ts.Node) => {
+      if (ts.isNewExpression(node) && node.expression.getText() === "ApiError") {
+        const reason = node.arguments?.[3];
+        if (reason && ts.isStringLiteral(reason)) found.set(reason.text, file);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return found;
+}
+
+describe("the reasons", () => {
+  it("include every reason the package writes as a literal", () => {
+    const missing = [...literalReasons()].filter(([reason]) => !OVERSIGHT_REASONS.includes(reason));
+    expect(missing.map(([reason, file]) => `${reason} (${file.slice(src.length)})`)).toEqual([]);
+  });
+
+  it("are sent under a known family each", () => {
+    for (const [reason, families] of Object.entries(OVERSIGHT_REASON_FAMILIES)) {
+      expect(families.length, reason).toBeGreaterThan(0);
+      for (const f of families)
+        expect(Object.keys(FAMILY_DEFAULT_CODES), `${reason}: ${f}`).toContain(f);
+    }
+  });
+});
+
+describe("the codes", () => {
+  it("are a stable code of the platform's shape, one per reason, never two the same", () => {
+    const codes = OVERSIGHT_REASONS.map((r) => OVERSIGHT_REASON_CODES[r]!);
+    for (const code of codes) expect(code).toMatch(ERROR_CODE_SHAPE);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it("turn back into the reason they came from", () => {
+    for (const reason of OVERSIGHT_REASONS)
+      expect(reasonOfCode(reasonCode(reason)), reason).toBe(reason);
+  });
+
+  it("are the platform's own where the catalogue has the meaning, and exist in it", () => {
+    expect(PLATFORM_REASON_CODES.reauth_required).toBe("step_up_required");
+    for (const [reason, code] of Object.entries(PLATFORM_REASON_CODES)) {
+      expect(isErrorCode(code), `${reason} -> ${code}`).toBe(true);
+      expect(OVERSIGHT_REASON_CODES[reason]).toBe(code);
+      expect(OVERSIGHT_PROPOSED_CODES).not.toContain(code);
+    }
+  });
+
+  it("are a proposal, `oversight_<reason>`, for every other reason", () => {
+    for (const reason of OVERSIGHT_REASONS)
+      if (!(reason in PLATFORM_REASON_CODES))
+        expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
+    expect(OVERSIGHT_PROPOSED_CODES.length).toBe(
+      OVERSIGHT_REASONS.length - Object.keys(PLATFORM_REASON_CODES).length,
+    );
+  });
+
+  it("never take a proposed family default for a reason", () => {
+    for (const reason of OVERSIGHT_REASONS)
+      expect(OVERSIGHT_FAMILY_PROPOSED_CODES, reason).not.toContain(reasonCode(reason));
+    for (const code of OVERSIGHT_FAMILY_PROPOSED_CODES)
+      expect(reasonOfCode(code), code).toBeUndefined();
+  });
+
+  it("name a catalogue code for every family the platform has one for", () => {
+    for (const [family, code] of Object.entries(FAMILY_DEFAULT_CODES)) {
+      if (code === null || OVERSIGHT_FAMILY_PROPOSED_CODES.includes(code)) continue;
+      expect(isErrorCode(code), `${family} -> ${code}`).toBe(true);
+    }
+  });
+});
+
+describe("the proposal for the build lane", () => {
+  const doc = readFileSync(
+    new URL("../../../../docs/specs/oversight-error-codes.md", import.meta.url),
+    "utf8",
+  );
+
+  it("lists every proposed code and every platform mapping", () => {
+    const missing = [...OVERSIGHT_PROPOSED_CODES, ...OVERSIGHT_FAMILY_PROPOSED_CODES].filter(
+      (code) => !doc.includes(`\`${code}\``),
+    );
+    expect(missing).toEqual([]);
+    for (const [reason, code] of Object.entries(PLATFORM_REASON_CODES))
+      expect(doc).toContain(`\`${reason}\` | \`${code}\``);
+  });
+
+  it("lists nothing that is not proposed", () => {
+    const listed = [...doc.matchAll(/`(oversight_[a-z0-9_]+)`/g)].map((m) => m[1]!);
+    const proposed = new Set([...OVERSIGHT_PROPOSED_CODES, ...OVERSIGHT_FAMILY_PROPOSED_CODES]);
+    expect(listed.filter((c) => !proposed.has(c))).toEqual([]);
+  });
+});

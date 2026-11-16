@@ -336,7 +336,7 @@ export type StepUpResult =
 
 /**
  * The calls that ask for a step-up and why. While `authLevel` is `standard` (the last proof is
- * older than the window) they answer `409 failed_precondition`, reason `reauth_required`, with
+ * older than the window) they answer `403 permission_denied`, reason `reauth_required` (the platform's `step_up_required`), with
  * `details: [{ field: "purpose", message: <purpose> }]`; the app asks (`beginStepUp`,
  * `completeStepUp`) and sends the call again. `named_record`, `approval` and `export_sensitive` are
  * asked only while the authority's sign-in policy has `reauthForRecords` on; `security_setting`

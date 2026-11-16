@@ -212,10 +212,10 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `completeSignIn({ state, code?, error? })` | `POST /oversight/sign-in/complete` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `code`, `error`; `X-Oversight-Request` | **Write:** no (state-bound). the provider's return (`?state=&code=` or `?state=&error=`) or the typed e-mailed code; answers an `AuthStep`; sets the session cookie on `signed_in`. A reload of the callback answers the first outcome while the session stands. Rate limited |
 | `beginPasskeyAuthentication({ email? })` | `POST /oversight/sign-in/passkey` | - | public | no, no `Idempotency-Key` | 200; session none; body `email`; `X-Oversight-Request` | answers a `passkey` step with WebAuthn request options (an unknown address answers the same, with no credential named), or `locked` / `unknown_host` |
 | `finishPasskeyAuthentication({ state, credential })` | `POST /oversight/sign-in/passkey/complete` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `credential`; `X-Oversight-Request` | **Write:** no (state-bound). `signed_in` (the session counts a second factor), `passkey_failed`, `locked` or `session_expired`. Rate limited |
-| `submitSecondFactor({ state, code })` | `POST /oversight/sign-in/second-factor` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `code`; `X-Oversight-Request` | **Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `409 failed_precondition` reason `state_expired` for a state that is unknown or ran out |
+| `submitSecondFactor({ state, code })` | `POST /oversight/sign-in/second-factor` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `code`; `X-Oversight-Request` | **Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out |
 | `getInvitation({ token })` | `GET /oversight/invitations/:token` | A | public | no | 200; session none | the authority, the role, the offices (or all), the invited address's **domain** only, how it signs in (`directory` or `email_code`) and when it expires; or the state `expired` / `used`; `404` for a token nobody made |
 | `acceptInvitation({ token })` | `POST /oversight/invitations/:token/accept` | - | public | yes | 200; session none; `X-Oversight-Request`, `Idempotency-Key` | idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used` |
-| `requestNewInvitation({ token })` | `POST /oversight/invitations/:token/request-new` | - | public | yes | 200; session none; `X-Oversight-Request`, `Idempotency-Key` | asks the inviter for a new link to an expired invitation; answers when; `409 failed_precondition` reasons `invitation_open`, `invitation_used`, `already_requested` |
+| `requestNewInvitation({ token })` | `POST /oversight/invitations/:token/request-new` | - | public | yes | 200; session none; `X-Oversight-Request`, `Idempotency-Key` | asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested` |
 | `beginPasskeyRegistration()` | `POST /oversight/me/passkeys/begin` | - | signed-in official | no, no `Idempotency-Key`, step-up `security_setting` | 200; session official; `X-Oversight-Request` | WebAuthn creation options and a `state`; asks for a step-up (`security_setting`) |
 | `finishPasskeyRegistration({ state, credential, name? })` | `POST /oversight/me/passkeys` | - | signed-in official | yes | 201; session official; body `state`, `credential`, `name`; `X-Oversight-Request`, `Idempotency-Key` | saves the passkey (`name` 1 to 40 characters); one audit line; reasons `state_expired`, `passkey_exists`, `passkey_limit` (10) |
 | `listMyPasskeys()` | `GET /oversight/me/passkeys` | B | signed-in official | no | 200; session official | id, name, created, last used; never the public key |
@@ -1180,7 +1180,7 @@ Three files are made from `OVERSIGHT_ROUTES` and the TypeScript types of `src/co
   domain, plus `contents`; every other line of the file is hand-written and the generator never touches it);
 - `docs/specs/oversight-api.openapi.json`: OpenAPI 3.1, one operation per call (`operationId` is the method
   name), its path, query and header parameters, the request body, the success and error responses of
-  section 7.2 (including `202` for a governed write and `412` for a stale revision), the two cookie
+  section 7.2 (including `202` for a governed write and `409` for a stale revision), the two cookie
   security schemes and `x-oversight` (level, who, step-up, idempotent, async, governed);
 - `packages/academorix/oversight-api/src/http/schemas.generated.json`: JSON Schema 2020-12 of every call's
   input and output, derived by the TypeScript compiler API from `OversightCalls` (a union is `anyOf`, a
@@ -1643,32 +1643,49 @@ repeated here. The client side is `src/core/errors.ts` (`apiErrorFromWire`, `net
 ### 7.2 Response and errors
 
 A success is `200` (or `201` for a created record) with the call's result as the body, no envelope.
-A failure is a status below and the body
+A failure is **the platform's own error**: Encore's error JSON, exactly what every other service of
+Academorix answers (`services/lib/errors.ts`), so a client of either product reads one shape:
 
 ```json
-{ "error": { "code": "invalid_argument", "message": "The grounds name a person.",
-             "reason": "person_in_text",
-             "details": [{ "field": "grounds", "message": "Remove the name." }],
-             "requestId": "7f0e..." } }
+{ "code": "invalid_argument",
+  "message": "The grounds name a person.",
+  "details": { "fields": [ { "field": "grounds", "message": "Remove the name." },
+                           { "field": "code", "message": "oversight_person_in_text" } ],
+               "requestId": "7f0e..." } }
 ```
 
-`code` is one of the contract's eight codes, `message` is words a person may read, `reason` is the
-stable word a screen may translate (`suppressed_group`, `person_in_text`, `same_approver`,
-`stale_revision`, `expired`, ...), `details` is on `invalid_argument` only, `requestId` repeats the
-`X-Request-Id` header. **The status decides the code**; the body's `code` only tells `aborted` from
-`failed_precondition` on a 409 or 412. A body that is not this envelope (a proxy's page, nothing) is
-read from the status alone.
+- `code` is Encore's coarse code, the contract's eight families (`unauthenticated`, `permission_denied`,
+  `not_found`, `invalid_argument`, `failed_precondition`, `aborted`, `resource_exhausted`, `unavailable`; a `500` is
+  `internal`, read as `unavailable`). **The body's `code` decides the family**, the way `@academorix/api` reads Encore
+  (`failed_precondition` and `invalid_argument` are both a `400`); the status decides only when the body is not this
+  shape (a proxy's page, nothing).
+- `message` is words a person may read.
+- `details.fields` lists the field errors (`{ field, message }`, with `row` and `column` for an uploaded table and
+  `code` for a field's own stable reason, `PortalReportRefusal`), then the **stable code** as the pseudo field
+  `{ "field": "code", "message": <code> }` (`ERROR_CODE_FIELD`, as `coded.*` and `withCode` write it). `details` is `null`
+  when there is nothing to add. `details.requestId` repeats the `X-Request-Id` header; `details.retryAfter` repeats
+  `Retry-After` (seconds) on `429` and `503`.
+- **The `reason` is the stable code.** The word a screen translates (`suppressed_group`, `person_in_text`,
+  `same_approver`, `stale_revision`, ...) travels as a code of the platform's catalogue (`ERROR_CODES`): the platform's
+  own where it already has the meaning (`reauth_required` is `step_up_required`), else the proposed
+  `oversight_<reason>` (`oversight_person_in_text`; snake_case, since a code has the shape `^[a-z][a-z0-9]*_[a-z0-9_]+$`).
+  `OVERSIGHT_REASON_CODES` is the table (`src/core/reason-codes.ts`), `reasonCode(reason)` and `reasonOfCode(code)` its two
+  directions, and `docs/specs/oversight-error-codes.md` lists the codes the build lane registers before
+  `services/oversight` throws them. A refusal with no reason still names a catalogue code, one per family
+  (`FAMILY_DEFAULT_CODES`: `sign_in_required`, `missing_permission`, `invalid_input`, `rate_limited`, and the proposed
+  `oversight_not_found`, `oversight_precondition_failed`, `oversight_conflict`). A client keeps a code it does not know
+  (`ApiError.errorCode`) and shows the server's message.
 
 | Status | `code` | Notes |
 | --- | --- | --- |
-| 401 | `unauthenticated` | no session, or it ended; the app shows sign-in in place |
-| 403 | `permission_denied` | the role does not include it; never used for "outside reach" |
+| 401 | `unauthenticated` | no session, or it ended (`oversight_session_expired`, `_idle`, `_revoked`); the app shows sign-in in place |
+| 403 | `permission_denied` | the role does not include it (`missing_permission`); a step-up is due (`step_up_required`, 7.8.5); never used for "outside reach" |
 | 404 | `not_found` | also outside reach, with the same message as an id that does not exist |
-| 400 (or 422) | `invalid_argument` | with `details` per field; `reason` for refusals such as `person_in_text` |
-| 409 or 412 | `failed_precondition` | a state refusal with a stable `reason` (`wrong_status`, `same_approver`) |
-| 409 or 412 | `aborted` | a stale `revision` (`reason: stale_revision`): reload and decide again; 412 when `If-Match` failed |
-| 429 | `resource_exhausted` | with `Retry-After` |
-| 502, 503, 504 (any other 5xx) | `unavailable` | may carry `Retry-After` |
+| 400 | `invalid_argument` | with `details.fields` per field; a stable code for refusals such as `person_in_text` |
+| 400 | `failed_precondition` | a state refusal with a stable code (`oversight_wrong_status`, `oversight_same_approver`, `oversight_request_in_progress`) |
+| 409 | `aborted` | a stale `revision` (`oversight_stale_revision`): reload and decide again, whether the revision came in the body or in `If-Match` (an Encore endpoint cannot answer `412`; a client still reads a bare `412` as `failed_precondition`) |
+| 429 | `resource_exhausted` | `rate_limited` (or `oversight_assistant_rate_limit`, `_too_many_exports`, ...), with `Retry-After` |
+| 500, 502, 503, 504 | `internal`, `unavailable` | `unavailable`; may carry `Retry-After` |
 
 The client turns "no answer at all" (offline, DNS, reset, timeout) into `unavailable` of kind
 `network` (`NetworkError`), and a call its own caller stopped into `CancelledError`, which is not an
@@ -1700,16 +1717,17 @@ Filtering and sorting are the server's; changing a filter starts again without a
 - A failed write does **not** consume the key: `invalid_argument`, `failed_precondition`,
   `permission_denied`, `not_found`, `aborted`, `unavailable` and a timeout leave it free, so the
   user may correct the form and send it again under the same key.
-- Another request with the same key while the first is still running is `409 failed_precondition`,
-  reason `request_in_progress`, with `Retry-After: 1`. The same key with a different body is
-  `409 failed_precondition`, reason `idempotency_key_reused`.
+- Another request with the same key while the first is still running is `failed_precondition` (`400`),
+  reason `request_in_progress` (`oversight_request_in_progress`), with `Retry-After: 1`. The same key with a
+  different body is `failed_precondition`, reason `idempotency_key_reused`. A write with no key at all is the
+  platform's own `invalid_argument` `idempotency_key_required`.
 
 ### 7.5 Concurrency (revisions)
 
 A record that more than one official can edit has a `revision` (an opaque string that changes on every
 write) in the read that shows it. The write that edits it sends that `revision` back (body field and
-`If-Match`). When it is not the record's current one the answer is `412` `aborted` with reason
-`stale_revision`, nothing is written, and the screen reloads the record and asks the person to decide
+`If-Match`). When it is not the record's current one the answer is `409` `aborted` with reason
+`stale_revision` (the stable code `oversight_stale_revision`), nothing is written, and the screen reloads the record and asks the person to decide
 again. A write that sends no `revision` is applied to whatever is current (the demo adapter and the
 old callers do this). Revisions today: standards (`saveStandardChange`), the brand draft
 (`saveBrandDraft`, `publishBrand`), the sign-in policy (`saveSignInPolicy`), an evidence item
@@ -1847,8 +1865,8 @@ date the invitation set (Settings, "Sign-in and directory": at most `outside.max
 #### 7.8.5 Step-up
 
 A person who proved who they are again within the window (**10 minutes**) is `elevated`. These calls
-need it and answer `409 failed_precondition`, reason `reauth_required`, with `details: [{ field:
-"purpose", message }]`, **after** the session and the section checks and **before** the call's own
+need it and answer `403 permission_denied`, reason `reauth_required` (the platform's own step-up code,
+`step_up_required`, `services/lib/step-up.ts`), with `details.fields: [{ field: "purpose", message }]`, **after** the session and the section checks and **before** the call's own
 rules, while the session is `standard`. The table is `OVERSIGHT_STEP_UP`.
 
 | Purpose | Calls | Asked when |
@@ -1891,7 +1909,7 @@ exist). Every other call on an unknown host answers `unknown_host` too where it 
 | `unauthenticated` | `session_expired` | any call | the absolute lifetime ended |
 | `unauthenticated` | `session_idle` | any call | the idle lifetime ended |
 | `unauthenticated` | `session_revoked` | any call | ended from another device, or by "sign out everywhere" |
-| `failed_precondition` | `reauth_required` | the calls of 7.8.5 | the last step-up is older than the window; `details[purpose]` says why |
+| `permission_denied` | `reauth_required` (`step_up_required`) | the calls of 7.8.5 | the last step-up is older than the window; `details[purpose]` says why |
 | `failed_precondition` | `state_expired` | `submitSecondFactor`, `finishPasskeyRegistration`, `completeStepUp` | the half-done step is unknown, used, for another person, or older than 10 minutes |
 | `failed_precondition` | `invitation_not_accepted` | `beginSignIn` (invitation) | accept it first |
 | `failed_precondition` | `invitation_open`, `invitation_used`, `already_requested` | `requestNewInvitation` | see 7.8.4 |
@@ -1922,14 +1940,14 @@ fails when it disagrees with the contract or a generated file is stale (`gen:spe
 
 A read is a `GET` except the calls in `OVERSIGHT_READ_EXCEPTIONS` (sign-in conversation steps, keep-alives, two reads
 whose input is a polygon or a list of gaps), each with its reason. `errorToWire(error)` is the one mapping from an
-`ApiError` to status, headers and envelope (the inverse of `apiErrorFromWire`): `aborted` is `409`, or `412` when
-`If-Match` is what failed.
+`ApiError` to status, headers and the platform's error body (the inverse of `apiErrorFromWire`): the status is
+Encore's for the family (`STATUS_OF_FAMILY`: `failed_precondition` is `400`, `aborted` `409`, never `412`).
 
 The **mock server** (`src/http/mock-server.ts`) is the fixture behind a route-driven handler: `handleRequest({ verb, path,
 query, headers, body })` answers `{ status, headers, body }` by matching the route, assembling the input from the
 places above (a query is read back into its type with the generated schemas), applying the CSRF header, the session
 cookie (`Set-Cookie` after a sign-in, cleared by a sign-out or an ended session), `Idempotency-Key` (with
-`Idempotency-Replayed`, and `409` `idempotency_key_reused` for a key sent with another body), `If-Match`, `Retry-After`
+`Idempotency-Replayed`, and `failed_precondition` `idempotency_key_reused` for a key sent with another body), `If-Match`, `Retry-After`
 and `202` for a held write, then calling the fixture. `createMockFetch()` wraps it as a `fetch` with a cookie jar.
 The adapter's tests run against it; the service's handlers answer the same way. It simulates one world (the
 fixture's), not many sessions, and no rate limit of its own beyond the fixture's: a test asks for any failure with
@@ -1992,8 +2010,8 @@ every write that takes a file names it by `fileId`. The client side is `src/core
 
 The client PUTs the bytes to `ticket.url` with `ticket.headers` (the `Content-Type` is the declared one).
 The object store is not the API: it answers `200`/`201` (complete), `308` with `Range: bytes=0-N` (a
-resumable upload still incomplete), `403` with the error envelope (`reason` `expired` after the 15
-minutes, `bad_signature`), `400` with the envelope (`unsupported_type`, `too_large`, `bad_range`). The
+resumable upload still incomplete), `403` with the platform's error body (`reason` `expired` after the 15
+minutes, `bad_signature`), `400` with it (`unsupported_type`, `too_large`, `bad_range`). The
 client maps them with `apiErrorFromWire`, so a screen sees the same `ApiError`s.
 
 **Resumable uploads.** A file of **5 MiB or more** goes in parts of 4 MiB: each a `PUT` with
@@ -2066,7 +2084,7 @@ have broken a privacy rule, so none was written).
 without `can.exportReports` or for another role's report; `not_found` for an academy of
 `filters.academyIds` outside reach; `resource_exhausted` `too_many_exports` (5 open jobs per person,
 `Retry-After`). **Step-up:** an export of a surface with `sensitive: true` (`export_safeguarding`,
-`export_roles`) will answer `failed_precondition` with reason `reauth_required` once the sign-in
+`export_roles`) will answer `permission_denied` with reason `reauth_required` once the sign-in
 contract's second-factor step is on (7.8); the app confirms and sends the same intent again. The fixture
 does not enforce it.
 

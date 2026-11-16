@@ -808,7 +808,7 @@ describe.each(AUTHORITIES)("approvals engine (%s)", (authorityId) => {
     const stale = await apiFailure(() =>
       t.api.decideApproval({ approvalId, decision: "approve", idempotencyKey: key() }),
     );
-    expect(stale).toMatchObject({ code: "failed_precondition", reason: "reauth_required" });
+    expect(stale).toMatchObject({ code: "permission_denied", reason: "reauth_required" });
     expect(stale.details).toEqual([{ field: "purpose", message: "approval" }]);
     expect((await t.api.getCase({ caseId: id })).timeline.some((e) => e.kind === "measure")).toBe(
       false,

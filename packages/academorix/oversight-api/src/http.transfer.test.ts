@@ -13,11 +13,12 @@ import {
   uploadBytes,
   type UploadTicket,
 } from "./index";
+import { reasonCode } from "./core/reason-codes";
 
 /*
  * Bytes to and from a real object store over HTTP: a local server that plays the signed URLs of
  * S3 / R2 (a PUT of the whole file, a resumable PUT in parts with `Content-Range`, a signed GET, the
- * error envelope of an expired URL), reached by `uploadBytes` and `fetchDownload` the way the app
+ * platform error body of an expired URL), reached by `uploadBytes` and `fetchDownload` the way the app
  * reaches them: `XMLHttpRequest` for a PUT in a browser (progress, abort) and `fetch` otherwise.
  * Nothing but the ticket's own headers goes to a signed URL: no cookie, no request id.
  */
@@ -34,8 +35,13 @@ let failNextPart = false;
 let server: Server;
 let origin = "";
 
+/** An object store's refusal, in the platform's body: the reason is the stable code in `details.fields`. */
 const envelope = (code: string, message: string, reason?: string) =>
-  JSON.stringify({ error: { code, message, ...(reason ? { reason } : {}) } });
+  JSON.stringify({
+    code,
+    message,
+    details: reason ? { fields: [{ field: "code", message: reasonCode(reason) }] } : null,
+  });
 
 beforeAll(async () => {
   server = createServer((req, res) => {

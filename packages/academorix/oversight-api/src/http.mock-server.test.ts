@@ -341,9 +341,11 @@ describe("mock server: the wire protocol", () => {
       headers: { "X-Request-Id": "abc-124" },
     });
     expect(bad.status).toBe(404);
-    expect(((await bad.json()) as { error: { requestId: string } }).error.requestId).toBe(
+    // The platform's body: `details.requestId` repeats the header.
+    expect(((await bad.json()) as { details: { requestId: string } }).details.requestId).toBe(
       "abc-124",
     );
+    expect(bad.headers.get("X-Request-Id")).toBe("abc-124");
   });
 
   it("answers 403 reason csrf for a write without the custom header", async () => {
@@ -413,7 +415,7 @@ describe("mock server: the wire protocol", () => {
     expect(query.status).toBe(400);
   });
 
-  it("answers 409 failed_precondition when a key is reused with another request", async () => {
+  it("answers 400 failed_precondition (Encore's status for it) when a key is reused with another request", async () => {
     const t = make();
     await t.signIn("chairman");
     const reports = await t.api.listReports();
@@ -428,7 +430,7 @@ describe("mock server: the wire protocol", () => {
       starred: true,
       idempotencyKey: k,
     });
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(400);
     expect(await errorOf(res)).toMatchObject({
       code: "failed_precondition",
       reason: "idempotency_key_reused",
@@ -469,7 +471,7 @@ describe("mock server: the wire protocol", () => {
       expect(await errorOf(res)).toMatchObject({ code: "aborted", reason: "stale_revision" });
     });
 
-    it("is 412 aborted stale_revision when If-Match is what failed", async () => {
+    it("is 409 aborted stale_revision when If-Match is what failed (an Encore endpoint cannot answer 412)", async () => {
       const t = make();
       const { rule, input } = await staleRule(t);
       const r = requestFor("saveAlertRule", { ...input, idempotencyKey: key() });
@@ -477,7 +479,7 @@ describe("mock server: the wire protocol", () => {
         ...r.init,
         headers: { ...r.init.headers, "If-Match": rule.revision },
       });
-      expect(res.status).toBe(412);
+      expect(res.status).toBe(409);
       expect(await errorOf(res)).toMatchObject({ code: "aborted", reason: "stale_revision" });
     });
   });
@@ -559,7 +561,7 @@ describe("mock server: the wire protocol", () => {
       [new ApiError("permission_denied", "x"), 403],
       [new ApiError("not_found", "x"), 404],
       [new ApiError("invalid_argument", "x", [{ field: "q", message: "m" }]), 400],
-      [new ApiError("failed_precondition", "x", [], "wrong_status"), 409],
+      [new ApiError("failed_precondition", "x", [], "wrong_status"), 400],
       [new ApiError("aborted", "x", [], "stale_revision"), 409],
       [new ApiError("resource_exhausted", "x", [], undefined, undefined, 1), 429],
       [new ApiError("unavailable", "x"), 503],

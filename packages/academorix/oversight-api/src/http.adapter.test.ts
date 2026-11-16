@@ -207,7 +207,8 @@ describe("a signed-in caller over the wire", () => {
     const stale = await save(rule.revision, "k-2").catch((e) => e);
     expect(isApiError(stale, "aborted")).toBe(true);
     expect((stale as ApiError).reason).toBe("stale_revision");
-    expect(sent.at(-1)!.status).toBe(412);
+    // An Encore endpoint answers `aborted` as 409; it cannot answer 412.
+    expect(sent.at(-1)!.status).toBe(409);
   });
 
   it("answers a 204 with nothing and clears the session", async () => {

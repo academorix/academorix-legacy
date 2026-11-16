@@ -152,6 +152,13 @@ export interface SubmitPortalReportInput extends Idempotent {
   staff: PortalStaffFigures;
   incidents: PortalIncidentFigures;
   declaration: { confirmed: true; signedBy: string };
+  /**
+   * The CSV the figures came from (an upload of purpose `portal_import`, `clean`). The server
+   * reads its header: a column that could hold a person refuses the report whole
+   * (`failed_precondition`, reason `names_not_accepted`, field `importFileId`). The receipt names
+   * the file.
+   */
+  importFileId?: string;
 }
 
 /** What the authority will see of the athletes table: suppressed on receipt. */
@@ -170,6 +177,8 @@ export interface PortalReceipt {
   /** Working days the authority takes to check it. */
   checkedWithinWorkingDays: number;
   authoritySees: PortalSuppressedTable;
+  /** The CSV the report came from, when it was sent with `importFileId`. */
+  importedFrom?: { fileId: string; name: string };
 }
 
 /** The codes the import API answers with, in the order the guide lists them. */

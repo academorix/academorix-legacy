@@ -1,4 +1,5 @@
 import type { OversightCalls } from "../contracts/api";
+import { EXPORT_MAX_ROWS } from "../contracts/exports";
 import { ApiError, CancelledError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
@@ -17,6 +18,7 @@ import type { StoredInspection } from "./inspections-data";
 import { freshAcademySideState, type AcademySideState } from "./academy-side-data";
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
 import type { StoredPortalReport } from "./portal";
+import { freshFilesState, type FilesState } from "./files-data";
 import type { StoredReportExport, StoredReportSchedule } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
@@ -42,6 +44,13 @@ export interface FixtureOptions {
   authorityId?: string;
   /** Force a call to fail, to see a screen's error state: `{ getWall: "unavailable" }`. */
   failures?: Partial<Record<keyof OversightCalls, ApiErrorCode>>;
+  /**
+   * The clock the sessions run on, in milliseconds (the device's by default). A test moves time by
+   * moving this: sessions expire, locks end and rate limits reset by it.
+   */
+  clock?: () => number;
+  /** The most rows an export holds before it fails with `too_many_rows` (default `EXPORT_MAX_ROWS`). */
+  exportMaxRows?: number;
 }
 
 /** Everything the demo remembers. Later domains add their writes here. */
@@ -146,6 +155,8 @@ export interface FixtureState {
   onboarding: OnboardingState;
   /** The academy's side: who is signed in, requirements sent, links answered, requests answered. */
   academySide: AcademySideState;
+  /** Uploads, files, export jobs and deliveries (FILES, EXPORTS, sends): `fixture/files-data.ts`. */
+  files: FilesState;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -202,6 +213,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   requirementReminders: {},
   onboarding: freshOnboardingState(),
   academySide: freshAcademySideState(),
+  files: freshFilesState(),
 });
 
 /** The signed-in official and the world as their authority sees it. */
@@ -269,6 +281,21 @@ export class FixtureRuntime {
     } catch {
       /* nothing to clear */
     }
+  }
+
+  /** The fixture's clock in milliseconds, for files, exports and sends (the same clock as `nowMs`). */
+  now(): number {
+    return this.nowMs();
+  }
+
+  /** The most rows an export holds here. */
+  get exportMaxRows(): number {
+    return this.options.exportMaxRows ?? EXPORT_MAX_ROWS;
+  }
+
+  /** The fixture's clock in milliseconds (`FixtureOptions.clock`, the device's by default). */
+  nowMs(): number {
+    return this.options.clock ? this.options.clock() : Date.now();
   }
 
   /** The host's authority (in production the host name decides it; here the demo menu does). */

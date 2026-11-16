@@ -36,6 +36,8 @@ export interface QuickNote {
   text: string;
   /** The file name of a photo of a place. Never a picture of a person. */
   photo?: string;
+  /** The uploaded photo (open it with `createDownload`). */
+  photoFileId?: string;
   date: IsoDate;
   savedAt: ClockTime;
   /** Kept on the device, not sent yet. */
@@ -55,6 +57,12 @@ export interface SaveQuickNoteInput extends Idempotent {
   /** 1 to 500 characters. */
   text: string;
   photo?: string;
+  /**
+   * The uploaded photo (purpose `quick_note_photo`, `clean`): the note keeps the file, and its
+   * name becomes `photo`. A photo the server's check refuses is `invalid_argument` at
+   * `photoFileId` with reason `photo_refused`. Sent instead of `photo`; both is `invalid_argument`.
+   */
+  photoFileId?: string;
 }
 
 export interface QuickNoteApi {

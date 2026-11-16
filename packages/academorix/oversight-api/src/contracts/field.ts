@@ -117,6 +117,8 @@ export interface ChecklistItem {
   note?: string;
   /** File names of photos of facilities. Never a picture of a person. */
   photos: readonly string[];
+  /** The uploaded files behind `photos` (open one with `createDownload`). */
+  photoFileIds?: readonly string[];
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */
   findingId?: string;
@@ -135,6 +137,8 @@ export interface VisitFinding {
   /** A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`). */
   standardKey: string;
   photos: readonly string[];
+  /** The uploaded files behind `photos`. */
+  photoFileIds?: readonly string[];
   pending: boolean;
   /** The corrective action it became, once the report was sent. */
   correctiveActionId?: string;
@@ -210,6 +214,11 @@ export interface AnswerChecklistItemInput extends Idempotent {
   answer: ChecklistAnswer;
   note?: string;
   photos?: readonly string[];
+  /**
+   * Uploaded photos (purpose `visit_photo`, at most 6 with `photos`, each `clean`). A photo the
+   * server's check refuses (`photo_refused`) is `invalid_argument` at `photoFileIds`.
+   */
+  photoFileIds?: readonly string[];
 }
 
 export interface RecordFindingInput extends Idempotent {
@@ -218,6 +227,8 @@ export interface RecordFindingInput extends Idempotent {
   severity: FindingSeverity;
   what: string;
   photos?: readonly string[];
+  /** Uploaded photos, as for `AnswerChecklistItemInput`. */
+  photoFileIds?: readonly string[];
 }
 
 export interface CloseVisitInput extends Idempotent {
@@ -229,6 +240,8 @@ export interface CloseVisitInput extends Idempotent {
 /** The device's check of a photo before it is kept. */
 export interface PhotoCheck {
   fileName: string;
+  /** The file that was checked, when it was an upload. */
+  fileId?: string;
   /** `person_possible`: the photo was deleted on the device and nothing of it left it. */
   result: "kept" | "person_possible";
 }
@@ -398,7 +411,7 @@ export interface FieldApi {
   answerChecklistItem(input: AnswerChecklistItemInput): Promise<VisitChecklist>;
   /** The device's check of a photo: only a photo with no person in it is kept. */
   checkVisitPhoto(
-    input: { inspectionId: string; fileName: string } & Idempotent,
+    input: { inspectionId: string; fileName?: string; fileId?: string } & Idempotent,
   ): Promise<PhotoCheck>;
   /** Records a finding on an item and answers it "not met". */
   recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;

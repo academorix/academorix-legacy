@@ -61,6 +61,8 @@ import {
   type CorrectiveStanding,
   type StoredCorrectiveEvent,
 } from "./field-data";
+import { attachFiles, claimFile, fileRef } from "./files";
+import { filesOf } from "./files-data";
 import { inspectionNumber } from "./inspections";
 import {
   allInspections,
@@ -486,7 +488,12 @@ function detailOf(c: Ctx, id: string): RequirementDetail {
       ...base,
       mode: "in_review",
       currentEnds: id === "req_insurance" ? e.insuranceEnds : undefined,
-      sent: { at: c.world.at(sent.at), fileName: sent.fileName, reused: sent.reused },
+      sent: {
+        at: c.world.at(sent.at),
+        fileName: sent.fileName,
+        reused: sent.reused,
+        ...(sent.fileId ? { fileId: sent.fileId } : {}),
+      },
     };
   if (row.state === "in_review") return { ...base, mode: "in_review" };
   // A document that renews is sent again before its copy ends: an approved row with "Renew".
@@ -1505,6 +1512,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
             "not_asked",
           );
         let fileName = "";
+        let fileId: string | undefined;
         if (input.source === "reuse") {
           if (ctx.role !== "owner")
             throw new ApiError(
@@ -1521,6 +1529,16 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
               "nothing_to_reuse",
             );
           fileName = detail.reuse.fileName;
+        } else if (input.fileId !== undefined) {
+          const f = claimFile(
+            rt,
+            input.fileId,
+            { kind: "academy", key: ctx.key },
+            ["evidence_document"],
+            "fileId",
+          );
+          fileName = f.name;
+          fileId = f.id;
         } else {
           fileName = String(input.fileName ?? "").trim();
           if (!/\.(pdf|jpe?g|png)$/i.test(fileName))
@@ -1532,8 +1550,10 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
             at: ctx.world.at(LOCAL_NOW).slice(0, 25),
             fileName,
             reused: input.source === "reuse",
+            ...(fileId ? { fileId } : {}),
           },
         };
+        attachFiles(rt, `evidence:${input.requirementId}`, fileId ? [fileId] : []);
         return detailOf(ctx, input.requirementId);
       }),
 
@@ -1687,9 +1707,31 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
         const ctx = c();
         return findingDetail(ctx, findingOf(ctx, findingId));
       }),
-    checkFindingPhoto: ({ findingId, fileName, idempotencyKey }) =>
+    checkFindingPhoto: ({ findingId, fileName, fileId, idempotencyKey }) =>
       rt.write("checkFindingPhoto", idempotencyKey, () => {
-        findingOf(c(), findingId);
+        const ctx = c();
+        findingOf(ctx, findingId);
+        if (fileId !== undefined) {
+          // The server's check of an uploaded photo: the scan has already decided.
+          const f = filesOf(rt).files[fileId];
+          if (!f || f.deleted || f.uploader.kind !== "academy" || f.uploader.key !== ctx.key)
+            throw notFound();
+          if (f.purpose !== "visit_photo")
+            throw field("fileId", "This file was sent for something else.", "wrong_purpose");
+          const ref = fileRef(rt, f);
+          if (ref.scanState === "pending")
+            throw new ApiError(
+              "failed_precondition",
+              "The photo is still being checked.",
+              [],
+              "scan_pending",
+            );
+          if (ref.scanState === "rejected" && ref.reason !== "photo_refused")
+            throw field("fileId", "This file was refused.", ref.reason);
+          return ref.scanState === "rejected"
+            ? { fileId, accepted: false, reason: "person_in_photo" as const }
+            : { fileId, accepted: true };
+        }
         return PERSON_IN_PHOTO.test(String(fileName ?? ""))
           ? { accepted: false, reason: "person_in_photo" as const }
           : { accepted: true };
@@ -1706,8 +1748,20 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
         const problems: ApiFieldError[] = [];
         if (!text || text.length > FINDING_REPLY_MAX)
           problems.push({ field: "text", message: "Say what you did, in up to 1000 characters." });
-        const files = Array.isArray(input.files) ? input.files : [];
-        if (files.length > 6) problems.push({ field: "files", message: "At most 6 files." });
+        const given = Array.isArray(input.files) ? input.files : [];
+        if (given.length > 6) problems.push({ field: "files", message: "At most 6 files." });
+        // An uploaded file is the academy's own, of the purpose its kind says, and clean: its name is the file's.
+        const files = given.map((f) => {
+          if (f.fileId === undefined) return f;
+          const claimed = claimFile(
+            rt,
+            f.fileId,
+            { kind: "academy", key: ctx.key },
+            [f.kind === "photo" ? "visit_photo" : "evidence_document"],
+            "files",
+          );
+          return { name: claimed.name, kind: f.kind, fileId: claimed.id };
+        });
         const person = files.find((f) => f.kind === "photo" && PERSON_IN_PHOTO.test(f.name));
         if (person)
           throw new ApiError(
@@ -1722,8 +1776,17 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
           on: LOCAL_TODAY,
           time: NOW_TIME,
           message: text,
-          files: files.map((f) => ({ name: f.name, kind: f.kind })),
+          files: files.map((f) => ({
+            name: f.name,
+            kind: f.kind,
+            ...(f.fileId ? { fileId: f.fileId } : {}),
+          })),
         };
+        attachFiles(
+          rt,
+          `finding:${a.id}`,
+          files.flatMap((f) => (f.fileId ? [f.fileId] : [])),
+        );
         rt.state.correctiveEvents = {
           ...rt.state.correctiveEvents,
           [a.id]: [...(rt.state.correctiveEvents[a.id] ?? []), event],

@@ -1501,3 +1501,67 @@ screen that left is simply dropped.
 The client retries a **read** twice on `unavailable` and `aborted` (network failures included) and never
 on any other code; `Retry-After` on `429` is shown to the person, not slept. It never retries a
 **write** by itself: the person presses again, and the intent's key makes that safe (7.4).
+
+## 8. Files and exports
+
+No call of the contract carries bytes. Files travel to and from an object store through signed URLs;
+every write that takes a file names it by `fileId`. The client side is `src/core/transfer.ts`
+(`uploadBytes`, `fetchDownload`) and `src/react/files.ts`; the tests are `contract.files.test.ts`.
+
+### 8.1 Upload protocol (FILES, `VITE_OVERSIGHT_DATA_FILES`)
+
+| Method | Route | Write | Notes |
+| --- | --- | --- | --- |
+| `createUpload({ purpose, fileName, contentType, size, sha256, tags? })` | `POST /oversight/uploads` | yes | answers `UploadTicket { uploadId, url, method: "PUT", headers, expiresAt, maxSize, resumeFrom? }`. Checks the declared metadata against the purpose's limits. Replays on its key; a new intent for the very same file (purpose, name, type, size, checksum) of the same person answers the same `uploadId` with `resumeFrom` |
+| `completeUpload({ uploadId })` | `POST /oversight/uploads/:uploadId/complete` | yes | verifies size and SHA-256, starts the scan, answers `FileRef { fileId, name, size, contentType, sha256, purpose, scanState, reason? }` (`scanState` `pending`, `clean` or `rejected`). A refused file is a success with `scanState: "rejected"` |
+| `getFile({ fileId })` | `GET /oversight/files/:fileId` | no | the `FileRef` as it is now (poll while `pending`) |
+| `createDownload({ fileId })` | `POST /oversight/files/:fileId/downloads` | yes | signed `GET` URL, **5 minutes**, never a public URL; `failed_precondition` `not_clean` for a file that is pending or rejected |
+| `deleteFile({ fileId })` | `DELETE /oversight/files/:fileId` | yes | the uploader's own file; `failed_precondition` `file_in_use` while a record refers to it |
+
+The client PUTs the bytes to `ticket.url` with `ticket.headers` (the `Content-Type` is the declared one).
+The object store is not the API: it answers `200`/`201` (complete), `308` with `Range: bytes=0-N` (a
+resumable upload still incomplete), `403` with the error envelope (`reason` `expired` after the 15
+minutes, `bad_signature`), `400` with the envelope (`unsupported_type`, `too_large`, `bad_range`). The
+client maps them with `apiErrorFromWire`, so a screen sees the same `ApiError`s.
+
+**Resumable uploads.** A file of **5 MiB or more** goes in parts of 4 MiB: each a `PUT` with
+`Content-Range: bytes <from>-<to>/<size>`. A `PUT` of no bytes with `Content-Range: bytes */<size>` asks how
+much the store holds (`308` with `Range`). The client starts from `ticket.resumeFrom`, else from that
+answer. A cancelled or failed attempt costs the part in flight.
+
+**Limits per purpose** (`UPLOAD_LIMITS`; the fixture enforces the same table):
+
+| Purpose | Who uploads | Types | Largest | Notes |
+| --- | --- | --- | --- | --- |
+| `brand_logo_light`, `brand_logo_dark`, `brand_tab_icon` | `can.manageSettings` | SVG, PNG | 2 MB | an image with script in it is `unsafe_content` |
+| `evidence_document` | the academy's owner or admin | PDF, JPEG, PNG | 20 MiB | |
+| `appeal_document` | `can.issueCaseSteps` | PDF, JPEG, PNG | 20 MiB | at most 5 per appeal |
+| `visit_photo` | an inspector (`can.conductInspections`), or the academy for a finding | JPEG, PNG, HEIC | 12 MiB | facility only |
+| `quick_note_photo` | an inspector | JPEG, PNG, HEIC | 12 MiB | facility only |
+| `boundary_import` | `can.manageSettings` | ZIP, GeoJSON, JSON | 50 MiB | read for real when GeoJSON (the features are the shapes) |
+| `portal_import` | the portal's owner | CSV | 5 MiB | the header is read: a column that could hold a name refuses the report whole |
+
+The name's ending and the declared type must agree; `application/octet-stream` is never accepted.
+
+**Refusals.** At `createUpload`: `invalid_argument` with reason `too_large` (field `size`),
+`unsupported_type` (field `contentType`), `unknown_purpose`; `permission_denied`; `resource_exhausted`
+`too_many_uploads` (20 open uploads per person, `Retry-After`). At `completeUpload`:
+`failed_precondition` with reason `no_bytes`, `size_mismatch`, `checksum_mismatch`, `expired`. In the scan:
+`photo_refused` (a facility photo whose name or tags mark a person: the rule is facility-only, never a
+person), `unsafe_content`, `malware_found`. A write that takes a file answers `not_found` for a file that is
+not the caller's, `invalid_argument` with reason `wrong_purpose` or the scan's reason at the field,
+`failed_precondition` `scan_pending` while the scan has not answered.
+
+**Lifetimes.** Upload URL **15 minutes**; download URL **5 minutes**; a scan takes seconds (fixture:
+1.5 s on its clock). **Rate limits** (server): `createUpload` 60 an hour per official, 20 open at once.
+
+**Writes that take a file** (all additive; the name fields stay and are deprecated): `saveBrandDraft`
+(`logo.<slot>.fileId`), `inspectBoundaryFile` and `importBoundaries` (`fileId`), `fileAppeal`
+(`documentFileIds`), `checkVisitPhoto` (`fileId`; the server check: `result: "person_possible"` for a refused
+photo), `answerChecklistItem` and `recordFinding` (`photoFileIds`), `saveQuickNote` (`photoFileId`),
+`sendAcademyRequirement` (`fileId`), `checkFindingPhoto` (`fileId`), `replyToFinding` (`files[].fileId`),
+`submitPortalReport` (`importFileId`).
+
+**What the fixture fakes.** The object store is in memory (`fixture-object:` URLs, reached by `uploadBytes`
+without a network); after a page reload a file's record stays and its bytes are gone. The scan is
+deterministic (script in an SVG, the standard anti-virus test string, a name or tag marking a person).

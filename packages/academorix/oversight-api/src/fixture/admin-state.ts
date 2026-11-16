@@ -58,6 +58,7 @@ export interface StoredBrand {
 export interface StoredBoundarySet {
   id: string;
   fileName: string;
+  fileId?: string;
   shapes: number;
   at: string;
   by: OfficialKey;

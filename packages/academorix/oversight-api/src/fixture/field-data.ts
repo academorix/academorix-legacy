@@ -290,6 +290,7 @@ export interface StoredAnswer {
   answer: ChecklistAnswer;
   note?: string;
   photos?: string[];
+  photoFileIds?: string[];
   pending?: boolean;
 }
 
@@ -299,6 +300,7 @@ export interface StoredFinding {
   severity: FindingSeverity;
   what: string;
   photos: string[];
+  photoFileIds?: string[];
   pending?: boolean;
 }
 
@@ -315,7 +317,7 @@ export interface StoredCorrectiveEvent {
   kind: "accepted" | "asked_again" | "reopened" | "added_to_case" | "academy_reply";
   /** Absent for an academy's reply. */
   by?: OfficialKey;
-  files?: readonly { name: string; kind: "photo" | "document" }[];
+  files?: readonly { name: string; kind: "photo" | "document"; fileId?: string }[];
   on: string;
   time: string;
   message?: string;

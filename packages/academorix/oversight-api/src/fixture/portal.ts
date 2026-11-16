@@ -17,6 +17,8 @@ import { ApiError, type ApiFieldError } from "../core/errors";
 import { BRANCHES, PACK, REQUIREMENTS_TOTAL } from "./academies-data";
 import { BASE_ACADEMIES, LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
 import { privacyFor } from "./privacy";
+import { attachFiles, claimFile } from "./files";
+import { objectStoreOf } from "./files-data";
 import type { FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
 
@@ -65,6 +67,7 @@ export interface StoredPortalReport {
   incidents: PortalIncidentFigures;
   signedBy: string;
   receivedAt: string;
+  importedFrom?: { fileId: string; name: string };
 }
 
 const daysBetween = (from: string, to: string) =>
@@ -420,7 +423,7 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
         // Names first: a submission that carries anything about a child as a person is refused
         // whole, before anything else is looked at, and nothing of it is kept.
         const known = (path: string) =>
-          /^(idempotencyKey|athletes(\.(rows(\[\d+\](\.(sport|ageBand|girls|boys))?)?|total))?|staff(\.(total|fullyVerified|credentials(\.\w+)?))?|incidents(\.\w+)?|declaration(\.(confirmed|signedBy))?)$/.test(
+          /^(idempotencyKey|athletes(\.(rows(\[\d+\](\.(sport|ageBand|girls|boys))?)?|total))?|staff(\.(total|fullyVerified|credentials(\.\w+)?))?|incidents(\.\w+)?|declaration(\.(confirmed|signedBy))?|importFileId)$/.test(
             path,
           );
         const person = personField(input, "", known);
@@ -434,6 +437,26 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
         const problems = validate(world, input);
         if (problems.length)
           throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+        let importedFrom: { fileId: string; name: string } | undefined;
+        if (input.importFileId !== undefined) {
+          const file = claimFile(
+            rt,
+            input.importFileId,
+            { kind: "portal" },
+            ["portal_import"],
+            "importFileId",
+          );
+          const bytes = objectStoreOf(rt).bytesOf(file.id);
+          const header = bytes ? (new TextDecoder().decode(bytes).split(/\r?\n/, 1)[0] ?? "") : "";
+          if (header.split(",").some((column) => PERSON_FIELD.test(column.trim())))
+            throw new ApiError(
+              "failed_precondition",
+              "Names are not accepted. Send counts only.",
+              [{ field: "importFileId", message: "A column of the file could hold a name." }],
+              "names_not_accepted",
+            );
+          importedFrom = { fileId: file.id, name: file.name };
+        }
         const added = input.athletes.rows.reduce((n, r) => n + r.girls + r.boys, 0);
         if (added !== input.athletes.total)
           throw new ApiError(
@@ -458,7 +481,9 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
           incidents: { ...input.incidents },
           signedBy,
           receivedAt: LOCAL_NOW,
+          ...(importedFrom ? { importedFrom } : {}),
         };
+        attachFiles(rt, "portal:report", importedFrom ? [importedFrom.fileId] : []);
         return {
           reference: referenceOf(world),
           receivedAt: world.at(LOCAL_NOW),
@@ -466,6 +491,7 @@ export function portalFixture(rt: FixtureRuntime): PortalApi {
           status: "in_review",
           checkedWithinWorkingDays: 5,
           authoritySees: suppressed(world, input.athletes.rows),
+          ...(importedFrom ? { importedFrom } : {}),
         };
       }),
   };

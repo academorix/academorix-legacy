@@ -14,6 +14,7 @@ export interface StoredQuickNote {
   by: OfficialKey;
   text: string;
   photo?: string;
+  photoFileId?: string;
   date: string;
   savedAt: string;
   /** Order of saving across the demo, so the newest note is first. */

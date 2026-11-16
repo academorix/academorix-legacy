@@ -21,6 +21,9 @@ export interface AppealDocumentSeed {
   kind: AppealDocumentKind;
   pages?: number;
   maskedReference?: string;
+  /** The uploaded file of an appeal filed in the demo with `documentFileIds`. */
+  fileId?: string;
+  fileName?: string;
   /** The day it was sent. */
   on: string;
   note?: TextRef;
@@ -48,6 +51,8 @@ export interface StoredAppeal {
     at: string;
     grounds: string;
     documents: number;
+    /** The uploaded files, when the appeal was filed with `documentFileIds`. */
+    files?: { fileId: string; name: string }[];
     against: AppealAgainst;
     late: boolean;
   };
@@ -108,6 +113,9 @@ export function appealOf(
           documents: Array.from({ length: stored.filed.documents }, (_, i) => ({
             kind: (i === 0 ? "appeal_grounds" : "session_counts") as AppealDocumentKind,
             on: stored.filed!.on,
+            ...(stored.filed!.files?.[i]
+              ? { fileId: stored.filed!.files[i]!.fileId, fileName: stored.filed!.files[i]!.name }
+              : {}),
           })),
           hearing: undefined,
         }

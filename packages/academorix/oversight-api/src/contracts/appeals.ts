@@ -55,6 +55,9 @@ export interface AppealDocument {
   pages?: number;
   /** The last four characters of a credential's reference. */
   maskedReference?: string;
+  /** The uploaded file of a document filed with `documentFileIds`; open it with `createDownload`. */
+  fileId?: string;
+  fileName?: string;
   on: IsoDate;
   /** Who verified it and when, or what it holds, in the catalogue's words. */
   note?: TextRef;
@@ -203,8 +206,17 @@ export interface FileAppealInput extends Idempotent {
   caseId: string;
   /** 20 to 1000 characters. The academy's own words; never a child's name. */
   grounds: string;
-  /** How many documents came with it (0 to 5); the demo keeps the count, not the files. */
+  /**
+   * How many documents came with it (0 to 5). Deprecated: send `documentFileIds`, and the count is
+   * the number of files. When both are sent they must agree.
+   */
   documents?: number;
+  /**
+   * The uploaded files (purpose `appeal_document`, at most 5, each `clean`): the documents of the
+   * appeal, kept as files. `invalid_argument` (`documentFileIds`) for a count that disagrees with
+   * `documents`, `not_found` for a file that is not the caller's.
+   */
+  documentFileIds?: readonly string[];
 }
 
 export interface ScheduleHearingInput extends Idempotent, Revisioned {

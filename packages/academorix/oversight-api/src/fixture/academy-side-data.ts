@@ -13,7 +13,7 @@ export interface AcademySideState {
   /** Who is signed in as the academy's owner or admin. */
   viewer: { academy: AcademyKey; role: AcademyViewerRole };
   /** Requirements sent from here, by requirement id. */
-  sent: Record<string, { at: string; fileName: string; reused: boolean }>;
+  sent: Record<string, { at: string; fileName: string; reused: boolean; fileId?: string }>;
   /** A link's answer, by `<academy>:<link>`. */
   links: Record<string, { state: "linked" | "stopped" | "declined"; on: string; by: string }>;
   visitsConfirmed: Record<string, string>;

@@ -3,6 +3,7 @@ import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { PERSON_IN_PHOTO } from "./field-data";
+import { attachFiles, claimFile, officialUploader } from "./files";
 import { device } from "./field";
 import { allInspections, type InspectionRecord } from "./inspections-data";
 import { notesOf, type StoredQuickNote } from "./quicknote-data";
@@ -55,6 +56,7 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
       academy: caller.world.academyRef(visit.academy),
       text: n.text,
       photo: n.photo,
+      ...(n.photoFileId ? { photoFileId: n.photoFileId } : {}),
       date: n.date,
       savedAt: n.savedAt,
       pending: Boolean(n.pending),
@@ -95,7 +97,20 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
         if (text.length > TEXT_MAX) invalid("text", `At most ${TEXT_MAX} characters.`);
         refuseAPerson("text", text);
         let photo: string | undefined;
-        if (input.photo !== undefined) {
+        let photoFileId: string | undefined;
+        if (input.photoFileId !== undefined) {
+          if (input.photo !== undefined)
+            invalid("photo", "Send the photo as a file or a name, not both.");
+          const f = claimFile(
+            rt,
+            input.photoFileId,
+            officialUploader(caller),
+            ["quick_note_photo"],
+            "photoFileId",
+          );
+          photo = f.name;
+          photoFileId = f.id;
+        } else if (input.photo !== undefined) {
           if (typeof input.photo !== "string") invalid("photo", "A file name is expected.");
           photo = input.photo.trim();
           if (!photo || photo.length > 120)
@@ -109,12 +124,14 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
           by: caller.official.key,
           text,
           photo,
+          ...(photoFileId ? { photoFileId } : {}),
           date: LOCAL_TODAY,
           savedAt: NOW_TIME,
           seq: Object.values(rt.state.quickNotes).flat().length + 1,
           pending: rt.state.fieldOffline[caller.official.id] ? true : undefined,
         };
         mine.push(stored);
+        if (photoFileId) attachFiles(rt, `quicknote:${stored.id}`, [photoFileId]);
         return view(caller, stored);
       }),
   };

@@ -26,6 +26,7 @@ import {
   seedsOf,
   type CaseStanding,
 } from "./cases-data";
+import { attachFiles, claimFile, officialUploader } from "./files";
 import { addDays, notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
@@ -188,6 +189,7 @@ function build(caller: Caller, found: Found, state: FixtureState): AppealView {
       kind: x.kind,
       pages: x.pages,
       maskedReference: x.maskedReference,
+      ...(x.fileId ? { fileId: x.fileId, fileName: x.fileName } : {}),
       on: x.on,
       note: x.note,
     })),
@@ -296,9 +298,20 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         refuseAPerson("grounds", grounds);
         if (grounds.length < 20 || grounds.length > 1000)
           throw fail("grounds", "Write 20 to 1000 characters.");
-        const documents = input.documents ?? 0;
+        const ids = input.documentFileIds;
+        if (
+          ids !== undefined &&
+          (!Array.isArray(ids) || ids.length > 5 || new Set(ids).size !== ids.length)
+        )
+          throw fail("documentFileIds", "Up to 5 different files.");
+        const documents = ids ? ids.length : (input.documents ?? 0);
         if (!Number.isInteger(documents) || documents < 0 || documents > 5)
           throw fail("documents", "0 to 5.");
+        if (ids && input.documents !== undefined && input.documents !== ids.length)
+          throw fail("documents", "The count is not the number of files.");
+        const claimed = (ids ?? []).map((id) =>
+          claimFile(rt, id, officialUploader(caller), ["appeal_document"], "documentFileIds"),
+        );
         if (c.closed)
           throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
         if (c.appeal)
@@ -329,6 +342,11 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         const late = LOCAL_TODAY > addDays(issued, days);
         const n = Object.values(rt.state.appeals).filter((x) => x.filed).length;
         const serial = `2026-${String(6 + n).padStart(3, "0")}`;
+        attachFiles(
+          rt,
+          `appeal:${c.seed.serial}`,
+          claimed.map((f) => f.id),
+        );
         return save(caller, c, (s) => {
           s.filed = {
             serial,
@@ -336,6 +354,9 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
             at: LOCAL_NOW.slice(11, 16),
             grounds,
             documents,
+            ...(claimed.length
+              ? { files: claimed.map((f) => ({ fileId: f.id, name: f.name })) }
+              : {}),
             against,
             late,
           };

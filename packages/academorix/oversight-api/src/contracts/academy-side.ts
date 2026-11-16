@@ -171,7 +171,7 @@ export interface RequirementDetail {
     publishedOn: IsoDate;
     version: string;
   };
-  sent?: { at: IsoDateTime; fileName: string; reused: boolean };
+  sent?: { at: IsoDateTime; fileName: string; reused: boolean; fileId?: string };
   /** Usual answer time, in working days. */
   answerWithinDays: number;
 }
@@ -179,8 +179,13 @@ export interface RequirementDetail {
 export interface SendRequirementInput extends Idempotent {
   requirementId: string;
   source: "reuse" | "upload";
-  /** The name of a file chosen on the device, for `upload`. */
+  /**
+   * The name of a file chosen on the device, for `upload`. Deprecated: send `fileId` (the screens
+   * move to it), and the name is the file's own.
+   */
   fileName?: string;
+  /** The uploaded document (purpose `evidence_document`, `clean`), for `upload`. */
+  fileId?: string;
 }
 
 /* ---------------------------------------------------------------------------------- links */
@@ -408,7 +413,7 @@ export interface AcademyFinding extends AcademyFindingRow {
     text: string | null;
     /** A reply of the sample world, as a key of the corrective actions' words. */
     line: TextRef | null;
-    files: readonly { name: string; kind: "photo" | "document" }[];
+    files: readonly { name: string; kind: "photo" | "document"; fileId?: string }[];
   } | null;
   draft: { text: string; savedAt: ClockTime } | null;
   maxLength: number;
@@ -437,9 +442,13 @@ export interface AcademyFindings {
 
 export interface CheckFindingPhotoInput extends Idempotent {
   findingId: string;
-  fileName: string;
+  /** Deprecated: send `fileId` (an upload of purpose `visit_photo`); the name check stays for old callers. */
+  fileName?: string;
+  fileId?: string;
 }
 export interface FindingPhotoCheck {
+  /** The file that was checked, when it was an upload. */
+  fileId?: string;
   accepted: boolean;
   /** `person_in_photo`: a photo with a person in it is never added. */
   reason?: "person_in_photo";
@@ -448,7 +457,11 @@ export interface ReplyToFindingInput extends Idempotent {
   findingId: string;
   /** 1 to `maxLength` characters. */
   text: string;
-  files: readonly { name: string; kind: "photo" | "document" }[];
+  /**
+   * `fileId` is an uploaded file (a photo is purpose `visit_photo`, a document `evidence_document`,
+   * each `clean`); its name becomes `name`. A file with no `fileId` is a name only (deprecated).
+   */
+  files: readonly { name: string; kind: "photo" | "document"; fileId?: string }[];
 }
 
 /* ------------------------------------------------------------------------------- requests */

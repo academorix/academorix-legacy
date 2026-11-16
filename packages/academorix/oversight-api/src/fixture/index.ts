@@ -16,6 +16,7 @@ import { compareFixture } from "./compare";
 import { entitiesFixture } from "./entities";
 import { evidenceFixture } from "./evidence";
 import { fieldFixture } from "./field";
+import { filesFixture } from "./files";
 import { gisRulesFixture } from "./gis-rules";
 import { inspectionsFixture } from "./inspections";
 import { leadContactFixture } from "./lead-contact";
@@ -77,6 +78,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...accessFixture(rt),
     ...auditFixture(rt),
     ...settingsFixture(rt),
+    ...filesFixture(rt),
     ...standardsFixture(rt),
     ...standardCompareFixture(rt),
     ...evidenceFixture(rt),

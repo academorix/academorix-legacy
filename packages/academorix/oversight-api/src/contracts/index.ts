@@ -18,6 +18,7 @@ export * from "./compare";
 export * from "./entities";
 export * from "./evidence";
 export * from "./field";
+export * from "./files";
 export * from "./gis-rules";
 export * from "./inspections";
 export * from "./lead-contact";

@@ -14,6 +14,7 @@ import type { CasesApi } from "./cases";
 import type { CompareApi } from "./compare";
 import type { EntitiesApi } from "./entities";
 import type { FieldApi } from "./field";
+import type { FilesApi } from "./files";
 import type { GisRulesApi } from "./gis-rules";
 import type { EvidenceApi } from "./evidence";
 import type { CoverageDrawApi } from "./coverage-draw";
@@ -66,6 +67,7 @@ export const OVERSIGHT_DOMAINS = [
   "academy_record",
   "participation",
   "calls",
+  "files",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -123,6 +125,7 @@ export interface OversightCallSet
     AccessApi,
     AuditApi,
     SettingsApi,
+    FilesApi,
     StandardsApi,
     StandardCompareApi,
     EvidenceApi,
@@ -285,6 +288,11 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   importBoundaries: "settings",
   removeBoundaries: "settings",
   getPlanningZones: "settings",
+  createUpload: "files",
+  completeUpload: "files",
+  getFile: "files",
+  createDownload: "files",
+  deleteFile: "files",
   listStandardPacks: "standards",
   compareStandardPacks: "standards",
   getStandardPack: "standards",
@@ -424,6 +432,10 @@ export const OVERSIGHT_WRITES = [
   "inspectBoundaryFile",
   "importBoundaries",
   "removeBoundaries",
+  "createUpload",
+  "completeUpload",
+  "createDownload",
+  "deleteFile",
   "saveStandardChange",
   "requestPackPublication",
   "approvePackPublication",

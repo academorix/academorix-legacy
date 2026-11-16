@@ -134,6 +134,13 @@ export type BrandLogoSlot = "light" | "dark" | "tab";
 export interface BrandLogoFile {
   name: string;
   bytes: number;
+  /**
+   * The uploaded file (`createUpload` with purpose `brand_logo_light`, `brand_logo_dark` or
+   * `brand_tab_icon`, then `completeUpload`). When it is sent, the server takes `name` and `bytes`
+   * from the file itself and the draft keeps the file, not just its name; without it the name and
+   * size are kept as before (deprecated: the screens move to `fileId`).
+   */
+  fileId?: string;
 }
 
 /** A logo is an SVG or a PNG of at most 2 MB. */
@@ -266,6 +273,8 @@ export interface BoundarySet {
   shapes: number;
   importedAt: IsoDateTime;
   by: OfficialRef;
+  /** The uploaded file the set was made from (`importBoundaries` with a `fileId`). */
+  fileId?: string;
 }
 
 export interface BoundariesView {
@@ -306,6 +315,11 @@ export interface BoundaryFileCheck {
 export interface ImportBoundariesInput extends Idempotent {
   fileName: string;
   sizeBytes: number;
+  /**
+   * The uploaded file (purpose `boundary_import`). When it is sent the server reads that file and
+   * takes `fileName` and `sizeBytes` from it; the two fields stay for callers that have no upload.
+   */
+  fileId?: string;
   /** Needed when the file does not say its projection. */
   projection?: string;
   nameColumn: string;
@@ -358,7 +372,7 @@ export interface SettingsApi {
    * `status: "rejected"` in words, never an error code alone. Nothing is stored.
    */
   inspectBoundaryFile(
-    input: { fileName: string; sizeBytes: number } & Idempotent,
+    input: { fileName: string; sizeBytes: number; fileId?: string } & Idempotent,
   ): Promise<BoundaryFileCheck>;
   /**
    * Imports the shapes of a file that was read. `failed_precondition` with reason

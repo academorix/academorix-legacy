@@ -21,6 +21,8 @@ import type {
 import { ApiError } from "../core/errors";
 import { decodeCursor, encodeCursor } from "./paging";
 import { bumpRevision } from "./revisions";
+import { attachFiles, claimFile, fileRef, officialUploader } from "./files";
+import { filesOf } from "./files-data";
 import { refuseAPerson } from "./academy-notes";
 import {
   ACADEMY_KEYS,
@@ -231,6 +233,7 @@ function findingsOf(i: InspectionRecord, v: StoredFieldVisit): VisitFinding[] {
         replyBy: addDays(LOCAL_TODAY, REPLY_DAYS[f.severity]),
         standardKey: it.standard,
         photos: f.photos,
+        ...(f.photoFileIds?.length ? { photoFileIds: f.photoFileIds } : {}),
         pending: Boolean(f.pending),
         correctiveActionId: reportSent(v) ? `ca_${f.id}` : undefined,
       },
@@ -276,6 +279,7 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
       answer,
       note: stored?.note,
       photos: stored?.photos ?? [],
+      ...(stored?.photoFileIds?.length ? { photoFileIds: stored.photoFileIds } : {}),
       recheck: it.recheck
         ? {
             severity: it.recheck.severity,
@@ -680,6 +684,28 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
     check(!out.some((x) => PERSON_IN_PHOTO.test(x)), "photos", "A photo may show no person.");
     return out;
   };
+  /** Uploaded photos of a visit: the caller's own, `visit_photo`, clean. Their names join the list. */
+  const photoFiles = (caller: Caller, value: unknown, names: readonly string[]) => {
+    check(
+      value === undefined || (Array.isArray(value) && new Set(value).size === value.length),
+      "photoFileIds",
+      "Different file ids are expected.",
+    );
+    const ids = (value as string[] | undefined) ?? [];
+    check(ids.length + names.length <= 6, "photoFileIds", "At most 6 photos.");
+    const files = ids.map((id) =>
+      claimFile(rt, id, officialUploader(caller), ["visit_photo"], "photoFileIds"),
+    );
+    return { ids, names: [...names, ...files.map((f) => f.name)] };
+  };
+  /** The visit's photos that are files: the only ones the visit holds. */
+  const syncVisitFiles = (visitId: string) => {
+    const v = stored(visitId);
+    attachFiles(rt, `visit:${visitId}`, [
+      ...Object.values(v.answers).flatMap((a) => a.photoFileIds ?? []),
+      ...v.findings.flatMap((f) => f.photoFileIds ?? []),
+    ]);
+  };
 
   return {
     getInspectionRoute: ({ date, scope, inspectorId }) =>
@@ -831,15 +857,19 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         check(Boolean(it), "itemId", "Choose an item of this checklist.");
         check(ANSWERS.includes(input.answer), "answer", "Choose an answer.");
         const note = text(input.note, "note");
-        const names = photos(input.photos);
+        const uploaded = photoFiles(caller, input.photoFileIds, photos(input.photos));
+        const names = uploaded.names;
         const mine = stored(visit.id);
         const before = mine.answers[it!.id];
+        const touched = input.photos !== undefined || input.photoFileIds !== undefined;
         mine.answers[it!.id] = {
           answer: input.answer,
           note: note || (input.note === undefined ? before?.note : undefined),
-          photos: input.photos === undefined ? before?.photos : names,
+          photos: touched ? names : before?.photos,
+          photoFileIds: touched ? uploaded.ids : before?.photoFileIds,
           pending: offline(caller) || undefined,
         };
+        syncVisitFiles(visit.id);
         // An item that is no longer "not met" carries no finding.
         if (input.answer !== "not_met")
           mine.findings = mine.findings.filter((f) => f.itemId !== it!.id);
@@ -848,7 +878,35 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
 
     checkVisitPhoto: (input) =>
       rt.write("checkVisitPhoto", input.idempotencyKey, () => {
-        myVisit(input.inspectionId);
+        const { caller } = myVisit(input.inspectionId);
+        if (input.fileId !== undefined) {
+          // The server's check of an uploaded photo: the scan has already decided.
+          const f = filesOf(rt).files[input.fileId];
+          check(
+            Boolean(f) &&
+              !f!.deleted &&
+              f!.uploader.kind === "official" &&
+              f!.uploader.id === caller.official.id,
+            "fileId",
+            "Choose a photo you sent.",
+          );
+          check(f!.purpose === "visit_photo", "fileId", "This file was sent for something else.");
+          const ref = fileRef(rt, f!);
+          if (ref.scanState === "pending")
+            throw precondition("scan_pending", "The photo is still being checked.");
+          if (ref.scanState === "rejected" && ref.reason !== "photo_refused")
+            throw new ApiError(
+              "invalid_argument",
+              "This file was refused.",
+              [{ field: "fileId", message: "This file was refused." }],
+              ref.reason,
+            );
+          return {
+            fileName: f!.name,
+            fileId: f!.id,
+            result: ref.scanState === "rejected" ? ("person_possible" as const) : ("kept" as const),
+          };
+        }
         const fileName = text(input.fileName, "fileName", 120);
         check(fileName.length > 0, "fileName", "A file name is required.");
         return {
@@ -866,7 +924,8 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         check(SEVERITIES.includes(input.severity), "severity", "Choose a severity.");
         const what = text(input.what, "what");
         check(what.length > 0, "what", "Say what you saw.");
-        const names = photos(input.photos);
+        const uploaded = photoFiles(caller, input.photoFileIds, photos(input.photos));
+        const names = uploaded.names;
         const mine = stored(visit.id);
         const pending = offline(caller) || undefined;
         mine.findings = [
@@ -877,10 +936,12 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             severity: input.severity,
             what,
             photos: names,
+            photoFileIds: uploaded.ids,
             pending,
           },
         ];
         mine.answers[it!.id] = { ...mine.answers[it!.id], answer: "not_met", pending };
+        syncVisitFiles(visit.id);
         return checklist(caller, rt, visit);
       }),
 

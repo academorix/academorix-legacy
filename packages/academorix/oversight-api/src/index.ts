@@ -24,4 +24,16 @@ export {
   type WireHeaders,
 } from "./core/errors";
 export { createIntentKey, newIdempotencyKey, type IntentKey } from "./core/idempotency";
+export { sha256Hex, sha256OfBlob } from "./core/sha256";
+export {
+  defaultTransport,
+  fetchDownload,
+  receivedOf,
+  uploadBytes,
+  type ObjectRequest,
+  type ObjectResponse,
+  type ObjectTransport,
+  type UploadBytesOptions,
+  type UploadProgress,
+} from "./core/transfer";
 export { composeOversightApi, readOversightSwitches, type OversightSwitches } from "./core/compose";

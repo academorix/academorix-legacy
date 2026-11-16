@@ -22,6 +22,8 @@ import type {
 import { BRAND_LOGO_EXTENSIONS, BRAND_LOGO_MAX_BYTES } from "../contracts/settings";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { adminOf, recordAudit, type StoredBoundarySet, type StoredBrand } from "./admin-state";
+import { objectStoreOf } from "./files-data";
+import { attachFiles, claimFile, officialUploader } from "./files";
 import {
   BASE_ACADEMIES,
   LEAF_OFFICE,
@@ -397,7 +399,7 @@ function cleanLogos(input: unknown, details: ApiFieldError[]): BrandValues["logo
   for (const [slot, file] of Object.entries(input as Record<string, unknown>)) {
     if (file === undefined || file === null) continue;
     const field = `logo.${slot}`;
-    const { name: given, bytes } = file as Partial<BrandLogoFile>;
+    const { name: given, bytes, fileId } = file as Partial<BrandLogoFile>;
     const name = typeof given === "string" ? given.trim() : "";
     if (!LOGO_SLOTS.includes(slot as BrandLogoSlot))
       details.push({ field, message: "Choose the light, dark or tab version." });
@@ -407,9 +409,45 @@ function cleanLogos(input: unknown, details: ApiFieldError[]): BrandValues["logo
       details.push({ field, message: "A logo is an SVG or a PNG." });
     else if (!Number.isInteger(bytes) || !bytes || bytes < 1 || bytes > BRAND_LOGO_MAX_BYTES)
       details.push({ field, message: "A logo is at most 2 MB." });
-    else out[slot as BrandLogoSlot] = { name, bytes };
+    else out[slot as BrandLogoSlot] = { name, bytes, ...(fileId ? { fileId } : {}) };
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+const LOGO_PURPOSE = {
+  light: "brand_logo_light",
+  dark: "brand_logo_dark",
+  tab: "brand_tab_icon",
+} as const;
+
+/** A logo sent as a `fileId` is the uploaded file: its name and size are the server's, not the caller's. */
+function withClaimedLogos(rt: FixtureRuntime, caller: Caller, input: BrandValues): BrandValues {
+  const logo = input.logo;
+  if (!logo || typeof logo !== "object" || Array.isArray(logo)) return input;
+  const out: Record<string, unknown> = {};
+  for (const [slot, file] of Object.entries(logo as Record<string, BrandLogoFile | undefined>)) {
+    if (file?.fileId === undefined) {
+      out[slot] = file;
+      continue;
+    }
+    const purpose = LOGO_PURPOSE[slot as BrandLogoSlot];
+    if (!purpose) {
+      out[slot] = file;
+      continue;
+    }
+    const f = claimFile(rt, file.fileId, officialUploader(caller), [purpose], `logo.${slot}`);
+    out[slot] = { name: f.name, bytes: f.size, fileId: f.id };
+  }
+  return { ...input, logo: out as BrandValues["logo"] };
+}
+
+/** The files the authority's brand (draft and published) refers to: the only ones attached. */
+function syncBrandFiles(rt: FixtureRuntime, world: World): void {
+  const stored = brandOf(rt, world);
+  const ids = [stored.draft, stored.published].flatMap((b) =>
+    Object.values(b?.logo ?? {}).flatMap((f) => (f?.fileId ? [f.fileId] : [])),
+  );
+  attachFiles(rt, `brand:${world.authority.id}`, ids);
 }
 
 function cleanBrand(input: BrandValues): BrandValues {
@@ -587,7 +625,27 @@ const ZONE_KM = 2.6;
 
 const extensionOf = (fileName: string) => fileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? "";
 
-function checkFile(world: World, fileName: string, sizeBytes: number): BoundaryFileCheck {
+/** The shapes a GeoJSON file holds: its features, or one for a single feature; `null` when it is not GeoJSON. */
+function geojsonShapes(bytes: Uint8Array): number | null {
+  try {
+    const doc = JSON.parse(new TextDecoder().decode(bytes)) as {
+      type?: string;
+      features?: unknown;
+    };
+    if (doc.type === "FeatureCollection" && Array.isArray(doc.features)) return doc.features.length;
+    if (doc.type === "Feature") return 1;
+  } catch {
+    /* not JSON */
+  }
+  return null;
+}
+
+function checkFile(
+  world: World,
+  fileName: string,
+  sizeBytes: number,
+  bytes?: Uint8Array | null,
+): BoundaryFileCheck {
   const gis = world.def.gis;
   const ext = extensionOf(fileName);
   const base = {
@@ -618,7 +676,12 @@ function checkFile(world: World, fileName: string, sizeBytes: number): BoundaryF
       ],
       importable: 45,
     };
-  return { ...base, status: "ready", parts: [], shapes: 45, problems: [], importable: 45 };
+  // A file the demo holds is read for real: its features are its shapes.
+  const read = bytes ? geojsonShapes(bytes) : undefined;
+  if (read === null)
+    return { ...base, ...nothing, status: "rejected", rejected: "unsupported_format" };
+  const shapes = read ?? 45;
+  return { ...base, status: "ready", parts: [], shapes, problems: [], importable: shapes };
 }
 
 const kmToDeg = (at: LngLat, x: number, y: number): LngLat => [
@@ -670,6 +733,7 @@ const setOf = (world: World, s: StoredBoundarySet): BoundarySet => ({
   shapes: s.shapes,
   importedAt: world.at(s.at),
   by: world.officialRef(s.by),
+  ...(s.fileId ? { fileId: s.fileId } : {}),
 });
 
 function boundaries({ world, official }: Caller, rt: FixtureRuntime): BoundariesView {
@@ -725,7 +789,8 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
         const caller = manager(rt);
         const record = `brand:${caller.world.authority.id}`;
         checkRevision(rt.state, record, revision);
-        brandOf(rt, caller.world).draft = cleanBrand(input);
+        brandOf(rt, caller.world).draft = cleanBrand(withClaimedLogos(rt, caller, input));
+        syncBrandFiles(rt, caller.world);
         bumpRevision(rt.state, record);
         return brand(caller, rt);
       }),
@@ -762,6 +827,7 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
       rt.write("discardBrandDraft", idempotencyKey, () => {
         const caller = manager(rt);
         brandOf(rt, caller.world).draft = null;
+        syncBrandFiles(rt, caller.world);
         bumpRevision(rt.state, `brand:${caller.world.authority.id}`);
         return brand(caller, rt);
       }),
@@ -820,9 +886,13 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
 
     getBoundaries: () => rt.read("getBoundaries", () => boundaries(manager(rt), rt)),
 
-    inspectBoundaryFile: ({ fileName, sizeBytes, idempotencyKey }) =>
+    inspectBoundaryFile: ({ fileName, sizeBytes, fileId, idempotencyKey }) =>
       rt.write("inspectBoundaryFile", idempotencyKey, () => {
         const caller = manager(rt);
+        if (fileId !== undefined) {
+          const f = claimFile(rt, fileId, officialUploader(caller), ["boundary_import"], "fileId");
+          return checkFile(caller.world, f.name, f.size, objectStoreOf(rt).bytesOf(f.id));
+        }
         const name = String(fileName ?? "").trim();
         if (!name) throw invalid([{ field: "fileName", message: "Choose a file." }]);
         return checkFile(caller.world, name, Number(sizeBytes) || 0);
@@ -832,11 +902,13 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
       rt.write("importBoundaries", idempotencyKey, () => {
         const caller = manager(rt);
         const { world } = caller;
-        const check = checkFile(
-          world,
-          String(input.fileName ?? "").trim(),
-          Number(input.sizeBytes) || 0,
-        );
+        const file =
+          input.fileId !== undefined
+            ? claimFile(rt, input.fileId, officialUploader(caller), ["boundary_import"], "fileId")
+            : null;
+        const check = file
+          ? checkFile(world, file.name, file.size, objectStoreOf(rt).bytesOf(file.id))
+          : checkFile(world, String(input.fileName ?? "").trim(), Number(input.sizeBytes) || 0);
         if (check.status === "rejected")
           throw refused("This file cannot be read.", "file_rejected");
         if (!check.nameColumns.includes(input.nameColumn))
@@ -853,8 +925,10 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
           shapes,
           at: LOCAL_NOW,
           by: caller.official.key,
+          ...(file ? { fileId: file.id } : {}),
         };
         admin.boundaries.push(stored);
+        if (file) attachFiles(rt, `boundary:${stored.id}`, [file.id]);
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: t("imported_boundaries", { shapes }),
@@ -869,6 +943,7 @@ export function settingsFixture(rt: FixtureRuntime): SettingsApi {
         const admin = adminOf(rt);
         if (!admin.boundaries.some((b) => b.id === id)) throw notFound();
         admin.boundaries = admin.boundaries.filter((b) => b.id !== id);
+        attachFiles(rt, `boundary:${id}`, []);
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: t("removed_boundaries"),

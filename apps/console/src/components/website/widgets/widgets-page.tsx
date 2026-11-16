@@ -1,16 +1,18 @@
 import { useSavedWidgets, useWidgetKeys, useWidgetUsage } from "@academorix/api/react";
-import { ArrowDownToLine, Hourglass, Plus } from "@gravity-ui/icons";
+import type { WidgetKeysWire } from "@academorix/domain";
+import { ArrowDownToLine, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { useUrlView } from "@/components/dashboard/layout";
 import { PageHeader } from "@/components/dashboard/ui";
-import { EmptyState, ErrorState, Notice, StatusChip } from "@/components/platform";
+import { EmptyState, ErrorState, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { EditorPageTabs, EditorSegment } from "../editor-bits";
 import { WebsiteStrings } from "../website-strings";
+import { ConnectCards } from "./connect-cards";
 import { KeysTab } from "./keys-tab";
 import { SavedWidgetsTab } from "./saved-widgets";
 import { UsageTab, usageCsv } from "./usage-tab";
@@ -233,7 +235,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
           {
             id: "usage",
             label: w("console.website.widgets.tab.usage"),
-            content: <UsageView query={usage} />,
+            content: <UsageView keys={k} query={usage} />,
           },
         ]}
       />
@@ -267,38 +269,23 @@ function DisabledWithReason({
   );
 }
 
-/** Usage (EmbedUsage), then the two plugins, both Later. */
-function UsageView({ query }: { query: Parameters<typeof UsageTab>[0]["query"] }) {
-  const w = useWidgetT();
+/**
+ * Usage (EmbedUsage), then the two plugin cards: "Ready to install" until a shop is connected,
+ * then Connected (the keys' answer says which, so nothing shows before it is known).
+ */
+function UsageView({
+  query,
+  keys,
+}: {
+  query: Parameters<typeof UsageTab>[0]["query"];
+  keys: WidgetKeysWire | undefined;
+}) {
   return (
     <div className="space-y-4">
       <UsageTab query={query} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <LaterCard
-          body={w("console.website.widgets.wordpress.body")}
-          title={w("console.website.widgets.wordpress.title")}
-        />
-        <LaterCard
-          body={w("console.website.widgets.shopify.body")}
-          title={w("console.website.widgets.shopify.title")}
-        />
-      </div>
+      {keys ? (
+        <ConnectCards canManage={keys.canManage} connections={keys.connections} screen="usage" />
+      ) : null}
     </div>
-  );
-}
-
-function LaterCard({ title, body }: { title: string; body: string }) {
-  const w = useWidgetT();
-  return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-2 rounded-xl border border-separator bg-surface p-4"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="type-h3">{title}</h2>
-        <StatusChip icon={Hourglass} label={w("console.website.widgets.later")} tone="default" />
-      </div>
-      <p className="type-small text-muted">{body}</p>
-    </section>
   );
 }

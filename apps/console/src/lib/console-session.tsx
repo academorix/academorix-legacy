@@ -45,6 +45,7 @@ import { clearAcademyBrand } from "./theme";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
+import { CONNECT_NEXT } from "@/components/website/widgets/connect-model";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
 /** Pages of the sign-in host: they decide where a signed-in person goes next. */
@@ -466,7 +467,8 @@ export function safeNext(next: string | null | undefined): string {
     (/^(\/[\w-]+)*\/?$/.test(next) ||
       INVITE_NEXT.test(next) ||
       CUSTOM_HOST_NEXT.test(next) ||
-      DESKTOP_AUTHORIZE_NEXT.test(next)) &&
+      DESKTOP_AUTHORIZE_NEXT.test(next) ||
+      CONNECT_NEXT.test(next)) &&
     !next.startsWith("//") &&
     next !== "/sign-in"
     ? next

@@ -54,6 +54,7 @@ import {
 } from "@/components/platform";
 
 import { ConfirmItsYou, needsStepUp } from "./confirm-its-you";
+import { ConnectCards } from "./connect-cards";
 import { useWidgetT } from "./strings";
 import { daysUntil } from "./widgets-model";
 
@@ -167,6 +168,7 @@ export function KeysTab({
           onStop={(o) => setRevoking({ id: o.id, name: o.name, prefix: o.prefix, host: "" })}
         />
       ) : null}
+      <ConnectCards canManage={data.canManage} connections={data.connections} screen="keys" />
       <RotateDialog keyRow={rotating} onClose={() => setRotating(null)} />
       <RevokeFlow target={revoking} onClose={() => setRevoking(null)} />
       <NewKeyDialog isOpen={creating} siteLimit={data.siteLimit} onOpenChange={onCreating} />

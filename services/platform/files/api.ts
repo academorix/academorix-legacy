@@ -112,7 +112,7 @@ const PURPOSES = [
   "staff_official_photo",
   // marketing (sites revamp, content contract §2): a picture on the academy's public website.
   // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
-  // derived widths (480 / 960 / 1600) for `GET /sites/image`, after its own consent check.
+  // derived widths (192 / 480 / 750 / 960 / 1600) for `GET /sites/image`, after its own consent check.
   SITE_IMAGE_PURPOSE,
   // marketing (sites revamp wave 3f): a PDF on the academy's public website (a download
   // section). PDF only; marketing attaches it to the site and signs it for

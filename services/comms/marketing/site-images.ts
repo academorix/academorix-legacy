@@ -49,7 +49,7 @@ import { tid } from "./tenant-sql";
 /*
  * Pictures on an academy website (sites revamp, content contract §2 and §6). The bytes live in
  * platform/files (purpose `site_image`: JPEG / PNG / WebP up to 10 MB, scan-gated, EXIF-free
- * widths 480 / 960 / 1600, owner = the academy's site); this file keeps which pictures the site
+ * widths 192 / 480 / 750 / 960 / 1600, owner = the academy's site); this file keeps which pictures the site
  * has (`site_images`), who is in each, and whether it may be public now.
  *
  *   POST  /marketing/site/v2/images            an editor registers an uploaded picture for the draft
@@ -1118,7 +1118,7 @@ export async function sweepSiteImages(
   return { withdrawn, unused };
 }
 
-/** Internal: the hourly pass over every academy this service knows. */
+/** Internal: the hourly pass over every academy this service knows (also makes missing widths). */
 export const runSiteImageSweep = api(
   { expose: false, method: "POST", path: "/internal/marketing/site-images/sweep" },
   async (): Promise<{ tenants: number; removed: number }> => {
@@ -1128,6 +1128,13 @@ export const runSiteImageSweep = api(
         const r = await sweepSiteImages(tenantId);
         out.tenants++;
         out.removed += r.withdrawn + r.unused;
+        // Pictures made before a width existed (750, 192) get the missing widths, a few per hour.
+        await files.rederiveSiteImages(system(tenantId)).catch((e: unknown) =>
+          error("site images: missing widths not made for an academy", {
+            tenant: tenantId,
+            error: e instanceof Error ? e.message : "unknown",
+          }),
+        );
       } catch (e) {
         error("site images: sweep failed for an academy", {
           tenant: tenantId,

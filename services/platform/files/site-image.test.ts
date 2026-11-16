@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import { SITE_IMAGE_WIDTHS } from "@academorix/domain";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
@@ -6,13 +7,13 @@ import { files } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careFiles, variantKey } from "./bucket";
-import { deriveFile, isDerivable } from "./derive";
+import { SITE_IMAGE_VARIANTS, deriveFile, isDerivable } from "./derive";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
  * Academy website pictures (`site_image`, sites revamp content contract §2): JPEG / PNG / WebP up
- * to 10 MB, scan-gated, three EXIF-free widths (480 / 960 / 1600) with the largest one's size on
+ * to 10 MB, scan-gated, five EXIF-free widths (192 / 480 / 750 / 960 / 1600) with the largest one's size on
  * the row, and only ever signed as a width through its owner (marketing), never as the original.
  */
 
@@ -121,11 +122,17 @@ describe("site_image widths", () => {
     expect(isDerivable({ purpose: "site_image", mime: "application/pdf" })).toBe(false);
   });
 
-  it("writes 480 / 960 / 1600 wide WebP copies without EXIF and records the size", async () => {
+  it("makes the widths the domain lists, in the same order", () => {
+    expect([...SITE_IMAGE_VARIANTS].map(Number)).toEqual([...SITE_IMAGE_WIDTHS]);
+  });
+
+  it("writes 192 / 480 / 750 / 960 / 1600 wide WebP copies without EXIF and records the size", async () => {
     const f = await sitePicture("clean");
-    expect(await deriveFile(w.tenantId, f.id)).toEqual(["480", "960", "1600"]);
+    expect(await deriveFile(w.tenantId, f.id)).toEqual(["192", "480", "750", "960", "1600"]);
     for (const [v, px] of [
+      ["192", 192],
       ["480", 480],
+      ["750", 750],
       ["960", 960],
       ["1600", 1600],
     ] as const) {
@@ -142,7 +149,7 @@ describe("site_image widths", () => {
       {
         fileId: f.id,
         status: "clean",
-        variants: ["480", "960", "1600"],
+        variants: ["192", "480", "750", "960", "1600"],
         width: 1600,
         height: Math.round((1600 * 1600) / 2400),
       },
@@ -152,6 +159,40 @@ describe("site_image widths", () => {
       (await files.siteImageFiles({ ownerId: "other", fileIds: [f.id] }, { authData: w.owner }))
         .files,
     ).toEqual([]);
+  });
+
+  it("a picture made with the three older widths gets just the 750 and the 192, nothing else rewritten", async () => {
+    const f = await sitePicture("clean");
+    await deriveFile(w.tenantId, f.id);
+    // The state of a picture derived before the two widths existed.
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const r = await em.findOneOrFail(FileRow, { id: f.id as never });
+      r.variants = ["480", "960", "1600"];
+    });
+    await careFiles.remove(variantKey(f.key, "750"));
+    await careFiles.remove(variantKey(f.key, "192"));
+    const before = await careFiles.download(variantKey(f.key, "960"));
+    const out = await files.rederiveSiteImages({ authData: w.owner });
+    expect(out.made).toBeGreaterThanOrEqual(1);
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: f.id as never }),
+    );
+    expect([...row.variants]).toEqual(["192", "480", "750", "960", "1600"]);
+    expect(row.width).toBe(1600);
+    expect((await sharp(await careFiles.download(variantKey(f.key, "750"))).metadata()).width).toBe(
+      750,
+    );
+    expect((await sharp(await careFiles.download(variantKey(f.key, "192"))).metadata()).width).toBe(
+      192,
+    );
+    expect((await careFiles.download(variantKey(f.key, "960"))).equals(before)).toBe(true);
+    // Done: a second call finds nothing to do for it, and signing a new width now works.
+    expect((await files.rederiveSiteImages({ authData: w.owner })).pending).toBe(0);
+    const signed = await files.ownedFileUrl(
+      { fileId: f.id, ownerId: OWNER, purpose: "site_image", variant: "750" },
+      { authData: w.owner },
+    );
+    expect(signed.url).toContain("750");
   });
 
   it("never derives before a clean verdict", async () => {

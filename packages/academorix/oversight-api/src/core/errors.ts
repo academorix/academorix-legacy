@@ -49,6 +49,18 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /**
+   * How many times the HTTP transport sent the call before this error (set by the transport only,
+   * so a fixture error has none).
+   */
+  declare attempts?: number;
+  /**
+   * The HTTP transport owned the retry of this failure (a `GET` it retried until its limit, or one
+   * it would not retry because `Retry-After` is too long): no second layer retries it. Set by the
+   * transport only (`docs/specs/oversight-api.md` 7.7).
+   */
+  declare retryHandled?: boolean;
 }
 
 export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
@@ -112,9 +124,14 @@ export function isNetworkError(e: unknown): boolean {
   return e instanceof NetworkError || (!isCancelled(e) && !isApiError(e) && e instanceof TypeError);
 }
 
-/** Whether a failed read is worth retrying: a network hiccup is, an answer is not. */
+/**
+ * Whether a failed read is worth retrying: a network hiccup is, an answer is not. The HTTP
+ * transport retries a `GET` itself (`createTransport`); an error it marks `retryHandled` is final
+ * here, so the two layers never multiply (react-query's `retry` rule, 7.7).
+ */
 export function isRetryableError(e: unknown): boolean {
   if (isCancelled(e) || isNotAvailable(e)) return false;
+  if (e instanceof ApiError && e.retryHandled) return false;
   if (isNetworkError(e)) return true;
   if (!(e instanceof ApiError)) return true;
   return e.code === "unavailable" || e.code === "aborted";

@@ -590,6 +590,26 @@ const problems = await runWorkerSmoke({
         );
       },
     })),
+    // Another case of a language code is a permanent redirect to the exact code, query kept, answered
+    // before the app runs (lib/edge-request.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
+    ...[
+      ["/zh-hans", "/zh-Hans"],
+      ["/pt-br/trial?step=2", "/pt-BR/trial?step=2"],
+      ["/HI/timetable", "/hi/timetable"],
+    ].map(([path, to]) => ({
+      path,
+      headers: VISITOR,
+      expect: (res) =>
+        res.status !== 308
+          ? `${path} answered ${res.status}, expected 308`
+          : res.headers.get("location") !== to
+            ? `${path} moved to ${res.headers.get("location")}, expected ${to}`
+            : res.headers.has("set-cookie")
+              ? `${path}'s redirect sets a cookie`
+              : !res.headers.get("content-security-policy")
+                ? `${path}'s redirect has no CSP`
+                : null,
+    })),
     // Soft navigation: the page's data, in the page's language, never another academy's, with the
     // visitor's cookie sent (it must be dropped before the app runs: `page` fails if the API saw it).
     {

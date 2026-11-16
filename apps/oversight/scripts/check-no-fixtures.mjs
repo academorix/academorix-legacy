@@ -5,8 +5,16 @@
  *   node scripts/check-no-fixtures.mjs          source: only src/lib/backend.ts may import the
  *                                               fixture or the HTTP adapter; nothing calls fetch,
  *                                               XMLHttpRequest, WebSocket, EventSource or sendBeacon.
- *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, or when a
- *                                               source map was published in it.
+ *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, when a source
+ *                                               map was published in it, and, for a real-server build
+ *                                               (VITE_OVERSIGHT_DATA=http, no VITE_OVERSIGHT_MOCK), when
+ *                                               any script holds a string only the fixture has (the
+ *                                               sample authorities, officials, academies, the demo's
+ *                                               storage key, the fake object store). For the other
+ *                                               builds it checks the opposite: the fixture is there,
+ *                                               so the check is not blind. The mode is read from the
+ *                                               same environment variables the build was made with, or
+ *                                               from `--data fixture|http` and `--mock`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -30,6 +38,24 @@ function files(dir, match = /\.(ts|tsx)$/) {
   return out;
 }
 
+/** Strings that only the fixture adapter holds (ids, sample names, storage key, the fake store). */
+const FIXTURE_ONLY = [
+  "auth_nysa",
+  "auth_cryso",
+  "NYSA-DEMO",
+  "National Youth Sport Authority",
+  "Khalid Al Mansoori",
+  "Elite Sports Academy",
+  "Marina Gymnastics Club",
+  "academorix.oversight.demo.v1",
+  "fixture-object:",
+];
+
+const argAfter = (flag) => {
+  const at = process.argv.indexOf(flag);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+
 if (process.argv.includes("--dist")) {
   const dist = join(app, "dist");
   if (!existsSync(dist)) {
@@ -43,7 +69,37 @@ if (process.argv.includes("--dist")) {
     );
     process.exit(1);
   }
-  console.log("check-no-fixtures: dist ok");
+  const data = argAfter("--data") ?? process.env.VITE_OVERSIGHT_DATA ?? "fixture";
+  const mock = process.argv.includes("--mock") || process.env.VITE_OVERSIGHT_MOCK === "1";
+  const scripts = files(dist, /\.(m?js)$/);
+  const holding = (needle) =>
+    scripts.filter((f) => readFileSync(f, "utf8").includes(needle)).map((f) => relative(dist, f));
+  if (data === "http" && !mock) {
+    const leaks = FIXTURE_ONLY.flatMap((needle) =>
+      holding(needle).map((f) => `${f} holds "${needle}"`),
+    );
+    if (leaks.length) {
+      console.error("check-no-fixtures: the real-server build holds fixture code:");
+      for (const l of leaks) console.error(`  ${l}`);
+      process.exit(1);
+    }
+    console.log(
+      `check-no-fixtures: dist ok (real server, no fixture in ${scripts.length} scripts)`,
+    );
+  } else {
+    // The fixture (or the mock server behind the mock flag) must be there, or this check sees nothing.
+    if (holding("auth_nysa").length === 0) {
+      console.error(
+        `check-no-fixtures: a ${data === "http" ? "mock" : "fixture"} build holds no fixture: the check cannot see (is the list of strings stale?)`,
+      );
+      process.exit(1);
+    }
+    if (data === "http" && mock)
+      console.warn(
+        "check-no-fixtures: dist ok, but this is a MOCK build (VITE_OVERSIGHT_MOCK=1): never deploy it",
+      );
+    else console.log("check-no-fixtures: dist ok (fixture build)");
+  }
   process.exit(0);
 }
 

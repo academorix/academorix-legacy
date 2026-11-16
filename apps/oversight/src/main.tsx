@@ -16,9 +16,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import { loadApi } from "./lib/backend";
+
+// The client of this build (the fixture is its own chunk, loaded here only in fixture mode).
+const api = await loadApi();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <App api={api} />
   </StrictMode>,
 );

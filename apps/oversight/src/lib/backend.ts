@@ -2,16 +2,48 @@ import {
   composeOversightApi,
   readOversightSwitches,
   type OversightApi,
+  type SessionEndReason,
 } from "@academorix/oversight-api";
-import { createFixtureOversightApi } from "@academorix/oversight-api/fixture";
 import { createHttpOversightApi } from "@academorix/oversight-api/http";
 
 /*
- * The one place the app builds its client, and the only file allowed to import the fixture
- * adapter (scripts/check-no-fixtures.mjs). Each domain reads its switch:
- * `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http` (default `fixture`). Screens use the hooks of
- * `@academorix/oversight-api/react` and never know which adapter answers.
+ * The one place the app builds its client, and the only file allowed to import an adapter
+ * (scripts/check-no-fixtures.mjs). Screens use the hooks of `@academorix/oversight-api/react` and
+ * never know which adapter answers.
+ *
+ *   VITE_OVERSIGHT_DATA=fixture|http   fixture (default): the demo on sample data, the fixture adapter
+ *                                      loaded by a dynamic import, so it is its own chunk. Each domain
+ *                                      may still read `VITE_OVERSIGHT_DATA_<DOMAIN>=http` (package README).
+ *                                      http: the real server, every call, and NO fixture code in the build.
+ *   VITE_OVERSIGHT_API_URL             the API's base (default `/api`: the page's host proxies it).
+ *   VITE_OVERSIGHT_MOCK=1              DEV ONLY, with `VITE_OVERSIGHT_DATA=http`: the page answers its own
+ *                                      HTTP calls from the package's mock server (the fixture behind the
+ *                                      wire protocol), so the HTTP adapter can be tried in a browser with
+ *                                      no backend. Never the production path: `check-no-fixtures --dist`
+ *                                      fails a build that has the fixture in it unless the mock is on.
+ *
+ * Both read at build time: `import.meta.env` is replaced by Vite, so the branches of the other mode
+ * (and the fixture or the mock server behind them) are not part of the bundle.
  */
+
+export type DataMode = "fixture" | "http";
+
+export const dataMode: DataMode =
+  import.meta.env.VITE_OVERSIGHT_DATA === "http" ? "http" : "fixture";
+
+const apiUrl: string = import.meta.env.VITE_OVERSIGHT_API_URL || "/api";
+
+let unauthenticated: (reason: SessionEndReason | undefined) => void = () => undefined;
+
+/**
+ * What a 401 on any call does: the app registers it once (`app.tsx`) and the adapter calls it once
+ * per burst of 401s. The call itself still rejects.
+ */
+export function setUnauthenticatedHandler(
+  handler: (reason: SessionEndReason | undefined) => void,
+): void {
+  unauthenticated = handler;
+}
 
 function demoStorage(): Storage | null {
   try {
@@ -21,13 +53,39 @@ function demoStorage(): Storage | null {
   }
 }
 
-export const api: OversightApi = composeOversightApi(
-  {
-    // The idle lifetime is off for the demo until the shell sends the keep-alive on the person's
-    // activity (`useExtendSession`, a later wave): a person reading the wall must not be signed
-    // out. The absolute lifetime (12 hours) applies.
-    fixture: createFixtureOversightApi({ storage: demoStorage(), idleTimeout: false }),
-    http: createHttpOversightApi({ baseUrl: "/api" }),
-  },
-  readOversightSwitches(import.meta.env),
-);
+/** The screen's language for `Accept-Language`: the i18n provider keeps `<html lang>` in step with it. */
+const language = () => document.documentElement.lang || undefined;
+
+const httpOptions = {
+  baseUrl: apiUrl,
+  language,
+  onUnauthenticated: (reason: SessionEndReason | undefined) => unauthenticated(reason),
+  // A field the route has no place for is a bug to see while building, not to drop in production.
+  strict: import.meta.env.DEV,
+};
+
+/** The client of this build. Awaited once, before the first render (`main.tsx`). */
+export async function loadApi(): Promise<OversightApi> {
+  if (dataMode === "http") {
+    if (import.meta.env.VITE_OVERSIGHT_MOCK === "1") {
+      const { createMockFetch } = await import("@academorix/oversight-api/http/mock-server");
+      const mock = createMockFetch({
+        basePath: apiUrl,
+        fixture: { latencyMs: 120, storage: demoStorage(), idleTimeout: false },
+      });
+      return createHttpOversightApi({ ...httpOptions, fetch: mock });
+    }
+    return createHttpOversightApi(httpOptions);
+  }
+  const { createFixtureOversightApi } = await import("@academorix/oversight-api/fixture");
+  return composeOversightApi(
+    {
+      // The idle lifetime is off for the demo until the shell sends the keep-alive on the person's
+      // activity (`useExtendSession`, a later wave): a person reading the wall must not be signed
+      // out. The absolute lifetime (12 hours) applies.
+      fixture: createFixtureOversightApi({ storage: demoStorage(), idleTimeout: false }),
+      http: createHttpOversightApi(httpOptions),
+    },
+    readOversightSwitches(import.meta.env),
+  );
+}

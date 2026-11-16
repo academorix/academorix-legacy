@@ -1,6 +1,7 @@
-import type { OversightSession } from "@academorix/oversight-api";
+import type { OversightApi, OversightSession } from "@academorix/oversight-api";
 import {
   OversightApiProvider,
+  refreshOversight,
   useBetaAccess,
   useSession,
   useSignInContext,
@@ -16,7 +17,7 @@ import { BetaStrip } from "./components/beta-strip";
 import { EntityDrawers } from "./components/entity-drawer";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
-import { api } from "./lib/backend";
+import { setUnauthenticatedHandler } from "./lib/backend";
 import { BrandProvider, useMode } from "./lib/brand";
 import { OversightI18n } from "./lib/i18n";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
@@ -688,7 +689,13 @@ const router = createBrowserRouter([
   },
 ]);
 
-export function App() {
+export function App({ api }: { api: OversightApi }) {
+  // A 401 on any call (once per burst) means the session ended: ask for it again, the gate answers
+  // "signed out" and the sign-in shows in place, on the address the person was on.
+  useEffect(() => {
+    setUnauthenticatedHandler(() => void refreshOversight(queryClient, ["session"]));
+    return () => setUnauthenticatedHandler(() => undefined);
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <OversightApiProvider client={api}>

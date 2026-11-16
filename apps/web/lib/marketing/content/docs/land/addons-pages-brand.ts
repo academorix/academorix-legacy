@@ -11,6 +11,7 @@
  * (`content/<slug>.json` and the boards). Fictional cast only. An invented academy's own colours are
  * content (`swatches`), not tokens.
  */
+import { hasPriceToken } from "../../../prices/tokens";
 import type { AddOnNeedsSection, AoHeroBase, Section } from "../../schema";
 import { capsuleOf, type AddOnSlug } from "./addons-prices";
 
@@ -549,7 +550,7 @@ export function brandNeeds(slug: AddOnSlug, needs: AddOnNeedsSection): AddOnNeed
     out.steps = {
       ...out.steps,
       items: out.steps.items.map((it, i) =>
-        i === 0 && /AED/.test(it.text)
+        i === 0 && hasPriceToken(it.text)
           ? {
               ...it,
               text: "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.",

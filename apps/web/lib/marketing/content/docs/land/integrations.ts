@@ -27,7 +27,7 @@ import {
   type IntegrationEntry,
 } from "../../../../../components/land/sections/integrations/catalogue";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price } from "../../../prices/tokens";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -45,7 +45,6 @@ const PLAN = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[], word = "and"): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
 const count = (n: number) => new Intl.NumberFormat("en").format(n);
-const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: "AED" });
 
 const FREE = "Free · every plan";
 const INCLUDED = "Included";
@@ -62,10 +61,14 @@ function priceLine(e: IntegrationEntry): string {
   const def = ADD_ONS[e.price.addOn];
   if (def.launchState !== "live") return FREE;
   if (def.kind === "feature" && def.minimumPlan) return `API from ${PLAN(def.minimumPlan)}`;
-  const units = Object.values(def.perPlan)
-    .map((on) => ("perUnit" in on && on.perUnit ? on.perUnit.AED : null))
-    .filter((v): v is number => v !== null);
-  return units.length ? `From ${aed(Math.min(...units))} per athlete a month` : FREE;
+  const units = Object.entries(def.perPlan)
+    .map(([plan, on]) => ("perUnit" in on && on.perUnit ? { plan, aed: on.perUnit.AED } : null))
+    .filter((v): v is { plan: string; aed: number } => v !== null)
+    .sort((a, b) => a.aed - b.aed);
+  const lowest = units[0];
+  return lowest
+    ? `From ${price(`addon.${e.price.addOn}.${lowest.plan}.unit`)} per athlete a month`
+    : FREE;
 }
 
 /** The developer API: the first plan that includes it and its monthly requests there. */

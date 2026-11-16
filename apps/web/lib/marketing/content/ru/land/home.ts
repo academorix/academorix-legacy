@@ -316,8 +316,8 @@ export const STRINGS: Record<string, string> = {
   "Your branches with directions, and how to reach you":
     "Ваши филиалы с маршрутами и способы связаться",
   "Trial requests that land in Enrolment": "Заявки на пробное занятие попадают в «Запись»",
-  "In every plan; your own domain is an add-on at AED 29.00 a month":
-    "В каждом тарифе; свой домен — дополнение за AED 29.00 в месяц",
+  "In every plan; your own domain is an add-on at {{price:addon.own_domain.starter}} a month":
+    "В каждом тарифе; свой домен — дополнение за {{price:addon.own_domain.starter}} в месяц",
   "Explore academy websites": "Посмотреть сайты академий",
   "An academy's public website made from its own data: the timetable for this week, a free trial booking card and three branches with directions":
     "Публичный сайт академии из её собственных данных: расписание на эту неделю, карточка записи на бесплатное пробное и три филиала с маршрутами",

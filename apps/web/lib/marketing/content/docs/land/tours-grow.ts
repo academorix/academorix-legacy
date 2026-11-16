@@ -18,7 +18,6 @@
  * where a board says otherwise the code wins and the difference is reported.
  */
 import {
-  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
@@ -32,7 +31,7 @@ import {
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price } from "../../../prices/tokens";
 import type {
   AnyDoc,
   Cta,
@@ -52,7 +51,6 @@ const FINE = "The trial needs no card. No VAT on Academorix prices.";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
-const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const count = (n: number) => n.toLocaleString("en");
@@ -79,20 +77,14 @@ function closing(eyebrow: string, title: string, titleMark?: string, lede?: stri
 
 /* ------------------------------------------------------------------------- price book reads */
 
-/** The add-on's price on a plan, in minor units (0 when not sold for a flat price). */
-const priceOn = (id: AddOnId, plan: AcademyPlanId): number => {
-  const p = ADD_ONS[id].perPlan[plan];
-  return p.kind === "price" ? p.amount.AED : 0;
-};
-
 /** The plans where an add-on is included, sold, or not sold. */
 const plansWhere = (id: AddOnId, kind: AddOnOnPlan["kind"]): string[] =>
   ACADEMY_PLAN_IDS.filter((p) => ADD_ONS[id].perPlan[p].kind === kind).map(
     (p) => ACADEMY_PLANS[p].name,
   );
 
-/** Own domain, read from the price book: "AED 29.00 a month on Starter, included on Pro, …". */
-const DOMAIN_PRICE = aed(priceOn("own_domain", "starter"));
+/** Own domain, read from the price book: "<Starter price> a month on Starter, included on Pro, …". */
+const DOMAIN_PRICE = price("addon.own_domain.starter");
 const DOMAIN_LINE = [
   plansWhere("own_domain", "price").length
     ? `${DOMAIN_PRICE} a month on ${andList(plansWhere("own_domain", "price"))}`
@@ -1067,17 +1059,19 @@ const NOT_SOLD = "Not sold";
 function cell(
   id: AddOnId,
   plan: AcademyPlanId,
-  sub?: (on: AddOnOnPlan) => string | undefined,
+  sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
 ): GrowPriceCell {
   const on = ADD_ONS[id].perPlan[plan];
-  const s = sub?.(on);
+  const s = sub?.(on, plan);
   switch (on.kind) {
     case "included":
       return { kind: "included", text: INCLUDED, sub: s };
     case "price":
       return {
         kind: "price",
-        text: aed(on.amount.AED || on.perUnit?.AED || 0),
+        text: price(
+          on.amount.AED || !on.perUnit ? `addon.${id}.${plan}` : `addon.${id}.${plan}.unit`,
+        ),
         sub: s,
       };
     case "contract":
@@ -1117,10 +1111,11 @@ const row = (
 });
 
 const setupOnce = (id: AddOnId): string | undefined => {
-  const sold = ACADEMY_PLAN_IDS.map((p) => ADD_ONS[id].perPlan[p]).find(
-    (on) => on.kind === "price" && on.setup,
-  );
-  return sold?.kind === "price" && sold.setup ? `Set-up ${aed(sold.setup.AED)} once` : undefined;
+  const plan = ACADEMY_PLAN_IDS.find((p) => {
+    const on = ADD_ONS[id].perPlan[p];
+    return on.kind === "price" && on.setup;
+  });
+  return plan ? `Set-up ${price(`addon.${id}.${plan}.setup`)} once` : undefined;
 };
 
 const streamUnits = (plan: AcademyPlanId) => {
@@ -1132,7 +1127,7 @@ const STREAM_ADDON = ADD_ONS.live_streaming.includedUnits ?? {};
 const VIDEO = METERS["video.footage_minutes"];
 const videoHours = (plan: AcademyPlanId) =>
   PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / VIDEO.per;
-const VIDEO_HOUR = VIDEO.overage ? aed(VIDEO.overage.AED) : "";
+const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
 
 const PRICE_TABLE: GrowPricesSection = {
   _type: "growPrices",
@@ -1188,11 +1183,11 @@ const PRICE_TABLE: GrowPricesSection = {
           "payroll",
           "Payroll and WPS",
           "Pay runs, payslips and the WPS file",
-          (on) =>
+          (on, p) =>
             on.kind === "price" && on.includedUnits && on.perUnit
-              ? `${on.includedUnits} employees, then ${aed(on.perUnit.AED)} each`
+              ? `${on.includedUnits} employees, then ${price(`addon.payroll.${p}.unit`)} each`
               : on.kind === "included" && on.quantity && on.perUnit
-                ? `${on.quantity}, then ${aed(on.perUnit.AED)} each`
+                ? `${on.quantity}, then ${price(`addon.payroll.${p}.unit`)} each`
                 : undefined,
           { status: LIVE },
         ),
@@ -1220,7 +1215,7 @@ const PRICE_TABLE: GrowPricesSection = {
               return {
                 kind: "included" as const,
                 text: `${count(on.quantity ?? 0)} included`,
-                sub: on.perUnit ? `then ${aed(on.perUnit.AED)}` : undefined,
+                sub: on.perUnit ? `then ${price(`addon.wearables.${p}.unit`)}` : undefined,
               };
             return cell("wearables", p, () => "a connected athlete");
           }),
@@ -1638,7 +1633,7 @@ const APPS: PageDoc = {
 
 /* ======================================================================================== SETUP */
 
-const ONBOARDING = (plan: AcademyPlanId) => aed(priceOn("guided_onboarding", plan));
+const ONBOARDING = (plan: AcademyPlanId) => price(`addon.guided_onboarding.${plan}`);
 
 const SETUP: PageDoc = {
   _type: "page",

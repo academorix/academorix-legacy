@@ -99,8 +99,8 @@ export const STRINGS: Record<string, string> = {
     "لكل خطة حصص شهرية. وإن تجاوزت إحداها تستمر الأكاديمية في العمل: ننبّهك عند 80% وعند 100%، وتُحاسَب على الزيادة بسعر يُعرض لك مسبقا.",
   "Athletes are counted on the busiest day, free up to the cap plus 5%":
     "يُحسب الرياضيون في أكثر الأيام ازدحاما، دون رسوم حتى الحد زائد 5%",
-  "Then AED 3.00, 2.00, 2.00 or 1.25 an athlete a month, by plan":
-    "بعدها AED 3.00 أو 2.00 أو 2.00 أو 1.25 للرياضي في الشهر، حسب الخطة",
+  "Then {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} an athlete a month, by plan":
+    "بعدها {{price:plan.starter.overage}} أو {{amount:plan.pro.overage}} أو {{amount:plan.business.overage}} أو {{amount:plan.enterprise.overage}} للرياضي في الشهر، حسب الخطة",
   "The card fee is a share of each family card payment, on top of the card provider's own fee":
     "رسوم البطاقة نسبة من كل دفعة بطاقة من العائلات، فوق رسوم مزوّد البطاقة نفسه",
   "Set your own spending cap: only optional use such as AI or video pauses":
@@ -147,24 +147,25 @@ export const STRINGS: Record<string, string> = {
   "Your own app in the App Store and Google Play, with your name and icon.":
     "تطبيقك الخاص في App Store وGoogle Play، باسمك وأيقونتك.",
   "See every add-on and compare plans": "شاهد كل الإضافات وقارن الخطط",
-  "AED 29.00 a month": "AED 29.00 في الشهر",
+  "{{price:addon.own_domain.starter}} a month": "{{price:addon.own_domain.starter}} في الشهر",
   "A priced add-on on every plan.": "إضافة بسعر محدد في كل خطة.",
   "Included on": "مشمولة في",
   "No plan includes it": "لا تشملها أي خطة",
   Needs: "تتطلب",
   "Any plan": "أي خطة",
-  "AED 299.00 a month": "AED 299.00 في الشهر",
+  "{{price:addon.white_label.pro}} a month": "{{price:addon.white_label.pro}} في الشهر",
   "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
     "من الخطة الاحترافية: بلا Powered by Academorix. ومشمولة في خطتي الأعمال والمؤسسات.",
   "Business, Enterprise": "الأعمال، المؤسسات",
   "Pro or higher": "الاحترافية أو أعلى",
-  "AED 749.00 a month": "AED 749.00 في الشهر",
-  "From Business, billed yearly, plus AED 2,900.00 to set up.":
-    "من خطة الأعمال، بفوترة سنوية، مع AED 2,900.00 للإعداد.",
-  "AED 749.00 a month on Business, 549.00 on Enterprise, billed yearly":
-    "AED 749.00 في الشهر على خطة الأعمال، و549.00 على المؤسسات، بفوترة سنوية",
+  "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} في الشهر",
+  "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
+    "من خطة الأعمال، بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد.",
+  "{{price:addon.branded_app.business}} a month on Business, {{amount:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "{{price:addon.branded_app.business}} في الشهر على خطة الأعمال، و{{amount:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
   "Set-up": "الإعداد",
-  "AED 2,900.00 once": "AED 2,900.00 مرة واحدة",
+  "{{price:addon.branded_app.business.setup}} once":
+    "{{price:addon.branded_app.business.setup}} مرة واحدة",
   "Business or higher": "الأعمال أو أعلى",
 
   // Currencies band
@@ -185,9 +186,10 @@ export const STRINGS: Record<string, string> = {
     "أسعار الدينار والريال تظهر بثلاث خانات عشرية كما تُحاسَب",
 
   // Founding offer
-  "Pro at AED 249.00 for your first year": "الخطة الاحترافية بـ AED 249.00 في سنتك الأولى",
-  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of AED 449.00 with 30 days' notice. No VAT charged.":
-    "تنضم أول عشر أكاديميات بدعوة، على الخطة الاحترافية بسعر تأسيسي يثبت 12 شهرا، ثم بسعر القائمة AED 449.00 بإشعار قبل 30 يوما. دون ضريبة القيمة المضافة.",
+  "Pro at {{price:founding.founding_2026.month}} for your first year":
+    "الخطة الاحترافية بـ {{price:founding.founding_2026.month}} في سنتك الأولى",
+  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of {{price:founding.founding_2026.list}} with 30 days' notice. No VAT charged.":
+    "تنضم أول عشر أكاديميات بدعوة، على الخطة الاحترافية بسعر تأسيسي يثبت 12 شهرا، ثم بسعر القائمة {{price:founding.founding_2026.list}} بإشعار قبل 30 يوما. دون ضريبة القيمة المضافة.",
   "Locked for 12 months from the day you create your academy":
     "ثابت لمدة 12 شهرا من يوم إنشاء أكاديميتك",
   "Monthly billing, with the 15-day free trial first": "فوترة شهرية، تسبقها تجربة مجانية 15 يوما",
@@ -196,9 +198,9 @@ export const STRINGS: Record<string, string> = {
   "Apply to be a founding academy": "قدّم طلبك لتكون أكاديمية مؤسِّسة",
   "Read the plain terms": "اقرأ الشروط بوضوح",
   "Founding price": "السعر التأسيسي",
-  "AED 249.00": "AED 249.00",
-  "List price AED 449.00. Locked for 12 months, no VAT charged.":
-    "سعر القائمة AED 449.00. ثابت 12 شهرا، دون ضريبة القيمة المضافة.",
+
+  "List price {{price:founding.founding_2026.list}}. Locked for 12 months, no VAT charged.":
+    "سعر القائمة {{price:founding.founding_2026.list}}. ثابت 12 شهرا، دون ضريبة القيمة المضافة.",
   Joining: "الانضمام",
   "By invitation": "بدعوة",
 
@@ -210,8 +212,8 @@ export const STRINGS: Record<string, string> = {
   "The trial runs for 15 days on Pro, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
     "تستمر التجربة 15 يوما على الخطة الاحترافية، دون بطاقة. نذكّرك في اليوم العاشر واليوم الرابع عشر. وإن لم تختر خطة تتحول الأكاديمية إلى القراءة فقط: لا يُحذف شيء، وتبقى ميزات السلامة تعمل.",
   "What if we pass our plan's athletes?": "ماذا لو تجاوزنا عدد رياضيي خطتنا؟",
-  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs AED 3.00, 2.00, 2.00 or 1.25 a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
-    "تستمر الأكاديمية في العمل. يُحسب الرياضيون في أكثر أيام الشهر ازدحاما، وما يصل إلى 5% فوق عدد رياضيي خطتك مجاني. وبعد ذلك يكلّف كل رياضي AED 3.00 أو 2.00 أو 2.00 أو 1.25 في الشهر، حسب الخطة. وتتوقف التجربة المجانية عند 200 رياضي، فتختار خطة لإضافة المزيد.",
+  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
+    "تستمر الأكاديمية في العمل. يُحسب الرياضيون في أكثر أيام الشهر ازدحاما، وما يصل إلى 5% فوق عدد رياضيي خطتك مجاني. وبعد ذلك يكلّف كل رياضي {{price:plan.starter.overage}} أو {{amount:plan.pro.overage}} أو {{amount:plan.business.overage}} أو {{amount:plan.enterprise.overage}} في الشهر، حسب الخطة. وتتوقف التجربة المجانية عند 200 رياضي، فتختار خطة لإضافة المزيد.",
   "Is VAT included?": "هل ضريبة القيمة المضافة مشمولة؟",
   "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
     "لا نحتسب الضريبة: شركة Figentra Technologies FZ-LLC غير مسجّلة في ضريبة القيمة المضافة، ولذلك لا يتضمن أي سعر أو خطة أو إضافة من Academorix ضريبة. وما تدفعه العائلات لأكاديميتك يتبع وضع أكاديميتك الضريبي، ويظهر في التطبيق وعلى كل فاتورة.",
@@ -222,8 +224,8 @@ export const STRINGS: Record<string, string> = {
     "تُحاسَب الأكاديميات بعملتها المحلية في الإمارات (AED) والسعودية (SAR) وقطر (QAR) والكويت (KWD) والبحرين (BHD) وسلطنة عمان (OMR)، وبالدولار الأمريكي (USD) في باقي الدول. لكل عملة أسعارها المحددة مسبقا ولا تُحوَّل في يوم الدفع.",
   "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.":
     "أخبرنا برياضاتك وفروعك وحجمك. نجهّز لك أكاديمية تجريبية بها ونريك ما ستدفعه.",
-  "Own domain AED 29.00 a month, on every plan. No VAT on Academorix prices.":
-    "النطاق الخاص AED 29.00 في الشهر، في كل خطة. ولا ضريبة قيمة مضافة على أسعار Academorix.",
+  "Own domain {{price:addon.own_domain.starter}} a month, on every plan. No VAT on Academorix prices.":
+    "النطاق الخاص {{price:addon.own_domain.starter}} في الشهر، في كل خطة. ولا ضريبة قيمة مضافة على أسعار Academorix.",
 
   // Add-ons and plans compared
   "Add-ons and plans compared": "مقارنة الإضافات والخطط",
@@ -234,12 +236,13 @@ export const STRINGS: Record<string, string> = {
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
     "الرسوم الخفية هي ما يجعل الخطة الرخيصة غالية. خططنا تختلف بالحجم فقط، وكل شيء آخر إضافة بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك، والخطط الأعلى تشمل منها أكثر.",
   "Bought in Apps, in the console": "تُشترى من Apps في لوحة التحكم",
-  "AED, no VAT charged": "AED، دون ضريبة القيمة المضافة",
+  "{{currency}}, no VAT charged": "{{currency}}، دون ضريبة القيمة المضافة",
   "How add-ons are bought": "كيف تُشترى الإضافات",
   "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.":
     "رف Apps في لوحة التحكم: بطاقات الإضافات بمفاتيح تشغيل، والنطاق الخاص والرواتب وتحليل الفيديو مفعّلة، وسطر يعرض سعر الإضافات على الخطة الاحترافية في الشهر.",
   "Payroll and WPS switched on": "الرواتب وWPS مفعّلة",
-  "AED 59.00 a month, on your next invoice": "AED 59.00 في الشهر، في فاتورتك القادمة",
+  "{{price:addon.payroll.pro}} a month, on your next invoice":
+    "{{price:addon.payroll.pro}} في الشهر، في فاتورتك القادمة",
   "Emails come from an address at your domain instead of via Academorix.":
     "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر Academorix.",
   "Messages to families from your academy's own number.":
@@ -267,11 +270,13 @@ export const STRINGS: Record<string, string> = {
   Operations: "العمليات",
   "Staff tasks and checklists, the duty rota and inventory, in one place for your team.":
     "مهام الموظفين وقوائم المراجعة وجدول المناوبات والمخزون، في مكان واحد لفريقك.",
-  "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.":
-    "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بالدرهم الإماراتي، دون ضريبة القيمة المضافة.",
-  "AED 149.00 a month": "AED 149.00 في الشهر",
-  "AED 149.00 on Starter, 99.00 on Pro": "AED 149.00 على خطة البداية، و99.00 على الاحترافية",
-  "AED 399.00 once": "AED 399.00 مرة واحدة",
+  "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
+    "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بـ {{currency}}، دون ضريبة القيمة المضافة.",
+  "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} في الشهر",
+  "{{price:addon.whatsapp_number.starter}} on Starter, {{amount:addon.whatsapp_number.pro}} on Pro":
+    "{{price:addon.whatsapp_number.starter}} على خطة البداية، و{{amount:addon.whatsapp_number.pro}} على الاحترافية",
+  "{{price:addon.whatsapp_number.starter.setup}} once":
+    "{{price:addon.whatsapp_number.starter.setup}} مرة واحدة",
   "Free to connect": "الربط مجاني",
   "Billed by": "تصدر الفاتورة من",
   "Your Unifonic or Twilio account": "حسابك في Unifonic أو Twilio",
@@ -279,18 +284,23 @@ export const STRINGS: Record<string, string> = {
   "2, 4, 8 or 24 footage hours a month, by plan":
     "2 أو 4 أو 8 أو 24 ساعة تسجيل في الشهر، حسب الخطة",
   Then: "ثم",
-  "AED 29.00 an hour, or 10 hours for AED 269.00": "AED 29.00 للساعة، أو 10 ساعات بـ AED 269.00",
-  "AED 79.00 on Starter, 59.00 on Pro, with 5 employees":
-    "AED 79.00 على خطة البداية، و59.00 على الاحترافية، لخمسة موظفين",
-  "AED 9.00 an employee a month": "AED 9.00 للموظف في الشهر",
+  "{{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}":
+    "{{price:meter.video.footage_minutes}} للساعة، أو 10 ساعات بـ {{price:pack.video_10h}}",
+  "{{price:addon.payroll.starter}} on Starter, {{amount:addon.payroll.pro}} on Pro, with 5 employees":
+    "{{price:addon.payroll.starter}} على خطة البداية، و{{amount:addon.payroll.pro}} على الاحترافية، لخمسة موظفين",
+  "{{price:addon.payroll.starter.unit}} an employee a month":
+    "{{price:addon.payroll.starter.unit}} للموظف في الشهر",
   "Business for 25, Enterprise for 100": "الأعمال لـ25 موظفا، والمؤسسات لـ100",
   "Fair use": "الاستخدام العادل",
   "100,000 requests on Business, 1,000,000 on Enterprise":
     "100,000 طلب على الأعمال، و1,000,000 على المؤسسات",
-  "AED 5.00 per 10,000": "AED 5.00 لكل 10,000",
-  "AED 249.00 on Pro, 199.00 on Business": "AED 249.00 على الاحترافية، و199.00 على الأعمال",
-  "AED 199.00 on Pro, 169.00 on Business": "AED 199.00 على الاحترافية، و169.00 على الأعمال",
-  "AED 235.00 a check": "AED 235.00 للفحص الواحد",
+  "{{price:meter.api.requests}} per 10,000": "{{price:meter.api.requests}} لكل 10,000",
+  "{{price:addon.live_streaming.pro}} on Pro, {{amount:addon.live_streaming.business}} on Business":
+    "{{price:addon.live_streaming.pro}} على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال",
+  "{{price:addon.ads_connector.pro}} on Pro, {{amount:addon.ads_connector.business}} on Business":
+    "{{price:addon.ads_connector.pro}} على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال",
+  "{{price:addon.background_checks.starter.unit}} a check":
+    "{{price:addon.background_checks.starter.unit}} للفحص الواحد",
   Billed: "الفوترة",
   "Per check, no monthly fee": "لكل فحص، بلا رسم شهري",
   "A guardian's yes for every child": "موافقة ولي الأمر لكل طفل",
@@ -302,21 +312,21 @@ export const STRINGS: Record<string, string> = {
     "في خطتي البداية والاحترافية، لا تتجاوز فاتورتك أبدا ما ستكلّفه الخطة التالية للشهر نفسه. ويُخصم الفرق كتسوية أفضل سعر.",
   "An example month on Pro": "شهر نموذجي على الخطة الاحترافية",
   "Pro plan": "الخطة الاحترافية",
-  "AED 449.00": "AED 449.00",
+
   "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
     "مرسل بريد خاص، ورقم WhatsApp خاص، وفرع إضافي، وحسابا دخول للموظفين",
-  "AED 371.00": "AED 371.00",
+
   "Payroll and WPS for 19 employees": "الرواتب وWPS لـ19 موظفا",
-  "AED 185.00": "AED 185.00",
+
   "Use above the allowances": "الاستخدام فوق الحصص",
-  "AED 202.40": "AED 202.40",
+
   Subtotal: "المجموع الفرعي",
-  "AED 1,207.40": "AED 1,207.40",
-  "Best-price adjustment: Business would bill AED 1,115.40":
-    "تسوية أفضل سعر: ستكون فاتورة خطة الأعمال AED 1,115.40",
-  "-AED 92.00": "-AED 92.00",
+
+  "Best-price adjustment: Business would bill {{price:example.next}}":
+    "تسوية أفضل سعر: ستكون فاتورة خطة الأعمال {{price:example.next}}",
+
   "You pay": "تدفع",
-  "AED 1,115.40": "AED 1,115.40",
+
   "At 85% of the step up, the console shows what Business would include for the difference.":
     "عند وصولك إلى 85% من كلفة الانتقال، تعرض لوحة التحكم ما ستشمله خطة الأعمال مقابل الفرق.",
 
@@ -368,9 +378,7 @@ export const STRINGS: Record<string, string> = {
   "Card fee and how we help": "رسوم البطاقة وكيف ندعمك",
   "Athletes, on the busiest day": "الرياضيون، في أكثر الأيام ازدحاما",
   "Each athlete above the cap plus 5%": "كل رياضي فوق الحد زائد 5%",
-  "AED 3.00": "AED 3.00",
-  "AED 2.00": "AED 2.00",
-  "AED 1.25": "AED 1.25",
+
   "AI credits": "نقاط الذكاء الاصطناعي",
   "20 GB": "20 GB",
   "100 GB": "100 GB",
@@ -386,29 +394,18 @@ export const STRINGS: Record<string, string> = {
     "حماية أولياء الأمور والاستلام وسجل وصول العائلات",
   "Online payments, invoices and memberships": "المدفوعات الإلكترونية والفواتير والعضويات",
   "Academy website, look and e-signatures": "موقع الأكاديمية وهويتها والتوقيع الإلكتروني",
-  "AED 29.00": "AED 29.00",
-  "AED 299.00": "AED 299.00",
-  "AED 149.00": "AED 149.00",
-  "AED 99.00": "AED 99.00",
-  "AED 79.00 for 5": "AED 79.00 لـ5 موظفين",
-  "AED 59.00 for 5": "AED 59.00 لـ5 موظفين",
-  "AED 199.00": "AED 199.00",
-  "AED 749.00": "AED 749.00",
-  "AED 549.00": "AED 549.00",
-  "AED 169.00": "AED 169.00",
+
+  "{{price:addon.payroll.starter}} for 5": "{{price:addon.payroll.starter}} لـ5 موظفين",
+  "{{price:addon.payroll.pro}} for 5": "{{price:addon.payroll.pro}} لـ5 موظفين",
+
   "Background check, each": "فحص الخلفية، للفحص الواحد",
-  "AED 235.00": "AED 235.00",
+
   "Price shown at checkout, on every plan": "السعر يظهر عند الدفع، في كل خطة",
-  "AED 79.00": "AED 79.00",
-  "AED 349.00": "AED 349.00",
-  "AED 329.00": "AED 329.00",
-  "AED 15.00": "AED 15.00",
-  "AED 12.00": "AED 12.00",
+
   "Premium support, 4-hour response": "دعم مميز، استجابة خلال 4 ساعات",
-  "AED 419.00": "AED 419.00",
+
   "Guided onboarding, once": "إعداد بمرافقة فريقنا، مرة واحدة",
-  "AED 1,900.00": "AED 1,900.00",
-  "AED 2,900.00": "AED 2,900.00",
+
   "Card fee on family payments": "رسوم البطاقة على مدفوعات العائلات",
   "Email, 2 working days": "بريد إلكتروني، خلال يومي عمل",
   "Chat, 1 working day": "محادثة، خلال يوم عمل",

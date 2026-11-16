@@ -99,8 +99,8 @@ export const STRINGS: Record<string, string> = {
     "В каждом тарифе есть месячные лимиты. Если вы превысили один из них, академия продолжает работать: мы предупреждаем на 80% и на 100%, а лишнее оплачивается по цене, которую вы видите заранее.",
   "Athletes are counted on the busiest day, free up to the cap plus 5%":
     "Спортсменов считаем в самый загруженный день, бесплатно до лимита плюс 5%",
-  "Then AED 3.00, 2.00, 2.00 or 1.25 an athlete a month, by plan":
-    "Дальше AED 3.00, 2.00, 2.00 или 1.25 за спортсмена в месяц, в зависимости от тарифа",
+  "Then {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} an athlete a month, by plan":
+    "Дальше {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} за спортсмена в месяц, в зависимости от тарифа",
   "The card fee is a share of each family card payment, on top of the card provider's own fee":
     "Комиссия за карты — доля от каждого платежа семьи картой, сверх комиссии самого платёжного провайдера",
   "Set your own spending cap: only optional use such as AI or video pauses":
@@ -147,24 +147,25 @@ export const STRINGS: Record<string, string> = {
   "Your own app in the App Store and Google Play, with your name and icon.":
     "Ваше приложение в App Store и Google Play, с вашим названием и значком.",
   "See every add-on and compare plans": "Все дополнения и сравнение тарифов",
-  "AED 29.00 a month": "AED 29.00 в месяц",
+  "{{price:addon.own_domain.starter}} a month": "{{price:addon.own_domain.starter}} в месяц",
   "A priced add-on on every plan.": "Платное дополнение на любом тарифе.",
   "Included on": "Входит в",
   "No plan includes it": "Ни один тариф не включает",
   Needs: "Требует",
   "Any plan": "Любой тариф",
-  "AED 299.00 a month": "AED 299.00 в месяц",
+  "{{price:addon.white_label.pro}} a month": "{{price:addon.white_label.pro}} в месяц",
   "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
     "Начиная с Pro: без Powered by Academorix. Входит в Business и Enterprise.",
   "Business, Enterprise": "Business, Enterprise",
   "Pro or higher": "Pro или выше",
-  "AED 749.00 a month": "AED 749.00 в месяц",
-  "From Business, billed yearly, plus AED 2,900.00 to set up.":
-    "Начиная с Business, оплата за год, плюс AED 2,900.00 за настройку.",
-  "AED 749.00 a month on Business, 549.00 on Enterprise, billed yearly":
-    "AED 749.00 в месяц на Business, 549.00 на Enterprise, оплата за год",
+  "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} в месяц",
+  "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
+    "Начиная с Business, оплата за год, плюс {{price:addon.branded_app.business.setup}} за настройку.",
+  "{{price:addon.branded_app.business}} a month on Business, {{amount:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "{{price:addon.branded_app.business}} в месяц на Business, {{amount:addon.branded_app.enterprise}} на Enterprise, оплата за год",
   "Set-up": "Настройка",
-  "AED 2,900.00 once": "AED 2,900.00 единоразово",
+  "{{price:addon.branded_app.business.setup}} once":
+    "{{price:addon.branded_app.business.setup}} единоразово",
   "Business or higher": "Business или выше",
 
   // Currencies band
@@ -185,9 +186,10 @@ export const STRINGS: Record<string, string> = {
     "Цены в динарах и риалах показаны с тремя знаками после запятой, как и списываются",
 
   // Founding offer
-  "Pro at AED 249.00 for your first year": "Pro за AED 249.00 в первый год",
-  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of AED 449.00 with 30 days' notice. No VAT charged.":
-    "Первые десять академий присоединяются по приглашению, на тарифе Pro по учредительской цене, которая не меняется 12 месяцев, затем по прайсу AED 449.00 с уведомлением за 30 дней. НДС не взимается.",
+  "Pro at {{price:founding.founding_2026.month}} for your first year":
+    "Pro за {{price:founding.founding_2026.month}} в первый год",
+  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of {{price:founding.founding_2026.list}} with 30 days' notice. No VAT charged.":
+    "Первые десять академий присоединяются по приглашению, на тарифе Pro по учредительской цене, которая не меняется 12 месяцев, затем по прайсу {{price:founding.founding_2026.list}} с уведомлением за 30 дней. НДС не взимается.",
   "Locked for 12 months from the day you create your academy":
     "Цена фиксируется на 12 месяцев со дня создания академии",
   "Monthly billing, with the 15-day free trial first":
@@ -197,9 +199,9 @@ export const STRINGS: Record<string, string> = {
   "Apply to be a founding academy": "Подать заявку на участие в числе первых академий",
   "Read the plain terms": "Прочитать условия простыми словами",
   "Founding price": "Цена для первых академий",
-  "AED 249.00": "AED 249.00",
-  "List price AED 449.00. Locked for 12 months, no VAT charged.":
-    "Прайс AED 449.00. Фиксируется на 12 месяцев, НДС не взимается.",
+
+  "List price {{price:founding.founding_2026.list}}. Locked for 12 months, no VAT charged.":
+    "Прайс {{price:founding.founding_2026.list}}. Фиксируется на 12 месяцев, НДС не взимается.",
   Joining: "Вступление",
   "By invitation": "По приглашению",
 
@@ -211,8 +213,8 @@ export const STRINGS: Record<string, string> = {
   "The trial runs for 15 days on Pro, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
     "Пробный период длится 15 дней на Pro, без карты. Мы напомним на 10-й и 14-й день. Если вы не выберете тариф, академия станет доступной только для чтения: ничего не удаляется, а функции безопасности продолжают работать.",
   "What if we pass our plan's athletes?": "Что, если спортсменов станет больше, чем в тарифе?",
-  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs AED 3.00, 2.00, 2.00 or 1.25 a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
-    "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до 5% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит AED 3.00, 2.00, 2.00 или 1.25 в месяц, в зависимости от тарифа. Пробный период ограничен 200 спортсменами, поэтому для большего числа нужно выбрать тариф.",
+  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
+    "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до 5% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} в месяц, в зависимости от тарифа. Пробный период ограничен 200 спортсменами, поэтому для большего числа нужно выбрать тариф.",
   "Is VAT included?": "НДС включён?",
   "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
     "НДС не взимается: Figentra Technologies FZ-LLC не зарегистрирована как плательщик НДС, поэтому ни в одной цене, тарифе или дополнении Academorix НДС нет. То, что семьи платят вашей академии, зависит от налогового статуса вашей академии и показано в приложении и в каждом счёте.",
@@ -223,8 +225,8 @@ export const STRINGS: Record<string, string> = {
     "Академии платят в местной валюте: в ОАЭ (AED), Саудовской Аравии (SAR), Катаре (QAR), Кувейте (KWD), Бахрейне (BHD) и Омане (OMR), в остальных странах в долларах США (USD). У каждой валюты свои цены, заданные заранее и не пересчитываемые в день платежа.",
   "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.":
     "Расскажите о своих видах спорта, филиалах и размере. Мы настроим учебную академию под них и покажем, сколько вы будете платить.",
-  "Own domain AED 29.00 a month, on every plan. No VAT on Academorix prices.":
-    "Собственный домен AED 29.00 в месяц, на любом тарифе. НДС на цены Academorix не начисляется.",
+  "Own domain {{price:addon.own_domain.starter}} a month, on every plan. No VAT on Academorix prices.":
+    "Собственный домен {{price:addon.own_domain.starter}} в месяц, на любом тарифе. НДС на цены Academorix не начисляется.",
 
   // Add-ons and plans compared
   "Add-ons and plans compared": "Дополнения и тарифы в сравнении",
@@ -235,12 +237,13 @@ export const STRINGS: Record<string, string> = {
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
     "Скрытые доплаты делают дешёвый тариф дорогим. Тарифы отличаются только размером. Всё остальное — дополнения с одной ценой, одинаковой на этой странице, в панели управления и в счёте, а старшие тарифы включают их больше.",
   "Bought in Apps, in the console": "Подключаются в разделе «Приложения» панели управления",
-  "AED, no VAT charged": "AED, НДС не взимается",
+  "{{currency}}, no VAT charged": "{{currency}}, НДС не взимается",
   "How add-ons are bought": "Как подключаются дополнения",
   "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.":
     "Раздел «Приложения» в панели управления: плитки дополнений с переключателями, включены собственный домен, зарплаты и видеоанализ, строка с ценой дополнений на Pro в месяц.",
   "Payroll and WPS switched on": "Зарплаты и WPS включены",
-  "AED 59.00 a month, on your next invoice": "AED 59.00 в месяц, в вашем следующем счёте",
+  "{{price:addon.payroll.pro}} a month, on your next invoice":
+    "{{price:addon.payroll.pro}} в месяц, в вашем следующем счёте",
   "Emails come from an address at your domain instead of via Academorix.":
     "Письма приходят с адреса на вашем домене, а не через Academorix.",
   "Messages to families from your academy's own number.":
@@ -269,11 +272,13 @@ export const STRINGS: Record<string, string> = {
   Operations: "Операции",
   "Staff tasks and checklists, the duty rota and inventory, in one place for your team.":
     "Задачи и чек-листы сотрудников, график дежурств и инвентарь в одном месте для вашей команды.",
-  "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.":
-    "Дополнения подключаются в разделе «Приложения» панели управления. Цены в дирхамах ОАЭ, НДС не взимается.",
-  "AED 149.00 a month": "AED 149.00 в месяц",
-  "AED 149.00 on Starter, 99.00 on Pro": "AED 149.00 на Starter, 99.00 на Pro",
-  "AED 399.00 once": "AED 399.00 единоразово",
+  "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
+    "Дополнения подключаются в разделе «Приложения» панели управления. Цены в {{currency}}, НДС не взимается.",
+  "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} в месяц",
+  "{{price:addon.whatsapp_number.starter}} on Starter, {{amount:addon.whatsapp_number.pro}} on Pro":
+    "{{price:addon.whatsapp_number.starter}} на Starter, {{amount:addon.whatsapp_number.pro}} на Pro",
+  "{{price:addon.whatsapp_number.starter.setup}} once":
+    "{{price:addon.whatsapp_number.starter.setup}} единоразово",
   "Free to connect": "Подключение бесплатно",
   "Billed by": "Счёт выставляет",
   "Your Unifonic or Twilio account": "Ваш аккаунт Unifonic или Twilio",
@@ -281,18 +286,23 @@ export const STRINGS: Record<string, string> = {
   "2, 4, 8 or 24 footage hours a month, by plan":
     "2, 4, 8 или 24 часа записей в месяц, в зависимости от тарифа",
   Then: "Затем",
-  "AED 29.00 an hour, or 10 hours for AED 269.00": "AED 29.00 за час или 10 часов за AED 269.00",
-  "AED 79.00 on Starter, 59.00 on Pro, with 5 employees":
-    "AED 79.00 на Starter, 59.00 на Pro, с 5 сотрудниками",
-  "AED 9.00 an employee a month": "AED 9.00 за сотрудника в месяц",
+  "{{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}":
+    "{{price:meter.video.footage_minutes}} за час или 10 часов за {{price:pack.video_10h}}",
+  "{{price:addon.payroll.starter}} on Starter, {{amount:addon.payroll.pro}} on Pro, with 5 employees":
+    "{{price:addon.payroll.starter}} на Starter, {{amount:addon.payroll.pro}} на Pro, с 5 сотрудниками",
+  "{{price:addon.payroll.starter.unit}} an employee a month":
+    "{{price:addon.payroll.starter.unit}} за сотрудника в месяц",
   "Business for 25, Enterprise for 100": "Business на 25, Enterprise на 100",
   "Fair use": "Добросовестное использование",
   "100,000 requests on Business, 1,000,000 on Enterprise":
     "100 000 запросов на Business, 1 000 000 на Enterprise",
-  "AED 5.00 per 10,000": "AED 5.00 за 10 000",
-  "AED 249.00 on Pro, 199.00 on Business": "AED 249.00 на Pro, 199.00 на Business",
-  "AED 199.00 on Pro, 169.00 on Business": "AED 199.00 на Pro, 169.00 на Business",
-  "AED 235.00 a check": "AED 235.00 за проверку",
+  "{{price:meter.api.requests}} per 10,000": "{{price:meter.api.requests}} за 10 000",
+  "{{price:addon.live_streaming.pro}} on Pro, {{amount:addon.live_streaming.business}} on Business":
+    "{{price:addon.live_streaming.pro}} на Pro, {{amount:addon.live_streaming.business}} на Business",
+  "{{price:addon.ads_connector.pro}} on Pro, {{amount:addon.ads_connector.business}} on Business":
+    "{{price:addon.ads_connector.pro}} на Pro, {{amount:addon.ads_connector.business}} на Business",
+  "{{price:addon.background_checks.starter.unit}} a check":
+    "{{price:addon.background_checks.starter.unit}} за проверку",
   Billed: "Оплата",
   "Per check, no monthly fee": "За каждую проверку, без ежемесячной платы",
   "A guardian's yes for every child": "Согласие родителя на каждого ребёнка",
@@ -305,21 +315,21 @@ export const STRINGS: Record<string, string> = {
     "На Starter и Pro ваш счёт никогда не превышает стоимость следующего тарифа за тот же месяц. Разница вычитается как корректировка до лучшей цены.",
   "An example month on Pro": "Пример месяца на Pro",
   "Pro plan": "Тариф Pro",
-  "AED 449.00": "AED 449.00",
+
   "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
     "Свой адрес отправителя, свой номер WhatsApp, дополнительный филиал и 2 входа для сотрудников",
-  "AED 371.00": "AED 371.00",
+
   "Payroll and WPS for 19 employees": "Зарплаты и WPS для 19 сотрудников",
-  "AED 185.00": "AED 185.00",
+
   "Use above the allowances": "Расход сверх лимитов",
-  "AED 202.40": "AED 202.40",
+
   Subtotal: "Промежуточный итог",
-  "AED 1,207.40": "AED 1,207.40",
-  "Best-price adjustment: Business would bill AED 1,115.40":
-    "Корректировка до лучшей цены: на Business счёт был бы AED 1,115.40",
-  "-AED 92.00": "-AED 92.00",
+
+  "Best-price adjustment: Business would bill {{price:example.next}}":
+    "Корректировка до лучшей цены: на Business счёт был бы {{price:example.next}}",
+
   "You pay": "К оплате",
-  "AED 1,115.40": "AED 1,115.40",
+
   "At 85% of the step up, the console shows what Business would include for the difference.":
     "Когда вы набираете 85% стоимости перехода, панель управления показывает, что за разницу включает Business.",
 
@@ -373,9 +383,7 @@ export const STRINGS: Record<string, string> = {
   "Card fee and how we help": "Комиссия за карты и как мы помогаем",
   "Athletes, on the busiest day": "Спортсмены в самый загруженный день",
   "Each athlete above the cap plus 5%": "Каждый спортсмен сверх лимита плюс 5%",
-  "AED 3.00": "AED 3.00",
-  "AED 2.00": "AED 2.00",
-  "AED 1.25": "AED 1.25",
+
   "AI credits": "ИИ-кредиты",
   "20 GB": "20 ГБ",
   "100 GB": "100 ГБ",
@@ -391,29 +399,18 @@ export const STRINGS: Record<string, string> = {
     "Безопасность для родителей, выдача ребёнка и журнал доступа для семей",
   "Online payments, invoices and memberships": "Онлайн-платежи, счета и абонементы",
   "Academy website, look and e-signatures": "Сайт академии, фирменный стиль и электронные подписи",
-  "AED 29.00": "AED 29.00",
-  "AED 299.00": "AED 299.00",
-  "AED 149.00": "AED 149.00",
-  "AED 99.00": "AED 99.00",
-  "AED 79.00 for 5": "AED 79.00 за 5 сотрудников",
-  "AED 59.00 for 5": "AED 59.00 за 5 сотрудников",
-  "AED 199.00": "AED 199.00",
-  "AED 749.00": "AED 749.00",
-  "AED 549.00": "AED 549.00",
-  "AED 169.00": "AED 169.00",
+
+  "{{price:addon.payroll.starter}} for 5": "{{price:addon.payroll.starter}} за 5 сотрудников",
+  "{{price:addon.payroll.pro}} for 5": "{{price:addon.payroll.pro}} за 5 сотрудников",
+
   "Background check, each": "Проверка биографии, за каждую",
-  "AED 235.00": "AED 235.00",
+
   "Price shown at checkout, on every plan": "Цена показывается при оформлении, на любом тарифе",
-  "AED 79.00": "AED 79.00",
-  "AED 349.00": "AED 349.00",
-  "AED 329.00": "AED 329.00",
-  "AED 15.00": "AED 15.00",
-  "AED 12.00": "AED 12.00",
+
   "Premium support, 4-hour response": "Премиальная поддержка, ответ за 4 часа",
-  "AED 419.00": "AED 419.00",
+
   "Guided onboarding, once": "Запуск с наставником, единоразово",
-  "AED 1,900.00": "AED 1,900.00",
-  "AED 2,900.00": "AED 2,900.00",
+
   "Card fee on family payments": "Комиссия за карты при платежах семей",
   "Email, 2 working days": "Почта, 2 рабочих дня",
   "Chat, 1 working day": "Чат, 1 рабочий день",

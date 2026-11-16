@@ -13,15 +13,10 @@
  * Prices, allowances, the trial, the sport and language counts come from code, never typed.
  * Shots are captured from the v43 boards (`scripts/land-shot.mjs`) into `public/shots/home/`.
  */
-import {
-  ACADEMY_PLAN_IDS,
-  ADD_ONS,
-  REGISTRY_SPORTS,
-  TRIAL_DAYS,
-  currencyExponent,
-} from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, REGISTRY_SPORTS, TRIAL_DAYS } from "@academorix/domain";
 
 import { LOCALES } from "../../../../i18n/locale";
+import { price } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type {
   AnyDoc,
@@ -105,28 +100,11 @@ const shot = (
   ...(status ? { status } : {}),
 });
 
-/** Money from integer minor units with every decimal it is charged in: "AED 29.00" (owner, 15 Nov). */
-const aed = (minor: number) => {
-  const exp = currencyExponent("AED");
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "AED",
-    currencyDisplay: "code",
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  }).format(minor / 10 ** exp);
-};
-
 /**
  * Own domain: the owner's decision (15 Nov) makes it a priced add-on on every plan; the price is the
- * price book's (its first priced plan).
+ * price book's Starter price, a token the content loader fills from the public catalogue.
  */
-const OWN_DOMAIN_PRICE = (() => {
-  const def = ADD_ONS.own_domain;
-  const plan = ACADEMY_PLAN_IDS.find((p) => def.perPlan[p].kind === "price");
-  const on = plan ? def.perPlan[plan] : undefined;
-  return on?.kind === "price" ? aed(on.amount.AED) : "";
-})();
+const OWN_DOMAIN_PRICE = price("addon.own_domain.starter");
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const numberWord = (n: number) => WORDS[n] ?? String(n);
@@ -899,7 +877,7 @@ const LANGUAGES: HomeLanguagesSection = {
     eastern: "AED ٤٥٠٫٠٠",
     latinNote: "Latin, the default",
     easternNote: "Chosen by the person",
-    amount: "3,299.00",
+    amount: "1,234.00",
     currencies: ["AED", "SAR", "USD"],
     ownWord: "Level 4 gymnastics",
   },

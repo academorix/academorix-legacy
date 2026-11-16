@@ -48,8 +48,8 @@ export const STRINGS: Record<string, string> = {
   "Four records, checked for you": "أربعة سجلات نتحقق منها نيابة عنك",
   "If a record is removed, sending moves back to Academorix at once, so nothing is lost":
     "إذا أزيل سجل، يعود الإرسال فورا عبر Academorix فلا يضيع شيء",
-  "AED 149.00 a month on Starter and Pro, included on Business and Enterprise":
-    "AED 149.00 في الشهر على خطتي المبتدئين والاحترافية، ومشمولة في خطتي الأعمال والمؤسسات",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro, included on Business and Enterprise":
+    "{{price:addon.email_sender.starter}} في الشهر على خطتي المبتدئين والاحترافية، ومشمولة في خطتي الأعمال والمؤسسات",
   "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified":
     "مرسل البريد الخاص في لوحة التحكم: mail.elitesports.example مع العثور على سجلين من أربعة، وما تراه العائلات قبل التوثيق وبعده",
   "Until every record is found, emails keep going via Academorix.":
@@ -62,8 +62,8 @@ export const STRINGS: Record<string, string> = {
   "Your crest and name before anyone signs in": "شعارك واسمك قبل أن يسجل أحد دخوله",
   "Your colours on every screen once they are in": "ألوانك على كل شاشة بعد الدخول",
   "Your own app in the stores": "تطبيقك الخاص في المتاجر",
-  "A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. From Business: AED 749.00 a month billed yearly, plus AED 2,900.00 to set up. AED 549.00 a month on Enterprise.":
-    "نسخة مستقلة باسم أكاديميتك وأيقونتها وصفحتها في المتجر، تحت حسابي Apple وGoogle الخاصين بك. من خطة الأعمال: AED 749.00 في الشهر بفوترة سنوية، مع AED 2,900.00 للإعداد. وAED 549.00 في الشهر على خطة المؤسسات.",
+  "A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. From Business: {{price:addon.branded_app.business}} a month billed yearly, plus {{price:addon.branded_app.business.setup}} to set up. {{price:addon.branded_app.enterprise}} a month on Enterprise.":
+    "نسخة مستقلة باسم أكاديميتك وأيقونتها وصفحتها في المتجر، تحت حسابي Apple وGoogle الخاصين بك. من خطة الأعمال: {{price:addon.branded_app.business}} في الشهر بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد. و{{price:addon.branded_app.enterprise}} في الشهر على خطة المؤسسات.",
   "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix":
     "تطبيق Academorix على الهاتف: شاشة ابحث عن أكاديميتك، وقد كتب elite.academorix.com وعثر على Elite Sports Academy، بدعم من Academorix",
   "Today: one Academorix app, branded at sign-in.":
@@ -141,8 +141,8 @@ export const STRINGS: Record<string, string> = {
   "No Powered by Academorix": "بلا عبارة Powered by Academorix",
   "Your crest, colours and name show on every plan. White label also removes our name from the places families and staff see, and brings your own fonts.":
     "يظهر شعارك وألوانك واسمك في كل خطة. وتزيل العلامة البيضاء اسمنا من الأماكن التي تراها العائلات والموظفون، وتتيح خطوطك الخاصة.",
-  "AED 299.00 a month from Pro. Included on Business and Enterprise.":
-    "AED 299.00 في الشهر من الخطة الاحترافية. ومشمولة في خطتي الأعمال والمؤسسات.",
+  "{{price:addon.white_label.pro}} a month from Pro. Included on Business and Enterprise.":
+    "{{price:addon.white_label.pro}} في الشهر من الخطة الاحترافية. ومشمولة في خطتي الأعمال والمؤسسات.",
   "Where white label removes Powered by Academorix":
     "أين تزيل العلامة البيضاء عبارة Powered by Academorix",
   "With white label": "مع العلامة البيضاء",
@@ -175,14 +175,14 @@ export const STRINGS: Record<string, string> = {
   // Prices
   Prices: "الأسعار",
   "Your brand, by plan": "علامتك التجارية، حسب الخطة",
-  "A month, in UAE dirhams, no VAT charged. Each add-on has one price, bought once in Apps.":
-    "في الشهر، بالدرهم الإماراتي، دون ضريبة القيمة المضافة. لكل إضافة سعر واحد، وتشترى مرة واحدة من Apps.",
+  "A month, in {{currency}}, no VAT charged. Each add-on has one price, bought once in Apps.":
+    "في الشهر، بـ {{currency}}، دون ضريبة القيمة المضافة. لكل إضافة سعر واحد، وتشترى مرة واحدة من Apps.",
   "See every add-on": "شاهد كل الإضافات",
   "Brand add-ons by plan": "إضافات العلامة التجارية حسب الخطة",
   "Crest, colours and name": "الشعار والألوان والاسم",
   "SMS sender name, through your own provider": "اسم مرسل الرسائل النصية، عبر مزودك الخاص",
-  "The branded store app also costs AED 2,900.00 once to set up, and needs Apple and Google developer accounts in your academy's name.":
-    "يكلف تطبيق المتجر بعلامتك أيضا AED 2,900.00 مرة واحدة للإعداد، ويحتاج إلى حسابي مطور لدى Apple وGoogle باسم أكاديميتك.",
+  "The branded store app also costs {{price:addon.branded_app.business.setup}} once to set up, and needs Apple and Google developer accounts in your academy's name.":
+    "يكلف تطبيق المتجر بعلامتك أيضا {{price:addon.branded_app.business.setup}} مرة واحدة للإعداد، ويحتاج إلى حسابي مطور لدى Apple وGoogle باسم أكاديميتك.",
 
   // Close
   "See your academy in your own colours": "شاهد أكاديميتك بألوانك",

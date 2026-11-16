@@ -18,6 +18,7 @@ import {
   text,
   typed,
   typedList,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const TOKENS =
@@ -258,7 +259,7 @@ export const foundingFaq = defineSection(
       "faqItem",
       [
         str("q", { title: "Question", required: true }),
-        text("a", { title: "Answer", required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, title: "Answer", required: true }),
       ],
       { required: true, preview: { select: { title: "q", subtitle: "a" } } },
     ),

@@ -15,17 +15,14 @@
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
-import { METERS, TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
 
-/** A per-check price from the price book, formatted ("AED 5.00"). */
-const perCheck = (key: "checks.identity" | "checks.background") => {
-  const minor = METERS[key].overage?.AED;
-  return minor === undefined ? "" : formatPrice({ amountMinor: minor, currency: "AED" });
-};
+/** A per-check price from the price book: a token the content loader fills in the visitor's currency. */
+const perCheck = (key: "checks.identity" | "checks.background") => price(`meter.${key}`);
 
 const TRUST: PageDoc = {
   _type: "page",

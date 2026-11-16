@@ -1,7 +1,7 @@
-import { formatMoney, money } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
 
 import { LOCALES, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
+import { priceText } from "@/lib/marketing/prices/money";
 
 import {
   getAll,
@@ -63,7 +63,7 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
   const priced = (table: PriceTable) =>
     regions.flatMap((r) => {
       const minor = table[r.currency];
-      return minor === undefined ? [] : [formatMoney(money(minor, r.currency), locale)];
+      return minor === undefined ? [] : [priceText(minor, r.currency)];
     });
   const trial = plansSection?.trialBand;
   const glance = home?.sections.find((s): s is FactsSection => s._type === "facts");

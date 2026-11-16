@@ -17,6 +17,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const CATEGORIES = [
@@ -293,7 +294,7 @@ export const integrationBody = defineSection(
       str("title", { required: true }),
       objList("items", "integrationQuestion", [
         str("q", { required: true }),
-        text("a", { required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, required: true }),
       ]),
     ]),
     obj(

@@ -9,6 +9,7 @@ export {
   minorOf,
   planOf,
   withCatalogue,
+  withPriceTokens,
   wireText,
   type CatalogueRead,
 } from "./catalogue";

@@ -956,9 +956,9 @@ export const STRINGS: Record<string, string> = {
     "Контакт бухгалтера школы для счетов и процесс заказа на покупку",
   "Plans school programmes choose": "Тарифы, которые выбирают школьные программы",
   "750 athletes · unlimited staff": "750 спортсменов · без ограничения сотрудников",
-  "AED 1,099.00": "AED 1,099.00",
+
   "2,000 athletes · 5 academies": "2,000 спортсменов · 5 академий",
-  "From AED 3,299.00": "От AED 3,299.00",
+  "From {{price:plan.enterprise.month}}": "От {{price:plan.enterprise.month}}",
   "a month, 12 months": "в месяц, 12 месяцев",
   "No VAT charged. Starter and Pro suit a single school club.":
     "НДС не взимается. Starter и Pro подходят для одного школьного кружка.",

@@ -1,10 +1,12 @@
 /**
  * What an add-on page says about money and about whether it can be had today: the price capsule,
- * the "Price by plan" table and the status, all read from the price book (`@academorix/domain`
- * `ADD_ONS`, `PLAN_CATALOGUE`, `METERS`, `VIDEO_PACKS`) and formatted from integer minor units. The
- * design lane's content files carry price lines too; they are never copied: the generator
- * (`scripts/land-addons-docs.mjs`) compares them with what this file says and writes the
- * differences to `scripts/land-addons-price-report.json`.
+ * the "Price by plan" table and the status. The structure (which plans sell it, which include it,
+ * what it needs) is read from the price book (`@academorix/domain` `ADD_ONS`); every amount is a
+ * price TOKEN (`{{price:addon.<id>.<plan>}}`, `lib/marketing/prices/tokens.ts`) that the content
+ * loader fills from the public catalogue in the visitor's currency. No amount is formatted or typed
+ * here. The design lane's content files carry price lines too: the generator
+ * (`scripts/land-addons-docs.mjs`) writes tokens into them, and `scripts/prices-in-content.test.mjs`
+ * fails when a literal amount comes back.
  *
  * The words of the grammar ("a month on", "Needs Pro or higher") are the page's own text, in
  * English; the numbers are never typed.
@@ -16,11 +18,11 @@ import {
   METERS,
   PLAN_CATALOGUE,
   VIDEO_PACKS,
-  currencyExponent,
   type AcademyPlanId,
   type AddOnId,
 } from "@academorix/domain";
 
+import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
 /** The sixteen add-on pages, in the order of the design lane's hand-off. */
@@ -66,19 +68,17 @@ export const ADDON_OF: Readonly<Record<AddOnSlug, AddOnId | null>> = {
 
 /* ─── formatting ────────────────────────────────────────────────────────────────────────── */
 
-/** "AED 29.00": the currency code and every decimal it is charged in (PAGE-TYPES 16, 22). */
-export function aed(minor: number): string {
-  const exp = currencyExponent("AED");
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "AED",
-    currencyDisplay: "code",
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  })
-    .format(minor / 10 ** exp)
-    .replace(/ /g, " ");
-}
+/**
+ * Own domain: the owner's rule (15 Nov 2026) is "a priced add-on on every plan" and the price book
+ * still includes it from Pro. These pages follow the price book's structure (so the table says
+ * "Included" on Pro); the amount is always Starter's, `addon.own_domain.starter`, wherever the
+ * sentence names it. The conflict is reported, not resolved here: the price book is the build lane's.
+ */
+const onPlan = (id: AddOnId, p: AcademyPlanId) => ADD_ONS[id].perPlan[p];
+
+/** The price token of an add-on's flat price on a plan (`.setup` / `.unit` for the other two). */
+const tok = (id: AddOnId, p: AcademyPlanId, part?: "setup" | "unit"): string =>
+  price(`addon.${id}.${p}${part ? `.${part}` : ""}`);
 
 const n = (v: number) => new Intl.NumberFormat("en-US").format(v);
 const NAME = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
@@ -90,17 +90,19 @@ const AT_CHECKOUT = "Price shown at checkout";
 /* ─── what the price book says about one add-on ─────────────────────────────────────────── */
 
 const plansWhere = (id: AddOnId, kind: "included" | "price" | "not_sold" | "contract") =>
-  ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === kind);
+  ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => onPlan(id, p).kind === kind);
 
+/** The flat price on a plan, in the book's own currency: used only to compare plans, never printed. */
 const amountOn = (id: AddOnId, p: AcademyPlanId): number | null => {
-  const on = ADD_ONS[id].perPlan[p];
+  const on = onPlan(id, p);
   return on.kind === "price" ? on.amount.AED : null;
 };
 
-const setupOn = (id: AddOnId): number | null => {
+/** The first plan that charges a set-up fee for the add-on (its token is printed, never its value). */
+const setupPlan = (id: AddOnId): AcademyPlanId | null => {
   for (const p of ACADEMY_PLAN_IDS) {
-    const on = ADD_ONS[id].perPlan[p];
-    if (on.kind === "price" && on.setup) return on.setup.AED;
+    const on = onPlan(id, p);
+    if (on.kind === "price" && on.setup) return p;
   }
   return null;
 };
@@ -187,13 +189,12 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     const hours = ACADEMY_PLAN_IDS.map(
       (p: AcademyPlanId) => PLAN_CATALOGUE[p].allowances["video.footage_minutes"] / 60,
     );
-    const m = METERS["video.footage_minutes"];
     const pack = VIDEO_PACKS.video_10h;
     return {
-      lead: aed(m.overage?.AED ?? 0),
+      lead: price("meter.video.footage_minutes"),
       leadNote: "an hour of footage beyond your plan's allowance",
       lines: [
-        `Or ${pack.footageHours} hours for ${aed(pack.prices.AED ?? 0)}`,
+        `Or ${pack.footageHours} hours for ${price("pack.video_10h")}`,
         `Included each month: ${andList(
           ACADEMY_PLAN_IDS.map(
             (p: AcademyPlanId, i: number) =>
@@ -217,7 +218,7 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
         .map((x, i) => (i === 0 ? `${NAME(x.p)}` : `${n(x.q)} on ${NAME(x.p)}`))
         .join(", ")}`,
       lines: [
-        `Then ${aed(m.overage?.AED ?? 0)} per ${n(m.per)} requests`,
+        `Then ${price("meter.api.requests")} per ${n(m.per)} requests`,
         needsLine("developer_api", ""),
       ],
     };
@@ -240,10 +241,8 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     };
   }
   if (slug === "background-check") {
-    const per = ADD_ONS.background_checks.perPlan.starter;
-    const amount = per.kind === "price" ? (per.perUnit?.AED ?? 0) : 0;
     return {
-      lead: aed(amount),
+      lead: tok("background_checks", "starter", "unit"),
       leadNote: "a check, on every plan",
       lines: ["Billed per check, no monthly fee", "Needs any plan"],
     };
@@ -269,7 +268,7 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
   let leadNote = "";
   if (sold.length) {
     const first = sold[0]!;
-    lead = aed(amountOn(id, first)!);
+    lead = tok(id, first);
     const sameAll = sold.every((p) => amountOn(id, p) === amountOn(id, first));
     const per = def.billing === "year" ? "a month" : "a month";
     leadNote = sameAll
@@ -278,10 +277,10 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
         : `${per} on ${andList(sold.map(NAME))}`
       : `${per} on ${NAME(first)}, ${sold
           .slice(1)
-          .map((p) => `${aed(amountOn(id, p)!)} on ${NAME(p)}`)
+          .map((p) => `${tok(id, p)} on ${NAME(p)}`)
           .join(", ")}`;
     if (def.billing === "year") leadNote += ", billed yearly";
-    const inc = sold.map((p) => def.perPlan[p]).find((o) => o.kind === "price" && o.includedUnits);
+    const inc = sold.map((p) => onPlan(id, p)).find((o) => o.kind === "price" && o.includedUnits);
     if (unit && inc && inc.kind === "price" && inc.includedUnits)
       leadNote += `, with ${inc.includedUnits} ${unit.many}`;
   } else if (included.length) {
@@ -290,16 +289,19 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
   }
   if (sold.length && included.length) {
     const qty = included.map((p) => {
-      const on = def.perPlan[p];
+      const on = onPlan(id, p);
       return on.kind === "included" && on.quantity ? `${NAME(p)} for ${n(on.quantity)}` : NAME(p);
     });
     lines.push(`Included on ${andList(qty)}`);
   }
-  const perUnit = sold.map((p) => def.perPlan[p]).find((o) => o.kind === "price" && o.perUnit);
-  if (unit && perUnit && perUnit.kind === "price" && perUnit.perUnit)
-    lines.push(`Then ${aed(perUnit.perUnit.AED)} an ${unit.one} a month`);
-  const setup = setupOn(id);
-  if (setup) lines.push(`Set-up ${aed(setup)} once`);
+  const perUnitPlan = sold.find((p) => {
+    const o = onPlan(id, p);
+    return o.kind === "price" && o.perUnit;
+  });
+  if (unit && perUnitPlan)
+    lines.push(`Then ${tok(id, perUnitPlan, "unit")} an ${unit.one} a month`);
+  const setup = setupPlan(id);
+  if (setup) lines.push(`Set-up ${tok(id, setup, "setup")} once`);
   lines.push(needsLine(id, "Needs any plan"));
   return { lead, leadNote, lines };
 }
@@ -308,14 +310,14 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
 
 function planCell(id: AddOnId, p: AcademyPlanId): AoPriceCell {
   const def = ADD_ONS[id];
-  const on = def.perPlan[p];
+  const on = onPlan(id, p);
   switch (on.kind) {
     case "included":
       return { text: "Included", kind: "yes" };
     case "price":
       return on.amount.AED === 0 && on.perUnit
-        ? { text: `${aed(on.perUnit.AED)} a check`, kind: "price" }
-        : { text: aed(on.amount.AED), kind: "price" };
+        ? { text: `${tok(id, p, "unit")} a check`, kind: "price" }
+        : { text: tok(id, p), kind: "price" };
     case "contract":
       return { text: "By contract", kind: "price" };
     case "not_sold":
@@ -337,12 +339,11 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
   const id = ADDON_OF[slug];
   const columns = ACADEMY_PLAN_IDS.map(NAME);
   const rows: AoPriceTable["rows"] = [];
-  let caption = `${titleFor(slug)} price by plan, in UAE dirhams a month`;
+  let caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month`;
   const note = "No VAT charged on Academorix prices.";
 
   if (slug === "video-analysis") {
-    const m = METERS["video.footage_minutes"];
-    caption = `${titleFor(slug)} price by plan, in UAE dirhams a month and an hour`;
+    caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month and an hour`;
     rows.push({ label: ROW_PRICE, cells: same("Included", "yes") });
     rows.push({
       label: "Footage hours included, a month",
@@ -351,10 +352,13 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
         kind: "price" as const,
       })),
     });
-    rows.push({ label: "Each extra hour", cells: same(aed(m.overage?.AED ?? 0), "price") });
+    rows.push({
+      label: "Each extra hour",
+      cells: same(price("meter.video.footage_minutes"), "price"),
+    });
     rows.push({
       label: `Ten hours at once (${VIDEO_PACKS.video_10h.videos} matches)`,
-      cells: same(aed(VIDEO_PACKS.video_10h.prices.AED ?? 0), "price"),
+      cells: same(price("pack.video_10h"), "price"),
     });
   } else if (slug === "developer-api") {
     const m = METERS["api.requests"];
@@ -375,7 +379,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       label: `Each ${n(m.per)} requests beyond that`,
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) =>
         ADD_ONS.developer_api.perPlan[p].kind === "included"
-          ? { text: aed(m.overage?.AED ?? 0), kind: "price" as const }
+          ? { text: price("meter.api.requests"), kind: "price" as const }
           : { text: "Needs Business", kind: "no" as const },
       ),
     });
@@ -388,9 +392,10 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     rows.push({ label: "Envelopes, fair use a month", cells: same("500", "price") });
     rows.push({ label: "Needs", cells: same("Any plan") });
   } else if (slug === "background-check") {
-    const per = ADD_ONS.background_checks.perPlan.starter;
-    const amount = per.kind === "price" ? (per.perUnit?.AED ?? 0) : 0;
-    rows.push({ label: "Price, a check", cells: same(aed(amount), "price") });
+    rows.push({
+      label: "Price, a check",
+      cells: same(tok("background_checks", "starter", "unit"), "price"),
+    });
     rows.push({ label: "Monthly fee", cells: same("None", "yes") });
     rows.push({ label: "Needs", cells: same("Any plan") });
   } else if (!id) {
@@ -414,14 +419,14 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     });
     const unit = UNIT[slug];
     const hasUnits = ACADEMY_PLAN_IDS.some((p: AcademyPlanId) => {
-      const on = def.perPlan[p];
+      const on = onPlan(id, p);
       return (on.kind === "included" && on.quantity) || (on.kind === "price" && on.includedUnits);
     });
     if (unit && hasUnits) {
       rows.push({
         label: `${unit.many[0]!.toUpperCase()}${unit.many.slice(1)} covered`,
         cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => {
-          const on = def.perPlan[p];
+          const on = onPlan(id, p);
           const q =
             on.kind === "included" ? on.quantity : on.kind === "price" ? on.includedUnits : 0;
           return { text: q ? n(q) : "None", kind: q ? ("price" as const) : ("no" as const) };
@@ -430,22 +435,21 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       rows.push({
         label: `Each ${unit.one} beyond that, a month`,
         cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => {
-          const on = def.perPlan[p];
+          const on = onPlan(id, p);
           const per = on.kind === "included" || on.kind === "price" ? on.perUnit : undefined;
           return per
-            ? { text: aed(per.AED), kind: "price" as const }
+            ? { text: tok(id, p, "unit"), kind: "price" as const }
             : { text: "Not sold", kind: "no" as const };
         }),
       });
     }
-    const setup = setupOn(id);
-    if (setup)
+    if (setupPlan(id))
       rows.push({
         label: "Set-up, once",
         cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => {
-          const on = def.perPlan[p];
+          const on = onPlan(id, p);
           return on.kind === "price" && on.setup
-            ? { text: aed(on.setup.AED), kind: "price" as const }
+            ? { text: tok(id, p, "setup"), kind: "price" as const }
             : on.kind === "included"
               ? { text: "None", kind: "yes" as const }
               : { text: "Not sold", kind: "no" as const };
@@ -455,7 +459,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     rows.push({
       label: "How you get it",
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => {
-        const k = def.perPlan[p].kind;
+        const k = onPlan(id, p).kind;
         return {
           text:
             k === "price"
@@ -469,7 +473,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       }),
     });
   }
-  return { caption, corner: "Prices in UAE dirhams", columns, rows, note };
+  return { caption, corner: `Prices in ${CURRENCY}`, columns, rows, note };
 }
 
 const TITLES: Partial<Record<AddOnSlug, string>> = {
@@ -492,18 +496,41 @@ const TITLES: Partial<Record<AddOnSlug, string>> = {
 };
 export const titleFor = (slug: AddOnSlug): string => TITLES[slug] ?? slug;
 
-/** Every amount (AED x.xx) and whole number a page's price text may legitimately carry. */
-export function knownAmounts(slug: AddOnSlug): Set<string> {
-  const out = new Set<string>();
-  const collect = (text: string) => {
-    for (const m of text.matchAll(/(?:AED\s)?\d(?:[\d,]*\d)?(?:\.\d+)?/g))
-      out.add(m[0]!.replace(/^AED\s/, ""));
+/**
+ * The price keys a page's own words may quote, by their AED amount in minor units: what the
+ * generator uses to turn an amount in the design lane's words into a token. A value that two keys
+ * share (nothing today) is left out, so it is never guessed.
+ */
+export function tokenKeysOf(slug: AddOnSlug): Map<number, string> {
+  const found = new Map<number, string[]>();
+  const add = (aed: number | undefined, key: string) => {
+    if (aed === undefined) return;
+    found.set(aed, [...(found.get(aed) ?? []), key]);
   };
-  const c = capsuleOf(slug);
-  collect(c.lead);
-  collect(c.leadNote);
-  c.lines.forEach(collect);
-  const t = tableOf(slug);
-  t.rows.forEach((r) => r.cells.forEach((x) => collect(x.text)));
+  const id = ADDON_OF[slug];
+  if (id) {
+    for (const p of ACADEMY_PLAN_IDS) {
+      const on = ADD_ONS[id].perPlan[p];
+      if (on.kind === "price") {
+        add(on.amount.AED, `addon.${id}.${p}`);
+        add(on.setup?.AED, `addon.${id}.${p}.setup`);
+      }
+      if ((on.kind === "price" || on.kind === "included") && on.perUnit)
+        add(on.perUnit.AED, `addon.${id}.${p}.unit`);
+    }
+  }
+  if (slug === "video-analysis") {
+    add(METERS["video.footage_minutes"].overage?.AED, "meter.video.footage_minutes");
+    add(VIDEO_PACKS.video_10h.prices.AED, "pack.video_10h");
+  }
+  if (slug === "developer-api") add(METERS["api.requests"].overage?.AED, "meter.api.requests");
+  // One key per value: the first plan's key stands for the same amount on the other plans.
+  const out = new Map<number, string>();
+  for (const [aed, keys] of found) {
+    const meaningful = [
+      ...new Set(keys.map((k) => k.replace(/\.(starter|pro|business|enterprise)/, ""))),
+    ];
+    if (meaningful.length === 1) out.set(aed, keys[0]!);
+  }
   return out;
 }

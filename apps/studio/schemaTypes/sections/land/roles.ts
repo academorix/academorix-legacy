@@ -14,6 +14,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 import { SHIP_STATUSES, SOLUTION_KINDS, SPORT_TINTS } from "../../lists";
 
@@ -276,7 +277,7 @@ export const roleQuestions = defineSection(
     objList(
       "items",
       "roleQuestion",
-      [str("q", { required: true }), text("a", { required: true })],
+      [str("q", { required: true }), text("a", { description: PRICE_TOKEN_NOTE, required: true })],
       {
         required: true,
         preview: { select: { title: "q" } },

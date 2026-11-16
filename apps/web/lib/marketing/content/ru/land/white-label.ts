@@ -48,8 +48,8 @@ export const STRINGS: Record<string, string> = {
   "Four records, checked for you": "Четыре записи, которые мы проверяем за вас",
   "If a record is removed, sending moves back to Academorix at once, so nothing is lost":
     "Если запись удалить, отправка сразу вернётся к Academorix, и ничего не потеряется",
-  "AED 149.00 a month on Starter and Pro, included on Business and Enterprise":
-    "AED 149.00 в месяц на Starter и Pro, входит в Business и Enterprise",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro, included on Business and Enterprise":
+    "{{price:addon.email_sender.starter}} в месяц на Starter и Pro, входит в Business и Enterprise",
   "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified":
     "Свой адрес отправителя в панели управления: mail.elitesports.example, найдены две записи из четырёх, и что видят семьи до и после подтверждения",
   "Until every record is found, emails keep going via Academorix.":
@@ -62,8 +62,8 @@ export const STRINGS: Record<string, string> = {
   "Your crest and name before anyone signs in": "Ваш герб и название ещё до входа",
   "Your colours on every screen once they are in": "Ваши цвета на каждом экране после входа",
   "Your own app in the stores": "Ваше приложение в магазинах",
-  "A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. From Business: AED 749.00 a month billed yearly, plus AED 2,900.00 to set up. AED 549.00 a month on Enterprise.":
-    "Отдельная сборка с названием, значком и страницей вашей академии в магазине, под вашими аккаунтами Apple и Google. Начиная с Business: AED 749.00 в месяц при оплате за год, плюс AED 2,900.00 за настройку. На Enterprise AED 549.00 в месяц.",
+  "A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. From Business: {{price:addon.branded_app.business}} a month billed yearly, plus {{price:addon.branded_app.business.setup}} to set up. {{price:addon.branded_app.enterprise}} a month on Enterprise.":
+    "Отдельная сборка с названием, значком и страницей вашей академии в магазине, под вашими аккаунтами Apple и Google. Начиная с Business: {{price:addon.branded_app.business}} в месяц при оплате за год, плюс {{price:addon.branded_app.business.setup}} за настройку. На Enterprise {{price:addon.branded_app.enterprise}} в месяц.",
   "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix":
     "Приложение Academorix на телефоне: экран «Найдите свою академию», введён адрес elite.academorix.com, найдена Elite Sports Academy, на платформе Academorix",
   "Today: one Academorix app, branded at sign-in.":
@@ -142,8 +142,8 @@ export const STRINGS: Record<string, string> = {
   "No Powered by Academorix": "Без надписи Powered by Academorix",
   "Your crest, colours and name show on every plan. White label also removes our name from the places families and staff see, and brings your own fonts.":
     "Ваш герб, цвета и название видны на любом тарифе. White label ещё и убирает наше имя из мест, которые видят семьи и сотрудники, и добавляет ваши шрифты.",
-  "AED 299.00 a month from Pro. Included on Business and Enterprise.":
-    "AED 299.00 в месяц начиная с Pro. Входит в Business и Enterprise.",
+  "{{price:addon.white_label.pro}} a month from Pro. Included on Business and Enterprise.":
+    "{{price:addon.white_label.pro}} в месяц начиная с Pro. Входит в Business и Enterprise.",
   "Where white label removes Powered by Academorix":
     "Где white label убирает надпись Powered by Academorix",
   "With white label": "С white label",
@@ -176,14 +176,14 @@ export const STRINGS: Record<string, string> = {
   // Prices
   Prices: "Цены",
   "Your brand, by plan": "Ваш бренд по тарифам",
-  "A month, in UAE dirhams, no VAT charged. Each add-on has one price, bought once in Apps.":
-    "В месяц, в дирхамах ОАЭ, НДС не взимается. У каждого дополнения одна цена, оно подключается один раз в Apps.",
+  "A month, in {{currency}}, no VAT charged. Each add-on has one price, bought once in Apps.":
+    "В месяц, в {{currency}}, НДС не взимается. У каждого дополнения одна цена, оно подключается один раз в Apps.",
   "See every add-on": "Все дополнения",
   "Brand add-ons by plan": "Дополнения для бренда по тарифам",
   "Crest, colours and name": "Герб, цвета и название",
   "SMS sender name, through your own provider": "Имя отправителя SMS через вашего провайдера",
-  "The branded store app also costs AED 2,900.00 once to set up, and needs Apple and Google developer accounts in your academy's name.":
-    "Фирменное приложение в магазинах также стоит AED 2,900.00 за разовую настройку и требует аккаунтов разработчика Apple и Google на имя вашей академии.",
+  "The branded store app also costs {{price:addon.branded_app.business.setup}} once to set up, and needs Apple and Google developer accounts in your academy's name.":
+    "Фирменное приложение в магазинах также стоит {{price:addon.branded_app.business.setup}} за разовую настройку и требует аккаунтов разработчика Apple и Google на имя вашей академии.",
 
   // Close
   "See your academy in your own colours": "Увидьте свою академию в своих цветах",

@@ -19,19 +19,15 @@ import {
   ADD_ONS,
   PLAN_CATALOGUE,
   defaultDataRegion,
-  quotableVersionAt,
-  quotedMonthlyMinor,
 } from "@academorix/domain";
 
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
 const n = (v: number) => v.toLocaleString("en-US");
-const money = (minor: number) =>
-  formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** "2,000 athletes and 5 academies, more as agreed". */
 const CAPACITY = (() => {
@@ -44,20 +40,11 @@ const CAPACITY = (() => {
   return `${parts.join(" and ")}, more as agreed`;
 })();
 
-/** "From AED 3,299.00 a month, 12 months. No VAT charged", from the price book in force today. */
+/** "From <Enterprise price> a month, 12 months. No VAT charged": the price is a token. */
 const PRICE = (() => {
-  const version = quotableVersionAt(new Date(), "high", ACADEMY_PLAN_CURRENCY)?.version;
-  const quoted =
-    version === undefined
-      ? null
-      : quotedMonthlyMinor(
-          { book: "high", version, currency: ACADEMY_PLAN_CURRENCY },
-          "enterprise",
-        );
-  const minor = quoted ?? ENTERPRISE.monthlyPriceMinor;
   const from = ENTERPRISE.priceFrom ? "From " : "";
   const term = PLAN_CATALOGUE.enterprise.minimumTermMonths;
-  return `${from}${money(minor)} a month, ${term} months. No VAT charged`;
+  return `${from}${price("plan.enterprise.month")} a month, ${term} months. No VAT charged`;
 })();
 
 /**
@@ -68,7 +55,7 @@ const PRICE = (() => {
 const OWN_DOMAIN = (() => {
   const sold = Object.values(ADD_ONS.own_domain.perPlan).find((p) => p.kind === "price");
   if (sold?.kind !== "price") return "Add-on, on every plan";
-  return `Add-on, ${money(sold.amount[ACADEMY_PLAN_CURRENCY])} a month, on every plan`;
+  return `Add-on, ${price("addon.own_domain.starter")} a month, on every plan`;
 })();
 
 const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;

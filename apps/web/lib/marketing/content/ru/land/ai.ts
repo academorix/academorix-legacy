@@ -8,38 +8,28 @@
  */
 import {
   ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLAN_IDS,
   AI_TOKEN_CREDITS_PER_MONTH,
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
-  currencyExponent,
   type AcademyPlanId,
 } from "@academorix/domain";
 
+import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
 
 const en = (v: number) => v.toLocaleString("en-US");
 const n = (v: number) => v.toLocaleString("ru-RU");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
-/** "AED 249.00": the code and every decimal the currency is charged in, from minor units. */
-const price = (minor: number) => {
-  const exp = currencyExponent(ACADEMY_PLAN_CURRENCY);
-  const amount = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  }).format(minor / 10 ** exp);
-  return `${ACADEMY_PLAN_CURRENCY} ${amount}`;
-};
-const packPrice = (id: (typeof SIDEKICK_PACK_IDS)[number]) =>
-  price(SIDEKICK_PACKS[id].prices[ACADEMY_PLAN_CURRENCY] ?? 0);
-/** The English plan price the document prints ("AED 249.00", "from AED 3,299.00"). */
+const packPrice = (id: (typeof SIDEKICK_PACK_IDS)[number]) => priceTok(`pack.${id}`);
+/** The English plan price the document prints: a price token ("from <token>" for Enterprise). */
+const planPrice = (p: AcademyPlanId) => priceTok(`plan.${p}.month`);
 const enPlanPrice = (p: AcademyPlanId) =>
-  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${price(ACADEMY_PLANS[p].monthlyPriceMinor)}`;
+  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${planPrice(p)}`;
 const plan = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
 void plan;
 
-/** "500 credits for AED 49.00, 2,000 for AED 169.00, …" (English, as the document builds it). */
+/** "500 credits for <price>, 2,000 for <price>, …" (English, as the document builds it). */
 const enPacks = SIDEKICK_PACK_IDS.map((id, i) =>
   i === 0
     ? `${en(SIDEKICK_PACKS[id].credits)} credits for ${packPrice(id)}`
@@ -175,7 +165,7 @@ export const STRINGS: Record<string, string> = {
   ...Object.fromEntries(
     ACADEMY_PLAN_IDS.map((p) => [
       enPlanPrice(p),
-      `${ACADEMY_PLANS[p].priceFrom ? "от " : ""}${price(ACADEMY_PLANS[p].monthlyPriceMinor)}`,
+      `${ACADEMY_PLANS[p].priceFrom ? "от " : ""}${planPrice(p)}`,
     ]),
   ),
 

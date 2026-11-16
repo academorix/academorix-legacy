@@ -101,13 +101,13 @@ export const STRINGS: Record<string, string> = {
   "A long free address looks like someone else's": "Длинный бесплатный адрес выглядит чужим",
   "Families type your name and land somewhere they do not recognise, or on a link nobody remembers.":
     "Семья вводит ваше название и попадает куда-то не туда или на ссылку, которую никто не запомнит.",
-  "Add your own domain: AED 29.00 a month on Starter, included on Pro, Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
-    "Подключите свой домен: AED 29.00 в месяц на Starter, входит в Pro, Business и Enterprise. Каждый шаг объясняет, что будет дальше, а если домен застрял, видно, какая запись неверна и как её исправить.",
+  "Add your own domain: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
+    "Подключите свой домен: {{price:addon.own_domain.starter}} в месяц на Starter, входит в Pro, Business и Enterprise. Каждый шаг объясняет, что будет дальше, а если домен застрял, видно, какая запись неверна и как её исправить.",
   "Own domain for the site and the sign-up page": "Свой домен для сайта и страницы регистрации",
   "Certificate issued and renewed for you": "Сертификат выпускается и продлевается за вас",
   "Both addresses keep working while DNS settles": "Оба адреса работают, пока обновляется DNS",
-  "AED 29.00 a month on Starter, included on Pro, Business and Enterprise":
-    "AED 29.00 в месяц на Starter, входит в Pro, Business и Enterprise",
+  "{{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise":
+    "{{price:addon.own_domain.starter}} в месяц на Starter, входит в Pro, Business и Enterprise",
   "Own domain in the console: added, DNS found, certificate, live, and the academy's site in Arabic on a phone":
     "Свой домен в консоли: добавлен, DNS найден, сертификат, запущен, и сайт академии на арабском на телефоне",
   "Own domain: added, DNS found, certificate, live":
@@ -157,8 +157,8 @@ export const STRINGS: Record<string, string> = {
   "Day 2": "День 2",
   "Publish shows what changed. The site goes live at the free address.":
     "Публикация показывает, что изменилось. Сайт выходит в сеть по бесплатному адресу.",
-  "Add the own domain elitesports.example: AED 29.00 a month on Starter, included on Pro, Business and Enterprise.":
-    "Подключите свой домен elitesports.example: AED 29.00 в месяц на Starter, входит в Pro, Business и Enterprise.",
+  "Add the own domain elitesports.example: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "Подключите свой домен elitesports.example: {{price:addon.own_domain.starter}} в месяц на Starter, входит в Pro, Business и Enterprise.",
   "Elite Sports Academy's site at elitesports.sites.academorix.com, and the same site in Arabic on a phone":
     "Сайт Elite Sports Academy на elitesports.sites.academorix.com и тот же сайт на арабском на телефоне",
   "See your academy online": "Посмотрите свою академию в сети",
@@ -503,61 +503,65 @@ export const STRINGS: Record<string, string> = {
   "Own domain": "Собственный домен",
   "Your site and sign-up on your own address. A month":
     "Ваш сайт и регистрация по вашему адресу. В месяц",
-  "AED 29.00": "AED 29.00",
+
   "No Powered by Academorix, your own fonts": "Без «Powered by Academorix», свои шрифты",
   not_sold: "not_sold",
   "Not sold": "Не продаётся",
-  "AED 299.00": "AED 299.00",
+
   "Email from your own address": "Почта с вашего адреса",
-  "AED 149.00": "AED 149.00",
+
   "Branded store app": "Приложение в магазинах под вашим брендом",
   "Your own Apple and Google accounts": "Ваши аккаунты Apple и Google",
-  "AED 749.00": "AED 749.00",
+
   "a month, billed yearly": "в месяц, оплата за год",
-  "AED 549.00": "AED 549.00",
-  "Set-up AED 2,900.00 once": "Настройка AED 2,900.00 один раз",
+
+  "Set-up {{price:addon.branded_app.business.setup}} once":
+    "Настройка {{price:addon.branded_app.business.setup}} один раз",
   "Reach families": "Связь с семьями",
   "Own WhatsApp number": "Собственный номер WhatsApp",
   "On Academorix's WhatsApp account": "В аккаунте WhatsApp Academorix",
-  "AED 99.00": "AED 99.00",
-  "Set-up AED 399.00 once. Your own WhatsApp account stays a free connection":
-    "Настройка AED 399.00 один раз. Подключение вашего аккаунта WhatsApp остаётся бесплатным",
+
+  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
+    "Настройка {{price:addon.whatsapp_number.starter.setup}} один раз. Подключение вашего аккаунта WhatsApp остаётся бесплатным",
   "500 minutes stored, 10,000 delivered": "500 минут хранения, 10,000 доставлено",
-  "AED 249.00": "AED 249.00",
-  "AED 199.00": "AED 199.00",
+
   "1,000 stored, 20,000 delivered": "1,000 хранения, 20,000 доставлено",
   "E-signatures": "Электронные подписи",
   "500 envelopes a month": "500 конвертов в месяц",
   "Run the people and the money": "Люди и деньги",
   "Pay runs, payslips and the WPS file": "Выплаты, расчётные листки и файл WPS",
-  "AED 79.00": "AED 79.00",
-  "5 employees, then AED 9.00 each": "5 сотрудников, затем AED 9.00 за каждого",
-  "AED 59.00": "AED 59.00",
-  "25, then AED 7.00 each": "25, затем AED 7.00 за каждого",
-  "100, then AED 5.00 each": "100, затем AED 5.00 за каждого",
+
+  "5 employees, then {{price:addon.payroll.pro.unit}} each":
+    "5 сотрудников, затем {{price:addon.payroll.pro.unit}} за каждого",
+  "5 employees, then {{price:addon.payroll.starter.unit}} each":
+    "5 сотрудников, затем {{price:addon.payroll.starter.unit}} за каждого",
+
+  "25, then {{price:addon.payroll.business.unit}} each":
+    "25, затем {{price:addon.payroll.business.unit}} за каждого",
+  "100, then {{price:addon.payroll.enterprise.unit}} each":
+    "100, затем {{price:addon.payroll.enterprise.unit}} за каждого",
   "Live on Business and Enterprise. Coming on Starter and Pro":
     "Работает на Business и Enterprise. Скоро на Starter и Pro",
   "Extra branch": "Дополнительный филиал",
   "Extra academy": "Дополнительная академия",
-  "AED 349.00": "AED 349.00",
-  "AED 329.00": "AED 329.00",
+
   "By contract": "По договору",
   "5 included": "5 входит",
   "Extra staff login": "Дополнительный вход для сотрудника",
-  "AED 15.00": "AED 15.00",
-  "AED 12.00": "AED 12.00",
+
   "On the pitch": "На поле",
   Wearables: "Носимые устройства",
   "Footbar, with guardian consent. Football athletes": "Footbar, с согласия опекуна. Футболисты",
-  "AED 6.00": "AED 6.00",
+
   "a connected athlete": "за подключённого спортсмена",
-  "AED 5.00": "AED 5.00",
-  "AED 4.00": "AED 4.00",
+
   "100 included": "100 входит",
-  "then AED 3.00": "затем AED 3.00",
+  "then {{price:addon.wearables.enterprise.unit}}":
+    "затем {{price:addon.wearables.enterprise.unit}}",
   "Match video review, in beta": "Разбор видео матчей, бета",
   "2 hours": "2 часа",
-  "then AED 29.00 an hour": "затем AED 29.00 в час",
+  "then {{price:meter.video.footage_minutes}} an hour":
+    "затем {{price:meter.video.footage_minutes}} в час",
   "4 hours": "4 часа",
   "8 hours": "8 часов",
   "24 hours": "24 часа",
@@ -568,12 +572,11 @@ export const STRINGS: Record<string, string> = {
   "Premium support": "Расширенная поддержка",
   "4 hour response, WhatsApp line, quarterly review":
     "Ответ за 4 часа, линия в WhatsApp, ежеквартальный разбор",
-  "AED 449.00": "AED 449.00",
-  "AED 419.00": "AED 419.00",
+
   "Data import and two trainings. Priced once": "Импорт данных и два обучения. Цена один раз",
-  "AED 1,900.00": "AED 1,900.00",
+
   "light (10 hours)": "лёгкий (10 часов)",
-  "AED 2,900.00": "AED 2,900.00",
+
   "12 month minimum term": "Минимальный срок 12 месяцев",
   "Coming outside Enterprise": "Скоро вне Enterprise",
   "Identity checks": "Проверка личности",
@@ -583,7 +586,7 @@ export const STRINGS: Record<string, string> = {
   "Background checks": "Проверка биографии",
   "UAE, adults. Staff can upload their own certificate free":
     "ОАЭ, взрослые. Сотрудники могут бесплатно загрузить собственную справку",
-  "AED 235.00": "AED 235.00",
+
   "For developers and growth": "Для разработчиков и роста",
   "API keys and a requests meter": "API-ключи и счётчик запросов",
   "100,000 requests": "100,000 запросов",
@@ -591,15 +594,15 @@ export const STRINGS: Record<string, string> = {
   "Live where included": "Работает там, где входит в тариф",
   "Ads connector": "Рекламный коннектор",
   "Accounts, hashed audiences, lead forms": "Кабинеты, аудитории в виде хешей, лид-формы",
-  "AED 169.00": "AED 169.00",
+
   Connections: "Подключения",
   "Stripe, your own Unifonic or Twilio account, your own WhatsApp account, calendar, accounting, Footbar link":
     "Stripe, ваш аккаунт Unifonic или Twilio, ваш аккаунт WhatsApp, календарь, бухгалтерия, связь с Footbar",
   "Never metered, never counted against a plan": "Никогда не измеряются и не учитываются в тарифе",
   Free: "Бесплатно",
   "Your provider bills you for its own service": "Поставщик выставляет вам счёт за свой сервис",
-  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is AED 29.00 a month on Starter, included on Pro, Business and Enterprise.":
-    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. НДС на цены Academorix не начисляется. Свой домен стоит AED 29.00 в месяц на Starter и входит в Pro, Business и Enterprise.",
+  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. НДС на цены Academorix не начисляется. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«Входит» значит, что это часть тарифа. «Скоро» значит, что оно спроектировано и оценено и включится в Apps, когда выйдет.",
   "Choose the service inside each app": "Выберите сервис внутри каждого приложения",
@@ -951,8 +954,8 @@ export const STRINGS: Record<string, string> = {
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.":
     "Выгрузите её в таблицу или CSV и загрузите так же. Ассистент читает названия ваших столбцов и составляет исправления, которые вы подтверждаете. Импорт истории прошлых занятий и посещаемости скоро.",
   "What does set-up cost?": "Сколько стоит настройка?",
-  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: AED 1,900.00 on Starter (light (10 hours)) and AED 2,900.00 on Pro and Business. Enterprise includes it.":
-    "Импорт, учебная академия и проверка готовности есть на каждом тарифе. Пошаговый онбординг, где мы импортируем ваши данные вместе с вами и проводим два обучения, — дополнение с разовой ценой: AED 1,900.00 на Starter (лёгкий (10 часов)) и AED 2,900.00 на Pro и Business. В Enterprise он входит.",
+  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
+    "Импорт, учебная академия и проверка готовности есть на каждом тарифе. Пошаговый онбординг, где мы импортируем ваши данные вместе с вами и проводим два обучения, — дополнение с разовой ценой: {{price:addon.guided_onboarding.starter}} на Starter (лёгкий (10 часов)) и {{price:addon.guided_onboarding.pro}} на Pro и Business. В Enterprise он входит.",
   "Can we leave?": "Можно ли уйти?",
   "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.":
     "Да. Выгружайте любой список в CSV, Excel или PDF, когда захотите. Если вы перестали платить, академия переходит в режим только чтения с сохранением всех данных, а закрытие академии заканчивается сертификатом об удалении.",

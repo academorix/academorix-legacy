@@ -4,9 +4,10 @@
  * P3, canvas v43; the colour preview from LandWhiteLabelMotionP2 in its settled state). The page is
  * new: no earlier document had this slug.
  *
- * Numbers come from code. Which plan includes a brand add-on, what it costs on the others and the
- * plan it needs are read from the price book (`@academorix/domain` `ADD_ONS`) and formatted from
- * integer minor units; the trial from `TRIAL_*`. Screens are captured from the board
+ * Numbers come from code. Which plan includes a brand add-on and the plan it needs are read from
+ * the price book (`@academorix/domain` `ADD_ONS`); what it costs is a price token
+ * (`{{price:addon.<id>.<plan>}}`, `lib/marketing/prices/tokens.ts`) the content loader fills from
+ * the public catalogue; the trial from `TRIAL_*`. Screens are captured from the board
  * (`scripts/land-shot.mjs`) and drawn live by the kit's `<Shot>`.
  */
 import {
@@ -14,11 +15,11 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   TRIAL_DAYS,
-  currencyExponent,
   type AcademyPlanId,
   type AddOnId,
 } from "@academorix/domain";
 
+import { CURRENCY, price } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "../../schema";
 
@@ -29,18 +30,9 @@ const NAME = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-/** "AED 29.00": the currency's code and every decimal it is charged in, as the pricing boards
- *  print prices (the shared `formatMoney` drops whole decimals). */
-const aed = (minor: number) => {
-  const exp = currencyExponent("AED");
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "AED",
-    currencyDisplay: "code",
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  }).format(minor / 10 ** exp);
-};
+/** The price token of an add-on's flat price (or set-up) on a plan. */
+const tok = (id: AddOnId, plan: AcademyPlanId, part?: "setup"): string =>
+  price(`addon.${id}.${plan}${part ? `.${part}` : ""}`);
 
 const plansWhere = (id: AddOnId, kind: "included" | "price" | "not_sold"): AcademyPlanId[] =>
   ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === kind);
@@ -51,11 +43,11 @@ const amountOn = (id: AddOnId, plan: AcademyPlanId): number | null => {
   return on.kind === "price" ? on.amount.AED : null;
 };
 
-/** The one-off set-up amount, where the add-on has one (minor units), else null. */
-const setupOf = (id: AddOnId): number | null => {
+/** The first plan that charges a one-off set-up fee for the add-on, else null. */
+const setupPlanOf = (id: AddOnId): AcademyPlanId | null => {
   for (const p of ACADEMY_PLAN_IDS) {
     const on = ADD_ONS[id].perPlan[p];
-    if (on.kind === "price" && on.setup) return on.setup.AED;
+    if (on.kind === "price" && on.setup) return p;
   }
   return null;
 };
@@ -67,14 +59,14 @@ function priceLine(id: AddOnId): string {
   const amounts = new Set(sold.map((p) => amountOn(id, p)));
   const parts: string[] = [];
   if (sold.length && amounts.size === 1) {
-    const value = aed(amountOn(id, sold[0]!)!);
+    const value = tok(id, sold[0]!);
     parts.push(
       sold.length === ACADEMY_PLAN_IDS.length
         ? `${value} a month on every plan`
         : `${value} a month on ${andList(sold.map(NAME))}`,
     );
   } else {
-    for (const p of sold) parts.push(`${aed(amountOn(id, p)!)} a month on ${NAME(p)}`);
+    for (const p of sold) parts.push(`${tok(id, p)} a month on ${NAME(p)}`);
   }
   if (included.length) parts.push(`included on ${andList(included.map(NAME))}`);
   return parts.join(", ");
@@ -87,7 +79,7 @@ function fromLine(id: AddOnId): string {
   const included = plansWhere(id, "included");
   const first = sold[0];
   const lead = first
-    ? `${aed(amountOn(id, first)!)} a month ${first === def.minimumPlan ? "from" : "on"} ${NAME(first)}.`
+    ? `${tok(id, first)} a month ${first === def.minimumPlan ? "from" : "on"} ${NAME(first)}.`
     : "";
   const inc = included.length ? ` Included on ${andList(included.map(NAME))}.` : "";
   return `${lead}${inc}`.trim();
@@ -98,10 +90,10 @@ function brandedAppLine(): string {
   const id: AddOnId = "branded_app";
   const [first, ...rest] = plansWhere(id, "price");
   if (!first) return "";
-  const setup = setupOf(id);
+  const setup = setupPlanOf(id);
   const yearly = ADD_ONS[id].billing === "year" ? " billed yearly" : "";
-  const lead = `From ${NAME(first)}: ${aed(amountOn(id, first)!)} a month${yearly}${setup ? `, plus ${aed(setup)} to set up` : ""}.`;
-  const more = rest.map((p) => `${aed(amountOn(id, p)!)} a month on ${NAME(p)}.`).join(" ");
+  const lead = `From ${NAME(first)}: ${tok(id, first)} a month${yearly}${setup ? `, plus ${tok(id, setup, "setup")} to set up` : ""}.`;
+  const more = rest.map((p) => `${tok(id, p)} a month on ${NAME(p)}.`).join(" ");
   return [lead, more].filter(Boolean).join(" ");
 }
 
@@ -113,7 +105,7 @@ function cell(id: AddOnId, plan: AcademyPlanId): WlCell {
     case "included":
       return { text: "Included", kind: "yes" };
     case "price":
-      return { text: aed(on.amount.AED), kind: "price" };
+      return { text: tok(id, plan), kind: "price" };
     case "contract":
       return { text: "By contract", kind: "price" };
     case "not_sold":
@@ -131,7 +123,7 @@ const row = (feature: string, id: AddOnId, status?: "coming") => ({
   cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => cell(id, p)),
 });
 
-const BRANDED_SETUP = setupOf("branded_app");
+const BRANDED_SETUP = setupPlanOf("branded_app");
 
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
@@ -441,7 +433,7 @@ const WHITE_LABEL: PageDoc = {
       anchor: "prices",
       eyebrow: "Prices",
       title: "Your brand, by plan",
-      lede: "A month, in UAE dirhams, no VAT charged. Each add-on has one price, bought once in Apps.",
+      lede: `A month, in ${CURRENCY}, no VAT charged. Each add-on has one price, bought once in Apps.`,
       link: { label: "See every add-on", href: "/pricing/add-ons" },
       table: {
         caption: "Brand add-ons by plan",
@@ -461,7 +453,7 @@ const WHITE_LABEL: PageDoc = {
           ),
         ],
       },
-      note: `The branded store app also${BRANDED_SETUP ? ` costs ${aed(BRANDED_SETUP)} once to set up, and` : ""} needs Apple and Google developer accounts in your academy's name.`,
+      note: `The branded store app also${BRANDED_SETUP ? ` costs ${tok("branded_app", BRANDED_SETUP, "setup")} once to set up, and` : ""} needs Apple and Google developer accounts in your academy's name.`,
     },
     { _type: "wlNext", _key: "next", anchor: "keep-exploring" },
     {

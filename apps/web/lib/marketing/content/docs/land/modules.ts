@@ -45,16 +45,10 @@
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
  */
-import {
-  ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
-  ADD_ONS,
-  METERS,
-  TRIAL_DAYS,
-} from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price } from "../../../prices/tokens";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
@@ -69,8 +63,6 @@ const NEXT = "Next";
 
 /** "Pro and up": the plan chip on parts sold from Pro. */
 const PRO_AND_UP = `${ACADEMY_PLANS.pro.name} and up`;
-
-const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** A shot captured from the board (`scripts/land-shot.mjs grab … --frame stage modules/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {
@@ -1461,11 +1453,11 @@ const STAFF: PageDoc = {
           note: "Beyond a certificate in a drawer.",
           items: [
             {
-              text: `Identity checks for adults, ${aed(METERS["checks.identity"].overage?.AED ?? 0)} a check`,
+              text: `Identity checks for adults, ${price("meter.checks.identity")} a check`,
               status: "coming",
             },
             {
-              text: `Background checks in the UAE, ${aed(METERS["checks.background"].overage?.AED ?? 0)} a check`,
+              text: `Background checks in the UAE, ${price("meter.checks.background")} a check`,
               status: "coming",
             },
             { text: "Verified coach mark on your academy website", status: "coming" },
@@ -1548,9 +1540,11 @@ const STAFF: PageDoc = {
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 const branchWord = (n: number) => `${n} ${n === 1 ? "branch" : "branches"}`;
-const perMonth = (minor: number) => `${aed(minor)} a month · no VAT`;
-const PRO_BRANCH_ADD_ON = pro.organization.addOnMonthlyMinor?.branch ?? 0;
-const BUSINESS_BRANCH_ADD_ON = business.organization.addOnMonthlyMinor?.branch ?? 0;
+const perMonth = (plan: "starter" | "pro" | "business" | "enterprise") =>
+  `${price(`plan.${plan}.month`)} a month · no VAT`;
+/** The extra-branch add-on's price on Pro and on Business: price tokens. */
+const PRO_BRANCH_ADD_ON = price("addon.extra_branch.pro");
+const BUSINESS_BRANCH_ADD_ON = price("addon.extra_branch.business");
 
 const BRANCHES: PageDoc = {
   _type: "page",
@@ -1797,39 +1791,39 @@ const BRANCHES: PageDoc = {
           name: starter.name,
           count: branchWord(starter.limits.branches ?? 1),
           body: "One site, one academy",
-          price: perMonth(starter.monthlyPriceMinor),
+          price: perMonth("starter"),
         },
         {
           name: pro.name,
           count: branchWord(pro.limits.branches ?? 2),
           body: "Two sites, self-serve",
-          price: perMonth(pro.monthlyPriceMinor),
+          price: perMonth("pro"),
           highlight: true,
         },
         {
           name: business.name,
           count: branchWord(business.limits.branches ?? 5),
           body: `Five sites, with areas, and ${business.organization.academies} academies`,
-          price: perMonth(business.monthlyPriceMinor),
+          price: perMonth("business"),
           highlight: true,
         },
         {
           name: enterprise.name,
           count: "Unlimited branches",
           body: "Groups and federations, through sales",
-          price: `from ${perMonth(enterprise.monthlyPriceMinor)}`,
+          price: `from ${perMonth("enterprise")}`,
         },
       ],
       extra: {
         title: "Extra branch",
         status: "coming",
-        body: `An extra-branch add-on is next: ${aed(PRO_BRANCH_ADD_ON)} a month on ${pro.name} and ${aed(BUSINESS_BRANCH_ADD_ON)} on ${business.name}, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.`,
+        body: `An extra-branch add-on is next: ${PRO_BRANCH_ADD_ON} a month on ${pro.name} and ${BUSINESS_BRANCH_ADD_ON} on ${business.name}, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.`,
         link: { label: "Plans, add-ons and the estimator", href: "/pricing" },
         shot: shot(
           "branches-extra",
           1600,
           929,
-          `Adding a branch beyond the plan: ${pro.name} includes ${pro.limits.branches} branches and a third is ${aed(PRO_BRANCH_ADD_ON)} a month, with the price for the days left in the month`,
+          `Adding a branch beyond the plan: ${pro.name} includes ${pro.limits.branches} branches and a third is ${PRO_BRANCH_ADD_ON} a month, with the price for the days left in the month`,
         ),
       },
     },

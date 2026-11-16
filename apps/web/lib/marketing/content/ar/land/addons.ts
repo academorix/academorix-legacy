@@ -108,8 +108,8 @@ export const STRINGS: Record<string, string> = {
     "أثناء تسجيل الدخول يظهر في الشريط auth.academorix.com للحظة، ثم يعود الناس إلى عنوانك.",
   "Four things before you start": "أربعة أمور قبل أن تبدأ",
   "A plan": "خطة",
-  "AED 29.00 a month on Starter. Included on Pro, Business and Enterprise. Needs any plan.":
-    "AED 29.00 شهرياً على خطة البداية، ومشمولة في الاحترافية والأعمال والمؤسسات. تناسب أي خطة.",
+  "{{price:addon.own_domain.starter}} a month on Starter. Included on Pro, Business and Enterprise. Needs any plan.":
+    "{{price:addon.own_domain.starter}} شهرياً على خطة البداية، ومشمولة في الاحترافية والأعمال والمؤسسات. تناسب أي خطة.",
   "What you bring": "ما عليك تجهيزه",
   "A domain you own": "نطاق تملكه",
   "You buy it from a company of your choice. It stays yours.":
@@ -120,9 +120,9 @@ export const STRINGS: Record<string, string> = {
   "Records can take up to an hour to show.": "قد يستغرق ظهور السجلات حتى ساعة.",
   "Price by plan": "السعر حسب الخطة",
   "What it costs on each plan": "كم تكلّف في كل خطة",
-  "Your own domain price by plan, in UAE dirhams a month":
-    "سعر نطاقك الخاص حسب الخطة، بالدرهم الإماراتي شهرياً",
-  "Prices in UAE dirhams": "الأسعار بالدرهم الإماراتي",
+  "Your own domain price by plan, in {{currency}} a month":
+    "سعر نطاقك الخاص حسب الخطة، بـ {{currency}} شهرياً",
+  "Prices in {{currency}}": "الأسعار بـ {{currency}}",
   "Price, a month": "السعر شهرياً",
   "How you get it": "كيف تحصل عليها",
   "In the plan": "ضمن الخطة",
@@ -143,13 +143,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. It ends at the end of the paid month. Your address on Academorix is on every plan, so people can still reach you there.":
     "نعم. تنتهي مع نهاية الشهر المدفوع. وعنوانك على Academorix متاح في كل الخطط، فيبقى الناس قادرين على الوصول إليك هناك.",
   "Related add-ons": "إضافات ذات صلة",
-  "AED 299.00 a month on Pro": "AED 299.00 شهرياً على الاحترافية",
+  "{{price:addon.white_label.pro}} a month on Pro":
+    "{{price:addon.white_label.pro}} شهرياً على الاحترافية",
   "Needs Pro or higher": "تتطلب الاحترافية أو أعلى",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "تصدر الرسائل من عنوان على نطاقك، مثل hello@elitesports.ae، بدل أن تصدر عبر Academorix.",
-  "AED 149.00 a month on Starter and Pro": "AED 149.00 شهرياً على البداية والاحترافية",
-  "AED 749.00 a month on Business, AED 549.00 on Enterprise, billed yearly":
-    "AED 749.00 شهرياً على الأعمال، وAED 549.00 على المؤسسات، بفوترة سنوية",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro":
+    "{{price:addon.email_sender.starter}} شهرياً على البداية والاحترافية",
+  "{{price:addon.branded_app.business}} a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "{{price:addon.branded_app.business}} شهرياً على الأعمال، و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
   "Needs Business or higher": "تتطلب الأعمال أو أعلى",
   "Your name, your address.": "اسمك، وعنوانك.",
   "Book a demo and we show you the set-up on a practice academy.":
@@ -255,8 +257,8 @@ export const STRINGS: Record<string, string> = {
   "Families must know who handles their data.": "على العائلات أن تعرف من يتولى بياناتها.",
   "What always keeps the Academorix name": "ما يحتفظ دائماً باسم Academorix",
   "Three things for when it opens": "ثلاثة أمور لحين فتحها",
-  "AED 299.00 a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
-    "AED 299.00 شهرياً على الاحترافية. مشمولة في الأعمال والمؤسسات. تتطلب الاحترافية أو أعلى.",
+  "{{price:addon.white_label.pro}} a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
+    "{{price:addon.white_label.pro}} شهرياً على الاحترافية. مشمولة في الأعمال والمؤسسات. تتطلب الاحترافية أو أعلى.",
   "How it is planned to work": "كيف نخطط أن تعمل",
   "Add it in Apps": "أضفها من التطبيقات",
   "On Pro the owner adds it. On Business and Enterprise it is already in your plan.":
@@ -272,8 +274,8 @@ export const STRINGS: Record<string, string> = {
   "We check every letter, digit and Arabic form.": "نفحص كل حرف ورقم وشكل عربي.",
   "Barlow stays for body text": "يبقى Barlow للنصوص",
   "Unless you upload your own.": "ما لم ترفع خطك.",
-  "White label price by plan, in UAE dirhams a month":
-    "سعر العلامة البيضاء حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "White label price by plan, in {{currency}} a month":
+    "سعر العلامة البيضاء حسب الخطة، بـ {{currency}} شهرياً",
   "When will it be ready?": "متى ستكون جاهزة؟",
   "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.":
     "نعمل على إنجازها ولا يوجد موعد بعد. اضغط «أخبرني حين تصبح جاهزة» وسنخبرك حين تُفتح.",
@@ -287,9 +289,10 @@ export const STRINGS: Record<string, string> = {
   "Yes. A preview shows the sign-in page, website, booking widget, and emails and PDFs, with and without Powered by Academorix.":
     "نعم. تعرض المعاينة صفحة الدخول والموقع وأداة الحجز والرسائل وملفات PDF، مع Powered by Academorix ودونها.",
   "Which plans can have it?": "أي الخطط تتيحها؟",
-  "Pro or higher. It is AED 299.00 a month on Pro, and included on Business and Enterprise. Starter does not have it.":
-    "الاحترافية أو أعلى. تبلغ AED 299.00 شهرياً على الاحترافية، ومشمولة في الأعمال والمؤسسات. أما البداية فلا تتيحها.",
-  "AED 29.00 a month on Starter": "AED 29.00 شهرياً على البداية",
+  "Pro or higher. It is {{price:addon.white_label.pro}} a month on Pro, and included on Business and Enterprise. Starter does not have it.":
+    "الاحترافية أو أعلى. تبلغ {{price:addon.white_label.pro}} شهرياً على الاحترافية، ومشمولة في الأعمال والمؤسسات. أما البداية فلا تتيحها.",
+  "{{price:addon.own_domain.starter}} a month on Starter":
+    "{{price:addon.own_domain.starter}} شهرياً على البداية",
   "Your name, your look.": "اسمك، ومظهرك.",
   "Tell us you want it and we write to you when white label opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين تُفتح العلامة البيضاء. لا يوجد موعد بعد.",
@@ -375,8 +378,8 @@ export const STRINGS: Record<string, string> = {
   "Nothing is held back, and owners are told.": "لا يُحجب شيء، ويُبلَّغ المالكون.",
   "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com":
     "المرسل أثناء تعطل سجل: Elite Sports Academy عبر Academorix، notifications@academorix.com",
-  "AED 149.00 a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
-    "AED 149.00 شهرياً على البداية والاحترافية. مشمولة في الأعمال والمؤسسات. تناسب أي خطة.",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
+    "{{price:addon.email_sender.starter}} شهرياً على البداية والاحترافية. مشمولة في الأعمال والمؤسسات. تناسب أي خطة.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":
     "فعّلها من التطبيقات. يظهر هناك سعر خطتك. وإن كانت خطتك تشملها فهي مفعّلة أصلاً.",
   "Choose the address and sending domain": "اختر العنوان ونطاق الإرسال",
@@ -387,8 +390,8 @@ export const STRINGS: Record<string, string> = {
     "نتحقق من السجلات، ثم ترسل اختباراً إلى عنوانك.",
   "An address to send from": "عنوان للإرسال منه",
   "Such as hello@elitesports.ae.": "مثل hello@elitesports.ae.",
-  "Own email sender price by plan, in UAE dirhams a month":
-    "سعر مرسل البريد الخاص حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Own email sender price by plan, in {{currency}} a month":
+    "سعر مرسل البريد الخاص حسب الخطة، بـ {{currency}} شهرياً",
   "You add a few DNS records, such as SPF and DKIM. A DMARC record is recommended. We list each one with its status.":
     "تضيف بضعة سجلات DNS، مثل SPF وDKIM. ويُنصح بإضافة سجل DMARC. نعرض كل سجل مع حالته.",
   "Will my other email keep working?": "هل يستمر بريدي الآخر في العمل؟",
@@ -411,8 +414,10 @@ export const STRINGS: Record<string, string> = {
   "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
     "رسائل إلى العائلات من رقم أكاديميتك. وترى العائلات اسم أكاديميتك أعلى المحادثة.",
   "Your number, your name": "رقمك، واسمك",
-  "a month on Starter, AED 99.00 on Pro": "شهرياً على البداية، وAED 99.00 على الاحترافية",
-  "Set-up AED 399.00 once": "الإعداد AED 399.00 مرة واحدة",
+  "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
+    "شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",
+  "Set-up {{price:addon.whatsapp_number.starter.setup}} once":
+    "الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة",
   "Leave your email and we write to you once, the day Own WhatsApp number opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح رقم WhatsApp الخاص. لا نحاسبك على شيء قبل ذلك.",
   "Business account": "حساب أعمال",
@@ -459,10 +464,10 @@ export const STRINGS: Record<string, string> = {
   "Example message templates in three lanes: Draft, With WhatsApp for approval, and Approved. Session moved, Invoice reminder and Payment receipt are approved. Trial booked is with WhatsApp. Holiday camp offer is a draft.":
     "قوالب رسائل تجريبية في ثلاثة مسارات: مسودة، ولدى WhatsApp للاعتماد، ومعتمد. «نقل حصة» و«تذكير بفاتورة» و«إيصال دفع» معتمدة. و«حُجزت تجربة» لدى WhatsApp. و«عرض معسكر العطلة» مسودة.",
   "Three things before you ask": "ثلاثة أمور قبل أن تطلب",
-  "AED 149.00 a month on Starter, AED 99.00 on Pro. Included on Business and Enterprise. Set-up AED 399.00 once. Needs any plan.":
-    "AED 149.00 شهرياً على البداية، وAED 99.00 على الاحترافية. مشمولة في الأعمال والمؤسسات. الإعداد AED 399.00 مرة واحدة. تناسب أي خطة.",
-  "The owner switches on Own WhatsApp number. Set-up AED 399.00 once.":
-    "يفعّل المالك رقم WhatsApp الخاص. الإعداد AED 399.00 مرة واحدة.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan.":
+    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية. مشمولة في الأعمال والمؤسسات. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. تناسب أي خطة.",
+  "The owner switches on Own WhatsApp number. Set-up {{price:addon.whatsapp_number.starter.setup}} once.":
+    "يفعّل المالك رقم WhatsApp الخاص. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة.",
   "Send your business details": "أرسل بيانات نشاطك",
   "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.":
     "اسمك القانوني ورخصتك التجارية وموقعك واسم العرض الذي تريد أن تراه العائلات. ويجب أن يطابق الاسم نشاطك.",
@@ -477,16 +482,16 @@ export const STRINGS: Record<string, string> = {
   "Coaches use approved templates in messages": "يستخدم المدرّبون القوالب المعتمدة في الرسائل",
   "Safety messages": "رسائل السلامة",
   "Push and email first, and never counted": "إشعار التطبيق والبريد أولاً، ولا تُحتسب أبداً",
-  "Own WhatsApp number price by plan, in UAE dirhams a month":
-    "سعر رقم WhatsApp الخاص حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Own WhatsApp number price by plan, in {{currency}} a month":
+    "سعر رقم WhatsApp الخاص حسب الخطة، بـ {{currency}} شهرياً",
   "Set-up, once": "الإعداد، مرة واحدة",
-  "AED 399.00": "AED 399.00",
+
   "Is it ready?": "هل هو جاهز؟",
   "Not yet. It is planned, and we have no date to share. Tell us you want it and we will write when it is ready.":
     "ليس بعد. إنه مخطط له ولا يوجد موعد نعلنه. أخبرنا برغبتك وسنراسلك حين يصبح جاهزاً.",
   "What does it cost?": "كم يكلّف؟",
-  "AED 149.00 a month on Starter and AED 99.00 on Pro. It is included on Business and Enterprise. Set-up is AED 399.00 once. Connecting your own WhatsApp account instead stays free.":
-    "AED 149.00 شهرياً على البداية وAED 99.00 على الاحترافية. ومشمول في الأعمال والمؤسسات. والإعداد AED 399.00 مرة واحدة. أما ربط حساب WhatsApp الخاص بك بدلاً من ذلك فيبقى مجانياً.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter and {{price:addon.whatsapp_number.pro}} on Pro. It is included on Business and Enterprise. Set-up is {{price:addon.whatsapp_number.starter.setup}} once. Connecting your own WhatsApp account instead stays free.":
+    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية و{{price:addon.whatsapp_number.pro}} على الاحترافية. ومشمول في الأعمال والمؤسسات. والإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. أما ربط حساب WhatsApp الخاص بك بدلاً من ذلك فيبقى مجانياً.",
   "What do families see before my number is live?": "ماذا ترى العائلات قبل أن يعمل رقمي؟",
   "Messages keep going from Academorix's number, with your academy's name inside each message. Families never get the same message twice.":
     "تستمر الرسائل بالخروج من رقم Academorix، مع اسم أكاديميتك داخل كل رسالة. ولا تصل العائلة الرسالة نفسها مرتين.",
@@ -571,8 +576,8 @@ export const STRINGS: Record<string, string> = {
   "Sending texts": "إرسال الرسائل النصية",
   "Coaches send through the families' chosen channels":
     "يرسل المدرّبون عبر القنوات التي اختارتها العائلات",
-  "Own SMS sender name price by plan, in UAE dirhams a month":
-    "سعر اسم مرسل SMS الخاص حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Own SMS sender name price by plan, in {{currency}} a month":
+    "سعر اسم مرسل SMS الخاص حسب الخطة، بـ {{currency}} شهرياً",
   "Price to connect": "سعر الربط",
   "Your own provider": "مزوّدك الخاص",
   "Who bills for the texts?": "من يحاسب على الرسائل النصية؟",
@@ -590,16 +595,15 @@ export const STRINGS: Record<string, string> = {
   "Who gets the texts?": "من تصله الرسائل النصية؟",
   "Families who chose texts in their notifications. Others get push or email.":
     "العائلات التي اختارت الرسائل النصية في إشعاراتها. ويصل الباقين إشعار التطبيق أو البريد.",
-  "AED 149.00 a month on Starter, AED 99.00 on Pro":
-    "AED 149.00 شهرياً على البداية، وAED 99.00 على الاحترافية",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
+    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",
   "Your name, on every text.": "اسمك، على كل رسالة نصية.",
   "We set up a practice academy, so you see the sender settings before you connect your provider account.":
     "نجهّز أكاديمية تجريبية لترى إعدادات المرسل قبل أن تربط حساب مزوّدك.",
   "Branded store app: Your icon on their phone": "تطبيق متجر بعلامتك: أيقونتك على هاتفهم",
   "Your icon on their phone": "أيقونتك على هاتفهم",
-  "a month on Business, AED 549.00 on Enterprise, billed yearly":
-    "شهرياً على الأعمال، وAED 549.00 على المؤسسات، بفوترة سنوية",
-  "Set-up AED 2,900.00 once": "الإعداد AED 2,900.00 مرة واحدة",
+  "a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "شهرياً على الأعمال، و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
   "Leave your email and we write to you once, the day Branded store app opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح تطبيق المتجر بعلامتك. لا نحاسبك على شيء قبل ذلك.",
   "Elite Sports": "Elite Sports",
@@ -662,8 +666,8 @@ export const STRINGS: Record<string, string> = {
   "See every session for your family, pay fees and read news from Elite Sports Academy. Sign in with the account you already have.":
     "اطّلع على كل حصص عائلتك، وادفع الرسوم، واقرأ أخبار Elite Sports Academy. وسجّل الدخول بالحساب الذي لديك أصلاً.",
   "No tracking. No ads.": "بلا تتبّع. بلا إعلانات.",
-  "Business or higher. It is AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. Only the owner can order it.":
-    "الأعمال أو أعلى. تبلغ AED 749.00 شهرياً على الأعمال وAED 549.00 على المؤسسات، بفوترة سنوية، مع إعداد AED 2,900.00 مرة واحدة. ولا يطلبه إلا المالك.",
+  "Business or higher. It is {{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. Only the owner can order it.":
+    "الأعمال أو أعلى. تبلغ {{price:addon.branded_app.business}} شهرياً على الأعمال و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. ولا يطلبه إلا المالك.",
   "What to have ready": "ما يجب تجهيزه",
   "An Apple Developer membership as an organisation and a Google Play developer account, both in your academy's name and paid by your academy":
     "عضوية Apple Developer كمؤسسة وحساب مطوّر في Google Play، كلاهما باسم أكاديميتك وتدفع رسومهما أكاديميتك",
@@ -680,10 +684,10 @@ export const STRINGS: Record<string, string> = {
   "Choose the release day": "اختيار يوم الإطلاق",
   "Once both stores approve": "بعد أن يوافق المتجران",
   "Install it and sign in with the same account": "ثبّته وسجّل الدخول بالحساب نفسه",
-  "Branded store app price by plan, in UAE dirhams a month":
-    "سعر تطبيق المتجر بعلامتك حسب الخطة، بالدرهم الإماراتي شهرياً",
-  "AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.":
-    "AED 749.00 شهرياً على الأعمال وAED 549.00 على المؤسسات، بفوترة سنوية، مع إعداد AED 2,900.00 مرة واحدة. تتطلب الأعمال أو أعلى. وتدفع أكاديميتك رسوم حسابي المطوّر في Apple وGoogle.",
+  "Branded store app price by plan, in {{currency}} a month":
+    "سعر تطبيق المتجر بعلامتك حسب الخطة، بـ {{currency}} شهرياً",
+  "{{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.":
+    "{{price:addon.branded_app.business}} شهرياً على الأعمال و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. تتطلب الأعمال أو أعلى. وتدفع أكاديميتك رسوم حسابي المطوّر في Apple وGoogle.",
   "What if a store refuses the app?": "ماذا لو رفض أحد المتاجر التطبيق؟",
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "الرفض يوقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق Academorix في الأثناء. نرد باسم أكاديميتك ونرسل النسخة من جديد.",
@@ -698,7 +702,7 @@ export const STRINGS: Record<string, string> = {
     "تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
   "Footage turned into numbers": "التسجيلات تتحول إلى أرقام",
   "an hour of footage beyond your plan's allowance": "للساعة من التسجيل فوق حصة خطتك",
-  "Or 10 hours for AED 269.00": "أو 10 ساعات بـ AED 269.00",
+  "Or 10 hours for {{price:pack.video_10h}}": "أو 10 ساعات بـ {{price:pack.video_10h}}",
   "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise":
     "المشمول شهرياً: ساعتان على البداية، و4 ساعات على الاحترافية، و8 ساعات على الأعمال، و24 ساعة على المؤسسات",
   Tracking: "التتبّع",
@@ -771,8 +775,8 @@ export const STRINGS: Record<string, string> = {
   "Review and share, and what a guardian then sees.":
     "المراجعة والمشاركة، وما يراه ولي الأمر بعدهما.",
   "Three things before the first match": "ثلاثة أمور قبل أول مباراة",
-  "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is AED 29.00 an hour, or 10 hours for AED 269.00.":
-    "أي خطة. لكل خطة ساعات تسجيل كل شهر: 2 أو 4 أو 8 أو 24. وما زاد عن ذلك فبـ AED 29.00 للساعة، أو 10 ساعات بـ AED 269.00.",
+  "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is {{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}.":
+    "أي خطة. لكل خطة ساعات تسجيل كل شهر: 2 أو 4 أو 8 أو 24. وما زاد عن ذلك فبـ {{price:meter.video.footage_minutes}} للساعة، أو 10 ساعات بـ {{price:pack.video_10h}}.",
   "Switch it on in Apps": "فعّله من التطبيقات",
   "The owner switches on Video analysis.": "يفعّل المالك تحليل الفيديو.",
   "Upload and confirm": "ارفع وأكّد",
@@ -792,12 +796,12 @@ export const STRINGS: Record<string, string> = {
     "ينتظر كل مقطع أن يعتمده مدرّب قبل أن يراه أحد غيره",
   "Under 18, their guardians see the numbers. At 18 or over, they see their own":
     "دون 18 عاماً يرى أولياء الأمور الأرقام. ومن بلغ 18 أو أكثر يرى أرقامه بنفسه",
-  "Video analysis price by plan, in UAE dirhams a month and an hour":
-    "سعر تحليل الفيديو حسب الخطة، بالدرهم الإماراتي شهرياً وللساعة",
+  "Video analysis price by plan, in {{currency}} a month and an hour":
+    "سعر تحليل الفيديو حسب الخطة، بـ {{currency}} شهرياً وللساعة",
   "Footage hours included, a month": "ساعات التسجيل المشمولة شهرياً",
   "Each extra hour": "كل ساعة إضافية",
   "Ten hours at once (5 matches)": "عشر ساعات دفعة واحدة (5 مباريات)",
-  "AED 269.00": "AED 269.00",
+
   "Does it recognise faces?": "هل يتعرف على الوجوه؟",
   "No. Players are matched by shirt number, and a coach confirms every match before anyone is linked.":
     "لا. يُطابَق اللاعبون برقم القميص، ويؤكد المدرّب كل مطابقة قبل ربط أي لاعب.",
@@ -808,8 +812,8 @@ export const STRINGS: Record<string, string> = {
   "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.":
     "بالدقائق لكل مباراة، مقرّبة إلى الأعلى، بحد أدنى 10 دقائق. والتحليل الذي لا يكتمل لا يُحسب.",
   "What if I use all my hours?": "ماذا لو استهلكت كل ساعاتي؟",
-  "Analysis keeps running. Extra footage is AED 29.00 an hour, or you can buy 10 hours for AED 269.00.":
-    "يستمر التحليل. والتسجيل الإضافي AED 29.00 للساعة، أو تشتري 10 ساعات بـ AED 269.00.",
+  "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.":
+    "يستمر التحليل. والتسجيل الإضافي {{price:meter.video.footage_minutes}} للساعة، أو تشتري 10 ساعات بـ {{price:pack.video_10h}}.",
   "What if a guardian withdraws consent?": "ماذا لو سحب ولي الأمر موافقته؟",
   "That player is unlinked. Their numbers, heat map and shirt number are deleted in all matches.":
     "يُفكّ ربط ذلك اللاعب. وتُحذف أرقامه وخريطته الحرارية ورقم قميصه في كل المباريات.",
@@ -818,8 +822,8 @@ export const STRINGS: Record<string, string> = {
   "Included on every plan, with no monthly price": "مشمولة في كل الخطط، بلا سعر شهري",
   "Matches streamed to families in the app, with replays. Only the team's families and staff can watch.":
     "مباريات تُبث إلى العائلات في التطبيق، مع إعادات. ولا يشاهدها إلا عائلات الفريق وموظفوه.",
-  "AED 249.00 a month on Pro, AED 199.00 on Business":
-    "AED 249.00 شهرياً على الاحترافية، وAED 199.00 على الأعمال",
+  "{{price:addon.live_streaming.pro}} a month on Pro, {{price:addon.live_streaming.business}} on Business":
+    "{{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{price:addon.live_streaming.business}} على الأعمال",
   "Numbers from match day.": "أرقام من يوم المباراة.",
   "We set up a practice academy with video analysis switched on, so you see a match measured before you use a single footage hour.":
     "نجهّز أكاديمية تجريبية مع تفعيل تحليل الفيديو، لترى مباراة مقيسة قبل أن تستهلك ساعة تسجيل واحدة.",
@@ -827,11 +831,12 @@ export const STRINGS: Record<string, string> = {
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "قسائم الراتب وملف الرواتب WPS الإماراتي كل شهر، مع إخفاء البيانات المصرفية في كل شاشة.",
   "The month, in four moves": "الشهر في أربع خطوات",
-  "a month on Starter, AED 59.00 on Pro, with 5 employees":
-    "شهرياً على البداية، وAED 59.00 على الاحترافية، لخمسة موظفين",
+  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
+    "شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لخمسة موظفين",
   "Included on Business for 25 and Enterprise for 100":
     "مشمولة في الأعمال لـ25 موظفاً وفي المؤسسات لـ100",
-  "Then AED 9.00 an employee a month": "ثم AED 9.00 لكل موظف شهرياً",
+  "Then {{price:addon.payroll.starter.unit}} an employee a month":
+    "ثم {{price:addon.payroll.starter.unit}} لكل موظف شهرياً",
   "Leave your email and we write to you once, the day Payroll and WPS opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم تُفتح الرواتب وWPS. لا نحاسبك على شيء قبل ذلك.",
   "people. Bank details are never recorded.": "أشخاص. ولا تُسجَّل البيانات المصرفية أبداً.",
@@ -955,14 +960,12 @@ export const STRINGS: Record<string, string> = {
   "Full bank details": "البيانات المصرفية كاملة",
   "Only inside the bank or WPS file, taken by someone with Payroll export":
     "داخل الملف المصرفي أو ملف WPS فقط، ويأخذه من لديه صلاحية تصدير الرواتب",
-  "Payroll and WPS price by plan, in UAE dirhams a month":
-    "سعر الرواتب وWPS حسب الخطة، بالدرهم الإماراتي شهرياً",
-  "AED 59.00": "AED 59.00",
+  "Payroll and WPS price by plan, in {{currency}} a month":
+    "سعر الرواتب وWPS حسب الخطة، بـ {{currency}} شهرياً",
+
   "Employees covered": "الموظفون المشمولون",
   "Each employee beyond that, a month": "كل موظف إضافي، شهرياً",
-  "AED 9.00": "AED 9.00",
-  "AED 7.00": "AED 7.00",
-  "AED 5.00": "AED 5.00",
+
   "Can anyone see full bank details?": "هل يستطيع أحد رؤية البيانات المصرفية كاملة؟",
   "No. Bank details show as the last four digits on every screen and in every payslip PDF. The full numbers are only inside the bank or WPS file, and only someone with Payroll export can take it.":
     "لا. تظهر البيانات المصرفية بآخر أربعة أرقام في كل شاشة وفي كل قسيمة PDF. والأرقام الكاملة داخل الملف المصرفي أو ملف WPS فقط، ولا يأخذه إلا من لديه صلاحية تصدير الرواتب.",
@@ -970,14 +973,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. The audit log records who exported, which file, how many people, the reason and the time. It never records the bank details inside the file.":
     "نعم. يسجّل سجل التدقيق من صدّر وأي ملف وكم شخصاً والسبب والوقت. ولا يسجّل أبداً البيانات المصرفية داخل الملف.",
   "What happens beyond the allowance?": "ماذا يحدث بعد تجاوز الحصة؟",
-  "Each employee beyond what your plan covers is AED 9.00 a month, on your next invoice.":
-    "كل موظف يتجاوز ما تشمله خطتك يكلّف AED 9.00 شهرياً، ويُضاف إلى فاتورتك التالية.",
+  "Each employee beyond what your plan covers is {{price:addon.payroll.starter.unit}} a month, on your next invoice.":
+    "كل موظف يتجاوز ما تشمله خطتك يكلّف {{price:addon.payroll.starter.unit}} شهرياً، ويُضاف إلى فاتورتك التالية.",
   "Yes, at any time. It stops at the end of the paid month, and your pay profiles and past payslips stay readable.":
     "نعم، في أي وقت. تتوقف مع نهاية الشهر المدفوع، وتبقى ملفات الأجر والقسائم السابقة مقروءة.",
   "Which countries' salary files does it make?": "ملفات رواتب أي بلدان يُنشئ؟",
   "The UAE WPS salary file only. It also makes a plain bank transfer sheet that bank portals can import.":
     "ملف الرواتب WPS الإماراتي فقط. وينشئ أيضاً ورقة تحويل مصرفي بسيطة يمكن لبوابات المصارف استيرادها.",
-  "AED 235.00 a check, on every plan": "AED 235.00 للفحص، في كل الخطط",
+  "{{price:addon.background_checks.starter.unit}} a check, on every plan":
+    "{{price:addon.background_checks.starter.unit}} للفحص، في كل الخطط",
   "100,000 requests a month included on Business, 1,000,000 on Enterprise":
     "100,000 طلب شهرياً مشمولة في الأعمال، و1,000,000 في المؤسسات",
   "Pay day, sorted.": "يوم الدفع، مُرتَّب.",
@@ -1055,8 +1059,8 @@ export const STRINGS: Record<string, string> = {
     "يرون الحالة في سجلات رياضييهم، مثل «الإقرار موقَّع». دون التوقيع نفسه",
   "After signing": "بعد التوقيع",
   "Nobody can edit or withdraw it": "لا يستطيع أحد تعديله أو سحبه",
-  "E-signatures price by plan, in UAE dirhams a month":
-    "سعر التوقيعات الإلكترونية حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "E-signatures price by plan, in {{currency}} a month":
+    "سعر التوقيعات الإلكترونية حسب الخطة، بـ {{currency}} شهرياً",
   "Envelopes, fair use a month": "المغلفات، الاستخدام العادل شهرياً",
   "Can a signed form be changed?": "هل يمكن تغيير نموذج موقَّع؟",
   "No. A signed form can't be edited or withdrawn. It is a record. A new version of the form needs a new signature.":
@@ -1072,10 +1076,10 @@ export const STRINGS: Record<string, string> = {
     "تخبر الأكاديمية بالسبب. ويبقى الطلب في القائمة بحالة «مرفوض»، ويمكنك إرساله مجدداً.",
   "How many can I send?": "كم يمكنني أن أرسل؟",
   "Fair use is 500 envelopes a month on every plan.": "الاستخدام العادل 500 مغلف شهرياً في كل الخطط.",
-  "AED 29.00 an hour of footage beyond your plan's allowance":
-    "AED 29.00 لساعة التسجيل فوق حصة خطتك",
-  "AED 79.00 a month on Starter, AED 59.00 on Pro, with 5 employees":
-    "AED 79.00 شهرياً على البداية، وAED 59.00 على الاحترافية، لخمسة موظفين",
+  "{{price:meter.video.footage_minutes}} an hour of footage beyond your plan's allowance":
+    "{{price:meter.video.footage_minutes}} لساعة التسجيل فوق حصة خطتك",
+  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
+    "{{price:addon.payroll.starter}} شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لخمسة موظفين",
   "Forms back, signed.": "النماذج تعود موقَّعة.",
   "We set up a practice academy with e-signatures switched on, so you can send a waiver and sign it yourself before you decide.":
     "نجهّز أكاديمية تجريبية مع تفعيل التوقيعات الإلكترونية، لتُرسل إقراراً وتوقّعه بنفسك قبل أن تقرر.",
@@ -1084,7 +1088,8 @@ export const STRINGS: Record<string, string> = {
   "Your systems, connected": "أنظمتك، متصلة",
   "requests a month included on Business, 1,000,000 on Enterprise":
     "طلب شهرياً مشمولة في الأعمال، و1,000,000 في المؤسسات",
-  "Then AED 5.00 per 10,000 requests": "ثم AED 5.00 لكل 10,000 طلب",
+  "Then {{price:meter.api.requests}} per 10,000 requests":
+    "ثم {{price:meter.api.requests}} لكل 10,000 طلب",
   "athlete.http": "athlete.http",
   Send: "أرسل",
   GET: "GET",
@@ -1244,16 +1249,16 @@ export const STRINGS: Record<string, string> = {
   "Kept 30 days. Personal values are masked": "يُحفظ 30 يوماً. وتبقى القيم الشخصية مخفية",
   "Opening the log": "فتح السجل",
   "Recorded in the audit log": "يُسجَّل في سجل التدقيق",
-  "Developer API price by plan, in UAE dirhams a month":
-    "سعر واجهة المطورين حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Developer API price by plan, in {{currency}} a month":
+    "سعر واجهة المطورين حسب الخطة، بـ {{currency}} شهرياً",
   "Requests included, a month": "الطلبات المشمولة شهرياً",
   "Each 10,000 requests beyond that": "كل 10,000 طلب إضافي",
   "What can a key reach?": "إلى ماذا يصل المفتاح؟",
   "Only what you pick, and never more than you can do yourself. Medical, safeguarding, messages, pay and bank details are never offered to a key.":
     "إلى ما تختاره فقط، ولا يتجاوز أبداً ما تستطيع فعله بنفسك. ولا تُعرض البيانات الطبية وبيانات الحماية والرسائل والرواتب والبيانات المصرفية على أي مفتاح أبداً.",
   "What happens above the allowance?": "ماذا يحدث فوق الحصة المشمولة؟",
-  "Keys do not stop. Extra requests cost AED 5.00 per 10,000. We alert you at 80% and 100%.":
-    "لا تتوقف المفاتيح. والطلبات الإضافية تكلّف AED 5.00 لكل 10,000. وننبّهك عند 80% و100%.",
+  "Keys do not stop. Extra requests cost {{price:meter.api.requests}} per 10,000. We alert you at 80% and 100%.":
+    "لا تتوقف المفاتيح. والطلبات الإضافية تكلّف {{price:meter.api.requests}} لكل 10,000. وننبّهك عند 80% و100%.",
   "Can I revoke a key?": "هل أستطيع إلغاء مفتاح؟",
   "Yes. Revoking stops the key within 30 seconds, and the audit log keeps who revoked it and why.":
     "نعم. يوقف الإلغاء المفتاح خلال 30 ثانية، ويحتفظ سجل التدقيق بمن ألغاه ولماذا.",
@@ -1268,7 +1273,8 @@ export const STRINGS: Record<string, string> = {
     "نأخذك في عرض توضيحي على المفاتيح وخطافات الويب وسجل الطلبات، لترى إلى ماذا تصل أنظمتك قبل أن تقرر.",
   "Live streaming: Front row from anywhere": "البث المباشر: المقعد الأمامي من أي مكان",
   "Front row from anywhere": "المقعد الأمامي من أي مكان",
-  "a month on Pro, AED 199.00 on Business": "شهرياً على الاحترافية، وAED 199.00 على الأعمال",
+  "a month on Pro, {{price:addon.live_streaming.business}} on Business":
+    "شهرياً على الاحترافية، و{{price:addon.live_streaming.business}} على الأعمال",
   "Included on Enterprise": "مشمول في المؤسسات",
   "Leave your email and we write to you once, the day Live streaming opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح البث المباشر. لا نحاسبك على شيء قبل ذلك.",
@@ -1352,8 +1358,8 @@ export const STRINGS: Record<string, string> = {
   "A stream paused for review keeps its replay until the review ends. If a guardian withdraws video consent, the replays their child is in are deleted within a day.":
     "يحتفظ البث المتوقف للمراجعة بإعادته إلى أن تنتهي المراجعة. وإذا سحب ولي أمر موافقته على الفيديو، تُحذف خلال يوم الإعادات التي يظهر فيها طفله.",
   "Three things before the first stream": "ثلاثة أمور قبل أول بث",
-  "Pro or higher. AED 249.00 a month on Pro, 199.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "الاحترافية أو أعلى. AED 249.00 شهرياً على الاحترافية، و199.00 على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
+  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
+    "الاحترافية أو أعلى. {{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
   "The owner switches on Live streaming. Nothing is charged before then.":
     "يفعّل المالك البث المباشر. ولا يُحاسَب شيء قبل ذلك.",
   "Check video consent": "تحقق من موافقة الفيديو",
@@ -1362,8 +1368,8 @@ export const STRINGS: Record<string, string> = {
   "Schedule and go live": "جدول البث وابدأ",
   "From a phone at the venue, or with a streaming app or camera.":
     "من هاتف في الملعب، أو بتطبيق بث أو كاميرا.",
-  "Live streaming price by plan, in UAE dirhams a month":
-    "سعر البث المباشر حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Live streaming price by plan, in {{currency}} a month":
+    "سعر البث المباشر حسب الخطة، بـ {{currency}} شهرياً",
   "We have no date to share. Tell us you are interested and we will email you the day it opens.":
     "لا يوجد موعد نعلنه. أخبرنا باهتمامك وسنراسلك يوم تُفتح.",
   "Can any child be filmed?": "هل يمكن تصوير أي طفل؟",
@@ -1383,7 +1389,8 @@ export const STRINGS: Record<string, string> = {
     "أخبرنا برغبتك. وسنراسلك حين تصبح جاهزة، ولن نحاسبك على شيء قبل ذلك.",
   "Ads connector: Only with a yes": "موصّل الإعلانات: بموافقة فقط",
   "Only with a yes": "بموافقة فقط",
-  "a month on Pro, AED 169.00 on Business": "شهرياً على الاحترافية، وAED 169.00 على الأعمال",
+  "a month on Pro, {{price:addon.ads_connector.business}} on Business":
+    "شهرياً على الاحترافية، و{{price:addon.ads_connector.business}} على الأعمال",
   "Leave your email and we write to you once, the day Ads connector opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح رابط الإعلانات. لا نحاسبك على شيء قبل ذلك.",
   "Consent gate": "بوابة الموافقة",
@@ -1442,8 +1449,8 @@ export const STRINGS: Record<string, string> = {
     "أوافق على أن تشارك Elite Sports Academy بصمة أحادية الاتجاه لبريدي الإلكتروني ورقم هاتفي المحمول مع Meta وGoogle، لتتمكن من إبلاغ إعلاناتها بحجز تجربتي. وهذا منفصل عن الأخبار والعروض عبر البريد أو الرسائل النصية. ويمكنني سحبها في أي وقت.",
   "An adult reads this and says yes. Their yes is recorded on its own line in the consent ledger, with the wording they saw.":
     "يقرأ البالغ هذا ويوافق. وتُسجَّل موافقته في سطر مستقل في سجل الموافقات، مع الصياغة التي رآها.",
-  "Pro or higher. AED 199.00 a month on Pro, 169.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "الاحترافية أو أعلى. AED 199.00 شهرياً على الاحترافية، و169.00 على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
+  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
+    "الاحترافية أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات حين تصبح جاهزة.",
   "The owner switches on the Ads connector. Nothing is charged before then.":
     "يفعّل المالك رابط الإعلانات. ولا يُحاسَب شيء قبل ذلك.",
   "Sign in on each platform": "سجّل الدخول في كل منصة",
@@ -1461,8 +1468,8 @@ export const STRINGS: Record<string, string> = {
   "Athletes under 18": "الرياضيون دون 18 عاماً",
   "Never a candidate, matched, counted or sent":
     "ليسوا مرشحين أبداً، ولا يُطابَقون ولا يُحتسبون ولا يُرسلون",
-  "Ads connector price by plan, in UAE dirhams a month":
-    "سعر رابط الإعلانات حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Ads connector price by plan, in {{currency}} a month":
+    "سعر رابط الإعلانات حسب الخطة، بـ {{currency}} شهرياً",
   "We are building it and have no date to share. Tell us you are interested and we will email you the day it opens.":
     "نعمل على إنجازه ولا يوجد موعد نعلنه. أخبرنا باهتمامك وسنراسلك يوم يُفتح.",
   "Who is in the audience?": "من في الجمهور؟",
@@ -1551,8 +1558,8 @@ export const STRINGS: Record<string, string> = {
   "Blocks assignment to teams and sessions": "يمنع التعيين في الفرق والحصص",
   "The reference field after a long number is pasted: only the last four characters, 4821, are kept and the rest is never sent":
     "حقل المرجع بعد لصق رقم طويل: يُحفظ آخر أربعة أحرف فقط، 4821، ولا يُرسل الباقي أبداً",
-  "Any plan. You pay AED 235.00 for each check you order, on every plan, and there is no monthly fee.":
-    "أي خطة. تدفع AED 235.00 عن كل فحص تطلبه، في كل الخطط، وليس هناك رسوم شهرية.",
+  "Any plan. You pay {{price:addon.background_checks.starter.unit}} for each check you order, on every plan, and there is no monthly fee.":
+    "أي خطة. تدفع {{price:addon.background_checks.starter.unit}} عن كل فحص تطلبه، في كل الخطط، وليس هناك رسوم شهرية.",
   "The owner switches on Background check. Nothing is charged until you order a check.":
     "يفعّل المالك فحص الخلفية. ولا يُحاسَب شيء إلى أن تطلب فحصاً.",
   "Open a staff profile": "افتح ملف موظف",
@@ -1561,14 +1568,14 @@ export const STRINGS: Record<string, string> = {
   "Keep the outcome": "احتفظ بالنتيجة",
   "Record the issuer, the dates and the last four of the reference with their credentials.":
     "سجّل الجهة المصدِرة والتواريخ وآخر أربعة أحرف من المرجع مع اعتماداته.",
-  "Background check price by plan, in UAE dirhams a month":
-    "سعر فحص الخلفية حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Background check price by plan, in {{currency}} a month":
+    "سعر فحص الخلفية حسب الخطة، بـ {{currency}} شهرياً",
   "Price, a check": "السعر، للفحص",
   "Does Academorix keep the full reference number?": "هل تحتفظ Academorix برقم المرجع كاملاً؟",
   "No. Only the last four characters are kept. The certificate and its full number stay in the document store.":
     "لا. يُحفظ آخر أربعة أحرف فقط. وتبقى الشهادة ورقمها الكامل في مخزن المستندات.",
-  "AED 235.00 for each check you order, on every plan. There is no monthly fee.":
-    "AED 235.00 عن كل فحص تطلبه، في كل الخطط. وليس هناك رسوم شهرية.",
+  "{{price:addon.background_checks.starter.unit}} for each check you order, on every plan. There is no monthly fee.":
+    "{{price:addon.background_checks.starter.unit}} عن كل فحص تطلبه، في كل الخطط. وليس هناك رسوم شهرية.",
   "What happens when a check expires?": "ماذا يحدث حين ينتهي فحص؟",
   "The person is flagged in the staff list. An expired or missing check blocks assignment to teams and sessions until it is renewed.":
     "يُوسَم الشخص في قائمة الموظفين. والفحص المنتهي أو المفقود يمنع التعيين في الفرق والحصص إلى أن يُجدَّد.",
@@ -1648,8 +1655,8 @@ export const STRINGS: Record<string, string> = {
   "The figure is deleted at once, with the provider's copy": "تُحذف الشخصية فوراً مع نسخة المزوّد",
   "Kit, ball and cones are never made from a person's photo":
     "الطقم والكرة والمخاريط لا تُصنع أبداً من صورة شخص",
-  "Showcase studio price by plan, in UAE dirhams a month":
-    "سعر استوديو العرض حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Showcase studio price by plan, in {{currency}} a month":
+    "سعر استوديو العرض حسب الخطة، بـ {{currency}} شهرياً",
   "Can it use any photo of a child?": "هل يستطيع استخدام أي صورة لطفل؟",
   "No. It only uses a photo a guardian has agreed to share. With no photo consent on file, no figure is made.":
     "لا. لا يستخدم إلا صورة وافق ولي الأمر على مشاركتها. وبلا موافقة صورة مسجلة لا تُصنع شخصية.",
@@ -1763,7 +1770,7 @@ export const STRINGS: Record<string, string> = {
     "تُحفظ مع الطلب كاستفسار. وتُستخدم للتجارب فقط إذا وضع الضيف علامة الموافقة",
   "By card, or wallet credit or the next invoice for families of the academy":
     "بالبطاقة، أو برصيد المحفظة أو بالفاتورة التالية لعائلات الأكاديمية",
-  "Shop price by plan, in UAE dirhams a month": "سعر المتجر حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Shop price by plan, in {{currency}} a month": "سعر المتجر حسب الخطة، بـ {{currency}} شهرياً",
   "How do families pay?": "كيف تدفع العائلات؟",
   "By card. Families of the academy can also use wallet credit or add the order to their next invoice.":
     "بالبطاقة. ويمكن لعائلات الأكاديمية أيضاً استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
@@ -1866,8 +1873,8 @@ export const STRINGS: Record<string, string> = {
   Duties: "الواجبات",
   "A person with an expired credential can't be assigned a duty that needs it":
     "لا يمكن إسناد واجب إلى شخص انتهى اعتماد يتطلبه الواجب",
-  "Operations price by plan, in UAE dirhams a month":
-    "سعر التشغيل حسب الخطة، بالدرهم الإماراتي شهرياً",
+  "Operations price by plan, in {{currency}} a month":
+    "سعر التشغيل حسب الخطة، بـ {{currency}} شهرياً",
   "Do staff need the app?": "هل يحتاج الموظفون إلى التطبيق؟",
   "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
     "يستخدم الموظفون تطبيق Academorix على هواتفهم لوضع العلامات على العناصر وإضافة الصور. ويستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",

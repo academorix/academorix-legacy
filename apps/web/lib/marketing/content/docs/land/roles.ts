@@ -26,7 +26,7 @@ import {
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { formatPrice } from "../../../../../components/land/sections/pricing/format";
+import { price as priceToken } from "../../../prices/tokens";
 import type {
   AnyDoc,
   CtaSection,
@@ -58,8 +58,6 @@ const closing = (eyebrow: string, title: string, body: string): CtaSection => ({
 /* ─── Price book reads (the schools page's plans card and procurement notes) ─────────────── */
 
 const n = (v: number) => v.toLocaleString("en-US");
-const money = (minor: number) =>
-  formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const BUSINESS = ACADEMY_PLANS.business;
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
 const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
@@ -81,7 +79,7 @@ const staffCapacity = (p: Plan) =>
 /** "2,000 athletes · 5 academies" (the academies the plan holds). */
 const academyCapacity = (p: Plan) =>
   `${athletesOf(p)} · ${p.organization.academies === null ? "unlimited academies" : `${n(p.organization.academies)} academies`}`;
-const price = (p: Plan) => `${p.priceFrom ? "From " : ""}${money(p.monthlyPriceMinor)}`;
+const price = (p: Plan) => `${p.priceFrom ? "From " : ""}${priceToken(`plan.${p.id}.month`)}`;
 
 /* ─── Captured shots ────────────────────────────────────────────────────────────────────── */
 

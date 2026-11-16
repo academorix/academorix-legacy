@@ -15,6 +15,8 @@
  * - a string with letters that has no entry is kept in English and reported in `missing`.
  */
 
+import { PRICE_TOKEN } from "../prices/tokens";
+
 export interface Dictionary {
   /** English text → translation. Map a brand name or code to itself to mark it as final. */
   strings: Readonly<Record<string, string>>;
@@ -155,9 +157,13 @@ export function isTechnical(key: string | undefined, value: string): boolean {
   return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
 }
 
-/** Whether an untranslated string counts as missing (prose, not a code or identifier). */
+/**
+ * Whether an untranslated string counts as missing (prose, not a code or identifier). A price token
+ * is no prose: a string that is only tokens ("{{price:plan.pro.month}}") needs no translation.
+ */
 function isProse(text: string): boolean {
-  return HAS_LETTERS.test(text) && !IDENTIFIER.test(text);
+  const words = text.replace(PRICE_TOKEN, "");
+  return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
 }
 
 export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {

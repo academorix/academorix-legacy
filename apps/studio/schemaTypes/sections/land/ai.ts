@@ -20,6 +20,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const TOKENS =
@@ -285,7 +286,7 @@ export const aiQuestions = defineSection(
     objList(
       "items",
       "aiQuestionItem",
-      [str("q", { required: true }), text("a", { required: true })],
+      [str("q", { required: true }), text("a", { description: PRICE_TOKEN_NOTE, required: true })],
       { required: true, preview: { select: { title: "q" } } },
     ),
     bool("structuredData", { description: "Emit FAQPage JSON-LD (one per page)." }),

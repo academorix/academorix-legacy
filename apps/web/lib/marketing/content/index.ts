@@ -59,7 +59,7 @@ import {
   stripLocale,
   type Locale,
 } from "@/lib/i18n/locale";
-import { withCatalogue as withPrices } from "@/lib/website/catalogue";
+import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
 import { AR } from "./ar";
@@ -82,11 +82,12 @@ import type {
 } from "./schema";
 
 /**
- * What the website endpoints say over a document: the catalogue's prices, then the add-ons' chips
- * from the Ops status record (only `/pricing...` documents).
+ * What the website endpoints say over a document: the catalogue's price tables, the add-ons' chips
+ * from the Ops status record (only `/pricing...` documents), then the price tokens in its words
+ * (after translation, so a dictionary entry carries the same token as its English key).
  */
-async function withCatalogue<T>(doc: T): Promise<T> {
-  return withAddOnStatuses(await withPrices(doc));
+async function withCatalogue<T>(doc: T, locale: Locale): Promise<T> {
+  return withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
 }
 
 /* ---------------------------------------------------------------- REDESIGN DEFAULTS */
@@ -193,7 +194,7 @@ export async function getAll<T extends DocType>(
 ): Promise<DocTypeMap[T][]> {
   const en = await getAllEn(type);
   if (locale === DEFAULT_LOCALE)
-    return Promise.all(en.map((doc) => withCatalogue(localizeHrefs(doc, locale))));
+    return Promise.all(en.map((doc) => withCatalogue(localizeHrefs(doc, locale), locale)));
   const translated = new Map<string, DocTypeMap[T]>();
   if (!sanityDisabled) {
     const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
@@ -207,6 +208,7 @@ export async function getAll<T extends DocType>(
     en.map(async (doc) =>
       withCatalogue(
         localizeHrefs(translated.get(doc.slug) ?? (await untranslated(doc, locale)), locale),
+        locale,
       ),
     ),
   );
@@ -219,15 +221,16 @@ export async function getPage<T extends DocType>(
 ): Promise<DocTypeMap[T] | null> {
   if (locale === DEFAULT_LOCALE) {
     const doc = await getPageEn(type, slug);
-    return doc ? withCatalogue(localizeHrefs(doc, locale)) : null;
+    return doc ? withCatalogue(localizeHrefs(doc, locale), locale) : null;
   }
   const [res, en] = await Promise.all([
     sanityDisabled ? undefined : fetchDoc(type, slug, locale),
     getPageEn(type, slug),
   ]);
-  if (res?.doc) return withCatalogue(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale));
+  if (res?.doc)
+    return withCatalogue(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale), locale);
   if (!en) return null;
-  return withCatalogue(localizeHrefs(await untranslated(en, locale), locale));
+  return withCatalogue(localizeHrefs(await untranslated(en, locale), locale), locale);
 }
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {

@@ -348,10 +348,10 @@ export const STRINGS: Record<string, string> = {
     "فحص خلفية ورخصة تدريب وإسعافات أولية بتواريخ انتهاء",
   "Assignment warns or blocks when a credential lapses":
     "التكليف ينبه أو يمنع عند انتهاء صلاحية مستند",
-  "Identity checks for adults are coming as an add-on, AED 5.00 a check":
-    "فحوص هوية البالغين قادمة كإضافة، بسعر AED 5.00 للفحص",
-  "UAE background checks follow as an add-on, AED 235.00 a check":
-    "فحوص الخلفية في الإمارات تأتي لاحقا كإضافة، بسعر AED 235.00 للفحص",
+  "Identity checks for adults are coming as an add-on, {{price:meter.checks.identity}} a check":
+    "فحوص هوية البالغين قادمة كإضافة، بسعر {{price:meter.checks.identity}} للفحص",
+  "UAE background checks follow as an add-on, {{price:meter.checks.background}} a check":
+    "فحوص الخلفية في الإمارات تأتي لاحقا كإضافة، بسعر {{price:meter.checks.background}} للفحص",
   "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.":
     "سجل الموظف عمر حداد، المدرب الرئيسي في Downtown Sports Park، بصورته الرسمية المعتمدة، وفحص خلفية ساري، ورخصة تدريب، وإسعافات أولية تنتهي في 22 نوفمبر.",
   "Identity and background checks are Coming.": "فحوص الهوية والخلفية قريبا.",

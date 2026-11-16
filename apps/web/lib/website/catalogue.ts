@@ -6,7 +6,7 @@
  * code, so reading it changes no figure; once an approved version is in force, every price on the
  * site follows it, within a minute (Next's 60 s data cache).
  *
- * Two ways in:
+ * Three ways in:
  *   - `getCatalogue()` and the small readers below, for a component that needs a number
  *     (the founding offer's price, places left, the trial length).
  *   - `applyCatalogue(doc, catalogue)`, for the page documents: the content loader
@@ -32,6 +32,8 @@ import type {
   PublicCatalogue,
   WebsiteLocale,
 } from "@academorix/api";
+
+import { defaultCurrencyFor, priceTable, resolvePrices } from "@/lib/marketing/prices";
 
 import { readCatalogue } from "./client";
 
@@ -184,6 +186,29 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
  */
 export function applyCatalogue<T>(doc: T, catalogue: PublicCatalogue | null): T {
   return catalogue ? (walk(doc, catalogue) as T) : doc;
+}
+
+const reportedTokens = new Set<string>();
+
+/**
+ * `doc` with its price TOKENS filled (`lib/marketing/prices/tokens.ts`): from the catalogue when the
+ * endpoint answers, from the price book in code when it does not, in the currency a server render of
+ * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
+ * the plan cards). Run after translation: a dictionary entry carries the same token as its English
+ * key. A token nothing carries prints nothing and is logged once; `scripts/prices-in-content.test.mjs`
+ * keeps that from shipping.
+ */
+export async function withPriceTokens<T>(doc: T, locale: string): Promise<T> {
+  const { catalogue } = await getCatalogue();
+  return resolvePrices(doc, {
+    currency: defaultCurrencyFor(locale),
+    table: priceTable(catalogue),
+    onMissing: (key) => {
+      if (reportedTokens.has(key)) return;
+      reportedTokens.add(key);
+      console.error(`[prices] no price for token "${key}"; its amount is left out`);
+    },
+  });
 }
 
 /** The loader's hook: `doc` with the catalogue's prices when the endpoint answers, else as it is. */

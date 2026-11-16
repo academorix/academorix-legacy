@@ -9,11 +9,16 @@
  * shares (name, headline, sentence, needs, questions, related, closing, feature rows) and writes
  *
  *   lib/marketing/content/docs/land/addons.ts          the typed words, committed
- *   scripts/land-addons-price-report.json              every difference with the price book
+ *   scripts/land-addons-price-report.json              the price tokens each page carries
  *
- * Prices are never copied: the page's capsule and table are written from the price book by
- * `docs/land/addons-prices.ts` when the snapshot is built. The content files' own price lines are
- * only compared with it here; the report lists each difference for the design lane to correct.
+ * Prices are never copied: an amount in the content files' words becomes a price TOKEN
+ * (`{{price:addon.own_domain.starter}}`, `lib/marketing/prices/tokens.ts`) by matching its value to the
+ * add-on's own entries in the price book (`tokenKeysOf` in `docs/land/addons-prices.ts`); the content
+ * loader fills the token from the public catalogue in the visitor's currency. The page's capsule and
+ * table are written from the price book by `docs/land/addons-prices.ts` when the snapshot is built,
+ * also as tokens. An amount the price book does not hold for the add-on is NOT written: the run stops
+ * and names it (the design lane's file is wrong, or the price book lacks the add-on's price). Shop and
+ * Operations have no price in the book: `SOURCE_FIXES` below rewrites their sentences.
  *
  * A re-delivery of the content files is a re-run of this script. The page-specific frames of a page
  * drawn from its board (the payslips of Payroll and WPS) are written in PAGE below, from the board.
@@ -29,8 +34,13 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_DIR =
   "/Users/akouta/Projects/figentra/academorix-design-canvases/landing-addons-canvas/content";
 const DIR = resolve(process.argv[2] ?? DEFAULT_DIR);
-const OUT = resolve(HERE, "../lib/marketing/content/docs/land/addons.ts");
-const REPORT = resolve(HERE, "land-addons-price-report.json");
+// `LAND_ADDONS_OUT` / `LAND_ADDONS_REPORT` redirect the output (a dry run that leaves the committed words alone).
+const OUT = resolve(
+  process.env.LAND_ADDONS_OUT ?? resolve(HERE, "../lib/marketing/content/docs/land/addons.ts"),
+);
+const REPORT = resolve(
+  process.env.LAND_ADDONS_REPORT ?? resolve(HERE, "land-addons-price-report.json"),
+);
 
 const prices = await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const { ADDON_SLUGS } = prices;
@@ -300,8 +310,8 @@ function slip(name, role, net, fixed, session, ded, bank, mol) {
 /**
  * Sentences of a content file that quote a price the price book does not hold. Shop and Operations
  * are not priced there (their capsule and table say "Price shown at checkout"), so the content
- * files' "AED 99.00 / AED 79.00 a month on Starter and Pro" is replaced by the same fact without
- * the figure, here at the source. The difference stays in the price report for the design lane.
+ * files' price for Starter and Pro is replaced by the same fact without the figure, here at the
+ * source.
  */
 const SOURCE_FIXES = {
   shop: [
@@ -326,6 +336,31 @@ const SOURCE_FIXES = {
   ],
 };
 const sourceFix = (slug, t) => (SOURCE_FIXES[slug] ?? []).reduce((a, [f, r]) => a.replace(f, r), t);
+
+/** Amounts of the words that no price book entry of the page's add-on explains (reported, never kept). */
+const unmapped = [];
+const AMOUNT = /(AED\s)?(\d[\d,]*\.\d\d)(?!\d)/g;
+/** `text` with each amount (by value, against the add-on's own price keys) as a price token. */
+function tokenise(slug, text) {
+  const keys = prices.tokenKeysOf(slug);
+  return text.replace(AMOUNT, (m, code, num) => {
+    const key = keys.get(Math.round(parseFloat(num.replace(/,/g, "")) * 100));
+    if (!key) {
+      unmapped.push({ slug, amount: m });
+      return m;
+    }
+    return code ? `{{price:${key}}}` : `{{amount:${key}}}`;
+  });
+}
+/** Every string of a value through `tokenise`. */
+const tokeniseAll = (slug, v) =>
+  typeof v === "string"
+    ? tokenise(slug, v)
+    : Array.isArray(v)
+      ? v.map((x) => tokeniseAll(slug, x))
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tokeniseAll(slug, x)]))
+        : v;
 
 /* ─── read the content files ───────────────────────────────────────────────────────────────────── */
 
@@ -368,83 +403,42 @@ for (const slug of ADDON_SLUGS) {
     ...(slug in PAGE ? { page: PAGE[slug](j) } : {}),
   };
   if (!w.headline || !w.sentence) warnings.push("headline or sentence missing in the content file");
-  words.push(w);
+  // The words in tokens; the page's own frames (`page`: sample payslips) are invented sample data.
+  const { page: frames, ...rest } = w;
+  words.push({ ...tokeniseAll(slug, rest), ...(frames ? { page: frames } : {}) });
 
-  /* ── the price report ─────────────────────────────────────────────────────────────────────── */
-  const diffs = [];
-  const known = prices.knownAmounts(slug);
-  const caps = prices.capsuleOf(slug);
-  const table = prices.tableOf(slug);
-  const amountsOf = (text) =>
-    [...String(text).matchAll(/(?:AED\s)?\d(?:[\d,]*\d)?(?:\.\d+)?/g)].map((m) =>
-      m[0].replace(/^AED\s/, ""),
-    );
-  for (const line of j.priceLines ?? []) {
-    const bad = amountsOf(line).filter((a) => !known.has(a));
-    if (bad.length) diffs.push({ where: "priceLines", text: line, notInPriceBook: bad });
-  }
-  // The table: compare row by row (by label, else by position), cell by cell.
-  const planNames = table.columns;
-  const jrows = j.priceByPlan?.rows ?? [];
-  const cellsOfJson = (r) => (Array.isArray(r.cells) ? r.cells : planNames.map((p) => r[p] ?? ""));
-  jrows.forEach((r, i) => {
-    const mine = table.rows.find((x) => x.label === r.label) ?? table.rows[i];
-    if (!mine)
-      return diffs.push({
-        where: "priceByPlan",
-        row: r.label,
-        note: "no such row in the price book's table",
-      });
-    const theirs = cellsOfJson(r);
-    planNames.forEach((p, k) => {
-      const a = String(theirs[k] ?? "")
-        .trim()
-        .toLowerCase();
-      const b = String(mine.cells[k]?.text ?? "")
-        .trim()
-        .toLowerCase();
-      if (a !== b)
-        diffs.push({
-          where: "priceByPlan",
-          row: r.label,
-          plan: p,
-          contentFile: theirs[k],
-          priceBook: mine.cells[k]?.text,
-        });
-    });
-  });
-  if (jrows.length && jrows.length !== table.rows.length)
-    diffs.push({
-      where: "priceByPlan",
-      note: `${jrows.length} rows in the content file, ${table.rows.length} from the price book`,
-    });
-  // Every amount quoted anywhere else in the words (questions, needs, closing).
-  const rest = JSON.stringify({
-    q: j.questions ?? j.faq,
-    n: j.needs,
-    c: j.closing,
-    f: j.features,
-    s: j.sentence,
-  });
-  const stray = [
-    ...new Set(amountsOf(rest).filter((a) => /^\d[\d,]*\.\d\d$/.test(a) || /AED/.test(a))),
-  ].filter((a) => !known.has(a));
-  if (stray.length)
-    diffs.push({
-      where: "text",
-      note: "amounts quoted in the page's words that the price book does not give for this add-on",
-      amounts: stray,
-    });
+  /* ── the price report: the tokens the page carries ───────────────────────────────────────── */
+  const carried = new Set();
+  const collect = (v) =>
+    typeof v === "string"
+      ? [...v.matchAll(/\{\{(?:price|amount):([a-z0-9_.]+)\}\}/g)].forEach((m) => carried.add(m[1]))
+      : v && typeof v === "object"
+        ? Object.values(v).forEach(collect)
+        : undefined;
+  collect(words.at(-1));
+  collect(prices.capsuleOf(slug));
+  collect(prices.tableOf(slug));
   report[slug] = {
     status: {
       contentFile: j.status ?? j.state,
       priceBook: prices.statusOf(slug, FALLBACK_STATUS[j.status ?? j.state] ?? "coming"),
       decidedBy: prices.statusSource(slug),
     },
-    capsule: caps,
-    differences: diffs,
+    capsule: prices.capsuleOf(slug),
+    tokens: [...carried].sort(),
     warnings,
   };
+}
+
+if (unmapped.length) {
+  console.error(
+    `Amounts in the content files that the price book does not hold for their add-on:\n${unmapped
+      .map((u) => `  ${u.slug}: ${u.amount}`)
+      .join(
+        "\n",
+      )}\nCorrect the content file, or add the price to the price book. Nothing was written.`,
+  );
+  process.exit(1);
 }
 
 /* ─── write ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -454,9 +448,11 @@ const header = `/**
  * (\`academorix-design-canvases/landing-addons-canvas/content/<slug>.json\`). Do not edit by hand:
  * change the content files (or the script) and run it again. Committed so a build needs neither.
  *
- * The words only. Prices are never here: the price capsule, the "Price by plan" table and the
- * status come from the price book when the documents are built (\`./addons-prices.ts\`,
- * \`./addons-build.ts\`).
+ * The words only. Prices are never typed here: an amount is a price token
+ * (\`{{price:addon.<id>.<plan>}}\`, \`lib/marketing/prices/tokens.ts\`), and the price capsule, the
+ * "Price by plan" table and the status come from the price book when the documents are built
+ * (\`./addons-prices.ts\`, \`./addons-build.ts\`). \`scripts/prices-in-content.test.mjs\` fails on a
+ * literal amount.
  */
 import { buildAddOnDocs, type AddOnWords } from "./addons-build";
 import type { AnyDoc } from "../../schema";
@@ -466,13 +462,12 @@ export const WORDS: readonly AddOnWords[] = ${JSON.stringify(words, null, 2)};
 export const DOCS: AnyDoc[] = buildAddOnDocs(WORDS);
 `;
 writeFileSync(OUT, header);
-writeFileSync(REPORT, `${JSON.stringify(report, null, 2)}\n`);
+writeFileSync(REPORT, `${JSON.stringify({ differences: 0, pages: report }, null, 2)}\n`);
 
-const total = Object.values(report).reduce((n, r) => n + r.differences.length, 0);
+const tokens = Object.values(report).reduce((n, r) => n + r.tokens.length, 0);
 console.log(`wrote ${OUT}`);
-console.log(`wrote ${REPORT}: ${total} difference(s) with the price book`);
+console.log(
+  `wrote ${REPORT}: ${tokens} price token(s) across ${Object.keys(report).length} pages, 0 literal amounts`,
+);
 for (const [slug, r] of Object.entries(report))
-  if (r.differences.length || r.warnings.length)
-    console.log(
-      `  ${slug}: ${r.differences.length} difference(s), ${r.warnings.length} warning(s)`,
-    );
+  if (r.warnings.length) console.log(`  ${slug}: ${r.warnings.length} warning(s)`);

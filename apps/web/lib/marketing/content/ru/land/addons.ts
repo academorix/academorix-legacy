@@ -110,8 +110,8 @@ export const STRINGS: Record<string, string> = {
     "Пока человек входит, в строке на мгновение виден auth.academorix.com. Затем он возвращается на ваш адрес.",
   "Four things before you start": "Четыре вещи перед началом",
   "A plan": "Тариф",
-  "AED 29.00 a month on Starter. Included on Pro, Business and Enterprise. Needs any plan.":
-    "AED 29.00 в месяц на Starter. Входит в Pro, Business и Enterprise. Подходит для любого тарифа.",
+  "{{price:addon.own_domain.starter}} a month on Starter. Included on Pro, Business and Enterprise. Needs any plan.":
+    "{{price:addon.own_domain.starter}} в месяц на Starter. Входит в Pro, Business и Enterprise. Подходит для любого тарифа.",
   "What you bring": "Что нужно от вас",
   "A domain you own": "Домен, который вам принадлежит",
   "You buy it from a company of your choice. It stays yours.":
@@ -122,9 +122,9 @@ export const STRINGS: Record<string, string> = {
   "Records can take up to an hour to show.": "Записи могут появиться в течение часа.",
   "Price by plan": "Цена по тарифам",
   "What it costs on each plan": "Сколько это стоит на каждом тарифе",
-  "Your own domain price by plan, in UAE dirhams a month":
-    "Цена дополнения «Ваш домен» по тарифам, в дирхамах ОАЭ в месяц",
-  "Prices in UAE dirhams": "Цены в дирхамах ОАЭ",
+  "Your own domain price by plan, in {{currency}} a month":
+    "Цена дополнения «Ваш домен» по тарифам, в {{currency}} в месяц",
+  "Prices in {{currency}}": "Цены в {{currency}}",
   "Price, a month": "Цена в месяц",
   "How you get it": "Как это получить",
   "In the plan": "В тарифе",
@@ -145,13 +145,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. It ends at the end of the paid month. Your address on Academorix is on every plan, so people can still reach you there.":
     "Да. Оно действует до конца оплаченного месяца. Ваш адрес на Academorix есть на любом тарифе, так что вас по-прежнему смогут найти там.",
   "Related add-ons": "Связанные дополнения",
-  "AED 299.00 a month on Pro": "AED 299.00 в месяц на Pro",
+  "{{price:addon.white_label.pro}} a month on Pro":
+    "{{price:addon.white_label.pro}} в месяц на Pro",
   "Needs Pro or higher": "Нужен Pro или выше",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "Письма уходят с адреса на вашем домене, например hello@elitesports.ae, а не через Academorix.",
-  "AED 149.00 a month on Starter and Pro": "AED 149.00 в месяц на Starter и Pro",
-  "AED 749.00 a month on Business, AED 549.00 on Enterprise, billed yearly":
-    "AED 749.00 в месяц на Business, AED 549.00 на Enterprise, оплата за год",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro":
+    "{{price:addon.email_sender.starter}} в месяц на Starter и Pro",
+  "{{price:addon.branded_app.business}} a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "{{price:addon.branded_app.business}} в месяц на Business, {{price:addon.branded_app.enterprise}} на Enterprise, оплата за год",
   "Needs Business or higher": "Нужен Business или выше",
   "Your name, your address.": "Ваше имя, ваш адрес.",
   "Book a demo and we show you the set-up on a practice academy.":
@@ -257,8 +259,8 @@ export const STRINGS: Record<string, string> = {
   "Families must know who handles their data.": "Семьи должны знать, кто обрабатывает их данные.",
   "What always keeps the Academorix name": "Что всегда сохраняет имя Academorix",
   "Three things for when it opens": "Три вещи к запуску",
-  "AED 299.00 a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
-    "AED 299.00 в месяц на Pro. Входит в Business и Enterprise. Нужен Pro или выше.",
+  "{{price:addon.white_label.pro}} a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
+    "{{price:addon.white_label.pro}} в месяц на Pro. Входит в Business и Enterprise. Нужен Pro или выше.",
   "How it is planned to work": "Как это должно работать",
   "Add it in Apps": "Добавьте в «Приложениях»",
   "On Pro the owner adds it. On Business and Enterprise it is already in your plan.":
@@ -276,8 +278,8 @@ export const STRINGS: Record<string, string> = {
     "Мы проверяем каждую букву, цифру и арабскую форму.",
   "Barlow stays for body text": "Barlow остаётся для основного текста",
   "Unless you upload your own.": "Пока вы не загрузите свой.",
-  "White label price by plan, in UAE dirhams a month":
-    "Цена White label по тарифам, в дирхамах ОАЭ в месяц",
+  "White label price by plan, in {{currency}} a month":
+    "Цена White label по тарифам, в {{currency}} в месяц",
   "When will it be ready?": "Когда оно будет готово?",
   "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.":
     "Мы его делаем и пока не можем назвать дату. Нажмите «Сообщите мне, когда будет готово», и мы напишем, когда оно запустится.",
@@ -291,9 +293,10 @@ export const STRINGS: Record<string, string> = {
   "Yes. A preview shows the sign-in page, website, booking widget, and emails and PDFs, with and without Powered by Academorix.":
     "Да. Предпросмотр показывает страницу входа, сайт, виджет записи, письма и PDF с Powered by Academorix и без неё.",
   "Which plans can have it?": "На каких тарифах оно доступно?",
-  "Pro or higher. It is AED 299.00 a month on Pro, and included on Business and Enterprise. Starter does not have it.":
-    "На Pro и выше. Это AED 299.00 в месяц на Pro и входит в Business и Enterprise. На Starter его нет.",
-  "AED 29.00 a month on Starter": "AED 29.00 в месяц на Starter",
+  "Pro or higher. It is {{price:addon.white_label.pro}} a month on Pro, and included on Business and Enterprise. Starter does not have it.":
+    "На Pro и выше. Это {{price:addon.white_label.pro}} в месяц на Pro и входит в Business и Enterprise. На Starter его нет.",
+  "{{price:addon.own_domain.starter}} a month on Starter":
+    "{{price:addon.own_domain.starter}} в месяц на Starter",
   "Your name, your look.": "Ваше имя, ваш облик.",
   "Tell us you want it and we write to you when white label opens. We have no date yet.":
     "Скажите, что оно вам нужно, и мы напишем, когда White label запустится. Даты пока нет.",
@@ -381,8 +384,8 @@ export const STRINGS: Record<string, string> = {
     "Ничего не задерживается, а владельцы получают уведомление.",
   "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com":
     "Отправитель, пока запись сломана: Elite Sports Academy через Academorix, notifications@academorix.com",
-  "AED 149.00 a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
-    "AED 149.00 в месяц на Starter и Pro. Входит в Business и Enterprise. Подходит для любого тарифа.",
+  "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
+    "{{price:addon.email_sender.starter}} в месяц на Starter и Pro. Входит в Business и Enterprise. Подходит для любого тарифа.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":
     "Включите в «Приложениях». Цена для вашего тарифа показана там. Если тариф её включает, она уже включена.",
   "Choose the address and sending domain": "Выберите адрес и домен отправки",
@@ -393,8 +396,8 @@ export const STRINGS: Record<string, string> = {
     "Мы проверяем записи, затем вы отправляете тест на свой адрес.",
   "An address to send from": "Адрес для отправки",
   "Such as hello@elitesports.ae.": "Например hello@elitesports.ae.",
-  "Own email sender price by plan, in UAE dirhams a month":
-    "Цена собственного отправителя писем по тарифам, в дирхамах ОАЭ в месяц",
+  "Own email sender price by plan, in {{currency}} a month":
+    "Цена собственного отправителя писем по тарифам, в {{currency}} в месяц",
   "You add a few DNS records, such as SPF and DKIM. A DMARC record is recommended. We list each one with its status.":
     "Вы добавляете несколько DNS-записей, например SPF и DKIM. Запись DMARC рекомендуется. Мы перечисляем каждую со статусом.",
   "Will my other email keep working?": "Будет ли работать моя остальная почта?",
@@ -417,8 +420,10 @@ export const STRINGS: Record<string, string> = {
   "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
     "Сообщения семьям с номера вашей академии. Семьи видят название академии вверху чата.",
   "Your number, your name": "Ваш номер, ваше имя",
-  "a month on Starter, AED 99.00 on Pro": "в месяц на Starter, AED 99.00 на Pro",
-  "Set-up AED 399.00 once": "Настройка AED 399.00 единоразово",
+  "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
+    "в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro",
+  "Set-up {{price:addon.whatsapp_number.starter.setup}} once":
+    "Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово",
   "Leave your email and we write to you once, the day Own WhatsApp number opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска собственного номера WhatsApp. До этого мы ничего не списываем.",
   "Business account": "Бизнес-аккаунт",
@@ -465,10 +470,10 @@ export const STRINGS: Record<string, string> = {
   "Example message templates in three lanes: Draft, With WhatsApp for approval, and Approved. Session moved, Invoice reminder and Payment receipt are approved. Trial booked is with WhatsApp. Holiday camp offer is a draft.":
     "Примеры шаблонов сообщений в трёх колонках: «Черновик», «На одобрении в WhatsApp» и «Одобрен». «Занятие перенесено», «Напоминание о счёте» и «Квитанция об оплате» одобрены. «Пробное занятие записано» на одобрении в WhatsApp. «Предложение праздничного лагеря» — черновик.",
   "Three things before you ask": "Три вещи перед заявкой",
-  "AED 149.00 a month on Starter, AED 99.00 on Pro. Included on Business and Enterprise. Set-up AED 399.00 once. Needs any plan.":
-    "AED 149.00 в месяц на Starter, AED 99.00 на Pro. Входит в Business и Enterprise. Настройка AED 399.00 единоразово. Подходит для любого тарифа.",
-  "The owner switches on Own WhatsApp number. Set-up AED 399.00 once.":
-    "Владелец включает собственный номер WhatsApp. Настройка AED 399.00 единоразово.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan.":
+    "{{price:addon.whatsapp_number.starter}} в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro. Входит в Business и Enterprise. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово. Подходит для любого тарифа.",
+  "The owner switches on Own WhatsApp number. Set-up {{price:addon.whatsapp_number.starter.setup}} once.":
+    "Владелец включает собственный номер WhatsApp. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово.",
   "Send your business details": "Отправьте данные о вашем бизнесе",
   "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.":
     "Юридическое название, торговая лицензия, сайт и отображаемое имя, которое увидят семьи. Имя должно соответствовать вашему бизнесу.",
@@ -484,16 +489,16 @@ export const STRINGS: Record<string, string> = {
     "Тренеры используют одобренные шаблоны в сообщениях",
   "Safety messages": "Сообщения о безопасности",
   "Push and email first, and never counted": "Сначала push и почта, и они никогда не учитываются",
-  "Own WhatsApp number price by plan, in UAE dirhams a month":
-    "Цена собственного номера WhatsApp по тарифам, в дирхамах ОАЭ в месяц",
+  "Own WhatsApp number price by plan, in {{currency}} a month":
+    "Цена собственного номера WhatsApp по тарифам, в {{currency}} в месяц",
   "Set-up, once": "Настройка, единоразово",
-  "AED 399.00": "AED 399.00",
+
   "Is it ready?": "Оно уже готово?",
   "Not yet. It is planned, and we have no date to share. Tell us you want it and we will write when it is ready.":
     "Пока нет. Оно запланировано, даты мы назвать не можем. Скажите, что оно вам нужно, и мы напишем, когда оно будет готово.",
   "What does it cost?": "Сколько это стоит?",
-  "AED 149.00 a month on Starter and AED 99.00 on Pro. It is included on Business and Enterprise. Set-up is AED 399.00 once. Connecting your own WhatsApp account instead stays free.":
-    "AED 149.00 в месяц на Starter и AED 99.00 на Pro. Входит в Business и Enterprise. Настройка AED 399.00 единоразово. Подключение собственного аккаунта WhatsApp вместо этого остаётся бесплатным.",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter and {{price:addon.whatsapp_number.pro}} on Pro. It is included on Business and Enterprise. Set-up is {{price:addon.whatsapp_number.starter.setup}} once. Connecting your own WhatsApp account instead stays free.":
+    "{{price:addon.whatsapp_number.starter}} в месяц на Starter и {{price:addon.whatsapp_number.pro}} на Pro. Входит в Business и Enterprise. Настройка {{price:addon.whatsapp_number.starter.setup}} единоразово. Подключение собственного аккаунта WhatsApp вместо этого остаётся бесплатным.",
   "What do families see before my number is live?": "Что видят семьи, пока мой номер не запущен?",
   "Messages keep going from Academorix's number, with your academy's name inside each message. Families never get the same message twice.":
     "Сообщения продолжают уходить с номера Academorix, с названием вашей академии внутри каждого сообщения. Одно и то же сообщение семья не получает дважды.",
@@ -579,8 +584,8 @@ export const STRINGS: Record<string, string> = {
   "Sending texts": "Отправка SMS",
   "Coaches send through the families' chosen channels":
     "Тренеры отправляют по каналам, которые выбрали семьи",
-  "Own SMS sender name price by plan, in UAE dirhams a month":
-    "Цена собственного имени отправителя SMS по тарифам, в дирхамах ОАЭ в месяц",
+  "Own SMS sender name price by plan, in {{currency}} a month":
+    "Цена собственного имени отправителя SMS по тарифам, в {{currency}} в месяц",
   "Price to connect": "Цена подключения",
   "Your own provider": "Ваш собственный провайдер",
   "Who bills for the texts?": "Кто платит за SMS?",
@@ -598,17 +603,16 @@ export const STRINGS: Record<string, string> = {
   "Who gets the texts?": "Кто получает SMS?",
   "Families who chose texts in their notifications. Others get push or email.":
     "Семьи, выбравшие SMS в настройках уведомлений. Остальные получают push или письма.",
-  "AED 149.00 a month on Starter, AED 99.00 on Pro":
-    "AED 149.00 в месяц на Starter, AED 99.00 на Pro",
+  "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
+    "{{price:addon.whatsapp_number.starter}} в месяц на Starter, {{price:addon.whatsapp_number.pro}} на Pro",
   "Your name, on every text.": "Ваше имя в каждом SMS.",
   "We set up a practice academy, so you see the sender settings before you connect your provider account.":
     "Мы подготовим учебную академию, чтобы вы увидели настройки отправителя до подключения аккаунта провайдера.",
   "Branded store app: Your icon on their phone":
     "Приложение в магазинах под вашим брендом: Ваш значок на их телефоне",
   "Your icon on their phone": "Ваш значок на их телефоне",
-  "a month on Business, AED 549.00 on Enterprise, billed yearly":
-    "в месяц на Business, AED 549.00 на Enterprise, оплата за год",
-  "Set-up AED 2,900.00 once": "Настройка AED 2,900.00 единоразово",
+  "a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
+    "в месяц на Business, {{price:addon.branded_app.enterprise}} на Enterprise, оплата за год",
   "Leave your email and we write to you once, the day Branded store app opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска приложения под вашим именем. До этого мы ничего не списываем.",
   "Elite Sports": "Elite Sports",
@@ -671,8 +675,8 @@ export const STRINGS: Record<string, string> = {
   "See every session for your family, pay fees and read news from Elite Sports Academy. Sign in with the account you already have.":
     "Смотрите все занятия своей семьи, оплачивайте взносы и читайте новости Elite Sports Academy. Входите с аккаунтом, который у вас уже есть.",
   "No tracking. No ads.": "Без трекинга. Без рекламы.",
-  "Business or higher. It is AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. Only the owner can order it.":
-    "Business или выше. Это AED 749.00 в месяц на Business и AED 549.00 на Enterprise при оплате за год, плюс настройка AED 2,900.00 единоразово. Заказать может только владелец.",
+  "Business or higher. It is {{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. Only the owner can order it.":
+    "Business или выше. Это {{price:addon.branded_app.business}} в месяц на Business и {{price:addon.branded_app.enterprise}} на Enterprise при оплате за год, плюс настройка {{price:addon.branded_app.business.setup}} единоразово. Заказать может только владелец.",
   "What to have ready": "Что подготовить",
   "An Apple Developer membership as an organisation and a Google Play developer account, both in your academy's name and paid by your academy":
     "Членство Apple Developer как организации и аккаунт разработчика Google Play, оба на имя вашей академии и оплаченные вашей академией",
@@ -689,10 +693,10 @@ export const STRINGS: Record<string, string> = {
   "Choose the release day": "Выбрать день выхода",
   "Once both stores approve": "Когда оба магазина одобрят",
   "Install it and sign in with the same account": "Установите и войдите с тем же аккаунтом",
-  "Branded store app price by plan, in UAE dirhams a month":
-    "Цена приложения под вашим именем по тарифам, в дирхамах ОАЭ в месяц",
-  "AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.":
-    "AED 749.00 в месяц на Business и AED 549.00 на Enterprise при оплате за год, плюс настройка AED 2,900.00 единоразово. Нужен Business или выше. Аккаунты разработчика Apple и Google оплачивает ваша академия.",
+  "Branded store app price by plan, in {{currency}} a month":
+    "Цена приложения под вашим именем по тарифам, в {{currency}} в месяц",
+  "{{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.":
+    "{{price:addon.branded_app.business}} в месяц на Business и {{price:addon.branded_app.enterprise}} на Enterprise при оплате за год, плюс настройка {{price:addon.branded_app.business.setup}} единоразово. Нужен Business или выше. Аккаунты разработчика Apple и Google оплачивает ваша академия.",
   "What if a store refuses the app?": "Что, если магазин откажет приложению?",
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "Отказ задерживает только ваше приложение. Семьи тем временем пользуются приложением Academorix. Мы отвечаем от имени вашей академии и отправляем сборку снова.",
@@ -707,7 +711,7 @@ export const STRINGS: Record<string, string> = {
     "Записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры. Измерение идёт по номеру на футболке, а не по лицу.",
   "Footage turned into numbers": "Запись превращается в цифры",
   "an hour of footage beyond your plan's allowance": "за час записи сверх лимита вашего тарифа",
-  "Or 10 hours for AED 269.00": "Или 10 часов за AED 269.00",
+  "Or 10 hours for {{price:pack.video_10h}}": "Или 10 часов за {{price:pack.video_10h}}",
   "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise":
     "Включено в месяц: 2 часа на Starter, 4 часа на Pro, 8 часов на Business и 24 часа на Enterprise",
   Tracking: "Отслеживание",
@@ -782,8 +786,8 @@ export const STRINGS: Record<string, string> = {
   "Review and share, and what a guardian then sees.":
     "Проверка и отправка, и что видит родитель после.",
   "Three things before the first match": "Три вещи перед первым матчем",
-  "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is AED 29.00 an hour, or 10 hours for AED 269.00.":
-    "Любой тариф. На каждом тарифе есть часы записи в месяц: 2, 4, 8 или 24. Сверх этого AED 29.00 за час или 10 часов за AED 269.00.",
+  "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is {{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}.":
+    "Любой тариф. На каждом тарифе есть часы записи в месяц: 2, 4, 8 или 24. Сверх этого {{price:meter.video.footage_minutes}} за час или 10 часов за {{price:pack.video_10h}}.",
   "Switch it on in Apps": "Включите в «Приложениях»",
   "The owner switches on Video analysis.": "Владелец включает видеоанализ.",
   "Upload and confirm": "Загрузите и подтвердите",
@@ -803,12 +807,12 @@ export const STRINGS: Record<string, string> = {
     "Каждая ждёт утверждения тренера, прежде чем её увидит кто-то ещё",
   "Under 18, their guardians see the numbers. At 18 or over, they see their own":
     "Если нет 18 лет, цифры видят родители. С 18 лет человек видит свои цифры сам",
-  "Video analysis price by plan, in UAE dirhams a month and an hour":
-    "Цена видеоанализа по тарифам, в дирхамах ОАЭ в месяц и за час",
+  "Video analysis price by plan, in {{currency}} a month and an hour":
+    "Цена видеоанализа по тарифам, в {{currency}} в месяц и за час",
   "Footage hours included, a month": "Включено часов записи в месяц",
   "Each extra hour": "Каждый дополнительный час",
   "Ten hours at once (5 matches)": "Десять часов сразу (5 матчей)",
-  "AED 269.00": "AED 269.00",
+
   "Does it recognise faces?": "Распознаёт ли он лица?",
   "No. Players are matched by shirt number, and a coach confirms every match before anyone is linked.":
     "Нет. Игроки сопоставляются по номеру на футболке, и тренер подтверждает каждое совпадение, прежде чем кого-либо привязать.",
@@ -819,8 +823,8 @@ export const STRINGS: Record<string, string> = {
   "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.":
     "В минутах по каждому матчу, с округлением вверх и минимумом 10 минут. Анализ, который не завершился, не считается.",
   "What if I use all my hours?": "Что, если я использую все часы?",
-  "Analysis keeps running. Extra footage is AED 29.00 an hour, or you can buy 10 hours for AED 269.00.":
-    "Анализ продолжается. Дополнительная запись стоит AED 29.00 за час, или можно купить 10 часов за AED 269.00.",
+  "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.":
+    "Анализ продолжается. Дополнительная запись стоит {{price:meter.video.footage_minutes}} за час, или можно купить 10 часов за {{price:pack.video_10h}}.",
   "What if a guardian withdraws consent?": "Что, если родитель отзовёт согласие?",
   "That player is unlinked. Their numbers, heat map and shirt number are deleted in all matches.":
     "Этот игрок отвязывается. Его цифры, тепловая карта и номер на футболке удаляются во всех матчах.",
@@ -829,8 +833,8 @@ export const STRINGS: Record<string, string> = {
   "Included on every plan, with no monthly price": "Входит в каждый тариф, без ежемесячной цены",
   "Matches streamed to families in the app, with replays. Only the team's families and staff can watch.":
     "Матчи транслируются семьям в приложении, с повторами. Смотреть могут только семьи и сотрудники команды.",
-  "AED 249.00 a month on Pro, AED 199.00 on Business":
-    "AED 249.00 в месяц на Pro, AED 199.00 на Business",
+  "{{price:addon.live_streaming.pro}} a month on Pro, {{price:addon.live_streaming.business}} on Business":
+    "{{price:addon.live_streaming.pro}} в месяц на Pro, {{price:addon.live_streaming.business}} на Business",
   "Numbers from match day.": "Цифры игрового дня.",
   "We set up a practice academy with video analysis switched on, so you see a match measured before you use a single footage hour.":
     "Мы подготовим учебную академию с включённым видеоанализом, чтобы вы увидели измеренный матч, не потратив ни одного часа записи.",
@@ -838,11 +842,12 @@ export const STRINGS: Record<string, string> = {
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "Расчётные листки и зарплатный файл WPS ОАЭ каждый месяц, банковские данные скрыты на каждом экране.",
   "The month, in four moves": "Месяц в четыре хода",
-  "a month on Starter, AED 59.00 on Pro, with 5 employees":
-    "в месяц на Starter, AED 59.00 на Pro, для 5 сотрудников",
+  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
+    "в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для 5 сотрудников",
   "Included on Business for 25 and Enterprise for 100":
     "Входит в Business на 25 сотрудников и в Enterprise на 100",
-  "Then AED 9.00 an employee a month": "Далее AED 9.00 за сотрудника в месяц",
+  "Then {{price:addon.payroll.starter.unit}} an employee a month":
+    "Далее {{price:addon.payroll.starter.unit}} за сотрудника в месяц",
   "Leave your email and we write to you once, the day Payroll and WPS opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска «Зарплаты и WPS». До этого мы ничего не списываем.",
   "people. Bank details are never recorded.": "человек. Банковские данные не записываются.",
@@ -966,14 +971,12 @@ export const STRINGS: Record<string, string> = {
   "Full bank details": "Банковские данные полностью",
   "Only inside the bank or WPS file, taken by someone with Payroll export":
     "Только внутри банковского файла или файла WPS, его берёт тот, у кого есть право на экспорт зарплаты",
-  "Payroll and WPS price by plan, in UAE dirhams a month":
-    "Цена «Зарплаты и WPS» по тарифам, в дирхамах ОАЭ в месяц",
-  "AED 59.00": "AED 59.00",
+  "Payroll and WPS price by plan, in {{currency}} a month":
+    "Цена «Зарплаты и WPS» по тарифам, в {{currency}} в месяц",
+
   "Employees covered": "Охвачено сотрудников",
   "Each employee beyond that, a month": "Каждый сотрудник сверх этого, в месяц",
-  "AED 9.00": "AED 9.00",
-  "AED 7.00": "AED 7.00",
-  "AED 5.00": "AED 5.00",
+
   "Can anyone see full bank details?": "Может ли кто-то увидеть банковские данные полностью?",
   "No. Bank details show as the last four digits on every screen and in every payslip PDF. The full numbers are only inside the bank or WPS file, and only someone with Payroll export can take it.":
     "Нет. Банковские данные показаны последними четырьмя цифрами на каждом экране и в каждом PDF-листке. Полные номера есть только внутри банковского файла или файла WPS, и взять его может лишь тот, у кого есть право на экспорт зарплаты.",
@@ -981,14 +984,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. The audit log records who exported, which file, how many people, the reason and the time. It never records the bank details inside the file.":
     "Да. Журнал аудита записывает, кто выгрузил, какой файл, сколько человек, причину и время. Банковские данные внутри файла он не записывает никогда.",
   "What happens beyond the allowance?": "Что происходит сверх лимита?",
-  "Each employee beyond what your plan covers is AED 9.00 a month, on your next invoice.":
-    "За каждого сотрудника сверх того, что покрывает ваш тариф, AED 9.00 в месяц, они попадают в ваш следующий счёт.",
+  "Each employee beyond what your plan covers is {{price:addon.payroll.starter.unit}} a month, on your next invoice.":
+    "За каждого сотрудника сверх того, что покрывает ваш тариф, {{price:addon.payroll.starter.unit}} в месяц, они попадают в ваш следующий счёт.",
   "Yes, at any time. It stops at the end of the paid month, and your pay profiles and past payslips stay readable.":
     "Да, в любой момент. Оно прекращается в конце оплаченного месяца, а ваши профили оплаты и прошлые расчётные листки остаются доступны для чтения.",
   "Which countries' salary files does it make?": "Файлы каких стран он создаёт?",
   "The UAE WPS salary file only. It also makes a plain bank transfer sheet that bank portals can import.":
     "Только зарплатный файл WPS ОАЭ. Он также создаёт обычную ведомость банковского перевода, которую можно импортировать на порталах банков.",
-  "AED 235.00 a check, on every plan": "AED 235.00 за проверку, на любом тарифе",
+  "{{price:addon.background_checks.starter.unit}} a check, on every plan":
+    "{{price:addon.background_checks.starter.unit}} за проверку, на любом тарифе",
   "100,000 requests a month included on Business, 1,000,000 on Enterprise":
     "100,000 запросов в месяц включено в Business, 1,000,000 в Enterprise",
   "Pay day, sorted.": "День выплаты — без забот.",
@@ -1066,8 +1070,8 @@ export const STRINGS: Record<string, string> = {
     "Видят статус в карточках своих спортсменов, например «Отказ подписан». Но не подпись",
   "After signing": "После подписания",
   "Nobody can edit or withdraw it": "Никто не может изменить или отозвать",
-  "E-signatures price by plan, in UAE dirhams a month":
-    "Цена электронных подписей по тарифам, в дирхамах ОАЭ в месяц",
+  "E-signatures price by plan, in {{currency}} a month":
+    "Цена электронных подписей по тарифам, в {{currency}} в месяц",
   "Envelopes, fair use a month": "Конверты, добросовестное использование в месяц",
   "Can a signed form be changed?": "Можно ли изменить подписанную форму?",
   "No. A signed form can't be edited or withdrawn. It is a record. A new version of the form needs a new signature.":
@@ -1084,10 +1088,10 @@ export const STRINGS: Record<string, string> = {
   "How many can I send?": "Сколько можно отправить?",
   "Fair use is 500 envelopes a month on every plan.":
     "Добросовестное использование: 500 конвертов в месяц на любом тарифе.",
-  "AED 29.00 an hour of footage beyond your plan's allowance":
-    "AED 29.00 за час записи сверх лимита вашего тарифа",
-  "AED 79.00 a month on Starter, AED 59.00 on Pro, with 5 employees":
-    "AED 79.00 в месяц на Starter, AED 59.00 на Pro, для 5 сотрудников",
+  "{{price:meter.video.footage_minutes}} an hour of footage beyond your plan's allowance":
+    "{{price:meter.video.footage_minutes}} за час записи сверх лимита вашего тарифа",
+  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
+    "{{price:addon.payroll.starter}} в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для 5 сотрудников",
   "Forms back, signed.": "Формы возвращаются подписанными.",
   "We set up a practice academy with e-signatures switched on, so you can send a waiver and sign it yourself before you decide.":
     "Мы подготовим учебную академию с включёнными электронными подписями, чтобы вы могли отправить отказ от претензий и подписать его сами, прежде чем решить.",
@@ -1096,7 +1100,8 @@ export const STRINGS: Record<string, string> = {
   "Your systems, connected": "Ваши системы, подключены",
   "requests a month included on Business, 1,000,000 on Enterprise":
     "запросов в месяц включено в Business, 1,000,000 в Enterprise",
-  "Then AED 5.00 per 10,000 requests": "Далее AED 5.00 за 10,000 запросов",
+  "Then {{price:meter.api.requests}} per 10,000 requests":
+    "Далее {{price:meter.api.requests}} за 10,000 запросов",
   "athlete.http": "athlete.http",
   Send: "Отправить",
   GET: "GET",
@@ -1261,16 +1266,16 @@ export const STRINGS: Record<string, string> = {
     "Хранится 30 дней. Персональные значения замаскированы",
   "Opening the log": "Открытие журнала",
   "Recorded in the audit log": "Записывается в журнал аудита",
-  "Developer API price by plan, in UAE dirhams a month":
-    "Цена API для разработчиков по тарифам, в дирхамах ОАЭ в месяц",
+  "Developer API price by plan, in {{currency}} a month":
+    "Цена API для разработчиков по тарифам, в {{currency}} в месяц",
   "Requests included, a month": "Включено запросов в месяц",
   "Each 10,000 requests beyond that": "Каждые 10,000 запросов сверх этого",
   "What can a key reach?": "До чего достаёт ключ?",
   "Only what you pick, and never more than you can do yourself. Medical, safeguarding, messages, pay and bank details are never offered to a key.":
     "Только до выбранного вами и никогда не дальше, чем можете вы сами. Медицинские данные, данные по защите детей, сообщения, зарплата и банковские данные ключу не предлагаются никогда.",
   "What happens above the allowance?": "Что происходит выше лимита?",
-  "Keys do not stop. Extra requests cost AED 5.00 per 10,000. We alert you at 80% and 100%.":
-    "Ключи не останавливаются. Дополнительные запросы стоят AED 5.00 за 10,000. Мы предупредим вас при 80% и 100%.",
+  "Keys do not stop. Extra requests cost {{price:meter.api.requests}} per 10,000. We alert you at 80% and 100%.":
+    "Ключи не останавливаются. Дополнительные запросы стоят {{price:meter.api.requests}} за 10,000. Мы предупредим вас при 80% и 100%.",
   "Can I revoke a key?": "Можно ли отозвать ключ?",
   "Yes. Revoking stops the key within 30 seconds, and the audit log keeps who revoked it and why.":
     "Да. Отзыв останавливает ключ в течение 30 секунд, а журнал аудита хранит, кто и почему его отозвал.",
@@ -1285,7 +1290,8 @@ export const STRINGS: Record<string, string> = {
     "На демо мы покажем ключи, вебхуки и журнал запросов, чтобы вы увидели, до чего достают ваши системы, прежде чем решить.",
   "Live streaming: Front row from anywhere": "Прямые трансляции: Первый ряд откуда угодно",
   "Front row from anywhere": "Первый ряд откуда угодно",
-  "a month on Pro, AED 199.00 on Business": "в месяц на Pro, AED 199.00 на Business",
+  "a month on Pro, {{price:addon.live_streaming.business}} on Business":
+    "в месяц на Pro, {{price:addon.live_streaming.business}} на Business",
   "Included on Enterprise": "Входит в Enterprise",
   "Leave your email and we write to you once, the day Live streaming opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска прямых трансляций. До этого мы ничего не списываем.",
@@ -1371,8 +1377,8 @@ export const STRINGS: Record<string, string> = {
   "A stream paused for review keeps its replay until the review ends. If a guardian withdraws video consent, the replays their child is in are deleted within a day.":
     "Трансляция, приостановленная для проверки, хранит свой повтор до конца проверки. Если родитель отзовёт согласие на видео, повторы с его ребёнком удаляются в течение суток.",
   "Three things before the first stream": "Три вещи перед первой трансляцией",
-  "Pro or higher. AED 249.00 a month on Pro, 199.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "Pro или выше. AED 249.00 в месяц на Pro, 199.00 на Business, входит в Enterprise. Владелец добавляет её в «Приложениях», когда она будет готова.",
+  "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
+    "Pro или выше. {{price:addon.live_streaming.pro}} в месяц на Pro, {{amount:addon.live_streaming.business}} на Business, входит в Enterprise. Владелец добавляет её в «Приложениях», когда она будет готова.",
   "The owner switches on Live streaming. Nothing is charged before then.":
     "Владелец включает прямые трансляции. До этого ничего не списывается.",
   "Check video consent": "Проверьте согласие на видео",
@@ -1381,8 +1387,8 @@ export const STRINGS: Record<string, string> = {
   "Schedule and go live": "Запланируйте и выходите в эфир",
   "From a phone at the venue, or with a streaming app or camera.":
     "С телефона на площадке или с помощью приложения для трансляций или камеры.",
-  "Live streaming price by plan, in UAE dirhams a month":
-    "Цена прямых трансляций по тарифам, в дирхамах ОАЭ в месяц",
+  "Live streaming price by plan, in {{currency}} a month":
+    "Цена прямых трансляций по тарифам, в {{currency}} в месяц",
   "We have no date to share. Tell us you are interested and we will email you the day it opens.":
     "Даты мы назвать не можем. Скажите, что вам интересно, и мы напишем в день запуска.",
   "Can any child be filmed?": "Можно ли снимать любого ребёнка?",
@@ -1402,7 +1408,8 @@ export const STRINGS: Record<string, string> = {
     "Скажите, что вам это нужно. Мы напишем, когда будет готово, и до этого ничего не спишем.",
   "Ads connector: Only with a yes": "Рекламный коннектор: Только с согласием",
   "Only with a yes": "Только с согласием",
-  "a month on Pro, AED 169.00 on Business": "в месяц на Pro, AED 169.00 на Business",
+  "a month on Pro, {{price:addon.ads_connector.business}} on Business":
+    "в месяц на Pro, {{price:addon.ads_connector.business}} на Business",
   "Leave your email and we write to you once, the day Ads connector opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска коннектора рекламы. До этого мы ничего не списываем.",
   "Consent gate": "Шлюз согласия",
@@ -1461,8 +1468,8 @@ export const STRINGS: Record<string, string> = {
     "Я согласен(на), чтобы Elite Sports Academy передавала Meta и Google односторонний хеш моей почты и мобильного номера, чтобы сообщать своей рекламе о моей записи на пробное. Это отдельно от новостей и предложений по почте или SMS. Я могу отозвать согласие в любой момент.",
   "An adult reads this and says yes. Their yes is recorded on its own line in the consent ledger, with the wording they saw.":
     "Взрослый читает это и соглашается. Его согласие записывается отдельной строкой в журнале согласий вместе с формулировкой, которую он видел.",
-  "Pro or higher. AED 199.00 a month on Pro, 169.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
-    "Pro или выше. AED 199.00 в месяц на Pro, 169.00 на Business, входит в Enterprise. Владелец добавляет его в «Приложениях», когда оно будет готово.",
+  "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.":
+    "Pro или выше. {{price:addon.ads_connector.pro}} в месяц на Pro, {{amount:addon.ads_connector.business}} на Business, входит в Enterprise. Владелец добавляет его в «Приложениях», когда оно будет готово.",
   "The owner switches on the Ads connector. Nothing is charged before then.":
     "Владелец включает коннектор рекламы. До этого ничего не списывается.",
   "Sign in on each platform": "Войдите на каждой платформе",
@@ -1480,8 +1487,8 @@ export const STRINGS: Record<string, string> = {
   "Athletes under 18": "Спортсмены младше 18 лет",
   "Never a candidate, matched, counted or sent":
     "Никогда не кандидаты, не сопоставляются, не учитываются и не отправляются",
-  "Ads connector price by plan, in UAE dirhams a month":
-    "Цена коннектора рекламы по тарифам, в дирхамах ОАЭ в месяц",
+  "Ads connector price by plan, in {{currency}} a month":
+    "Цена коннектора рекламы по тарифам, в {{currency}} в месяц",
   "We are building it and have no date to share. Tell us you are interested and we will email you the day it opens.":
     "Мы его делаем и пока не можем назвать дату. Скажите, что вам интересно, и мы напишем в день запуска.",
   "Who is in the audience?": "Кто входит в аудиторию?",
@@ -1572,8 +1579,8 @@ export const STRINGS: Record<string, string> = {
   "Blocks assignment to teams and sessions": "Блокирует назначение в команды и на занятия",
   "The reference field after a long number is pasted: only the last four characters, 4821, are kept and the rest is never sent":
     "Поле номера после вставки длинного номера: хранятся только последние четыре символа, 4821, остальное никогда не отправляется",
-  "Any plan. You pay AED 235.00 for each check you order, on every plan, and there is no monthly fee.":
-    "Любой тариф. Вы платите AED 235.00 за каждую заказанную проверку, на любом тарифе, ежемесячной платы нет.",
+  "Any plan. You pay {{price:addon.background_checks.starter.unit}} for each check you order, on every plan, and there is no monthly fee.":
+    "Любой тариф. Вы платите {{price:addon.background_checks.starter.unit}} за каждую заказанную проверку, на любом тарифе, ежемесячной платы нет.",
   "The owner switches on Background check. Nothing is charged until you order a check.":
     "Владелец включает проверку биографии. До заказа проверки ничего не списывается.",
   "Open a staff profile": "Откройте профиль сотрудника",
@@ -1582,14 +1589,14 @@ export const STRINGS: Record<string, string> = {
   "Keep the outcome": "Сохраните результат",
   "Record the issuer, the dates and the last four of the reference with their credentials.":
     "Запишите организацию, выдавшую справку, даты и последние четыре символа номера вместе с его документами.",
-  "Background check price by plan, in UAE dirhams a month":
-    "Цена проверки биографии по тарифам, в дирхамах ОАЭ в месяц",
+  "Background check price by plan, in {{currency}} a month":
+    "Цена проверки биографии по тарифам, в {{currency}} в месяц",
   "Price, a check": "Цена за проверку",
   "Does Academorix keep the full reference number?": "Хранит ли Academorix номер полностью?",
   "No. Only the last four characters are kept. The certificate and its full number stay in the document store.":
     "Нет. Хранятся только последние четыре символа. Справка и её полный номер остаются в хранилище документов.",
-  "AED 235.00 for each check you order, on every plan. There is no monthly fee.":
-    "AED 235.00 за каждую заказанную проверку, на любом тарифе. Ежемесячной платы нет.",
+  "{{price:addon.background_checks.starter.unit}} for each check you order, on every plan. There is no monthly fee.":
+    "{{price:addon.background_checks.starter.unit}} за каждую заказанную проверку, на любом тарифе. Ежемесячной платы нет.",
   "What happens when a check expires?": "Что происходит, когда проверка истекает?",
   "The person is flagged in the staff list. An expired or missing check blocks assignment to teams and sessions until it is renewed.":
     "Человек отмечается в списке сотрудников. Просроченная или отсутствующая проверка блокирует назначение в команды и на занятия, пока её не продлят.",
@@ -1672,8 +1679,8 @@ export const STRINGS: Record<string, string> = {
     "Фигура удаляется сразу вместе с копией у провайдера",
   "Kit, ball and cones are never made from a person's photo":
     "Форма, мяч и конусы никогда не создаются по фото человека",
-  "Showcase studio price by plan, in UAE dirhams a month":
-    "Цена студии витрины по тарифам, в дирхамах ОАЭ в месяц",
+  "Showcase studio price by plan, in {{currency}} a month":
+    "Цена студии витрины по тарифам, в {{currency}} в месяц",
   "Can it use any photo of a child?": "Может ли она использовать любое фото ребёнка?",
   "No. It only uses a photo a guardian has agreed to share. With no photo consent on file, no figure is made.":
     "Нет. Она использует только фото, которым родитель согласился поделиться. Без согласия на фото фигура не создаётся.",
@@ -1793,7 +1800,7 @@ export const STRINGS: Record<string, string> = {
     "Хранятся с заказом как обращение. Для пробных занятий используются, только если гость поставил галочку",
   "By card, or wallet credit or the next invoice for families of the academy":
     "Картой, а семьи академии — также балансом кошелька или следующим счётом",
-  "Shop price by plan, in UAE dirhams a month": "Цена магазина по тарифам, в дирхамах ОАЭ в месяц",
+  "Shop price by plan, in {{currency}} a month": "Цена магазина по тарифам, в {{currency}} в месяц",
   "How do families pay?": "Как платят семьи?",
   "By card. Families of the academy can also use wallet credit or add the order to their next invoice.":
     "Картой. Семьи академии могут также использовать баланс кошелька или добавить заказ в следующий счёт.",
@@ -1897,8 +1904,8 @@ export const STRINGS: Record<string, string> = {
   Duties: "Дежурства",
   "A person with an expired credential can't be assigned a duty that needs it":
     "Человека с просроченным документом нельзя назначить на дежурство, которое его требует",
-  "Operations price by plan, in UAE dirhams a month":
-    "Цена «Операций» по тарифам, в дирхамах ОАЭ в месяц",
+  "Operations price by plan, in {{currency}} a month":
+    "Цена «Операций» по тарифам, в {{currency}} в месяц",
   "Do staff need the app?": "Нужно ли сотрудникам приложение?",
   "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
     "Сотрудники используют приложение Academorix на телефоне, чтобы отмечать пункты и добавлять фото. Оно работает без сигнала и отправляет данные, когда связь возвращается.",

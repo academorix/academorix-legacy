@@ -5,7 +5,17 @@
  * The authority in the pictures is invented and every figure in them is sample data; no real
  * authority, emblem, flag or seal. `anchor` is the section's in-page id from the product bar.
  */
-import { ctaList, defineSection, obj, objList, str, strList, text, typed } from "../../helpers";
+import {
+  ctaList,
+  defineSection,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+  PRICE_TOKEN_NOTE,
+} from "../../helpers";
 
 const ICONS = [
   { title: "Layers (standards)", value: "layers" },
@@ -254,7 +264,10 @@ export const ovsStart = defineSection(
     objList(
       "faq",
       "ovsQuestion",
-      [str("q", { required: true }), text("a", { required: true, rows: 3 })],
+      [
+        str("q", { required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, required: true, rows: 3 }),
+      ],
       { required: true, preview: { select: { title: "q" } } },
     ),
   ],

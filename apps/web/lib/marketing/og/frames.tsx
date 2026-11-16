@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { copyLocale, type Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
+import { priceText } from "@/lib/marketing/prices/money";
 
 import { Words } from "./text";
 import { OG_COLORS, OG_PAPER } from "./tokens";
@@ -13,15 +14,7 @@ export type OgFrameKind = "schedule" | "today" | "times" | "price" | "addon" | "
 
 /** "AED 249.00": the currency code and both decimals, from integer minor units (PAGE-TYPES 16). */
 export function aed(minor: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "AED",
-    currencyDisplay: "code",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-    .format(minor / 100)
-    .replace(/ /g, " ");
+  return priceText(minor, "AED");
 }
 
 export interface OgFrameInput {

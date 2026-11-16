@@ -13,6 +13,7 @@ import {
   text,
   typed,
   typedList,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const lift = () => [
@@ -78,7 +79,7 @@ export const safetyQuestions = defineSection(
     objList(
       "items",
       "safetyQuestion",
-      [str("q", { required: true }), text("a", { required: true })],
+      [str("q", { required: true }), text("a", { description: PRICE_TOKEN_NOTE, required: true })],
       {
         required: true,
         preview: { select: { title: "q" } },

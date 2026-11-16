@@ -51,7 +51,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Four things before you start",
       plan: {
         title: "A plan",
-        text: "Any plan. No plan includes Your own domain, so it is AED 29.00 a month on Starter, Pro, Business and Enterprise.",
+        text: "Any plan. No plan includes Your own domain, so it is {{price:addon.own_domain.starter}} a month on Starter, Pro, Business and Enterprise.",
       },
       steps: {
         title: "Set up in three steps",
@@ -154,7 +154,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Three things for when it opens",
       plan: {
         title: "A plan",
-        text: "Pro or higher. White label is AED 299.00 a month on Pro and included on Business and Enterprise. It is not sold on Starter.",
+        text: "Pro or higher. White label is {{price:addon.white_label.pro}} a month on Pro and included on Business and Enterprise. It is not sold on Starter.",
       },
       steps: {
         title: "How it is planned to work",
@@ -210,7 +210,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "Which plans can have it?",
-        a: "Pro or higher. It is AED 299.00 a month on Pro, and included on Business and Enterprise. Starter does not have it.",
+        a: "Pro or higher. It is {{price:addon.white_label.pro}} a month on Pro, and included on Business and Enterprise. Starter does not have it.",
       },
     ],
     related: ["own-domain", "email-sender", "store-app"],
@@ -262,14 +262,14 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Three things for when it opens",
       plan: {
         title: "A plan",
-        text: "Any plan. Own email sender is AED 149.00 a month on Starter and Pro, and included on Business and Enterprise.",
+        text: "Any plan. Own email sender is {{price:addon.email_sender.starter}} a month on Starter and Pro, and included on Business and Enterprise.",
       },
       steps: {
         title: "How it is planned to work",
         items: [
           {
             title: "Add it in Apps",
-            text: "On Starter and Pro it is AED 149.00 a month. On Business and Enterprise it is in your plan.",
+            text: "On Starter and Pro it is {{price:addon.email_sender.starter}} a month. On Business and Enterprise it is in your plan.",
           },
           {
             title: "Choose the address and sending domain",
@@ -339,12 +339,12 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. On Starter it is AED 149.00 a month and on Pro AED 99.00. It is included on Business and Enterprise. Only the owner can add it.",
+        text: "Any plan. On Starter it is {{price:addon.whatsapp_number.starter}} a month and on Pro {{price:addon.whatsapp_number.pro}}. It is included on Business and Enterprise. Only the owner can add it.",
       },
       needsRaw: [
         {
           title: "Set up in three steps",
-          text: "1Add it in AppsThe owner switches on Own WhatsApp number. Set-up is AED 399.00 once.2Send your business detailsYour legal name, trade licence, website and the display name you want families to see.3Wait for the checks, then go liveMessages keep going from Academorix's number until yours is live.",
+          text: "1Add it in AppsThe owner switches on Own WhatsApp number. Set-up is {{price:addon.whatsapp_number.starter.setup}} once.2Send your business detailsYour legal name, trade licence, website and the display name you want families to see.3Wait for the checks, then go liveMessages keep going from Academorix's number until yours is live.",
         },
         {
           title: "Who can do what",
@@ -359,7 +359,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What does it cost?",
-        a: "AED 149.00 a month on Starter and AED 99.00 on Pro. It is included on Business and Enterprise. Set-up is AED 399.00 once. Connecting your own WhatsApp account instead stays free.",
+        a: "{{price:addon.whatsapp_number.starter}} a month on Starter and {{price:addon.whatsapp_number.pro}} on Pro. It is included on Business and Enterprise. Set-up is {{price:addon.whatsapp_number.starter.setup}} once. Connecting your own WhatsApp account instead stays free.",
       },
       {
         q: "What do families see before my number is live?",
@@ -473,7 +473,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Business or higher. It is AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. Only the owner can order it.",
+        text: "Business or higher. It is {{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. Only the owner can order it.",
       },
       needsRaw: [
         {
@@ -493,7 +493,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What does it cost?",
-        a: "AED 749.00 a month on Business and AED 549.00 on Enterprise, billed yearly, plus AED 2,900.00 set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.",
+        a: "{{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.",
       },
       {
         q: "What if a store refuses the app?",
@@ -557,7 +557,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Three things before the first match",
       plan: {
         title: "A plan",
-        text: "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is AED 29.00 an hour, or 10 hours for AED 269.00.",
+        text: "Any plan. Each plan has footage hours every month: 2, 4, 8 or 24. Beyond that it is {{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}.",
       },
       steps: {
         title: "Set up in three steps",
@@ -613,7 +613,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What if I use all my hours?",
-        a: "Analysis keeps running. Extra footage is AED 29.00 an hour, or you can buy 10 hours for AED 269.00.",
+        a: "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.",
       },
       {
         q: "What if a guardian withdraws consent?",
@@ -691,7 +691,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What happens beyond the allowance?",
-        a: "Each employee beyond what your plan covers is AED 9.00 a month, on your next invoice.",
+        a: "Each employee beyond what your plan covers is {{price:addon.payroll.starter.unit}} a month, on your next invoice.",
       },
       {
         q: "Can I switch it off?",
@@ -1165,7 +1165,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What happens above the allowance?",
-        a: "Keys do not stop. Extra requests cost AED 5.00 per 10,000. We alert you at 80% and 100%.",
+        a: "Keys do not stop. Extra requests cost {{price:meter.api.requests}} per 10,000. We alert you at 80% and 100%.",
       },
       {
         q: "Can I revoke a key?",
@@ -1231,7 +1231,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "Three things before the first stream",
       plan: {
         title: "A plan",
-        text: "Pro or higher. AED 249.00 a month on Pro, 199.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
+        text: "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1341,7 +1341,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "A plan, then three steps",
       plan: {
         title: "A plan",
-        text: "Pro or higher. AED 199.00 a month on Pro, 169.00 on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
+        text: "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps once it is ready.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1419,7 +1419,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. You pay AED 235.00 for each check you order, on every plan, and there is no monthly fee.",
+        text: "Any plan. You pay {{price:addon.background_checks.starter.unit}} for each check you order, on every plan, and there is no monthly fee.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1467,7 +1467,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What does it cost?",
-        a: "AED 235.00 for each check you order, on every plan. There is no monthly fee.",
+        a: "{{price:addon.background_checks.starter.unit}} for each check you order, on every plan. There is no monthly fee.",
       },
       {
         q: "What happens when a check expires?",

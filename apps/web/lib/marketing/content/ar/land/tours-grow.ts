@@ -100,13 +100,13 @@ export const STRINGS: Record<string, string> = {
   "A long free address looks like someone else's": "العنوان المجاني الطويل يبدو كأنه لغيرك",
   "Families type your name and land somewhere they do not recognise, or on a link nobody remembers.":
     "تكتب الأسر اسمك فتصل إلى مكان لا تعرفه، أو إلى رابط لا يتذكره أحد.",
-  "Add your own domain: AED 29.00 a month on Starter, included on Pro, Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
-    "أضف نطاقك الخاص: AED 29.00 شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
+  "Add your own domain: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
+    "أضف نطاقك الخاص: {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
   "Own domain for the site and the sign-up page": "نطاق خاص للموقع وصفحة التسجيل",
   "Certificate issued and renewed for you": "شهادة الأمان تصدر وتتجدد من أجلك",
   "Both addresses keep working while DNS settles": "يعمل العنوانان معاً حتى تستقر إعدادات DNS",
-  "AED 29.00 a month on Starter, included on Pro, Business and Enterprise":
-    "AED 29.00 شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات",
+  "{{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise":
+    "{{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات",
   "Own domain in the console: added, DNS found, certificate, live, and the academy's site in Arabic on a phone":
     "النطاق الخاص في لوحة التحكم: أُضيف، وعُثر على DNS، وصدرت الشهادة، وأصبح مباشراً، وموقع الأكاديمية بالعربية على هاتف",
   "Own domain: added, DNS found, certificate, live":
@@ -156,8 +156,8 @@ export const STRINGS: Record<string, string> = {
   "Day 2": "اليوم الثاني",
   "Publish shows what changed. The site goes live at the free address.":
     "النشر يعرض ما تغيّر. ويصبح الموقع مباشراً على العنوان المجاني.",
-  "Add the own domain elitesports.example: AED 29.00 a month on Starter, included on Pro, Business and Enterprise.":
-    "أضف النطاق الخاص elitesports.example: AED 29.00 شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
+  "Add the own domain elitesports.example: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "أضف النطاق الخاص elitesports.example: {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
   "Elite Sports Academy's site at elitesports.sites.academorix.com, and the same site in Arabic on a phone":
     "موقع Elite Sports Academy على elitesports.sites.academorix.com، والموقع نفسه بالعربية على هاتف",
   "See your academy online": "شاهد أكاديميتك على الإنترنت",
@@ -491,61 +491,64 @@ export const STRINGS: Record<string, string> = {
   "Own domain": "نطاق خاص",
   "Your site and sign-up on your own address. A month":
     "موقعك وصفحة التسجيل على عنوانك الخاص. شهرياً",
-  "AED 29.00": "AED 29.00",
+
   "No Powered by Academorix, your own fonts": "بدون «Powered by Academorix»، وخطوطك الخاصة",
   not_sold: "not_sold",
   "Not sold": "غير مباع",
-  "AED 299.00": "AED 299.00",
+
   "Email from your own address": "بريد من عنوانك الخاص",
-  "AED 149.00": "AED 149.00",
+
   "Branded store app": "تطبيق متجر بعلامتك",
   "Your own Apple and Google accounts": "حساباتك الخاصة في Apple وGoogle",
-  "AED 749.00": "AED 749.00",
+
   "a month, billed yearly": "شهرياً، وتُفوتر سنوياً",
-  "AED 549.00": "AED 549.00",
-  "Set-up AED 2,900.00 once": "رسوم إعداد AED 2,900.00 مرة واحدة",
+
+  "Set-up {{price:addon.branded_app.business.setup}} once":
+    "رسوم إعداد {{price:addon.branded_app.business.setup}} مرة واحدة",
   "Reach families": "صل إلى الأسر",
   "Own WhatsApp number": "رقم WhatsApp خاص بك",
   "On Academorix's WhatsApp account": "على حساب WhatsApp الخاص بـ Academorix",
-  "AED 99.00": "AED 99.00",
-  "Set-up AED 399.00 once. Your own WhatsApp account stays a free connection":
-    "رسوم إعداد AED 399.00 مرة واحدة. ويبقى ربط حساب WhatsApp الخاص بك مجانياً",
+
+  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
+    "رسوم إعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. ويبقى ربط حساب WhatsApp الخاص بك مجانياً",
   "500 minutes stored, 10,000 delivered": "500 دقيقة مخزنة و10,000 مُسلَّمة",
-  "AED 249.00": "AED 249.00",
-  "AED 199.00": "AED 199.00",
+
   "1,000 stored, 20,000 delivered": "1,000 مخزنة و20,000 مُسلَّمة",
   "E-signatures": "التوقيعات الإلكترونية",
   "500 envelopes a month": "500 مظروف شهرياً",
   "Run the people and the money": "أدر الموظفين والمال",
   "Pay runs, payslips and the WPS file": "رواتب وقسائم رواتب وملف WPS",
-  "AED 79.00": "AED 79.00",
-  "5 employees, then AED 9.00 each": "5 موظفين، ثم AED 9.00 لكل موظف إضافي",
-  "AED 59.00": "AED 59.00",
-  "25, then AED 7.00 each": "25، ثم AED 7.00 لكل إضافي",
-  "100, then AED 5.00 each": "100، ثم AED 5.00 لكل إضافي",
+
+  "5 employees, then {{price:addon.payroll.pro.unit}} each":
+    "5 موظفين، ثم {{price:addon.payroll.pro.unit}} لكل موظف إضافي",
+  "5 employees, then {{price:addon.payroll.starter.unit}} each":
+    "5 موظفين، ثم {{price:addon.payroll.starter.unit}} لكل موظف إضافي",
+
+  "25, then {{price:addon.payroll.business.unit}} each":
+    "25، ثم {{price:addon.payroll.business.unit}} لكل إضافي",
+  "100, then {{price:addon.payroll.enterprise.unit}} each":
+    "100، ثم {{price:addon.payroll.enterprise.unit}} لكل إضافي",
   "Live on Business and Enterprise. Coming on Starter and Pro":
     "مباشر في خطتي الأعمال والمؤسسات. قريباً في البداية والاحترافية",
   "Extra branch": "فرع إضافي",
   "Extra academy": "أكاديمية إضافية",
-  "AED 349.00": "AED 349.00",
-  "AED 329.00": "AED 329.00",
+
   "By contract": "بحسب العقد",
   "5 included": "5 مشمولة",
   "Extra staff login": "حساب دخول إضافي لموظف",
-  "AED 15.00": "AED 15.00",
-  "AED 12.00": "AED 12.00",
+
   "On the pitch": "في الملعب",
   Wearables: "الأجهزة القابلة للارتداء",
   "Footbar, with guardian consent. Football athletes": "Footbar، بموافقة ولي الأمر. للاعبي كرة القدم",
-  "AED 6.00": "AED 6.00",
+
   "a connected athlete": "لكل لاعب مرتبط",
-  "AED 5.00": "AED 5.00",
-  "AED 4.00": "AED 4.00",
+
   "100 included": "100 مشمولة",
-  "then AED 3.00": "ثم AED 3.00",
+  "then {{price:addon.wearables.enterprise.unit}}": "ثم {{price:addon.wearables.enterprise.unit}}",
   "Match video review, in beta": "مراجعة فيديو المباريات، تجريبي",
   "2 hours": "ساعتان",
-  "then AED 29.00 an hour": "ثم AED 29.00 للساعة",
+  "then {{price:meter.video.footage_minutes}} an hour":
+    "ثم {{price:meter.video.footage_minutes}} للساعة",
   "4 hours": "4 ساعات",
   "8 hours": "8 ساعات",
   "24 hours": "24 ساعة",
@@ -556,12 +559,11 @@ export const STRINGS: Record<string, string> = {
   "Premium support": "دعم متميز",
   "4 hour response, WhatsApp line, quarterly review":
     "استجابة خلال 4 ساعات وخط WhatsApp ومراجعة كل ربع سنة",
-  "AED 449.00": "AED 449.00",
-  "AED 419.00": "AED 419.00",
+
   "Data import and two trainings. Priced once": "استيراد البيانات وتدريبان. يُسعَّر مرة واحدة",
-  "AED 1,900.00": "AED 1,900.00",
+
   "light (10 hours)": "خفيف (10 ساعات)",
-  "AED 2,900.00": "AED 2,900.00",
+
   "12 month minimum term": "مدة دنيا 12 شهراً",
   "Coming outside Enterprise": "قريباً خارج خطة المؤسسات",
   "Identity checks": "فحص الهوية",
@@ -571,7 +573,7 @@ export const STRINGS: Record<string, string> = {
   "Background checks": "فحص السوابق",
   "UAE, adults. Staff can upload their own certificate free":
     "الإمارات، للبالغين. يمكن للموظفين رفع شهادتهم بأنفسهم مجاناً",
-  "AED 235.00": "AED 235.00",
+
   "For developers and growth": "للمطورين والنمو",
   "API keys and a requests meter": "مفاتيح API وعدّاد للطلبات",
   "100,000 requests": "100,000 طلب",
@@ -579,15 +581,15 @@ export const STRINGS: Record<string, string> = {
   "Live where included": "مباشر حيث هو مشمول",
   "Ads connector": "موصّل الإعلانات",
   "Accounts, hashed audiences, lead forms": "حسابات وجماهير مشفّرة ونماذج عملاء محتملين",
-  "AED 169.00": "AED 169.00",
+
   Connections: "الربط",
   "Stripe, your own Unifonic or Twilio account, your own WhatsApp account, calendar, accounting, Footbar link":
     "Stripe وحسابك الخاص في Unifonic أو Twilio وحسابك الخاص في WhatsApp والتقويم والمحاسبة وربط Footbar",
   "Never metered, never counted against a plan": "لا يُحتسب ولا يُقاس على أي خطة",
   Free: "مجاني",
   "Your provider bills you for its own service": "يحاسبك مزوّدك على خدمته هو",
-  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is AED 29.00 a month on Starter, included on Pro, Business and Enterprise.":
-    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix. النطاق الخاص AED 29.00 شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
+  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«مشمول» يعني أنه جزء من الخطة. و«قريباً» يعني أنه مصمم ومسعّر، ويُفعَّل في Apps عند صدوره.",
   "Choose the service inside each app": "اختر الخدمة داخل كل تطبيق",
@@ -929,8 +931,8 @@ export const STRINGS: Record<string, string> = {
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.":
     "صدّره كجدول أو كملف CSV وأدخله بالطريقة نفسها. ويقرأ المساعد أسماء أعمدتك ويصوغ لك الإصلاحات لتؤكدها. والتاريخ المستورد للجلسات والحضور السابقين قادم.",
   "What does set-up cost?": "كم يكلف الإعداد؟",
-  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: AED 1,900.00 on Starter (light (10 hours)) and AED 2,900.00 on Pro and Business. Enterprise includes it.":
-    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: AED 1,900.00 في خطة البداية (خفيف (10 ساعات)) وAED 2,900.00 في الاحترافية والأعمال. وتشمله خطة المؤسسات.",
+  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
+    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة البداية (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في الاحترافية والأعمال. وتشمله خطة المؤسسات.",
   "Can we leave?": "هل نستطيع المغادرة؟",
   "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.":
     "نعم. صدّر أي قائمة إلى CSV أو Excel أو PDF متى شئت. وإن توقفت عن الدفع تصبح الأكاديمية للقراءة فقط مع حفظ كل البيانات، وينتهي إغلاق الأكاديمية بشهادة محو.",

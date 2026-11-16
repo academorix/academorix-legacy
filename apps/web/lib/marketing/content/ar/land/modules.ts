@@ -577,8 +577,10 @@ export const STRINGS: Record<string, string> = {
   "Verified staff mark on every approved photo": "علامة الموظف الموثَّق على كل صورة معتمدة",
   Verification: "التوثيق",
   "Beyond a certificate in a drawer.": "أبعد من شهادة في درج.",
-  "Identity checks for adults, AED 5.00 a check": "فحوص هوية للبالغين، AED 5.00 للفحص",
-  "Background checks in the UAE, AED 235.00 a check": "فحوص خلفية في الإمارات، AED 235.00 للفحص",
+  "Identity checks for adults, {{price:meter.checks.identity}} a check":
+    "فحوص هوية للبالغين، {{price:meter.checks.identity}} للفحص",
+  "Background checks in the UAE, {{price:meter.checks.background}} a check":
+    "فحوص خلفية في الإمارات، {{price:meter.checks.background}} للفحص",
   "Verified coach mark on your academy website": "علامة المدرّب الموثَّق على موقع أكاديميتك",
   "Verified academy mark": "علامة الأكاديمية الموثَّقة",
   "The working day, signed off.": "يوم العمل، معتمَداً.",
@@ -709,21 +711,25 @@ export const STRINGS: Record<string, string> = {
   "Multi-branch is self-serve: pick Pro for two sites or Business for five, and add branches as you open them. Talk to us when it is a group of academies.":
     "تعدد الفروع بخدمة ذاتية: اختر Pro لموقعين أو Business لخمسة، وأضف فروعاً كلما فتحتها. وتواصل معنا حين يكون لديك مجموعة أكاديميات.",
   "One site, one academy": "موقع واحد، وأكاديمية واحدة",
-  "AED 249.00 a month · no VAT": "AED 249.00 شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.starter.month}} a month · no VAT":
+    "{{price:plan.starter.month}} شهرياً · دون ضريبة قيمة مضافة",
   "2 branches": "فرعان",
   "Two sites, self-serve": "موقعان، بخدمة ذاتية",
-  "AED 449.00 a month · no VAT": "AED 449.00 شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.pro.month}} a month · no VAT":
+    "{{price:plan.pro.month}} شهرياً · دون ضريبة قيمة مضافة",
   "5 branches": "5 فروع",
   "Five sites, with areas, and 3 academies": "خمسة مواقع، مع مناطق، و3 أكاديميات",
-  "AED 1,099.00 a month · no VAT": "AED 1,099.00 شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.business.month}} a month · no VAT":
+    "{{price:plan.business.month}} شهرياً · دون ضريبة قيمة مضافة",
   "Groups and federations, through sales": "المجموعات والاتحادات، عبر المبيعات",
-  "from AED 3,299.00 a month · no VAT": "من AED 3,299.00 شهرياً · دون ضريبة قيمة مضافة",
+  "from {{price:plan.enterprise.month}} a month · no VAT":
+    "من {{price:plan.enterprise.month}} شهرياً · دون ضريبة قيمة مضافة",
   "Extra branch": "فرع إضافي",
-  "An extra-branch add-on is next: AED 99.00 a month on Pro and AED 79.00 on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
-    "إضافة الفرع الإضافي هي الخطوة التالية: AED 99.00 شهرياً في Pro وAED 79.00 في Business، تُحتسب عن الأيام المتبقية من الشهر. وإلى أن تصدر، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
+  "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
+    "إضافة الفرع الإضافي هي الخطوة التالية: {{price:addon.extra_branch.pro}} شهرياً في Pro و{{price:addon.extra_branch.business}} في Business، تُحتسب عن الأيام المتبقية من الشهر. وإلى أن تصدر، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
   "Plans, add-ons and the estimator": "الخطط والإضافات والمُقدِّر",
-  "Adding a branch beyond the plan: Pro includes 2 branches and a third is AED 99.00 a month, with the price for the days left in the month":
-    "إضافة فرع فوق الخطة: تشمل Pro فرعين، والثالث AED 99.00 شهرياً، بسعر الأيام المتبقية من الشهر",
+  "Adding a branch beyond the plan: Pro includes 2 branches and a third is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
+    "إضافة فرع فوق الخطة: تشمل Pro فرعين، والثالث {{price:addon.extra_branch.pro}} شهرياً، بسعر الأيام المتبقية من الشهر",
   "Everything in multi-branch": "كل ما في تعدد الفروع",
   "What you get when you run more than one place": "ما تحصل عليه حين تدير أكثر من مكان",
   "How the academy is laid out": "كيف تُنظَّم الأكاديمية",

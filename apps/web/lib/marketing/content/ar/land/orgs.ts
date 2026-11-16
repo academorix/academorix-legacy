@@ -236,10 +236,11 @@ export const STRINGS: Record<string, string> = {
   Capacity: "السعة",
   "2,000 athletes and 5 academies, more as agreed": "2,000 رياضي و5 أكاديميات، والمزيد حسب الاتفاق",
   Price: "السعر",
-  "From AED\u00a03,299.00 a month, 12 months. No VAT charged":
-    "من AED\u00a03,299.00 شهرياً، لمدة 12 شهراً. دون ضريبة قيمة مضافة",
+  "From {{price:plan.enterprise.month}} a month, 12 months. No VAT charged":
+    "من {{price:plan.enterprise.month}} شهرياً، لمدة 12 شهراً. دون ضريبة قيمة مضافة",
   "Own domain": "نطاق خاص",
-  "Add-on, AED\u00a029.00 a month, on every plan": "إضافة بـ AED\u00a029.00 شهرياً، على كل خطة",
+  "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
+    "إضافة بـ {{price:addon.own_domain.starter}} شهرياً، على كل خطة",
   Billing: "الفوترة",
   "One invoice from us, in AED": "فاتورة واحدة منا، بالدرهم AED",
   "Group, federation or authority": "مجموعة أو اتحاد أو هيئة",

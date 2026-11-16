@@ -354,10 +354,10 @@ export const STRINGS: Record<string, string> = {
     "Проверка биографии, тренерская лицензия и первая помощь со сроками действия",
   "Assignment warns or blocks when a credential lapses":
     "Назначение предупреждает или блокирует, когда срок документа истёк",
-  "Identity checks for adults are coming as an add-on, AED 5.00 a check":
-    "Проверки личности взрослых появятся как дополнение, AED 5.00 за проверку",
-  "UAE background checks follow as an add-on, AED 235.00 a check":
-    "Проверки биографии в ОАЭ появятся позже как дополнение, AED 235.00 за проверку",
+  "Identity checks for adults are coming as an add-on, {{price:meter.checks.identity}} a check":
+    "Проверки личности взрослых появятся как дополнение, {{price:meter.checks.identity}} за проверку",
+  "UAE background checks follow as an add-on, {{price:meter.checks.background}} a check":
+    "Проверки биографии в ОАЭ появятся позже как дополнение, {{price:meter.checks.background}} за проверку",
   "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.":
     "Карточка сотрудника Омара Хаддада, старшего тренера в Downtown Sports Park: официальное фото утверждено, проверка биографии и тренерская лицензия действительны, первая помощь истекает 22 ноября.",
   "Identity and background checks are Coming.": "Проверки личности и биографии скоро появятся.",

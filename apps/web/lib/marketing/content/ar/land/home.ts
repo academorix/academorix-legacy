@@ -311,8 +311,8 @@ export const STRINGS: Record<string, string> = {
   "Your timetable, kept up to date from Schedule": "جدولك محدَّث دائماً من الجدولة",
   "Your branches with directions, and how to reach you": "فروعك مع الاتجاهات، وطرق التواصل معك",
   "Trial requests that land in Enrolment": "طلبات التجربة تصل إلى التسجيل",
-  "In every plan; your own domain is an add-on at AED 29.00 a month":
-    "في كل خطة؛ ونطاقك الخاص إضافة بسعر AED 29.00 شهرياً",
+  "In every plan; your own domain is an add-on at {{price:addon.own_domain.starter}} a month":
+    "في كل خطة؛ ونطاقك الخاص إضافة بسعر {{price:addon.own_domain.starter}} شهرياً",
   "Explore academy websites": "اطّلع على مواقع الأكاديميات",
   "An academy's public website made from its own data: the timetable for this week, a free trial booking card and three branches with directions":
     "موقع عام لأكاديمية مبني من بياناتها: جدول هذا الأسبوع، وبطاقة حجز تجربة مجانية، وثلاثة فروع مع الاتجاهات",

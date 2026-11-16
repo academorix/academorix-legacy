@@ -611,10 +611,10 @@ export const STRINGS: Record<string, string> = {
     "Отметка «проверенный сотрудник» на каждом утверждённом фото",
   Verification: "Проверка",
   "Beyond a certificate in a drawer.": "Больше, чем сертификат в ящике.",
-  "Identity checks for adults, AED 5.00 a check":
-    "Проверка личности взрослых, AED 5.00 за проверку",
-  "Background checks in the UAE, AED 235.00 a check":
-    "Проверка биографии в ОАЭ, AED 235.00 за проверку",
+  "Identity checks for adults, {{price:meter.checks.identity}} a check":
+    "Проверка личности взрослых, {{price:meter.checks.identity}} за проверку",
+  "Background checks in the UAE, {{price:meter.checks.background}} a check":
+    "Проверка биографии в ОАЭ, {{price:meter.checks.background}} за проверку",
   "Verified coach mark on your academy website":
     "Отметка «проверенный тренер» на сайте вашей академии",
   "Verified academy mark": "Отметка «проверенная академия»",
@@ -747,21 +747,23 @@ export const STRINGS: Record<string, string> = {
   "Multi-branch is self-serve: pick Pro for two sites or Business for five, and add branches as you open them. Talk to us when it is a group of academies.":
     "Несколько филиалов подключаются самостоятельно: выберите Pro для двух площадок или Business для пяти и добавляйте филиалы по мере открытия. Напишите нам, когда у вас группа академий.",
   "One site, one academy": "Одна площадка, одна академия",
-  "AED 249.00 a month · no VAT": "AED 249.00 в месяц · без НДС",
+  "{{price:plan.starter.month}} a month · no VAT": "{{price:plan.starter.month}} в месяц · без НДС",
   "2 branches": "2 филиала",
   "Two sites, self-serve": "Две площадки, самостоятельно",
-  "AED 449.00 a month · no VAT": "AED 449.00 в месяц · без НДС",
+  "{{price:plan.pro.month}} a month · no VAT": "{{price:plan.pro.month}} в месяц · без НДС",
   "5 branches": "5 филиалов",
   "Five sites, with areas, and 3 academies": "Пять площадок, с регионами, и 3 академии",
-  "AED 1,099.00 a month · no VAT": "AED 1,099.00 в месяц · без НДС",
+  "{{price:plan.business.month}} a month · no VAT":
+    "{{price:plan.business.month}} в месяц · без НДС",
   "Groups and federations, through sales": "Группы и федерации, через отдел продаж",
-  "from AED 3,299.00 a month · no VAT": "от AED 3,299.00 в месяц · без НДС",
+  "from {{price:plan.enterprise.month}} a month · no VAT":
+    "от {{price:plan.enterprise.month}} в месяц · без НДС",
   "Extra branch": "Дополнительный филиал",
-  "An extra-branch add-on is next: AED 99.00 a month on Pro and AED 79.00 on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
-    "Дополнительный филиал появится следующим: AED 99.00 в месяц на Pro и AED 79.00 на Business, за оставшиеся дни месяца. Пока его нет, филиал сверх тарифа отклоняется, так что выберите подходящий тариф.",
+  "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
+    "Дополнительный филиал появится следующим: {{price:addon.extra_branch.pro}} в месяц на Pro и {{price:addon.extra_branch.business}} на Business, за оставшиеся дни месяца. Пока его нет, филиал сверх тарифа отклоняется, так что выберите подходящий тариф.",
   "Plans, add-ons and the estimator": "Тарифы, дополнения и калькулятор",
-  "Adding a branch beyond the plan: Pro includes 2 branches and a third is AED 99.00 a month, with the price for the days left in the month":
-    "Добавление филиала сверх тарифа: в Pro входят 2 филиала, а третий стоит AED 99.00 в месяц, с ценой за оставшиеся дни месяца",
+  "Adding a branch beyond the plan: Pro includes 2 branches and a third is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
+    "Добавление филиала сверх тарифа: в Pro входят 2 филиала, а третий стоит {{price:addon.extra_branch.pro}} в месяц, с ценой за оставшиеся дни месяца",
   "Everything in multi-branch": "Всё в режиме нескольких филиалов",
   "What you get when you run more than one place":
     "Что вы получаете, когда управляете более чем одним местом",

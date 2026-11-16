@@ -14,6 +14,7 @@ import {
   text,
   typed,
   typedList,
+  PRICE_TOKEN_NOTE,
 } from "../helpers";
 import { HERO_VISUALS, PATTERNS } from "../lists";
 import { demoBookingCopy } from "./land/demo";
@@ -193,7 +194,7 @@ export const faq = defineSection("faq", "FAQ", [
     "faqItem",
     [
       str("q", { title: "Question", required: true }),
-      text("a", { title: "Answer", required: true }),
+      text("a", { description: PRICE_TOKEN_NOTE, title: "Answer", required: true }),
     ],
     {
       required: true,

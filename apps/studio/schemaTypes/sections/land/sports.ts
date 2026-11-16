@@ -13,6 +13,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
@@ -80,7 +81,10 @@ export const sportFaq = defineSection(
     objList(
       "items",
       "sportFaqItem",
-      [str("q", { required: true }), text("a", { required: true, rows: 3 })],
+      [
+        str("q", { required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, required: true, rows: 3 }),
+      ],
       { required: true, preview: { select: { title: "q" } } },
     ),
     bool("structuredData", { description: "Emit FAQPage data (one per page)." }),

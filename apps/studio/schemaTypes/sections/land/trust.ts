@@ -20,6 +20,7 @@ import {
   text,
   typed,
   typedList,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const PLACE_KINDS = [
@@ -255,7 +256,10 @@ export const trustQa = defineSection(
     objList(
       "items",
       "trustQaItem",
-      [str("q", { required: true }), text("a", { required: true, rows: 3 })],
+      [
+        str("q", { required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, required: true, rows: 3 }),
+      ],
       { required: true, preview: { select: { title: "q", subtitle: "a" } } },
     ),
     str("layout", {

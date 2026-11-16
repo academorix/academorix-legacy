@@ -17,6 +17,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
@@ -342,9 +343,14 @@ export const moduleFaq = defineSection(
   "moduleFaq",
   "Capability questions",
   [
-    objList("items", "moduleQa", [str("q", req), text("a", { required: true })], {
-      required: true,
-    }),
+    objList(
+      "items",
+      "moduleQa",
+      [str("q", req), text("a", { description: PRICE_TOKEN_NOTE, required: true })],
+      {
+        required: true,
+      },
+    ),
     ...phoneWords(),
   ],
   { description: "Questions beside their head." },

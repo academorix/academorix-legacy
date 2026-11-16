@@ -244,11 +244,11 @@ export const STRINGS: Record<string, string> = {
   "2,000 athletes and 5 academies, more as agreed":
     "2,000 спортсменов и 5 академий, больше по договорённости",
   Price: "Цена",
-  "From AED\u00a03,299.00 a month, 12 months. No VAT charged":
-    "От AED\u00a03,299.00 в месяц, на 12 месяцев. НДС не взимается",
+  "From {{price:plan.enterprise.month}} a month, 12 months. No VAT charged":
+    "От {{price:plan.enterprise.month}} в месяц, на 12 месяцев. НДС не взимается",
   "Own domain": "Собственный домен",
-  "Add-on, AED\u00a029.00 a month, on every plan":
-    "Дополнение, AED\u00a029.00 в месяц, на любом тарифе",
+  "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
+    "Дополнение, {{price:addon.own_domain.starter}} в месяц, на любом тарифе",
   Billing: "Оплата",
   "One invoice from us, in AED": "Один счёт от нас, в AED",
   "Group, federation or authority": "Группа, федерация или ведомство",

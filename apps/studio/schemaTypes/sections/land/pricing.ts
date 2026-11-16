@@ -17,6 +17,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 import { CURRENCIES, SHIP_STATUSES } from "../../lists";
 
@@ -422,7 +423,7 @@ export const pricingFaq = defineSection(
       "pricingFaqItem",
       [
         str("q", { title: "Question", required: true }),
-        text("a", { title: "Answer", required: true }),
+        text("a", { description: PRICE_TOKEN_NOTE, title: "Answer", required: true }),
       ],
       { required: true, preview: { select: { title: "q", subtitle: "a" } } },
     ),

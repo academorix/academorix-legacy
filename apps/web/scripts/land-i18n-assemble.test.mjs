@@ -23,6 +23,14 @@ test("a translation is kept only when placeholders, tags, links and numbers surv
   assert.equal(skipReason("Save {amount} a month", "Spare {amount} im Monat"), null);
   assert.equal(skipReason("Save {amount} a month", "Spare {betrag} im Monat"), "placeholders");
   assert.equal(skipReason("Save {amount} a month", "Spare im Monat"), "placeholders");
+  // A price token ({{price:KEY}}, {{amount:KEY}}, {{currency}}) is a placeholder: the translation keeps it identical.
+  const token = "{{price:addon.own_domain.starter}} a month";
+  assert.equal(skipReason(token, "{{price:addon.own_domain.starter}} pro Monat"), null);
+  assert.equal(skipReason(token, "29,00 AED pro Monat"), "placeholders");
+  assert.equal(skipReason(token, "{{price:addon.own_domain.pro}} pro Monat"), "placeholders");
+  assert.equal(skipReason(token, "{{amount:addon.own_domain.starter}} pro Monat"), "placeholders");
+  assert.equal(skipReason("Prices in {{currency}}", "Preise in {{currency}}"), null);
+  assert.equal(skipReason("Prices in {{currency}}", "Preise in USD"), "placeholders");
   assert.equal(skipReason("Read <b>this</b>", "Lies <b>das</b>"), null);
   assert.equal(skipReason("Read <b>this</b>", "Lies das"), "tags");
   assert.equal(skipReason("Mail hello@academorix.com", "Schreib an hello@academorix.com"), null);

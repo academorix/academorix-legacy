@@ -51,6 +51,15 @@ import {
   type PriceQuote,
 } from "@academorix/domain";
 
+import {
+  EXAMPLE_PAYROLL,
+  EXAMPLE_PLAN,
+  EXAMPLE_UP,
+  EXTRA_BRANCHES,
+  EXTRA_STAFF,
+  exampleHasAdjustment,
+} from "../../../prices/example";
+import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type {
   AnyDoc,
@@ -147,27 +156,13 @@ const ACADEMIES = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].organization.acad
 
 /* ------------------------------------------------------------ the catalogue, in words */
 
-/** Integer minor units as "AED 29.00" (the currency's own decimals: three for dinars and rials). */
-const money = (minor: number, currency = "AED") => {
-  const exp = currencyExponent(currency);
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    currencyDisplay: "code",
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  })
-    .format(minor / 10 ** exp)
-    .replace(/\u00a0/g, " ");
-};
-/** The same amount without its currency ("99.00"), after a first amount that names it. */
-const amount = (minor: number, currency = "AED") => {
-  const exp = currencyExponent(currency);
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  }).format(minor / 10 ** exp);
-};
+/**
+ * Every amount this document prints is a price TOKEN (`lib/marketing/prices/tokens.ts`): the
+ * content loader fills it from the public catalogue, in the visitor's currency, with the currency's
+ * own decimals. Nothing here formats or types a price.
+ */
+const tok = (key: string) => priceTok(key);
+const tokAmount = (key: string) => amountTok(key);
 
 /** Small counts in words ("five academies"), as the boards write them. */
 const WORDS = [
@@ -193,21 +188,21 @@ const Word = (value: number) => {
 
 /** An add-on on a plan (`ADD_ONS`, the pricing catalogue). */
 const on = (id: AddOnId, plan: AcademyPlanId) => ADD_ONS[id].perPlan[plan];
-/** Its flat AED price on a plan, or null when the plan does not sell it for a price. */
+/** Its flat AED price on a plan, or null when the plan does not sell it for a price (structure only). */
 const aedOn = (id: AddOnId, plan: AcademyPlanId): number | null => {
   const a = on(id, plan);
   return a.kind === "price" ? a.amount.AED : null;
 };
-const priceOn = (id: AddOnId, plan: AcademyPlanId): number => {
-  const v = aedOn(id, plan);
-  if (v === null) throw new Error(`${id} has no price on ${plan}`);
-  return v;
+/** The token of its flat price on a plan; throws when the plan does not sell it. */
+const priceOn = (id: AddOnId, plan: AcademyPlanId): string => {
+  if (aedOn(id, plan) === null) throw new Error(`${id} has no price on ${plan}`);
+  return `addon.${id}.${plan}`;
 };
-/** Its set-up fee in AED (the first plan that charges one). */
-const setupOf = (id: AddOnId): number => {
+/** The token of its set-up fee (the first plan that charges one). */
+const setupOf = (id: AddOnId): string => {
   for (const plan of PLAN_IDS) {
     const a = on(id, plan);
-    if (a.kind === "price" && a.setup) return a.setup.AED;
+    if (a.kind === "price" && a.setup) return `addon.${id}.${plan}.setup`;
   }
   throw new Error(`${id} has no set-up fee`);
 };
@@ -216,12 +211,12 @@ const unitsWith = (id: AddOnId, plan: AcademyPlanId): number => {
   const a = on(id, plan);
   return a.kind === "price" ? (a.includedUnits ?? 0) : 0;
 };
-/** The add-on's price for each unit past those on a plan, in AED. */
-const perUnitOn = (id: AddOnId, plan: AcademyPlanId): number => {
+/** The token of the add-on's price for each unit past those on a plan. */
+const perUnitOn = (id: AddOnId, plan: AcademyPlanId): string => {
   const a = on(id, plan);
   const v = a.kind === "price" || a.kind === "included" ? a.perUnit?.AED : undefined;
   if (v === undefined) throw new Error(`${id} has no unit price on ${plan}`);
-  return v;
+  return `addon.${id}.${plan}.unit`;
 };
 /** "Pro or higher" / "Any plan" from an add-on's minimum plan. */
 const needs = (id: AddOnId) => {
@@ -233,13 +228,13 @@ const includedOn = (id: AddOnId) =>
   PLAN_IDS.filter((p) => on(id, p).kind === "included")
     .map(NAME)
     .join(", ") || "No plan includes it";
-/** "AED 249.00 on Pro, 199.00 on Business" for the plans that sell it. */
+/** "<price> on Pro, <amount> on Business" for the plans that sell it. */
 const pricesOn = (id: AddOnId, suffix = "") => {
   const sold = PLAN_IDS.filter((p) => aedOn(id, p) !== null);
   return sold
     .map((p, i) => {
-      const v = priceOn(id, p);
-      return `${i === 0 ? money(v) : amount(v)}${suffix} on ${NAME(p)}`;
+      const key = priceOn(id, p);
+      return `${i === 0 ? tok(key) : tokAmount(key)}${suffix} on ${NAME(p)}`;
     })
     .join(", ");
 };
@@ -276,9 +271,9 @@ const FEE_LIST = `${FEES.slice(0, -1).join(", ")} and ${FEES.at(-1)}`;
 
 /** The share above a plan's athletes that is never billed (5%), and the price past it. */
 const TOLERANCE = PLAN_CATALOGUE.starter.capacity.athleteTolerancePct;
-const OVERAGE_LINE = `${money(PLAN_CATALOGUE.starter.athleteOverage.AED)}, ${PLAN_IDS.slice(1, -1)
-  .map((p) => amount(PLAN_CATALOGUE[p].athleteOverage.AED))
-  .join(", ")} or ${amount(PLAN_CATALOGUE.enterprise.athleteOverage.AED)}`;
+const OVERAGE_LINE = `${tok("plan.starter.overage")}, ${PLAN_IDS.slice(1, -1)
+  .map((p) => tokAmount(`plan.${p}.overage`))
+  .join(", ")} or ${tokAmount("plan.enterprise.overage")}`;
 
 /** A plan's extra-athlete price as a price table (the catalogue authors AED, SAR and USD). */
 const overage = (plan: AcademyPlanId): PriceTable => ({
@@ -313,8 +308,8 @@ const addOnCell = (id: AddOnId, plan: AcademyPlanId): boolean | string => {
       return a.quantity && def.unitMeter ? `Included for ${n(a.quantity)}` : true;
     case "price":
       return a.includedUnits
-        ? `${money(a.amount.AED)} for ${n(a.includedUnits)}`
-        : money(a.amount.AED);
+        ? `${tok(priceOn(id, plan))} for ${n(a.includedUnits)}`
+        : tok(priceOn(id, plan));
   }
 };
 
@@ -343,8 +338,8 @@ const APPS: Record<AcademyPlanId, string> = {
   enterprise: `Adds live streaming, premium support, guided onboarding and payroll for ${payrollFor("enterprise")}.`,
 };
 
-/** "AED 29.00 a month" — your own domain on every plan (owner rule, price from the catalogue). */
-const DOMAIN_LINE = `${money(OWN_DOMAIN.aed)} a month`;
+/** "<price> a month": your own domain on every plan (owner rule, Starter's price from the catalogue). */
+const DOMAIN_LINE = `${tok("addon.own_domain.starter")} a month`;
 
 /** Comparison cells shown with a check or a dash beside their words (exact texts). */
 const CHECK_CELLS = [
@@ -376,77 +371,39 @@ const DASH_CELLS = [
  * An example month on Pro (LandPricingAddOns board), rated by the catalogue's own rater and capped
  * at what Business would bill (`cappedMonth`, G6). The usage is an illustration, not a customer.
  */
-const EXAMPLE_PLAN: AcademyPlanId = "pro";
-const EXAMPLE_UP: AcademyPlanId = "business";
-const EXAMPLE_PAYROLL = 19;
-const EXAMPLE_USAGE: MonthUsage = {
-  athletesPeak: 180,
-  academies: 1,
-  branches: 3,
-  staffLogins: 17,
-  addOns: [
-    { id: "email_sender" },
-    { id: "whatsapp_number" },
-    { id: "payroll", units: EXAMPLE_PAYROLL },
-  ],
-  meters: {
-    "ai.credits": 1_800,
-    "video.footage_minutes": 300,
-    "sms.segments.ae": 120,
-    "whatsapp.utility.ae": 900,
-  },
-};
-const EXAMPLE = cappedMonth(EXAMPLE_PLAN, EXAMPLE_USAGE);
-const EXAMPLE_NEXT = rateMonth(EXAMPLE_UP, EXAMPLE_USAGE);
-const lineSum = (test: (key: string) => boolean) =>
-  EXAMPLE.lines.filter((l) => test(l.key)).reduce((sum, l) => sum + l.amountMinor, 0);
-const EXTRA_BRANCHES = Math.max(
-  0,
-  EXAMPLE_USAGE.branches - (ACADEMY_PLANS[EXAMPLE_PLAN].limits.branches ?? EXAMPLE_USAGE.branches),
-);
-const EXTRA_STAFF = Math.max(
-  0,
-  EXAMPLE_USAGE.staffLogins -
-    (ACADEMY_PLANS[EXAMPLE_PLAN].limits.staffLogins ?? EXAMPLE_USAGE.staffLogins),
-);
-const EXAMPLE_ADDONS = [
-  "add_on:email_sender",
-  "add_on:whatsapp_number",
-  "add_on:extra_branch",
-  "add_on:extra_staff_login",
-];
-const ADJUSTMENT = lineSum((k) => k === "best_price_adjustment");
 const EXAMPLE_ROWS = [
-  { label: `${NAME(EXAMPLE_PLAN)} plan`, value: money(lineSum((k) => k === "plan")) },
+  { label: `${NAME(EXAMPLE_PLAN)} plan`, value: tok("example.plan") },
   {
     label: `Own email sender, own WhatsApp number, ${EXTRA_BRANCHES === 1 ? "extra branch" : `${n(EXTRA_BRANCHES)} extra branches`} and ${count(EXTRA_STAFF, "staff login", "staff logins")}`,
-    value: money(lineSum((k) => EXAMPLE_ADDONS.includes(k))),
+    value: tok("example.addons"),
   },
   {
     label: `Payroll and WPS for ${n(EXAMPLE_PAYROLL)} employees`,
-    value: money(lineSum((k) => k === "add_on:payroll")),
+    value: tok("example.payroll"),
   },
   {
     label: "Use above the allowances",
-    value: money(lineSum((k) => k.startsWith("meter:") || k === "athletes")),
+    value: tok("example.use"),
   },
-  { label: "Subtotal", value: money(EXAMPLE.uncappedMinor), strong: true },
-  ...(ADJUSTMENT < 0
+  { label: "Subtotal", value: tok("example.subtotal"), strong: true },
+  ...(exampleHasAdjustment()
     ? [
         {
-          label: `Best-price adjustment: ${NAME(EXAMPLE_UP)} would bill ${money(EXAMPLE_NEXT.totalMinor)}`,
-          value: `-${money(-ADJUSTMENT)}`,
+          label: `Best-price adjustment: ${NAME(EXAMPLE_UP)} would bill ${tok("example.next")}`,
+          value: `-${tok("example.adjustment")}`,
         },
       ]
     : []),
-  { label: "You pay", value: money(EXAMPLE.totalMinor), strong: true },
+  { label: "You pay", value: tok("example.total"), strong: true },
 ];
 
 /* ------------------------------------------------------------------- the founding offer */
 
 /** The founding offer (`FOUNDING_OFFERS.founding_2026`): its plan, price, lock, places, closing. */
 const OFFER = FOUNDING_OFFERS.founding_2026;
-const OFFER_AED = offerPriceFor(OFFER, { book: "high", currency: "AED" })?.monthlyPriceMinor ?? 0;
+/** The founding offer's price tokens (its monthly price and the plan's list price). */
+const OFFER_PRICE = tok("founding.founding_2026.month");
+const OFFER_LIST = tok("founding.founding_2026.list");
 const OFFER_PLAN = ACADEMY_PLANS[OFFER.plan];
 const OFFER_CLOSES = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -743,10 +700,10 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     icon: "tag",
     status: "coming",
     featured: true,
-    price: `${money(priceOn("white_label", "pro"))} a month`,
+    price: `${tok(priceOn("white_label", "pro"))} a month`,
     summary: `From ${NAME("pro")}: no Powered by Academorix. Included on ${includedOn("white_label").replace(", ", " and ")}.`,
     facts: [
-      { label: "Price", value: `${money(priceOn("white_label", "pro"))} a month` },
+      { label: "Price", value: `${tok(priceOn("white_label", "pro"))} a month` },
       { label: "Included on", value: includedOn("white_label") },
       { label: "Needs", value: needs("white_label") },
     ],
@@ -756,7 +713,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     icon: "mail",
     status: "coming",
     facts: [
-      { label: "Price", value: `${money(priceOn("email_sender", "starter"))} a month` },
+      { label: "Price", value: `${tok(priceOn("email_sender", "starter"))} a month` },
       { label: "Included on", value: includedOn("email_sender") },
       { label: "Needs", value: needs("email_sender") },
     ],
@@ -767,7 +724,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     status: "coming",
     facts: [
       { label: "Price", value: pricesOn("whatsapp_number") },
-      { label: "Set-up", value: `${money(setupOf("whatsapp_number"))} once` },
+      { label: "Set-up", value: `${tok(setupOf("whatsapp_number"))} once` },
       { label: "Included on", value: includedOn("whatsapp_number") },
     ],
   },
@@ -785,14 +742,14 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     icon: "phone",
     status: "coming",
     featured: true,
-    price: `${money(priceOn("branded_app", "business"))} a month`,
-    summary: `From ${NAME("business")}, billed yearly, plus ${money(setupOf("branded_app"))} to set up.`,
+    price: `${tok(priceOn("branded_app", "business"))} a month`,
+    summary: `From ${NAME("business")}, billed yearly, plus ${tok(setupOf("branded_app"))} to set up.`,
     facts: [
       {
         label: "Price",
-        value: `${money(priceOn("branded_app", "business"))} a month on ${NAME("business")}, ${amount(priceOn("branded_app", "enterprise"))} on ${NAME("enterprise")}, billed yearly`,
+        value: `${tok(priceOn("branded_app", "business"))} a month on ${NAME("business")}, ${tokAmount(priceOn("branded_app", "enterprise"))} on ${NAME("enterprise")}, billed yearly`,
       },
-      { label: "Set-up", value: `${money(setupOf("branded_app"))} once` },
+      { label: "Set-up", value: `${tok(setupOf("branded_app"))} once` },
       { label: "Needs", value: needs("branded_app") },
     ],
   },
@@ -808,7 +765,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
       },
       {
         label: "Then",
-        value: `${money(METERS["video.footage_minutes"].overage?.AED ?? 0)} an hour, or ${n(VIDEO_PACKS.video_10h.footageHours)} hours for ${money(VIDEO_PACKS.video_10h.prices.AED ?? 0)}`,
+        value: `${tok("meter.video.footage_minutes")} an hour, or ${n(VIDEO_PACKS.video_10h.footageHours)} hours for ${tok("pack.video_10h")}`,
       },
       { label: "Needs", value: "Any plan" },
     ],
@@ -819,11 +776,11 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     facts: [
       {
         label: "Price",
-        value: `${money(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${amount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${n(unitsWith("payroll", "starter"))} employees`,
+        value: `${tok(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${tokAmount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${n(unitsWith("payroll", "starter"))} employees`,
       },
       {
         label: "Then",
-        value: `${money(perUnitOn("payroll", "starter"))} an employee a month`,
+        value: `${tok(perUnitOn("payroll", "starter"))} an employee a month`,
       },
       {
         label: "Included on",
@@ -850,7 +807,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
       },
       {
         label: "Then",
-        value: `${money(METERS["api.requests"].overage?.AED ?? 0)} per ${n(METERS["api.requests"].per)}`,
+        value: `${tok("meter.api.requests")} per ${n(METERS["api.requests"].per)}`,
       },
       { label: "Needs", value: needs("developer_api") },
     ],
@@ -879,7 +836,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     id: "background_checks",
     icon: "shield",
     facts: [
-      { label: "Price", value: `${money(perUnitOn("background_checks", "starter"))} a check` },
+      { label: "Price", value: `${tok(perUnitOn("background_checks", "starter"))} a check` },
       { label: "Billed", value: "Per check, no monthly fee" },
       { label: "Needs", value: needs("background_checks") },
     ],
@@ -1320,8 +1277,8 @@ const PRICING: PageDoc = {
       anchor: "founding-offer",
       tone: "muted",
       eyebrow: "Founding offer",
-      title: `${OFFER_PLAN.name} at ${money(OFFER_AED)} for your first year`,
-      body: `The first ${word(OFFER.maxGrants)} academies join by invitation, on ${OFFER_PLAN.name} at a founding price that stays the same for ${n(OFFER.lockMonths)} months, then the list price of ${money(quotedMonthlyMinor({ book: "high", version: versionFor("AED") ?? priceBookVersionAt(BUILT_AT).version, currency: "AED" }, OFFER.plan) ?? OFFER_PLAN.monthlyPriceMinor)} with 30 days' notice. No VAT charged.`,
+      title: `${OFFER_PLAN.name} at ${OFFER_PRICE} for your first year`,
+      body: `The first ${word(OFFER.maxGrants)} academies join by invitation, on ${OFFER_PLAN.name} at a founding price that stays the same for ${n(OFFER.lockMonths)} months, then the list price of ${OFFER_LIST} with 30 days' notice. No VAT charged.`,
       points: [
         `Locked for ${n(OFFER.lockMonths)} months from the day you create your academy`,
         `Monthly billing, with the ${TRIAL_DAYS}-day free trial first`,
@@ -1332,9 +1289,9 @@ const PRICING: PageDoc = {
       card: {
         plan: OFFER_PLAN.name,
         chip: "Founding price",
-        price: money(OFFER_AED),
+        price: OFFER_PRICE,
         perMonth: "a month",
-        note: `List price ${money(quotedMonthlyMinor({ book: "high", version: versionFor("AED") ?? priceBookVersionAt(BUILT_AT).version, currency: "AED" }, OFFER.plan) ?? OFFER_PLAN.monthlyPriceMinor)}. Locked for ${n(OFFER.lockMonths)} months, no VAT charged.`,
+        note: `List price ${OFFER_LIST}. Locked for ${n(OFFER.lockMonths)} months, no VAT charged.`,
         rows: [
           { label: "Athletes", value: n(OFFER_PLAN.limits.athletes ?? 0) },
           { label: "Branches", value: n(OFFER_PLAN.limits.branches ?? 0) },
@@ -1420,7 +1377,7 @@ const PRICING_ADD_ONS: PageDoc = {
         TRIAL_CTA,
         { label: "Compare plans", href: "#compare", variant: "tertiary" },
       ],
-      chips: ["Bought in Apps, in the console", "AED, no VAT charged"],
+      chips: ["Bought in Apps, in the console", `${CURRENCY}, no VAT charged`],
       chipsLabel: "How add-ons are bought",
       shot: {
         frame: "browser",
@@ -1434,7 +1391,7 @@ const PRICING_ADD_ONS: PageDoc = {
       },
       toast: {
         title: "Payroll and WPS switched on",
-        body: `${money(priceOn("payroll", "pro"))} a month, on your next invoice`,
+        body: `${tok(priceOn("payroll", "pro"))} a month, on your next invoice`,
       },
     },
     {
@@ -1443,7 +1400,7 @@ const PRICING_ADD_ONS: PageDoc = {
       _key: "all-add-ons",
       anchor: "all-add-ons",
       items: ADD_ON_ITEMS,
-      note: "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.",
+      note: `Add-ons are bought in Apps, in the console. Prices in ${CURRENCY}, no VAT charged.`,
       land: {
         label: "Add-ons",
         items: ADD_ON_FACTS,
@@ -1573,7 +1530,7 @@ const PRICING_ADD_ONS: PageDoc = {
               return a === null ? "Unlimited" : n(a);
             }),
             perPlan(`Each athlete above the cap plus ${TOLERANCE}%`, (p) =>
-              money(PLAN_CATALOGUE[p].athleteOverage.AED),
+              tok(`plan.${p}.overage`),
             ),
             perPlan("Academies", (p) => {
               const a = ACADEMIES(p);
@@ -1620,7 +1577,7 @@ const PRICING_ADD_ONS: PageDoc = {
           pictogram: "class",
           rows: [
             // Owner rule: the same priced add-on on every plan.
-            perPlan("Your own domain", () => money(OWN_DOMAIN.aed)),
+            perPlan("Your own domain", () => tok("addon.own_domain.starter")),
             perPlan("White label", (p) => addOnCell("white_label", p)),
             perPlan("Own email sender", (p) => addOnCell("email_sender", p)),
             perPlan("Own WhatsApp number", (p) => addOnCell("whatsapp_number", p)),
@@ -1629,7 +1586,7 @@ const PRICING_ADD_ONS: PageDoc = {
             perPlan("Live streaming", (p) => addOnCell("live_streaming", p)),
             perPlan("Branded store app, billed yearly", (p) => addOnCell("branded_app", p)),
             perPlan("Ads connector", (p) => addOnCell("ads_connector", p)),
-            perPlan("Background check, each", (p) => money(perUnitOn("background_checks", p))),
+            perPlan("Background check, each", (p) => tok(perUnitOn("background_checks", p))),
             // One cell across every plan: not priced in the price book yet.
             row("Showcase studio", `${AT_CHECKOUT}, on every plan`),
             perPlan("Shop", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),

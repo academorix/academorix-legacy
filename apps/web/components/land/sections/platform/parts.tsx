@@ -46,11 +46,11 @@ import {
   Video,
   Wallet,
 } from "@gravity-ui/icons";
-import { currencyExponent } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { ComponentType, CSSProperties, SVGProps } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
+import { formatPrice } from "@/lib/marketing/prices/money";
 import type {
   PlatformAmount,
   PlatformChip,
@@ -150,14 +150,7 @@ export function Pill({ pill, className }: { pill: PlatformPill; className?: stri
 
 /** A sample amount as screens show it: the currency code and every minor digit ("AED 1,234.00"). */
 export function formatAmount(a: PlatformAmount): string {
-  const digits = currencyExponent(a.currency);
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: a.currency,
-    currencyDisplay: "code",
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(a.minor / 10 ** digits);
+  return formatPrice({ amountMinor: a.minor, currency: a.currency });
 }
 
 /** Articles of the Shop: a pale picture slot, the name, the price (and the stock note). */

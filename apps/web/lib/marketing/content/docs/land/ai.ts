@@ -14,12 +14,12 @@
  * (owner, 2026-11-14), so a step carries no "Coming" chip.
  *
  * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,
- * plan prices, packs, trial days), never typed. AI processing in the United States or the European
+ * trial days), never typed; every price is a price token the content loader fills from the public
+ * catalogue (`lib/marketing/prices/tokens.ts`). AI processing in the United States or the European
  * Union is the one exception to UAE storage; nothing sent is used to train models.
  */
 import {
   ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLAN_IDS,
   AI_TOKEN_CREDITS_PER_MONTH,
   SIDEKICK_PACKS,
@@ -27,36 +27,26 @@ import {
   TRIAL_DAYS,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
-  currencyExponent,
   type AcademyPlanId,
 } from "@academorix/domain";
 
+import { price as priceToken } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------- price book */
 
-const PLAN_CURRENCY = ACADEMY_PLAN_CURRENCY;
 const n = (v: number) => v.toLocaleString("en-US");
-/** "AED 249.00": the code and every decimal the currency is charged in, from minor units. */
-const price = (minor: number, currency = PLAN_CURRENCY) => {
-  const exp = currencyExponent(currency);
-  const amount = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: exp,
-    maximumFractionDigits: exp,
-  }).format(minor / 10 ** exp);
-  return `${currency} ${amount}`;
-};
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
 /** Footage hours a month: videos × the minutes one video covers (price book D5). */
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 const planPrice = (p: AcademyPlanId) =>
-  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${price(ACADEMY_PLANS[p].monthlyPriceMinor)}`;
+  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${priceToken(`plan.${p}.month`)}`;
 
-/** "500 credits for AED 49.00, 2,000 for AED 169.00, 10,000 for AED 699.00". */
+/** "500 credits for <price>, 2,000 for <price>, 10,000 for <price>" (a token each). */
 const PACKS = SIDEKICK_PACK_IDS.map((id, i) => {
   const pack = SIDEKICK_PACKS[id];
-  const cost = price(pack.prices[PLAN_CURRENCY] ?? 0);
+  const cost = priceToken(`pack.${id}`);
   return i === 0 ? `${n(pack.credits)} credits for ${cost}` : `${n(pack.credits)} for ${cost}`;
 }).join(", ");
 

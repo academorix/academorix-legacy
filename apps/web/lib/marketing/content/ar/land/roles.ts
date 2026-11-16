@@ -917,9 +917,9 @@ export const STRINGS: Record<string, string> = {
     "جهة اتصال الفوترة لدى المحاسب وإجراءات أمر الشراء",
   "Plans school programmes choose": "الباقات التي تختارها البرامج المدرسية",
   "750 athletes · unlimited staff": "750 رياضياً · موظفون بلا حدود",
-  "AED 1,099.00": "AED 1,099.00",
+
   "2,000 athletes · 5 academies": "2,000 رياضي · 5 أكاديميات",
-  "From AED 3,299.00": "ابتداءً من AED 3,299.00",
+  "From {{price:plan.enterprise.month}}": "ابتداءً من {{price:plan.enterprise.month}}",
   "a month, 12 months": "شهرياً، لمدة 12 شهراً",
   "No VAT charged. Starter and Pro suit a single school club.":
     "دون ضريبة قيمة مضافة. باقتا Starter وPro تناسبان نادياً مدرسياً واحداً.",

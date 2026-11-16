@@ -6,7 +6,18 @@
  * capsule, the "Price by plan" table and the status are written from the price book when the seed
  * is built: edit them there, not here (they are read-only in the Studio).
  */
-import { bool, defineSection, num, obj, objList, str, strList, text, typed } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+  PRICE_TOKEN_NOTE,
+} from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
 const req = { required: true };
@@ -30,7 +41,7 @@ const SLUGS = [
   "operations",
 ];
 
-const FROM_BOOK = "Written from the price book when the seed is built; edit it there.";
+const FROM_BOOK = `Written from the price book when the seed is built; edit it there. ${PRICE_TOKEN_NOTE}`;
 
 const link = (name: string, description?: string) =>
   typed(name, "linkRef", { required: true, description });
@@ -312,10 +323,14 @@ export const addOnNeeds = defineSection(
   "Add-on: what you need",
   [
     str("label", req),
-    obj("plan", [str("title", req), text("text", { required: true, rows: 3 })], {
-      required: true,
-      collapsed: true,
-    }),
+    obj(
+      "plan",
+      [str("title", req), text("text", { required: true, rows: 3, description: PRICE_TOKEN_NOTE })],
+      {
+        required: true,
+        collapsed: true,
+      },
+    ),
     strList("plans", { title: "Plans (chips)", description: FROM_BOOK }),
     obj(
       "steps",
@@ -371,10 +386,15 @@ export const addOnQuestions = defineSection(
   "Add-on: questions",
   [
     str("label", req),
-    objList("items", "aoQuestion", [str("q", req), text("a", { required: true, rows: 3 })], {
-      required: true,
-      preview: { select: { title: "q", subtitle: "a" } },
-    }),
+    objList(
+      "items",
+      "aoQuestion",
+      [str("q", req), text("a", { description: PRICE_TOKEN_NOTE, required: true, rows: 3 })],
+      {
+        required: true,
+        preview: { select: { title: "q", subtitle: "a" } },
+      },
+    ),
   ],
   { requireTitle: true, description: "The add-on's questions and answers." },
 );

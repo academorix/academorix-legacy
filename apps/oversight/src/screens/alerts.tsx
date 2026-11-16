@@ -363,7 +363,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
   const [dismissing, setDismissing] = useState<AlertRow | null>(null);
-  const [rulesOpen, setRulesOpen] = useState(false);
+  const rulesOpen = routeSheet.sheet?.name === "alert-rules";
   const [assigning, setAssigning] = useState<AlertRow | null>(null);
   const acknowledge = useAcknowledgeAlert();
   const [pending, setPending] = useState<string | null>(null);
@@ -506,7 +506,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" variant="ghost" onPress={() => setRulesOpen(true)}>
+            <Button size="sm" variant="ghost" onPress={() => routeSheet.open("alert-rules")}>
               <Sliders aria-hidden className="size-4" />
               {t("oversight.alerts.rules.action")}
             </Button>
@@ -579,7 +579,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
         />
       )}
 
-      {rulesOpen ? <AlertRulesSheet onClose={() => setRulesOpen(false)} /> : null}
+      {rulesOpen ? <AlertRulesSheet onClose={routeSheet.close} /> : null}
       {dismissing ? (
         <DismissAlertSheet alert={dismissing} onClose={() => setDismissing(null)} />
       ) : null}

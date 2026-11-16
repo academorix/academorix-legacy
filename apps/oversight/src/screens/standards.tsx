@@ -27,6 +27,7 @@ import {
   StandardsTabs,
   useStandardWords,
 } from "@/components/standards-kit";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
@@ -566,7 +567,8 @@ export function StandardsScreen({
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [comparing, setComparing] = useState(false);
+  const routeSheet = useRouteSheet();
+  const comparing = routeSheet.sheet?.name === "standard-versions";
   const packs = useStandardPacks();
   const draft = packs.data?.packs.find((p) => p.status !== "in_force" && p.status !== "foreign");
   const wanted = publishing ? draft?.id : (params.get("pack") ?? undefined);
@@ -588,7 +590,7 @@ export function StandardsScreen({
     <PageShell variant="list">
       <PageHeader
         actions={
-          <Button size="sm" variant="ghost" onPress={() => setComparing(true)}>
+          <Button size="sm" variant="ghost" onPress={() => routeSheet.open("standard-versions")}>
             <CodeCompare aria-hidden className="size-4" />
             {t("oversight.standards.compare.action")}
           </Button>
@@ -629,7 +631,7 @@ export function StandardsScreen({
           </QueryState>
         ) : null}
       </StandardsTabs>
-      {comparing ? <StandardVersionsSheet onClose={() => setComparing(false)} /> : null}
+      {comparing ? <StandardVersionsSheet onClose={routeSheet.close} /> : null}
       {publishing && chosen ? (
         <Suspense fallback={<Loading rows={4} />}>
           <PackPublishSheet onClose={() => void navigate(`/standards?pack=${chosen.id}`)} />

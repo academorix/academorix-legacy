@@ -83,11 +83,38 @@ test("opening what is already open does not stack it twice", () => {
 test("a form sheet is named in the address, with the academy it starts from", () => {
   const params = withSheet(new URLSearchParams("month=2026-11"), "plan-inspection", "aca_x");
   assert.equal(params.toString(), "month=2026-11&sheet=plan-inspection&academy=aca_x");
-  assert.deepEqual(parseSheet(params), { name: "plan-inspection", academyId: "aca_x" });
+  assert.deepEqual(parseSheet(params), {
+    name: "plan-inspection",
+    academyId: "aca_x",
+    ref: null,
+  });
   assert.deepEqual(parseSheet(withSheet(new URLSearchParams(), "issue-step")), {
     name: "issue-step",
     academyId: null,
+    ref: null,
   });
+});
+
+test("every viewing and form sheet of a page has its own name in the address", () => {
+  for (const name of [
+    "alert-rules",
+    "standard-versions",
+    "bands-table",
+    "report-schedule",
+    "lead-contact",
+  ] as const) {
+    const params = withSheet(new URLSearchParams("level=high"), name);
+    assert.equal(params.toString(), `level=high&sheet=${name}`);
+    assert.equal(parseSheet(params)?.name, name);
+    assert.equal(withoutSheet(params).toString(), "level=high");
+  }
+});
+
+test("a sheet about a record that is not an academy names it with ref", () => {
+  const params = withSheet(new URLSearchParams(), "lead-contact", null, "tri_1");
+  assert.equal(params.toString(), "sheet=lead-contact&ref=tri_1");
+  assert.deepEqual(parseSheet(params), { name: "lead-contact", academyId: null, ref: "tri_1" });
+  assert.equal(withoutSheet(params).toString(), "");
 });
 
 test("closing a form sheet takes only its own words out of the address", () => {

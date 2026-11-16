@@ -10,7 +10,7 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
@@ -36,6 +36,7 @@ import {
 import { useAssistantPanel } from "@/lib/assistant";
 import { useAddressValue } from "@/lib/address";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -214,7 +215,8 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
   const { n } = useFmt();
   const navigate = useNavigate();
   const bandsExport = useSurfaceExport(session, "bands");
-  const [asTable, setAsTable] = useState(false);
+  const routeSheet = useRouteSheet();
+  const asTable = routeSheet.sheet?.name === "bands-table";
   const b = data.bands;
   const total = BAND_ORDER.reduce((sum, key) => sum + b[key], 0);
   // The figure's own menu (board CcAiOff): the table, the academies, the file and the working.
@@ -223,7 +225,7 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
       id: "table",
       label: t("oversight.overview.bandsMenu.table"),
       icon: <ListUl aria-hidden className="size-4" />,
-      onAction: () => setAsTable(true),
+      onAction: () => routeSheet.open("bands-table"),
     },
     {
       id: "open",
@@ -276,7 +278,7 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
       }
       title={t("oversight.overview.bands")}
     >
-      {asTable ? <BandsTableSheet bands={b} onClose={() => setAsTable(false)} /> : null}
+      {asTable ? <BandsTableSheet bands={b} onClose={routeSheet.close} /> : null}
       <BandsBar large mix={b} />
       <div className="mt-5 grid grid-cols-3 gap-4">
         <Stat

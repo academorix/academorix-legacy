@@ -7,6 +7,7 @@ import { ToneChip } from "@/components/kit";
 import { OverlaySheet, type OverlayWidth } from "@/components/overlay";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import type { SettingsSheetName } from "@/lib/settings-window";
 
 /*
  * The parts every section of the Settings window shares: the centred settings column, the sheet
@@ -17,9 +18,11 @@ import { notify } from "@/lib/notify";
 interface Stack {
   /** Stacks a sheet on the window. One at a time. */
   show: (sheet: ReactNode) => void;
+  /** Stacks a form that has its own name in the address (`?sheet=`): a reload keeps it. */
+  open: (name: SettingsSheetName) => void;
   hide: () => void;
 }
-const StackContext = createContext<Stack>({ show: () => {}, hide: () => {} });
+const StackContext = createContext<Stack>({ show: () => {}, open: () => {}, hide: () => {} });
 export const SettingsStackProvider = StackContext.Provider;
 export const useSettingsStack = () => useContext(StackContext);
 

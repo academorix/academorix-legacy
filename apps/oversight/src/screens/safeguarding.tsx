@@ -38,6 +38,7 @@ import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { ActionLink } from "@/components/pressable";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -142,7 +143,8 @@ function Overdue({
 }) {
   const { t, text, inSentence } = useI18n();
   const { time } = useFmt();
-  const [contacting, setContacting] = useState(false);
+  const routeSheet = useRouteSheet();
+  const contacting = routeSheet.sheet?.name === "lead-contact" && routeSheet.sheet.ref === item.id;
   const detail = t("oversight.safeguarding.overdue.detail", {
     raised: time(item.raisedAt),
     severity: inSentence(t(`oversight.safeguarding.severity.${item.severity}`)),
@@ -171,12 +173,16 @@ function Overdue({
               tone="success"
             />
           ) : (
-            <Button size="sm" variant="secondary" onPress={() => setContacting(true)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => routeSheet.open("lead-contact", null, item.id)}
+            >
               {t("oversight.safeguarding.contact.open")}
             </Button>
           )}
         </span>
-        {contacting ? <LeadContactSheet item={item} onClose={() => setContacting(false)} /> : null}
+        {contacting ? <LeadContactSheet item={item} onClose={routeSheet.close} /> : null}
       </Notice>
     );
   return (

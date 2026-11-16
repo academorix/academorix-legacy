@@ -3,7 +3,7 @@ import { isApiError } from "@academorix/oversight-api";
 import { useRecordReportExport, useReport } from "@academorix/oversight-api/react";
 import { Calendar, ChevronDown, Printer } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router";
 
@@ -19,6 +19,7 @@ import { ReportSheet } from "@/components/report-document";
 import { useReportPrint } from "@/components/report-print";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
 import { downloadText } from "@/lib/download";
+import { useRouteSheet } from "@/lib/drawer";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { useReportWords } from "@/components/report-words";
@@ -113,7 +114,8 @@ export function ReportScreen({ session }: { session: OversightSession }) {
   const print = useReportPrint();
   const csv = useCsv();
   const words = useReportWords();
-  const [scheduling, setScheduling] = useState(false);
+  const routeSheet = useRouteSheet();
+  const scheduling = routeSheet.sheet?.name === "report-schedule";
 
   const head = (title: string, actions?: ReactNode) => (
     <SubPageHeader actions={actions} fallback="/reports" title={title} />
@@ -207,7 +209,7 @@ export function ReportScreen({ session }: { session: OversightSession }) {
           isPending={record.isPending}
           onExport={exportAs}
           onPrint={printIt}
-          onSchedule={() => setScheduling(true)}
+          onSchedule={() => routeSheet.open("report-schedule")}
         />,
       )}
       {doc.canExport ? (
@@ -235,11 +237,7 @@ export function ReportScreen({ session }: { session: OversightSession }) {
         document.body,
       )}
       {scheduling ? (
-        <ReportScheduleSheet
-          reportId={doc.reportId}
-          session={session}
-          onClose={() => setScheduling(false)}
-        />
+        <ReportScheduleSheet reportId={doc.reportId} session={session} onClose={routeSheet.close} />
       ) : null}
     </PageShell>
   );

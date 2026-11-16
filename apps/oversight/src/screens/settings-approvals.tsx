@@ -243,6 +243,12 @@ function DelegateSheet({
   );
 }
 
+/** The Add a chain form named in the address: it opens once the server's options have come. */
+export function AddChainRoute() {
+  const added = useApprovalChains();
+  return added.data?.can.add ? <AddChainSheet options={added.data.options} /> : null;
+}
+
 export function ApprovalsSection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { n, date, day, time } = useFmt();
@@ -438,11 +444,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
                 surface="approvals"
               />
               {added.data?.can.add ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => stack.show(<AddChainSheet options={added.data!.options} />)}
-                >
+                <Button size="sm" variant="secondary" onPress={() => stack.open("add-chain")}>
                   {t("oversight.access.addChain.action")}
                 </Button>
               ) : null}

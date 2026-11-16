@@ -39,11 +39,33 @@ export function settingsSectionsFor(can: Capabilities): SettingsSection[] {
 
 export const settingsHref = (section: SettingsSection) => `?${SETTINGS_PARAM}=${section}`;
 
+/*
+ * A form that stacks on the window is named beside the section, `?settings=approvals&sheet=add-chain`,
+ * so Back closes it and a reload opens it again over the same section. A name only counts under
+ * the section it belongs to.
+ */
+export const SETTINGS_SHEET_PARAM = "sheet";
+export const SETTINGS_SHEETS = {
+  "add-chain": "approvals",
+  "add-connection": "connections",
+} as const satisfies Record<string, SettingsSection>;
+export type SettingsSheetName = keyof typeof SETTINGS_SHEETS;
+
+export function parseSettingsSheet(params: URLSearchParams): SettingsSheetName | null {
+  const name = (Object.keys(SETTINGS_SHEETS) as SettingsSheetName[]).find(
+    (n) => n === params.get(SETTINGS_SHEET_PARAM),
+  );
+  return name && SETTINGS_SHEETS[name] === params.get(SETTINGS_PARAM) ? name : null;
+}
+
 export function useSettingsWindow() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const raw = params.get(SETTINGS_PARAM);
+  const key = params.toString();
+  const sheet = useMemo(() => parseSettingsSheet(new URLSearchParams(key)), [key]);
+  const sheetOpenedHere = (location.state as { settingsSheet?: boolean } | null)?.settingsSheet;
   const section = useMemo(() => SETTINGS_SECTIONS.find((s) => s === raw) ?? null, [raw]);
   // Opened from this page: closing is the way back, so Back never opens the window again.
   const openedHere = (location.state as { settings?: boolean } | null)?.settings === true;
@@ -51,6 +73,33 @@ export function useSettingsWindow() {
   return {
     /** The open section, or `null` while the window is closed. */
     section,
+    /** The form named in the address over the open section, if any. */
+    sheet,
+    openSheet: useCallback(
+      (name: SettingsSheetName) =>
+        setParams(
+          (prev) => {
+            const out = new URLSearchParams(prev);
+            out.set(SETTINGS_SHEET_PARAM, name);
+            return out;
+          },
+          { state: { ...(location.state as object | null), settingsSheet: true } },
+        ),
+      [setParams, location.state],
+    ),
+    /** Closes the form: the way back when it was opened from here, else it leaves the address. */
+    closeSheet: useCallback(() => {
+      if (sheetOpenedHere) void navigate(-1);
+      else
+        setParams(
+          (prev) => {
+            const out = new URLSearchParams(prev);
+            out.delete(SETTINGS_SHEET_PARAM);
+            return out;
+          },
+          { replace: true },
+        );
+    }, [sheetOpenedHere, navigate, setParams]),
     isOpen: raw !== null,
     open: useCallback(
       (next: SettingsSection) =>
@@ -71,23 +120,29 @@ export function useSettingsWindow() {
           (prev) => {
             const out = new URLSearchParams(prev);
             out.set(SETTINGS_PARAM, next);
+            out.delete(SETTINGS_SHEET_PARAM);
             return out;
           },
-          { replace: true, state: location.state },
+          {
+            replace: true,
+            state: { settings: (location.state as { settings?: boolean } | null)?.settings },
+          },
         ),
       [setParams, location.state],
     ),
     close: useCallback(() => {
-      if (openedHere) void navigate(-1);
+      // With a form in the address the window leaves in one step (the entry is replaced).
+      if (openedHere && !sheet) void navigate(-1);
       else
         setParams(
           (prev) => {
             const out = new URLSearchParams(prev);
             out.delete(SETTINGS_PARAM);
+            out.delete(SETTINGS_SHEET_PARAM);
             return out;
           },
           { replace: true },
         );
-    }, [openedHere, navigate, setParams]),
+    }, [openedHere, sheet, navigate, setParams]),
   };
 }

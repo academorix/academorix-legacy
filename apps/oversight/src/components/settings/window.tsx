@@ -33,6 +33,7 @@ import {
   settingsSectionsFor,
   useSettingsWindow,
   type SettingsSection,
+  type SettingsSheetName,
 } from "@/lib/settings-window";
 
 import { SettingsStackProvider } from "./parts";
@@ -65,9 +66,24 @@ const BoundariesSection = lazy(async () => ({
 const AuditSection = lazy(async () => ({
   default: (await import("@/screens/settings-audit")).AuditSection,
 }));
+const AddChainRoute = lazy(async () => ({
+  default: (await import("@/screens/settings-approvals")).AddChainRoute,
+}));
+const AddConnectionRoute = lazy(async () => ({
+  default: (await import("@/screens/settings-connections")).AddConnectionRoute,
+}));
 const PlanSection = lazy(async () => ({
   default: (await import("@/screens/settings-plan")).PlanSection,
 }));
+
+/** The forms that have their own name in the address, by name. */
+function NamedSheet({ name }: { name: SettingsSheetName }) {
+  return (
+    <Suspense fallback={null}>
+      {name === "add-chain" ? <AddChainRoute /> : <AddConnectionRoute />}
+    </Suspense>
+  );
+}
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -106,12 +122,19 @@ function Section({ section, session }: { section: SettingsSection; session: Over
 export function SettingsWindow({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const phone = usePhone();
-  const { section, isOpen, go, close } = useSettingsWindow();
+  const { section, sheet, openSheet, closeSheet, isOpen, go, close } = useSettingsWindow();
   const [stacked, setStacked] = useState<ReactNode>(null);
   const [query, setQuery] = useState("");
   const mine = useMemo(() => settingsSectionsFor(session.can), [session.can]);
-  const hide = useCallback(() => setStacked(null), []);
-  const stack = useMemo(() => ({ show: (sheet: ReactNode) => setStacked(sheet), hide }), [hide]);
+  const hide = useCallback(() => {
+    setStacked(null);
+    if (sheet) closeSheet();
+  }, [sheet, closeSheet]);
+  const stack = useMemo(
+    () => ({ show: (node: ReactNode) => setStacked(node), open: openSheet, hide }),
+    [hide, openSheet],
+  );
+  const stackedNode = stacked ?? (sheet ? <NamedSheet name={sheet} /> : null);
 
   if (!isOpen) return null;
   // An address that names a section this official may not open shows their first one.
@@ -121,9 +144,9 @@ export function SettingsWindow({ session }: { session: OversightSession }) {
 
   return (
     <OverlaySheet
-      above={stacked ? 1 : 0}
+      above={stackedNode ? 1 : 0}
       kicker={text(session.authority.name)}
-      stacked={stacked}
+      stacked={stackedNode}
       title={t("oversight.settings.title")}
       width="full"
       onClose={() => {
@@ -173,7 +196,7 @@ export function SettingsWindow({ session }: { session: OversightSession }) {
                     />
                   </div>
                 </TextField>
-                <p className="px-3 py-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                <p className="px-3 py-2 text-xs font-semibold tracking-wide text-muted">
                   {session.authority.shortName}
                 </p>
                 <ul className="flex flex-col gap-1 p-1.5">

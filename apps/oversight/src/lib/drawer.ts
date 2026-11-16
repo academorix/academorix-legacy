@@ -110,6 +110,8 @@ export function useDrawers() {
 
 export const SHEET_PARAM = "sheet";
 export const SHEET_ACADEMY_PARAM = "academy";
+/** The record a sheet works on when it is not an academy: an overdue triage, say. */
+export const SHEET_REF_PARAM = "ref";
 export const ROUTE_SHEETS = [
   "plan-inspection",
   "issue-step",
@@ -117,25 +119,36 @@ export const ROUTE_SHEETS = [
   "record-appeal",
   "open-case",
   "add-academy",
+  "alert-rules",
+  "standard-versions",
+  "bands-table",
+  "report-schedule",
+  "lead-contact",
 ] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
-export type RouteSheet = { name: RouteSheetName; academyId: string | null };
+export type RouteSheet = { name: RouteSheetName; academyId: string | null; ref: string | null };
 
 export function parseSheet(params: URLSearchParams): RouteSheet | null {
   const name = ROUTE_SHEETS.find((n) => n === params.get(SHEET_PARAM));
   // One modal layer takes input at a time: an entity drawer in the address goes first.
   if (!name || parseDrawers(params.getAll(DRAWER_PARAM)).length > 0) return null;
-  return { name, academyId: params.get(SHEET_ACADEMY_PARAM) || null };
+  return {
+    name,
+    academyId: params.get(SHEET_ACADEMY_PARAM) || null,
+    ref: params.get(SHEET_REF_PARAM) || null,
+  };
 }
 
 export function withSheet(
   params: URLSearchParams,
   name: RouteSheetName,
   academyId?: string | null,
+  ref?: string | null,
 ): URLSearchParams {
   const out = withoutSheet(params);
   out.set(SHEET_PARAM, name);
   if (academyId) out.set(SHEET_ACADEMY_PARAM, academyId);
+  if (ref) out.set(SHEET_REF_PARAM, ref);
   return out;
 }
 
@@ -143,6 +156,7 @@ export function withoutSheet(params: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams(params);
   out.delete(SHEET_PARAM);
   out.delete(SHEET_ACADEMY_PARAM);
+  out.delete(SHEET_REF_PARAM);
   return out;
 }
 
@@ -158,8 +172,8 @@ export function useRouteSheet() {
   return {
     sheet,
     open: useCallback(
-      (name: RouteSheetName, academyId?: string | null) =>
-        setParams((prev) => withSheet(prev, name, academyId), { state: { sheet: true } }),
+      (name: RouteSheetName, academyId?: string | null, ref?: string | null) =>
+        setParams((prev) => withSheet(prev, name, academyId, ref), { state: { sheet: true } }),
       [setParams],
     ),
     /** Swaps the sheet for another in place (a queue of sheets): Back still closes the whole run. */

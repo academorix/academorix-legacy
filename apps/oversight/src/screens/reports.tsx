@@ -30,6 +30,7 @@ import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useEditionNames, useReportWords } from "@/components/report-words";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -539,7 +540,8 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
     "catalogue";
   const reports = useReports();
   const remove = useRemoveReportSchedule();
-  const [scheduling, setScheduling] = useState(false);
+  const routeSheet = useRouteSheet();
+  const scheduling = routeSheet.sheet?.name === "report-schedule";
   const [removing, setRemoving] = useState<ScheduledReport | null>(null);
   const counts = reports.data?.counts;
   const tab = (id: View, count: number | undefined) => {
@@ -568,7 +570,11 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
               <Segment.Item id="exports">{tab("exports", counts?.exportsThisMonth)}</Segment.Item>
             </Segment>
             {session.can.exportReports ? (
-              <Button size="sm" variant="primary" onPress={() => setScheduling(true)}>
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() => routeSheet.open("report-schedule")}
+              >
                 <Calendar aria-hidden className="size-4" />
                 {t("oversight.reports.schedule")}
               </Button>
@@ -590,11 +596,7 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
         </QueryState>
       )}
       {scheduling ? (
-        <ReportScheduleSheet
-          reportId={null}
-          session={session}
-          onClose={() => setScheduling(false)}
-        />
+        <ReportScheduleSheet reportId={null} session={session} onClose={routeSheet.close} />
       ) : null}
       <OverlayConfirm
         body={t("oversight.reports.remove.body")}

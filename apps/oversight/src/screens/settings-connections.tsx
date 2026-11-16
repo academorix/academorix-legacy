@@ -475,6 +475,12 @@ function List({ view, added }: { view: ConnectionsView; added: readonly CustomCo
   );
 }
 
+/** The Add a connection form named in the address: it opens once the server's options have come. */
+export function AddConnectionRoute() {
+  const added = useCustomConnections();
+  return added.data?.can.add ? <AddConnectionSheet options={added.data.options} /> : null;
+}
+
 export function ConnectionsSection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const stack = useSettingsStack();
@@ -485,11 +491,7 @@ export function ConnectionsSection({ session }: { session: OversightSession }) {
       wide
       actions={
         added.data?.can.add ? (
-          <Button
-            size="sm"
-            variant="primary"
-            onPress={() => stack.show(<AddConnectionSheet options={added.data!.options} />)}
-          >
+          <Button size="sm" variant="primary" onPress={() => stack.open("add-connection")}>
             {t("oversight.settings.connections.add.action")}
           </Button>
         ) : null

@@ -117,6 +117,66 @@ describe("route table: shape", () => {
   });
 });
 
+describe("route table: services", () => {
+  it("names the service that owns every route, and puts its path under that service's roots", () => {
+    const roots = (path: string) => path.split("/")[1];
+    for (const [method, r] of entries) {
+      expect(["oversight", "identity", "tenancy"], method).toContain(r.service);
+      // `services/oversight` owns only Oversight's own data: never a sign-in root.
+      if (r.service === "oversight")
+        expect(["authority", "identity", "public"], `${method} ${r.path}`).not.toContain(
+          roots(r.path),
+        );
+    }
+  });
+
+  it("puts the authority's members, invitations, single sign-on and step-up in identity, the policy and context in tenancy", () => {
+    const owner = (m: OversightMethod) => OVERSIGHT_ROUTES[m].service;
+    for (const m of [
+      "getInvitation",
+      "acceptInvitation",
+      "inviteOfficial",
+      "removeOfficial",
+      "getDirectoryConnection",
+      "saveDirectoryConnection",
+      "runSignInTest",
+      "completeStepUp",
+    ] as const)
+      expect(owner(m), m).toBe("identity");
+    expect(owner("saveSignInPolicy")).toBe("tenancy");
+    expect(owner("getSession")).toBe("oversight");
+  });
+
+  it("moves the sign-in session's calls to its paths", () => {
+    const at = (m: OversightMethod) => `${OVERSIGHT_ROUTES[m].verb} ${OVERSIGHT_ROUTES[m].path}`;
+    expect(at("getInvitation")).toBe("GET /public/authority/invitations/:token");
+    expect(at("acceptInvitation")).toBe("POST /authority/invitations/accept");
+    expect(at("inviteOfficial")).toBe("POST /authority/invitations");
+    expect(at("getDirectoryConnection")).toBe("GET /authority/sso");
+    expect(at("saveDirectoryConnection")).toBe("PUT /authority/sso");
+    expect(at("runSignInTest")).toBe("POST /authority/sso/test");
+    expect(at("saveSignInPolicy")).toBe("PUT /authority/sign-in");
+    expect(at("completeStepUp")).toBe("POST /identity/me/step-up");
+  });
+
+  it("marks exactly the paths the sign-in session has not answered as placeholders", () => {
+    const placeholders = entries.filter(([, r]) => r.placeholder).map(([m]) => m);
+    for (const m of [
+      "signOut",
+      "extendSession",
+      "signOutEverywhere",
+      "listMySessions",
+      "revokeSession",
+    ] as const)
+      expect(placeholders, m).toContain(m);
+    // A placeholder is never an Oversight route (the sign-in session owns the answer), and the spec says so.
+    for (const [m, r] of entries) if (r.placeholder) expect(r.service, m).not.toBe("oversight");
+    const spec = readFileSync(SPEC_PATH, "utf8");
+    expect(spec).toContain("Open questions to the sign-in session");
+    expect(spec.match(/TODO\(signin-session\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("route table: paths", () => {
   it("has no two routes with one verb and one path shape", () => {
     const seen = new Map<string, string>();

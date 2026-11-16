@@ -346,7 +346,8 @@
    "post": {
     "operationId": "signOut",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "signOut",
     "description": "Who: signed-in official. Levels: -.",
@@ -402,7 +403,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },
@@ -410,7 +412,8 @@
    "post": {
     "operationId": "extendSession",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "extendSession",
     "description": "**Write:** no, no `Idempotency-Key` (repeating it is harmless). the keep-alive: moves the idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. The app calls it only when the person acts, at most once a minute. `401` with reason `session_idle` / `session_expired` when the session already ended\n\nWho: signed-in official. Levels: -.",
@@ -470,7 +473,8 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },
@@ -478,7 +482,8 @@
    "post": {
     "operationId": "signOutEverywhere",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "signOutEverywhere",
     "description": "ends every session of the caller, this one included; answers `{ revoked }`; one audit line (kind `sign_in`, `signed_out_everywhere`, count)\n\nWho: signed-in official. Levels: -.",
@@ -555,7 +560,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },
@@ -563,7 +569,8 @@
    "get": {
     "operationId": "listMySessions",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "listMySessions",
     "description": "the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first\n\nWho: signed-in official. Levels: B.",
@@ -617,7 +624,8 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },
@@ -625,7 +633,8 @@
    "delete": {
     "operationId": "revokeSession",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "revokeSession",
     "description": "ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`)\n\nWho: signed-in official. Levels: -.",
@@ -714,7 +723,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },
@@ -1337,11 +1347,12 @@
     }
    }
   },
-  "/oversight/invitations/{token}": {
+  "/public/authority/invitations/{token}": {
    "get": {
     "operationId": "getInvitation",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "What an invitation link says, before anything is accepted.",
     "description": "the authority, the role, the offices (or all), the invited address's **domain** only, how it signs in (`directory` or `email_code`) and when it expires; or the state `expired` / `used`; `404` for a token nobody made\n\nContract: What an invitation link says, before anything is accepted. Public. A token nobody made is `not_found`; an expired or used one is a state of the answer, so the page can say so and offer a new one. Names no one but the authority: the invited address is only its domain.\n\nWho: public. Levels: A.",
@@ -1393,27 +1404,20 @@
      "session": "none",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
-  "/oversight/invitations/{token}/accept": {
+  "/authority/invitations/accept": {
    "post": {
     "operationId": "acceptInvitation",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Accepts an invitation and answers the first step of signing in with it (the authority's sign-in for a colleague, a code to the address fo...",
     "description": "idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used`\n\nContract: Accepts an invitation and answers the first step of signing in with it (the authority's sign-in for a colleague, a code to the address for an outside reviewer). Idempotent: accepting again answers a fresh step of the same kind. `invitation_expired` and `invitation_used` are answers, not errors.\n\nWho: public. Levels: -.",
     "parameters": [
-     {
-      "name": "token",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
      {
       "$ref": "#/components/parameters/OversightRequest"
      },
@@ -1427,6 +1431,25 @@
       "$ref": "#/components/parameters/AcceptLanguage"
      }
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "The call's result, no envelope.",
@@ -1449,9 +1472,6 @@
      "403": {
       "$ref": "#/components/responses/Error403"
      },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
      "409": {
       "$ref": "#/components/responses/Error409"
      },
@@ -1470,7 +1490,7 @@
      "session": "none",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
@@ -14407,11 +14427,12 @@
     }
    }
   },
-  "/oversight/access/invitations": {
+  "/authority/invitations": {
    "post": {
     "operationId": "inviteOfficial",
     "tags": [
-     "access"
+     "access",
+     "service:identity"
     ],
     "summary": "Sends an invitation for approval.",
     "description": "email, role, reach (an office id or `all`), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`): only the authority's own domains; `failed_precondition` reason `already_invited`\n\nContract: Sends an invitation for approval. `permission_denied` without `can.manageAccess`; `invalid_argument` (fields `email`, `role`, `reach`) for an address outside the authority's domains, a role that is not offered or a reach that is not an office; `failed_precondition` with reason `already_invited` for an address already on the list.\n\nWho: `can.manageAccess`. Levels: B.",
@@ -14513,7 +14534,7 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
@@ -14601,11 +14622,12 @@
     }
    }
   },
-  "/oversight/access/officials/{officialId}/removal": {
-   "post": {
+  "/authority/members/{officialId}": {
+   "delete": {
     "operationId": "removeOfficial",
     "tags": [
-     "access"
+     "access",
+     "service:identity"
     ],
     "summary": "Withdraws an invitation, or sends a removal for approval.",
     "description": "withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting`\n\nContract: Withdraws an invitation, or sends a removal for approval. `failed_precondition` with reason `last_holder` when the person is the only one with a role the authority needs at all times, `own_account` for the caller, `already_waiting` for a removal already sent.\n\nWho: `can.manageAccess`. Levels: B.",
@@ -14681,7 +14703,7 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
@@ -16186,11 +16208,12 @@
     }
    }
   },
-  "/oversight/settings/sign-in/policy": {
+  "/authority/sign-in": {
    "put": {
     "operationId": "saveSignInPolicy",
     "tags": [
-     "settings"
+     "settings",
+     "service:tenancy"
     ],
     "summary": "Saves the sign-in policy and answers the settings.",
     "description": "single sign-on required, session length (4, 8 or 12 hours), sign in again for a named record. `invalid_argument` (field `sessionHours`)\n\nContract: Saves the sign-in policy and answers the settings. `invalid_argument` (field `sessionHours`).\n\nWho: `can.manageSettings`. Levels: B.",
@@ -16296,15 +16319,16 @@
      "session": "official",
      "idempotent": true,
      "stepUp": "security_setting",
-     "service": "oversight"
+     "service": "tenancy"
     }
    }
   },
-  "/oversight/settings/sign-in/tests": {
+  "/authority/sso/test": {
    "post": {
     "operationId": "runSignInTest",
     "tags": [
-     "settings"
+     "settings",
+     "service:identity"
     ],
     "summary": "Runs a test sign-in: it signs no one in and changes nothing, and it is recorded.",
     "description": "signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded Answers typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, no personal value; a step after the first that fails is not run) beside the older `checks`, `received` and `gets` (section 10.3)\n\nContract: Runs a test sign-in: it signs no one in and changes nothing, and it is recorded.\n\nWho: `can.manageSettings`. Levels: B.",
@@ -16372,15 +16396,16 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
-  "/oversight/settings/directory": {
+  "/authority/sso": {
    "get": {
     "operationId": "getDirectoryConnection",
     "tags": [
-     "settings"
+     "settings",
+     "service:identity"
     ],
     "summary": "The authority's identity connection, as saved.",
     "description": "the identity connection as saved (section 10.3): protocol, metadata (address or file), certificate, attribute mapping, group-to-role mapping with people counts, the last typed test, `revision`, the options\n\nContract: The authority's identity connection, as saved. `permission_denied` without `can.manageSettings`.\n\nWho: `can.manageSettings`. Levels: B.",
@@ -16431,13 +16456,14 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    },
    "put": {
     "operationId": "saveDirectoryConnection",
     "tags": [
-     "settings"
+     "settings",
+     "service:identity"
     ],
     "summary": "Saves the connection and answers it.",
     "description": "exactly one of the https address and a `directory_metadata` file; every required field mapped; an attribute for an identity number, phone or photo is refused. `aborted` `stale_revision`. Audited (`saved_directory_connection`)\n\nContract: Saves the connection and answers it. `invalid_argument` with fields `metadataUrl`, `metadataFileId` (exactly one), `attributeMapping` (a required field missing, or an attribute that carries a national identity number, a phone number or a photo), `groupToRole` (an unknown role, office or area; too many); `aborted` with reason `stale_revision`; `not_found` / `invalid_argument` for a file that is not the caller's `directory_metadata`. Audited.\n\nWho: `can.manageSettings`. Levels: B.",
@@ -16550,15 +16576,16 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity"
     }
    }
   },
-  "/oversight/settings/directory/provisioning": {
+  "/authority/sso/scim": {
    "get": {
     "operationId": "getProvisioningStatus",
     "tags": [
-     "settings"
+     "settings",
+     "service:identity"
     ],
     "summary": "The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`.",
     "description": "on, `state` (`idle`, `running`), last sync, the people held, what the last sync found, errors (a reference, never a name); `retryAfterSeconds` while running\n\nContract: The status of provisioning: poll while `state` is `running`, by `retryAfterSeconds`.\n\nWho: `can.manageSettings`. Levels: B.",
@@ -16609,7 +16636,8 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
-     "service": "oversight"
+     "service": "identity",
+     "placeholder": "session-path"
     }
    }
   },

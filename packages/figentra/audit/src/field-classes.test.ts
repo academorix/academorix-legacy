@@ -17,7 +17,12 @@ describe("field classes", () => {
 
   it("refuses a class that is not one of the five", () => {
     expect(() =>
-      defineFieldClasses({ BookingRow: { customerName: "pii" as unknown as "personal" } }),
+      defineFieldClasses({
+        BookingRow: {
+          // @ts-expect-error: "pii" is the audit package's older word, not a field class.
+          customerName: "pii",
+        },
+      }),
     ).toThrow(/BookingRow\.customerName/);
   });
 

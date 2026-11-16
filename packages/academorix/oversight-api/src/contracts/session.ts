@@ -128,8 +128,14 @@ export interface JurisdictionProfile {
 export interface AuthorityBrand {
   /** The brand colour as `#rrggbb`. The theming package derives every token from it. */
   colour: string;
-  /** Initials for the authority's tile. An authority never has a seal or a logo image here. */
+  /** Initials for the authority's tile: the mark wherever no crest is, or its brand is not published. */
   markInitials: string;
+  /**
+   * The authority's crest as public paths, one for light pages and one for dark. Absent while the
+   * authority has none; the initials then stand in. It shows only once the brand is published.
+   * An invented sample mark, never a real body's seal.
+   */
+  crest?: { light: string; dark: string };
   /**
    * Whether the authority has published its brand. Until it has, officials, academies and the
    * public see the Academorix look: the colour and the heading face here are a draft and are

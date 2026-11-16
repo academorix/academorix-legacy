@@ -34,6 +34,21 @@ const failure = async (run: () => Promise<unknown>) => {
 };
 
 describe.each(AUTHORITIES)("brand logo files (%s)", (authorityId) => {
+  it("carries the authority's crest as two public paths, kept while the brand is a draft", async () => {
+    const api = await make(authorityId);
+    const crest = (await api.getSession())!.authority.brand.crest;
+    const slug = authorityId === "auth_nysa" ? "nysa" : "cryso";
+    expect(crest).toEqual({
+      light: `/crests/${slug}-crest-light.svg`,
+      dark: `/crests/${slug}-crest-dark.svg`,
+    });
+    // The screen shows it only once the brand is published: before, the initials stand in.
+    await api.demo!.setDemoShow({ show: "brandNotPublished", on: true, idempotencyKey: key() });
+    const draft = (await api.getSession())!.authority.brand;
+    expect(draft.published).toBe(false);
+    expect(draft.crest).toEqual(crest);
+  });
+
   it("starts with no logo: the mark is the initials", async () => {
     const api = await make(authorityId);
     expect((await api.getBrandSettings()).draft.logo).toBeUndefined();

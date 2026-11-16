@@ -246,7 +246,13 @@ const NYSA: AuthorityDefinition = {
     id: "auth_nysa",
     shortName: "NYSA",
     name: { en: "National Youth Sport Authority", ar: "الهيئة الوطنية لرياضة الناشئين" },
-    brand: { colour: "#4D57B7", markInitials: "NY", headingFont: "geist", published: true },
+    brand: {
+      colour: "#4D57B7",
+      markInitials: "NY",
+      crest: { light: "/crests/nysa-crest-light.svg", dark: "/crests/nysa-crest-dark.svg" },
+      headingFont: "geist",
+      published: true,
+    },
     hosts: {
       officials: "oversight.nysa.example",
       register: "register.nysa.example",
@@ -896,7 +902,13 @@ const CRYSO: AuthorityDefinition = {
     id: "auth_cryso",
     shortName: "CRYSO",
     name: { en: "Coastal Region Youth Sport Office" },
-    brand: { colour: "#79520A", markInitials: "CR", headingFont: "barlow", published: true },
+    brand: {
+      colour: "#79520A",
+      markInitials: "CR",
+      crest: { light: "/crests/cryso-crest-light.svg", dark: "/crests/cryso-crest-dark.svg" },
+      headingFont: "barlow",
+      published: true,
+    },
     hosts: {
       officials: "oversight.cryso.example",
       register: "register.cryso.example",

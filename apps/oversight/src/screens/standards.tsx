@@ -217,6 +217,7 @@ function PillarGroup({
 }) {
   const { t } = useI18n();
   const { n } = useFmt();
+  const words = useStandardWords();
   const navigate = useNavigate();
   const name = group.pillar ? t(`oversight.pillar.${group.pillar}`) : "";
   return (
@@ -246,6 +247,7 @@ function PillarGroup({
             getRowId={(s) => s.id}
             minWidth={880}
             rowOpens={(s) => s.canOpen}
+            rowTitle={(s) => words.title(s)}
             rows={rows}
             onRowAction={(s) => void navigate(`/standards/${encodeURIComponent(s.id)}`)}
           />
@@ -509,6 +511,7 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
             getRowId={(s) => s.id}
             minWidth={820}
             rowOpens={(s) => s.canOpen}
+            rowTitle={(s) => words.title(s, true)}
             rows={groups[0]!.rows}
             onRowAction={(s) => void navigate(`/standards/${encodeURIComponent(s.id)}`)}
           />

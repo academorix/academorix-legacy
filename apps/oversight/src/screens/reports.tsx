@@ -328,6 +328,7 @@ function Scheduled({
           columns={columns}
           getRowId={(r) => r.id}
           minWidth={1040}
+          rowTitle={(r) => words.title(r.titleKey)}
           rows={rows}
           onRowAction={(r) => {
             const target = reportTarget(r.reportId);

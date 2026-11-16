@@ -1,6 +1,7 @@
 import { Table } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { CardRow } from "@/components/card-row";
 import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
 
 /*
@@ -32,6 +33,7 @@ export function DataTable<T>({
   phone = "cards",
   onRowAction,
   rowOpens,
+  rowTitle,
 }: {
   /** The table's accessible name. */
   caption: string;
@@ -45,6 +47,8 @@ export function DataTable<T>({
   onRowAction?: (row: T) => void;
   /** Rows for which this is false have no row target. Absent: all rows. */
   rowOpens?: (row: T) => boolean;
+  /** Names a row's target on a phone's card ("Open Ace Tennis Club"); the caption when absent. */
+  rowTitle?: (row: T) => string;
 }) {
   const opens = (row: T) => onRowAction !== undefined && (rowOpens?.(row) ?? true);
   const viewportWide = useIsDesktopTable();
@@ -80,7 +84,12 @@ export function DataTable<T>({
         data-slot="data-table-cards"
       >
         {rows.map((r) => (
-          <li key={getRowId(r)} className="space-y-3 px-4 py-3 text-sm">
+          <CardRow
+            key={getRowId(r)}
+            opens={opens(r)}
+            title={rowTitle?.(r) ?? caption}
+            onOpen={() => onRowAction?.(r)}
+          >
             {first ? <div className="min-w-0 font-medium">{first.render(r)}</div> : null}
             {fields.length ? (
               <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2">
@@ -92,7 +101,7 @@ export function DataTable<T>({
                 ))}
               </dl>
             ) : null}
-          </li>
+          </CardRow>
         ))}
       </ul>
     );

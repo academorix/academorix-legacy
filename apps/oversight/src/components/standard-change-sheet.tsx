@@ -101,7 +101,7 @@ export function StandardChangeSheet({
       }
       kicker={
         <>
-          <Ltr>{view.key}</Ltr> · {t("oversight.standards.change.kicker", { version })}
+          {words.title(view)} · {t("oversight.standards.change.kicker", { version })}
         </>
       }
       title={t("oversight.standards.change.title")}
@@ -136,7 +136,9 @@ export function StandardChangeSheet({
           />
         )}
 
-        <p className="font-medium">{words.title(view)}</p>
+        <p className="text-sm text-muted">
+          <Ltr>{view.key}</Ltr>
+        </p>
 
         <Switch isSelected={gate} onChange={(next: boolean) => setGate(next)}>
           <Switch.Control>

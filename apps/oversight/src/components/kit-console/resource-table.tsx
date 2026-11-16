@@ -15,6 +15,7 @@ import {
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { CardRow } from "@/components/card-row";
 import { MenuButton } from "@/components/menu-button";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
@@ -495,7 +496,12 @@ export function ResourceTable<T>({
         ) : null}
         <ul aria-label={ariaLabel} className="divide-y divide-separator border-t border-separator">
           {rows.map((row) => (
-            <li key={getRowId(row)} className="space-y-3 px-4 py-3 text-sm">
+            <CardRow
+              key={getRowId(row)}
+              opens={Boolean(onRowAction) && opens(row)}
+              title={rowTitle(row)}
+              onOpen={() => onRowAction?.(row)}
+            >
               <div className="flex items-start justify-between gap-2">
                 {selection ? (
                   <Checkbox
@@ -530,7 +536,7 @@ export function ResourceTable<T>({
                   ))}
                 </dl>
               ) : null}
-            </li>
+            </CardRow>
           ))}
         </ul>
       </div>

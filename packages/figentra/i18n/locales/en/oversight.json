@@ -3042,6 +3042,7 @@
   "oversight.kit.table.noMatch": "Nothing matches",
   "oversight.kit.table.noMatchFor": "Nothing matches “{query}”",
   "oversight.kit.table.noMatchHint": "Nothing in your reach fits these filters. Clear one and look again.",
+  "oversight.kit.table.open": "Open {name}",
   "oversight.kit.table.perPage": "{count} per page",
   "oversight.kit.table.resetColumns": "Reset columns",
   "oversight.kit.table.rowsPerPage": "Rows per page",

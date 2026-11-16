@@ -3042,6 +3042,7 @@
   "oversight.kit.table.noMatch": "لا توجد نتائج مطابقة",
   "oversight.kit.table.noMatchFor": "لا توجد نتائج مطابقة لـ «{query}»",
   "oversight.kit.table.noMatchHint": "لا شيء ضمن نطاقك يطابق عوامل التصفية هذه. امسح أحدها ثم انظر مرة أخرى.",
+  "oversight.kit.table.open": "فتح {name}",
   "oversight.kit.table.perPage": "{count} في الصفحة",
   "oversight.kit.table.resetColumns": "إعادة ضبط الأعمدة",
   "oversight.kit.table.rowsPerPage": "عدد الصفوف في الصفحة",

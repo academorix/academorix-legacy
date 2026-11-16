@@ -795,6 +795,27 @@ body {
     }
   }
 
+  /* A list row drawn as a card (`CardRow`): the whole card is the press target behind its content.
+     Text lets a tap through to it; the card's own controls take the tap themselves. */
+  .card-row__content {
+    pointer-events: none;
+  }
+  /* Three classes: it must outrank `.pressable.pressable.pressable` (revert-layer). */
+  .card-row__content.card-row__content.card-row__content
+    :is(
+      button,
+      a,
+      input,
+      label,
+      select,
+      textarea,
+      [role="button"],
+      [role="checkbox"],
+      [role="link"]
+    ) {
+    pointer-events: auto;
+  }
+
   /* A row's quick action (alerts' Acknowledge): quiet until the row is hovered or has focus, so a
      list of rows does not repeat the same button down the page. It stays in the tab order and
      shows itself when it takes focus; the row menu and the selection bar offer the same action. */

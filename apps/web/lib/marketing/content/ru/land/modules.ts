@@ -840,6 +840,8 @@ export const STRINGS: Record<string, string> = {
   "Plans, add-ons and the 15-day trial": "Тарифы, дополнения и 15-дневный пробный период",
   "Keep exploring Platform and scale": "Ещё в разделе «Платформа и масштаб»",
   "Open the next site on the same academy": "Откройте следующую площадку в той же академии",
+  "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad":
+    "Станция регистрации заперта PIN-кодом: введены две цифры, следующая ячейка ждёт, рядом клавиатура",
 };
 
 export const MARKS: Record<string, string> = {

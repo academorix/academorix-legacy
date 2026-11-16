@@ -103,7 +103,7 @@ export const STRINGS: Record<string, string> = {
   "This form is temporarily unavailable. Please email hello@academorix.com instead.":
     "هذا النموذج غير متاح مؤقتاً. يُرجى مراسلتنا على hello@academorix.com بدلاً من ذلك.",
   "We couldn't send that just now. Please try again in a moment.":
-    "تعذّر الإرسال الآن. يُرجى المحاولة مجدداً بعد قليل.",
+    "تعذر الإرسال الآن. يُرجى المحاولة مجدداً بعد قليل.",
   "Some details need another look.": "بعض البيانات تحتاج إلى مراجعة.",
   "You seem to be offline. Check your connection and try again.":
     "يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مجدداً.",

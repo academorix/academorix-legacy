@@ -267,6 +267,10 @@ export const STRINGS: Record<string, string> = {
   "Choose what you oversee.": "Выберите, что вы курируете.",
   "Tick the box so we may contact you about this request.":
     "Поставьте галочку, чтобы мы могли связаться с вами по этой заявке.",
+  "The command centre wall of an invented authority with a scorecard lifted in front of it: sessions on now, athletes training now counted and never named, academies licensed, alerts by region, and the scorecard of the sample Elite Sports Academy, 86, meets standards. Sample data.":
+    "Стена командного центра вымышленного ведомства с выдвинутой вперёд карточкой показателей: идущие сейчас занятия, тренирующиеся сейчас спортсмены (их число, но не имена), лицензированные академии, оповещения по регионам и карточка показателей учебной Elite Sports Academy, 86, соответствует стандартам. Примеры данных.",
+  "Previous cards": "Предыдущие карточки",
+  "Next cards": "Следующие карточки",
 };
 
 export const MARKS: Record<string, string> = {

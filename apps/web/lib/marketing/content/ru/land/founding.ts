@@ -158,7 +158,7 @@ export const STRINGS: Record<string, string> = {
   "Your application reaches our team as a request in our own system, stored in the UAE. We use it only to reply about the founding offer. Read the {link}.":
     "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе и хранится в ОАЭ. Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
   "Application received": "Заявка получена",
-  "Reference {ref}": "Номер {ref}",
+  "Reference {ref}": "Номер обращения {ref}",
   "Thanks, we have your application": "Спасибо, мы получили вашу заявку",
   "We sent a copy to {email}. If there is a place, your invitation comes from the same address.":
     "Копию мы отправили на {email}. Если есть место, приглашение придёт с того же адреса.",

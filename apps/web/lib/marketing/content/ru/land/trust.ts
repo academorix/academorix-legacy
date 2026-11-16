@@ -627,6 +627,17 @@ export const STRINGS: Record<string, string> = {
   "PostHog, European Union": "PostHog, Европейский союз",
   "Nothing is stored here yet. It opens after its sign-off.":
     "Здесь пока ничего не хранится. Регион откроется после утверждения.",
+  "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
+    "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы действий.",
+  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.":
+    "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5.",
+  "AI processing: Anthropic, through its API.": "Обработка ИИ: Anthropic, через её API.",
+  "Error reports": "Отчёты об ошибках",
+  "What went wrong, with no personal data attached.": "Что пошло не так, без персональных данных.",
+  Sentry: "Sentry",
+  "No personal data": "Без персональных данных",
+  "Data centre: AWS UAE region me-central-1.":
+    "Центр обработки данных: регион AWS в ОАЭ me-central-1.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

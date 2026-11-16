@@ -608,6 +608,16 @@ export const STRINGS: Record<string, string> = {
   "Nothing is stored here yet. It opens after its sign-off.":
     "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
   "Data centre: AWS UAE region me-central-1.": "مركز البيانات: منطقة AWS في الإمارات me-central-1.",
+  "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
+    "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليل الفيديو، والنسخ الاحتياطية، وسجلات النشاط.",
+  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.":
+    "معالجة الذكاء الاصطناعي: Amazon Bedrock في ستوكهولم، لنموذج Z.ai GLM-5.",
+  "AI processing: Anthropic, through its API.":
+    "معالجة الذكاء الاصطناعي: Anthropic، عبر واجهتها البرمجية.",
+  "Error reports": "تقارير الأخطاء",
+  "What went wrong, with no personal data attached.": "ما الذي حدث من خطأ، دون أي بيانات شخصية.",
+  Sentry: "Sentry",
+  "No personal data": "لا بيانات شخصية",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

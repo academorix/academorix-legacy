@@ -418,8 +418,64 @@ export const STRINGS: Record<string, string> = {
   "Not sure which plan fits?": "لست متأكدا أي خطة تناسبك؟",
   "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
     "أخبرنا برياضاتك وفروعك وحجمك. نجهّز أكاديمية تجريبية ونريك الخطة والإضافات التي ستدفع مقابلها.",
-  "How it works": "كيف تعمل",
+  "How it works": "كيف يعمل",
   "How {name} works": "كيف تعمل {name}",
+  "The address console.elitesports.ae in a browser address bar with a lock, marked Verified":
+    "العنوان console.elitesports.ae في شريط عنوان المتصفح مع قفل، وعليه علامة «تم التوثيق»",
+  "Sign-in and family sign-up open at your address": "الدخول وتسجيل العائلات يفتحان على عنوانك",
+  "A sign-in card with the academy crest and name and no Powered by line":
+    "بطاقة دخول بشعار الأكاديمية واسمها وبلا سطر Powered by",
+  "A phone home-screen row of three app icons; the middle one is the academy crest with Elite Sports Academy under it":
+    "صف من ثلاث أيقونات تطبيقات على شاشة الهاتف الرئيسية؛ الوسطى هي شعار الأكاديمية وتحتها Elite Sports Academy",
+  "An email header from Elite Sports Academy, hello@elitesports.ae, subject Term 2 timetable":
+    "ترويسة بريد من Elite Sports Academy، hello@elitesports.ae، والموضوع جدول الفصل الثاني",
+  "A WhatsApp message from Elite Sports Academy with a business tick: Session moved to 17:30":
+    "رسالة واتساب من Elite Sports Academy مع علامة حساب تجاري: نُقلت الحصة إلى 17:30",
+  "Session moved to 17:30": "نُقلت الحصة إلى 17:30",
+  "A text message preview whose sender reads ELITESPORT":
+    "معاينة رسالة نصية يظهر فيها المرسل ELITESPORT",
+  "Text message": "رسالة نصية",
+  "A clip frame with a pitch, three tracked dots and a Sprints 14 chip":
+    "إطار مقطع فيه ملعب وثلاث نقاط متتبَّعة وشارة «انطلاقات 14»",
+  "Sprints 14": "انطلاقات 14",
+  "Two payslip rows with masked bank details such as AE07 •••• 3456 and a WPS file ready status":
+    "صفّان من كشوف الرواتب بتفاصيل بنكية مخفية مثل AE07 •••• 3456 وحالة «ملف WPS جاهز»",
+  "AED 4,200.00": "AED 4,200.00",
+  "AE07 •••• 8841": "AE07 •••• 8841",
+  "AED 3,650.00": "AED 3,650.00",
+  "2 payslips": "كشفا راتب",
+  "A signature line with a drawn signature and the words Signed 14 Nov, 16:32":
+    "سطر توقيع عليه توقيع مرسوم وعبارة «وُقّع 14 نوفمبر، 16:32»",
+  "Pickup permission, guardian": "إذن الاستلام، ولي الأمر",
+  "Signed 14 Nov, 16:32": "وُقّع 14 نوفمبر، 16:32",
+  "A three-line code block: a GET request, an authorization line and a 200 status":
+    "كتلة شيفرة من ثلاثة أسطر: طلب GET وسطر تفويض وحالة 200",
+  "/v1/sessions?date=today": "/v1/sessions?date=today",
+  "Authorization: Bearer ••••••••": "Authorization: Bearer ••••••••",
+  "200 OK  4 sessions": "200 OK  4 sessions",
+  "A video tile with a Live status and a viewer count chip, 42 watching":
+    "مربع فيديو بحالة «مباشر» وشارة عدد المشاهدين، 42 يشاهدون",
+  "42 watching": "42 يشاهدون",
+  "A Trial booked row flowing to two connector chips, Meta and Google, sent with consent":
+    "صف «حُجزت تجربة» ينتقل إلى شارتَي ربط، Meta وGoogle، ويُرسل بموافقة",
+  "Sent with consent": "أُرسل بموافقة",
+  "A staff row with the status Clear, valid to Nov 2027 and the last four of a reference":
+    "صف موظف بحالة «سليم» وصالح حتى نوفمبر 2027 وآخر أربعة أرقام من المرجع",
+  "Ref •••• 4821": "المرجع •••• 4821",
+  "Clear, valid to Nov 2027": "سليم، صالح حتى نوفمبر 2027",
+  "A small reel frame with a caption bar and an Export button":
+    "إطار ريل صغير فيه شريط تعليق وزر «تصدير»",
+  "Week 6 reel": "ريل الأسبوع 6",
+  "Portrait, 0:12": "عمودي، 0:12",
+  "A product tile for a training top at AED 120.00 and a basket with a count of 2":
+    "مربع منتج لقميص تدريب بسعر AED 120.00 وسلة فيها قطعتان",
+  "Basket, 2 items": "السلة، قطعتان",
+  "A staff checklist with two tasks done and one waiting, and the person on duty":
+    "قائمة مهام للموظفين فيها مهمتان منجزتان وواحدة قيد الانتظار، مع اسم المناوب",
+  "Open the hall": "افتح الصالة",
+  "Count the balls": "عُدّ الكرات",
+  "Lock up": "أغلق المكان",
+  "On duty: Mariam Saleh": "المناوب: Mariam Saleh",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

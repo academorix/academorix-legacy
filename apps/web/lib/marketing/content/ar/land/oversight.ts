@@ -263,6 +263,8 @@ export const STRINGS: Record<string, string> = {
     "فعّلوا الخانة لنتمكن من التواصل معكم بشأن هذا الطلب.",
   "Previous cards": "البطاقات السابقة",
   "Next cards": "البطاقات التالية",
+  "The command centre wall of an invented authority with a scorecard lifted in front of it: sessions on now, athletes training now counted and never named, academies licensed, alerts by region, and the scorecard of the sample Elite Sports Academy, 86, meets standards. Sample data.":
+    "جدار مركز القيادة لهيئة متخيَّلة وأمامه بطاقة أداء بارزة: الحصص الجارية الآن، واللاعبون المتدربون الآن يُحصون ولا يُذكرون بالاسم، والأكاديميات المرخّصة، والتنبيهات حسب المنطقة، وبطاقة أداء Elite Sports Academy التجريبية، 86، تستوفي المعايير. بيانات تجريبية.",
 };
 
 export const MARKS: Record<string, string> = {

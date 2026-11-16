@@ -397,6 +397,7 @@ export const STRINGS: Record<string, string> = {
   "Your choices are saved": "Ваш выбор сохранён",
   "Change them any time from Privacy choices at the foot of every page.":
     "Изменить его можно в любой момент через «Настройки конфиденциальности» внизу каждой страницы.",
+  "/contact": "/contact",
 };
 
 export const MARKS: Record<string, string> = {

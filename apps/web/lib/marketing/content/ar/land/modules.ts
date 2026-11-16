@@ -797,6 +797,8 @@ export const STRINGS: Record<string, string> = {
   "Plans, add-ons and the 15-day trial": "الخطط والإضافات والتجربة لمدة 15 يوماً",
   "Keep exploring Platform and scale": "تابع استكشاف المنصة والتوسّع",
   "Open the next site on the same academy": "افتح الموقع التالي على الأكاديمية نفسها",
+  "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad":
+    "محطة تسجيل الوصول مقفلة برمز PIN، أُدخل رقمان وتنتظر الخانة التالية، مع لوحة أرقام",
 };
 
 export const MARKS: Record<string, string> = {

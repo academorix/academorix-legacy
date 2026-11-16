@@ -423,6 +423,64 @@ export const STRINGS: Record<string, string> = {
   "Not sure which plan fits?": "Не уверены, какой тариф подойдёт?",
   "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
     "Расскажите о своих видах спорта, филиалах и размере. Мы настроим учебную академию и покажем тариф и дополнения, за которые вы будете платить.",
+  "The address console.elitesports.ae in a browser address bar with a lock, marked Verified":
+    "Адрес console.elitesports.ae в адресной строке браузера с замком и отметкой «Подтверждено»",
+  "Sign-in and family sign-up open at your address":
+    "Вход и регистрация семей открываются по вашему адресу",
+  "A sign-in card with the academy crest and name and no Powered by line":
+    "Карточка входа с эмблемой и названием академии и без строки Powered by",
+  "A phone home-screen row of three app icons; the middle one is the academy crest with Elite Sports Academy under it":
+    "Ряд из трёх значков приложений на главном экране телефона; средний — эмблема академии, под ней Elite Sports Academy",
+  "An email header from Elite Sports Academy, hello@elitesports.ae, subject Term 2 timetable":
+    "Заголовок письма от Elite Sports Academy, hello@elitesports.ae, тема: расписание второго триместра",
+  "A WhatsApp message from Elite Sports Academy with a business tick: Session moved to 17:30":
+    "Сообщение в WhatsApp от Elite Sports Academy с отметкой делового аккаунта: занятие перенесено на 17:30",
+  "Session moved to 17:30": "Занятие перенесено на 17:30",
+  "A text message preview whose sender reads ELITESPORT":
+    "Превью SMS, где отправитель указан как ELITESPORT",
+  "Text message": "SMS",
+  "A clip frame with a pitch, three tracked dots and a Sprints 14 chip":
+    "Кадр клипа с полем, тремя отслеживаемыми точками и меткой «Спринты 14»",
+  "Sprints 14": "Спринты 14",
+  "Two payslip rows with masked bank details such as AE07 •••• 3456 and a WPS file ready status":
+    "Две строки расчётных листков со скрытыми банковскими данными, например AE07 •••• 3456, и статусом «файл WPS готов»",
+  "AED 4,200.00": "AED 4,200.00",
+  "AE07 •••• 8841": "AE07 •••• 8841",
+  "AED 3,650.00": "AED 3,650.00",
+  "2 payslips": "2 расчётных листка",
+  "A signature line with a drawn signature and the words Signed 14 Nov, 16:32":
+    "Строка подписи с нарисованной подписью и словами «Подписано 14 нояб., 16:32»",
+  "Pickup permission, guardian": "Разрешение на забор, опекун",
+  "Signed 14 Nov, 16:32": "Подписано 14 нояб., 16:32",
+  "A three-line code block: a GET request, an authorization line and a 200 status":
+    "Блок кода из трёх строк: запрос GET, строка авторизации и статус 200",
+  "/v1/sessions?date=today": "/v1/sessions?date=today",
+  "Authorization: Bearer ••••••••": "Authorization: Bearer ••••••••",
+  "200 OK  4 sessions": "200 OK  4 sessions",
+  "A video tile with a Live status and a viewer count chip, 42 watching":
+    "Плитка видео со статусом «В эфире» и меткой числа зрителей: смотрят 42",
+  "42 watching": "Смотрят 42",
+  "A Trial booked row flowing to two connector chips, Meta and Google, sent with consent":
+    "Строка «Пробное записано» передаётся двум коннекторам, Meta и Google, с согласия",
+  "Sent with consent": "Отправлено с согласия",
+  "A staff row with the status Clear, valid to Nov 2027 and the last four of a reference":
+    "Строка сотрудника со статусом «Допущен», действует до нояб. 2027, и последние четыре знака номера",
+  "Ref •••• 4821": "Номер •••• 4821",
+  "Clear, valid to Nov 2027": "Допущен, действует до нояб. 2027",
+  "A small reel frame with a caption bar and an Export button":
+    "Небольшой кадр ролика с полосой подписи и кнопкой «Экспорт»",
+  "Week 6 reel": "Ролик 6-й недели",
+  "Portrait, 0:12": "Вертикальный, 0:12",
+  "A product tile for a training top at AED 120.00 and a basket with a count of 2":
+    "Плитка товара — тренировочная футболка за AED 120.00 — и корзина с 2 позициями",
+  "Basket, 2 items": "Корзина, 2 товара",
+  "A staff checklist with two tasks done and one waiting, and the person on duty":
+    "Чек-лист сотрудников: две задачи выполнены, одна ждёт, и указан дежурный",
+  "Open the hall": "Открыть зал",
+  "Count the balls": "Пересчитать мячи",
+  "Lock up": "Закрыть помещение",
+  "On duty: Mariam Saleh": "Дежурный: Mariam Saleh",
+  "How {name} works": "Как работает {name}",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

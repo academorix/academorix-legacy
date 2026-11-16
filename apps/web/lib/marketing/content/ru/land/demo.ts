@@ -48,7 +48,7 @@ export const STRINGS: Record<string, string> = {
     "То же письмо на языке страницы. Оно не повторяет введённое вами, только номер заявки.",
   "Your answers are still here.": "Ваши ответы сохранены.",
   "Change my answers": "Изменить ответы",
-  "We couldn't send that just now.": "Сейчас не удалось отправить заявку.",
+  "We couldn't send that just now.": "Сейчас не удалось отправить.",
   "Please try again in a moment.": "Попробуйте ещё раз чуть позже.",
   "Try again": "Повторить",
   "Nothing was sent yet.": "Пока ничего не отправлено.",

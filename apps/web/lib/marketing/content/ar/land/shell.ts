@@ -346,7 +346,7 @@ export const STRINGS: Record<string, string> = {
   "write to us": "تكتب إلينا",
   "Search the site": "ابحث في الموقع",
   "Guides and templates": "الأدلة والقوالب",
-  "This page could not load": "تعذّر تحميل هذه الصفحة",
+  "This page could not load": "تعذر تحميل هذه الصفحة",
   "The list of guides did not arrive. The rest of the page works, and nothing you typed is lost.":
     "لم تصل قائمة الأدلة. بقية الصفحة تعمل كالمعتاد، ولم يضع شيء مما كتبته.",
   "This page is still a draft in this language": "هذه الصفحة ما زالت مسودة بالعربية",
@@ -391,6 +391,7 @@ export const STRINGS: Record<string, string> = {
   "Your choices are saved": "تم حفظ خياراتك",
   "Change them any time from Privacy choices at the foot of every page.":
     "غيّرها في أي وقت من «خيارات الخصوصية» أسفل كل صفحة.",
+  "/contact": "/contact",
 };
 
 export const MARKS: Record<string, string> = {

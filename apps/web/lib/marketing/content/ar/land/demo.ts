@@ -47,7 +47,7 @@ export const STRINGS: Record<string, string> = {
     "الرسالة نفسها بلغة الصفحة. لا تكرّر ما كتبته، بل الرقم المرجعي فقط.",
   "Your answers are still here.": "إجاباتك ما زالت هنا.",
   "Change my answers": "تعديل إجاباتي",
-  "We couldn't send that just now.": "تعذّر إرسال الطلب الآن.",
+  "We couldn't send that just now.": "تعذر الإرسال الآن.",
   "Please try again in a moment.": "حاول مرة أخرى بعد قليل.",
   "Try again": "حاول مرة أخرى",
   "Nothing was sent yet.": "لم يُرسل شيء بعد.",

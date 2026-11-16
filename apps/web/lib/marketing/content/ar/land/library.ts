@@ -286,7 +286,7 @@ export const STRINGS: Record<string, string> = {
   "You are already subscribed": "أنت مشترك بالفعل",
   "{email} is on the list. Nothing more to do.": "{email} في القائمة. لا شيء آخر عليك فعله.",
   "We couldn't subscribe you just now. Try again in a moment.":
-    "تعذّر الاشتراك الآن. حاول مرة أخرى بعد قليل.",
+    "تعذر الاشتراك الآن. حاول مرة أخرى بعد قليل.",
   "Check the spelling or try fewer words. These may be what you were after:":
     "تحقق من الإملاء أو جرّب كلمات أقل. قد يكون هذا ما تبحث عنه:",
   'Nothing found for "{query}"': "لا نتائج لـ «{query}»",

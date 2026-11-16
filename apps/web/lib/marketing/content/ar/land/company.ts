@@ -260,7 +260,7 @@ export const STRINGS: Record<string, string> = {
   "A person on our team replies within one working day, to {email}.":
     "سيردّ عليك شخص من فريقنا خلال يوم عمل واحد على {email}.",
   "Reference {ref}": "المرجع {ref}",
-  "We couldn't send that just now.": "تعذّر إرسال رسالتك الآن.",
+  "We couldn't send that just now.": "تعذر الإرسال الآن.",
   "Your message is still here. Try again in a moment.":
     "رسالتك ما زالت هنا. حاول مرة أخرى بعد قليل.",
   "Still stuck? Write to {email}.": "ما زالت المشكلة قائمة؟ اكتب إلى {email}.",

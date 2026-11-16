@@ -265,7 +265,7 @@ export const STRINGS: Record<string, string> = {
   "A person on our team replies within one working day, to {email}.":
     "Сотрудник нашей команды ответит в течение одного рабочего дня на {email}.",
   "Reference {ref}": "Номер обращения {ref}",
-  "We couldn't send that just now.": "Не удалось отправить сообщение.",
+  "We couldn't send that just now.": "Сейчас не удалось отправить.",
   "Your message is still here. Try again in a moment.":
     "Ваш текст сохранён. Попробуйте ещё раз через минуту.",
   "Still stuck? Write to {email}.": "Не получается? Напишите на {email}.",

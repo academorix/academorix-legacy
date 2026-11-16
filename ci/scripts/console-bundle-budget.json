@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "initialGzip": 1373184,
-  "totalGzip": 3993600,
+  "totalGzip": 4194304,
   "largestChunkGzip": 524288,
   "history": [
     {
@@ -76,6 +76,12 @@
       "date": "2026-11-13",
       "totalGzip": 3993600,
       "note": "Total 3700 -> 3900 KiB, OWNER DECISION 2026-11-13 (option A: \"proceed with all plan\"): room for the lazy, flag-gated Community (#874) and Website editor (#879) screens plus the merged AI assistant screens; launch measured 3695.9 KiB before them. Initial is NOT raised (1341 KiB; about 1269 measured after fonts became files). Follow-up: the per-service API-client split (docs/plans/console-client-split-2026-11-12.md) ratchets the total back down after launch."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-16",
+      "totalGzip": 4194304,
+      "note": "Total (lazy chunks) raised 3900 -> 4096 KiB: the academy sites and Website editor revamp (editor panels, widget set-up and keys, Teams page, Words and Policies, tiptap rich text for news posts, Ops Website screens) measured 3989.3 KiB, all in lazy route chunks. Initial (1256.0 of 1341 KiB) and largest chunk (502.5 of 512 KiB) are under budget and unchanged. Follow-up: ratchet total back down after the editor's rich text is split."
     }
   ]
 }

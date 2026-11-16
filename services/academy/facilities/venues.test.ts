@@ -1,6 +1,6 @@
 import { downtown, type VenueModel } from "@academorix/venue";
 import { beforeAll, describe, expect, it } from "vitest";
-import { facilities } from "~encore/clients";
+import { facilities, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
@@ -185,5 +185,56 @@ describe("venue shape (D1 to D8)", () => {
     await expect(
       facilities.venueModel({ venueId: w.resources.pitch1 }, { authData: w.owner }),
     ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("a space made before the venue can be moved under it and then placed (D8); a cycle is refused", async () => {
+    const venue = await facilities.venueModel(
+      { venueId: w.resources.venue },
+      { authData: w.owner },
+    );
+    const branch = (await scheduling.resources({}, { authData: w.owner })).items.find(
+      (r) => r.id === w.resources.venue,
+    )!.branchScopeId;
+    const loose = await scheduling.saveResource(
+      {
+        idempotencyKey: idem(),
+        kind: "court",
+        name: "Court outside",
+        branchScopeId: branch,
+        shared: false,
+        sportKeys: ["tennis"],
+      },
+      { authData: w.owner },
+    );
+    expect(venue.scheduleSpaces.map((s) => s.id)).not.toContain(loose.id);
+    await scheduling.saveResource(
+      {
+        idempotencyKey: idem(),
+        id: loose.id,
+        kind: "court",
+        name: "Court outside",
+        branchScopeId: branch,
+        parentId: w.resources.venue,
+      },
+      { authData: w.owner },
+    );
+    const after = await facilities.venueModel(
+      { venueId: w.resources.venue },
+      { authData: w.owner },
+    );
+    expect(after.unplaced).toContain(loose.id);
+    await expect(
+      scheduling.saveResource(
+        {
+          idempotencyKey: idem(),
+          id: w.resources.venue,
+          kind: "venue",
+          name: "Venue",
+          branchScopeId: branch,
+          parentId: loose.id,
+        },
+        { authData: w.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });

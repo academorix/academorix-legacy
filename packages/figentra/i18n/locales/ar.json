@@ -12087,6 +12087,8 @@
   "console.verification.requested": "طُلب من {name} التحقق من هويته",
   "console.verification.verified": "موثّق",
   "console.venueBench.academyVenues": "ملاعب هذه الأكاديمية",
+  "console.venueBench.allLevels": "كل الطوابق",
+  "console.venueBench.allShort": "الكل",
   "console.venueBench.aside": "الفحوص والتفاصيل",
   "console.venueBench.buildTime": "وقت البناء",
   "console.venueBench.building": "جارٍ بناء المشهد…",

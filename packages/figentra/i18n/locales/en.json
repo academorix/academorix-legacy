@@ -12087,6 +12087,8 @@
   "console.verification.requested": "{name} has been asked to verify their identity",
   "console.verification.verified": "Verified",
   "console.venueBench.academyVenues": "This academy's venues",
+  "console.venueBench.allLevels": "All floors",
+  "console.venueBench.allShort": "All",
   "console.venueBench.aside": "Checks and details",
   "console.venueBench.buildTime": "Built in",
   "console.venueBench.building": "Building the scene…",

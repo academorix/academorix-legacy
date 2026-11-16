@@ -107,7 +107,10 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
         depthWrite: false,
       });
     const map = toTexture(paint(painter) as never, { repeat: [1 / tile, 1 / tile] });
-    return std({ map, alphaTest: 0.4, side: THREE.DoubleSide, ...p });
+    const m = std({ map, alphaTest: 0.25, side: THREE.DoubleSide, ...p });
+    // A hard alpha cut breaks a fine mesh into blocks at a distance; alpha to coverage blends it (needs MSAA).
+    m.alphaToCoverage = true;
+    return m;
   };
 
   function make(key: string): THREE.Material {

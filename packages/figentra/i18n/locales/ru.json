@@ -12087,6 +12087,8 @@
   "console.verification.requested": "{name} получил запрос на подтверждение личности",
   "console.verification.verified": "Подтверждено",
   "console.venueBench.academyVenues": "Площадки этой академии",
+  "console.venueBench.allLevels": "Все этажи",
+  "console.venueBench.allShort": "Все",
   "console.venueBench.aside": "Проверки и сведения",
   "console.venueBench.buildTime": "Построено за",
   "console.venueBench.building": "Строим сцену…",

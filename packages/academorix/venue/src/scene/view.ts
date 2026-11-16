@@ -499,8 +499,35 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       hovered = id;
     },
     setLevels(mode) {
+      const changed = mode.isolate !== levelMode.isolate || mode.explode !== levelMode.explode;
       levelMode = mode;
       applyLevels();
+      if (!changed || !venue) return;
+      // Choosing a level flies to it: the levels above it are lifted off, the level fills the view.
+      const rec = [...venue.buildings.values()].find((b) => b.levels.length > 1);
+      if (rec && mode.isolate != null) {
+        const L = rec.levels[mode.isolate];
+        if (L) {
+          const r = rec.rect;
+          const box = new THREE.Box3(
+            new THREE.Vector3(r.x0 - 2, L.y0, r.z0 - 2),
+            new THREE.Vector3(r.x1 + 2, L.y0 + Math.min(L.h, 4), r.z1 + 2),
+          );
+          flyTo(poseFor(box, currentAzimuth(), (48 * Math.PI) / 180), 0.9);
+          return;
+        }
+      }
+      if (rec && mode.explode) {
+        const r = rec.rect;
+        const top = rec.levels.length - 1;
+        const box = new THREE.Box3(
+          new THREE.Vector3(r.x0 - 3, 0, r.z0 - 3),
+          new THREE.Vector3(r.x1 + 3, rec.levels[top]!.y1 + top * GAP, r.z1 + 3),
+        );
+        flyTo(poseFor(box, currentAzimuth(), (58 * Math.PI) / 180), 1);
+        return;
+      }
+      flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 0.9);
     },
     fitAll() {
       flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 0.9);

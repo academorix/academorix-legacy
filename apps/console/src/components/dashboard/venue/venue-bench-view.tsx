@@ -112,7 +112,8 @@ export function VenueBenchView() {
   const [asideOpen, setAsideOpen] = usePersistentFlag("academorix.venueBench.aside", true);
   const [hovered, setHovered] = useState<string | null>(null);
   const [hour, setHour] = useState(17);
-  const [level, setLevel] = useState(0);
+  /** The floor shown alone (null = every floor). */
+  const [level, setLevel] = useState<number | null>(null);
   const [explode, setExplode] = useState(false);
   const [pasted, setPasted] = useState<VenueModel | null>(null);
 
@@ -151,12 +152,15 @@ export function VenueBenchView() {
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
-    setLevel(0);
+    setLevel(null);
     setExplode(false);
   }, [model]);
   const nameOf = (id: string) => model?.spaces.find((s) => s.id === id)?.name ?? id;
   const select = (id: string | null) => {
     setParam("space", id);
+    const sp = id ? model?.spaces.find((x) => x.id === id) : null;
+    if (sp && sp.level != null && levels.length && level !== null && level !== sp.level)
+      setLevel(sp.level);
     if (id) {
       setTab("details");
       if (!asideOpen) openAside(true);
@@ -248,7 +252,7 @@ export function VenueBenchView() {
         ariaLabel={t("console.venueBench.planOf", { venue: sourceLabel })}
         hovered={hovered}
         label={(id) => nameOf(id)}
-        level={levels.length ? level : 0}
+        level={levels.length ? (level ?? 0) : 0}
         model={model}
         selected={selected}
         onHover={setHovered}
@@ -266,7 +270,7 @@ export function VenueBenchView() {
         hour={hour}
         hovered={hovered}
         labelOf={nameOf}
-        levels={{ explode, isolate: levels.length && !explode && level > 0 ? level : null }}
+        levels={{ explode, isolate: levels.length && !explode ? level : null }}
         model={model}
         reducedMotion={reduce}
         selected={selected}
@@ -340,6 +344,9 @@ export function VenueBenchView() {
                     <span className="flex min-w-0 flex-1 flex-col items-start">
                       <span className="truncate type-body">{s.name}</span>
                       <span className="truncate type-caption text-muted">
+                        {levels.length && s.level != null
+                          ? `${levels[s.level]?.name ?? ""} · `
+                          : ""}
                         {kindOf(s.kind).label} · {s.rect[2]} x {s.rect[3]} m
                       </span>
                     </span>
@@ -536,22 +543,38 @@ export function VenueBenchView() {
                   className="absolute start-3 top-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1"
                   role="group"
                 >
-                  {levels.map((l, k) => (
-                    <Button
-                      key={l.id}
-                      isIconOnly
-                      aria-label={t("console.venueBench.levelNamed", { name: l.name })}
-                      aria-pressed={level === k && !explode}
-                      size="sm"
-                      variant={level === k && !explode ? "secondary" : "ghost"}
-                      onPress={() => {
-                        setLevel(k);
-                        setExplode(false);
-                      }}
-                    >
-                      {l.short}
-                    </Button>
-                  ))}
+                  {/* top floor first, as in a lift */}
+                  {levels
+                    .map((l, k) => ({ l, k }))
+                    .reverse()
+                    .map(({ l, k }) => (
+                      <Button
+                        key={l.id}
+                        isIconOnly
+                        aria-label={t("console.venueBench.levelNamed", { name: l.name })}
+                        aria-pressed={level === k && !explode}
+                        size="sm"
+                        variant={level === k && !explode ? "secondary" : "ghost"}
+                        onPress={() => {
+                          setLevel(k);
+                          setExplode(false);
+                        }}
+                      >
+                        {l.short}
+                      </Button>
+                    ))}
+                  <Button
+                    aria-label={t("console.venueBench.allLevels")}
+                    aria-pressed={level === null && !explode}
+                    size="sm"
+                    variant={level === null && !explode ? "secondary" : "ghost"}
+                    onPress={() => {
+                      setLevel(null);
+                      setExplode(false);
+                    }}
+                  >
+                    {t("console.venueBench.allShort")}
+                  </Button>
                   <Tooltip delay={300}>
                     <Button
                       isIconOnly
@@ -559,7 +582,10 @@ export function VenueBenchView() {
                       aria-pressed={explode}
                       size="sm"
                       variant={explode ? "secondary" : "ghost"}
-                      onPress={() => setExplode(!explode)}
+                      onPress={() => {
+                        setExplode(!explode);
+                        setLevel(null);
+                      }}
                     >
                       <LayersVertical aria-hidden className="size-4" />
                     </Button>

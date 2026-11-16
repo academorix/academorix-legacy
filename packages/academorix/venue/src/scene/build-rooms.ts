@@ -244,6 +244,7 @@ export function buildPoolHall(ctx: BuildCtx, sp: Space, parent: THREE.Group, r: 
           map: toTexture(flagCanvas(ctx.painter), { wrap: false }),
           side: THREE.DoubleSide,
           alphaTest: 0.5,
+          alphaToCoverage: true,
           roughness: 0.8,
         })
       : new THREE.MeshStandardMaterial({ color: 0xd33a3a, side: THREE.DoubleSide, roughness: 0.8 }),

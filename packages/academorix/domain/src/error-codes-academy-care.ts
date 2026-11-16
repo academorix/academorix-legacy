@@ -487,6 +487,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_request_sessions_for_your_own_athletes",
   "scheduling_resource_needs_name",
   "scheduling_resource_not_found",
+  "scheduling_resource_parent_cycle",
   "scheduling_scope_is_this_following_all",
   "scheduling_season_must_end_after_it",
   "scheduling_session_cannot_be_booked",

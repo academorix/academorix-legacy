@@ -197,6 +197,7 @@ export function buildPadel(ctx: BuildCtx, sp: Space, parent: THREE.Group, r: MRe
       ? new THREE.MeshStandardMaterial({
           map: toTexture(padelNetCanvas(ctx.painter), { wrap: false }),
           alphaTest: 0.3,
+          alphaToCoverage: true,
           side: THREE.DoubleSide,
           roughness: 0.9,
         })

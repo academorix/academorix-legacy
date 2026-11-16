@@ -577,7 +577,7 @@ function Report({ form }: { form: PortalReportForm }) {
                 isSelected={confirmed}
                 onChange={setConfirmed}
               >
-                <Checkbox.Control className="mt-0.5">
+                <Checkbox.Control className="mt-1">
                   <Checkbox.Indicator />
                 </Checkbox.Control>
                 <Checkbox.Content>

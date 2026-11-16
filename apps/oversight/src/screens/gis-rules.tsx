@@ -275,7 +275,7 @@ function Never({ ids }: { ids: readonly GisNeverOnMap[] }) {
       <ul className="space-y-2.5 text-sm">
         {ids.map((id) => (
           <li key={id} className="flex items-start gap-2.5">
-            <CircleXmark aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+            <CircleXmark aria-hidden className="mt-1 size-4 shrink-0 text-danger" />
             <span>{t(`oversight.gisRules.never.${id}`)}</span>
           </li>
         ))}

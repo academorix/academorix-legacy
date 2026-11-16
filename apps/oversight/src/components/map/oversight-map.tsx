@@ -622,7 +622,7 @@ function Cluster({
   const ring = (
     <span
       className={clsx(
-        "grid place-items-center rounded-full shadow-md ring-2 ring-surface",
+        "grid place-items-center rounded-full shadow-overlay ring-2 ring-surface",
         // A height and a least width: a whole number sits in a circle, a rate widens it to a pill.
         wall
           ? { l: "h-20 min-w-20", m: "h-16 min-w-16", s: "h-12 min-w-12" }[size]
@@ -657,7 +657,7 @@ function Cluster({
   const name = (
     <span
       className={clsx(
-        "rounded-control bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-sm",
+        "rounded-control bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-surface",
         wall ? "text-lg" : "text-xs",
       )}
     >
@@ -669,7 +669,7 @@ function Cluster({
       {c.notes.map((note) => (
         <span
           key={note}
-          className="rounded-control bg-overlay/90 px-1.5 text-[11px] whitespace-nowrap text-muted shadow-sm"
+          className="rounded-control bg-overlay/90 px-1.5 type-caption whitespace-nowrap text-muted shadow-surface"
         >
           {note}
         </span>
@@ -711,7 +711,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     pin.kind === "emergency" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-control bg-danger text-danger-foreground shadow-md ring-2 ring-surface",
+          "grid place-items-center rounded-control bg-danger text-danger-foreground shadow-overlay ring-2 ring-surface",
           box,
           states,
         )}
@@ -721,7 +721,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "inspection" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-control bg-overlay text-foreground shadow-md ring-[1.5px] ring-foreground",
+          "grid place-items-center rounded-control bg-overlay text-foreground shadow-overlay ring-[1.5px] ring-foreground",
           box,
           states,
         )}
@@ -738,7 +738,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "office" ? (
       <span
         className={clsx(
-          "flex items-center gap-1 rounded-control bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-md ring-2 ring-surface",
+          "flex items-center gap-1 rounded-control bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-overlay ring-2 ring-surface",
           states,
         )}
       >
@@ -748,7 +748,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "label" ? (
       <span
         className={clsx(
-          "block rounded-control border border-transparent bg-overlay/85 px-1.5 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap text-muted uppercase",
+          "block rounded-control border border-transparent bg-overlay/85 px-1.5 py-0.5 type-label whitespace-nowrap text-muted",
           onPress &&
             "group-data-[hovered=true]/mark:border-foreground group-data-[hovered=true]/mark:text-foreground group-data-[pressed=true]/mark:border-mark",
         )}
@@ -758,7 +758,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "gap" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-control border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-md",
+          "grid place-items-center rounded-control border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-overlay",
           box,
           pin.selected && "outline-2 outline-offset-2 outline-mark",
           states,
@@ -769,7 +769,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : (
       <span
         className={clsx(
-          "grid place-items-center rounded-full bg-overlay shadow-md ring-[1.5px] ring-foreground",
+          "grid place-items-center rounded-full bg-overlay shadow-overlay ring-[1.5px] ring-foreground",
           box,
           pin.selected && "outline-2 outline-offset-2 outline-mark",
           states,
@@ -969,7 +969,7 @@ export function OversightMap({
       </Map>
       {/* Where nobody can point at a ring, each group's band mix is printed in words. */}
       {wall && grouped ? (
-        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-control bg-overlay/90 p-3 text-lg leading-snug shadow-md">
+        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-control bg-overlay/90 p-3 text-lg leading-snug shadow-overlay">
           {wide.map((c) => (
             <li key={c.id}>
               <p className="font-semibold">
@@ -994,7 +994,7 @@ export function OversightMap({
           "absolute z-10 rounded-control bg-background/70 px-1.5 py-0.5 text-muted",
           // With the zoom buttons at the bottom end, the credit moves to the bottom middle.
           controls === "bottom" ? "inset-x-0 bottom-1.5 mx-auto w-fit" : "end-2 bottom-1.5",
-          wall ? "text-lg" : "text-[10.5px]",
+          wall ? "text-lg" : "type-caption",
         )}
       >
         {MAP_ATTRIBUTION}

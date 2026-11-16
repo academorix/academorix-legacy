@@ -162,7 +162,7 @@ export function MonthSlider({
           <Slider.Thumb />
         </Slider.Track>
         {/* Month names under the track; the slider's own value is read by its label. */}
-        <div aria-hidden className="mt-1 flex justify-between text-[11px] text-muted" dir="ltr">
+        <div aria-hidden className="mt-1 flex justify-between type-caption text-muted" dir="ltr">
           {heat.months.map((m, i) => (
             <span
               key={m}

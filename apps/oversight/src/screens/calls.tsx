@@ -336,7 +336,7 @@ function ComplaintForm({
           </p>
         </div>
         <Checkbox className="flex-row items-start gap-2.5" isSelected={told} onChange={setTold}>
-          <Checkbox.Control className="mt-0.5">
+          <Checkbox.Control className="mt-1">
             <Checkbox.Indicator />
           </Checkbox.Control>
           <Checkbox.Content>

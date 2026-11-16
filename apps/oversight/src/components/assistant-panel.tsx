@@ -807,9 +807,9 @@ function Conversation({
               >
                 <span className="flex min-w-0 items-start gap-2">
                   {s.kind === "draft" ? (
-                    <FilePlus aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                    <FilePlus aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
                   ) : (
-                    <CircleQuestion aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                    <CircleQuestion aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
                   )}
                   <span className="min-w-0">
                     {words(s)}

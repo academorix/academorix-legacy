@@ -55,7 +55,7 @@ function Statement({
     <li className="flex items-start gap-3">
       <Glyph
         aria-hidden
-        className={`mt-0.5 size-5 shrink-0 ${met ? "text-success" : "text-warning"}`}
+        className={`mt-1 size-5 shrink-0 ${met ? "text-success" : "text-warning"}`}
       />
       <div className="min-w-0">
         <p className="font-medium">{title}</p>

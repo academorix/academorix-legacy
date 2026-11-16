@@ -308,7 +308,7 @@ export function PhotoStep({
         isSelected={noPerson}
         onChange={setNoPerson}
       >
-        <Checkbox.Control className="mt-0.5">
+        <Checkbox.Control className="mt-1">
           <Checkbox.Indicator />
         </Checkbox.Control>
         <Checkbox.Content>
@@ -457,7 +457,7 @@ export function ItemCard({
 
       {item.ask ? (
         <p className="flex items-start gap-1.5 text-xs">
-          <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
+          <CircleInfo aria-hidden className="mt-1 size-3.5 shrink-0 text-muted" />
           {words.ask(item.ask)}
         </p>
       ) : null}

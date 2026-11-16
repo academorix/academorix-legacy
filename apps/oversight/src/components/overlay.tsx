@@ -109,7 +109,7 @@ function DiscardPrompt({
         role="alertdialog"
       >
         <div className="flex items-start gap-3">
-          <TriangleExclamation aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+          <TriangleExclamation aria-hidden className="mt-1 size-5 shrink-0 text-danger" />
           <div className="min-w-0">
             <p className="font-semibold" id={titleId}>
               {t("oversight.overlay.discard.title")}

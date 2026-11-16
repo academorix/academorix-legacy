@@ -445,7 +445,7 @@ export function ResourceTable<T>({
                 {selection ? (
                   <Checkbox
                     aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
-                    className="mt-0.5 min-h-6 min-w-6"
+                    className="mt-1 min-h-6 min-w-6"
                     isSelected={selection.selected.has(getRowId(row))}
                     variant="secondary"
                     onChange={(on) => {

@@ -497,7 +497,7 @@ export function EvidenceReviewScreen({ session }: { session: OversightSession })
             <ul className="space-y-2 text-sm">
               {item.checks.map((c) => (
                 <li key={c.key} className="flex items-start gap-2">
-                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                  <CircleCheck aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
                   <span>
                     {td(`oversight.evidence.check.${c.key}`, c.key, {
                       pages: item.file?.pages ?? 0,

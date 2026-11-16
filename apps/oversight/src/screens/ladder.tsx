@@ -213,11 +213,11 @@ function Example({ ladder }: { ladder: EnforcementLadder }) {
             </div>
           ) : null}
           <p className="flex items-start gap-2">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+            <Check aria-hidden className="mt-1 size-4 shrink-0 text-success" />
             <span>{t("oversight.ladder.twoOfficials.accepted")}</span>
           </p>
           <p className="flex items-start gap-2">
-            <CircleXmark aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+            <CircleXmark aria-hidden className="mt-1 size-4 shrink-0 text-danger" />
             <span>{t("oversight.ladder.twoOfficials.refused")}</span>
           </p>
           <p className="text-xs text-muted">

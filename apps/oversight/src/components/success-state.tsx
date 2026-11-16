@@ -78,7 +78,7 @@ export function SuccessState({
       onPointerDownCapture={() => setStopped(true)}
     >
       <div className="flex items-start gap-3" role="status">
-        <CircleCheckFill aria-hidden className="mt-0.5 size-6 shrink-0 text-success" />
+        <CircleCheckFill aria-hidden className="mt-1 size-6 shrink-0 text-success" />
         <h2 className="type-section-title text-lg">{title}</h2>
       </div>
       {next ? (

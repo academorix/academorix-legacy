@@ -77,7 +77,7 @@ function DevicePanel({ checklist }: { checklist: VisitChecklist }) {
           })}
         </p>
         <p className="flex items-start gap-1.5 text-muted">
-          <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <Lock aria-hidden className="mt-1 size-3.5 shrink-0" />
           {t("oversight.field.device.noChildren")}
         </p>
         <p className="text-muted">{t("oversight.field.device.staff")}</p>

@@ -245,13 +245,13 @@ function Never({ session }: { session: OversightSession }) {
       <ul className="space-y-2 text-sm">
         {(["case", "child", "people", "said", "reference", "caseId"] as const).map((k) => (
           <li key={k} className="flex items-start gap-2">
-            <CircleXmark aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+            <CircleXmark aria-hidden className="mt-1 size-4 shrink-0 text-danger" />
             <span>{t(`oversight.referral.never.${k}`)}</span>
           </li>
         ))}
       </ul>
       <p className="mt-3 flex items-start gap-2 text-xs text-muted">
-        <Check aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <Check aria-hidden className="mt-1 size-3.5 shrink-0" />
         {t("oversight.referral.same.body", { authority: text(session.authority.name) })}
       </p>
     </Panel>

@@ -375,7 +375,7 @@ export function OrgTile({
       aria-hidden
       className={clsx(
         "inline-grid shrink-0 place-items-center rounded-control font-semibold tracking-wide",
-        size === "sm" && "size-6 text-[10px]",
+        size === "sm" && "size-6 type-caption",
         size === "md" && "size-8 text-xs",
         size === "lg" && "size-14 text-lg",
         tone === "brand" && "bg-accent text-accent-foreground",

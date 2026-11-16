@@ -133,7 +133,7 @@ function GapRow({
         isSelected={chosen}
         onChange={() => onToggle(gap.id)}
       >
-        <Checkbox.Control className="mt-0.5">
+        <Checkbox.Control className="mt-1">
           <Checkbox.Indicator />
         </Checkbox.Control>
         <Checkbox.Content className="flex min-w-0 flex-col items-start gap-0.5">

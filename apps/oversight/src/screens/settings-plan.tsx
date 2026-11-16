@@ -162,7 +162,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
           <ul className="space-y-1.5 text-sm">
             {INCLUDED.map((i) => (
               <li key={i} className="flex gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                <Check aria-hidden className="mt-1 size-4 shrink-0 text-success" />
                 {t(`oversight.pricing.included.${i}`, {
                   cell,
                   provider: plan.hosting.providerRegion,
@@ -170,7 +170,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
               </li>
             ))}
             <li className="flex gap-2">
-              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+              <Check aria-hidden className="mt-1 size-4 shrink-0 text-success" />
               {text(plan.supportLine)}
             </li>
           </ul>
@@ -179,7 +179,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
           <ul className="space-y-1.5 text-sm">
             {FREE.map((i) => (
               <li key={i} className="flex gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                <Check aria-hidden className="mt-1 size-4 shrink-0 text-success" />
                 {t(`oversight.pricing.free.${i}`)}
               </li>
             ))}

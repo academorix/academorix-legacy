@@ -569,7 +569,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                 rows={rows}
               />
               <p className="flex items-start gap-2 text-sm">
-                <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                <Lock aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
                 <span>
                   {t("oversight.access.never.what")}{" "}
                   <span className="font-semibold">

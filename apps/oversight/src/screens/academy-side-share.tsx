@@ -55,7 +55,7 @@ function LinkFacts({ link }: { link: AuthorityLink }) {
         {link.acceptedBy ? (
           <div>
             <dt className="text-xs text-muted">{t("oversight.academySide.share.acceptedBy")}</dt>
-            <dd className="mt-0.5">
+            <dd className="mt-1">
               <SidePerson
                 detail={t("oversight.academySide.share.acceptedOn", {
                   date: date(link.acceptedBy.on),
@@ -67,18 +67,18 @@ function LinkFacts({ link }: { link: AuthorityLink }) {
         ) : null}
         <div>
           <dt className="text-xs text-muted">{t("oversight.academySide.share.basis")}</dt>
-          <dd className="mt-0.5 text-sm">
+          <dd className="mt-1 text-sm">
             {link.basis ? text(link.basis) : t("oversight.academySide.share.basisChoice")}
           </dd>
         </div>
         <div>
           <dt className="text-xs text-muted">{t("oversight.academySide.share.how")}</dt>
-          <dd className="mt-0.5 text-sm">{t("oversight.academySide.share.howValue")}</dd>
+          <dd className="mt-1 text-sm">{t("oversight.academySide.share.howValue")}</dd>
         </div>
         {link.scope.sports !== "all" ? (
           <div>
             <dt className="text-xs text-muted">{t("oversight.academySide.share.scope")}</dt>
-            <dd className="mt-0.5 text-sm">
+            <dd className="mt-1 text-sm">
               {t("oversight.academySide.share.scopeValue", {
                 sports: list(link.scope.sports.map((s) => td(`oversight.sport.${s}`, s))),
                 branches: list(link.scope.branches.map((b) => text(b))),

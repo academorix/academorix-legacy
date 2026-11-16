@@ -707,28 +707,3 @@ export function publishOutcome(
       }
     : { tone: "danger", message: say("console.website.publish.siteFailed", { error: why }) };
 }
-
-/**
- * The toast for a publish the server refused before anything changed, by its error code; null
- * for a code the generic error toast already words well. The server's text is English: shown only as the detail of the two codes that name
- * what to fix.
- */
-export function publishRefusal(
-  e: { code?: string; message?: string } | null | undefined,
-  say: Say,
-): string | null {
-  switch (e?.code) {
-    case "failed_precondition":
-    case "invalid_argument": {
-      const base = say(`console.website.publish.error.${e.code}`);
-      return e.message
-        ? `${base} ${say("console.website.publish.error.detail", { error: siteReason(e.message, say) })}`
-        : base;
-    }
-    case "aborted":
-    case "permission_denied":
-      return say(`console.website.publish.error.${e.code}`);
-    default:
-      return null;
-  }
-}

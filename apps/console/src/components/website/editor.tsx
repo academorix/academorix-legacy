@@ -54,7 +54,9 @@ import { PagesTab, type PageAction, type Selection } from "./pages-tab";
 import { PreviewFrame } from "./preview-frame";
 import { useGoingBack } from "./going-back";
 import { PoliciesDrawer } from "./policies-drawer";
+import { inCatalogueOrder } from "./languages.ts";
 import { PublishDialog } from "./publish-dialog";
+import type { MissingPlace } from "./publish-model.ts";
 import { PublishResultNotice } from "./publish-result";
 import { SectionForm } from "./section-forms";
 import { SectionLibrary } from "./section-library";
@@ -373,6 +375,30 @@ function EditorBody({
     [doc],
   );
 
+  /** Where a refused publish says to go: a section, a page, or a part of the site's frame. */
+  const onGoToPlace = useCallback(
+    (place: MissingPlace) => {
+      if (place.type === "section") return onPreviewSelect(place.sectionId);
+      setTab("pages");
+      if (place.type === "page") {
+        setPageId(place.pageId);
+        setSelection({ type: "page", id: place.pageId });
+      } else if (place.part === "seo") setSettingsOpen(true);
+      else setSelection({ type: "frame", part: place.part });
+    },
+    [onPreviewSelect],
+  );
+
+  /** The academy confirms the Beta languages the server named (`betaConfirmed`, never public). */
+  const confirmBeta = useCallback(
+    (locales: SiteLocale[]) =>
+      edit((d) => ({
+        ...d,
+        betaConfirmed: inCatalogueOrder([...new Set([...(d.betaConfirmed ?? []), ...locales])]),
+      })),
+    [edit],
+  );
+
   const goBack = () => {
     // Back where the person came from; a link opened straight here goes to Settings → Website.
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
@@ -483,7 +509,12 @@ function EditorBody({
       {banner}
       <StatusNotices draft={draft} onReload={onClosed} />
       <ScheduleNotices version={draft.version} onConflict={onConflict} />
-      <PublishResultNotice onGoToSection={onPreviewSelect} />
+      <PublishResultNotice
+        onGoToPlace={onGoToPlace}
+        onGoToSection={onPreviewSelect}
+        onOpenPolicies={() => setPoliciesOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
     </>
   );
 
@@ -707,9 +738,11 @@ function EditorBody({
           doc={doc}
           isOpen={publishOpen}
           lang={lang}
+          saved={draft.status.kind === "saved"}
           siteHost={siteHost}
           version={draft.version}
           view={view}
+          onConfirmBeta={confirmBeta}
           onConflict={onConflict}
           onGoToSection={onPreviewSelect}
           onOpenChange={setPublishOpen}
@@ -718,9 +751,11 @@ function EditorBody({
         <SchedulePublishDialog
           doc={doc}
           lang={lang}
+          saved={draft.status.kind === "saved"}
           siteHost={siteHost}
           version={draft.version}
           view={view}
+          onConfirmBeta={confirmBeta}
           onConflict={onConflict}
           onPublished={preview.renew}
         />

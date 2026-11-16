@@ -118,6 +118,8 @@ export function PublishConfirm({
                   try {
                     await onConfirm();
                     onOpenChange(false);
+                  } catch {
+                    // A rejection keeps the dialog open; whoever threw has already said why.
                   } finally {
                     setBusy(false);
                   }

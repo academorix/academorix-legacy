@@ -28,6 +28,8 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
+import { setPublishRefused } from "./publish-result";
+import { usePublishRefusals } from "./use-publish-refusal";
 import { changeLines } from "./publish-model";
 import { publishOutcome } from "./website-model";
 import { EditorSegment } from "./editor-bits";
@@ -223,20 +225,27 @@ export function SchedulePublishDialog({
   doc,
   view,
   version,
+  saved,
   lang,
   siteHost,
   onConflict,
+  onConfirmBeta,
   onPublished,
 }: {
   doc: SiteDocumentV2;
   view: SiteEditorV2View;
   version: number;
+  /** Everything is saved, so `version` is current (a Beta confirmation waits for it). */
+  saved: boolean;
   lang: SiteLocale;
   siteHost?: string | null;
   onConflict: () => void;
+  /** Write the confirmation of the Beta languages the server named on the draft. */
+  onConfirmBeta: (locales: SiteLocale[]) => void;
   onPublished: () => void;
 }) {
   const t = useT();
+  const refusals = usePublishRefusals({ doc, lang, version, saved, onConfirmBeta });
   const state = useScheduleDialog();
   const schedule = useSiteSchedule();
   const set = useSetSiteSchedule();
@@ -262,68 +271,89 @@ export function SchedulePublishDialog({
   const count = lines.length;
 
   const run = async () => {
+    if (value.when === "later") {
+      const at = siteScheduleInstant(value.date, value.time);
+      if (!at || problem) {
+        notify.warning(problem ?? t("console.website.schedule.problem.choose"));
+        throw new Error("schedule");
+      }
+    }
+    return attempt(version);
+  };
+
+  const attempt = async (v: number): Promise<void> => {
     try {
       if (value.when === "now") {
-        const r = await publish.mutateAsync({ version });
+        const r = await publish.mutateAsync({ version: v });
         const o = publishOutcome(r.result, (key, values) => t.dynamic(key, key, values));
+        setPublishRefused(null);
         notify[o.tone](o.message);
         if (r.result.site === "ok" && waiting) await cancel.mutateAsync({});
         if (r.result.site === "ok" || r.result.brand === "ok") onPublished();
       } else {
-        const at = siteScheduleInstant(value.date, value.time);
-        if (!at || problem) throw new Error(problem ?? "");
-        const v = await set.mutateAsync({ runAt: at.toISOString(), version });
+        const at = siteScheduleInstant(value.date, value.time)!;
+        const out = await set.mutateAsync({ runAt: at.toISOString(), version: v });
+        setPublishRefused(null);
         notify.success(
           t("console.website.schedule.set", {
-            when: v.schedule ? wallTime(v.schedule.runAt) : value.time,
+            when: out.schedule ? wallTime(out.schedule.runAt) : value.time,
           }),
         );
       }
     } catch (e) {
       if (isApiError(e, "aborted")) onConflict();
-      else if (e instanceof Error && !isApiError(e)) notify.warning(e.message);
+      // The refusal in words (and the Beta question); anything else is the generic error toast.
+      else if (refusals.refuse(e, attempt)) return;
       else notify.apiError(e);
       throw e;
     }
   };
 
   return (
-    <PublishConfirm
-      isOpen={state.open}
-      size="md"
-      spec={
-        state.open
-          ? {
-              title: t("console.website.publish.title"),
-              subtitle: siteHost ?? undefined,
-              body: (
-                <div className="grid gap-4">
-                  <div className="grid gap-1.5">
-                    <b className="type-small">{t("console.website.schedule.changes")}</b>
-                    {lines.length ? (
-                      <ChangeList doc={doc} lang={lang} lines={lines} published={view.published} />
-                    ) : (
-                      <p className="type-small">{t("console.website.publish.nothing")}</p>
-                    )}
+    <>
+      <PublishConfirm
+        isOpen={state.open}
+        size="md"
+        spec={
+          state.open
+            ? {
+                title: t("console.website.publish.title"),
+                subtitle: siteHost ?? undefined,
+                body: (
+                  <div className="grid gap-4">
+                    <div className="grid gap-1.5">
+                      <b className="type-small">{t("console.website.schedule.changes")}</b>
+                      {lines.length ? (
+                        <ChangeList
+                          doc={doc}
+                          lang={lang}
+                          lines={lines}
+                          published={view.published}
+                        />
+                      ) : (
+                        <p className="type-small">{t("console.website.publish.nothing")}</p>
+                      )}
+                    </div>
+                    <ScheduleWhen value={value} onChange={setValue} />
                   </div>
-                  <ScheduleWhen value={value} onChange={setValue} />
-                </div>
-              ),
-              footerNote: t("console.website.publish.audited"),
-              cancelLabel: t("console.drawer.cancel"),
-              confirmLabel:
-                value.when === "now"
-                  ? t("console.website.schedule.publishNow", { count })
-                  : t("console.website.schedule.schedulePublish"),
-              tone: "accent",
-              waiting: value.when === "later" && !!problem,
-              waitingLabel: t("console.website.schedule.schedulePublish"),
-            }
-          : null
-      }
-      onConfirm={run}
-      onOpenChange={(open) => (open ? openScheduleDialog(state.when) : closeScheduleDialog())}
-    />
+                ),
+                footerNote: t("console.website.publish.audited"),
+                cancelLabel: t("console.drawer.cancel"),
+                confirmLabel:
+                  value.when === "now"
+                    ? t("console.website.schedule.publishNow", { count })
+                    : t("console.website.schedule.schedulePublish"),
+                tone: "accent",
+                waiting: value.when === "later" && !!problem,
+                waitingLabel: t("console.website.schedule.schedulePublish"),
+              }
+            : null
+        }
+        onConfirm={run}
+        onOpenChange={(open) => (open ? openScheduleDialog(state.when) : closeScheduleDialog())}
+      />
+      {refusals.dialog}
+    </>
   );
 }
 

@@ -111,29 +111,16 @@ test("no 'ready' in time (or a failed mint): the console's own state with Reload
 
 // --- 6. publish toasts in the member's language ---------------------------------------------------
 
-test("publish toasts: known codes and brand problems are localised, the server text is the detail", async () => {
-  const { brandProblem, publishOutcome, publishRefusal } =
+test("publish toasts: brand problems are localised; a refusal never shows the server's text", async () => {
+  const { brandProblem, publishOutcome } =
     await import("../src/components/website/website-model.ts");
   const say = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
-  // Thrown refusals, by code.
-  assert.equal(
-    publishRefusal({ code: "permission_denied", message: "nope" }, say),
-    "console.website.publish.error.permission_denied",
+  // Thrown refusals are classified by code in publish-refusal.ts (website-publish-refusal.test.mjs).
+  const model = readFileSync(
+    new URL("../src/components/website/website-model.ts", import.meta.url),
+    "utf8",
   );
-  assert.equal(
-    publishRefusal({ code: "aborted", message: "x" }, say),
-    "console.website.publish.error.aborted",
-  );
-  const pre = publishRefusal({ code: "failed_precondition", message: "pages[0]: add a home" }, say);
-  assert.match(pre, /error\.failed_precondition/);
-  assert.match(pre, /error\.detail .*pages\[0\]: add a home/);
-  assert.match(
-    publishRefusal({ code: "invalid_argument", message: "bad" }, say),
-    /invalid_argument/,
-  );
-  // Any other code is left to the generic error toast.
-  assert.equal(publishRefusal({ code: "unavailable", message: "down" }, say), null);
-  assert.equal(publishRefusal(new Error("boom"), say), null);
+  assert.equal(/Detail from the server|publish\.error\.detail/.test(model), false);
 
   // The brand half: the known English sentences become a localised reason.
   const stale = "The brand changed on the Branding page after it was staged — review it";
@@ -158,10 +145,6 @@ test("publish toasts: known codes and brand problems are localised, the server t
   );
   hasKeys([
     "console.website.publish.error.aborted",
-    "console.website.publish.error.detail",
-    "console.website.publish.error.failed_precondition",
-    "console.website.publish.error.invalid_argument",
-    "console.website.publish.error.permission_denied",
     "console.website.publish.problem.plan",
     "console.website.publish.problem.stale",
   ]);

@@ -36,12 +36,12 @@ import { ArrowLink } from "@/components/platform/arrow-link";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
+import { BetaConfirm } from "./beta-confirm";
 import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
 import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
 import { inCatalogueOrder, isBetaLanguage, languageInfo, needsBetaConfirm } from "./languages.ts";
-import { PublishConfirm } from "./publish-confirm";
 import { missingFieldsLine } from "./publish-languages";
 import { useGoingBack } from "./going-back";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
@@ -558,8 +558,7 @@ function Languages({
         }}
       />
       <BetaConfirm
-        language={asking ? name(asking) : ""}
-        native={asking ? NATIVE_LANGUAGE[asking] : ""}
+        languages={asking ? [asking] : []}
         open={asking !== null}
         onConfirm={() => {
           if (asking) setOn(asking, true);
@@ -575,47 +574,6 @@ function Languages({
 
 /** The languages that ship today: always listed, on or off. */
 const SHIPPED: ReadonlySet<string> = new Set(SITE_CORE_LOCALES);
-
-/**
- * The one honest question the first time an academy turns on a Beta language (the platform's own
- * Beta mark): the words were translated, not yet read by a native reader. Said in the console's
- * language; nothing the visitor sees carries a Beta mark.
- */
-function BetaConfirm({
-  open,
-  language,
-  native,
-  onConfirm,
-  onOpenChange,
-}: {
-  open: boolean;
-  language: string;
-  native: string;
-  onConfirm: () => void;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const t = useT();
-  return (
-    <PublishConfirm
-      isOpen={open}
-      spec={
-        open
-          ? {
-              title: t("console.website.language.beta.title", { language }),
-              subtitle: native,
-              subtitlePlain: true,
-              body: <p>{t("console.website.language.beta.body")}</p>,
-              cancelLabel: t("console.drawer.cancel"),
-              confirmLabel: t("console.website.language.beta.confirm", { language }),
-              tone: "accent",
-            }
-          : null
-      }
-      onConfirm={onConfirm}
-      onOpenChange={onOpenChange}
-    />
-  );
-}
 
 function LanguageRow({
   doc,

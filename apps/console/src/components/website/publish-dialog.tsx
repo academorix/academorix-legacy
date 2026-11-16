@@ -30,9 +30,10 @@ import { brandSettled } from "./brand-model";
 import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
 import { changeLines } from "./publish-model";
-import { sectionAt, setPublishHalf } from "./publish-result";
+import { sectionAt, setPublishHalf, setPublishRefused } from "./publish-result";
 import { PublishLanguages } from "./publish-languages";
-import { findSection, publishOutcome, publishRefusal, siteReason } from "./website-model";
+import { usePublishRefusals } from "./use-publish-refusal";
+import { findSection, publishOutcome, siteReason } from "./website-model";
 
 /*
  * Publish (canvas EditorPublish; plan §3, §7.2; ui.md §5d): one confirmation over the scrim with
@@ -56,9 +57,11 @@ export function PublishDialog({
   doc,
   view,
   version,
+  saved,
   lang,
   BrandSummary,
   onConflict,
+  onConfirmBeta,
   onPublished,
   siteHost,
   onGoToSection,
@@ -69,9 +72,13 @@ export function PublishDialog({
   doc: SiteDocumentV2;
   view: SiteEditorV2View;
   version: number;
+  /** Everything is saved, so `version` is current (a Beta confirmation waits for it). */
+  saved: boolean;
   lang: SiteLocale;
   BrandSummary?: ComponentType;
   onConflict: () => void;
+  /** Write the confirmation of the Beta languages the server named on the draft. */
+  onConfirmBeta: (locales: SiteLocale[]) => void;
   /** Something went live (a publish ends the preview token: the editor mints a new one). */
   onPublished: () => void;
   /** The site's own host (`<slug>.sites.academorix.com`), shown under the title when known. */
@@ -99,32 +106,44 @@ export function PublishDialog({
   const brand = useBrandDraft();
   // The staged brand is still being saved: a Confirm now could apply an older staged copy.
   const savingBrand = !!brand && brand.canEdit && !brandSettled(brand.status);
+  // A refusal says what to fix in words, with the place (and the Beta question for a language
+  // nobody confirmed); the Beta answer tries again with the version the confirmation was saved at.
+  const refusals = usePublishRefusals({ doc, lang, version, saved, onConfirmBeta });
 
-  const runLater = async () => {
+  const runLater = async (v: number): Promise<void> => {
     const at = siteScheduleInstant(when.date, when.time);
     if (!at || problem) {
       notify.warning(problem ?? t("console.website.schedule.problem.choose"));
       throw new Error("schedule");
     }
     try {
-      const v = await setSchedule.mutateAsync({ runAt: at.toISOString(), version });
+      const out = await setSchedule.mutateAsync({ runAt: at.toISOString(), version: v });
+      setPublishRefused(null);
       notify.success(
         t("console.website.schedule.set", {
-          when: v.schedule ? siteScheduleWall(new Date(v.schedule.runAt)).time : when.time,
+          when: out.schedule ? siteScheduleWall(new Date(out.schedule.runAt)).time : when.time,
         }),
       );
     } catch (e) {
-      if (isApiError(e, "aborted")) onConflict();
-      else notify.apiError(e);
+      if (isApiError(e, "aborted")) {
+        onConflict();
+        throw e;
+      }
+      if (refusals.refuse(e, runLater)) return;
+      notify.apiError(e);
       throw e;
     }
   };
 
   const run = async () => {
     if (savingBrand) return;
-    if (later) return runLater();
+    if (later) return runLater(version);
+    return attempt(version);
+  };
+
+  const attempt = async (v: number): Promise<void> => {
     try {
-      const r = await publish.mutateAsync({ version });
+      const r = await publish.mutateAsync({ version: v });
       const o = publishOutcome(r.result, (key, values) => t.dynamic(key, key, values));
       const siteError = typeof r.result.site === "object" ? r.result.site.error : null;
       if (siteError && r.result.brand === "ok") {
@@ -139,6 +158,7 @@ export function PublishDialog({
             : null,
         });
       } else setPublishHalf(null);
+      setPublishRefused(null);
       if (o.tone === "success" && siteHost)
         // A real link (external mark, new tab, announced), not a button that opens a window.
         notify.success(o.message, {
@@ -160,15 +180,10 @@ export function PublishDialog({
       if (r.result.site === "ok" && waiting) await cancelSchedule.mutateAsync({}).catch(() => {});
       if (r.result.site === "ok" || r.result.brand === "ok") onPublished();
     } catch (e) {
-      // Said in the member's language by error code; the server's text is English, so it is only
-      // the detail of the codes that name what to fix (and the fallback for any other code).
-      const said = publishRefusal(e as { code?: string; message?: string }, (key, values) =>
-        t.dynamic(key, key, values),
-      );
       // A version conflict reloads and says so in the editor's conflict banner; one notice is enough.
       if (isApiError(e, "aborted")) onConflict();
-      else if (said) notify.danger(said);
-      else notify.apiError(e);
+      // Said in the member's words with the place to fix (a notice that stays), or the Beta question.
+      else if (!refusals.refuse(e, attempt)) notify.apiError(e);
     }
   };
 
@@ -176,50 +191,53 @@ export function PublishDialog({
   const newDesign = !!view.published && view.renderer !== "v2";
 
   return (
-    <PublishConfirm
-      isOpen={isOpen}
-      size="md"
-      spec={
-        isOpen
-          ? {
-              title: t("console.website.publish.title"),
-              subtitle: siteHost ?? undefined,
-              body: (
-                <div className="grid gap-4">
-                  <ChangeSummary
-                    BrandSummary={BrandSummary}
-                    doc={doc}
-                    lang={lang}
-                    newDesign={newDesign}
-                    published={view.published}
-                  />
-                  <AssistantPublishNotice
-                    doc={doc}
-                    lang={lang}
-                    onReview={(id) => {
-                      openChange(false);
-                      onGoToSection?.(id);
-                    }}
-                  />
-                  <ScheduleWhen value={when} onChange={setWhen} />
-                </div>
-              ),
-              footerNote: t("console.website.publish.audited"),
-              cancelLabel: t("console.drawer.cancel"),
-              confirmLabel: later
-                ? t("console.website.schedule.schedulePublish")
-                : t("console.website.publish.confirm"),
-              tone: "accent",
-              waiting: savingBrand || (later && !!problem),
-              waitingLabel: savingBrand
-                ? t("console.website.publish.savingBrand")
-                : t("console.website.schedule.schedulePublish"),
-            }
-          : null
-      }
-      onConfirm={run}
-      onOpenChange={openChange}
-    />
+    <>
+      <PublishConfirm
+        isOpen={isOpen}
+        size="md"
+        spec={
+          isOpen
+            ? {
+                title: t("console.website.publish.title"),
+                subtitle: siteHost ?? undefined,
+                body: (
+                  <div className="grid gap-4">
+                    <ChangeSummary
+                      BrandSummary={BrandSummary}
+                      doc={doc}
+                      lang={lang}
+                      newDesign={newDesign}
+                      published={view.published}
+                    />
+                    <AssistantPublishNotice
+                      doc={doc}
+                      lang={lang}
+                      onReview={(id) => {
+                        openChange(false);
+                        onGoToSection?.(id);
+                      }}
+                    />
+                    <ScheduleWhen value={when} onChange={setWhen} />
+                  </div>
+                ),
+                footerNote: t("console.website.publish.audited"),
+                cancelLabel: t("console.drawer.cancel"),
+                confirmLabel: later
+                  ? t("console.website.schedule.schedulePublish")
+                  : t("console.website.publish.confirm"),
+                tone: "accent",
+                waiting: savingBrand || (later && !!problem),
+                waitingLabel: savingBrand
+                  ? t("console.website.publish.savingBrand")
+                  : t("console.website.schedule.schedulePublish"),
+              }
+            : null
+        }
+        onConfirm={run}
+        onOpenChange={openChange}
+      />
+      {refusals.dialog}
+    </>
   );
 }
 

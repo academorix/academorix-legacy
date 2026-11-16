@@ -390,6 +390,12 @@ function standardView(caller: Caller, state: FixtureState, id: string): Standard
   const notMetIn = (o: OfficeSlot) =>
     Math.max(per[o], named.filter((a) => LEAF_OFFICE[a.leaf] === o).length);
   const notMet = offices.reduce((n, o) => n + notMetIn(o), 0);
+  const moreNotMet = offices
+    .map((o) => ({
+      officeId: world.officeOf[o].id,
+      academies: notMetIn(o) - named.filter((a) => LEAF_OFFICE[a.leaf] === o).length,
+    }))
+    .filter((x) => x.academies > 0);
   const beforeFirstReport = sumOffices(BOARD_MEETING.beforeFirstReport, offices);
   const notKnown = f.applicants + beforeFirstReport;
   const seesCases = official.can.sections.includes("cases");
@@ -519,12 +525,8 @@ function standardView(caller: Caller, state: FixtureState, id: string): Standard
           score: a.score,
         };
       }),
-      moreNotMet: offices
-        .map((o) => ({
-          officeId: world.officeOf[o].id,
-          academies: notMetIn(o) - named.filter((a) => LEAF_OFFICE[a.leaf] === o).length,
-        }))
-        .filter((x) => x.academies > 0),
+      moreNotMet,
+      moreNotMetTotal: moreNotMet.reduce((n, o) => n + o.academies, 0),
       notKnownWhy: { applicants: f.applicants, beforeFirstReport },
     },
     activity,

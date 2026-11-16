@@ -96,6 +96,7 @@ export function compareFixture(rt: FixtureRuntime): CompareApi {
             },
             findings: {
               open: standing.findings,
+              openTotal: sumFindings(standing.findings),
               correctiveOverdue: standing.correctiveOverdue ?? 0,
             },
             lastInspection: last

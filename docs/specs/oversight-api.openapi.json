@@ -2404,7 +2404,7 @@
      "map"
     ],
     "summary": "getMapAcademies",
-    "description": "the register's filters (`band`, `licenceStatus` as `RegisterLicenceFilter`), so the map and the register show the same set; one cluster per smallest area (academies, athletes as `Count`, band mix, licence states with `needsAttention` (expiring + lapsed + paused or suspended, added up by the server), alerts, inspections due, inspections overdue as a `BandedCount` (exact from the office level up, banded below it), open findings, corrective actions overdue, open cases); the same numbers by office (`MapOfficeCluster`), added up by the server, for a wide view; `work`: the totals in view the layer list prints (open and critical findings, corrective actions overdue, inspections today and overdue, open cases, licences expiring); branch pins with the office, the score and the licence state (level B, what the drawer shows); today's inspections\n\nWho: `map` section. Levels: A, B, C.",
+    "description": "the register's filters (`band`, `licenceStatus` as `RegisterLicenceFilter`), so the map and the register show the same set; one cluster per smallest area, the most academies first, a tie by area id (academies, athletes as `Count`, band mix, licence states with `needsAttention` (expiring + lapsed + paused or suspended, added up by the server), alerts, inspections due, inspections overdue as a `BandedCount` (exact from the office level up, banded below it), open findings, corrective actions overdue, open cases); the same numbers by office (`MapOfficeCluster`), added up by the server, for a wide view; `notOnMap`: the academies counted in the clusters that have no branch location yet (the sum of the clusters' own `notOnMap`); `work`: the totals in view the layer list prints (open and critical findings, corrective actions overdue, inspections today and overdue, open cases, licences expiring); branch pins with the office, the score and the licence state (level B, what the drawer shows); today's inspections\n\nWho: `map` section. Levels: A, B, C.",
     "parameters": [
      {
       "name": "scope",
@@ -8354,6 +8354,108 @@
      "idempotent": false,
      "stepUp": null,
      "service": "oversight"
+    }
+   }
+  },
+  "/oversight/safeguarding/academies": {
+   "get": {
+    "operationId": "listSafeguardingAcademies",
+    "tags": [
+     "safeguarding"
+    ],
+    "summary": "The academies of the view, a cursor page at a time, in the order `sort` says: the table \"By academy\".",
+    "description": "`Page<SafeguardingAcademyRow>`, the table \"By academy\": `scope` as the view's, `sort` `overdue` (triage overdue first, then most concerns: the default where triage times are shared, `invalid_argument` where they are not), `concerns` (most concerns in 30 days first: the default where they are not shared) or `training` (lowest training coverage first, an academy with no staff last); a tie keeps the default order. `limit` 1 to 100, default 25. `total` is every academy in view, the ones the sample cannot name included. `permission_denied` for anyone who may not see it by academy (the view says `byAcademy: null`)\n\nContract: The academies of the view, a cursor page at a time, in the order `sort` says: the table \"By academy\". The safeguarding role only (`permission_denied` for anyone else, as `byAcademy: null` says in the view). `total` is every academy in view, the ones the sample cannot name included.\n\nWho: `safeguarding` section, and the safeguarding role (`viewSafeguardingByAcademy`). Levels: C.",
+    "parameters": [
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "concerns",
+        "overdue",
+        "training"
+       ]
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "description": "Opaque: send back exactly the `nextCursor` of the last page; never build one."
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "description": "Rows per page (1 to 100)."
+      }
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page_SafeguardingAcademyRow"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "C",
+     "levels": "C",
+     "who": "`safeguarding` section, and the safeguarding role (`viewSafeguardingByAcademy`)",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "oversight",
+     "paginated": true
     }
    }
   },
@@ -40121,12 +40223,17 @@
        "open": {
         "type": "object"
        },
+       "openTotal": {
+        "type": "number",
+        "description": "Every open finding, all severities: the server adds it up."
+       },
        "correctiveOverdue": {
         "type": "number"
        }
       },
       "required": [
        "open",
+       "openTotal",
        "correctiveOverdue"
       ],
       "additionalProperties": false
@@ -47359,6 +47466,10 @@
       "type": "object",
       "description": "Findings recorded, by severity. Empty until the visit is done."
      },
+     "findingsTotal": {
+      "type": "number",
+      "description": "Findings recorded, all severities: the server adds it up."
+     },
      "noticeToAcademy": {
       "type": "boolean",
       "description": "False for an unannounced visit: the academy learns of it when the inspector arrives."
@@ -47388,6 +47499,7 @@
      "inspector",
      "status",
      "findings",
+     "findingsTotal",
      "noticeToAcademy"
     ],
     "additionalProperties": false
@@ -47492,7 +47604,7 @@
       "items": {
        "$ref": "#/components/schemas/InspectionRow"
       },
-      "description": "Oldest first."
+      "description": "Oldest first: by day, then by time, the id breaking a tie."
      },
      "summary": {
       "type": "object",
@@ -48969,11 +49081,16 @@
      "matching": {
       "type": "number"
      },
+     "notOnMap": {
+      "type": "number",
+      "description": "Academies counted in `areas` that have no branch location yet (still in the counts): the sum of the areas' `notOnMap`."
+     },
      "areas": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/MapAreaCluster"
-      }
+      },
+      "description": "The areas with academies matching, the most academies first (a tie by area id)."
      },
      "offices": {
       "type": "array",
@@ -49066,6 +49183,7 @@
      "asOf",
      "total",
      "matching",
+     "notOnMap",
      "areas",
      "offices",
      "work",
@@ -51506,6 +51624,10 @@
        "scored": {
         "type": "number"
        },
+       "total": {
+        "type": "number",
+        "description": "Every academy in the four bands: the server adds it up (the Bands chart's \"Open the N academies\")."
+       },
        "movedThisMonth": {
         "type": "object",
         "properties": {
@@ -51536,6 +51658,7 @@
        "below",
        "provisional",
        "scored",
+       "total",
        "movedThisMonth",
        "belowByGate"
       ],
@@ -51645,6 +51768,10 @@
           "type": "number"
          },
          "description": "Scored academies in ten-point bins from 30 to 100 (the last bin is 90 to 100)."
+        },
+        "modeBin": {
+         "type": "number",
+         "description": "The index in `histogram` of the bin with most academies (the first, on a tie): the server names it."
         }
        },
        "required": [
@@ -51652,7 +51779,8 @@
         "academies",
         "scored",
         "median",
-        "histogram"
+        "histogram",
+        "modeBin"
        ],
        "additionalProperties": false
       },
@@ -52727,6 +52855,31 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/RegisterRow"
+      }
+     },
+     "nextCursor": {
+      "type": "string",
+      "description": "Opaque. Absent on the last page."
+     },
+     "total": {
+      "type": "number",
+      "description": "Rows matching the query across all pages."
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "additionalProperties": false,
+    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+   },
+   "Page_SafeguardingAcademyRow": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SafeguardingAcademyRow"
       }
      },
      "nextCursor": {
@@ -54469,7 +54622,8 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/PilotAcademyRow"
-      }
+      },
+      "description": "Accepted first, then waiting, portal set up, portal invited and import: the server orders them."
      },
      "counts": {
       "type": "object",
@@ -58745,7 +58899,7 @@
        "ages"
       ],
       "additionalProperties": false,
-      "description": "The public parts of the profile: geography, words, languages, ages."
+      "description": "The public parts of the profile: geography, words, languages, ages. `areas` come widest level\nfirst, then by name in the authority's first language (area id breaks a tie): the order of the\nsearch's Area choice, so a screen never orders them."
      },
      "emergencyNumbers": {
       "type": "array",
@@ -62787,6 +62941,31 @@
      "legalSource",
      "packs"
     ],
+    "additionalProperties": false
+   },
+   "SafeguardingAcademiesQuery": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "description": "An office or an area inside reach: the same as the view's `scope`."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "concerns",
+       "overdue",
+       "training"
+      ]
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number",
+      "description": "1 to 100; the server's default is 25."
+     }
+    },
     "additionalProperties": false
    },
    "SafeguardingAcademyRow": {
@@ -68532,6 +68711,10 @@
       },
       "description": "The other academies that do not meet it, by office."
      },
+     "moreNotMetTotal": {
+      "type": "number",
+      "description": "The academies in `moreNotMet`, all offices: the server adds it up."
+     },
      "notKnownWhy": {
       "type": "object",
       "properties": {
@@ -68557,6 +68740,7 @@
      "notKnown",
      "notMetAcademies",
      "moreNotMet",
+     "moreNotMetTotal",
      "notKnownWhy"
     ],
     "additionalProperties": false

@@ -1967,6 +1967,22 @@
     "$ref": "#/$defs/SafeguardingView"
    }
   },
+  "listSafeguardingAcademies": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "scope": false,
+    "sort": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/SafeguardingAcademiesQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_SafeguardingAcademyRow"
+   }
+  },
   "requestSafeguardingLead": {
    "deprecated": false,
    "inputOptional": false,
@@ -20342,12 +20358,17 @@
       "open": {
        "type": "object"
       },
+      "openTotal": {
+       "type": "number",
+       "description": "Every open finding, all severities: the server adds it up."
+      },
       "correctiveOverdue": {
        "type": "number"
       }
      },
      "required": [
       "open",
+      "openTotal",
       "correctiveOverdue"
      ],
      "additionalProperties": false
@@ -27580,6 +27601,10 @@
      "type": "object",
      "description": "Findings recorded, by severity. Empty until the visit is done."
     },
+    "findingsTotal": {
+     "type": "number",
+     "description": "Findings recorded, all severities: the server adds it up."
+    },
     "noticeToAcademy": {
      "type": "boolean",
      "description": "False for an unannounced visit: the academy learns of it when the inspector arrives."
@@ -27609,6 +27634,7 @@
     "inspector",
     "status",
     "findings",
+    "findingsTotal",
     "noticeToAcademy"
    ],
    "additionalProperties": false
@@ -27713,7 +27739,7 @@
      "items": {
       "$ref": "#/$defs/InspectionRow"
      },
-     "description": "Oldest first."
+     "description": "Oldest first: by day, then by time, the id breaking a tie."
     },
     "summary": {
      "type": "object",
@@ -29190,11 +29216,16 @@
     "matching": {
      "type": "number"
     },
+    "notOnMap": {
+     "type": "number",
+     "description": "Academies counted in `areas` that have no branch location yet (still in the counts): the sum of the areas' `notOnMap`."
+    },
     "areas": {
      "type": "array",
      "items": {
       "$ref": "#/$defs/MapAreaCluster"
-     }
+     },
+     "description": "The areas with academies matching, the most academies first (a tie by area id)."
     },
     "offices": {
      "type": "array",
@@ -29287,6 +29318,7 @@
     "asOf",
     "total",
     "matching",
+    "notOnMap",
     "areas",
     "offices",
     "work",
@@ -31727,6 +31759,10 @@
       "scored": {
        "type": "number"
       },
+      "total": {
+       "type": "number",
+       "description": "Every academy in the four bands: the server adds it up (the Bands chart's \"Open the N academies\")."
+      },
       "movedThisMonth": {
        "type": "object",
        "properties": {
@@ -31757,6 +31793,7 @@
       "below",
       "provisional",
       "scored",
+      "total",
       "movedThisMonth",
       "belowByGate"
      ],
@@ -31866,6 +31903,10 @@
          "type": "number"
         },
         "description": "Scored academies in ten-point bins from 30 to 100 (the last bin is 90 to 100)."
+       },
+       "modeBin": {
+        "type": "number",
+        "description": "The index in `histogram` of the bin with most academies (the first, on a tie): the server names it."
        }
       },
       "required": [
@@ -31873,7 +31914,8 @@
        "academies",
        "scored",
        "median",
-       "histogram"
+       "histogram",
+       "modeBin"
       ],
       "additionalProperties": false
      },
@@ -32948,6 +32990,31 @@
      "type": "array",
      "items": {
       "$ref": "#/$defs/RegisterRow"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
+  "Page_SafeguardingAcademyRow": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SafeguardingAcademyRow"
      }
     },
     "nextCursor": {
@@ -34690,7 +34757,8 @@
      "type": "array",
      "items": {
       "$ref": "#/$defs/PilotAcademyRow"
-     }
+     },
+     "description": "Accepted first, then waiting, portal set up, portal invited and import: the server orders them."
     },
     "counts": {
      "type": "object",
@@ -38966,7 +39034,7 @@
       "ages"
      ],
      "additionalProperties": false,
-     "description": "The public parts of the profile: geography, words, languages, ages."
+     "description": "The public parts of the profile: geography, words, languages, ages. `areas` come widest level\nfirst, then by name in the authority's first language (area id breaks a tie): the order of the\nsearch's Area choice, so a screen never orders them."
     },
     "emergencyNumbers": {
      "type": "array",
@@ -43008,6 +43076,31 @@
     "legalSource",
     "packs"
    ],
+   "additionalProperties": false
+  },
+  "SafeguardingAcademiesQuery": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string",
+     "description": "An office or an area inside reach: the same as the view's `scope`."
+    },
+    "sort": {
+     "type": "string",
+     "enum": [
+      "concerns",
+      "overdue",
+      "training"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
    "additionalProperties": false
   },
   "SafeguardingAcademyRow": {
@@ -48753,6 +48846,10 @@
      },
      "description": "The other academies that do not meet it, by office."
     },
+    "moreNotMetTotal": {
+     "type": "number",
+     "description": "The academies in `moreNotMet`, all offices: the server adds it up."
+    },
     "notKnownWhy": {
      "type": "object",
      "properties": {
@@ -48778,6 +48875,7 @@
     "notKnown",
     "notMetAcademies",
     "moreNotMet",
+    "moreNotMetTotal",
     "notKnownWhy"
    ],
    "additionalProperties": false

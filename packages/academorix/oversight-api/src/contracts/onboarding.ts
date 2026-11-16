@@ -235,6 +235,7 @@ export interface PilotAcademyRow {
 }
 
 export interface PilotAcademies {
+  /** Accepted first, then waiting, portal set up, portal invited and import: the server orders them. */
   rows: readonly PilotAcademyRow[];
   counts: {
     accepted: number;

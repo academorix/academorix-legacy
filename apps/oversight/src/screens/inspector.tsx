@@ -158,7 +158,7 @@ function VisitRow({ stop }: { stop: RouteStop }) {
   const words = useFieldWords();
   const visit = stop.inspection;
   const academy = text(visit.academy.name);
-  const open = Object.values(visit.findings).reduce((a, b) => a + (b ?? 0), 0);
+  const open = visit.findingsTotal;
   const finished = visit.status === "done";
   return (
     <li>

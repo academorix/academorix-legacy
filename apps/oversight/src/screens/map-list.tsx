@@ -230,7 +230,8 @@ export function ListBody({
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  const notOnMap = data.areas.reduce((sum, a) => sum + a.notOnMap, 0);
+  // The server counts the academies with no place on the map, and orders the areas.
+  const notOnMap = data.notOnMap;
   const areas = data.areas.filter((a) => inBounds(a.centre, bounds));
   const offices = data.offices.filter((o) => inBounds(o.centre, bounds));
   const register = registerLink(view);
@@ -312,25 +313,23 @@ export function ListBody({
       {areas.length ? (
         <Block title={t("oversight.map.byArea")}>
           <ul className="divide-y divide-separator">
-            {[...areas]
-              .sort((a, b) => b.academies - a.academies)
-              .map((a) => (
-                <PlaceRow
-                  key={a.areaId}
-                  count={a.academies}
-                  detail={
-                    <>
-                      <CountValue value={a.athletes} /> {t("oversight.map.athletes")}
-                    </>
-                  }
-                  filtered={view.scope === a.areaId}
-                  id={a.areaId}
-                  kind="area"
-                  name={names.area(a.areaId)}
-                  selected={selection?.kind === "area" && selection.id === a.areaId}
-                  onChoose={() => onChoosePlace("area", a.areaId, a.centre)}
-                />
-              ))}
+            {areas.map((a) => (
+              <PlaceRow
+                key={a.areaId}
+                count={a.academies}
+                detail={
+                  <>
+                    <CountValue value={a.athletes} /> {t("oversight.map.athletes")}
+                  </>
+                }
+                filtered={view.scope === a.areaId}
+                id={a.areaId}
+                kind="area"
+                name={names.area(a.areaId)}
+                selected={selection?.kind === "area" && selection.id === a.areaId}
+                onChoose={() => onChoosePlace("area", a.areaId, a.centre)}
+              />
+            ))}
           </ul>
         </Block>
       ) : null}

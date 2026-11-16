@@ -40,6 +40,8 @@ export interface InspectionRow {
   status: InspectionStatus;
   /** Findings recorded, by severity. Empty until the visit is done. */
   findings: Partial<Record<FindingSeverity, number>>;
+  /** Findings recorded, all severities: the server adds it up. */
+  findingsTotal: number;
   /** False for an unannounced visit: the academy learns of it when the inspector arrives. */
   noticeToAcademy: boolean;
   /** Who planned it, for a visit planned here. */
@@ -71,7 +73,7 @@ export interface InspectionsView {
   from: IsoDate;
   to: IsoDate;
   today: IsoDate;
-  /** Oldest first. */
+  /** Oldest first: by day, then by time, the id breaking a tie. */
   items: readonly InspectionRow[];
   /** Counted over the period and the scope, before the inspector and kind filters. */
   summary: { total: number; done: number; today: number; unannounced: number };

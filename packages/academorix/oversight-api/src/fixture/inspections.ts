@@ -114,6 +114,7 @@ export function inspectionRow(
     inspector: world.officialRef(i.inspector),
     status: i.status,
     findings: i.findings ?? {},
+    findingsTotal: Object.values(i.findings ?? {}).reduce((n, c) => n + (c ?? 0), 0),
     noticeToAcademy: i.noticeToAcademy,
     plannedBy: i.plannedBy ? world.officialRef(i.plannedBy) : undefined,
     problem: problemOf(all, i),
@@ -226,9 +227,17 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
           (i) => i.date >= from && i.date <= to,
         );
         const rows = inPeriod.map((i) => inspectionRow(world, i, all));
-        const items = rows.filter(
-          (r) => (!inspectorId || r.inspector.id === inspectorId) && (!kind || r.kind === kind),
-        );
+        // Oldest first: by day, then by time (the id breaks a tie), so a screen never orders them.
+        const items = rows
+          .filter(
+            (r) => (!inspectorId || r.inspector.id === inspectorId) && (!kind || r.kind === kind),
+          )
+          .sort(
+            (a, b) =>
+              a.date.localeCompare(b.date) ||
+              a.time.localeCompare(b.time) ||
+              a.id.localeCompare(b.id),
+          );
         // One entry per thing to sort out: a clash names both visits once.
         const seen = new Set<string>();
         const problems: InspectionsView["problems"][number][] = [];

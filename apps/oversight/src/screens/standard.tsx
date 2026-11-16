@@ -170,7 +170,7 @@ function Meeting({ view }: { view: StandardView }) {
   const { n, day } = useFmt();
   const names = useNames();
   const m = view.meeting;
-  const more = m.moreNotMet.reduce((sum, o) => sum + o.academies, 0);
+  const more = m.moreNotMetTotal;
   return (
     <Panel title={t("oversight.standards.meeting.title")}>
       <div className="space-y-4">

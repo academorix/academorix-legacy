@@ -89,17 +89,11 @@ function groupByWeek(items: readonly InspectionRow[]) {
     days.set(item.date, [...(days.get(item.date) ?? []), item]);
     weeks.set(week, days);
   }
-  return [...weeks.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([week, days]) => ({
-      week,
-      days: [...days.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([day, visits]) => ({
-          day,
-          visits: [...visits].sort((a, b) => a.time.localeCompare(b.time)),
-        })),
-    }));
+  // The server lists the visits oldest first, so the groups come out in order too.
+  return [...weeks.entries()].map(([week, days]) => ({
+    week,
+    days: [...days.entries()].map(([day, visits]) => ({ day, visits })),
+  }));
 }
 
 function Visit({ visit }: { visit: InspectionRow }) {
@@ -238,9 +232,6 @@ const KINDS: readonly InspectionKind[] = [
 /** The list view's key: its saved layout (the drawer's order is published by the screen). */
 const VISITS_TABLE = "inspections-list";
 const visitId = (row: InspectionRow) => row.id;
-/** The calendar's order: by day, then by time. */
-const byWhen = (a: InspectionRow, b: InspectionRow) =>
-  a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
 
 /** The month's visits as the list's columns (board CcInspections, the List view). */
 function useVisitColumns(): ResourceColumn<InspectionRow>[] {
@@ -512,7 +503,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
 
   // The visits as the agenda lists them: the order an inspection's drawer steps through.
   const items = view.data?.items;
-  const ordered = useMemo(() => (items ? [...items].sort(byWhen) : undefined), [items]);
+  const ordered = items;
   const order = useMemo(() => (ordered ?? []).map((i) => i.id), [ordered]);
   usePublishListOrder(RECORD_LISTS.inspection, order);
 

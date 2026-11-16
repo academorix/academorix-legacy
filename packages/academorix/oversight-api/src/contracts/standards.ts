@@ -220,6 +220,8 @@ export interface StandardMeeting {
   }[];
   /** The other academies that do not meet it, by office. */
   moreNotMet: readonly { officeId: string; academies: number }[];
+  /** The academies in `moreNotMet`, all offices: the server adds it up. */
+  moreNotMetTotal: number;
   /** Why some are not known yet. */
   notKnownWhy: { applicants: number; beforeFirstReport: number };
 }

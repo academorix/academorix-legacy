@@ -411,14 +411,6 @@ function PackStep({
   );
 }
 
-const LINK_ORDER: Record<PilotAcademyRow["link"], number> = {
-  accepted: 0,
-  waiting: 1,
-  portal_set_up: 2,
-  portal_invited: 3,
-  api_key: 4,
-};
-
 function InviteSheet({
   academies,
   onClose,
@@ -593,7 +585,7 @@ function AcademiesStep({
       cell: (r) => <LinkLine row={r} />,
     },
   ];
-  const rows = [...academies.rows].sort((a, b) => LINK_ORDER[a.link] - LINK_ORDER[b.link]);
+  const rows = academies.rows;
   return (
     <>
       <KpiTiles label={t("oversight.pilot.academies.counts")}>

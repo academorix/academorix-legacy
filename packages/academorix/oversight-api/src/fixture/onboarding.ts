@@ -320,6 +320,15 @@ function academiesOf(caller: Caller, rt: FixtureRuntime): PilotAcademies {
       next: s.link === "portal_set_up" ? PILOT_FIRST_REPORT_DUE : s.next,
     };
   });
+  // The pilot list's order is the server's: accepted, waiting, portal set up, portal invited, import.
+  const LINK_ORDER: Record<PilotAcademyRow["link"], number> = {
+    accepted: 0,
+    waiting: 1,
+    portal_set_up: 2,
+    portal_invited: 3,
+    api_key: 4,
+  };
+  rows.sort((a, b) => LINK_ORDER[a.link] - LINK_ORDER[b.link]);
   const count = (...links: PilotAcademyRow["link"][]) =>
     rows.filter((r) => links.includes(r.link)).length;
   const notInvited = PILOT_NOT_INVITED.filter(

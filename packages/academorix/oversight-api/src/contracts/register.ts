@@ -123,7 +123,11 @@ export interface PublicRegisterEntry extends PublicRegisterCard {
 
 export interface RegisterContext {
   authority: Authority;
-  /** The public parts of the profile: geography, words, languages, ages. */
+  /**
+   * The public parts of the profile: geography, words, languages, ages. `areas` come widest level
+   * first, then by name in the authority's first language (area id breaks a tie): the order of the
+   * search's Area choice, so a screen never orders them.
+   */
   profile: Pick<
     JurisdictionProfile,
     | "country"

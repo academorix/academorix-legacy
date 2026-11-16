@@ -455,9 +455,7 @@ export function CompareScreen({ session }: { session: OversightSession }) {
                 : t("oversight.compare.notReported"),
             ),
             row(t("oversight.compare.signedOff"), (c) => privacy.rate(c.safety.signedOff)),
-            row(t("oversight.export.col.openFindings"), (c) =>
-              n(Object.values(c.findings.open).reduce((a, b) => a + b, 0)),
-            ),
+            row(t("oversight.export.col.openFindings"), (c) => n(c.findings.openTotal)),
             row(t("oversight.export.col.overdue"), (c) => n(c.findings.correctiveOverdue)),
             row(t("oversight.compare.last"), (c) =>
               c.lastInspection ? date(c.lastInspection.date) : t("oversight.compare.never"),

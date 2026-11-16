@@ -329,6 +329,7 @@ function overview(
       below: f.bands.below,
       provisional: f.provisional,
       scored: f.scored,
+      total: f.bands.meets + f.bands.improving + f.bands.below + f.provisional,
       movedThisMonth: { total: f.moved.up + f.moved.down, up: f.moved.up, down: f.moved.down },
       belowByGate: f.belowByGate,
     },
@@ -355,6 +356,10 @@ function overview(
         scored: of.scored,
         median: of.median,
         histogram: of.histogram,
+        modeBin: of.histogram.reduce(
+          (best, count, i) => (count > of.histogram[best]! ? i : best),
+          0,
+        ),
       };
     }),
     bySport: sportRows.map((r, i) => ({

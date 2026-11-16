@@ -177,6 +177,8 @@ export interface OverviewView {
   brief: { from: IsoDateTime; items: readonly BriefItem[] } | null;
   bands: BandMix & {
     scored: number;
+    /** Every academy in the four bands: the server adds it up (the Bands chart's "Open the N academies"). */
+    total: number;
     movedThisMonth: { total: number; up: number; down: number };
     belowByGate: number;
   };
@@ -202,6 +204,8 @@ export interface OverviewView {
     median: number;
     /** Scored academies in ten-point bins from 30 to 100 (the last bin is 90 to 100). */
     histogram: readonly number[];
+    /** The index in `histogram` of the bin with most academies (the first, on a tie): the server names it. */
+    modeBin: number;
   }[];
   bySport: readonly {
     /** `null` is the "N more sports" row. */

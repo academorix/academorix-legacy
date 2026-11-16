@@ -223,9 +223,7 @@ export function PublicRegisterScreen() {
 
   const areaOptions = [
     { id: ALL, label: t("oversight.public.search.allAreas") },
-    ...[...context.profile.areas]
-      .sort((a, b) => a.level - b.level || text(a.name).localeCompare(text(b.name)))
-      .map((a) => ({ id: a.id, label: text(a.name) })),
+    ...context.profile.areas.map((a) => ({ id: a.id, label: text(a.name) })),
   ];
   const sportOptions = [
     { id: ALL, label: t("oversight.public.search.allSports") },

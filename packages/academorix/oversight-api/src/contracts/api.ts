@@ -283,6 +283,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getParticipation: "participation",
   getPathway: "participation",
   getSafeguarding: "safeguarding",
+  listSafeguardingAcademies: "safeguarding",
   getReferralHandoff: "safeguarding",
   requestSafeguardingLead: "safeguarding",
   contactSafeguardingLead: "safeguarding",

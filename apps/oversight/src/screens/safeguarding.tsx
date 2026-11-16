@@ -16,6 +16,7 @@ import { useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { LeadContactSheet } from "@/components/lead-contact-sheet";
@@ -320,10 +321,10 @@ function Place({
 }
 
 function ByAcademyTable({
-  data,
+  scope,
   shared,
 }: {
-  data: NonNullable<SafeguardingView["byAcademy"]>;
+  scope: string | undefined;
   /** Triage times are part of the authority's links. */
   shared: boolean;
 }) {
@@ -334,15 +335,13 @@ function ByAcademyTable({
   const [chosen, setSort] = useState<Sort | null>(null);
   // Without triage times the server's order is "most concerns first".
   const sort = chosen && sorts.includes(chosen) ? chosen : shared ? "overdue" : "concerns";
-  // The server's order is "overdue first"; the other two orders only re-arrange what arrived.
-  const rows =
-    sort === "overdue" || (!shared && sort === "concerns")
-      ? data.items
-      : [...data.items].sort((a, b) =>
-          sort === "concerns"
-            ? b.concerns30Days - a.concerns30Days
-            : (a.trainingPct ?? 101) - (b.trainingPct ?? 101),
-        );
+  // The server orders and pages the academies; a changed order or office starts at the first page.
+  const { state, paging } = useCursorList(
+    "safeguarding",
+    "listSafeguardingAcademies",
+    { ...(scope ? { scope } : {}), sort },
+    { tableId: "safeguarding-academies", getId: (r) => r.academy.id },
+  );
   const every: (SummaryColumn<SafeguardingAcademyRow> & { triage?: boolean })[] = [
     {
       id: "academy",
@@ -445,17 +444,22 @@ function ByAcademyTable({
         value={sort}
         onChange={(id) => setSort(sorts.find((s) => s === id) ?? null)}
       />
-      <SummaryTable
-        caption={t("oversight.safeguarding.byAcademy")}
-        columns={columns}
-        getRowId={(r) => r.academy.id}
-        minWidth={shared ? 920 : 720}
-        rows={rows}
-      />
+      <QueryState query={state} rows={5}>
+        {(rows) => (
+          <SummaryTable
+            caption={t("oversight.safeguarding.byAcademy")}
+            columns={columns}
+            getRowId={(r) => r.academy.id}
+            minWidth={shared ? 920 : 720}
+            paging={paging}
+            rows={rows}
+          />
+        )}
+      </QueryState>
       <p className="text-xs text-muted">
         {t("oversight.safeguarding.byAcademyFoot", {
-          shown: n(data.items.length),
-          total: n(data.total),
+          shown: n(paging.loaded),
+          total: n(paging.total ?? paging.loaded),
         })}
       </p>
     </div>
@@ -803,7 +807,7 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               title={t("oversight.safeguarding.byAcademy")}
             >
               {d.byAcademy ? (
-                <ByAcademyTable data={d.byAcademy} shared={d.triageTimes === "shared"} />
+                <ByAcademyTable scope={scope} shared={d.triageTimes === "shared"} />
               ) : (
                 <EmptyState
                   action={

@@ -10,6 +10,8 @@ import type {
   LicenceStatus,
   LocalizedText,
   OfficialRef,
+  Page,
+  PageQuery,
   Rate,
 } from "./common";
 import type { SafetyCount } from "./overview";
@@ -200,10 +202,33 @@ export interface ReferralHandoff {
   can: { viewByAcademy: boolean };
 }
 
+/**
+ * What the academies of the safeguarding view are ordered by. `overdue`: triage overdue first, then
+ * most concerns (the default where triage times are shared; refused with `invalid_argument` where
+ * they are not). `concerns`: most concerns in 30 days first (the default where they are not
+ * shared). `training`: the lowest safeguarding training coverage first, an academy with no staff
+ * last. Every order breaks a tie by the default order.
+ */
+export type SafeguardingAcademySort = "overdue" | "concerns" | "training";
+
+export interface SafeguardingAcademiesQuery extends PageQuery {
+  /** An office or an area inside reach: the same as the view's `scope`. */
+  scope?: string;
+  sort?: SafeguardingAcademySort;
+}
+
 export interface SafeguardingApi {
   /** How a referral reaches the authority: the clocks, the count by office and a sample record. */
   getReferralHandoff(): Promise<ReferralHandoff>;
   getSafeguarding(query?: { scope?: string }): Promise<SafeguardingView>;
+  /**
+   * The academies of the view, a cursor page at a time, in the order `sort` says: the table "By
+   * academy". The safeguarding role only (`permission_denied` for anyone else, as `byAcademy: null`
+   * says in the view). `total` is every academy in view, the ones the sample cannot name included.
+   */
+  listSafeguardingAcademies(
+    query?: SafeguardingAcademiesQuery,
+  ): Promise<Page<SafeguardingAcademyRow>>;
   /**
    * "Ask for a lead": adds the standard "a safeguarding lead is named" to the academy's
    * requirements, due in 14 days. The safeguarding role only.

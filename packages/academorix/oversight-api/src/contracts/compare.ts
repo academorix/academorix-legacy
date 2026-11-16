@@ -54,6 +54,8 @@ export interface CompareColumn {
   };
   findings: {
     open: Partial<Record<FindingSeverity, number>>;
+    /** Every open finding, all severities: the server adds it up. */
+    openTotal: number;
     correctiveOverdue: number;
   };
   lastInspection: { date: IsoDate; kind: InspectionKind; findings: number } | null;

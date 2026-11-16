@@ -111,6 +111,9 @@ export interface MapAcademiesView {
   /** Academies in reach, and how many match the filters. */
   total: number;
   matching: number;
+  /** Academies counted in `areas` that have no branch location yet (still in the counts): the sum of the areas' `notOnMap`. */
+  notOnMap: number;
+  /** The areas with academies matching, the most academies first (a tie by area id). */
   areas: readonly MapAreaCluster[];
   offices: readonly MapOfficeCluster[];
   /** The work in view as one line per layer: the totals the layer list prints. */

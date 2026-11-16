@@ -216,7 +216,7 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
   const navigate = useNavigate();
   const bandsExport = useSurfaceExport(session, "bands");
   const b = data.bands;
-  const total = BAND_ORDER.reduce((sum, key) => sum + b[key], 0);
+  const total = b.total;
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
       <ChartFigure
@@ -364,10 +364,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
       <div className="grid gap-5 md:grid-cols-3">
         {data.scoresByOffice.map((o) => {
           const office = names.office(o.officeId);
-          const mode = o.histogram.reduce(
-            (best, count, i) => (count > o.histogram[best]! ? i : best),
-            0,
-          );
+          const mode = o.modeBin;
           const ranges = BINS.map((from, i) =>
             i === BINS.length - 1 ? `${from}\u2013100` : `${from}\u2013${Number(BINS[i + 1]) - 1}`,
           );

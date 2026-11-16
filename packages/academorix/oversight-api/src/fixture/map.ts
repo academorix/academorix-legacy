@@ -282,7 +282,10 @@ function academies(
       };
     })
     .filter((r) => r.cluster.academies > 0);
-  const areas = rows.map((r) => r.cluster);
+  // Most academies first: the server's order, so the list of areas is never ordered in a screen.
+  const areas = rows
+    .map((r) => r.cluster)
+    .sort((a, b) => b.academies - a.academies || a.areaId.localeCompare(b.areaId));
   const sumOf = (own: readonly (typeof rows)[number][], pick: (a: MapAreaCluster) => number) =>
     own.reduce((n, r) => n + pick(r.cluster), 0);
   const today = allInspections(state).filter(
@@ -292,6 +295,7 @@ function academies(
     asOf: { at: world.workedOutAt, lateAcademies: 0 },
     total: leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0),
     matching: areas.reduce((n, a) => n + a.academies, 0),
+    notOnMap: areas.reduce((n, a) => n + a.notOnMap, 0),
     areas,
     offices: OFFICES.map((o): MapOfficeCluster => {
       const own = rows.filter((r) => LEAF_OFFICE[r.leaf] === o);

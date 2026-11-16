@@ -280,7 +280,10 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
           profile: {
             country: profile.country,
             levels: profile.levels,
-            areas: profile.areas,
+            areas: [...profile.areas].sort(
+              (a, b) =>
+                a.level - b.level || a.name.en.localeCompare(b.name.en) || a.id.localeCompare(b.id),
+            ),
             terms: profile.terms,
             termOverrides: profile.termOverrides,
             languages: profile.languages,

@@ -21,6 +21,7 @@ import {
 import { safetyCallsIn, safetyCallsOf } from "./calls-data";
 import { figuresOf, officeFigures, type OfficeFigures } from "./figures";
 import { wholeOffices } from "./overview";
+import { decodeCursor, encodeCursor } from "./paging";
 import { privacyFor, type Privacy } from "./privacy";
 import { academyInReach, addDays } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
@@ -409,6 +410,43 @@ export function safeguardingFixture(rt: FixtureRuntime): SafeguardingApi {
       rt.read("getSafeguarding", () => {
         const caller = rt.caller("safeguarding");
         return view(caller, rt.leavesFor(caller, query.scope), query.scope ?? null, rt.state);
+      }),
+
+    listSafeguardingAcademies: ({ scope, sort, cursor, limit = 25 } = {}) =>
+      rt.read("listSafeguardingAcademies", () => {
+        const caller = rt.caller("safeguarding");
+        if (limit < 1 || limit > 100)
+          throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
+            { field: "limit", message: "1 to 100" },
+          ]);
+        const v = view(caller, rt.leavesFor(caller, scope), scope ?? null, rt.state);
+        if (!v.byAcademy)
+          throw new ApiError("permission_denied", "Only the safeguarding lead sees it by academy.");
+        const shared = v.triageTimes === "shared";
+        const order = sort ?? (shared ? "overdue" : "concerns");
+        if (
+          !["overdue", "concerns", "training"].includes(order) ||
+          (order === "overdue" && !shared)
+        )
+          throw new ApiError("invalid_argument", "Unknown order.", [
+            {
+              field: "sort",
+              message: shared ? "overdue, concerns, training" : "concerns, training",
+            },
+          ]);
+        // The view's own order is overdue first, then most concerns; the other orders break their
+        // ties with it (the sort is stable).
+        const rows = [...v.byAcademy.items];
+        if (order === "concerns" && shared)
+          rows.sort((a, b) => b.concerns30Days - a.concerns30Days);
+        else if (order === "training")
+          rows.sort((a, b) => (a.trainingPct ?? 101) - (b.trainingPct ?? 101));
+        const start = decodeCursor(cursor, rows.length);
+        return {
+          items: rows.slice(start, start + limit),
+          nextCursor: start + limit < rows.length ? encodeCursor(start + limit) : undefined,
+          total: v.byAcademy.total,
+        };
       }),
 
     requestSafeguardingLead: ({ academyId, idempotencyKey }) =>

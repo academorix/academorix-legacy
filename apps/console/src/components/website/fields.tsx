@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 
 import { arrayMove, newLink, withText } from "./website-model";
 import { EditorSegment } from "./editor-bits";
+import { LANGUAGES, dirOf } from "./languages.ts";
 
 /*
  * The Website editor's form fields (the end panel; canvas EditorMain, EditorLiveSection). Text
@@ -29,13 +30,12 @@ export interface LangProps {
 }
 
 /** A language in its own script (ui.md: a language is never shown by a flag or translated). */
-export const NATIVE_LANGUAGE: Record<SiteLocale, string> = {
-  en: "English",
-  ar: "العربية",
-  ru: "Русский",
-};
+export const NATIVE_LANGUAGE: Record<SiteLocale, string> = Object.fromEntries(
+  LANGUAGES.map((l) => [l.code, l.native]),
+) as Record<SiteLocale, string>;
 
-export const dirOf = (lang: SiteLocale): "rtl" | "ltr" => (lang === "ar" ? "rtl" : "ltr");
+/** Arabic, Urdu and Persian fields read right to left. */
+export { dirOf };
 
 /** "30 / 120": how much of a one-line field's limit is used (decorative; the limit is enforced). */
 function Count({ value, max }: { value: string; max: number }) {
@@ -147,7 +147,7 @@ export function AllLangText({
           <TextField
             key={l}
             aria-label={`${label}, ${NATIVE_LANGUAGE[l]}`}
-            className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2"
+            className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-2"
             isRequired={!!isRequired && l === defaultLocale}
             maxLength={maxLength}
             value={text}
@@ -216,7 +216,8 @@ export function Toggle({
   isDisabled,
   help,
 }: {
-  label: string;
+  /** The words; a language row adds the Beta chip beside its name. */
+  label: ReactNode;
   isSelected: boolean;
   onChange: (v: boolean) => void;
   isDisabled?: boolean;

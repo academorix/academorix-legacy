@@ -7,6 +7,8 @@ import type {
   SiteSectionV2,
 } from "@academorix/domain";
 
+import { LANGUAGES } from "./languages.ts";
+
 /*
  * The pure parts of Settings, Publish, History and Start in the Website editor (canvas
  * EditorSettings, EditorPublish, EditorHistory, EditorStart): texts not translated yet, the change
@@ -29,7 +31,7 @@ export interface MissingText {
   field: string;
 }
 
-const LOCALES = new Set(["en", "ar", "ru"]);
+const LOCALES = new Set(LANGUAGES.map((l) => l.code));
 
 const isText = (v: unknown): v is Record<string, string> =>
   !!v &&
@@ -86,6 +88,35 @@ export function missingTranslations(doc: SiteDocumentV2, locale: SiteLocale): Mi
     }
   }
   return out;
+}
+
+/** One language of the site and how ready its pages are. */
+export interface LanguageReadiness {
+  locale: SiteLocale;
+  /** Every text written in the default language has this language too. */
+  ready: boolean;
+  missing: MissingText[];
+  /** How many pages and frame parts have a text missing here. */
+  places: number;
+}
+
+/**
+ * Readiness of every language the site offers except the default (always ready: every required
+ * text is written in it). A language that is not ready shows the default language for what is
+ * missing, never an empty page, so this is a note and not a block.
+ */
+export function languageReadiness(doc: SiteDocumentV2): LanguageReadiness[] {
+  return doc.locales
+    .filter((l) => l !== doc.defaultLocale)
+    .map((locale) => {
+      const missing = missingTranslations(doc, locale);
+      return {
+        locale,
+        ready: missing.length === 0,
+        missing,
+        places: missingByPlace(missing).length,
+      };
+    });
 }
 
 /** The same, grouped by place in document order, with a count per place. */

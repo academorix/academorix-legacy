@@ -3,6 +3,7 @@ import { useAcademyAddOns, useCustomDomains } from "@academorix/api/react";
 import {
   SITE_GENERATED_KINDS,
   SITE_LIMITS,
+  SITE_CORE_LOCALES,
   SITE_LOCALES,
   formatMoney,
   siteGeneratedOn,
@@ -38,6 +39,9 @@ import { useDrawerWidth } from "./drawer-width";
 import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
+import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
+import { languageInfo, needsBetaConfirm } from "./languages.ts";
+import { PublishConfirm } from "./publish-confirm";
 import { useGoingBack } from "./going-back";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
 import { useOwnDomainLine, usePlaceName } from "./publish-words";
@@ -475,7 +479,12 @@ function SeoFields({
   );
 }
 
-/** Which languages the site is published in, what is not translated yet, and the default. */
+/**
+ * Which languages the site is published in, what is not translated yet, and the default. The
+ * three languages that ship today always have a row (the board's); the twelve Beta languages
+ * appear once they are on, and "Add a language" offers every language not shown (own script,
+ * searchable, Beta chip). The first Beta language an academy turns on asks one honest question.
+ */
 function Languages({
   doc,
   edit,
@@ -485,18 +494,30 @@ function Languages({
   edit: (f: (d: SiteDocumentV2) => SiteDocumentV2, key?: string) => void;
 }) {
   const t = useT();
-  const name = (l: SiteLocale) => t.dynamic(`console.settings.website.lang.${l}`, l);
+  const name = useLanguageName();
+  const [asking, setAsking] = useState<SiteLocale | null>(null);
   const setOn = (l: SiteLocale, on: boolean) =>
     edit((d) => ({
       ...d,
       // Kept in the catalogue's order, so the site's language list never reshuffles.
       locales: SITE_LOCALES.filter((x) => (x === l ? on : d.locales.includes(x))),
     }));
+  /** Turning a language on; a first Beta language waits for the confirmation. */
+  const turnOn = (l: SiteLocale) => {
+    if (needsBetaConfirm(doc.locales, l)) setAsking(l);
+    else setOn(l, true);
+  };
+  // The three that ship today first (the board's rows), then the Beta languages that are on.
+  const shown = [
+    ...SITE_CORE_LOCALES,
+    ...SITE_LOCALES.filter((l) => !SHIPPED.has(l) && doc.locales.includes(l)),
+  ];
+  const available = SITE_LOCALES.filter((l) => !shown.includes(l));
   return (
     <div className="grid gap-4">
       <p className="type-small text-muted">{t("console.website.settings.languagesHelp")}</p>
       <ul className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
-        {SITE_LOCALES.map((l) => (
+        {shown.map((l) => (
           <LanguageRow
             key={l}
             doc={doc}
@@ -505,10 +526,18 @@ function Languages({
             lang={lang}
             locale={l}
             name={name}
-            onChange={(on) => setOn(l, on)}
+            onChange={(on) => (on ? turnOn(l) : setOn(l, false))}
           />
         ))}
       </ul>
+      {available.length ? (
+        <LanguageAdd
+          available={available}
+          label={t("console.website.settings.addLanguage")}
+          placeholder={t("console.website.settings.addLanguage")}
+          onAdd={(l) => turnOn(l as SiteLocale)}
+        />
+      ) : null}
       <EnumCombobox
         label={t("console.website.settings.defaultLanguage")}
         options={doc.locales.map((id) => ({ id, label: NATIVE_LANGUAGE[id] }))}
@@ -518,7 +547,63 @@ function Languages({
           if (next) edit((d) => ({ ...d, defaultLocale: next }));
         }}
       />
+      <BetaConfirm
+        language={asking ? name(asking) : ""}
+        native={asking ? NATIVE_LANGUAGE[asking] : ""}
+        open={asking !== null}
+        onConfirm={() => {
+          if (asking) setOn(asking, true);
+          setAsking(null);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+      />
     </div>
+  );
+}
+
+/** The languages that ship today: always listed, on or off. */
+const SHIPPED: ReadonlySet<string> = new Set(SITE_CORE_LOCALES);
+
+/**
+ * The one honest question the first time an academy turns on a Beta language (the platform's own
+ * Beta mark): the words were translated, not yet read by a native reader. Said in the console's
+ * language; nothing the visitor sees carries a Beta mark.
+ */
+function BetaConfirm({
+  open,
+  language,
+  native,
+  onConfirm,
+  onOpenChange,
+}: {
+  open: boolean;
+  language: string;
+  native: string;
+  onConfirm: () => void;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useT();
+  return (
+    <PublishConfirm
+      isOpen={open}
+      spec={
+        open
+          ? {
+              title: t("console.website.language.beta.title", { language }),
+              subtitle: native,
+              subtitlePlain: true,
+              body: <p>{t("console.website.language.beta.body")}</p>,
+              cancelLabel: t("console.drawer.cancel"),
+              confirmLabel: t("console.website.language.beta.confirm", { language }),
+              tone: "accent",
+            }
+          : null
+      }
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+    />
   );
 }
 
@@ -544,9 +629,16 @@ function LanguageRow({
   const [open, setOpen] = useState(false);
   const placeName = usePlaceName(doc, null, lang);
   const missing = isOn && !isDefault ? missingTranslations(doc, locale) : [];
+  const info = languageInfo(locale);
+  const about = t(
+    info.dir === "rtl"
+      ? "console.website.settings.langAboutRtl"
+      : "console.website.settings.langAboutLtr",
+    { language: name(locale) },
+  );
   const help = isDefault
     ? t("console.website.settings.langDefault")
-    : `${t.dynamic(`console.website.settings.langAbout.${locale}`, name(locale))} ${
+    : `${about} ${
         isOn
           ? t("console.website.settings.langFallback", { fallback: name(doc.defaultLocale) })
           : t("console.website.settings.langOff", { language: name(locale) })
@@ -557,7 +649,14 @@ function LanguageRow({
         help={help}
         isDisabled={isDefault}
         isSelected={isOn}
-        label={NATIVE_LANGUAGE[locale]}
+        label={
+          <span className="inline-flex items-center gap-2">
+            <span dir={info.dir} lang={info.code}>
+              {info.native}
+            </span>
+            <BetaTag code={locale} />
+          </span>
+        }
         onChange={onChange}
       />
       {isDefault ? (
@@ -565,6 +664,15 @@ function LanguageRow({
           <Chip size="sm" variant="soft">
             <Chip.Label>{t("console.website.settings.defaultTag")}</Chip.Label>
           </Chip>
+        </span>
+      ) : null}
+      {isOn && !isDefault && !missing.length ? (
+        <span className="-mt-1">
+          <StatusChip
+            icon={CircleCheck}
+            label={t("console.website.publish.languages.ready")}
+            tone="success"
+          />
         </span>
       ) : null}
       {missing.length ? (

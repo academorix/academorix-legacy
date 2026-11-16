@@ -5,13 +5,15 @@ import type { SVGProps } from "react";
 import { useT } from "@/lib/i18n";
 
 import { EditorSegment } from "./editor-bits";
+import { LanguageSwitch } from "./language-switch";
 import type { Device, PreviewSurface } from "./website-model";
 
 /*
  * The bar over the preview (canvas EditorMain `w7-pbar`, ui.md §5d "Preview switcher" and
  * "Device-width preview"): what to preview (Website, Mobile app, Email, Invoice), then on the end
  * side the width (Phone, Tablet, Desktop, icons with their names) and the language being edited
- * (its short mark, the language's name for screen readers). The width shows for the website only;
+ * (up to four languages a segmented control with each one's short mark, more a searchable menu
+ * with the language in its own script and the Beta chip). The width shows for the website only;
  * the three samples are drawn at their own size.
  */
 
@@ -22,9 +24,6 @@ const SURFACES = [
   "invoice",
 ] as const satisfies readonly PreviewSurface[];
 const DEVICES = ["phone", "tablet", "desktop"] as const satisfies readonly Device[];
-
-/** The short mark each site language wears in the switch (its own script). */
-const LANG_MARK: Record<SiteLocale, string> = { en: "EN", ar: "ع", ru: "RU" };
 
 /** A tablet drawn from the phone glyph, turned on its side. */
 function TabletIcon(props: SVGProps<SVGSVGElement>) {
@@ -77,15 +76,11 @@ export function EditorPreviewBar({
         />
       ) : null}
       {locales.length > 1 ? (
-        <EditorSegment<SiteLocale>
+        <LanguageSwitch
           ariaLabel={t("console.settings.website.language")}
-          options={locales.map((id) => ({
-            id,
-            label: <span lang={id}>{LANG_MARK[id]}</span>,
-            textValue: t.dynamic(`console.settings.website.lang.${id}`, id),
-          }))}
+          locales={locales}
           value={lang}
-          onChange={onLang}
+          onChange={(l) => onLang(l as SiteLocale)}
         />
       ) : null}
     </div>

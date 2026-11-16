@@ -36,6 +36,7 @@ import {
   type SiteText,
 } from "./site";
 import { siteLimitAtLeast } from "./site-locales";
+import type { SiteMarks } from "./site-marks";
 import type { PublicPolicies, SiteTerms, SiteWordsPayload } from "./site-words";
 import {
   SITE_IMAGE_PEOPLE,
@@ -859,6 +860,11 @@ export interface SiteLiveData {
   terms?: SiteTerms;
   /** The policies the academy has published (privacy, refunds, terms). */
   policies?: PublicPolicies;
+  /**
+   * The verification marks the server decided (site-marks.ts): Verified academy with its date and
+   * Verified coach by coach key. Absent = none; a site never works a mark out.
+   */
+  marks?: SiteMarks;
 }
 
 // --- upgrade ----------------------------------------------------------------------------------

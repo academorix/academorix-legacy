@@ -40,7 +40,9 @@ import { isLocal } from "./secrets";
  * code is kept (cache), never the code; it is never logged. The address is the member's own, read
  * from the session's user row (the request carries none), and the answer is the same whether or not
  * the mail was delivered (a delivery problem is logged by the mailer, never thrown). A member without
- * two-step verification can confirm this way. It stamps `secondFactor = email_code` only when the
+ * two-step verification, and no passkey, can confirm this way: a member who HAS an authenticator app or a
+ * passkey is refused the emailed code at both ends (send and confirm), because a stolen session plus the
+ * mailbox must never beat the enrolled factor (security review, 16 Nov). It stamps `secondFactor = email_code` only when the
  * session has no factor yet (a factor the sign-in used stays), which no operator surface accepts: an
  * operator never confirms with an emailed code. Audited (ids only) in the active academy's log.
  *
@@ -67,6 +69,8 @@ export const STEP_UP_CODE_SEND_LIMIT = {
 
 export const STEP_UP_NO_FACTOR =
   "ask for a code by email, or turn on two-step verification in Settings → Security first";
+export const STEP_UP_CODE_ENROLLED =
+  "you have an authenticator app or a passkey: confirm with it, or use a backup code";
 export const STEP_UP_BAD_CODE = "that code didn't work; try again";
 
 const TOTP = /^\d{6}$/;
@@ -142,8 +146,13 @@ export const stepUp = api(
         async () => {
           await hit(signupAttempts, STEP_UP_LIMIT, a.userID);
           const uid = fromPublicId("user", a.userID);
-          const row = await db.queryRow<{ token: string; totp: boolean | null }>`
-            SELECT s.token, u."twoFactorEnabled" AS totp
+          const row = await db.queryRow<{
+            token: string;
+            totp: boolean | null;
+            passkeys: number;
+          }>`
+            SELECT s.token, u."twoFactorEnabled" AS totp,
+                   (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys
             FROM session s JOIN "user" u ON u.id = s."userId"
             WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!row)
@@ -151,10 +160,14 @@ export const stepUp = api(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
-          // The code emailed to the member's own address (never for an operator, never a factor
-          // that opens an operator surface).
+          // The code emailed to the member's own address: never for an operator, never a factor
+          // that opens an operator surface, and never for a member who has an authenticator app or
+          // a passkey (the emailed code is not allowed to replace the enrolled factor).
+          const enrolled = row.totp === true || row.passkeys > 0;
           const pending =
-            TOTP.test(code) && !a.operator ? await stepUpCodes.get({ user: a.userID }) : null;
+            TOTP.test(code) && !a.operator && !enrolled
+              ? await stepUpCodes.get({ user: a.userID })
+              : null;
           if (pending) {
             if (sameHash(pending.codeHash, codeHash(a.userID, code))) {
               await stepUpCodes.delete({ user: a.userID });
@@ -256,14 +269,25 @@ export const sendStepUpCode = api(
         },
         async () => {
           const uid = fromPublicId("user", a.userID);
-          const user = await db.queryRow<{ email: string; locale: string | null }>`
-            SELECT u.email, u.locale
+          const user = await db.queryRow<{
+            email: string;
+            locale: string | null;
+            totp: boolean | null;
+            passkeys: number;
+          }>`
+            SELECT u.email, u.locale, u."twoFactorEnabled" AS totp,
+                   (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys
             FROM session s JOIN "user" u ON u.id = s."userId"
             WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!user)
             throw coded.unauthenticated(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
+            );
+          if (user.totp === true || user.passkeys > 0)
+            throw coded.permissionDenied(
+              "identity_step_up_code_not_for_enrolled",
+              STEP_UP_CODE_ENROLLED,
             );
           const answer: SendStepUpCodeResponse = {
             sentTo: maskEmail(user.email),

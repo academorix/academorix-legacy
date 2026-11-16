@@ -4,6 +4,7 @@ import {
   cleanSiteMarks,
   isSiteMarkDay,
   publicSiteView,
+  siteBetaUnconfirmed,
   siteLanguageReadiness,
   sitePublishProblems,
   siteSafetyProblems,
@@ -103,6 +104,15 @@ describe.each(SITE_ACADEMIES.map((s) => [s.slug, s] as const))("the %s website",
     expect(publicSiteView(doc).pages.map((p) => p.path)).toEqual(shown);
     expect(shown).not.toContain("/trial");
     expect(doc.pages.filter((p) => p.hidden).map((p) => p.path)).toEqual(["/trial", "/register"]);
+  });
+
+  it("carries the academy's Beta confirmation for every Beta language it turns on, so an unchanged publish passes the Beta rule with no native reader's record", () => {
+    // The publish rule (marketing site-language-reads.ts requireBetaConfirmed) refuses a site that
+    // turns on a Beta language nobody confirmed: the demo academies must not hit it on the owner's
+    // first Publish (16 Nov: Hindi and Urdu on Elite, French and German on Ace).
+    expect(siteBetaUnconfirmed(doc, [])).toEqual([]);
+    expect(siteBetaUnconfirmed(coreOnly(doc), [])).toEqual([]);
+    for (const l of EXTRA_LANGUAGES[_slug] ?? []) expect(doc.betaConfirmed).toContain(l);
   });
 
   it("writes every text in every language the site offers: the shipped three everywhere, the new languages on the home page", () => {

@@ -198,6 +198,36 @@ describe("the code emailed for a step-up", () => {
     expect(await stepUpCodes.get({ user: u.userId })).toBeUndefined();
   });
 
+  it("is refused to a member who has an authenticator app: the emailed code never replaces the enrolled factor", async () => {
+    const mail = `${testSlug("se")}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Enrolled Test",
+      password,
+      givenName: "Enrolled",
+      familyName: "Test",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    // A code asked for before the factor was turned on stays unusable afterwards.
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    const real = devStepUpCode(u.userId)!;
+    const uid = fromPublicId("user", u.userId);
+    await getAuth().api.enableTwoFactor({
+      headers: new Headers({ authorization: `Bearer ${tok}` }),
+      body: { password },
+    });
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
+    await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${uid}`;
+    expect(await code(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a }))).toBe(
+      "permission_denied",
+    );
+    expect(
+      await code(identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a })),
+    ).toBe("permission_denied");
+    expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(false);
+  });
+
   it("is refused for an operator and inside a support session", async () => {
     const a = await auth();
     expect(

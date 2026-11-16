@@ -8,7 +8,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 | Initiator | Requirement |
 | --- | --- |
-| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. |
+| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. A member who has no authenticator app and no passkey may confirm with the code emailed to their own address (`POST /identity/me/step-up/code`, board EditorStepUp; recorded 16 Nov 2026, security review): the mailbox is then the only factor they have. A member who HAS an authenticator app or a passkey is refused the emailed code at both ends (it never replaces the enrolled factor), and an operator never confirms by email. |
 | Platform operator | On the support roster, a written reason; audited. |
 
 ## Lifecycle

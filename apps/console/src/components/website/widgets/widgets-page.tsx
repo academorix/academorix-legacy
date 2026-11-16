@@ -4,11 +4,12 @@ import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { PageTabs, useUrlView, ViewSegment } from "@/components/dashboard/layout";
+import { useUrlView } from "@/components/dashboard/layout";
 import { PageHeader } from "@/components/dashboard/ui";
 import { EmptyState, ErrorState, Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { EditorPageTabs, EditorSegment } from "../editor-bits";
 import { WebsiteStrings } from "../website-strings";
 import { KeysTab } from "./keys-tab";
 import { SavedWidgetsTab } from "./saved-widgets";
@@ -155,7 +156,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
       )
     ) : (
       <span className="flex flex-wrap items-center gap-2">
-        <ViewSegment<(typeof PERIODS)[number]>
+        <EditorSegment<(typeof PERIODS)[number]>
           ariaLabel={w("console.website.widgets.usage.period")}
           options={[
             { id: "7", label: w("console.website.widgets.usage.days", { days: 7 }) },
@@ -214,7 +215,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
           {w("console.website.widgets.notLive.body")}
         </Notice>
       ) : null}
-      <PageTabs<Tab>
+      <EditorPageTabs<Tab>
         ariaLabel={title}
         tabs={[
           {

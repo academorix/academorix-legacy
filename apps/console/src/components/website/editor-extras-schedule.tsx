@@ -22,7 +22,6 @@ import { Clock } from "@gravity-ui/icons";
 import { Button, Label } from "@heroui/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ClockField, DayField, Notice, notify, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
@@ -31,6 +30,7 @@ import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
 import { changeLines } from "./publish-model";
 import { publishOutcome } from "./website-model";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * Scheduled publishing in the Website editor (canvas EditorSchedule). A schedule publishes the
@@ -171,13 +171,12 @@ export function ScheduleWhen({
     <div className="grid gap-3">
       <div className="grid gap-1.5">
         <Label>{t("console.website.schedule.when")}</Label>
-        <ViewSegment<When>
+        <EditorSegment<When>
           ariaLabel={t("console.website.schedule.when")}
           options={[
             { id: "now", label: t("console.website.schedule.now") },
             { id: "later", label: t("console.website.schedule.later") },
           ]}
-          size="sm"
           value={value.when}
           onChange={(when) => onChange({ ...value, when })}
         />

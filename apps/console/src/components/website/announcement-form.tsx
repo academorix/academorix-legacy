@@ -13,7 +13,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { ViewSegment } from "@/components/dashboard/layout";
+
 import { formatShortDate } from "@/components/dashboard/format";
 import { Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -22,6 +22,7 @@ import { DUBAI_OFFSET, DubaiDateTimeField, daysUntil, dubaiLabel, dubaiShort } f
 import { LangText, dirOf, type LangProps } from "./fields";
 import { StatusRow } from "./panel-bits";
 import { withText } from "./website-model";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * The announcement bar's settings (canvas EditorAnnouncementBar): the message (one line, the
@@ -212,7 +213,7 @@ export function AnnouncementForm({
           onChange={(v) => set({ text: withText(a.text, lp.lang, v) })}
         >
           <div className="flex items-baseline justify-between gap-2">
-            <Label className="type-small font-medium!">
+            <Label className="text-[13px] leading-snug font-semibold">
               {t("console.website.announcement.message")}
             </Label>
             <span
@@ -245,14 +246,13 @@ export function AnnouncementForm({
       </div>
 
       <div className="grid gap-2">
-        <span className="type-small font-medium!">
+        <span className="text-[13px] leading-snug font-semibold">
           {t("console.website.announcement.link")}{" "}
           <span className="font-normal text-muted">
             {t("console.website.announcement.optional")}
           </span>
         </span>
-        <ViewSegment<Mode>
-          fullWidth
+        <EditorSegment<Mode>
           ariaLabel={t("console.website.announcement.link")}
           options={[
             { id: "offer", label: t("console.website.announcement.linkOffer") },
@@ -310,7 +310,7 @@ export function AnnouncementForm({
             value={pending.href.startsWith("/") ? "" : pending.href}
             onChange={(v) => commit({ ...pending, href: v.trim(), offerRef: null })}
           >
-            <Label className="type-small font-medium!">
+            <Label className="text-[13px] leading-snug font-semibold">
               {t("console.website.announcement.addressLabel")}
             </Label>
             <Input dir="ltr" inputMode="url" placeholder="https://" /* i18n-ignore: URL scheme */ />

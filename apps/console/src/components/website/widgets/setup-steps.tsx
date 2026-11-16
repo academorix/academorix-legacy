@@ -45,7 +45,6 @@ import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { formatShortDate, formatTime } from "@/components/dashboard/format";
@@ -85,6 +84,7 @@ import {
   type WidgetVersion,
   type WidgetTheme,
 } from "./widgets-model";
+import { EditorSegment } from "../editor-bits";
 
 /*
  * The six steps' bodies of "Add a widget to your site" (canvas EmbedSetup steps 1 to 3,
@@ -241,7 +241,7 @@ export function StyleStep({
       </div>
       <div className="flex flex-col gap-2">
         <GroupLabel>{w("console.website.widgets.theme.label")}</GroupLabel>
-        <ViewSegment<WidgetTheme>
+        <EditorSegment<WidgetTheme>
           ariaLabel={w("console.website.widgets.theme.label")}
           options={[
             { id: "auto", label: w("console.website.widgets.theme.auto") },
@@ -958,7 +958,7 @@ export function CodeStep({
 
       <div className="flex flex-col gap-2">
         <GroupLabel>{w("console.website.widgets.code.version")}</GroupLabel>
-        <ViewSegment<WidgetVersion>
+        <EditorSegment<WidgetVersion>
           ariaLabel={w("console.website.widgets.code.version")}
           options={[
             { id: "latest", label: w("console.website.widgets.code.latest") },

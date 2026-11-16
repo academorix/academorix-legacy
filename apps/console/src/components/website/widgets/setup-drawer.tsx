@@ -5,14 +5,7 @@ import {
   useSavedWidgets,
 } from "@academorix/api/react";
 import type { SavedWidgetWire } from "@academorix/domain";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowsExpandHorizontal,
-  Check,
-  LayoutSideContentLeft,
-  Xmark,
-} from "@gravity-ui/icons";
+import { ArrowLeft, ArrowRight, Check, Eye, LayoutColumns, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -295,7 +288,7 @@ function SetupFlow({
       >
         <Sheet.Header className="flex flex-row items-start gap-2 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex min-w-0 grow flex-col gap-0.5">
-            <Sheet.Heading className="type-h3">
+            <Sheet.Heading className="type-title">
               {w("console.website.widgets.drawer.title")}
             </Sheet.Heading>
             <span className="type-caption text-muted" aria-live="polite">
@@ -310,9 +303,10 @@ function SetupFlow({
                 ? "console.website.widgets.drawer.hidePreview"
                 : "console.website.widgets.drawer.showPreview",
             )}
+            on={previewOn}
             onPress={() => onPreview(!previewOn)}
           >
-            <LayoutSideContentLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            <Eye aria-hidden className="size-4" />
           </IconButton>
           <IconButton
             label={w(
@@ -322,7 +316,7 @@ function SetupFlow({
             )}
             onPress={() => onNarrow(!narrow)}
           >
-            <ArrowsExpandHorizontal aria-hidden className="size-4" />
+            <LayoutColumns aria-hidden className="size-4" />
           </IconButton>
           <IconButton
             label={w("console.website.widgets.drawer.close")}
@@ -376,14 +370,25 @@ function IconButton({
   label,
   onPress,
   children,
+  on,
 }: {
   label: string;
   onPress: () => void;
   children: ReactNode;
+  /** The toggle is on: the board draws it with the brand-mark edge (`iconbtn on`). */
+  on?: boolean;
 }) {
   return (
     <Tooltip delay={300}>
-      <Button isIconOnly aria-label={label} size="sm" variant="ghost" onPress={onPress}>
+      <Button
+        isIconOnly
+        aria-label={label}
+        aria-pressed={on}
+        className={clsx("rounded-[4px]", on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]")}
+        size="sm"
+        variant="ghost"
+        onPress={onPress}
+      >
         {children}
       </Button>
       <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
@@ -420,24 +425,24 @@ function StepHead({ step, stepName }: { step: number; stepName: (i: number) => s
           />
         ))}
       </span>
-      <ol className="grid grid-cols-6 gap-1">
+      <ol className="flex justify-between gap-x-3">
         {states.map((s, i) => (
           <li
             key={STEPS[i]}
             aria-current={s === "current" ? "step" : undefined}
             className={clsx(
-              "type-caption flex min-w-0 items-start gap-1 leading-tight",
-              s === "current" ? "font-semibold text-foreground" : "text-muted",
+              "flex min-w-0 items-start gap-1 text-xs leading-tight",
+              s === "current" ? "font-semibold! text-foreground" : "text-muted",
             )}
           >
             {s === "done" ? (
               <>
                 <Check aria-hidden className="mt-px size-3 shrink-0 text-mark" />
-                <span className="truncate">{stepName(i)}</span>
+                <span className="whitespace-nowrap">{stepName(i)}</span>
                 <span className="sr-only">{w("console.website.widgets.drawer.stepDone")}</span>
               </>
             ) : (
-              <span className="truncate">
+              <span className="whitespace-nowrap">
                 {i + 1} {stepName(i)}
               </span>
             )}

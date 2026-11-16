@@ -22,7 +22,7 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { ViewSegment } from "@/components/dashboard/layout";
+
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -39,6 +39,7 @@ import {
   pruned,
 } from "./news-post";
 import { ImageField, StoredThumb, useSitePictures } from "./panel-pictures";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * One post, as the EditorNewsPost board draws it: a screen over the editor with the posts on the
@@ -312,8 +313,7 @@ function Screen({
           className="hidden min-h-0 flex-col border-e border-separator lg:flex"
         >
           <div className="px-4 pt-3">
-            <ViewSegment<"posts" | "topics">
-              fullWidth
+            <EditorSegment<"posts" | "topics">
               ariaLabel={t("console.website.newsScreen.news")}
               options={[
                 { id: "posts", label: t("console.website.newsScreen.posts") },
@@ -412,7 +412,7 @@ function Screen({
           className="flex min-h-0 flex-col"
         >
           <div className="flex flex-wrap items-center gap-3 border-b border-separator px-4 py-2">
-            <ViewSegment<"write" | "preview">
+            <EditorSegment<"write" | "preview">
               ariaLabel={t("console.website.newsScreen.writeOrPreview")}
               options={[
                 { id: "write", label: t("console.website.newsScreen.write") },
@@ -422,7 +422,7 @@ function Screen({
               onChange={setMode}
             />
             <span className="grow" />
-            <ViewSegment<SiteLocale>
+            <EditorSegment<SiteLocale>
               ariaLabel={t("console.website.newsScreen.language")}
               options={locales.map((l) => ({ id: l, label: NATIVE_LANGUAGE[l] }))}
               value={lang}

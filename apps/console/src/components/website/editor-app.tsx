@@ -17,7 +17,6 @@ import { useTenant } from "@academorix/tenancy";
 import { CircleCheck, CircleXmark, Clock, Xmark } from "@gravity-ui/icons";
 import { Suspense, useState, type ReactNode } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout";
 import { Notice, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { useConsoleSession } from "@/lib/console-session";
@@ -27,6 +26,7 @@ import { EditorCrest } from "./editor-crest";
 import { Toggle } from "./fields";
 import { sectionHeading } from "./website-model";
 import { useWordsIn } from "./widgets/strings";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * Website settings, App (canvas EditorApp): which app the website promotes and where. The app
@@ -448,21 +448,19 @@ function BannerPreview({
     <>
       <div className="flex flex-wrap items-center gap-2">
         <b className="type-small flex-1">{heading}</b>
-        <ViewSegment<"iphone" | "android">
+        <EditorSegment<"iphone" | "android">
           ariaLabel={t("console.website.app.device")}
           options={[
             { id: "iphone", label: t("console.website.app.iphone") },
             { id: "android", label: t("console.website.app.android") },
           ]}
-          size="sm"
           value={device}
           onChange={setDevice}
         />
         {langs.length > 1 ? (
-          <ViewSegment<SiteLocale>
+          <EditorSegment<SiteLocale>
             ariaLabel={t("console.website.app.language")}
             options={langs.map((l) => ({ id: l, label: l === "ar" ? "ع" : l.toUpperCase() }))}
-            size="sm"
             value={shownLang}
             onChange={setShownLang}
           />

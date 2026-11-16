@@ -19,7 +19,7 @@ import { useState, type ReactNode } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { formatDateTime } from "@/components/dashboard/datetime";
-import { ViewSegment } from "@/components/dashboard/layout";
+
 import {
   EmptyState,
   ErrorState,
@@ -36,6 +36,7 @@ import { NATIVE_LANGUAGE } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
 import { compareVersions, type CompareRow, type CompareValue } from "./publish-model";
 import { changeCount } from "./website-model";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * Version history (canvas EditorHistory): every publish of the website is kept (the last 50, none
@@ -487,13 +488,12 @@ function Compare({
               : t("console.website.history.differences", { count: differences })}
           </span>
         </span>
-        <ViewSegment<"diff" | "all">
+        <EditorSegment<"diff" | "all">
           ariaLabel={t("console.website.history.show")}
           options={[
             { id: "diff", label: t("console.website.history.showDiff") },
             { id: "all", label: t("console.website.history.showAll") },
           ]}
-          size="sm"
           value={all ? "all" : "diff"}
           onChange={(v) => onAll(v === "all")}
         />

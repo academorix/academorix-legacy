@@ -5,7 +5,6 @@ import { useTenant } from "@academorix/tenancy";
 import { Eye } from "@gravity-ui/icons";
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { EmailSample } from "@/components/dashboard/settings/branding-editor/email-sample";
 import {
   CoachSample,
@@ -28,6 +27,7 @@ import { THEME_DEFS } from "@/lib/theme-defs";
 
 import { useBrandDraft } from "./brand-draft";
 import type { SurfaceProps } from "./slot-types";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * The preview switcher's other surfaces (plan sites-builder-2026-11-12 §7.4; ui.md §5d "Preview
@@ -99,13 +99,12 @@ function ModeSwitch({
 }) {
   const t = useT();
   return (
-    <ViewSegment<PreviewMode>
+    <EditorSegment<PreviewMode>
       ariaLabel={t("theming.branding.preview.mode")}
       options={[
         { id: "light", label: t("theming.mode.light") },
         { id: "dark", label: t("theming.mode.dark") },
       ]}
-      size="sm"
       value={value}
       onChange={onChange}
     />

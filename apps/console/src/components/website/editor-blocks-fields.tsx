@@ -105,7 +105,9 @@ function LinkPicture({
   if (image)
     return (
       <div className="grid gap-3">
-        <span className="type-small font-medium!">{t("console.website.blocks.picture.title")}</span>
+        <span className="text-[13px] leading-snug font-semibold">
+          {t("console.website.blocks.picture.title")}
+        </span>
         <div className="flex items-start gap-3">
           <StoredThumb className="w-28" imageKey={image.key} />
           <span className="type-caption min-w-0 flex-1 text-muted">
@@ -128,7 +130,9 @@ function LinkPicture({
     );
   return (
     <div className="grid gap-2">
-      <span className="type-small font-medium!">{t("console.website.blocks.picture.title")}</span>
+      <span className="text-[13px] leading-snug font-semibold">
+        {t("console.website.blocks.picture.title")}
+      </span>
       <p className="type-caption text-muted">
         {kind === "video"
           ? t("console.website.blocks.picture.helpVideo")

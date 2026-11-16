@@ -6,6 +6,7 @@ import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { useOverlayLayer } from "@/components/dashboard/drawer";
+import { useUrlView } from "@/components/dashboard/layout/view-segment";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
@@ -29,6 +30,10 @@ import "./editor-theme.css";
 export interface EditorTab<T extends string> {
   id: T;
   label: ReactNode;
+  /** A count after the label, in the board's small round chip. */
+  count?: number | null;
+  /** The panel (when the tabs own their panels, see EditorPageTabs). */
+  content?: ReactNode;
 }
 
 /** The board's tab bar (`.tabs`): 14 px words, 20 px apart, the chosen one 600 with a 3 px line. */
@@ -39,14 +44,17 @@ export function EditorTabs<T extends string>({
   onChange,
   children,
   className,
+  inset = "px-4",
 }: {
   ariaLabel: string;
   tabs: readonly EditorTab<T>[];
   value: T;
   onChange: (v: T) => void;
   /** The panels. */
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
+  /** The list's side padding (the Website editor's column has 16 px; a page has none). */
+  inset?: string;
 }) {
   return (
     <Tabs
@@ -55,7 +63,7 @@ export function EditorTabs<T extends string>({
       variant="secondary"
       onSelectionChange={(k) => onChange(String(k) as T)}
     >
-      <Tabs.ListContainer className="shrink-0 px-4">
+      <Tabs.ListContainer className={clsx("shrink-0", inset)}>
         <Tabs.List aria-label={ariaLabel} className="w-max min-w-0 gap-5">
           {tabs.map((tab) => (
             <Tabs.Tab
@@ -64,6 +72,11 @@ export function EditorTabs<T extends string>({
               id={tab.id}
             >
               {tab.label}
+              {tab.count != null ? (
+                <span className="ms-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-default px-1 text-[11px] leading-none font-semibold tabular-nums text-default-foreground">
+                  {tab.count}
+                </span>
+              ) : null}
               <Tabs.Indicator className="h-[3px] bg-[var(--mark)]" />
             </Tabs.Tab>
           ))}
@@ -71,6 +84,42 @@ export function EditorTabs<T extends string>({
       </Tabs.ListContainer>
       {children}
     </Tabs>
+  );
+}
+
+/**
+ * Tabs that own their panels and the address (`?tab=`), drawn as the board's tab bar with counts
+ * (canvas EmbedKeys "Widgets 3, Keys 5, Usage"): the Widgets page.
+ */
+export function EditorPageTabs<T extends string>({
+  ariaLabel,
+  tabs,
+  param = "tab",
+}: {
+  ariaLabel: string;
+  tabs: readonly EditorTab<T>[];
+  param?: string;
+}) {
+  const [value, set] = useUrlView(
+    param,
+    tabs.map((x) => x.id),
+    tabs[0]!.id,
+  );
+  return (
+    <EditorTabs
+      ariaLabel={ariaLabel}
+      className="flex-none"
+      inset="px-0"
+      tabs={tabs}
+      value={value}
+      onChange={set}
+    >
+      {tabs.map((x) => (
+        <Tabs.Panel key={x.id} className="p-0 pt-4" id={x.id}>
+          {x.content}
+        </Tabs.Panel>
+      ))}
+    </EditorTabs>
   );
 }
 

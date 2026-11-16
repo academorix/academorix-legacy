@@ -315,7 +315,7 @@ function KeysTable({
             <Button
               aria-label={w("console.website.widgets.keys.rotateA11y", { name: k.name })}
               size="sm"
-              variant="ghost"
+              variant="outline"
               onPress={() => onRotate(k)}
             >
               {/* rtl-physical: a rotation arrow turns the same way in every language */}
@@ -324,8 +324,9 @@ function KeysTable({
             </Button>
             <Button
               aria-label={w("console.website.widgets.keys.revokeA11y", { name: k.name })}
+              className="border-danger text-danger"
               size="sm"
-              variant="danger-soft"
+              variant="outline"
               onPress={() => onRevoke(k)}
             >
               {w("console.website.widgets.keys.revoke")}
@@ -365,7 +366,8 @@ function KeysTable({
       </>
     );
   // Wider: the board's table, a key's "seen on" note as a full-width row right under it.
-  const th = "type-small px-3 py-2 text-start font-medium! text-muted";
+  const th =
+    "px-4 py-3 text-start text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal rtl:normal-case";
   return (
     <div className="overflow-x-auto">
       <table className="type-small w-full min-w-[880px]">

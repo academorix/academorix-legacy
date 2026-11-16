@@ -6,7 +6,6 @@ import { Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import { Suspense, useEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout";
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StatusChip } from "@/components/platform";
 import { ExternalMark } from "@/components/platform/external-link";
@@ -28,6 +27,7 @@ import {
   WIDGET_SECTION,
   type WidgetDraft,
 } from "./widgets-model";
+import { EditorSegment } from "../editor-bits";
 
 /*
  * The set-up drawer's live preview (canvas EmbedSetup / EmbedSnippet `.w6-pane`): the widget on a
@@ -144,7 +144,7 @@ export function WidgetPreview({
           />
         )}
         <span className="grow" />
-        <ViewSegment<PreviewDevice>
+        <EditorSegment<PreviewDevice>
           ariaLabel={w("console.website.widgets.preview.device")}
           options={[
             { id: "phone", icon: Smartphone },
@@ -159,7 +159,7 @@ export function WidgetPreview({
           value={device}
           onChange={setDevice}
         />
-        <ViewSegment<PreviewTheme>
+        <EditorSegment<PreviewTheme>
           ariaLabel={w("console.website.widgets.preview.theme")}
           options={[
             { id: "light", label: w("console.website.widgets.theme.light") },
@@ -169,7 +169,7 @@ export function WidgetPreview({
           onChange={setTheme}
         />
         {locales.length > 1 ? (
-          <ViewSegment<SiteLocale>
+          <EditorSegment<SiteLocale>
             ariaLabel={w("console.website.widgets.preview.language")}
             options={locales.map((l) => ({
               id: l,

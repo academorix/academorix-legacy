@@ -19,7 +19,8 @@ function Mini({ className, children }: { className?: string; children: ReactNode
   return (
     <span
       className={clsx(
-        "flex aspect-[5/3] w-full flex-col justify-center gap-1 overflow-hidden bg-surface p-2",
+        "flex aspect-[5/3] w-full flex-col justify-center gap-1 overflow-hidden p-2",
+        className?.includes("bg-") ? undefined : "bg-surface",
         className,
       )}
     >

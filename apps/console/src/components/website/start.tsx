@@ -52,7 +52,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode, type SVGProp
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { ViewSegment } from "@/components/dashboard/layout/view-segment";
+
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import {
   ErrorState,
@@ -74,6 +74,7 @@ import { startPages, type StartPageRow } from "./start-pages";
 import { useSiteTemplatePreview, useSiteTemplates } from "./wording-api";
 import { useOwnDomainPrice } from "./publish-words";
 import { siteOrigin, type Device } from "./website-model";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * Create your website (canvas EditorStart, SiteTemplates): a drawer over the scrim in three steps.
@@ -646,7 +647,7 @@ function StartPreview({
         <b className="type-small font-semibold!">{t("console.website.start.preview")}</b>
         <StatusChip icon={Pencil} label={t("console.website.start.previewDraft")} tone="warning" />
         <span className="grow" />
-        <ViewSegment<Device>
+        <EditorSegment<Device>
           ariaLabel={t("console.website.device.label")}
           options={DEVICES.map((id) => ({
             id,
@@ -657,7 +658,7 @@ function StartPreview({
           value={device}
           onChange={setDevice}
         />
-        <ViewSegment<(typeof THEMES)[number]>
+        <EditorSegment<(typeof THEMES)[number]>
           ariaLabel={t("console.website.start.previewTheme")}
           options={THEMES.map((id) => ({
             id,
@@ -667,7 +668,7 @@ function StartPreview({
           onChange={setTheme}
         />
         {doc.locales.length > 1 ? (
-          <ViewSegment<SiteLocale>
+          <EditorSegment<SiteLocale>
             ariaLabel={t("console.settings.website.language")}
             options={doc.locales.map((id) => ({
               id,

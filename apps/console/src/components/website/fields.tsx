@@ -3,12 +3,12 @@ import { ArrowDown, ArrowUp, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Switch, TextArea, TextField } from "@heroui/react";
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ChoiceCards } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { arrayMove, newLink, withText } from "./website-model";
+import { EditorSegment } from "./editor-bits";
 
 /*
  * The Website editor's form fields (the end panel; canvas EditorMain, EditorLiveSection). Text
@@ -140,7 +140,7 @@ export function AllLangText({
   const id = useId();
   return (
     <fieldset aria-describedby={help ? `${id}-help` : undefined} className="grid min-w-0 gap-1.5">
-      <legend className="type-small mb-1.5 font-medium!">{label}</legend>
+      <legend className="mb-1.5 text-[13px] leading-snug font-semibold">{label}</legend>
       {locales.map((l) => {
         const text = value?.[l] ?? "";
         return (
@@ -303,13 +303,13 @@ export function PictureChoice<T extends string>({
   const id = useId();
   return (
     <div className="grid gap-2">
-      <span className="type-small font-medium!" id={id}>
+      <span className="text-[13px] leading-snug font-semibold" id={id}>
         {label}
       </span>
       <ChoiceCards<T>
         ariaLabel={label}
-        className={options.length === 4 ? "grid-cols-2!" : undefined}
         isDisabled={isDisabled}
+        look="board"
         options={options}
         value={value ?? fallback}
         onChange={onChange}
@@ -335,11 +335,10 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div className="grid gap-1.5">
-      <span aria-hidden className="type-small font-medium!">
+      <span aria-hidden className="text-[13px] leading-snug font-semibold">
         {label}
       </span>
-      <ViewSegment<T>
-        fullWidth
+      <EditorSegment<T>
         ariaLabel={label}
         options={options}
         value={value ?? fallback}
@@ -509,7 +508,7 @@ export function FieldGroup({
 export function ListHead({ label, count, id }: { label: string; count?: string; id?: string }) {
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-2">
-      <span className="type-small font-medium!" id={id}>
+      <span className="text-[13px] leading-snug font-semibold" id={id}>
         {label}
       </span>
       {count ? <span className="type-caption shrink-0 text-muted">{count}</span> : null}

@@ -21671,6 +21671,19 @@ export namespace marketing {
          * Set when the file was deleted (unused for 30 days).
          */
         removed: boolean
+
+        /**
+         * When the PDF was added (ISO instant) and by whom (a name as identity has it now).
+         */
+        addedAt: string
+
+        addedByName: string | null
+        /**
+         * When a draft stopped naming it (ISO instant) and who saved that; null while it is in use.
+         */
+        removedAt: string | null
+
+        removedByName: string | null
     }
 
     export interface SiteEditorV2Wire {
@@ -21728,6 +21741,12 @@ export namespace marketing {
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
         brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
     }
 
     export interface SiteEditorWire {
@@ -21785,6 +21804,11 @@ export namespace marketing {
         smsProvider: string | null
 
         programmes: SiteFormProgrammeWire[]
+        /**
+         * The registration form is on (Settings, Forms): a Register form section needs it.
+         */
+        registerReady: boolean
+
         /**
          * EditorForms "Enrolment team · 3": the members who work leads (`leads.manage`).
          */
@@ -22107,6 +22131,12 @@ export namespace marketing {
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
         brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
     }
 
     /**
@@ -22215,6 +22245,12 @@ export namespace marketing {
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
         brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
     }
 
     export interface SiteTemplateChoice {
@@ -24182,13 +24218,14 @@ export namespace marketing {
         }
 
         /**
-         * "Ask <name> for access": the operators who administer the roster, by name. Any signed-in operator
-         * may read it, with or without `website_content` (the no-permission screen needs it); nobody else
-         * gets an answer. Names only, never an address or a capability list.
+         * "Ask <name> for access": the operators who administer the roster, by name and work address. Any
+         * signed-in operator may read it, with or without `website_content` (the no-permission screen needs
+         * it, with a mail link); nobody else gets an answer. Never a capability list.
          */
         public async opsRosterAdmins(): Promise<{
     admins: {
         name: string
+        email: string | null
     }[]
 }> {
             // Now make the actual call to the API
@@ -24196,6 +24233,7 @@ export namespace marketing {
             return await resp.json() as {
     admins: {
         name: string
+        email: string | null
     }[]
 }
         }
@@ -44873,6 +44911,11 @@ export namespace tenancy {
         since: string | null
 
         source: AddOnSource | null
+        /**
+         * Not running: when its last stretch ended (ISO), so the Website editor can say "Add-on ended";
+         * null while it runs or when it never ran.
+         */
+        endedAt: string | null
     }
 
     export interface AcademyBillingWire {
@@ -53391,6 +53434,7 @@ export namespace src {
         kind: "download"
         title: SiteText
         body?: SiteText
+        label?: SiteText
         /**
          * Null when the file is not ready (still being checked) or was removed.
          */
@@ -53746,6 +53790,7 @@ export namespace src {
         logo?: PublicSiteImage | null
         href?: string | null
         group?: SitePartnerGroup
+        icon?: SitePictogram | null
     }
 
     export interface PublicPartnersSection {
@@ -53992,6 +54037,11 @@ export namespace src {
         service: SiteSocialService
         image?: PublicSiteImage | null
         /**
+         * True when the post no longer exists on its service (`SiteSocialPostState`); absent = fine.
+         */
+        gone?: boolean
+
+        /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
         id: string
@@ -54174,8 +54224,24 @@ export namespace src {
      */
     export interface SiteAppSection {
         kind: "app"
+        /**
+         * The section's heading (required to publish: canvas EditorSectionAppDownload "Add a title").
+         */
         title?: SiteText
+
+        /**
+         * The short line under it (≤ `SITE_BLOCK_LIMITS.appIntro`).
+         */
         intro?: SiteText
+
+        /**
+         * What the section offers, each on unless switched off (canvas EditorSectionAppDownload "App
+         * Store badge", "Google Play badge", "QR code on computers"). At least one must be on to publish.
+         */
+        appStore?: boolean
+
+        googlePlay?: boolean
+        qr?: boolean
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
@@ -54333,12 +54399,19 @@ export namespace src {
          * When the add-on became active (ISO instant); null when not taken.
          */
         since: string | null
+
+        /**
+         * `ended`: when the add-on stopped (ISO instant); null otherwise.
+         */
+        endedAt: string | null
     }
 
     /**
-     * The branded app add-on's state (canvas EditorApp): not taken, in the stores' review, or live.
+     * The branded app add-on's state (canvas EditorApp, EditorSectionAppDownload): not taken, in the
+     * stores' review, live, or `ended` (it was live, the add-on stopped: the site promotes the Academorix
+     * app by itself and the editor says "Add-on ended").
      */
-    export type SiteBrandedAppStatus = "none" | "in_review" | "live"
+    export type SiteBrandedAppStatus = "none" | "in_review" | "live" | "ended"
 
     export type SiteCadence = "monthly" | "termly" | "annual"
 
@@ -54583,6 +54656,11 @@ export namespace src {
         title: SiteText
 
         body?: SiteText
+        /**
+         * The button's words ("Download the timetable", ≤ `SITE_BLOCK_LIMITS.downloadLabel`); none = the site's own.
+         */
+        label?: SiteText
+
         file?: SiteDownloadFile | null
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
@@ -55342,12 +55420,32 @@ export namespace src {
          * approved official photo served through `/sites/image` by its `stf_…` key.
          */
         coach?: SiteLiveCoach | null
+
+        /**
+         * Programmes: the team's latest played match as a card line ("Latest: won 3 to 1 on 8 Nov",
+         * canvas TeamWebsiteSwitches). Only while the team's Results switch is on, its scores show and it
+         * is over 9; null otherwise. Structured, never words: the site says it in the visitor's language.
+         */
+        latest?: SiteLiveLatest | null
     }
 
     /**
      * The sections whose content is read from the academy's records at render time.
      */
     export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches" | "coaches"
+
+    /**
+     * A team's latest played match, as a programme card carries it (`SiteLiveItem.latest`): the outcome
+     * and the score from our side, the day (`YYYY-MM-DD`, the venue's wall clock) and the opponent as
+     * the academy typed it. Present only while the team's scores show (never under 9).
+     */
+    export interface SiteLiveLatest {
+        outcome: SiteMatchOutcome
+        us: number
+        them: number
+        on: string
+        opponent: string | null
+    }
 
     /**
      * One fixture of a chosen team. `team` is that team's `key` in the same entry; `opponent` is the
@@ -55616,8 +55714,9 @@ export namespace src {
         topic: string
         /**
          * The post, per language, in the editor's small markup (one rich text editor): paragraphs apart
-         * by a blank line, `## ` a heading, `**bold**`, `[words](link)`, and a picture on its own line
-         * as `![caption](img_…)` naming one of `images`.
+         * by a blank line, `## ` a heading, `**bold**`, `*italic*`, `[words](link)`, lines starting `- ` a
+         * bulleted list, `1. ` a numbered list, `> ` a quote, and a picture on its own line as
+         * `![caption](img_…)` naming one of `images`.
          */
         body: SiteText
 
@@ -55699,8 +55798,9 @@ export namespace src {
         topic: string
         /**
          * The post, per language, in the editor's small markup (one rich text editor): paragraphs apart
-         * by a blank line, `## ` a heading, `**bold**`, `[words](link)`, and a picture on its own line
-         * as `![caption](img_…)` naming one of `images`.
+         * by a blank line, `## ` a heading, `**bold**`, `*italic*`, `[words](link)`, lines starting `- ` a
+         * bulleted list, `1. ` a numbered list, `> ` a quote, and a picture on its own line as
+         * `![caption](img_…)` naming one of `images`.
          */
         body: SiteText
 
@@ -55928,6 +56028,12 @@ export namespace src {
          * Default "partner".
          */
         group?: SitePartnerGroup
+
+        /**
+         * The mark drawn on the partner's tile when there is no logo (canvas EditorSectionPartners): a
+         * name of the brand pictogram set, never an upload. None: the site's award mark.
+         */
+        icon?: SitePictogram | null
     }
 
     /**
@@ -56850,6 +56956,17 @@ export namespace src {
         check: "limits"
         ok: boolean
         names: string[]
+    } | {
+        check: "pictures_described"
+        ok: boolean
+        missing: {
+            section: string
+            locale: SiteLocale
+        }[]
+    } | {
+        check: "preview"
+        ok: boolean
+        problems: string[]
     }
 
     /**

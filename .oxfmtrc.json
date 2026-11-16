@@ -35,6 +35,8 @@
     "apps/operator/index.html",
     "**/*.generated.ts",
     "packages/figentra/theming/css/roles.css",
+    "**/*.generated.json",
+    "docs/specs/oversight-api.openapi.json",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

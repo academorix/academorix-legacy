@@ -1,0 +1,355 @@
+# apps/oversight — agent guide
+
+Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
+(`packages/academorix/oversight-api/AGENTS.md`) first. The screens are drawn on the design canvas
+"Academorix command centre"; never invent a pattern that is not on the canvas or in `ui.md`.
+
+1. **Screens use hooks from `@academorix/oversight-api/react` only.** Never an adapter, never
+   `fetch`. Only `src/lib/backend.ts` imports the fixture and HTTP adapters
+   (`scripts/check-no-fixtures.mjs`).
+1a. **Writes in a form use the form's intent key.** A sheet or page with a form calls `useIntentKey()`
+    where the form mounts and passes `mutate(input, { intentKey })` (see `components/case-open-sheet.tsx`
+    and `components/request-sheet.tsx`), so a retry after a network failure replays the first attempt
+    instead of duplicating it. An edit of a record that more than one official can change sends the
+    `revision` its read carried and treats `aborted` as "reload and decide again". A cancelled call
+    (`isCancelled`) is never shown as an error.
+2. **Never compute privacy or permission.** Print `Count`, `Rate` and `BandedCount` through
+   `CountValue`, `RateValue` and `usePrivacyText`. Hide by `session.can.*` and row flags, never by
+   the role name.
+3. **Officials never see a child's name.** A named record appears only inside an approved request
+   view. Safeguarding appears as counts and times. An adult (an official, an academy's staff) is
+   drawn with the ONE shared avatar (`components/person-avatar.tsx`: `PersonAvatar` / `PersonLine`,
+   a local copy of the console's RoleAvatar pattern, to be replaced by the shared UI kit; never
+   import from apps/console, and no screen draws a face of its own). The server sends every named
+   adult a `picture` with a stable id (`seed`): the approved official photo (`kind: "photo"`, the
+   only picture with the verified mark) or `kind: "drawn"`, and the app draws the character that
+   seed gives (`characterIndex(seed)` from the package, one of the twelve in `public/people`).
+   Same person, same face on every screen; the demo's world spreads the seeds of one list so two
+   neighbours differ while the pool allows. A portrait is never lent to another person and a face
+   is never invented for a named person who has one on a board. Initials show only when no
+   picture was sent or no image loads, never a grey circle or a glyph.
+   An authority or an academy is an organisation and keeps its initials tile (`OrgTile`). A
+   child never has a picture.
+4. **No jurisdiction's word in a screen or in the catalogue.** No country, kind of area, national
+   identity scheme, currency, emergency number, and no "licence", "inspection", "case", "warning"
+   or band word written out: use the values `useI18n().t` fills in (`{licence}`, `{Inspections}`,
+   `{unit}`, `{area}`, `{minCount}`), `useI18n().band()`, and `useNames()` for the authority's own
+   area and office names (`scripts/check-strings.mjs`).
+5. **Every string through the catalogue** (`oversight.*`; English and Arabic are written with the
+   code, the other thirteen languages are produced by the translation run: a new key is added to
+   `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
+   geography never mirrors.
+5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
+    landing page's and the console's list). One registry, `src/lib/locales.ts`: code, own-script
+    name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
+    but en and ar), type family. A screen never writes `locale === "ar"`: it reads `useI18n().dir`
+    or the registry. A language is offered (`useOfferedLocales`) when the authority's profile lists
+    it AND its catalogue covers 90% of English (`packages/figentra/i18n/locales/oversight-coverage.json`,
+    generated); a catalogue may hold any part of English's keys and the rest shows English, never a
+    raw key. One shared picker (`components/language-picker.tsx`: the Beta chip with "Translated,
+    being read by native speakers") serves the sign-in and public headers, the account menu and the
+    demo menu. Digits are Latin and dates Gregorian in every language (React Aria's tag too);
+    a name the authority keeps in its languages is read with `useI18n().text` (own value, else
+    Arabic for ur and fa, else English). Type per script is `src/styles-languages.css` with the faces
+    in `public/fonts/kit-scripts.css`. Text grows 30 to 40% (de, ru, ml): a catalogue label wraps
+    (`wrap-break-word`), never `truncate`; names, figures and codes may still end in an ellipsis.
+    QA: `VITE_OVERSIGHT_ALL_LOCALES=1` (or, on a dev server only, `academorix.oversight.allLocales=1`
+    in localStorage) offers all fifteen and the pseudo-locales en-XA (accented, padded) and ar-XB
+    (right to left). How to add a language: `docs/standards/oversight-languages.md`.
+6. **Brand:** the authority's colour and heading face only (`src/lib/brand.tsx`). A brand
+   reaches the band, the active page's mark, main buttons, links and page titles: after the
+   theme engine runs, every token but `--accent*`, `--link`, `--mark`, `--keyline` and
+   `--font-display` is taken off again. Surfaces, text, lines, status chips, privacy marks, the
+   focus ring, map data colours and the Assistant's mark keep the Academorix colours in every
+   brand. A data mark (a bar, ring, line, chart series or progress) takes the authority's colour
+   (`--mark`, `bg-mark`) or its band's status colour, never the Academorix lime. Words on the brand colour use `text-accent-foreground`; a tile on it uses
+   `OrgTile tone="brand-reversed"`. "Powered by Academorix Oversight" sits at the foot of
+   the rail, the sign-in panel and public pages, never in the band.
+7. **The strip** "Beta preview · sample data" is on every screen while the session's environment is
+   `beta`.
+8. **Navigation** lives in `src/lib/nav.ts` and follows board CcRail: one unnamed group (Command
+   centre, Overview, Academies, Map, Alerts), Work, Insight; a role's own start page (call centre,
+   auditor, national view) comes first. A section without a built screen is not listed, nothing is
+   listed twice, each item shows its count from the session (hot with the words "serious" when one
+   is), and the Assistant opens from the top bar, never from the rail.
+9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
+   from aggregated hexagons in a response, never from points for people. Every map has the same
+   controls, alive pins and selected state (rule 15); `/map` is a work surface.
+10. **Nothing loads from another address** except the map's tile host. `public/_headers` carries
+    the Content-Security-Policy: no inline script (the before-paint script is `public/boot.js`),
+    no other host. A new outside host is added there and in the README, or not used.
+11. **Numbers inside a message** come from the formatter too: `{thousand}` and `{minCount}` are
+    filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
+12. **Deploy is prepared, not done.** `wrangler.jsonc` has the authority-host Worker (`worker/`, README "The
+    authority host"): bindings are names only, no secret value is ever written in a file. The Worker's
+    handler functions are pure and tested under Node (`worker/worker.test.ts`); the page calls only its own
+    origin (`/api`). The build lane wires CI and deploys (`README.md`). A page never holds a session token:
+    the cookie is HttpOnly and the three device calls are answered by the Worker without tokens.
+12a. **Two modes of the e2e** (`tests/e2e-auth`): MOCK (a stand-in for identity) and LIVE (the sign-in session's
+    instance); a report says which assertion ran where and never claims LIVE for the mock. The hybrid build
+    (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`) is for those journeys and development only.
+13. **Pages and lists use `src/components/kit-console/`**: local copies of the console's page and
+    list primitives, with the console's names and props, so the later swap to the shared UI kit is
+    mechanical. Every file there starts with "Local copy: to be replaced by the shared UI kit
+    after launch (see apps/console/src/components/<path>)". Never import from `apps/console` and
+    never depend on `@figentra/ui`. Bring a console primitive over only when a screen needs it,
+    under the same name; leave out console-only wiring (Refine, tenancy, the command menu) and
+    say so in the file's head.
+    - A page in the rail opens with `PageShell` (`list`, or `document` for a form or a text to
+      read) and one `PageHeader`; a page with no place in the rail (an academy, a case, a
+      request, a shared record, the minister's report) opens with `SubPageHeader`.
+    - A fixed, read-only table (a few rows of a figure, a comparison, a chart's "Show as table") is
+      `SummaryTable` (the console's name and props: `columns` of `{ id, header, cell, align }`; local copy
+      in `kit-console/summary-table.tsx`, with the row action and phone-scroll additions). Never a raw
+      `<table>` or a hand-built HeroUI `Table` (`scripts/check-console-rules.mjs`).
+    - A list of records is `ResourceTable`: the page owns search, filters and sort, and reads its
+      rows with `useCursorList(root, method, input, { tableId, getId })` (cursor paging over
+      `useOversightInfiniteList`; the first page is the remembered "20 per page"), because every
+      list is paged, filtered and sorted by the server. The foot (`LoadMoreFoot`) shows the
+      server's count ("20 of 1,240"), a "Load more" button (the keyboard way on), the next page
+      asked for by itself when the foot scrolls into view (five pages deep, then the button only)
+      and a failed following page with "Try again" while the rows stay. A changed filter, sort or
+      word is another query key, so the list starts at its first page. The header box of a list
+      with selection ticks the rows loaded and the table says so ("All 20 rows loaded are
+      selected. 214 match"). A header is `sortable` only when the call can order by it; never
+      sort, filter or sum rows in a screen (rule 13), and never by a number about children.
+      Typed search words stay in component state (debounced 250 ms), never in the address.
+    - Filters of a list are one `Filters` control (count, removable chips, Clear all). On a work
+      surface's toolbar it is `chips={false}`: one menu with the count, "Clear all" inside it, never a
+      row of chips.
+    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/lib/drawer.ts`
+      names the list of each kind of record); the entity drawer draws `RecordPager` from it. A
+      list built another way calls `usePublishListOrder`.
+    - An info icon is `InlineHelp`, a lock with a reason is `LockedReason`, an icon-only button
+      is `IconButton` (its name is its tooltip), an empty list is `EmptyState`, a failed read is
+      `ErrorState` (classed by the error; `QueryState` uses it).
+
+14. **Cross-surface rules of 15 Nov (owner), swept over every screen.**
+    - Every code is `components/code-field.tsx` (cells over one input; a code that arrives whole lands
+      90 ms per cell (the owner's number, not a token; 0 under reduced motion), a caret in the next cell, a success wave, one shake on a wrong code, settled under
+      reduced motion). No second code input.
+    - A link that leaves the app is an `ActionLink newTab` (the arrow leaving a box after the words,
+      mirrored in Arabic, new tab, "(opens in a new tab)" announced). No internal link carries it, and
+      an icon that looks like it is not used for anything else.
+    - A standalone link is an `ActionLink`: only its arrow moves 4 px on hover and focus, never an
+      underline; links inside a sentence stay underlined (`Pressable look="text"`).
+    - Chips in a row are one height (28 px, `styles.css`), buttons in a row one size, one primary
+      (accent) action per screen.
+    - Big figures (KPI, score, count) are `type-figure` or a KPI component (display face, 900, italic,
+      tabular); amounts are Barlow tabular; codes and references are `font-mono` (Geist Mono) inside
+      `dir="ltr"`; digits are Latin in Arabic too (`useFmt`).
+    - A point on a map is a button that names itself in a tooltip or card on hover and focus. On a page
+      press or tap opens its drawer (a tap shows the card first); on a work surface it chooses the
+      point and its details open in the aside (rule 15).
+
+15. **Work surfaces** (owner, 16 Nov 2026, `UI-STANDARD-NOTICE.md` "the work-surface layout", W1 to W12;
+    `ui.md` 5f). A route that is one surface people work on is laid out by `components/work-surface/`
+    and nothing else: the rail folds to icons on entry and gives the person's own state back on
+    leaving (`rail-fold.tsx`; hover, focus or the top bar's menu button open it over the content, "Keep
+    the menu open" pins it for work surfaces only); no page header (the breadcrumb says the place, the
+    views sit in the top bar through `TopBarView`); one 48 px toolbar over the surface with panel
+    toggles that are icon buttons (never the primary), one Filters menu, the mode switch and a More
+    menu; two docked panels that push the surface (`WorkSurfaceLayout`, `DockedPanel`: sidebar 320,
+    280 to 420; aside 360, 320 to 480; 200 ms in the `snap` token; the surface keeps 640 px, so
+    opening one closes the other when both do not fit; remembered per person and kind of page in
+    `localStorage`, numbers and flags only); the map fills the rest edge to edge; on a phone or a narrow
+    tablet (under 920 px) the surface is the whole screen and the list, the layers and the details
+    share one bottom sheet (peek, half, full). The rules are pure functions in `lib/work-surface.ts`
+    (tested in `work-surface.test.ts`): panel sizes and the 640 px rule, what is remembered, what a press
+    selects, which marks pulse (twelve in view at most), the staggered arrival (600 ms in all), the
+    shared hover key of a list row and its mark.
+    - **Details open in the aside, never in a dialog or a route drawer.** What is chosen is in the
+      address (`?sel=academy:<id>`, `cell:<id>`, `gap:<id>` ...). While a work surface is on screen it
+      registers with `lib/surface-selection.ts` and `useDrawers().open` hands it a record of the map
+      (academy, area, office, inspection), so links, the search, the Assistant and the links inside the
+      details all end in the aside; a case, an alert or a request keeps its drawer. Escape clears the
+      choice. `?drawer=` for a map record in the address is moved into `?sel=` on load.
+    - **Every mark is a button** that chooses it: a pin, a ring, a cell, a place outside the venues' reach,
+      a venue, a zone. An office's ring also flies in so it splits into its areas; an area's ring lists its
+      academies in the aside. Hovering a list row lights its mark and the other way round
+      (`work-surface/hover.tsx`); choosing a row flies to the mark. The sidebar is the keyboard and
+      screen-reader twin of the map.
+    - **Alive marks:** pins scale in once per load (never on a pan); zooming splits and merges rings with
+      motion (both zooms' rings stay in the page, the other one `data-hidden` and inert); a ring's count
+      ticks when it changes; a branch below standard (and a ring holding one) carries a 2 s ring pulse, the
+      only loop; hover and focus give an accent glow ring and the card; chosen is a solid accent ring, a
+      larger mark, its name shown and the rest desaturated (not faded: contrast stays). The stylesheet is
+      `.oversight-map [data-mark]` in `styles.css`; reduced motion switches off arrival, flight and pulse.
+    - **Controls** (`work-surface/map-controls.tsx`, on every map but the wall): bottom end corner, one stack of
+      40 px buttons with tooltips (zoom in and out, locate, fit everything in my reach, reset north and tilt
+      only while turned); locate asks the browser once, centres the map and keeps nothing; refused or
+      unavailable it fits to reach and says so. The wheel zooms on a work surface; a map inside a page needs
+      Ctrl or Command (MapLibre `cooperativeGestures`). One-line legend, scale and attribution at the bottom
+      start corner. No full-screen button.
+    - **Hand-built parts and why:** the docked panels and their splitter (HeroUI Pro `Resizable` sizes in
+      percentages and collapses by dragging; the rule needs pixel limits, a 640 px veto, an animated open and
+      close and a remembered width; chosen by design, not trialled); the rail's overlay slot (Pro's Sidebar
+      only pushes); the bottom sheet (Pro's Sheet is a modal with a scrim and the map stays in reach here);
+      the control buttons' names (Pro's locate and compass controls have English-only labels). Used from
+      HeroUI Pro: `Map` (root, markers, tooltips, controls group and buttons), `Sidebar` (the rail),
+      `AppLayout`, `Segment`; from HeroUI: `Tabs`, `Tooltip`, `Dropdown`, `Popover`, `Slider`.
+    - **Which Oversight routes are work surfaces** (decided from what each route is):
+
+      | Route | Work surface? | Why, and what applies |
+      | --- | --- | --- |
+      | `/map` (pins, heat map, coverage and the draw tool) | Yes | one map people work on: the whole layout |
+      | National view `/national` | No | KPIs, tables and a by-office list; it holds no map, so it is a dashboard |
+      | Command centre `/` | No (a map component) | a dashboard of counters, feeds and a map beside them: controls and alive pins only (W8, W9) |
+      | The wall `/wall` | Separate big-screen mode | no pointer, no rail, 1920 x 1080: fills the screen and its pins arrive once; no panels, no controls, no selection (it has no pointer) |
+      | Inspection routes `/inspections/route` | No (a map component) | a list of routes with a map beside it: the work is reading the routes; controls and alive pins only |
+      | Public register, a public academy, an academy's licence tab | No (a map component) | a small map inside a page: controls, `Ctrl`/`Command` + wheel, alive pins |
+      | Inspections calendar, cases, alerts, standards, reports, settings, forms | No | lists, forms, settings and a calendar that is a view of a list page keep the page layout |
+      | Inspector app, tablet checklist | No | a phone-frame app, not a map |
+
+## What the beta does and does not do
+
+Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
+beta behaves today, so a reader is not surprised.
+
+- **Data.** The app runs on the fixture by default and can run on the real server. `src/lib/backend.ts` reads
+  `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a
+  dynamic import loaded in fixture mode only, so an `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one
+  that does, and a fixture build that does not). The HTTP adapter is tested against the package's mock server
+  (`docs/specs/oversight-api.md` 7.9); `services/oversight` does not exist, so nothing has run against a real server (rows 21.2,
+  21.7). A 401 on any call refreshes the session query, so the sign-in shows in place on the same address.
+- **Try the app on the HTTP adapter with no backend** (development only, not the production path):
+  `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1 pnpm --filter @academorix/oversight dev` (beside another dev server:
+  `... pnpm --filter @academorix/oversight exec vite --port 3401 --strictPort`). The page answers its own `/api` calls from the
+  mock server, so the Demo menu and the academy side's sample owners do not show (`api.demo` is `null`); the session lives in
+  memory, so a reload signs out; in the console `__oversightMock.cookies.clear()` ends the session as an expired cookie would
+  and `__oversightMock.server.inject("getWall", new ApiError("unavailable", "x"))` makes a call fail. `VITE_OVERSIGHT_MOCK=1`
+  builds hold the fixture and `check-no-fixtures --dist` says so: never deploy one.
+- **Sign-in and session.** Officials never use passwords: single sign-on where the authority connected it, otherwise a passkey,
+  with a second factor and a step-up (a code) before a named record or an approval. Before sign-in the app reads only the
+  presentation-safe `useSignInContext(hostname)` (brand, languages, methods, legal; `unknown_host` is a state, drawn by
+  `UnknownHostScreen`); the jurisdiction profile is `useSession().data.profile`, behind the session, and the public register and
+  portal publish their own public part (`usePublishProfile`). **On a real server** (`VITE_OVERSIGHT_DATA=http`) the sign-in
+  (`AuthoritySignInScreen`) has no field: a button per method links to the Worker's `/auth/start`, which does the PKCE round trip
+  through the Academorix sign-in host's `/custom-host` page and sets the host session cookie; `getSession` is first asked of
+  `GET /identity/authority/me`, whose 401 (and the reason `identity_session_ended`, kept by `noteSessionEnded`) shows the sign-in
+  in place with why. `/signed-out?why=state|link` and `/invitation/:token` (states open, expired, used, unknown; Continue goes to
+  the sign-in host through `/auth/invitation`, a page spec 11.2 says is not built there yet) are public pages. A step-up
+  (`components/step-up.tsx`, the shared `CodeField`) opens on `step_up_required` and `second_factor_required` from any call; a
+  notice counts down two minutes before the session ends, "Keep working" is a request (there is no extend call on a real
+  server); `principal_not_allowed` reads as "Not available". Settings, "Your devices" (every official) lists this authority's
+  sessions, ends one or every other. A passkey-only official cannot satisfy a step-up (it takes an authenticator code: spec
+  11.2). **On the fixture** (the demo) the sign-in screens use `startSignIn` (the sample official), not the conversation of 7.8:
+  there is no `/auth/callback`, no invitation page, no step-up sheet, no ending notice and every demo sign-in counts as just
+  verified, so the demo never shows `reauth_required` by itself; the Devices page lists the fixture's own sessions. The portal's
+  screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn` and `redeemBetaCode` sign the sample official
+  in. The only digit-code fields in use are the beta's invitation code (`/beta`) and the step-up. (21.3, 21.8)
+- **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Only the
+  open-a-case and new-request sheets use an intent key, no sheet sends a `revision` or handles `aborted` yet (the pack
+  publication sheet handles it from its own token), and lists ask for a bigger `limit` (100 at most) instead of a cursor. (21.3)
+- **Approvals, alert rules, compare.** The engine exists in the package and is off in the demo (`getDemoApprovals` /
+  `setDemoApprovals`, `FixtureOptions.approvalsEnforced`): a governed write (`issueCaseStep`, `approveRequest`,
+  `saveStandardChange`, `requestPackPublication`) would answer `pending_approval` and no sheet shows that state, so there is no
+  approvals inbox. Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
+  people), shown beside the built-in six, with no `governs` choice; a connection is asked and the package's clock answers it,
+  but the card still says Not connected. The Alert rules button opens a read-only sheet and Compare versions draws the compare
+  read only. (21.3)
+- **Requests.** An approved request waits for the academy: `approveRequest` moves it to `awaiting_academy` (`answerBy`) and the
+  academy side's `shareRequest` / `refuseRequest` move it on; to read the record in the demo, sign the academy side in as that
+  academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
+  of a refused request records a reference and sends nothing.
+- **Operations.** The call desk reads the old `desk.call`: its open call is always open and it has no telephony (the vendor is
+  undecided; the contract is vendor-neutral). The connections page, the sign-in settings page (no directory form, typed test or
+  provisioning panel), the map rules page (no key state), the boundaries page (the older inspect/import pair), "Add an academy"
+  (the deprecated sample applicant, no applications list), the portal (no cases list, appeal form or typed field errors), the
+  Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
+  not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
+  through the academy's own Academorix sign-in (hand-off). (21.3)
+- **Exports.** Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare,
+  corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one
+  in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut
+  or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file; reports
+  print with `window.print()`. The overview's Bands chart has its own menu (`components/figure-menu.tsx`). A sensitive export's
+  step-up (`reauth_required`) is documented, not enforced. (21.3)
+- **Files.** The logo slots, boundary import, appeal documents, the inspector's photo and quick note, the academy's document
+  and finding photo and the portal CSV send a file name, not a `fileId`; nothing is uploaded or stored; an evidence or academy
+  document opens as a sample page through a recorded signed link that the fixture only answers (no viewer, no file reader);
+  the crest is a path under `/crests`, not a signed URL; the DropZone states (type and size first, progress, scan, "Try again",
+  ui.md 5g.6) are not drawn; the schedule sheet and the reminder and invitation screens show no delivery state or retry. (21.3)
+- **Languages.** Only English and Arabic are written; the other thirteen languages of the profile (both sample authorities list
+  all fifteen) show English until the translation run adds their catalogues and they reach 90% coverage, then they appear in the
+  picker marked Beta. Until then every screen works in all fifteen (direction, type, digits, dates, plurals) with English words,
+  as the dev flag shows. A name the authority entered only in English and Arabic is shown in Arabic for Urdu and Persian and in
+  English for the rest. Chips in a row keep their one height (28 px) and end in an ellipsis (the full words in the chip's title)
+  when a long translation does not fit; a picker's chosen value does the same. Map place names stay in the tile provider's Latin
+  script. (21.9)
+- **Map.** `/map` is a work surface (rule 15): the rail folds, the top bar carries Register | Map, one toolbar
+  sits over the map between a docked list (the sidebar) and a docked aside (Layers and Details). Tiles are
+  CARTO's public styles, a placeholder until self-hosted tiles in the authority's data region
+  (`docs/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and
+  drag; touch works, the map does not pan meanwhile, Escape stops): a sample of the board's freehand tool, the
+  server names the places inside the line and its size, nothing is kept, and the keyboard's way to choose
+  places is the list's ticks. The map rules page (`/standards/maps`) is the server's rules as a reference with
+  sample exchange links and a placeholder key. Locate uses the browser's position on this device only to centre
+  the map. What the demo did not build: no spec change (the contract is unchanged); the bottom sheet's drag is
+  tried with a mouse and keys, not on a real phone; a sheet-and-pins pass on a real phone is owner step 21.12.
+- **Brand.** The brand is the sample authorities' colour, heading face and initials, edited in Settings with a live preview. The
+  logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from its own memory in the preview, the
+  email and the report letterhead, and the draft keeps only its name and size (nothing is uploaded or stored), so the mark is
+  the one to three letters again after a reload; emails and PDF letterheads are drawn only as previews. (21.10)
+- **Settings** is one window over the page (`?settings=<section>`, `components/settings/window.tsx`), opened from the rail foot
+  and the account menu, never a rail section. Officials and roles, approvals and the audit log read the server's answers;
+  sign-in and directory, connections and boundaries run on the fixture: no real directory, other system or file reader exists
+  (a chosen GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The auditor's start page is
+  `/audit`.
+- **The wall** is drawn for 1920 x 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall
+  and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map
+  (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other
+  (`spreadMarks` in `components/map/oversight-map.tsx`: rings and pins slide to the nearest free place, a name that would sit
+  under a mark gives way and comes back on hover or focus); no mark is ever hidden. "Connection lost" is a demo-menu state
+  (`connectionLost`): the wall answers `stale` from 16:35 and says so; Reset demo data clears it. No real network is cut.
+- **The register** rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan
+  sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview
+  page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view
+  do not count it.
+- **Cases, participation, referral, calls.** Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`),
+  Participation with its pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call centre's
+  desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands in for it), a passkey is a
+  recorded choice, the federation's registration system is a link to an invented address. A committee member opens an appeal
+  without the cases section; no inbox leads them there yet.
+- **Reports.** Every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`)
+  drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is
+  no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing
+  is ever sent, and the demo's reset clears every one.
+- **Search.** The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or Ctrl K,
+  Escape closes) searches academies by name, place or licence number from the register (read only, inside reach) and lists the
+  rail's pages. It finds no person, and what is typed is not kept. A requirement opens as a drawer
+  (`?drawer=requirement:<id>`, from the academy's requirements and from the standard page, at most three deep); its reminder is a
+  recorded demo write.
+- **Sends that are recorded only.** "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only)
+  opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name; nothing is
+  sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at ..." until Reset demo data. "Ask for a
+  location" (an academy with no branch location, in an area's drawer) is recorded (who and when) and the academy's row says so
+  until Reset demo data; the academy's portal does not list the ask.
+- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) run on the fixture: there is no camera (a photo
+  is the file name of a place, checked by the fixture for a person), no storage on the device (the offline switch in the app's
+  Account tab is kept by the fixture) and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone
+  (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place
+  checked like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The
+  tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of
+  CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane. (21.4)
+- **Beta pages and the academy's side.** The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up
+  (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
+  sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
+  (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only its name, the passkey step is
+  a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md` section 5). The beta gate is a demo
+  flag, off until the demo menu switches it on.
+
+## PII
+
+| Data | Where | Notes |
+| --- | --- | --- |
+| Sample officials and academies | `@academorix/oversight-api/fixture` | invented; no real person, academy or authority |
+| Pictures of the sample adults | `public/people/` (eight cropped portraits of the fictional cast, each one person's; twelve drawn characters of the brand set, given to people without a portrait from their stable id) | generated or drawn; no real person, no child. Loaded from the app's own address only |
+| Children | nowhere | counts only |
+| A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0` on the read, and the write that opens it, `useOpenRequestView`, is withheld from the mutation cache), never copied into other state, not printed; every opening is logged by the server |
+| Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `askAssistant`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
+| Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
+| The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
+| Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |
+| Uploaded files (brand logos, evidence and appeal documents, facility photos, boundary files, the portal's CSV) and export files | the fixture's object store (memory of the open page; metadata in the demo state, bytes lost on reload); signed URLs only (15 minutes up, 5 minutes down), never a public URL | no child, no named person: a facility photo that shows or is tagged as showing a person is refused (`photo_refused`); an export is cut and suppressed as the screen is and holds no reference to a child; files are kept 24 hours (exports) and cleared by "Reset demo data" |
+| Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |

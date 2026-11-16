@@ -20,6 +20,8 @@ export interface I18nOptions<L extends string> {
   /** Overrides the locale's default digits (Western unless the person opts in). */
   digits?: Digits;
   calendar?: CalendarSystem;
+  /** Gregorian dates in every language (see `FormatContext.gregorianOnly`). */
+  gregorianOnly?: boolean;
   /** Tenant label overrides and other per-tenant wording (`tenantLabelOverrides`). */
   overrides?: Catalog;
   onMissing?: (key: string, locale: L) => void;
@@ -54,6 +56,7 @@ export function createI18n<L extends string, K extends string = string>(
     timeZone: opts.timeZone ?? null,
     digits,
     calendar,
+    gregorianOnly: opts.gregorianOnly,
   };
   const fallbackCode = opts.locales.get(opts.locales.defaultLocale).catalog;
   const formatLocale = resolveFormatLocale(ctx, { calendar: null });

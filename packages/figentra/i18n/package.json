@@ -34,14 +34,19 @@
     },
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
-    "./locales/ru.json": "./locales/ru.json"
+    "./locales/ru.json": "./locales/ru.json",
+    "./locales/en/oversight.json": "./locales/en/oversight.json",
+    "./locales/ar/oversight.json": "./locales/ar/oversight.json",
+    "./locales/oversight-coverage.json": "./locales/oversight-coverage.json",
+    "./locales/*/oversight.json": "./locales/*/oversight.json"
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "node scripts/check.mjs",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs",
+    "check": "node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
+    "oversight:coverage": "node scripts/oversight-catalogs.mjs --write",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."

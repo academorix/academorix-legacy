@@ -22,8 +22,15 @@ files; the core takes them as an argument and names no locale itself.
 ## Scripts
 
 ```bash
-pnpm --filter @academorix/i18n check     # catalog and hard-coded-string check (scripts/check.mjs)
+pnpm --filter @academorix/i18n check     # catalog and hard-coded-string check (scripts/check.mjs) + the Oversight catalogues
+pnpm --filter @academorix/i18n oversight:coverage   # regenerate locales/oversight-coverage.json
 ```
+
+`locales/<code>/oversight.json` is Oversight's own module catalogue in fifteen languages (`en` is the
+source; any other language may hold part of it). `scripts/oversight-catalogs.mjs` checks each file that
+exists (keys within English, same named values, valid ICU, plural categories the language has) and writes
+the coverage manifest the app reads to decide which languages its picker offers. How to add a language:
+`docs/standards/oversight-languages.md`.
 
 ## Test
 

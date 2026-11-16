@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CRYSO, sample crest">
+  <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#A16207"/>
+  <circle cx="31" cy="32" r="16" fill="#FFFFFF"/>
+  <circle cx="31" cy="32" r="11" fill="#A16207"/>
+  <polygon points="31,32 52,20 52,44" fill="#A16207"/>
+  <circle cx="31" cy="32" r="4" fill="#FFFFFF"/>
+  <rect x="38" y="30" width="10" height="4" fill="#FFFFFF"/>
+</svg>

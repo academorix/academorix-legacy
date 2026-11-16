@@ -1,0 +1,50 @@
+{
+  "name": "@academorix/oversight",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "description": "Academorix Oversight: the command centre for sports authorities. Beta demo on sample data (Vite + React Router SPA).",
+  "scripts": {
+    "dev": "vite --port 3400 --strictPort",
+    "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../ci/scripts/oversight-bundle-budget.mjs",
+    "preview": "vite preview --port 3400 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test src/lib/*.test.ts worker/*.test.ts",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../console/scripts/check-cursors.mjs --root src && node ../console/scripts/check-ai-mark.mjs --root src && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../ci/scripts/check-illustrations.mjs src",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
+    "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
+  },
+  "dependencies": {
+    "@academorix/brand": "workspace:^",
+    "@academorix/i18n": "workspace:^",
+    "@academorix/oversight-api": "workspace:^",
+    "@academorix/theming": "workspace:^",
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource/geist": "^5.3.0",
+    "@gravity-ui/icons": "^2.13.0",
+    "@heroui-pro/react": "catalog:",
+    "@heroui/react": "catalog:",
+    "@heroui/styles": "catalog:",
+    "@tanstack/react-query": "^5.90.0",
+    "@types/geojson": "^7946.0.16",
+    "clsx": "2.1.1",
+    "maplibre-gl": "^6.11.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "^7.18.4",
+    "recharts": "^3.10.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vite": "^7.3.7",
+    "wrangler": "^4.143.0"
+  }
+}

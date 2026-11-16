@@ -1,0 +1,31 @@
+{
+  "comment": "The routes the axe scan visits (apps/oversight/tests/a11y/run.mjs), in en and ar, light and dark. `session: false` routes are scanned signed out; the others after the sample official signs in. A route that needs a record names one the demo's fixture always has.",
+  "routes": [
+    { "path": "/", "name": "sign-in", "session": false },
+    { "path": "/register", "name": "public register", "session": false },
+    { "path": "/portal", "name": "academy portal", "session": false },
+    { "path": "/", "name": "command centre" },
+    { "path": "/overview", "name": "overview" },
+    { "path": "/national", "name": "national view" },
+    { "path": "/academies", "name": "academies" },
+    { "path": "/academies/compare", "name": "compare" },
+    { "path": "/map", "name": "map", "wait": 4500 },
+    { "path": "/map?sel=academy:aca_karate", "name": "map details", "wait": 5500 },
+    { "path": "/map?figures=participation", "name": "map heat", "wait": 5500 },
+    { "path": "/map?figures=coverage", "name": "map coverage", "wait": 5500 },
+    { "path": "/alerts", "name": "alerts" },
+    { "path": "/alerts?drawer=alert:alr_ratio_falcons", "name": "alert drawer" },
+    { "path": "/standards", "name": "standards" },
+    { "path": "/standards/score", "name": "score guide" },
+    { "path": "/evidence", "name": "evidence" },
+    { "path": "/inspections", "name": "inspections" },
+    { "path": "/cases", "name": "cases" },
+    { "path": "/requests", "name": "requests" },
+    { "path": "/safeguarding", "name": "safeguarding" },
+    { "path": "/participation", "name": "participation" },
+    { "path": "/reports", "name": "reports" },
+    { "path": "/pilot/setup/academies", "name": "pilot set-up" },
+    { "path": "/wall", "name": "wall" },
+    { "path": "/?settings=officials", "name": "settings window" }
+  ]
+}

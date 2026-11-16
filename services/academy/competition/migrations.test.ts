@@ -15,6 +15,7 @@ const TENANT_TABLES = [
   "ladders",
   "ladder_players",
   "ladder_challenges",
+  "comp_team_site",
 ];
 
 describe("competition migrations", () => {

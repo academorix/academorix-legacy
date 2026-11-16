@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { ALLOW_LIST, countTree } from "./radius-codemod.mjs";
+import { ALLOW_LIST, countTree, isAllowListed } from "./radius-codemod.mjs";
 
 const src = new URL("../src", import.meta.url).pathname;
 const files = (dir) =>
@@ -38,6 +38,10 @@ const RAW_TEXT_SIZES = 1;
 // ARBITRARY_RADII was 0 with a pattern that missed side forms; with them counted it is 1
 // (`rounded-b-[inherit]` in dashboard/settings/kit.tsx).
 const OTHER_CORNERS = 475;
+// The allow-list of plan 4.2 only shrinks: today 11 entries covering 18 files. These two numbers
+// only go down; nobody raises them. A file that must be exempt goes through the plan, not here.
+const ALLOW_ENTRIES = 11;
+const ALLOW_FILES = 18;
 const PILLS = 101;
 const ARBITRARY_RADII = 1;
 
@@ -70,4 +74,33 @@ test("rounded-full doesn't grow (pill, switch, count or round avatar only)", () 
     full <= PILLS,
     `${full} rounded-full (ceiling ${PILLS}): a pill is a chip, a switch, a count or an avatar`,
   );
+});
+
+test("the radius allow-list only shrinks (entries and files; the numbers only go down)", () => {
+  assert.ok(
+    ALLOW_LIST.length <= ALLOW_ENTRIES,
+    `${ALLOW_LIST.length} allow-list entries (ceiling ${ALLOW_ENTRIES}): the list may only shrink`,
+  );
+  const { skipped } = countTree(src, ALLOW_LIST);
+  assert.ok(
+    skipped <= ALLOW_FILES,
+    `${skipped} files skipped by the allow-list (ceiling ${ALLOW_FILES}): the list may only shrink`,
+  );
+  for (const e of ALLOW_LIST) {
+    assert.ok(e.reason.length > 10, `${e.path} has no reason`);
+    assert.ok(!e.path.slice(0, -1).includes("*"), `${e.path}: a star only at the end of an entry`);
+  }
+});
+
+test("the allow-list takes a folder only as `folder/*` at the end of an entry", () => {
+  const folder = [{ path: "components/a/*", reason: "a folder, for the test" }];
+  assert.equal(isAllowListed("components/a/x.tsx", folder), true);
+  assert.equal(isAllowListed("components/ab/x.tsx", folder), false);
+  for (const path of ["components/*/x.tsx", "components/*/*", "*"]) {
+    assert.equal(
+      isAllowListed("components/a/x.tsx", [{ path, reason: "not a pattern" }]),
+      false,
+      path,
+    );
+  }
 });

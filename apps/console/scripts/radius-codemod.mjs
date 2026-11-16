@@ -61,11 +61,27 @@ export const ALLOW_LIST = [
   { path: "components/dashboard/footbar/charts.tsx", reason: "bar ends in a chart" },
 ];
 
-/** True when `rel` (posix, relative to the root) is covered by an allow-list entry. */
+/**
+ * True when `rel` (posix, relative to the console's `src`) is covered by an allow-list entry. An
+ * entry is a file path, or a folder written `folder/*` (the star only at the very end); a star
+ * anywhere else is not a pattern.
+ */
 export function isAllowListed(rel, list = ALLOW_LIST) {
-  return list.some((e) =>
-    e.path.endsWith("/*") ? rel.startsWith(e.path.slice(0, -1)) : rel === e.path,
-  );
+  return list.some((e) => {
+    const folder = e.path.endsWith("/*") && !e.path.slice(0, -1).includes("*");
+    return folder ? rel.startsWith(e.path.slice(0, -1)) : rel === e.path;
+  });
+}
+
+/**
+ * Where the allow-list applies for a `--root`: inside the console's `src` (the whole of it or any
+ * folder or file under it) the list applies and paths are read against `src`, so a partial root
+ * cannot reach an exempt file. Anywhere else (the Ops console) there is no list.
+ */
+export function allowScope(root) {
+  const r = resolve(root);
+  const inside = r === CONSOLE_SRC || r.startsWith(CONSOLE_SRC + sep);
+  return inside ? { allow: ALLOW_LIST, base: CONSOLE_SRC } : { allow: [], base: r };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -73,7 +89,16 @@ export function isAllowListed(rel, list = ALLOW_LIST) {
 
 /** `src` with every comment replaced by spaces (newlines kept), so offsets and lines still match. */
 export function maskComments(src) {
+  return scanSource(src).masked;
+}
+
+/**
+ * `{ masked, strings }`: `masked` is `src` without comments; `strings` are the `[start, end)` ranges
+ * of string literals and of the literal parts of templates (not of their `${}` code), in order.
+ */
+export function scanSource(src) {
   const out = src.split("");
+  const strings = [];
   const blank = (a, b) => {
     for (let k = a; k < b; k++) if (out[k] !== "\n") out[k] = " ";
   };
@@ -97,12 +122,14 @@ export function maskComments(src) {
         continue;
       }
       if (c === '"' || c === "'") {
+        const s = i;
         i++;
         while (i < src.length && src[i] !== c && src[i] !== "\n") {
           if (src[i] === "\\") i++;
           i++;
         }
         if (src[i] === c) i++;
+        strings.push([s, i]);
         continue;
       }
       if (c === "`") {
@@ -121,6 +148,7 @@ export function maskComments(src) {
     }
   }
   function template() {
+    let seg = i;
     while (i < src.length) {
       const c = src[i];
       if (c === "\\") {
@@ -128,20 +156,39 @@ export function maskComments(src) {
         continue;
       }
       if (c === "`") {
+        strings.push([seg, i]);
         i++;
         return;
       }
       if (c === "$" && src[i + 1] === "{") {
+        strings.push([seg, i]);
         i += 2;
         code(true);
         i++;
+        seg = i;
         continue;
       }
       i++;
     }
+    strings.push([seg, i]);
   }
   code(false);
-  return out.join("");
+  strings.sort((a, b) => a[0] - b[0]);
+  return { masked: out.join(""), strings };
+}
+
+/** True when offset `at` lies inside one of the sorted `[start, end)` ranges. */
+function inRanges(ranges, at) {
+  let lo = 0;
+  let hi = ranges.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const [a, b] = ranges[mid];
+    if (at < a) hi = mid - 1;
+    else if (at >= b) lo = mid + 1;
+    else return true;
+  }
+  return false;
 }
 
 function skipString(s, i) {
@@ -201,9 +248,12 @@ export function parseTag(m, lt) {
   let p = lt - 1;
   while (p >= 0 && isSpace(m[p])) p--;
   if (p >= 0 && /[A-Za-z0-9_$)\]]/.test(m[p])) {
+    // `Foo<Bar>` and `a<b` (no space) are generics and comparisons. A tag after JSX text
+    // (`Hello <b className=…>`, or on the next line) has white space before the `<`.
+    const gap = p < lt - 1;
     let w = p;
     while (w >= 0 && /[A-Za-z0-9_$]/.test(m[w])) w--;
-    if (!KEYWORDS_BEFORE_JSX.has(m.slice(w + 1, p + 1))) return null;
+    if (!gap && !KEYWORDS_BEFORE_JSX.has(m.slice(w + 1, p + 1))) return null;
   }
   let i = lt + 1;
   const nm = /^[A-Za-z][\w.]*/.exec(m.slice(i, i + 80));
@@ -281,30 +331,15 @@ export function isOtherCorner(token) {
   return !(size !== undefined && ALLOWED_SIZES.has(size));
 }
 
-/**
- * A bare `rounded` is also an English word and a variable name. It is a class when it sits in a
- * string on its line, or when a class name follows it.
- */
-function bareIsClass(m, at, end) {
-  const lineStart = m.lastIndexOf("\n", at - 1) + 1;
-  const before = m.slice(lineStart, at);
-  for (const q of ['"', "'", "`"]) {
-    if ((before.split(q).length - 1) % 2 === 1) return true;
-  }
-  const prev = m[at - 1] ?? " ";
-  let j = end;
-  while (m[j] === " " || m[j] === "\t") j++;
-  const next = m[j] ?? "";
-  return (isSpace(prev) || /["'`:!]/.test(prev)) && /["'`a-z\-[]/.test(next);
-}
-
 /** The corner tokens `{ token, at, end }` in masked source: real classes only. */
-export function findCornerTokens(m) {
+export function findCornerTokens(m, strings) {
   const out = [];
   for (const x of m.matchAll(CORNER)) {
     const token = x[0];
     const at = x.index;
-    if (token === "rounded" && !bareIsClass(m, at, at + token.length)) continue;
+    // A bare `rounded` is also an English word and a variable name: a class only inside a string
+    // (a literal or the literal part of a template, on one line or many).
+    if (token === "rounded" && !inRanges(strings, at)) continue;
     out.push({ token, at, end: at + token.length });
   }
   return out;
@@ -312,11 +347,11 @@ export function findCornerTokens(m) {
 
 /** The counts of plan 5 for one source file. */
 export function countCorners(src) {
-  const m = maskComments(src);
+  const { masked: m, strings } = scanSource(src);
   let other = 0;
   let full = 0;
   let arbitrary = 0;
-  for (const { token } of findCornerTokens(m)) {
+  for (const { token } of findCornerTokens(m, strings)) {
     const { size } = parseCorner(token);
     if (size === "full") full++;
     else if (isOtherCorner(token)) {
@@ -341,25 +376,38 @@ const CONTROL_ROLES = new Set([
   "radio",
 ]);
 /**
- * Beyond plan 4.1, which names HTML tags only: a component whose last name segment is one of these
- * draws a control, so a class on it is a control's class (`<Button className="rounded-md">`).
+ * Beyond plan 4.1, which names HTML tags only: a component draws a control when its last name
+ * segment is one of these (`Tooltip.Trigger`, `Disclosure.Trigger`, `CheckboxButtonGroup.Item`,
+ * `<Button>`), or ends in `Button` or `Link` (`CopyButton`, `SubmitButton`, `NavLink`). A group
+ * (`CheckboxGroup`) is a container.
  */
 export const CONTROL_COMPONENTS = new Set([
   "Button",
   "IconButton",
   "Link",
+  "NavLink",
   "Input",
   "TextArea",
   "Textarea",
   "Tab",
+  "Trigger",
+  "Item",
+  "Radio",
+  "Checkbox",
+  "Switch",
 ]);
+
+/** True when a JSX tag name (`Tooltip.Trigger`, `CopyButton`) is a component that draws a control. */
+export function isControlComponent(name) {
+  const last = name.split(".").pop();
+  return CONTROL_COMPONENTS.has(last) || /(?:Button|Link)$/.test(last);
+}
 
 /** Control or container, and why. `code` is the masked source the tag was read from. */
 export function elementKind(tag, code) {
   const text = (a) => code.slice(a.vs, a.ve);
   if (CONTROL_TAGS.has(tag.name)) return { control: true, why: `<${tag.name}>` };
-  const last = tag.name.split(".").pop();
-  if (CONTROL_COMPONENTS.has(last)) return { control: true, why: `<${tag.name}>` };
+  if (isControlComponent(tag.name)) return { control: true, why: `<${tag.name}>` };
   for (const a of tag.attrs) {
     if (a.name === "role") {
       const v = /["']([a-z]+)["']/.exec(text(a))?.[1];
@@ -396,8 +444,9 @@ const LARGE = new Set(["2xl", "3xl"]);
 /**
  * What to do with one corner class on one element.
  * `{ action: "rename" | "keep" | "list", to?, rule, look? }`: `rule` names the table row of plan 4.1,
- * `look` adds a "decide by eye" line to a rename. `el` is `{ control, mark }`: `mark` is true when
- * the element is 24 px or smaller on one side.
+ * `look` adds a "decide by eye" line to a rename. `el` is `{ control, mark, skeleton }`: `mark` is true when
+ * the element is 24 px or smaller on one side, `skeleton` when it is a `Skeleton` (the theme gives it
+ * the mark corner, so its class is removed by hand, not renamed).
  */
 export function mapCorner(token, el) {
   const { side, size } = parseCorner(token);
@@ -416,6 +465,12 @@ export function mapCorner(token, el) {
   const known =
     small || size === "md" || size === "lg" || size === "xl" || size === "field" || LARGE.has(size);
   if (!known) return { action: "list", rule: "unknown", note: `unknown corner class ${token}` };
+  if (el.skeleton)
+    return {
+      action: "list",
+      rule: "skeleton",
+      note: "remove the class: the theme sets the skeleton's corner",
+    };
   if (el.control) {
     if (LARGE.has(size) || size === "xs")
       return { action: "rename", to: to("control"), rule: "control-look", look: true };
@@ -440,7 +495,7 @@ export function mapCorner(token, el) {
  * note }`, `edits` are `{ at, end, to }` offsets in the source.
  */
 export function planSource(src) {
-  const m = maskComments(src);
+  const { masked: m, strings } = scanSource(src);
   const tags = findTags(m);
   const lineOf = (at) => {
     let n = 1;
@@ -459,7 +514,7 @@ export function planSource(src) {
   };
   const plan = { renames: [], decide: [], kept: 0, edits: [] };
 
-  for (const { token, at, end } of findCornerTokens(m)) {
+  for (const { token, at, end } of findCornerTokens(m, strings)) {
     const line = lineOf(at);
     const own = owner(at);
     if (!own) {
@@ -490,7 +545,11 @@ export function planSource(src) {
       });
       continue;
     }
-    const r = mapCorner(token, { control: kind.control, mark: isMarkSized(clsText) });
+    const r = mapCorner(token, {
+      control: kind.control,
+      mark: isMarkSized(clsText),
+      skeleton: tag.name.split(".").pop() === "Skeleton",
+    });
     if (r.action === "keep") plan.kept++;
     else if (r.action === "list")
       plan.decide.push({ line, token, kind: r.rule, element, size, note: r.note });
@@ -545,19 +604,23 @@ export function sourceFiles(root) {
         out.push(p);
     }
   };
+  if (statSync(root).isFile()) return [root];
   walk(root);
   return out;
 }
 
-/** Counts of plan 5 for a whole tree: `{ other, full, arbitrary, files, skipped }`. */
-export function countTree(root, allow = []) {
+/**
+ * Counts of plan 5 for a whole tree: `{ other, full, arbitrary, files, skipped }`. `allow` entries
+ * are read against `base` (the console's `src`; the root itself when not given).
+ */
+export function countTree(root, allow = [], base = root) {
   let other = 0;
   let full = 0;
   let arbitrary = 0;
   let skipped = 0;
   let files = 0;
   for (const file of sourceFiles(root)) {
-    const rel = relative(root, file).split(sep).join("/");
+    const rel = relative(base, file).split(sep).join("/");
     if (isAllowListed(rel, allow)) {
       skipped++;
       continue;
@@ -572,11 +635,11 @@ export function countTree(root, allow = []) {
 }
 
 /** Plans for a whole tree: `[{ rel, file, plan }]`, allow-listed files left out. */
-export function planTree(root, allow = []) {
+export function planTree(root, allow = [], base = root) {
   const out = [];
   let skipped = 0;
   for (const file of sourceFiles(root)) {
-    const rel = relative(root, file).split(sep).join("/");
+    const rel = relative(base, file).split(sep).join("/");
     if (isAllowListed(rel, allow)) {
       skipped++;
       continue;
@@ -597,6 +660,7 @@ const RULE_TEXT = {
 const LIST_TEXT = {
   pill: "rounded-full: pill review (kept)",
   mark: "mark rule: a mark drawn by hand (kept)",
+  skeleton: "corner class on a Skeleton: delete it, the theme sets the corner",
   arbitrary: "value in brackets (kept)",
   look: "renamed, look at it (2xl, 3xl, xs on a control)",
   "outside-tag": "class not on a JSX element: constant, helper or variant map",
@@ -661,18 +725,27 @@ function formatPlan(files) {
   return out.join("\n");
 }
 
+const USAGE =
+  "usage: node scripts/radius-codemod.mjs [--root <dir>] [--dry-run | --write] [--summary]";
+
 function main(argv) {
-  const opt = (name) => {
-    const i = argv.indexOf(name);
-    return i >= 0 ? argv[i + 1] : undefined;
-  };
-  if (argv.includes("--write") && argv.includes("--dry-run")) {
-    console.error("radius-codemod: use --write or --dry-run, not both");
+  const usage = (why) => {
+    console.error(`radius-codemod: ${why}\n${USAGE}`);
     process.exit(2);
+  };
+  const known = new Set(["--root", "--dry-run", "--write", "--summary"]);
+  for (let k = 0; k < argv.length; k++) {
+    if (argv[k] === "--root") k++;
+    else if (!known.has(argv[k])) usage(`unknown argument ${argv[k]}`);
   }
-  const root = resolve(opt("--root") ?? CONSOLE_SRC);
-  const allow = root === CONSOLE_SRC ? ALLOW_LIST : [];
-  const { files, skipped } = planTree(root, allow);
+  const at = argv.indexOf("--root");
+  if (at >= 0 && (argv[at + 1] === undefined || argv[at + 1].startsWith("--")))
+    usage("--root needs a directory");
+  if (argv.includes("--write") && argv.includes("--dry-run"))
+    usage("use --write or --dry-run, not both");
+  const root = resolve(at >= 0 ? argv[at + 1] : CONSOLE_SRC);
+  const { allow, base } = allowScope(root);
+  const { files, skipped } = planTree(root, allow, base);
   const summary = summarize(files);
   if (argv.includes("--write")) {
     let changed = 0;
@@ -687,7 +760,7 @@ function main(argv) {
   }
   if (!argv.includes("--summary")) console.log(`${formatPlan(files)}\n`);
   console.log(formatSummary(summary, root, skipped));
-  const c = countTree(root, allow);
+  const c = countTree(root, allow, base);
   console.log(
     `\nceilings today: other corner classes ${c.other}, rounded-full ${c.full}, arbitrary ${c.arbitrary}`,
   );

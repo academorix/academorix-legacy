@@ -6,19 +6,30 @@
  *   node --test scripts/radius-codemod.test.mjs
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   ALLOW_LIST,
+  allowScope,
   applyEdits,
+  CONSOLE_SRC,
+  CONTROL_COMPONENTS,
   countCorners,
+  countTree,
   isAllowListed,
+  isControlComponent,
   isMarkSized,
   mapCorner,
   maskComments,
   parseCorner,
   planSource,
+  planTree,
 } from "./radius-codemod.mjs";
+
+const SCRIPT = fileURLToPath(new URL("./radius-codemod.mjs", import.meta.url));
 
 const CONTROL = { control: true, mark: false };
 const CONTAINER = { control: false, mark: false };
@@ -328,4 +339,162 @@ test("generics and comparisons are not read as tags", () => {
   const { plan } = run(src);
   assert.equal(plan.decide.filter((d) => d.kind === "outside-tag").length, 1);
   assert.equal(plan.renames.length, 1);
+});
+
+// ---- review fixes (R1-02, second commit)
+
+test("the allow-list applies under a partial --root, read against the console's src", () => {
+  const auth = join(CONSOLE_SRC, "components/auth");
+  const scope = allowScope(auth);
+  assert.equal(scope.allow, ALLOW_LIST);
+  assert.equal(scope.base, CONSOLE_SRC);
+  const { files, skipped } = planTree(auth, scope.allow, scope.base);
+  assert.equal(skipped, 2); // slides.tsx and carousel.tsx
+  assert.ok(
+    files.every((f) => !/slides|carousel/.test(f.rel)),
+    "an exempt file was planned",
+  );
+  const whole = countTree(auth, [], auth);
+  const guarded = countTree(auth, scope.allow, scope.base);
+  assert.ok(guarded.other < whole.other, "the exempt files must not be counted");
+  // a single exempt file as the root is skipped too
+  const one = allowScope(join(CONSOLE_SRC, "components/auth/slides.tsx"));
+  assert.equal(
+    planTree(join(CONSOLE_SRC, "components/auth/slides.tsx"), one.allow, one.base).skipped,
+    1,
+  );
+});
+
+test("outside the console's src (the Ops console) there is no allow-list", () => {
+  const ops = fileURLToPath(new URL("../../operator/src", import.meta.url));
+  assert.deepEqual(allowScope(ops), { allow: [], base: ops });
+  // a sibling folder whose name starts like src is not inside it
+  assert.deepEqual(allowScope(`${CONSOLE_SRC}-x`).allow, []);
+});
+
+test("the CLI skips exempt files under a partial root and refuses a bad --root", () => {
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+  const partial = run("--root", join(CONSOLE_SRC, "components/auth"), "--summary");
+  assert.equal(partial.status, 0);
+  assert.match(partial.stdout, /files skipped by the allow-list: 2/);
+  for (const args of [["--root"], ["--root", "--summary"], ["--summary", "--root"]]) {
+    const r = run(...args);
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /--root needs a directory/);
+    assert.match(r.stderr, /usage: node scripts\/radius-codemod\.mjs/);
+  }
+  assert.equal(run("--nope").status, 2);
+  assert.equal(run("--write", "--dry-run").status, 2);
+});
+
+test("a corner class on an interactive component part is a control's", () => {
+  // every member of the set, as the last segment of a name and as a dotted part
+  for (const name of CONTROL_COMPONENTS) {
+    assert.equal(isControlComponent(name), true, name);
+    assert.equal(isControlComponent(`Group.${name}`), true, `Group.${name}`);
+    const src = `<${name} className="rounded-lg">x</${name}>`;
+    assert.equal(run(src).out, `<${name} className="rounded-control">x</${name}>`, name);
+  }
+  for (const name of [
+    "Tooltip.Trigger",
+    "Disclosure.Trigger",
+    "CheckboxButtonGroup.Item",
+    "CopyButton",
+    "SubmitButton",
+    "NavLink",
+    "ExternalLink",
+  ]) {
+    assert.equal(isControlComponent(name), true, name);
+  }
+  // groups, cards and other containers stay containers
+  for (const name of ["CheckboxGroup", "RadioGroup", "Card", "Card.Content", "Buttons", "Linked"]) {
+    assert.equal(isControlComponent(name), false, name);
+    assert.equal(
+      run(`<${name} className="rounded-lg">x</${name}>`).out.includes("rounded-surface"),
+      true,
+    );
+  }
+});
+
+test("the allow-list only reads a star at the end of an entry", () => {
+  const list = [{ path: "components/a/*", reason: "a folder, for the test" }];
+  assert.equal(isAllowListed("components/a/x.tsx", list), true);
+  assert.equal(isAllowListed("components/a/deep/x.tsx", list), true);
+  assert.equal(isAllowListed("components/ab/x.tsx", list), false);
+  const mid = [{ path: "components/*/x.tsx", reason: "a star inside is not a pattern" }];
+  assert.equal(isAllowListed("components/a/x.tsx", mid), false);
+  const twice = [{ path: "components/*/*", reason: "a star inside is not a pattern" }];
+  assert.equal(isAllowListed("components/a/x.tsx", twice), false);
+});
+
+test("a bare rounded at the end of a line inside a multi-line string is a class", () => {
+  const src = [
+    "<div",
+    "  className={`flex items-center",
+    "    rounded",
+    "    border border-separator ${open ? 'bg-surface rounded' : ''}",
+    "    px-2`}",
+    ">",
+    "  x",
+    "</div>",
+  ].join("\n");
+  const { out, plan } = run(src);
+  assert.equal(plan.renames.length, 2);
+  assert.ok(out.includes("\n    rounded-control\n"));
+  assert.ok(out.includes("'bg-surface rounded-control'"));
+  assert.equal(countCorners(src).other, 2);
+  const ids = "const rounded = 1;\nconst B = [\n  rounded\n];\nif (rounded) go(rounded);";
+  assert.equal(countCorners(ids).other, 0); // identifiers outside strings are not classes
+  assert.equal(countCorners("const T = `a\n  b rounded\n`;").other, 1);
+});
+
+test("a variable named rounded, after a quote on its line, is not a class", () => {
+  const src = `const label = "x"; const rounded = a;\nif (rounded) { y(rounded) }\nconst t = \`\${rounded}\`;`;
+  assert.equal(countCorners(src).other, 0);
+});
+
+test("a corner class on a Skeleton is listed for deletion, never renamed", () => {
+  for (const cls of ["rounded-sm", "rounded-md", "rounded-lg", "rounded", "rounded-xl"]) {
+    const src = `<Skeleton className="h-3 w-24 ${cls}" />`;
+    const { out, plan } = run(src);
+    assert.equal(out, src, cls);
+    assert.equal(plan.decide.length, 1);
+    assert.equal(plan.decide[0].kind, "skeleton");
+    assert.match(plan.decide[0].note, /theme sets the skeleton's corner/);
+  }
+  // a round skeleton (an avatar) is still the pill review; the helpers stay kept
+  assert.equal(run(`<Skeleton className="size-8 rounded-full" />`).plan.decide[0].kind, "pill");
+  assert.equal(run(`<Skeleton className="rounded-none" />`).plan.kept, 1);
+});
+
+test("a tag that follows JSX text is read as a tag", () => {
+  const src = `<p>Hello <b className="rounded-md">x</b></p>`;
+  const { out, plan } = run(src);
+  assert.equal(out, `<p>Hello <b className="rounded-surface">x</b></p>`);
+  assert.equal(plan.decide.length, 0);
+  const lines = [
+    "<p>",
+    "  Press",
+    `  <kbd className="rounded-sm px-1">K</kbd>`,
+    "  to open (see below)",
+    `  <a className="rounded-md" href="/x">help</a>`,
+    "</p>",
+  ].join("\n");
+  const r = run(lines);
+  assert.ok(r.out.includes(`<kbd className="rounded-control px-1">`));
+  assert.ok(r.out.includes(`<a className="rounded-control" href="/x">`));
+  assert.equal(r.plan.decide.length, 0);
+});
+
+test("a generic or a comparison is still not a tag", () => {
+  const src = [
+    `const a = useState<string>("rounded-md");`,
+    `const b = x <y;`,
+    `const c = Array<{ s: string }>.length;`,
+    `const d = i < n && j > k;`,
+  ].join("\n");
+  const { plan } = run(src);
+  assert.equal(plan.renames.length, 0);
+  assert.equal(plan.decide.length, 1);
+  assert.equal(plan.decide[0].kind, "outside-tag");
 });

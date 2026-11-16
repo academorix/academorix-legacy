@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { PersonAvatar } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
+import { dataMode } from "@/lib/backend";
 import { useMode } from "@/lib/brand";
 import { DENSITY_ORDER, useDensity } from "@/lib/density";
 import { LanguageMenu, LanguageSection } from "@/components/language-picker";
@@ -129,7 +130,9 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
           id="sign-out"
           textValue={t("oversight.shell.signOut")}
           variant="danger"
-          onAction={() => void signOut().then(() => navigate("/"))}
+          onAction={() =>
+            void signOut().then(() => navigate(dataMode === "http" ? "/signed-out" : "/"))
+          }
         >
           <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
           <Label>{t("oversight.shell.signOut")}</Label>

@@ -9,6 +9,7 @@ import {
   refreshOversight,
   useBetaAccess,
   useSession,
+  useSessionEndReason,
   useSignInContext,
 } from "@academorix/oversight-api/react";
 import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
@@ -30,14 +31,19 @@ import { BetaStrip } from "./components/beta-strip";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
 import { RouteError } from "./components/route-error";
-import { setUnauthenticatedHandler } from "./lib/backend";
+import { SessionEndingNotice } from "./components/session-ending";
+import { StepUpHost } from "./components/step-up";
+import { dataMode, setUnauthenticatedHandler } from "./lib/backend";
+import { endedKey } from "./lib/auth-errors";
 import { BrandProvider, useMode } from "./lib/brand";
 import { DRAWER_PARAM } from "./lib/drawer";
 import { OversightI18n } from "./lib/i18n";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
 import { NotInBetaScreen } from "./screens/not-in-beta";
-import { SignInScreen } from "./screens/sign-in";
+import { InvitationScreen } from "./screens/invitation";
+import { AuthoritySignInScreen, SignInScreen } from "./screens/sign-in";
+import { SignedOutScreen } from "./screens/signed-out";
 import { UnknownHostScreen } from "./screens/unknown-host";
 
 // Each section is its own chunk, so the sign-in page loads without the charts and the map.
@@ -253,8 +259,11 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
 });
 
-/** The host the page is served on: the authority is the host's, never what a visitor types. */
-const pageHost = () => window.location.host;
+/**
+ * The host the page is served on, without its port: the authority is the host's, never what a visitor
+ * types (`GET /public/sign-in/context?host=`).
+ */
+const pageHost = () => window.location.hostname;
 
 /**
  * The brand the public sign-in context gives (an accent and a crest, only once published): enough to
@@ -328,6 +337,12 @@ function Gate() {
   const session = useSession();
   const beta = useBetaAccess();
   const { preferMode } = useMode();
+  // Why the last session ended (a real server only), and whether this page ever had one.
+  const endReason = useSessionEndReason();
+  const [hadSession, setHadSession] = useState(false);
+  useEffect(() => {
+    if (session.data) setHadSession(true);
+  }, [session.data]);
   // Officials' screens open dark unless the person chose a mode on this browser.
   useEffect(() => preferMode("dark"), [preferMode]);
   if (context.isError || session.isError)
@@ -356,10 +371,13 @@ function Gate() {
     );
   // A host no authority serves is a state of the answer, not an error: the plain page says so.
   if (!session.data)
-    return context.data.outcome === "found" ? (
-      <SignInScreen context={context.data} />
-    ) : (
+    return context.data.outcome !== "found" ? (
       <UnknownHostScreen />
+    ) : dataMode === "http" ? (
+      // A real server: no password, no demo: the Worker's sign-in round trip (spec 7.8.2).
+      <AuthoritySignInScreen context={context.data} ended={endedKey(endReason, hadSession)} />
+    ) : (
+      <SignInScreen context={context.data} />
     );
   return <Outlet context={session.data} />;
 }
@@ -455,6 +473,10 @@ const router = createBrowserRouter([
     element: <Links />,
     errorElement: <RouteError kind="app" />,
     children: [
+      // Public pages of the sign-in (no session): where a sign-out or an unfinished sign-in lands, and
+      // what an invitation link says.
+      { path: "/signed-out", element: <SignedOutScreen /> },
+      { path: "/invitation/:token", element: <InvitationScreen /> },
       {
         path: "/beta",
         element: (
@@ -801,6 +823,8 @@ export function App({ api }: { api: OversightApi }) {
       <OversightApiProvider client={api}>
         <Host>
           <RouterProvider router={router} />
+          <StepUpHost />
+          <SessionEndingNotice />
           <Toast.Provider placement="bottom" />
         </Host>
       </OversightApiProvider>

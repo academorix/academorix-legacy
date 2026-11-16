@@ -1,5 +1,7 @@
 // Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/platform/error-state.tsx)
 import { isApiError, isCancelled, isNetworkError } from "@academorix/oversight-api";
+import { authRefusalOf } from "@/lib/auth-errors";
+import { openStepUp } from "@/components/step-up";
 import {
   ArrowRotateLeft,
   CircleExclamation,
@@ -29,13 +31,21 @@ export type ErrorCategory =
   | "server"
   | "not_found"
   | "expired"
-  | "unavailable";
+  | "unavailable"
+  /** `principal_not_allowed` / `authority_principal_required`: a plain not-found that says nothing of why. */
+  | "not_available"
+  /** The authority asks for a second factor and this session has none yet. */
+  | "second_factor";
 
 export function classifyError(error: unknown): ErrorCategory {
   // The typed network error (an `unavailable` of kind network) and a bare TypeError from fetch are
   // the same thing here and in the retry policy (`isRetryableError`).
   if (isNetworkError(error)) return "network";
   if (!isApiError(error)) return "server";
+  const refusal = authRefusalOf(error);
+  if (refusal === "not_available") return "not_available";
+  if (refusal === "second_factor_required" || refusal === "step_up_required")
+    return "second_factor";
   switch (error.code) {
     case "permission_denied":
       return "permission";
@@ -65,6 +75,8 @@ const ICON: Record<ErrorCategory, typeof CircleExclamation> = {
   not_found: Magnifier,
   expired: Clock,
   unavailable: Clock,
+  not_available: Lock,
+  second_factor: Lock,
 };
 
 /** What the state offers: try the same read again, load the page again, or nothing. */
@@ -77,6 +89,8 @@ const ACTION: Record<ErrorCategory, "retry" | "reload" | "none"> = {
   not_found: "none",
   expired: "reload",
   unavailable: "retry",
+  not_available: "none",
+  second_factor: "none",
 };
 
 export function ErrorState({
@@ -109,14 +123,22 @@ export function ErrorState({
       <Icon
         aria-hidden
         className={
-          category === "unavailable" || category === "not_found" || category === "permission"
+          category === "unavailable" ||
+          category === "not_found" ||
+          category === "permission" ||
+          category === "not_available" ||
+          category === "second_factor"
             ? "size-6 text-muted"
             : "size-6 text-danger"
         }
       />
       <p className="font-semibold">{t(`oversight.kit.error.${category}.title`)}</p>
       <p className="max-w-sm text-sm text-muted">{t(`oversight.kit.error.${category}.body`)}</p>
-      {action === "retry" && onRetry ? (
+      {category === "second_factor" ? (
+        <Button size="sm" variant="primary" onPress={() => openStepUp()}>
+          {t("oversight.auth.stepUp.open")}
+        </Button>
+      ) : action === "retry" && onRetry ? (
         <Button size="sm" variant="secondary" onPress={onRetry}>
           <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("oversight.state.error.retry")}

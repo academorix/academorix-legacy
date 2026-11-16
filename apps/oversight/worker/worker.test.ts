@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { finishSignIn, startSignIn } from "./auth.ts";
+import { finishSignIn, startInvitation, startSignIn } from "./auth.ts";
 import { PKCE_COOKIE, SESSION_COOKIE, sessionCookie } from "./cookies.ts";
 import { deviceOf } from "./device.ts";
 import { CSP, SECURITY_HEADERS, assetCachePolicy } from "./headers.ts";
@@ -188,6 +188,26 @@ describe("GET /auth/start", () => {
     )!;
     assert.notEqual(a.state, b.state);
     assert.notEqual(a.verifier, b.verifier);
+  });
+});
+
+describe("GET /auth/invitation", () => {
+  const TOKEN_IN = "inv_abcdefghijklmnopqrstuvwxyz0123456789";
+  const go = (query: string, f: typeof fetch) =>
+    startInvitation(new URL(`https://${HOST}/auth/invitation?${query}`), cfg, f);
+  it("hands the token and the host to the sign-in host's invitation page", async () => {
+    const res = await go(`token=${TOKEN_IN}`, fakeApi(found).f);
+    assert.equal(res.status, 302);
+    const to = new URL(res.headers.get("location")!);
+    assert.equal(to.origin, AUTH);
+    assert.equal(to.pathname, "/authority-invitation");
+    assert.equal(to.searchParams.get("token"), TOKEN_IN);
+    assert.equal(to.searchParams.get("return"), HOST);
+  });
+  it("a token that is not a token, or a host that is no authority's, is a 404", async () => {
+    assert.equal((await go("token=x%26y", fakeApi(found).f)).status, 404);
+    assert.equal((await go("", fakeApi(found).f)).status, 404);
+    assert.equal((await go(`token=${TOKEN_IN}`, fakeApi(unknown).f)).status, 404);
   });
 });
 

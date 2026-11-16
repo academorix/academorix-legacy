@@ -33,6 +33,14 @@ export interface AuthEnv {
 
 /** The page of the sign-in host that takes `return`, `state` and `code_challenge` (apps/console `/custom-host`). */
 export const AUTH_HOST_PAGE = "/custom-host";
+/**
+ * ASSUMED, not built on the sign-in host yet (apps/console has no such page): where a new official
+ * accepts an invitation. `POST /authority/invitations/accept` is a *personal* endpoint: it needs the
+ * account's own sign-in on the sign-in host (the invited address, verified), because the invitee has no
+ * session on an authority host until the invitation is accepted. That page accepts, then sends the
+ * browser to `https://<return>/auth/start`.
+ */
+export const AUTH_HOST_INVITATION_PAGE = "/authority-invitation";
 export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
 
 const SSO_PROVIDER = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -116,4 +124,22 @@ export async function finishSignIn(
     typeof body.token === "string" ? sessionCookie(body.token, body.expiresAt, now) : null;
   if (!session) return refused("link");
   return redirect(pkce.next, [clear, session]);
+}
+
+/** `/auth/invitation?token=`: hand a new official to the sign-in host to accept the invitation there. */
+export async function startInvitation(
+  url: URL,
+  env: AuthEnv,
+  f: typeof fetch = fetch,
+): Promise<Response> {
+  const host = cleanHost(url.hostname);
+  const token = url.searchParams.get("token") ?? "";
+  if (
+    !host ||
+    !/^[\w-]{16,256}$/.test(token) ||
+    !(await resolveAuthorityHost(host, env.API_ORIGIN, f))
+  )
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  const q = new URLSearchParams({ token, return: host });
+  return redirect(`${env.AUTH_ORIGIN}${AUTH_HOST_INVITATION_PAGE}?${q}`);
 }

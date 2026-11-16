@@ -69,6 +69,27 @@ export {
   type WriteCallOptions,
   type WriteOptions,
 } from "./hooks";
+export {
+  downloadExport,
+  exportReducer,
+  initialExportState,
+  pollDelayMs,
+  runExport,
+  useExportJob,
+  type ExportJobHook,
+  type ExportPhase,
+  type ExportState,
+} from "./export-job";
+export {
+  failureReason,
+  initialUploadState,
+  runUpload,
+  uploadReducer,
+  useOversightUpload,
+  type OversightUpload,
+  type UploadPhase,
+  type UploadState,
+} from "./upload";
 export { useCancelExport, useCreateExportDownload, useExport, useRequestExport } from "./exports";
 export {
   useCompleteUpload,

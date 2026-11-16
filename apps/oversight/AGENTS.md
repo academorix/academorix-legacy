@@ -210,6 +210,21 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   its name, the passkey step is a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md`
   section 5). The beta gate is a demo flag, off until the demo menu switches it on.
 - "Connection lost" is a demo-menu state (`connectionLost`): the wall answers `stale` from 16:35 and says so; Reset demo data clears it. No real network is cut.
+- **Files, exports and sends: the package is production-shaped, the screens have not moved yet.** The package now has the
+  signed upload protocol (`createUpload`, `completeUpload`, `getFile`, `createDownload`, `deleteFile`; `useOversightUpload`),
+  server-made export jobs (`requestExport`, `getExport`, `createExportDownload`, `cancelExport`; `useExportJob`), delivery
+  state on report runs, requirement reminders and invitations (`listScheduledRuns`, `retryDelivery`, `scheduleReport({ sendNow })`)
+  and `openRequestView` as the write it is (`docs/specs/oversight-api.md` section 8). What this closes in the contract and
+  fixture: files carry bytes and a scan, a facility photo that shows a person is refused by the server, an export is built from
+  the rows the screen shows with the suppression rules and a guard, and a send has a state. What the screens still lack and a
+  later wave builds: every Export still saves a CSV made on the device and records it with `recordReportExport` (deprecated),
+  report pages still print with `window.print()`; the logo slots, the boundary import, the appeal documents, the inspector's
+  photo and quick note, the academy's document and finding photo and the portal CSV still send a file name (`fileName`,
+  `photo`, `documents`), not a `fileId`; `/requests/:id/view` still reads `getRequestView` (a GET that writes the opening); the
+  schedule sheet and the reminder and invitation screens show no delivery state, retry button or "send the first copy now";
+  the DropZone states (type and size first, progress, scan, "Try again", ui.md 5g.6) are not drawn; an evidence or academy
+  document still opens as a sample page (no viewer for the signed link); the crest is still a path under `/crests`, not a
+  signed URL; a sensitive export's step-up (`reauth_required`) is documented, not enforced.
 
 ## PII
 
@@ -223,4 +238,5 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 | Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
 | The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
 | Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |
+| Uploaded files (brand logos, evidence and appeal documents, facility photos, boundary files, the portal's CSV) and export files | the fixture's object store (memory of the open page; metadata in the demo state, bytes lost on reload); signed URLs only (15 minutes up, 5 minutes down), never a public URL | no child, no named person: a facility photo that shows or is tagged as showing a person is refused (`photo_refused`); an export is cut and suppressed as the screen is and holds no reference to a child; files are kept 24 hours (exports) and cleared by "Reset demo data" |
 | Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |

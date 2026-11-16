@@ -1870,3 +1870,28 @@ answers the first result and writes no second opening), audited, and asks a step
 `OVERSIGHT_STEP_UP`). `getRequestView` answers as before (it still writes the opening) and is
 **deprecated**; `contract.openings.test.ts` fails when a call whose name starts with `open` is not a write.
 A client never keeps the answer (`gcTime: 0`, `reset()` on leave); `useOpenRequestView` is the hook.
+
+### 8.5 Client helpers (`@academorix/oversight-api/react`)
+
+A screen never runs the protocols above by hand; two hooks do, over pure functions tested without a DOM.
+
+- `useOversightUpload(purpose)` returns `{ state, start(file, options?), cancel(), retry(), reset() }`. `state.phase` is
+  `idle`, `hashing` (SHA-256 of the file, `crypto.subtle`), `creating` (`createUpload`), `uploading`
+  (`state.progress { sent, total }`, resumable for 5 MiB and more), `completing`, `scanning` (polled every second while
+  the file is `pending`), then `done` (`state.file`), `failed` (`state.reason`: the server's `reason` or `code`, or the
+  scan's `photo_refused`, `unsafe_content`, `malware_found`, with the refused `FileRef` kept) or `cancelled`. `cancel()`
+  aborts the part in flight through an `AbortSignal`; `retry()` sends the same file again under the same intent, so the
+  ticket replays and a large file goes on where the store stopped (after `expired` it takes a new intent: the server
+  answers the same upload with `resumeFrom`). The pure parts are `uploadReducer` and `runUpload(api, input, run)`.
+- `useExportJob()` returns `{ state, start(input), cancel(cancelJob?), download(), retry(), reset() }`. `state.phase` is
+  `idle`, `requesting`, `waiting` (queued or running), `ready`, `failed` (`state.reason` is the job's: `too_many_rows`, ...),
+  `cancelled` or `expired`. It polls with the larger of the server's hint and a backoff of 1 s, 2 s, 4 s, 8 s, then 10 s
+  (`pollDelayMs`); `download()` makes a signed link and answers the file's `Blob` (the screen saves it). `retry()` asks the
+  same request under the same intent, so it never makes a second job. The pure parts are `exportReducer`, `runExport` and
+  `downloadExport`.
+- `uploadBytes` and `fetchDownload` (package root) are the only code that touches the network for bytes; the app never calls
+  `fetch` or `XMLHttpRequest` (`scripts/check-no-fixtures.mjs`).
+
+The HTTP adapter binds `createUpload`, `completeUpload`, `createDownload`, `requestExport` and the rest as ordinary calls;
+`uploadBytes` and `fetchDownload` already speak to a real signed URL (`XMLHttpRequest` for the progress of a `PUT`, `fetch`
+otherwise); only the fixture's own `fixture-object:` URLs are answered in memory. Nothing in a screen changes.

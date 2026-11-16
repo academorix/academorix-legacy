@@ -189,7 +189,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Term builder",
-          items: [{ text: "Every date previewed, with the blocked ones named", status: "coming" }],
+          items: [{ text: "Every date previewed, with the blocked ones named" }],
         },
       ],
     },
@@ -368,7 +368,7 @@ const SCHEDULE: PageDoc = {
         {
           title: "Microsoft 365",
           items: [
-            { text: "Works with", logos: ["Microsoft 365"], status: "coming" },
+            { text: "Works with", logos: ["Microsoft 365"] },
             { text: "Planned after Google Calendar" },
           ],
         },
@@ -389,7 +389,7 @@ const SCHEDULE: PageDoc = {
             { text: "Live clash checks for spaces, coaches and athletes" },
             { text: "Season calendar with breaks and windows, and season rollover" },
             { text: "Calendar feeds for families, athletes, coaches and teams" },
-            { text: "Term builder, every date previewed", status: "coming" },
+            { text: "Term builder, every date previewed" },
           ],
         },
         {
@@ -411,10 +411,9 @@ const SCHEDULE: PageDoc = {
             {
               text: "Calendar sync",
               logos: ["Google Calendar", "Microsoft 365"],
-              status: "coming",
             },
-            { text: "Gate log and tap cards", status: "coming" },
-            { text: "Maps for venue and directions", status: "coming" },
+            { text: "Gate log and tap cards" },
+            { text: "Maps for venue and directions" },
           ],
         },
       ],
@@ -762,7 +761,7 @@ const FRONT_DESK: PageDoc = {
             { text: "Visitors log with badges, escort and overstay flags" },
             { text: "Walk-ins and day passes" },
             { text: "Pickup release at the desk, see Guardian safety" },
-            { text: "Desktop app for Mac, Windows and Linux, with printing", status: "coming" },
+            { text: "Desktop app for Mac, Windows and Linux, with printing" },
           ],
         },
         {
@@ -772,7 +771,7 @@ const FRONT_DESK: PageDoc = {
             { text: "Four-eyes review of the closing count" },
             { text: "Card terminal, pay link or QR, card on file" },
             { text: "Cash in and cash out against the drawer" },
-            { text: "Tap to Pay on iPhone", logos: ["Stripe"], status: "coming" },
+            { text: "Tap to Pay on iPhone", logos: ["Stripe"] },
           ],
         },
         {
@@ -781,7 +780,7 @@ const FRONT_DESK: PageDoc = {
             { text: "Desk approvals inbox with eight request kinds" },
             { text: "Front desk books a guest: guardian, consent, session, pay" },
             { text: "A needs-you list for unpaid invoices and missing signatures" },
-            { text: "Reception display and wall dashboard", status: "coming" },
+            { text: "Reception display and wall dashboard" },
           ],
         },
       ],
@@ -1338,7 +1337,7 @@ const ENROLMENT: PageDoc = {
             { text: "Duplicate and age checks before you accept" },
             { text: "Accepting creates the athlete, membership and first invoice" },
             { text: "Register an athlete yourself, in six steps" },
-            { text: "Decline reason delivered to the guardian", status: "coming" },
+            { text: "Decline reason delivered to the guardian" },
           ],
         },
         {
@@ -1363,8 +1362,8 @@ const ENROLMENT: PageDoc = {
             { text: "Append-only history of every change" },
             { text: "Document check with file slots and reasoned rejection" },
             { text: "E-signatures and document expiry reminders" },
-            { text: "Academorix ID, one person across academies", status: "coming" },
-            { text: "People 360 records", status: "coming" },
+            { text: "Academorix ID, one person across academies" },
+            { text: "People 360 records" },
             { text: "Bulk import of athletes, guardians, staff and teams" },
           ],
         },
@@ -1705,13 +1704,12 @@ const STAFF: PageDoc = {
           items: [
             {
               text: `Identity checks for adults, ${price("meter.checks.identity")} a check`,
-              status: "coming",
             },
             {
               text: `Background checks in the UAE, ${price("meter.checks.background")} a check`,
             },
-            { text: "Verified coach mark on your academy website", status: "coming" },
-            { text: "Verified academy mark", status: "coming" },
+            { text: "Verified coach mark on your academy website" },
+            { text: "Verified academy mark" },
           ],
         },
         {
@@ -2066,7 +2064,6 @@ const BRANCHES: PageDoc = {
       ],
       extra: {
         title: "Extra branch",
-        status: "coming",
         body: `An extra-branch add-on is next: ${PRO_BRANCH_ADD_ON} a month on ${pro.name} and ${BUSINESS_BRANCH_ADD_ON} on ${business.name}, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.`,
         link: { label: "Plans, add-ons and the estimator", href: "/pricing" },
         shot: shot(
@@ -2105,7 +2102,7 @@ const BRANCHES: PageDoc = {
             { text: "Membership plans priced per branch" },
             { text: "A timetable and registers per branch" },
             { text: "Branch pages on your website, generated from your branches" },
-            { text: "Extra branch beyond your plan", status: "coming" },
+            { text: "Extra branch beyond your plan" },
             { text: "Branch split on payslips" },
           ],
         },
@@ -2145,7 +2142,6 @@ const BRANCHES: PageDoc = {
       card: {
         icon: "layers",
         title: "Organization level",
-        status: "coming",
         body: `One switcher for the organization and its academies, roll-ups per currency and roles with reach. ${enterprise.name} includes ${enterprise.organization.academies} academies.`,
         link: { label: "Enterprise and organizations", href: "/enterprise" },
       },

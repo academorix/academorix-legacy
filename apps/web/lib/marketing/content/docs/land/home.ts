@@ -1020,7 +1020,7 @@ const WEBSITES: HomeWebsitesSection = {
   checks: [
     { text: "Your timetable, kept up to date from Schedule" },
     { text: "Your branches with directions, and how to reach you" },
-    { text: "Trial requests that land in Enrolment", status: "coming" },
+    { text: "Trial requests that land in Enrolment" },
     { text: `In every plan; your own domain is an add-on at ${OWN_DOMAIN_PRICE} a month` },
   ],
   link: { label: "Explore academy websites", href: "/product/websites" },

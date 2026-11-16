@@ -215,7 +215,6 @@ const PAYMENTS: PageDoc = {
         {
           title: "Pay as you go, with approval",
           body: "An extra session is billed per session once staff approve it, inside the booking policy for that athlete.",
-          status: "coming",
           shot: shot(
             "pay-plans-3",
             1152,
@@ -382,7 +381,7 @@ const PAYMENTS: PageDoc = {
             { text: "Balance checked against Stripe each night" },
             { text: "Schools: purchase orders and split billing" },
             { text: "E-invoices for Saudi Arabia (ZATCA)", status: "coming" },
-            { text: "Tap to Pay on iPhone at the desk", status: "coming" },
+            { text: "Tap to Pay on iPhone at the desk" },
           ],
         },
       ],
@@ -529,7 +528,6 @@ const FINANCE: PageDoc = {
           anchor: "budgets",
           title: "Budgets against the ledger",
           body: "Court hire is over by AED 360.00 with 17 days left, found on the 14th.",
-          status: "coming",
           shot: shot(
             "fin-spend-2",
             1600,
@@ -557,7 +555,6 @@ const FINANCE: PageDoc = {
         "Bank details masked on screen, in full only inside the export",
       ],
       note: `Included on ${PLAN("business")} with ${payrollIncluded("business")} employees and on ${PLAN("enterprise")} with ${payrollIncluded("enterprise")}. As an add-on on ${PLAN("starter")} and ${PLAN("pro")}:`,
-      noteStatus: "coming",
       scene: "bleed",
       guides: true,
       shot: shot(
@@ -630,7 +627,7 @@ const FINANCE: PageDoc = {
             { text: "Expenses and claims with receipts" },
             { text: `Approval by an owner or admin over ${APPROVAL_OVER}` },
             { text: "Recurring expenses, vendors and categories" },
-            { text: "Budgets by branch and category", status: "coming" },
+            { text: "Budgets by branch and category" },
             { text: "VAT to reclaim on approved expenses" },
             { text: "Reimbursements marked paid" },
           ],
@@ -812,8 +809,7 @@ const COACHING: PageDoc = {
         },
         {
           title: "Medals and the trophy shelf",
-          body: "Medals and badges collect on a shelf the family keeps. They follow the first release.",
-          status: "coming",
+          body: "Medals and badges collect on a shelf the family keeps.",
           shot: shot(
             "coach-recognise-3",
             1152,
@@ -878,7 +874,7 @@ const COACHING: PageDoc = {
             { text: "Pathways, scouting and prospects" },
             { text: "Match call-up, availability and live scoring" },
             { text: "Competitions, fixtures and standings" },
-            { text: "Video analysis and highlight reels", status: "coming" },
+            { text: "Video analysis and highlight reels" },
           ],
         },
         {
@@ -890,8 +886,8 @@ const COACHING: PageDoc = {
             { text: "Gradings and promotions with belts and stripes" },
             { text: "Awards and certificates from your templates" },
             { text: "Suggestions from tests and Footbar, coach approves" },
-            { text: "Medals, badges and the family trophy shelf", status: "coming" },
-            { text: "Public certificate check and Wallet certificate", status: "coming" },
+            { text: "Medals, badges and the family trophy shelf" },
+            { text: "Public certificate check and Wallet certificate" },
             { text: "Media day portraits", status: "coming" },
           ],
         },
@@ -1033,12 +1029,12 @@ const APP: PageDoc = {
       anchor: "staff-mode",
       eyebrow: "Staff mode",
       title: "Staff mode, one wave at a time",
-      lede: "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches already have the register and the medical flag; the rest of the working day follows after launch.",
+      lede: "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.",
       items: [
         { text: "Coach register with a medical flag" },
-        { text: "Opening and closing checklists with photo evidence", status: "coming" },
-        { text: "Duty rota with swaps and open shifts", status: "coming" },
-        { text: "Inventory and stock checks on the phone", status: "coming" },
+        { text: "Opening and closing checklists with photo evidence" },
+        { text: "Duty rota with swaps and open shifts" },
+        { text: "Inventory and stock checks on the phone" },
       ],
     },
     {
@@ -1071,7 +1067,6 @@ const APP: PageDoc = {
         {
           title: "A queue for the touchline",
           body: "When the signal drops, changes wait on the phone and go in order, with a conflict shown when two phones disagree.",
-          status: "coming",
           shot: shot(
             "app-move-3",
             1152,
@@ -1120,7 +1115,7 @@ const APP: PageDoc = {
       _key: "checklist",
       eyebrow: "Features",
       title: "Built for how you work",
-      lede: "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.",
+      lede: "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.",
       layout: "rows",
       marker: "check",
       groups: [
@@ -1135,7 +1130,7 @@ const APP: PageDoc = {
             { text: "Private sessions: request, pay, cancel" },
             { text: "A pass in the Wallet" },
             { text: "Push notifications, one tap to the screen" },
-            { text: "Community stories and live, in the 1.1 release", status: "coming" },
+            { text: "Community stories and live" },
           ],
         },
         {
@@ -1147,9 +1142,9 @@ const APP: PageDoc = {
             { text: "Test results and trial attendance pitch-side" },
             { text: "Live scoring on match day" },
             { text: "Footbar connection on the phone" },
-            { text: "Staff mode, wave by wave", status: "coming" },
-            { text: "Offline queue with conflicts", status: "coming" },
-            { text: "Tap to Pay on iPhone", status: "coming" },
+            { text: "Staff mode, wave by wave" },
+            { text: "Offline queue with conflicts" },
+            { text: "Tap to Pay on iPhone" },
           ],
         },
       ],
@@ -1248,7 +1243,7 @@ const MESSAGING: PageDoc = {
       phoneBody:
         "One inbox for threads, announcements and a members-only community. A guardian is copied on every thread with a child under 18.",
       ctas: [DEMO, { label: "See how it works", href: "#messages" }],
-      note: "Threads and announcements are live. The community follows launch.",
+      note: "Threads, announcements and the community are live.",
       shot: shot(
         "msg-hero",
         1600,
@@ -1332,7 +1327,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Your own channels",
-          body: "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.",
+          body: "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.",
           shot: shot(
             "msg-notices-3",
             1152,
@@ -1347,7 +1342,6 @@ const MESSAGING: PageDoc = {
       _key: "community",
       anchor: "community",
       eyebrow: "Community",
-      status: "coming",
       title: "A members-only community you can see into",
       quoteTitle: "Parents' groups grow without you",
       quote: "No rules, no moderator, and photos of children shared that nobody agreed to.",
@@ -1378,7 +1372,6 @@ const MESSAGING: PageDoc = {
       _key: "stories",
       anchor: "stories",
       eyebrow: "Stories",
-      status: "coming",
       title: "Stories from the touchline",
       body: "Coaches share a short story with a team space: a result, a gala, a first dive. Members see it in the community, and the academy moderates it.",
       rows: [
@@ -1387,7 +1380,6 @@ const MESSAGING: PageDoc = {
           body: "Posted by Omar Haddad in U12 Boys",
           photo: "img-038",
           photoName: "Omar Haddad",
-          status: "coming",
         },
         {
           title: "Gala day, first dive",
@@ -1460,8 +1452,8 @@ const MESSAGING: PageDoc = {
           items: [
             { text: "Your own Unifonic account, free to connect" },
             { text: "Your own Twilio account, free to connect" },
-            { text: "Your own WhatsApp account, free to connect", status: "coming" },
-            { text: "An own WhatsApp number on Academorix's account", status: "coming" },
+            { text: "Your own WhatsApp account, free to connect" },
+            { text: "An own WhatsApp number on Academorix's account" },
             { text: "Delivery log with the provider's error" },
             { text: "Texts to people who said yes only" },
           ],
@@ -1469,12 +1461,12 @@ const MESSAGING: PageDoc = {
         {
           title: "Community",
           items: [
-            { text: "Spaces, posts, polls and events", status: "coming" },
-            { text: "Moderation queue with the reason shown", status: "coming" },
-            { text: "Stories gone in 24 hours", status: "coming" },
-            { text: "Rules per space, set by the academy", status: "coming" },
-            { text: "Live streaming control room", status: "coming" },
-            { text: "Stories and live on the phone, in version 1.1.0", status: "coming" },
+            { text: "Spaces, posts, polls and events" },
+            { text: "Moderation queue with the reason shown" },
+            { text: "Stories gone in 24 hours" },
+            { text: "Rules per space, set by the academy" },
+            { text: "Live streaming control room" },
+            { text: "Stories and live on the phone" },
           ],
         },
       ],

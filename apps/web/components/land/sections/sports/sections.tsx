@@ -26,6 +26,7 @@ import type {
   SportTopicSection,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { siteTerminology } from "@/lib/marketing/sport-terms";
 
 import { More, MoreLabel, Status, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";
@@ -210,7 +211,7 @@ export function SportTopic({ section, site }: SectionProps<SportTopicSection>) {
 export function SportTerminology({ section, doc, site }: SectionProps<SportTerminologySection>) {
   const id = section.anchor ?? section._key;
   const t = site.settings.labels.sports;
-  const words = sport(section.sport).terminology;
+  const words = siteTerminology(section.sport, site.locale);
   const name = doc._type === "sport" ? doc.title : (site.sportNames[section.sport] ?? "");
   const rows = section.rows?.length ? section.rows : TERMINOLOGY_KEYS;
   return (
@@ -335,9 +336,8 @@ export async function SportNext({ section, doc, site }: SectionProps<SportNextSe
  */
 export function SportDirectory({ section, site }: SectionProps<SportDirectorySection>) {
   const id = section.anchor ?? section._key;
-  const generic = sport(null).terminology;
   const fourWords = (k: string | null) => {
-    const w = k ? sport(k).terminology : generic;
+    const w = siteTerminology(k, site.locale);
     return [w.event, w.training, w.venue, w.squad].join(" · ");
   };
   return (

@@ -3,6 +3,7 @@ import { SPORTS, sport, type SportConfig } from "@academorix/domain";
 import { fill } from "@/lib/marketing/copy";
 import type { SportGridSection } from "@/lib/marketing/content";
 import { sportVisual } from "@/lib/marketing/sport-cards";
+import { siteTerminology } from "@/lib/marketing/sport-terms";
 
 import { More, Picto, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -42,7 +43,7 @@ export function SportGrid({ section, site }: SectionProps<SportGridSection>) {
       <ul className="ld-fgrid">
         {SPORT_LIST.map((s) => {
           const fallback = s.key === FALLBACK.key;
-          const words = s.terminology;
+          const words = siteTerminology(s.key, site.locale);
           const card = s.attributeSet.card;
           const progress =
             card === "rating_card"

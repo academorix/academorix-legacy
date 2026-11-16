@@ -397,7 +397,6 @@ const ENTERPRISE_PAGE: PageDoc = {
         {
           title: "Audit",
           body: "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.",
-          status: "coming",
           shot: part(
             "level-audit",
             "An audit line, pay profile updated by Mariam Saleh: the bank account shows its last four digits before and after, salary and routing code stay hidden",

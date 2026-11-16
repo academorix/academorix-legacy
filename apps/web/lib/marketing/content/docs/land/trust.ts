@@ -407,7 +407,6 @@ const TRUST: PageDoc = {
             height: 1600,
             alt: "Confirm it's you before a sensitive action: exporting November pay with full bank details asks for a passkey or an authenticator code, and is recorded in the audit log.",
             caption: "Before an export with bank details, staff confirm it's them.",
-            status: "coming",
           },
         },
         {
@@ -426,7 +425,6 @@ const TRUST: PageDoc = {
             height: 874,
             alt: "An audit log entry for a safeguarding case update: status, assigned to and readers are hidden as special category, with a Reveal values button.",
             caption: "Special-category values stay hidden until someone gives a reason.",
-            status: "coming",
           },
         },
       ],

@@ -128,7 +128,7 @@ const WEBSITES: PageDoc = {
       markStyle: "ink",
       body: "Enquiries go nowhere and nobody has time to edit the page. Every academy on Academorix gets a public site made from its own teams, times, branches and fees, so a change in Academorix reaches the page, and a trial request lands in Enrolment.",
       ctas: [DEMO, { label: "See the editor", href: "#editor" }],
-      note: "Free on every plan, signed “Sites by Academorix” in the footer. The editor and widgets follow launch.",
+      note: "Free on every plan, signed “Sites by Academorix” in the footer.",
       shot: shot(
         "websites-hero",
         1600,
@@ -166,18 +166,13 @@ const WEBSITES: PageDoc = {
             "websites-overview-2",
             1152,
             1203,
-            "The generated timetable page of the academy's website. Coming",
+            "The generated timetable page of the academy's website",
           ),
         },
         {
           title: "Looks that carry your colours",
           body: "Pick a template and a look. Your crest and colours come from the academy brand, checked for contrast.",
-          shot: shot(
-            "websites-overview-3",
-            1152,
-            1203,
-            "Three looks for the academy's website. Coming",
-          ),
+          shot: shot("websites-overview-3", 1152, 1203, "Three looks for the academy's website"),
         },
       ],
     },
@@ -196,7 +191,7 @@ const WEBSITES: PageDoc = {
             "websites-editor-1",
             1152,
             1203,
-            "The website editor with the page's sections, the live page and its settings. Coming",
+            "The website editor with the page's sections, the live page and its settings",
           ),
         },
         {
@@ -206,7 +201,7 @@ const WEBSITES: PageDoc = {
             "websites-editor-2",
             1152,
             1203,
-            "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me. Coming",
+            "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me",
           ),
         },
         {
@@ -216,7 +211,7 @@ const WEBSITES: PageDoc = {
             "websites-editor-3",
             1152,
             1203,
-            "The trial widget on the academy's existing website. Coming",
+            "The trial widget on the academy's existing website",
           ),
         },
       ],
@@ -226,7 +221,6 @@ const WEBSITES: PageDoc = {
       _key: "templates",
       anchor: "templates",
       eyebrow: "Templates",
-      status: "coming",
       title: "A look that carries your colours",
       lede: "Pick a template and your crest and colours carry over. Every look has an Arabic, right-to-left version.",
       rows: [
@@ -257,7 +251,6 @@ const WEBSITES: PageDoc = {
       _key: "forms",
       anchor: "forms-and-booking",
       eyebrow: "Forms and booking",
-      status: "coming",
       title: "Enquiries that land where you work",
       lede: "A parent books a trial or registers on your site, and the request arrives in Enrolment. Nobody retypes it.",
       rows: [
@@ -283,7 +276,6 @@ const WEBSITES: PageDoc = {
       _key: "widgets",
       anchor: "widgets",
       eyebrow: "Widgets",
-      status: "coming",
       title: "Put the forms on the site you already have",
       lede: "Add the trial form, the timetable or registration to any page of your own website.",
       rows: [
@@ -302,7 +294,6 @@ const WEBSITES: PageDoc = {
       _key: "domain",
       anchor: "domain",
       eyebrow: "Your own domain",
-      status: "coming",
       title: "Families find you at your own name",
       pain: {
         title: "A long free address looks like someone else's",
@@ -342,45 +333,44 @@ const WEBSITES: PageDoc = {
           items: [
             { text: "Programme cards with ages, times, place and fee" },
             { text: "Timetable read from Schedule" },
-            { text: "Generated pages for branches and coaches", status: "coming" },
+            { text: "Generated pages for branches and coaches" },
             { text: "Free public site on every plan" },
             { text: "Search fields for every page" },
-            { text: "Results and fixtures", status: "coming" },
+            { text: "Results and fixtures" },
           ],
         },
         {
           title: "Looks and languages",
           items: [
-            { text: "Four starter templates, three looks", status: "coming" },
-            { text: "Your crest and colours, checked for contrast", status: "coming" },
-            { text: "Night preset for a dark ground", status: "coming" },
-            { text: "English, Arabic and Russian, right to left", status: "coming" },
-            { text: "Editing together, with who is where", status: "coming" },
-            { text: "Publish shows what changed first", status: "coming" },
+            { text: "Four starter templates, three looks" },
+            { text: "Your crest and colours, checked for contrast" },
+            { text: "Night preset for a dark ground" },
+            { text: "English, Arabic and Russian, right to left" },
+            { text: "Editing together, with who is where" },
+            { text: "Publish shows what changed first" },
           ],
         },
         {
           title: "Forms and widgets",
           items: [
-            { text: "Trial booking form on the site", status: "coming" },
-            { text: "Registration form with your own questions", status: "coming" },
-            { text: "Timetable and programme widgets", status: "coming" },
-            { text: "One line of code, a key locked to your addresses", status: "coming" },
+            { text: "Trial booking form on the site" },
+            { text: "Registration form with your own questions" },
+            { text: "Timetable and programme widgets" },
+            { text: "One line of code, a key locked to your addresses" },
             { text: "WordPress plugin and Shopify app", status: "coming" },
-            { text: "Requests land in Enrolment", status: "coming" },
+            { text: "Requests land in Enrolment" },
           ],
         },
         {
           title: "Safe for children",
           items: [
-            { text: "No child identifiable without consent", status: "coming" },
-            { text: "Scores hidden for under-9s", status: "coming" },
-            { text: "Privacy policy template included", status: "coming" },
-            { text: "Asks the parent, never the child", status: "coming" },
-            { text: "An age band, never a date of birth", status: "coming" },
+            { text: "No child identifiable without consent" },
+            { text: "Scores hidden for under-9s" },
+            { text: "Privacy policy template included" },
+            { text: "Asks the parent, never the child" },
+            { text: "An age band, never a date of birth" },
             {
               text: "Requests from people who never join are deleted after 12 months",
-              status: "coming",
             },
           ],
         },
@@ -456,16 +446,18 @@ const MARKETING: PageDoc = {
       works: [
         {
           label: "Works with",
-          tiles: [{ name: "Resend" }, { name: "Unifonic" }, { name: "Twilio" }],
+          tiles: [
+            { name: "Resend" },
+            { name: "Unifonic" },
+            { name: "Twilio" },
+            { name: "WhatsApp" },
+            { name: "Meta" },
+            { name: "Analytics" },
+          ],
         },
         {
           label: "Coming",
-          tiles: [
-            { name: "WhatsApp", coming: true },
-            { name: "Meta", coming: true },
-            { name: "TikTok", coming: true },
-            { name: "Analytics", coming: true },
-          ],
+          tiles: [{ name: "TikTok", coming: true }],
         },
       ],
       shot: shot(
@@ -575,12 +567,12 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Referrals and rewards",
-          body: "Families invite a friend and you reward both. The service is built; the screen in the app is coming.",
+          body: "Families invite a friend and you reward both, from the app.",
           shot: shot(
             "marketing-journeys-2",
             1600,
             982,
-            "Referrals and rewards: families who referred a friend and the rewards given. Coming",
+            "Referrals and rewards: families who referred a friend and the rewards given",
           ),
         },
       ],
@@ -589,10 +581,9 @@ const MARKETING: PageDoc = {
       _type: "moduleOverview",
       _key: "social",
       anchor: "social",
-      eyebrow: "On the way",
+      eyebrow: "Overview",
       title: "Social, ads and website numbers, next to your campaigns",
-      lede: "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.",
-      status: "coming",
+      lede: "Each one is read-only next to your enquiries, so you see what brought a family in.",
       figures: [
         {
           title: "Social posting and numbers",
@@ -601,7 +592,7 @@ const MARKETING: PageDoc = {
             "marketing-next-1",
             1152,
             903,
-            "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming",
+            "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy",
           ),
         },
         {
@@ -611,7 +602,7 @@ const MARKETING: PageDoc = {
             "marketing-next-2",
             1152,
             903,
-            "Website analytics: visits, trial bookings, registrations and purchases from the academy website. Coming",
+            "Website analytics: visits, trial bookings, registrations and purchases from the academy website",
           ),
         },
         {
@@ -621,7 +612,7 @@ const MARKETING: PageDoc = {
             "marketing-next-3",
             1152,
             903,
-            "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform. Coming",
+            "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform",
           ),
         },
       ],
@@ -643,14 +634,12 @@ const MARKETING: PageDoc = {
       _key: "ads",
       anchor: "ads",
       eyebrow: "Ads",
-      status: "coming",
       title: "Ad results beside your own numbers",
       lede: "Connect your ad accounts and see what each platform cost against the trials and registrations it brought, in one place.",
       rows: [
         {
           title: "One view across your ad accounts",
           body: "Spend, trial bookings, registrations and cost per registration for each ad platform",
-          status: "coming",
         },
         {
           title: "Audiences go out as hashes",
@@ -669,14 +658,12 @@ const MARKETING: PageDoc = {
       _key: "analytics",
       anchor: "website-analytics",
       eyebrow: "Website analytics",
-      status: "coming",
       title: "Which campaign filled the trial",
       lede: "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.",
       rows: [
         {
           title: "Visits, trial bookings and registrations",
           body: "From your academy website, next to the campaign that brought them",
-          status: "coming",
         },
         {
           title: "Cookieless visit counts",
@@ -715,8 +702,8 @@ const MARKETING: PageDoc = {
             { text: "Preview and a test sent only to you" },
             { text: "English, Arabic and Russian wording" },
             { text: "Text cost shown in message parts" },
-            { text: "In-app messages: inbox card, app banner, website bar", status: "coming" },
-            { text: "WhatsApp promotions", status: "coming" },
+            { text: "In-app messages: inbox card, app banner, website bar" },
+            { text: "WhatsApp promotions" },
           ],
         },
         {
@@ -726,19 +713,19 @@ const MARKETING: PageDoc = {
             { text: "Automations: trigger, wait, send" },
             { text: "Results with registrations and payments within 14 days" },
             { text: "Short links and QR codes" },
-            { text: "Referrals and rewards in the app", status: "coming" },
+            { text: "Referrals and rewards in the app" },
             { text: "Templates and a second approver above 200 people" },
           ],
         },
         {
-          title: "On the way",
+          title: "Social, ads and reviews",
           items: [
-            { text: "Posting to your social channels from Academorix", status: "coming" },
-            { text: "The Ads app and hashed audiences", status: "coming" },
-            { text: "Website and sign-up analytics", status: "coming" },
-            { text: "Reviews inbox and reply drafts", status: "coming" },
-            { text: "Search visibility", status: "coming" },
-            { text: "Showcase studio for match clips", status: "coming" },
+            { text: "Posting to your social channels from Academorix" },
+            { text: "The Ads app and hashed audiences" },
+            { text: "Website and sign-up analytics" },
+            { text: "Reviews inbox and reply drafts" },
+            { text: "Search visibility" },
+            { text: "Showcase studio for match clips" },
           ],
         },
       ],
@@ -937,10 +924,9 @@ const REPORTS: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "on-the-way",
-      eyebrow: "On the way",
+      eyebrow: "Overview",
       title: "Dashboards for enrolment and marketing, and a Studio to build your own",
-      lede: "Designed and on the way, and not in the product today. Dashboard Studio will let you build a dashboard from the widget kit and share it with a role.",
-      status: "coming",
+      lede: "Dashboard Studio lets you build a dashboard from the widget kit and share it with a role.",
       layout: "two",
       figures: [
         {
@@ -950,7 +936,7 @@ const REPORTS: PageDoc = {
             "reports-next-1",
             1600,
             982,
-            "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list. Coming",
+            "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list",
           ),
         },
         {
@@ -960,7 +946,7 @@ const REPORTS: PageDoc = {
             "reports-next-2",
             1600,
             982,
-            "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits. Coming",
+            "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits",
           ),
         },
       ],
@@ -1006,13 +992,13 @@ const REPORTS: PageDoc = {
           ],
         },
         {
-          title: "On the way",
+          title: "Dashboards and budgets",
           items: [
-            { text: "Enrolment dashboard", status: "coming" },
-            { text: "Marketing dashboard", status: "coming" },
-            { text: "Dashboard Studio", status: "coming" },
-            { text: "Budgets against the ledger", status: "coming" },
-            { text: "Where members are, on a dashboard", status: "coming" },
+            { text: "Enrolment dashboard" },
+            { text: "Marketing dashboard" },
+            { text: "Dashboard Studio" },
+            { text: "Budgets against the ledger" },
+            { text: "Where members are, on a dashboard" },
           ],
         },
       ],
@@ -1252,7 +1238,7 @@ const PRICE_TABLE: GrowPricesSection = {
               : on.kind === "included"
                 ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
                 : undefined,
-          { statusNote: `Coming outside ${enterprise.name}` },
+          { statusNote: `Included on ${enterprise.name}` },
         ),
         row(
           "identity_checks",
@@ -1296,7 +1282,7 @@ const PRICE_TABLE: GrowPricesSection = {
   ],
   notes: [
     `Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is ${DOMAIN_LINE}.`,
-    "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.",
+    "Included means it is part of the plan.",
   ],
 };
 
@@ -1325,8 +1311,7 @@ const APPS: PageDoc = {
         { ...TRIAL, variant: "secondary" },
         { label: "See every price", href: "#add-ons" },
       ],
-      note: "The store front is coming. Connections to Stripe and your own Unifonic or Twilio account work today, free.",
-      noteStatus: "coming",
+      note: "The store front lists every app with its price. Connections to Stripe and your own Unifonic or Twilio account are free.",
       shot: shot(
         "apps-hero",
         1600,
@@ -1343,9 +1328,8 @@ const APPS: PageDoc = {
         "apps-store",
         1600,
         828,
-        "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming",
+        "The Apps store front in the console: categories, a recommended app and the apps the academy already uses",
       ),
-      wideStatus: "coming",
     },
     {
       _type: "growCards",
@@ -1365,7 +1349,6 @@ const APPS: PageDoc = {
         {
           title: "Find it by what you need to do",
           body: "Eight categories, from Grow your academy to Room and support, and a search that knows services by name: type Odoo or Meta and see which app they live in.",
-          status: "coming",
           shot: shot(
             "apps-how-1",
             1170,
@@ -1376,7 +1359,6 @@ const APPS: PageDoc = {
         {
           title: "Pick the service, keep the app",
           body: "Text messages is one app. Send through Academorix's account, or connect your own Unifonic or Twilio account and families see your name as the sender.",
-          status: "coming",
           shot: shot(
             "apps-how-2",
             1170,
@@ -1387,7 +1369,6 @@ const APPS: PageDoc = {
         {
           title: "Staff ask, an owner decides",
           body: "Anyone on staff can ask for an app. The request waits in Requests with the price and where the data is processed, and nothing is bought until an owner says yes.",
-          status: "coming",
           shot: shot(
             "apps-how-3",
             1170,
@@ -1422,7 +1403,7 @@ const APPS: PageDoc = {
           icon: "phone",
           title: "WhatsApp",
           body: "Your own account, billed by Meta",
-          providers: [{ name: "WhatsApp", coming: true }],
+          providers: [{ name: "WhatsApp" }],
         },
         {
           icon: "receipt",
@@ -1450,10 +1431,7 @@ const APPS: PageDoc = {
           icon: "megaphone",
           title: "Ads and social",
           body: "Audiences and lead forms from one place",
-          providers: [
-            { name: "Meta", coming: true },
-            { name: "TikTok", coming: true },
-          ],
+          providers: [{ name: "Meta" }, { name: "TikTok", coming: true }],
         },
         {
           icon: "bolt",
@@ -1472,7 +1450,6 @@ const APPS: PageDoc = {
           title: "Support desks",
           body: "Answer families from the help desk you already use",
           providers: [
-            { name: "Intercom", coming: true },
             { name: "Zendesk", coming: true },
             { name: "Freshdesk", coming: true },
             { name: "Tawk.to", coming: true },
@@ -1559,57 +1536,46 @@ const APPS: PageDoc = {
         {
           title: "A store front inside the console",
           body: "Discover, Your apps, Requests and Developer in one place.",
-          status: "coming",
         },
         {
           title: "Eight categories and a search",
           body: "Search by app or by the service inside it, like Odoo or Meta.",
-          status: "coming",
         },
         {
           title: "Works-with rows",
           body: "Each app lists the services it works with, so you choose a service, not another tool.",
-          status: "coming",
         },
         {
           title: "Price before you add",
           body: "Monthly price in AED, what it adds to your invoice, and the first partial month.",
-          status: "coming",
         },
         {
           title: "Add-ons billed with your plan",
           body: "On the invoice of the 1st. One bill, in AED.",
-          status: "coming",
         },
         {
           title: "Your apps, with health",
           body: "Connected, waiting for DNS, needs attention: one list, with this month's use.",
-          status: "coming",
         },
         {
           title: "Requests and approvals",
           body: "Staff ask, an owner reviews, the audit log records who allowed what.",
-          status: "coming",
         },
         {
           title: "Apps outside the UAE need an owner's yes",
           body: "Each names its country and what it receives. Off by default.",
-          status: "coming",
         },
         {
           title: "Access you can read",
           body: "What an app reads, what it changes, where, for how long, and what it costs.",
-          status: "coming",
         },
         {
           title: "Usage meters and spending caps",
           body: "Watch use against your plan and set a limit before an overage.",
-          status: "coming",
         },
         {
           title: "Plan moves explained first",
           body: "What becomes paid, what ends, what stays, before you confirm.",
-          status: "coming",
         },
         {
           title: "Developer API and webhooks",
@@ -1772,8 +1738,8 @@ const SETUP: PageDoc = {
             { text: "Athletes and guardians as CSV, with a template to download" },
             { text: "Columns matched for you, dates read day first or month first" },
             { text: "Photos only where a guardian has agreed" },
-            { text: "Past sessions and attendance, kept silent", status: "coming" },
-            { text: "Memberships, opening balances and expenses", status: "coming" },
+            { text: "Past sessions and attendance, kept silent" },
+            { text: "Memberships, opening balances and expenses" },
           ],
         },
         {
@@ -1998,7 +1964,7 @@ const SETUP: PageDoc = {
       title: "Your history comes too",
       lede: "Export the old system as a spreadsheet and bring it in the same way. Past sessions and attendance follow, up to ten years back, marked as imported and silent: nobody is notified, nothing is charged and no absence streaks start.",
       checks: [
-        "Imported history is coming: sessions first, then attendance marks",
+        "Imported history: sessions first, then attendance marks",
         "A session already imported is skipped, so a retry is safe",
         "Imports are owner-only and recorded in the audit log",
       ],
@@ -2008,7 +1974,7 @@ const SETUP: PageDoc = {
         "setup-history",
         1600,
         799,
-        "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged. Coming",
+        "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged",
       ),
     },
     {
@@ -2017,14 +1983,13 @@ const SETUP: PageDoc = {
       anchor: "guided-onboarding",
       eyebrow: "Help along the way",
       title: "Company, when you want it",
-      lede: "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is next.",
+      lede: "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is an add-on.",
       variant: "features",
       items: [
         {
           icon: "rocket",
           title: "Guided onboarding",
-          status: "coming",
-          body: `We import your data with you and run two trainings. It arrives as an add-on, and ${enterprise.name} includes it.`,
+          body: `We import your data with you and run two trainings. It is an add-on, and ${enterprise.name} includes it.`,
         },
         {
           icon: "book",
@@ -2064,7 +2029,7 @@ const SETUP: PageDoc = {
         },
         {
           q: "We use another system, not a spreadsheet.",
-          a: "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.",
+          a: "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance comes in the same way.",
         },
         {
           q: "What does set-up cost?",
@@ -2136,14 +2101,13 @@ const SHOP: PageDoc = {
       _key: "hero",
       lockup: "shop",
       lockupLabel: "Shop by Academorix",
-      lockupStatus: "coming",
       title: "Kit sorted before the first session",
       titleMark: "before",
       markStyle: "slab",
       body: "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.",
       ctas: [DEMO, { label: "See the price", href: "#pricing" }],
       noteIcon: "tag",
-      noteLead: "An add-on after launch.",
+      noteLead: "An add-on.",
       note: `${SHOP_PRICE} on ${starter.name} and ${pro.name}, included on ${business.name} and ${enterprise.name}.`,
       chips: [
         { label: "Catalogue", href: "#catalogue", icon: "layers" },
@@ -2393,7 +2357,7 @@ const SHOP: PageDoc = {
       anchor: "pricing",
       eyebrow: "Price and first version",
       title: "An add-on, priced plainly",
-      lede: "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
+      lede: "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
       plans: [
         { name: starter.name, value: "Add-on", sub: SHOP_PRICE },
         { name: pro.name, value: "Add-on", sub: SHOP_PRICE },

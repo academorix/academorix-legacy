@@ -135,8 +135,8 @@ const TILES: PlatformTile[] = [
   },
   {
     title: "Shop",
+    href: "/product/shop",
     icon: "bag",
-    chip: { kind: "coming", label: "Coming" },
     moment: {
       kind: "shop",
       items: [
@@ -378,9 +378,9 @@ const GROUPS: Group[] = [
     ],
     wide: {
       title: "Shop: kit and equipment",
+      href: "/product/shop",
       body: "Sell team kit and equipment from your academy site and the app. A catalogue with collections, prices and stock, orders that families pay for with the rest of their account, and a pick-up list for the front desk.",
       icon: "bag",
-      chip: { kind: "coming", label: "Coming" },
       items: [
         { name: "Team kit", price: aed(12_000), note: "24 in stock" },
         { name: "Training ball", price: aed(8_500), note: "9 in stock" },
@@ -435,7 +435,6 @@ const GROUPS: Group[] = [
         body: "Verified coach and verified academy marks, with identity and background checks.",
         href: "/product/staff",
         icon: "sealCheck",
-        chip: { kind: "coming", label: "Coming" },
       },
       {
         title: "Messages",
@@ -477,17 +476,15 @@ const GROUPS: Group[] = [
       },
       {
         title: "Awards and gradings",
-        body: "Awards, certificates, belts and stripes. Medals and a trophy shelf follow.",
+        body: "Awards, certificates, belts and stripes, medals and a trophy shelf.",
         href: "/product/coaching",
         icon: "sealCheck",
-        chip: { kind: "coming", label: "Medals coming" },
       },
       {
         title: "Video analysis",
         body: "Match video review and highlight reels.",
         href: "/product/coaching",
         icon: "video",
-        chip: { kind: "coming", label: "Coming" },
       },
       {
         title: "Footbar wearables",
@@ -515,7 +512,6 @@ const GROUPS: Group[] = [
         body: "A free academy site, with trial and registration forms that feed enrolment.",
         href: "/product/websites",
         icon: "globe",
-        chip: { kind: "coming", label: "Builder coming" },
       },
       {
         title: "Marketing",
@@ -534,14 +530,12 @@ const GROUPS: Group[] = [
         body: "Refer a friend from the family app, and a reviews inbox with reply drafts.",
         href: "/product/marketing",
         icon: "persons",
-        chip: { kind: "coming", label: "Coming" },
       },
       {
         title: "Live streaming",
         body: "A coach goes live and the family watches, behind a signed privacy assessment.",
         href: "/product/messaging",
         icon: "video",
-        chip: { kind: "coming", label: "Coming" },
       },
     ],
   },
@@ -563,7 +557,6 @@ const GROUPS: Group[] = [
         body: "An organization above academies, with members, roll-ups and shared rules.",
         href: "/enterprise",
         icon: "tree",
-        chip: { kind: "coming", label: "Coming" },
       },
       {
         title: "Academorix AI",
@@ -576,7 +569,6 @@ const GROUPS: Group[] = [
         body: "A store front for add-ons, with meters and spending caps.",
         href: "/product/apps",
         icon: "apps",
-        chip: { kind: "coming", label: "Coming" },
       },
       {
         title: "Integrations",
@@ -680,37 +672,18 @@ const PRODUCT: PageDoc = {
       mark: "coming",
       groups: [
         {
-          title: "Run the day",
+          title: "Connections",
           items: [
-            "Term builder, every date previewed",
-            "Staff calendar sync with Microsoft",
-            "Gates, bands and the tap log",
-            "Desktop app with printing",
-            "Tap to Pay on iPhone",
-            "Reception display and wall dashboard",
-            "Duty rota, tasks and inventory",
-          ],
-        },
-        {
-          title: "Grow",
-          items: [
-            "Website builder and widgets for your own site",
-            "Own WhatsApp number",
-            "Community, stories and live streaming",
-            "Reviews inbox and referrals",
-            "Shop: catalogue, collections, stock and orders",
-            "Ads app and social posting",
-            "Search visibility",
-            "Showcase studio",
+            "Accounting apps: QuickBooks, Xero and Odoo",
+            "TikTok in the Ads app",
+            "Support desks: Zendesk, Freshdesk and Tawk.to",
           ],
         },
         {
           title: "Platform",
           items: [
-            "Organization level above academies",
             "Saudi Arabia data region",
             "EU data region",
-            "Apps marketplace with meters and caps",
             "Branded store app on your own accounts",
             "ZATCA e-invoices for Saudi Arabia",
             "Android production listing",

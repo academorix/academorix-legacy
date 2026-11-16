@@ -453,7 +453,7 @@ const FOOTBALL: SportPage = {
         { text: `${Spell(surfaces("football"))} surfaces, from 11-a-side to futsal` },
         { text: "Corners, free kicks, penalties and throw-ins as set pieces" },
         { text: "Formations and line-ups, with up to 9 on the bench" },
-        { text: "Season plan by week and phase", status: "coming" },
+        { text: "Season plan by week and phase" },
       ],
       flip: true,
       shot: {
@@ -474,7 +474,6 @@ const FOOTBALL: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Measured, then approved",
       body: "Test results, wearables and video are read into drafts. Nothing reaches a card until the coach says yes.",
       points: [
@@ -483,7 +482,6 @@ const FOOTBALL: SportPage = {
         },
         {
           text: "Video analysis: the coach confirms who is who by shirt number, never by face",
-          status: "coming",
         },
         { text: "Wearables and video are apps, switched on only for the sports they support" },
       ],
@@ -739,13 +737,12 @@ const SWIMMING: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Times arrive as suggestions",
       body: "Gala and time-trial results are read into drafts for the coach. Nothing changes a card until the coach says yes.",
       points: [
         { text: "Meet results read in as suggestions for the coach" },
         { text: "A faster time becomes the new best; slower times stay as history" },
-        { text: "Video of a start or a turn, tagged by the coach", status: "coming" },
+        { text: "Video of a start or a turn, tagged by the coach" },
       ],
       shot: {
         frame: "stage",
@@ -1002,13 +999,12 @@ const TENNIS: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Test results can suggest a rating change. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A serve speed or spider drill best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for tennis", status: "coming" },
+        { text: "Video analysis for tennis" },
       ],
       shot: {
         frame: "stage",
@@ -1258,13 +1254,12 @@ const BASKETBALL: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Test results can suggest a rating change. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A vertical jump or lane agility best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for basketball", status: "coming" },
+        { text: "Video analysis for basketball" },
       ],
       shot: {
         frame: "stage",
@@ -1517,14 +1512,12 @@ const KARATE: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Drafts the instructor approves",
       body: "The assistant can draft the next step of a kata. Nothing is kept until the instructor says yes.",
       points: [
         { text: "The next step of a kata drafted by the assistant", status: "beta" },
         {
           text: "Live bout scoring: yuko, waza-ari and ippon on the instructor’s phone",
-          status: "coming",
         },
         { text: "Kumite can be switched off for students who do not spar yet" },
       ],
@@ -1781,13 +1774,12 @@ const VOLLEYBALL: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Test results can suggest a rating change. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A vertical jump or sprint best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for volleyball", status: "coming" },
+        { text: "Video analysis for volleyball" },
       ],
       shot: {
         frame: "stage",
@@ -2041,13 +2033,12 @@ const HANDBALL: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Test results can suggest a rating change. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A sprint or jump best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for handball", status: "coming" },
+        { text: "Video analysis for handball" },
       ],
       shot: {
         frame: "stage",
@@ -2305,13 +2296,12 @@ const PADEL: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Test results can suggest a rating change. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A sprint or spider-drill best can suggest a card change" },
         { text: "Ladder places come from match results, never typed by hand" },
-        { text: "Live scoring, pair against pair, on the coach’s phone", status: "coming" },
+        { text: "Live scoring, pair against pair, on the coach’s phone" },
       ],
       shot: {
         frame: "stage",
@@ -2564,13 +2554,12 @@ const ATHLETICS: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Suggestions the coach approves",
       body: "Results from a meet or a time trial arrive as suggestions. Nothing moves a card until the coach says yes.",
       points: [
         { text: "A meet result or a time trial can suggest a new best" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for athletics", status: "coming" },
+        { text: "Video analysis for athletics" },
       ],
       shot: {
         frame: "stage",
@@ -2823,13 +2812,12 @@ const GYMNASTICS: SportPage = {
     {
       anchor: "ai-and-analysis",
       label: "AI and analysis",
-      labelStatus: "coming",
       title: "Skills the coach signs off",
       body: "A skill seen in training can arrive as a suggestion. Nothing moves a level card until the coach says yes.",
       points: [
         { text: "A skill seen on video can suggest a sign-off" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for gymnastics", status: "coming" },
+        { text: "Video analysis for gymnastics" },
       ],
       shot: {
         frame: "stage",

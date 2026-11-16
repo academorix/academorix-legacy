@@ -4,8 +4,11 @@
  *
  *   node scripts/land-addons-docs.mjs [content-dir]
  *
- * NOTE (16 Nov): `docs/land/addons.ts` has since been edited by hand (every add-on Live, Workforce, no
- * Coming wording): a re-run overwrites those edits until the content files say the same.
+ * WARNING (hand-maintained since 16 Nov): `lib/marketing/content/docs/land/addons.ts` has been EDITED BY HAND
+ * since 16 Nov (every add-on Live, Workforce instead of Operations, no Coming wording, one related row,
+ * whole phones in the heroes). Do NOT run this generator blindly: a run overwrites those edits with the
+ * design lane's older content files. Treat the file as hand-maintained; only re-run this after the content
+ * files say the same, and review the diff line by line before keeping any of it.
  * Reads `<content-dir>/<slug>.json` for the sixteen add-ons (default: the design lane's folder
  * `academorix-design-canvases/landing-addons-canvas/content`), normalises the words every page
  * shares (name, headline, sentence, needs, questions, related, closing, feature rows) and writes

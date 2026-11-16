@@ -20,12 +20,17 @@ components/land/
   kit/         base.tsx (Section, Head, Title, Eyebrow, Bars, Slab, Rule, Checks, Picto, Status, More,
                MoreLabel, Cap) · cta.tsx (Cta, Actions) · shot.tsx (Shot) · photo.tsx (Photo) · faq.tsx
                · family.tsx (FamilyLockup, FamilyGlyph, Signature) · provider.tsx + provider-marks.ts
-               · frames.tsx · prev-next.tsx · oversight.tsx · live-shot.tsx
-  shell/       root-shell, announcement-bar (+ -client, -keys), header (menus), mega-panel,
-               mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu
+               · frames.tsx · oversight.tsx · live-shot.tsx · kanban.tsx + kanban-client.tsx
+               · enter-client.ts + enter-format.ts (the enter runtime) · motion.tsx + motion-client.tsx
+               (prev-next.tsx is no longer drawn by any page: the related row replaced it)
+  shell/       root-shell, announcement-bar (+ -client, -keys), header (menus, headroom), mega-panel,
+               mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu,
+               plain-shell (the marker of a transactional page)
   sections/    core.tsx + land-core.tsx (generic sections) · <area>/index.tsx (one folder per area)
                registry.tsx maps a section `_type` to its component
-  brand/ util/ small shared parts (wordmark, pictogram, icon, AI mark, links, site copy)
+  brand/ util/ small shared parts (wordmark, pictogram, icon, AI mark, links, site copy,
+               related-products.tsx: the one related row that ends a product page)
+  routes/      route glue (certificate-route.tsx: /check, /check/<number>, /c/<token>)
 styles/land.css            the marketing layer (`ld-*` classes), responsive
 styles/land/<area>.css     only what utilities and land.css cannot do (keyframes, a bespoke drawing)
 lib/marketing/content/     schema/land.ts + schema/land/<area>.ts (types) · docs/land/<area>.ts
@@ -34,6 +39,8 @@ apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of eve
 public/shots/<area>/       product shots · public/photos/ + lib/marketing/photos.ts  the photo library
 scripts/land-shot.mjs        captures a shot from a canvas board
 scripts/land-i18n.mjs      lists strings a locale's dictionary still lacks
+scripts/land-i18n-assemble.mjs  builds public/i18n/<code>.json from a translation run
+scripts/shadow-sweep.mjs   finds shadows a clipping ancestor cuts (needs a running server)
 ```
 
 ## How a page is built
@@ -201,7 +208,8 @@ and the hero.
 - Photos only in the featured panel (`NavMenu.feature`); the Sports panel fans the sport cards
   (`NavModule.visual = "fan"`).
 
-**Product bar and previous / next.** A page's name is its product lockup for Pay, Studio, Sites and
+**Product bar and the related row.** (Previous / Next cards were replaced on 16 Nov by one related row: see "Related
+row, provider marks and public pages" below.) A page's name is its product lockup for Pay, Studio, Sites and
 Shop (`NavProductBar.lockup`), the pictogram for Oversight. Every page under `/resources/` takes the
 Resources bar with the topic that holds it lit (`pageAt` in `lib/marketing/product-bar.ts`). The
 cards carry one line per sibling (`NavBarLink.brief`; the founding line is filled from the price
@@ -213,7 +221,11 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 - `kit/family.tsx`: `FamilyLockup`, `FamilyGlyph`, `Signature` for Pay, Studio, Sites, Oversight,
   Shop and Showcase (the brand family's own files; never retyped).
 - `kit/provider.tsx` + `kit/provider-marks.ts`: a provider's one-colour mark or official file in its
-  neutral tile ("Works with", never a partnership).
+  neutral tile ("Works with", never a partnership). `providerMarkFor(name)` returns the approved mark or `null`;
+  without one the provider is written as plain text in the body face (no tile, no letter, no drawn stand-in). Approved:
+  the open-licensed Simple Icons set and the official files in `public/logos/providers/` (Encore, Unifonic, Footbar),
+  plus Google Calendar. Not approved in the code today (plain text): Microsoft 365, Microsoft Entra ID, Google Workspace,
+  Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk, Tawk.to.
 - `Faq` `openFirst`: the first question starts open.
 - `Status` kind `bad`: a failed state, always an icon and a word.
 - `ProductShot` frame options: `tray` (the pale ring), `flush` (an edge the section cuts is straight;
@@ -415,7 +427,7 @@ states only under `<html data-motion-ready>`, once per page load, no box ever ch
   element asks for the same (`data-ld-enter="mark"` is the app mark's pop and slanted bar); `data-ld-still`
   opts a part out. Parts with their own entrance (`data-motion`, the pinned journeys) are left alone.
 - **Big plain numbers** on a page count up when they come into view; a screen reader keeps the real value.
-- **Headroom header** (`shell/header.tsx` `useHeadroom`): `<html data-head="hide|show">` slides the sticky
+- **Headroom header** (`shell/header.tsx` `useHeadroom`, styles in `styles/land.css`): `<html data-head="hide|show">` slides the sticky
   header away on scroll down (after 96 px) and back on any upward scroll; it stays shown at the top, while
   a menu is open and while focus is inside it. The product bar pins under the header while it shows and at
   the top while it is hidden (`.lk-pbar.is-stuck`, `translate` only), and the header's lime action steps
@@ -466,3 +478,30 @@ Rules live in `styles/land/kit-rules.css`; the parts are in `components/land/kit
   `anchor="body"`: the frame runs to the body's top edge and is cut straight (no radius, no shadow, no
   fade). `anchor="end"` / `"start"` bleed off that side instead (for every card of the row). A frame starts
   at its screen's own first line (21.2): crop the picture at the bottom or a side, never the top.
+
+## Related row, provider marks and public pages (owner, 16 Nov; added 17 Nov)
+
+Full rules are in `apps/web/AGENTS.md` ("The enter runtime, the header and shared kit parts", "Public pages and the edge
+proof", "Languages tooling"); what a kit author needs to know is here.
+
+- **Related row.** A product page ends with `<RelatedFor path locale />` (`util/related-products.tsx`), never Previous
+  and Next: three plain cards (name and one line) from the product bar's sibling group, the pages after this one
+  wrapping round, then the group's "See all" link, then the page's own closing band. It reads the navigation document,
+  so every page of a group agrees and every language reads its own words. A page outside a group draws nothing. Styles:
+  `styles/land/related.css` and `.lk-next-card` in `land.css` (hover, pressed, focus).
+- **Kanban data.** `board: KanbanBoard` on a module hero or module figure (schema `schema/land/modules.ts`, Studio mirror
+  `apps/studio/schemaTypes/sections/land/modules.ts`). The `shot` stays as the fallback. A card that moved sets `moveFrom`
+  (the zero-based column it came from). Heights are fixed, so the glide never shifts the page.
+- **Enter runtime hooks for kit authors.** Mark a block `data-ld-enter` (or `data-ld-enter="mark"` for the app mark) to
+  get the card entrance; `data-ld-still` to opt a part out (also used by the runtime's chrome list); `data-ld-nocount` on a
+  number that must not count up. A product frame needs nothing: `LiveShot` already sets `data-ld-frame`, and the runtime
+  marks bars, charts, rows and numbers inside it. Never edit `data-ld-*` attributes inside a generated screen.
+- **Plain public shell.** A transactional page renders `<PlainShell />` (`shell/plain-shell.tsx`); the stylesheet hides
+  the announcement bar, header menus and actions, phone menu and help chat with `:has([data-plain-shell])`
+  (`styles/land/flows.css`). Pay page and certificate check use it; no marketing page does.
+- **Pay page** (`components/pay`): states `ready`, `declined`, `paid`, `processing`, `gone`, `error` come from the pure
+  `lib/pay/state.ts`; never mark an invoice paid from the page. **Certificate check** (`sections/flows/certificate-check.tsx`
+  and `routes/certificate-route.tsx`): a typed number never shows a name; only the QR token may. Both set `noindex`
+  and `no-referrer`, and their private paths are masked by `lib/recognition/private-path.ts` in analytics and error reports.
+- **Prices** in section words are tokens (`{{price:KEY}}`, `{{amount:KEY}}`, `{{currency}}`; grammar in
+  `lib/marketing/prices/tokens.ts`), never typed amounts.

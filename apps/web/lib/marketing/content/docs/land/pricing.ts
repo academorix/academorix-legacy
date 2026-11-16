@@ -1186,7 +1186,6 @@ const PRICING: PageDoc = {
         theme: "light",
         alt: "Billing and usage in the console: athletes, AI credits, SMS, storage and WhatsApp against the plan's allowances, with alerts at 80% and 100%.",
         caption: "Every meter against its allowance, with the price above it shown in advance.",
-        status: "coming",
       },
     },
     {
@@ -1406,7 +1405,6 @@ const PRICING_ADD_ONS: PageDoc = {
       _key: "best-price",
       anchor: "best-price",
       eyebrow: "Best price",
-      status: "coming",
       title: "Stacking never beats moving up",
       body: `On ${NAME("starter")} and ${NAME("pro")}, your bill never passes what the next plan would cost for the same month. The difference comes off as a best-price adjustment.`,
       example: {

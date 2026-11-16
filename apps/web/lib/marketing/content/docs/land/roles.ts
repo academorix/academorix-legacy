@@ -102,7 +102,6 @@ const SHOTS = {
     url: APP,
     tray: true,
     flush: ["r"],
-    status: "coming",
   },
   "owners-waitlist": {
     frame: "browser",
@@ -142,7 +141,6 @@ const SHOTS = {
     url: APP,
     tray: true,
     flush: ["l"],
-    status: "coming",
   },
   "coach-session-plan": {
     frame: "browser",
@@ -204,7 +202,6 @@ const SHOTS = {
     theme: "light",
     url: "Reception screen · Elite Sports Academy",
     tray: true,
-    status: "coming",
   },
   "desk-station": {
     frame: "window",
@@ -213,7 +210,6 @@ const SHOTS = {
     theme: "light",
     url: "Check-in station · Elite Sports Academy",
     tray: true,
-    status: "coming",
   },
   "desk-pickup": { frame: "detail", width: 1467, height: 2124, theme: "dark" },
   // medical staff (LandRoleMedical)
@@ -279,7 +275,6 @@ const SHOTS = {
     url: APP,
     tray: true,
     flush: ["r"],
-    status: "coming",
   },
   "schools-invoice": { frame: "detail", width: 1600, height: 1560, theme: "light" },
   "schools-credentials": {
@@ -530,7 +525,7 @@ const ACADEMY_OWNERS: SolutionDoc = {
           ],
           shot: shot(
             "owners-finance",
-            "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month. Overdue by age is coming",
+            "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month.",
             "Billed, collected and overdue for every branch, from one ledger.",
           ),
         },
@@ -1113,7 +1108,7 @@ const FRONT_DESK: SolutionDoc = {
           ],
           shot: shot(
             "desk-reception",
-            "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed. Coming",
+            "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed",
             "Sessions, attendance and notices for families waiting in reception.",
           ),
           shotWidth: 662,
@@ -1128,7 +1123,7 @@ const FRONT_DESK: SolutionDoc = {
           ],
           shot: shot(
             "desk-station",
-            "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey. Coming",
+            "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey",
             "Staff unlock the station with their own PIN or a passkey.",
           ),
           shotWidth: 520,
@@ -2031,14 +2026,13 @@ const ATHLETES: SolutionDoc = {
             "Pathways with levels and reviews",
             "Medals, badges and a trophy shelf",
           ],
-          bulletStatus: [{ text: "Medals, badges and a trophy shelf", status: "coming" }],
           shot: shot(
             "athlete-record",
-            "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf marked as coming.",
+            "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.",
           ),
           art: phoneCard(
             "athlete-record",
-            "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf marked as coming.",
+            "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.",
             "Your record: an award, a certificate and a grading.",
             {
               name: "athlete-lift-award",
@@ -2224,7 +2218,7 @@ const ATHLETES: SolutionDoc = {
             { text: "Attendance and assessment goals that fill in by themselves" },
             { text: "Nudges that only praise" },
             { text: "Suggestions from tests and wearables, approved by your coach first" },
-            { text: "Self and peer assessment", status: "coming" },
+            { text: "Self and peer assessment" },
           ],
         },
         {
@@ -2245,9 +2239,9 @@ const ATHLETES: SolutionDoc = {
             { text: "Gradings and promotions: belts and stripes" },
             { text: "Pathways with levels and reviews" },
             { text: "Football wearables with guardian consent (Footbar)" },
-            { text: "Medals, badges and a trophy shelf", status: "coming" },
-            { text: "A public certificate check", status: "coming" },
-            { text: "Video review of your matches", status: "coming" },
+            { text: "Medals, badges and a trophy shelf" },
+            { text: "A public certificate check" },
+            { text: "Video review of your matches" },
             { text: "Media day portraits", status: "coming" },
           ],
         },
@@ -2430,7 +2424,7 @@ const SCHOOLS: SolutionDoc = {
           shot: shot(
             "schools-term",
             "The term builder lists the dates it will create: 19 sessions, 4 skipped for the mid-term break, 1 blocked by a pitch hire, and 2 warnings",
-            "Weekly sessions skip the breaks you set. The preview list is coming.",
+            "Weekly sessions skip the breaks you set, and the preview list names every blocked date.",
           ),
         },
         {

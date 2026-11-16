@@ -63,7 +63,7 @@ The owner signs in to Ops only. Rules the design rests on:
   what is charged; flip `BILLING_READS_RESOLVER` in the change that rewires billing.
 - A status chip tied to an add-on that is not on sale (`launchState` soon / after_launch) can only be Coming,
   except the explicit owner override list `OWNER_LIVE_OVERRIDES` (`status-rule.ts`: own domain, payroll and
-  WPS, Shop, Operations are Live by the owner's decision of 2026-11-16). Delete an entry once the price book
+  WPS, Shop, Workforce (formerly Operations) are Live by the owner's decision of 2026-11-16). Delete an entry once the price book
   says `live` (`staleOverrides()`; its test fails until you do).
   A provider's product status is read from the code (`INTEGRATIONS` or a status declared next to its proof);
   an operator edits only site fields.

@@ -1,0 +1,1546 @@
+import { SCAN_MS } from "./fixture/files";
+import type { OversightMethod } from "./http/routes";
+import { sha256Hex, uploadBytes } from "./index";
+import { makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
+
+/*
+ * What each call is made with in the parity harness (not a test file). A call with no entry is made
+ * with its path parameters set to `x` and an idempotency key: the 96 reads with no input and the
+ * calls the harness refuses identically. Every other call has an input built on its own world, so a
+ * prerequisite (a half-done sign-in, a registered passkey, an upload) is made on both worlds first.
+ * The ids are those of the sample world; `peek` reads more of them from a world nobody changes.
+ */
+
+export type Input = Record<string, unknown> | undefined;
+
+export interface Case {
+  /** The input, made on each world. `key` is the idempotency key of the call. */
+  input?: (w: W, key: string) => Promise<Input> | Input;
+  /** Try only these actors (default: the sessions the route takes, then nobody). */
+  as?: Actor[];
+  /** The fixture holds governed actions for approval. */
+  enforced?: boolean;
+  /** Not driven, and why. */
+  skip?: string;
+  /** Removes what two worlds make differently on purpose (a secret's random prefix). */
+  scrub?: (value: unknown) => unknown;
+}
+
+type Api = any; // the harness reads and prepares through the fixture's own adapter: loose on purpose
+/** A world whose direct adapter is read loosely (ids and shapes are found, not typed). */
+type W = Omit<World, "api"> & { api: Api };
+
+const officials = (...roles: string[]): Actor[] =>
+  roles.map((role) => ({ kind: "official", role }) as Actor);
+const PORTAL: Actor[] = [{ kind: "portal" }];
+const PUBLIC: Actor[] = [{ kind: "public" }];
+
+const peeked = new Map<string, Promise<World>>();
+/** A world of the given role that nothing writes to: ids and shapes are read from it. */
+export function peek(role: string): Promise<Api> {
+  if (!peeked.has(role))
+    peeked.set(
+      role,
+      makeWorld(role === "portal" ? { kind: "portal" } : { kind: "official", role }),
+    );
+  return peeked.get(role)!.then((w) => w.api);
+}
+
+/** Runs `fn` as another sample official on the direct adapter, then signs the actor back in. */
+async function asOfficial<T>(w: W, role: string, fn: (api: Api) => Promise<T>): Promise<T> {
+  const demo = w.api.demo!;
+  const who = (await demo.listDemoOfficials()).find((o: Api) => o.role === role)!;
+  await demo.signInAs({ officialId: who.id, idempotencyKey: `${role}-prep-${Math.random()}` });
+  try {
+    return await fn(w.api);
+  } finally {
+    await signIn(w as World, w.actor);
+  }
+}
+
+/** The portal session of another academy's owner (the actor's cookie follows). */
+async function asAcademy(w: W, academyId: string): Promise<void> {
+  const demo = w.api.demo!;
+  await demo.signInAsAcademy({ academyId, role: "owner", idempotencyKey: `acad-${academyId}` });
+  const begun = await w.api.beginPortalSignIn();
+  const back = await demo.answerAsIdentityProvider({
+    state: begun.state,
+    academyId,
+    role: "owner",
+    idempotencyKey: `acad-answer-${academyId}`,
+  });
+  await w.api.completePortalSignIn(back);
+}
+
+/** A file, made the way a browser makes one: ticket, bytes to the store, completion, the scan's time. */
+async function upload(
+  w: W,
+  purpose: string,
+  fileName: string,
+  contentType: string,
+  text: string,
+  key: string,
+): Promise<Api> {
+  const bytes = new TextEncoder().encode(text);
+  const ticket = await w.api.createUpload({
+    purpose,
+    fileName,
+    contentType,
+    size: bytes.length,
+    sha256: sha256Hex(bytes),
+    idempotencyKey: `${key}-ticket`,
+  });
+  await uploadBytes(ticket, new Blob([bytes as BlobPart]));
+  const file = await w.api.completeUpload({
+    uploadId: ticket.uploadId,
+    idempotencyKey: `${key}-done`,
+  });
+  w.clock.now += SCAN_MS + 1;
+  return w.api.getFile({ fileId: file.fileId });
+}
+
+/** The first checklist item of the visit that is on site. */
+async function itemOf(w: W): Promise<string> {
+  const ch = await w.api.getVisitChecklist({ inspectionId: "ins_today_3" });
+  return ch.sections[0].items[0].id;
+}
+
+/** The first case whose ladder allows `kind` next and that has nothing waiting. */
+async function caseWhere(api: Api, kind: string): Promise<string> {
+  for (const c of (await api.listCases({ limit: 100 })).items) {
+    const v = await api.getCase({ caseId: c.id });
+    if (v.nextSteps.includes(kind) && v.pendingSteps.length === 0) return v.id;
+  }
+  throw new Error(`no case allows ${kind}`);
+}
+
+const ring = (c: [number, number], size = 0.02) => [
+  [c[0], c[1]],
+  [c[0] + size, c[1]],
+  [c[0] + size, c[1] + size],
+  [c[0], c[1] + size],
+  [c[0], c[1]],
+];
+const geojson = (...names: string[]) =>
+  JSON.stringify({
+    type: "FeatureCollection",
+    features: names.map((name, i) => ({
+      type: "Feature",
+      properties: { NAME: name },
+      geometry: { type: "Polygon", coordinates: [ring([55.1 + i * 0.05, 25.1])] },
+    })),
+  });
+
+const A = {
+  academy: "aca_elite",
+  other: "aca_karate",
+  branch: "br_elite_1",
+  area: "area_dubai",
+  inspector: "ofc_inspector_b",
+  visit: "ins_today_1",
+  planned: "ins_planned_elite",
+  caseId: "CC-2026-036",
+  appealCase: "CC-2026-027",
+  corrective: "ca_tennis_plan",
+  evidence: "ev_01",
+  alert: "alr_report_late",
+  reportId: "licences_expiring",
+};
+
+const STRING_OF_20 = "The visit plan was reviewed with the office.";
+const REASON = "The measure follows the corrective period that ended without a reply.";
+const POLYGON = [
+  [55.2, 25.2],
+  [55.3, 25.2],
+  [55.3, 25.3],
+  [55.2, 25.3],
+  [55.2, 25.2],
+];
+
+export const CASES: Partial<Record<OversightMethod, Case>> = {
+  /* ---- session and sign-in ---- */
+  startSignIn: {
+    as: PUBLIC,
+    input: async (w, key) => ({
+      method: (await w.api.getSignInContext()).profile.signInMethods[0]!.key,
+      idempotencyKey: key,
+    }),
+  },
+  revokeSession: {
+    input: async (w, key) => ({
+      sessionId: (await w.api.listMySessions()).find((s: Api) => !s.current)?.id ?? "ses_other",
+      idempotencyKey: key,
+    }),
+  },
+  beginSignIn: { as: PUBLIC, input: () => ({ method: "sso" }) },
+  completeSignIn: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const r = await w.api.beginSignIn({ method: "sso" });
+      return w.api.demo!.answerAsIdentityProvider({ state: r.state, idempotencyKey: key });
+    },
+  },
+  finishPasskeyAuthentication: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const begun = await w.api.beginPasskeyAuthentication();
+      const credential = await w.api.demo!.simulateAuthenticator({
+        state: begun.state,
+        officialId: "ofc_licensing",
+        idempotencyKey: key,
+      });
+      return { state: begun.state, credential };
+    },
+  },
+  submitSecondFactor: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const r = await w.api.beginSignIn({ method: "sso" });
+      const back = await w.api.demo!.answerAsIdentityProvider({
+        state: r.state,
+        outcome: "second_factor",
+        idempotencyKey: key,
+      });
+      const asked = await w.api.completeSignIn(back);
+      const { secondFactorCode } = await w.api.demo!.getDemoAuthSamples();
+      return { state: asked.state, code: secondFactorCode };
+    },
+  },
+  getInvitation: {
+    as: PUBLIC,
+    input: async (w) => ({ token: (await w.api.demo!.getDemoAuthSamples()).invitations.open }),
+  },
+  acceptInvitation: {
+    as: PUBLIC,
+    input: async (w, key) => ({
+      token: (await w.api.demo!.getDemoAuthSamples()).invitations.open,
+      idempotencyKey: key,
+    }),
+  },
+  requestNewInvitation: {
+    as: PUBLIC,
+    input: async (w, key) => ({
+      token: (await w.api.demo!.getDemoAuthSamples()).invitations.expired,
+      idempotencyKey: key,
+    }),
+  },
+  finishPasskeyRegistration: {
+    input: async (w, key) => {
+      const begun = await w.api.beginPasskeyRegistration();
+      const credential = await w.api.demo!.simulateNewPasskey({
+        state: begun.state,
+        idempotencyKey: `${key}-new`,
+      });
+      return { state: begun.state, credential, name: "Office laptop", idempotencyKey: key };
+    },
+  },
+  removePasskey: {
+    input: async (w, key) => {
+      const begun = await w.api.beginPasskeyRegistration();
+      const credential = await w.api.demo!.simulateNewPasskey({
+        state: begun.state,
+        idempotencyKey: `${key}-new`,
+      });
+      const saved = await w.api.finishPasskeyRegistration({
+        state: begun.state,
+        credential,
+        idempotencyKey: `${key}-save`,
+      });
+      return { passkeyId: saved.id, idempotencyKey: key };
+    },
+  },
+  beginStepUp: { input: () => ({ purpose: "approval" }) },
+  completeStepUp: {
+    input: async (w) => {
+      const begun = await w.api.beginStepUp({ purpose: "approval" });
+      const { emailedCode } = await w.api.demo!.getDemoAuthSamples();
+      return { state: begun.state, code: emailedCode };
+    },
+  },
+  getPortalSession: {},
+  completePortalSignIn: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const begun = await w.api.beginPortalSignIn();
+      return w.api.demo!.answerAsIdentityProvider({ state: begun.state, idempotencyKey: key });
+    },
+  },
+  extendPortalSession: {},
+  signOutPortal: { input: (_w, key) => ({ idempotencyKey: key }) },
+
+  /* ---- map and entities ---- */
+  listMapAreaAcademies: { input: () => ({ areaId: A.area }) },
+  getHeatmap: { input: () => ({ metric: "participation" }) },
+  getCoverage: { input: () => ({ sport: "football", minutes: 20 }) },
+  getCoverageArea: {
+    input: async (w) => {
+      const cov = await w.api.getCoverage({ sport: "football", minutes: 20 });
+      return {
+        sport: "football",
+        minutes: 20,
+        gapIds: (cov.gaps ?? cov.places ?? []).slice(0, 2).map((g: Api) => g.id),
+      };
+    },
+  },
+  getDrawnArea: { input: () => ({ sport: "football", minutes: 20, polygon: POLYGON }) },
+  saveLicencePlan: {
+    input: async (w, key) => {
+      const cov = await w.api.getCoverage({ sport: "football", minutes: 20 });
+      return {
+        sport: "football",
+        gapIds: (cov.gaps ?? cov.places ?? []).slice(0, 2).map((g: Api) => g.id),
+        idempotencyKey: key,
+      };
+    },
+  },
+  askForLocation: {
+    input: async (w, key) => {
+      const areas = (await w.api.getSession()).profile.areas;
+      for (const area of areas) {
+        const page = await w.api.listMapAreaAcademies({
+          areaId: area.areaId ?? area.id,
+          limit: 100,
+        });
+        const off = page.items.find((r: Api) => !r.onMap);
+        if (off) return { academyId: off.academy.id, idempotencyKey: key };
+      }
+      throw new Error("every academy is on the map");
+    },
+  },
+  getEntity: { input: () => ({ kind: "academy", id: A.academy }) },
+  remindRequirement: {
+    input: (_w, key) => ({ requirementId: `${A.academy}~people.first_aid`, idempotencyKey: key }),
+  },
+  /* ---- academies and applications ---- */
+  searchAcademies: { input: () => ({ q: "elite" }) },
+  getAcademy: { input: () => ({ academyId: A.academy }) },
+  addAcademy: {
+    input: (_w, key) => ({
+      name: "Sample Rowing Club",
+      areaId: A.area,
+      sports: ["swimming"],
+      reportsThrough: "portal",
+      idempotencyKey: key,
+    }),
+  },
+  startRegistration: {
+    input: (_w, key) => ({
+      academyName: "Sample Rowing Club",
+      sports: ["swimming"],
+      areaId: A.area,
+      contactRole: "owner",
+      idempotencyKey: key,
+    }),
+  },
+  getApplication: {
+    input: async (w, key) => ({
+      applicationId: (
+        await w.api.startRegistration({
+          academyName: "Sample Rowing Club",
+          sports: ["swimming"],
+          areaId: A.area,
+          contactRole: "owner",
+          idempotencyKey: `${key}-app`,
+        })
+      ).id,
+    }),
+  },
+  decideApplication: {
+    input: async (w, key) => {
+      const app = await w.api.startRegistration({
+        academyName: "Sample Rowing Club",
+        sports: ["swimming"],
+        areaId: A.area,
+        contactRole: "owner",
+        idempotencyKey: `${key}-app`,
+      });
+      return {
+        applicationId: app.id,
+        decision: "decline",
+        reason: "The trade licence does not match the registered name.",
+        revision: app.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  requestMoreInformation: {
+    input: async (w, key) => {
+      const app = await w.api.startRegistration({
+        academyName: "Sample Rowing Club",
+        sports: ["swimming"],
+        areaId: A.area,
+        contactRole: "owner",
+        idempotencyKey: `${key}-app`,
+      });
+      return {
+        applicationId: app.id,
+        message: "Send the lease of the second branch.",
+        revision: app.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  getAcademyInspections: { input: () => ({ academyId: A.academy }) },
+  addAcademyNote: {
+    input: (_w, key) => ({ academyId: A.academy, note: STRING_OF_20, idempotencyKey: key }),
+  },
+  getScorecard: { input: () => ({ academyId: A.academy }) },
+  getCompare: { input: () => ({ academyIds: [A.academy, A.other] }) },
+  listAcademyStaff: { input: () => ({ academyId: A.academy }) },
+
+  /* ---- inspections and the field app ---- */
+  listInspections: { input: () => ({ from: "2026-11-01", to: "2026-11-30" }) },
+  getInspectionPlanOptions: { input: () => ({ academyId: A.academy }) },
+  planInspection: {
+    input: async (w, key) => {
+      const opts = await w.api.getInspectionPlanOptions({ academyId: A.academy });
+      return {
+        academyId: A.academy,
+        branchId: "br_elite_2",
+        kind: "planned",
+        date: "2026-11-24",
+        time: "10:00",
+        inspectorId: A.inspector,
+        revision: opts.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  getInspectionRoute: { input: () => ({ date: "2026-11-14" }) },
+  sendRouteToPhone: {
+    input: (_w, key) => ({ date: "2026-11-14", inspectorId: A.inspector, idempotencyKey: key }),
+  },
+  getVisitChecklist: { input: () => ({ inspectionId: A.visit }) },
+  startVisit: {
+    as: [{ kind: "official", role: "inspector", nth: 1 }],
+    input: (_w, key) => ({ inspectionId: "ins_today_4", idempotencyKey: key }),
+  },
+  answerChecklistItem: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => ({
+      inspectionId: "ins_today_3",
+      itemId: await itemOf(w),
+      answer: "met",
+      idempotencyKey: key,
+    }),
+  },
+  checkVisitPhoto: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => ({
+      inspectionId: "ins_today_3",
+      fileName: "entrance-hall.jpg",
+      idempotencyKey: key,
+    }),
+  },
+  recordFinding: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => ({
+      inspectionId: "ins_today_3",
+      itemId: await itemOf(w),
+      severity: "minor",
+      what: "The first aid box was empty.",
+      idempotencyKey: key,
+    }),
+  },
+  closeVisit: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => {
+      const ch = await w.api.getVisitChecklist({ inspectionId: "ins_today_3" });
+      for (const g of ch.sections)
+        for (const item of g.items)
+          if (item.answer === null || item.answer === undefined)
+            await w.api.answerChecklistItem({
+              inspectionId: "ins_today_3",
+              itemId: item.id,
+              answer: "met",
+              idempotencyKey: `${key}-${item.id}`,
+            });
+      return { inspectionId: "ins_today_3", signature: "declined", idempotencyKey: key };
+    },
+  },
+  setInspectorDeviceOffline: {
+    skip: "demoOnly: the HTTP adapter rejects it with NotAvailableError and sends nothing (own test)",
+  },
+  saveQuickNote: {
+    input: (_w, key) => ({
+      inspectionId: A.visit,
+      text: "Ask about the second changing room at the next visit.",
+      idempotencyKey: key,
+    }),
+  },
+  getCorrectiveAction: { input: () => ({ actionId: A.corrective }) },
+  decideCorrectiveAction: {
+    input: (_w, key) => ({ actionId: A.corrective, decision: "accept", idempotencyKey: key }),
+  },
+  addCorrectiveActionToCase: {
+    input: (_w, key) => ({ actionId: "ca_karate_check", idempotencyKey: key }),
+  },
+
+  /* ---- cases and appeals ---- */
+  getCase: { input: () => ({ caseId: A.caseId }) },
+  issueCaseStep: {
+    input: async (w, key) => ({
+      caseId: await caseWhere(await peek("head_of_licensing"), "warning"),
+      kind: "warning",
+      reason: REASON,
+      correctivePeriodDays: 14,
+      secondApproverId: (await w.api.demo!.listDemoOfficials()).find(
+        (o: Api) => o.role === "chairman",
+      )!.id,
+      idempotencyKey: key,
+    }),
+  },
+  openCase: {
+    input: (_w, key) => ({
+      academyId: A.academy,
+      standardKey: "people.background_check",
+      origin: "finding",
+      grounds: "The inspector found a coach without a background check on file.",
+      idempotencyKey: key,
+    }),
+  },
+  getAppeal: { input: () => ({ caseId: A.appealCase }) },
+  getAppealEffect: { input: () => ({ caseId: A.appealCase, outcome: "uphold" }) },
+  fileAppeal: {
+    input: (_w, key) => ({
+      caseId: A.caseId,
+      grounds: "The background check was sent on time and the receipt is attached.",
+      idempotencyKey: key,
+    }),
+  },
+  scheduleAppealHearing: {
+    input: (_w, key) => ({
+      caseId: A.appealCase,
+      date: "2026-12-01",
+      time: "10:00",
+      idempotencyKey: key,
+    }),
+  },
+  decideLateAppeal: {
+    input: (_w, key) => ({
+      caseId: "CC-2026-031",
+      outcome: "accepted",
+      reason: "The academy was out of the country when the notice came.",
+      idempotencyKey: key,
+    }),
+  },
+  proposeAppealDecision: {
+    input: (_w, key) => ({
+      caseId: A.appealCase,
+      outcome: "vary",
+      newEnd: "2027-01-14",
+      reasons: REASON,
+      idempotencyKey: key,
+    }),
+  },
+  confirmAppealDecision: {
+    input: async (w, key) => {
+      await asOfficial(w, "safeguarding_lead", (api) =>
+        api.proposeAppealDecision({
+          caseId: A.appealCase,
+          outcome: "vary",
+          newEnd: "2027-01-14",
+          reasons: REASON,
+          idempotencyKey: `${key}-propose`,
+        }),
+      );
+      return { caseId: A.appealCase, method: "passkey", idempotencyKey: key };
+    },
+  },
+  /* ---- safeguarding ---- */
+  /* ---- call desk ---- */
+  lookupCallAcademy: { input: () => ({ query: "elite" }) },
+  getCallAcademy: { input: () => ({ academyId: A.academy }) },
+  setAgentAvailability: { input: (_w, key) => ({ availability: "away", idempotencyKey: key }) },
+  logComplaint: {
+    input: (_w, key) => ({
+      academyId: A.academy,
+      relation: "parent_or_guardian",
+      topic: "facilities",
+      text: "The changing room door does not lock.",
+      academyMayBeTold: true,
+      idempotencyKey: key,
+    }),
+  },
+  logUnlicensedOperator: {
+    input: (_w, key) => ({
+      description: "A weekend football camp at a school field, no licence number shown.",
+      idempotencyKey: key,
+    }),
+  },
+  logSafetyCall: { input: (_w, key) => ({ handling: "transferred", idempotencyKey: key }) },
+
+  /* ---- reports ---- */
+  getReport: { input: () => ({ reportId: A.reportId }) },
+  recordReportExport: {
+    input: (_w, key) => ({ reportId: A.reportId, format: "csv", idempotencyKey: key }),
+  },
+  setReportStarred: {
+    input: (_w, key) => ({ reportId: A.reportId, starred: true, idempotencyKey: key }),
+  },
+  scheduleReport: {
+    input: async (w, key) => {
+      const opts = await w.api.getReportScheduleOptions();
+      return {
+        reportId: A.reportId,
+        schedule: { every: "week", weekday: 1, time: "07:00" },
+        recipientIds: [opts.recipients[0].id],
+        format: "csv",
+        editions: ["en"],
+        idempotencyKey: key,
+      };
+    },
+  },
+  removeReportSchedule: {
+    input: (_w, key) => ({ scheduleId: "sch_minister_monthly", idempotencyKey: key }),
+  },
+
+  /* ---- requests ---- */
+  createRequest: {
+    input: (_w, key) => ({
+      academyId: A.academy,
+      recordKind: "staff_credential",
+      scope: { recordRef: "coach background check" },
+      legalBasisId: "records",
+      reason: "The appeal committee needs the dates of the coach's background check.",
+      days: 3,
+      includeIdentity: false,
+      download: false,
+      approverId: "ofc_chair",
+      idempotencyKey: key,
+    }),
+  },
+  approveRequest: {
+    input: (_w, key) => ({ requestId: "REQ-2026-0115", idempotencyKey: key }),
+  },
+  declineRequest: {
+    input: (_w, key) => ({
+      requestId: "REQ-2026-0115",
+      reason: "The request names more than the appeal needs.",
+      idempotencyKey: key,
+    }),
+  },
+  closeRequest: {
+    input: (_w, key) => ({ requestId: "REQ-2026-0109", how: "close", idempotencyKey: key }),
+  },
+  getRequestView: { input: () => ({ requestId: "REQ-2026-0113" }) },
+  openRequestView: { input: (_w, key) => ({ requestId: "REQ-2026-0113", idempotencyKey: key }) },
+  listRequestOpenings: { input: () => ({ requestId: "REQ-2026-0113" }) },
+  getRegisterEntry: { as: PUBLIC, input: () => ({ slug: "elite-sports-academy" }) },
+
+  /* ---- portal ---- */
+  /* ---- assistant ---- */
+  askAssistant: {
+    input: (_w, key) => ({ text: "How many academies are licensed?", idempotencyKey: key }),
+  },
+  startAssistantRun: {
+    input: (_w, key) => ({
+      question: { text: "How many academies are licensed?" },
+      idempotencyKey: key,
+    }),
+  },
+  /* ---- safeguarding, call desk ---- */
+  requestSafeguardingLead: {
+    input: async (w, key) => ({
+      academyId: (await w.api.getSafeguarding()).withoutLead.items[0].academy.id,
+      idempotencyKey: key,
+    }),
+  },
+  contactSafeguardingLead: {
+    input: async (w, key) => {
+      const view = await w.api.getSafeguarding();
+      const triage = (view.overdue ?? view.triage ?? [])[0];
+      return { triageId: triage?.id ?? triage?.triageId ?? "triage_x", idempotencyKey: key };
+    },
+  },
+  answerCall: {
+    input: async (w, key) => {
+      await w.api.getCallDesk();
+      w.clock.now += 10_000;
+      const desk = await w.api.getCallDesk();
+      return { callId: desk.queue[0]?.callId ?? "call_x", idempotencyKey: key };
+    },
+  },
+  endCall: {
+    input: async (w, key) => {
+      await w.api.getCallDesk();
+      w.clock.now += 10_000;
+      const callId = (await w.api.getCallDesk()).queue[0]?.callId ?? "call_x";
+      await w.api.answerCall({ callId, idempotencyKey: `${key}-answer` });
+      return { callId, outcome: "resolved", idempotencyKey: key };
+    },
+  },
+  /* ---- portal (the academy's own session) ---- */
+  submitPortalReport: {
+    input: async (w, key) => {
+      const form = await w.api.getPortalReportForm();
+      return {
+        athletes: {
+          rows: form.athletes.rows.map((r: Api) => ({ ...r })),
+          total: form.athletes.total,
+        },
+        staff: form.staff,
+        incidents: form.incidents.byKind,
+        declaration: { confirmed: true, signedBy: form.declaration.signer.en },
+        idempotencyKey: key,
+      };
+    },
+  },
+  fileAppealAsAcademy: {
+    input: async (w, key) => {
+      const hit = (await w.api.listPortalCases()).cases.find((c: Api) => c.appealable !== null);
+      if (!hit) throw new Error("this academy has no case it may appeal");
+      return {
+        caseId: hit.caseId,
+        grounds: "The background check was sent on time and the receipt is attached.",
+        idempotencyKey: key,
+      };
+    },
+  },
+  getPortalAppeal: {
+    input: async (w, key) => {
+      const hit = (await w.api.listPortalCases()).cases.find((c: Api) => c.appealable !== null);
+      if (!hit) throw new Error("this academy has no case it may appeal");
+      await w.api.fileAppealAsAcademy({
+        caseId: hit.caseId,
+        grounds: "The background check was sent on time and the receipt is attached.",
+        idempotencyKey: `${key}-file`,
+      });
+      return { caseId: hit.caseId };
+    },
+  },
+  /* ---- assistant ---- */
+  getAssistantRun: {
+    input: async (w, key) => {
+      const run = await w.api.startAssistantRun({
+        question: { text: "How many academies are licensed?" },
+        idempotencyKey: `${key}-start`,
+      });
+      return { runId: run.runId ?? run.id };
+    },
+  },
+  stopAssistantRun: {
+    input: async (w, key) => {
+      const run = await w.api.startAssistantRun({
+        question: { text: "How many academies are licensed?" },
+        idempotencyKey: `${key}-start`,
+      });
+      return { runId: run.runId ?? run.id, idempotencyKey: key };
+    },
+  },
+  sendAssistantDraft: {
+    input: async (w, key) => {
+      await w.api.askAssistant({
+        questionId: "draft_inspection_brief",
+        idempotencyKey: `${key}-ask`,
+      });
+      return { draftId: "inspection_brief", idempotencyKey: key };
+    },
+  },
+  getFirstRun: {
+    input: async (w, key) => {
+      await w.api.demo!.setDemoShow({ show: "firstRun", on: true, idempotencyKey: `${key}-show` });
+      return undefined;
+    },
+  },
+  remindWaitingAcademies: {
+    input: async (w, key) => {
+      await w.api.demo!.setDemoShow({ show: "firstRun", on: true, idempotencyKey: `${key}-show` });
+      return { idempotencyKey: key };
+    },
+  },
+  /* ---- access and approvals ---- */
+  inviteOfficial: {
+    input: async (w, key) => ({
+      email: `new.person@${(await w.api.getAccess()).invite.emailDomains[0]}`,
+      role: "inspector",
+      reach: "all",
+      extraRoles: [],
+      idempotencyKey: key,
+    }),
+  },
+  remindOfficial: { input: (_w, key) => ({ officialId: "ofc_outside", idempotencyKey: key }) },
+  removeOfficial: {
+    input: async (w, key) => {
+      const email = `new.person@${(await w.api.getAccess()).invite.emailDomains[0]}`;
+      await w.api.inviteOfficial({
+        email,
+        role: "inspector",
+        reach: "all",
+        extraRoles: [],
+        idempotencyKey: `${key}-invite`,
+      });
+      const view = await w.api.getAccess();
+      const invited = view.officials.find((o: Api) => o.status !== "active");
+      return { officialId: invited.official.id, idempotencyKey: key };
+    },
+  },
+  addApprovalChain: {
+    input: (_w, key) => ({
+      name: "Waive a fee",
+      steps: ["analyst", "head_of_licensing", "chairman"],
+      idempotencyKey: key,
+    }),
+  },
+  getApproval: {
+    enforced: true,
+    input: async (w, key) => {
+      const chairman = (await w.api.demo!.listDemoOfficials()).find(
+        (o: Api) => o.role === "chairman",
+      );
+      const id = await asOfficial(w, "head_of_licensing", async (api) => {
+        const held = await api.issueCaseStep({
+          caseId: await caseWhere(api, "measure"),
+          kind: "measure",
+          reason: REASON,
+          measure: { kind: "pause_new_members", until: "2027-02-01" },
+          secondApproverId: chairman.id,
+          idempotencyKey: `${key}-hold`,
+        });
+        return held.approvalId;
+      });
+      return { approvalId: id };
+    },
+  },
+  decideApproval: {
+    enforced: true,
+    input: async (w, key) => {
+      const chairman = (await w.api.demo!.listDemoOfficials()).find(
+        (o: Api) => o.role === "chairman",
+      );
+      const approval = await asOfficial(w, "head_of_licensing", async (api) => {
+        const held = await api.issueCaseStep({
+          caseId: await caseWhere(api, "measure"),
+          kind: "measure",
+          reason: REASON,
+          measure: { kind: "pause_new_members", until: "2027-02-01" },
+          secondApproverId: chairman.id,
+          idempotencyKey: `${key}-hold`,
+        });
+        return held;
+      });
+      return {
+        approvalId: approval.approvalId,
+        decision: "approve",
+        revision: approval.approval.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  withdrawApproval: {
+    enforced: true,
+    input: async (w, key) => {
+      const chairman = (await w.api.demo!.listDemoOfficials()).find(
+        (o: Api) => o.role === "chairman",
+      );
+      const approval = await asOfficial(w, "head_of_licensing", async (api) => {
+        const held = await api.issueCaseStep({
+          caseId: await caseWhere(api, "measure"),
+          kind: "measure",
+          reason: REASON,
+          measure: { kind: "pause_new_members", until: "2027-02-01" },
+          secondApproverId: chairman.id,
+          idempotencyKey: `${key}-hold`,
+        });
+        return held;
+      });
+      return {
+        approvalId: approval.approvalId,
+        revision: approval.approval.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  delegateApprovals: {
+    input: async (w, key) => {
+      const { delegate } = await w.api.getApprovals();
+      return {
+        toOfficialId: delegate.to[0].official.id,
+        scopes: ["fine_small", "measure"],
+        starts: "2026-11-20",
+        ends: "2026-12-04",
+        reason: "Annual leave",
+        idempotencyKey: key,
+      };
+    },
+  },
+
+  /* ---- audit and settings ---- */
+  recordAuditExport: {
+    input: (_w, key) => ({
+      from: "2026-11-01",
+      to: "2026-11-14",
+      format: "csv",
+      reason: "Quarterly internal audit",
+      idempotencyKey: key,
+    }),
+  },
+  addAuditNote: {
+    input: (_w, key) => ({
+      text: "The access list was checked against the directory.",
+      result: "done",
+      idempotencyKey: key,
+    }),
+  },
+  saveSignInPolicy: {
+    input: async (w, key) => {
+      const s = await w.api.getSignInSettings();
+      return {
+        requireSso: true,
+        sessionHours: 8,
+        reauthForRecords: true,
+        revision: s.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  saveBrandDraft: {
+    input: async (w, key) => {
+      const before = await w.api.getBrandSettings();
+      return {
+        ...before.draft,
+        logo: { light: { name: "logo-light.svg", bytes: 14_000 } },
+        revision: before.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  publishBrand: {
+    input: async (w, key) => {
+      const before = await w.api.getBrandSettings();
+      await w.api.saveBrandDraft({
+        ...before.draft,
+        logo: { tab: { name: "icon.png", bytes: 3_000 } },
+        idempotencyKey: `${key}-draft`,
+      });
+      const draft = await w.api.getBrandSettings();
+      return { revision: draft.revision, idempotencyKey: key };
+    },
+  },
+  addConnection: {
+    input: (_w, key) => ({
+      name: "Municipal pools registry",
+      purpose: "Checks that a pool is inspected each year",
+      mode: "check",
+      idempotencyKey: key,
+    }),
+  },
+  createApiKey: {
+    input: (_w, key) => ({
+      name: "Authority GIS import",
+      scopes: ["map_exchange"],
+      idempotencyKey: key,
+    }),
+    scrub: (v) => scrubSecret(v),
+  },
+  revokeApiKey: { input: (_w, key) => ({ id: "key_2", idempotencyKey: key }) },
+  rotateApiKey: {
+    input: (_w, key) => ({ id: "key_2", idempotencyKey: key }),
+    scrub: (v) => scrubSecret(v),
+  },
+  listApiKeys: { scrub: (v) => scrubSecret(v) },
+  testConnection: {
+    input: async (w, key) => {
+      const added = await w.api.addConnection({
+        name: "Municipal pools registry",
+        purpose: "Checks that a pool is inspected each year",
+        mode: "check",
+        idempotencyKey: `${key}-add`,
+      });
+      w.clock.now += 10 * 60_000;
+      return { id: added.id, idempotencyKey: key };
+    },
+  },
+  getConnection: { input: () => ({ id: "con_fines" }) },
+  retryConnection: { input: (_w, key) => ({ id: "con_coach_register", idempotencyKey: key }) },
+  askToConnect: { input: (_w, key) => ({ id: "con_background_checks", idempotencyKey: key }) },
+  saveDirectoryConnection: {
+    input: async (w, key) => {
+      const before = await w.api.getDirectoryConnection();
+      return {
+        protocol: before.protocol === "saml" ? "oidc" : "saml",
+        metadataUrl: "https://login.example-directory.test/metadata",
+        attributeMapping: before.attributeMapping,
+        groupToRole: before.groupToRole,
+        revision: before.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  inspectBoundaryFile: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      return {
+        fileName: "ignored.geojson",
+        sizeBytes: 1,
+        fileId: file.fileId,
+        idempotencyKey: key,
+      };
+    },
+  },
+  importBoundaries: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      const read = await w.api.inspectBoundaryFile({
+        fileName: "x",
+        sizeBytes: 1,
+        fileId: file.fileId,
+        idempotencyKey: `${key}-read`,
+      });
+      return {
+        fileName: "ignored.geojson",
+        sizeBytes: 1,
+        fileId: file.fileId,
+        nameColumn: read.nameColumns[0],
+        repair: false,
+        idempotencyKey: key,
+      };
+    },
+  },
+  removeBoundaries: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      const read = await w.api.inspectBoundaryFile({
+        fileName: "x",
+        sizeBytes: 1,
+        fileId: file.fileId,
+        idempotencyKey: `${key}-read`,
+      });
+      const set = await w.api.importBoundaries({
+        fileName: "x",
+        sizeBytes: 1,
+        fileId: file.fileId,
+        nameColumn: read.nameColumns[0],
+        repair: false,
+        idempotencyKey: `${key}-import`,
+      });
+      return { id: set.id, idempotencyKey: key };
+    },
+  },
+  startBoundaryImport: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      return { fileId: file.fileId, idempotencyKey: key };
+    },
+  },
+  getBoundaryImport: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      const started = await w.api.startBoundaryImport({
+        fileId: file.fileId,
+        idempotencyKey: `${key}-start`,
+      });
+      return { importId: started.importId ?? started.id };
+    },
+  },
+  applyBoundaryImport: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      const started = await w.api.startBoundaryImport({
+        fileId: file.fileId,
+        idempotencyKey: `${key}-start`,
+      });
+      w.clock.now += 5000;
+      const view = await w.api.getBoundaryImport({ importId: started.importId ?? started.id });
+      return {
+        importId: view.importId ?? view.id,
+        nameColumn: (view.nameColumns ?? ["NAME"])[0],
+        repair: false,
+        revision: view.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  discardBoundaryImport: {
+    input: async (w, key) => {
+      const file = await upload(
+        w,
+        "boundary_import",
+        "zones.geojson",
+        "application/geo+json",
+        geojson("Zone A", "Zone B"),
+        key,
+      );
+      const started = await w.api.startBoundaryImport({
+        fileId: file.fileId,
+        idempotencyKey: `${key}-start`,
+      });
+      return { importId: started.importId ?? started.id, idempotencyKey: key };
+    },
+  },
+
+  /* ---- files and exports ---- */
+  createUpload: {
+    as: [{ kind: "official", role: "head_of_licensing" }, { kind: "portal" }],
+    input: (_w, key) => {
+      const bytes = new TextEncoder().encode("period,sport\n2026-10,football\n");
+      return {
+        purpose: "portal_import",
+        fileName: "report.csv",
+        contentType: "text/csv",
+        size: bytes.length,
+        sha256: sha256Hex(bytes),
+        idempotencyKey: key,
+      };
+    },
+  },
+  completeUpload: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => {
+      const bytes = new TextEncoder().encode("period,sport\n2026-10,football\n");
+      const ticket = await w.api.createUpload({
+        purpose: "boundary_import",
+        fileName: "zones.geojson",
+        contentType: "application/geo+json",
+        size: new TextEncoder().encode(geojson("A")).length,
+        sha256: sha256Hex(new TextEncoder().encode(geojson("A"))),
+        idempotencyKey: `${key}-ticket`,
+      });
+      await uploadBytes(ticket, new Blob([new TextEncoder().encode(geojson("A")) as BlobPart]));
+      void bytes;
+      return { uploadId: ticket.uploadId, idempotencyKey: key };
+    },
+  },
+  getFile: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      fileId: (
+        await upload(
+          w,
+          "boundary_import",
+          "zones.geojson",
+          "application/geo+json",
+          geojson("A"),
+          key,
+        )
+      ).fileId,
+    }),
+  },
+  createDownload: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      fileId: (
+        await upload(
+          w,
+          "boundary_import",
+          "zones.geojson",
+          "application/geo+json",
+          geojson("A"),
+          key,
+        )
+      ).fileId,
+      idempotencyKey: key,
+    }),
+  },
+  deleteFile: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      fileId: (
+        await upload(
+          w,
+          "boundary_import",
+          "zones.geojson",
+          "application/geo+json",
+          geojson("A"),
+          key,
+        )
+      ).fileId,
+      idempotencyKey: key,
+    }),
+  },
+  requestExport: {
+    input: (_w, key) => ({ surface: "export_register", format: "csv", idempotencyKey: key }),
+  },
+  getExport: {
+    input: async (w, key) => {
+      const job = await w.api.requestExport({
+        surface: "export_register",
+        format: "csv",
+        idempotencyKey: `${key}-job`,
+      });
+      return { exportId: job.exportId };
+    },
+  },
+  createExportDownload: {
+    input: async (w, key) => {
+      const job = await w.api.requestExport({
+        surface: "export_register",
+        format: "csv",
+        idempotencyKey: `${key}-job`,
+      });
+      w.clock.now += 10_000;
+      return { exportId: job.exportId, idempotencyKey: key };
+    },
+  },
+  cancelExport: {
+    input: async (w, key) => {
+      const job = await w.api.requestExport({
+        surface: "export_register",
+        format: "csv",
+        idempotencyKey: `${key}-job`,
+      });
+      return { exportId: job.exportId, idempotencyKey: key };
+    },
+  },
+  retryDelivery: {
+    input: async (w, key) => {
+      const runs = await w.api.listScheduledRuns({});
+      const failed = runs.items
+        .flatMap((r: Api) => r.deliveries)
+        .find((d: Api) => d.state === "failed");
+      return { id: failed?.id ?? "dlv_x", idempotencyKey: key };
+    },
+  },
+  /* ---- standards and rules ---- */
+  getStandardPack: { input: () => ({ packId: "pack_draft" }) },
+  getStandard: { input: () => ({ standardId: "licensing.insurance" }) },
+  getStandardChangeEffect: {
+    input: () => ({ standardId: "licensing.insurance", gate: false, grace: "keep" }),
+  },
+  saveStandardChange: {
+    input: async (w, key) => ({
+      standardId: "licensing.insurance",
+      gate: false,
+      grace: "keep",
+      why: "A gate is too strong for a cover that is renewed every year.",
+      revision: (await w.api.getPackPublish()).revision,
+      idempotencyKey: key,
+    }),
+  },
+  requestPackPublication: {
+    input: async (w, key) => ({
+      revision: (await w.api.getPackPublish()).revision,
+      takesEffect: "2027-02-01",
+      graceDays: 30,
+      idempotencyKey: key,
+    }),
+  },
+  approvePackPublication: {
+    input: async (w, key) => {
+      await asOfficial(w, "head_of_licensing", async (api) =>
+        api.requestPackPublication({
+          revision: (await api.getPackPublish()).revision,
+          takesEffect: "2027-02-01",
+          graceDays: 30,
+          idempotencyKey: `${key}-request`,
+        }),
+      );
+      return { idempotencyKey: key };
+    },
+  },
+  getRule: { input: () => ({ ruleId: "R-12" }) },
+  sendRuleDraft: { input: (_w, key) => ({ ruleId: "R-12", idempotencyKey: key }) },
+  discardRuleDraft: { input: (_w, key) => ({ ruleId: "R-12", idempotencyKey: key }) },
+
+  /* ---- evidence ---- */
+  getEvidenceItem: { input: () => ({ itemId: A.evidence }) },
+  openEvidenceDocument: { input: (_w, key) => ({ itemId: A.evidence, idempotencyKey: key }) },
+  decideEvidence: {
+    input: (_w, key) => ({ itemId: A.evidence, decision: "approve", idempotencyKey: key }),
+  },
+  returnEvidenceUnread: { input: (_w, key) => ({ itemId: A.evidence, idempotencyKey: key }) },
+
+  /* ---- alerts ---- */
+  saveAlertRule: {
+    input: async (w, key) => {
+      const rules = await w.api.getAlertRules();
+      return {
+        ruleId: "sessions_below_ratio",
+        threshold: 8,
+        enabled: true,
+        audience: ["head_of_licensing", "chairman"],
+        revision: rules.rules.find((r: Api) => r.ruleId === "sessions_below_ratio")?.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  previewAlertRule: { input: () => ({ ruleId: "sessions_below_ratio", threshold: 8 }) },
+  acknowledgeAlert: { input: (_w, key) => ({ alertId: A.alert, idempotencyKey: key }) },
+  assignAlert: {
+    input: (_w, key) => ({ alertId: A.alert, officialId: "ofc_licensing", idempotencyKey: key }),
+  },
+  dismissAlert: {
+    input: (_w, key) => ({
+      alertId: A.alert,
+      reason: "other",
+      note: "Handled with the academy by phone today",
+      ifReturns: "next_week",
+      idempotencyKey: key,
+    }),
+  },
+
+  /* ---- academy record ---- */
+  getAcademyDocuments: { input: () => ({ academyId: A.academy }) },
+  openAcademyDocument: {
+    input: (_w, key) => ({
+      academyId: A.academy,
+      documentId: "doc_elite_insurance",
+      idempotencyKey: key,
+    }),
+  },
+  checkLicenceRegistry: { input: (_w, key) => ({ academyId: A.academy, idempotencyKey: key }) },
+  getAcademyFacilities: { input: () => ({ academyId: A.academy }) },
+  getAcademyShared: { input: () => ({ academyId: A.academy }) },
+  remindAcademyLink: { input: (_w, key) => ({ academyId: "aca_handball", idempotencyKey: key }) },
+  /* ---- onboarding ---- */
+  redeemBetaCode: {
+    as: PUBLIC,
+    input: (_w, key) => ({
+      code: "NYSA-DEMO-7Q4K-41K",
+      officialId: "ofc_licensing",
+      idempotencyKey: key,
+    }),
+  },
+  requestBetaAccess: {
+    as: PUBLIC,
+    input: (_w, key) => ({
+      name: "Rashid Karim",
+      role: "Chairman",
+      email: "rashid.karim@nysa.example",
+      authority: "National Youth Sport Authority",
+      academies: "250",
+      interests: ["inspections"],
+      idempotencyKey: key,
+    }),
+  },
+  startEmailSignIn: {
+    as: PUBLIC,
+    input: async (w, key) => ({
+      email: `Huda.Nasser@${(await w.api.getSignInHelp()).domains[0]}`,
+      method: "directory",
+      idempotencyKey: key,
+    }),
+  },
+  askForAccess: {
+    as: PUBLIC,
+    input: (_w, key) => ({ email: "new.person@nysa.example", idempotencyKey: key }),
+  },
+  savePilotStep: {
+    input: (_w, key) => ({
+      step: "hosting",
+      done: true,
+      next: "officials",
+      hosting: "dedicated",
+      idempotencyKey: key,
+    }),
+  },
+  invitePilotAcademies: {
+    input: async (w, key) => ({
+      academyIds: [(await w.api.getPilotSetup()).academies.invitable[0].id],
+      idempotencyKey: key,
+    }),
+  },
+  chooseHosting: { input: (_w, key) => ({ choice: "shared", idempotencyKey: key }) },
+
+  /* ---- the academy's side ---- */
+  getAcademyRequirement: {
+    input: async (w) => ({
+      requirementId: (await w.api.getAcademyRequirements()).groups[0].rows[0].id,
+    }),
+  },
+  sendAcademyRequirement: {
+    input: async (w, key) => {
+      const rows = (await w.api.getAcademyRequirements()).groups.flatMap((g: Api) => g.rows);
+      const row = rows.find((r: Api) => r.state === "needs_you") ?? rows[0];
+      return {
+        requirementId: row.id,
+        source: "upload",
+        fileName: "certificate.pdf",
+        idempotencyKey: key,
+      };
+    },
+  },
+  acceptAuthorityLink: {
+    input: async (w, key) => ({
+      linkId:
+        (await w.api.getAuthorityLinks()).links.find((l: Api) => l.state === "waiting")?.id ??
+        "lnk_federation",
+      idempotencyKey: key,
+    }),
+  },
+  declineAuthorityLink: {
+    input: async (w, key) => ({
+      linkId:
+        (await w.api.getAuthorityLinks()).links.find(
+          (l: Api) => l.state === "waiting" && !l.required,
+        )?.id ?? "lnk_federation",
+      idempotencyKey: key,
+    }),
+  },
+  stopSharing: {
+    input: async (w, key) => {
+      const links = (await w.api.getAuthorityLinks()).links;
+      const waiting = links.find((l: Api) => l.state === "waiting");
+      if (waiting)
+        await w.api.acceptAuthorityLink({ linkId: waiting.id, idempotencyKey: `${key}-accept` });
+      const optional = (await w.api.getAuthorityLinks()).links.find((l: Api) => !l.required);
+      return { linkId: optional?.id ?? "lnk_federation", idempotencyKey: key };
+    },
+  },
+  confirmVisit: {
+    input: async (w, key) => ({
+      visitId: (await w.api.getAcademyVisits()).visits[0].id,
+      idempotencyKey: key,
+    }),
+  },
+  askToMoveVisit: {
+    input: async (w, key) => {
+      const v = (await w.api.getAcademyVisits()).visits[0];
+      return { visitId: v.id, date: v.closure?.freeDays?.[0] ?? null, idempotencyKey: key };
+    },
+  },
+  addVisitTask: {
+    input: async (w, key) => ({
+      visitId: (await w.api.getAcademyVisits()).visits[0].id,
+      text: "Print the register of staff.",
+      assigneeIndex: 0,
+      idempotencyKey: key,
+    }),
+  },
+  setVisitTask: {
+    input: async (w, key) => {
+      const v = (await w.api.getAcademyVisits()).visits[0];
+      await w.api.addVisitTask({
+        visitId: v.id,
+        text: "Print the register of staff.",
+        assigneeIndex: 0,
+        idempotencyKey: `${key}-add`,
+      });
+      const after = (await w.api.getAcademyVisits()).visits[0];
+      const task = after.tasks.at(-1);
+      return {
+        visitId: v.id,
+        taskId: task.id,
+        done: true,
+        revision: after.revision,
+        idempotencyKey: key,
+      };
+    },
+  },
+  getAcademyFinding: {
+    input: async (w) => {
+      const f = (await w.api.getAcademyFindings()).findings[0];
+      if (!f) throw new Error("this academy has no finding");
+      return { findingId: f.id };
+    },
+  },
+  checkFindingPhoto: {
+    input: async (w, key) => {
+      const f = (await w.api.getAcademyFindings()).findings[0];
+      if (!f) throw new Error("this academy has no finding");
+      return { findingId: f.id, fileName: "fixed-door.jpg", idempotencyKey: key };
+    },
+  },
+  replyToFinding: {
+    input: async (w, key) => {
+      const f =
+        (await w.api.getAcademyFindings()).findings.find(
+          (x: Api) => x.state === "overdue" || x.state === "waiting",
+        ) ?? (await w.api.getAcademyFindings()).findings[0];
+      if (!f) throw new Error("this academy has no finding");
+      return {
+        findingId: f.id,
+        text: "The exit door was repaired on Sunday.",
+        files: [],
+        idempotencyKey: key,
+      };
+    },
+  },
+  getAcademyRequest: {
+    input: async (w) => ({ requestId: (await w.api.getAcademyRequests()).requests[0].id }),
+  },
+  shareRequest: {
+    input: async (w, key) => {
+      const row = (await w.api.getAcademyRequests()).requests.find(
+        (x: Api) => x.state === "waiting",
+      );
+      if (!row) throw new Error("nothing is waiting for this academy");
+      const full = await w.api.getAcademyRequest({ requestId: row.id });
+      return { requestId: row.id, recordIds: [full.askedRecordId], idempotencyKey: key };
+    },
+  },
+  refuseRequest: {
+    input: async (w, key) => {
+      const row = (await w.api.getAcademyRequests()).requests.find(
+        (x: Api) => x.state === "waiting",
+      );
+      if (!row) throw new Error("nothing is waiting for this academy");
+      return {
+        requestId: row.id,
+        reason: "The record is held by the venue, not by the academy.",
+        idempotencyKey: key,
+      };
+    },
+  },
+  askRequestQuestion: {
+    input: async (w, key) => {
+      const row = (await w.api.getAcademyRequests()).requests.find(
+        (x: Api) => x.state === "waiting",
+      );
+      if (!row) throw new Error("nothing is waiting for this academy");
+      return {
+        requestId: row.id,
+        question: "Which month does the request cover?",
+        idempotencyKey: key,
+      };
+    },
+  },
+  withdrawRequestShare: {
+    input: async (w, key) => {
+      const row = (await w.api.getAcademyRequests()).requests.find(
+        (x: Api) => x.state === "shared",
+      );
+      if (!row) throw new Error("this academy shared nothing");
+      return { requestId: row.id, idempotencyKey: key };
+    },
+  },
+};
+
+/** An API key's random prefix (and any secret) differs between two worlds on purpose. */
+function scrubSecret(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value), (k, v) =>
+    k === "prefix" || k === "secret" || k === "hash" ? "<random>" : v,
+  );
+}

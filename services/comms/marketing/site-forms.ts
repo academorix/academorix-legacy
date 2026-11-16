@@ -70,6 +70,7 @@ import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
+import { challengeProvider } from "./challenge-provider";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
 import { publishedAtOf, siteExtrasFor } from "./site-words";
@@ -112,8 +113,6 @@ const formsToken = secret("SitesFormsToken");
 const signingKey = secret("SitesFormSigningKey");
 const turnstileSecret = secret("TurnstileSecretKey");
 const turnstileSiteKey = secret("TurnstileSiteKey");
-
-const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** Local `encore run` and `encore test`: no owner-set secrets there. */
 const localEnv = () => {
@@ -235,32 +234,13 @@ export function setSiteFormCodeForTests(fn: (() => string) | null): void {
 
 // --- Turnstile (R6) -------------------------------------------------------------------------------
 
-let verifyOverride: ((token: string, ip: string) => Promise<boolean>) | null = null;
-export function setChallengeVerifierForTests(
-  fn: ((token: string, ip: string) => Promise<boolean>) | null,
-) {
-  verifyOverride = fn;
-}
-
 async function challengePassed(token: string | null, ip: string): Promise<boolean> {
-  if (verifyOverride) return verifyOverride(token ?? "", ip);
-  const secretKey = readAppSecret(turnstileSecret);
+  // The provider port (./challenge-provider.ts): the real Turnstile when its secret is set, a
+  // recording fake in tests and previews (ADR 0017).
+  const provider = challengeProvider(readAppSecret(turnstileSecret));
   // Local runs and tests have no Turnstile; every deployed environment must.
-  if (!secretKey) return localEnv();
-  if (!token || token.length > 2048) return false;
-  try {
-    const body = new URLSearchParams({ secret: secretKey, response: token });
-    if (ip && ip !== "unknown") body.set("remoteip", ip);
-    const res = await fetch(TURNSTILE_VERIFY, {
-      method: "POST",
-      body,
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!res.ok) return false;
-    return ((await res.json()) as { success?: boolean }).success === true;
-  } catch {
-    return false;
-  }
+  if (!provider) return localEnv();
+  return provider.verify({ token: token ?? "", ip });
 }
 
 // --- the site behind a host ----------------------------------------------------------------------

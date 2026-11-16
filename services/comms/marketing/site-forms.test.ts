@@ -15,6 +15,7 @@ import {
   weekdayOf,
   type OpsWorld,
 } from "../../academy/scheduling/test-world";
+import { fakeChallenge } from "./challenge-provider";
 import { getOrm } from "./orm";
 import {
   checkStamp,
@@ -23,7 +24,6 @@ import {
   handleFor,
   makeStamp,
   noticeLists,
-  setChallengeVerifierForTests,
   setSiteFormCodeForTests,
   smsCodeText,
   workerAuthorised,
@@ -162,17 +162,18 @@ async function start(w: World, over: Partial<Parameters<typeof marketing.startSi
 
 let A: World;
 let B: World;
+let challenge: ReturnType<typeof fakeChallenge>;
 
 beforeAll(async () => {
   setSiteFormCodeForTests(() => "481973");
-  setChallengeVerifierForTests(async (t) => t === "token");
+  challenge = fakeChallenge((t) => t === "token");
   A = await world("sfa");
   B = await world("sfb");
 });
 
 afterAll(() => {
   setSiteFormCodeForTests(null);
-  setChallengeVerifierForTests(null);
+  challenge.restore();
 });
 
 /** The platform's email words per language, the way an academy is served them (no overrides). */
@@ -347,6 +348,8 @@ describe("site forms: the trial flow", () => {
   it("refuses a forged stamp, a failed challenge and bad details (no echo)", async () => {
     expect((await start(A, { stamp: "1.2.3" })).error).toBe("stale");
     expect((await start(A, { challenge: "nope" })).error).toBe("challenge_failed");
+    // The check went through the provider port (ADR 0017): the fake recorded the visitor.
+    challenge.assertChecked({ token: "nope" });
     const bad = await start(A, { details: { ...details, email: "fatima@family", phone: null } });
     expect(bad.error).toBe("invalid");
     expect(bad.fields.map((f) => f.code)).toContain("email_invalid");

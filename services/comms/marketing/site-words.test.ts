@@ -78,6 +78,35 @@ describe("the seed", () => {
     expect(bad).toEqual([]);
   });
 
+  it("every counted word has all six plural forms, and the old single strings are gone", () => {
+    const counted = [
+      "content.coachCount",
+      "content.sessions",
+      "content.photos",
+      "content.programmes",
+      "content.sportsCount",
+      "content.branchesCount",
+      "news.posts",
+      "news.readMinutes",
+      "results.teams",
+      "results.playedCount.match",
+      "results.playedCount.festival",
+      "results.playedCount.event",
+      "results.noRecent",
+    ];
+    for (const base of counted) {
+      for (const form of ["zero", "one", "two", "few", "many", "other"])
+        expect(byKey.get(`${base}.${form}`), `${base}.${form}`).toBeDefined();
+      expect(byKey.has(base), `${base} is a group now`).toBe(false);
+      // Arabic says "two" and "3 to 10" differently; Russian "few" and "many" too.
+      const t = (form: string, l: "ar" | "ru") => byKey.get(`${base}.${form}`)!.text[l];
+      expect(t("two", "ar")).not.toBe(t("few", "ar"));
+      if (base !== "news.readMinutes") expect(t("few", "ru")).not.toBe(t("many", "ru"));
+    }
+    for (const gone of ["content.coachCountOne", "results.playedCount.matches"])
+      expect(byKey.has(gone), gone).toBe(false);
+  });
+
   it("a .free form always has a plain form to replace, with the same placeholders", () => {
     for (const e of seed.filter((x) => x.key.endsWith(SITE_FREE_SUFFIX))) {
       const base = byKey.get(e.key.slice(0, -SITE_FREE_SUFFIX.length));

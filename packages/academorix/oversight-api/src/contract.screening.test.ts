@@ -557,6 +557,49 @@ describe.each(AUTHORITIES)("free text holds no person (%s)", (authorityId) => {
   });
 });
 
+describe.each(AUTHORITIES)("the rest of the free text holds no person (%s)", (authorityId) => {
+  it("the name of an academy that is added", async () => {
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    const area = (await api.getAddAcademyOptions()).areas[0]!;
+    expect(
+      await refusesEvery(
+        "name",
+        (name) =>
+          api.addAcademy({
+            name,
+            areaId: area.areaId,
+            sports: ["athletics"],
+            reportsThrough: "portal",
+            idempotencyKey: key(),
+          }),
+        "Sample Harbour Rowing Club",
+      ),
+    ).toEqual([]);
+  });
+
+  it("a question put to the Assistant", async () => {
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    if (!(await api.getSession())!.profile.assistant.enabled) return;
+    expect(
+      await refusesEvery("text", (text) => api.askAssistant({ text, idempotencyKey: key() })),
+    ).toEqual([]);
+  });
+
+  it("the words a person edits into a draft before it is sent", async () => {
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    if (!(await api.getSession())!.profile.assistant.enabled) return;
+    await api.askAssistant({ questionId: "draft_inspection_brief", idempotencyKey: key() });
+    expect(
+      await refusesEvery("text", (text) =>
+        api.sendAssistantDraft({ draftId: "inspection_brief", text, idempotencyKey: key() }),
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe.each(AUTHORITIES)("an academy's own words hold no person (%s)", (authorityId) => {
   it("a task for the visit, the answer to a finding", async () => {
     const { api, academy } = make(authorityId);

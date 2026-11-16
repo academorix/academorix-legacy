@@ -11,6 +11,7 @@ import type {
 } from "../contracts/assistant";
 import type { Count, LocalizedText } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS } from "./academies-data";
 import { ACADEMY_STANDING, LEAVES, OFFICES, type AcademyKey, type OfficeSlot } from "./base";
 import { caseIdOf } from "./cases";
@@ -799,6 +800,8 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
           throw new ApiError("invalid_argument", "Some fields need another look.", [
             { field: "text", message: `1 to ${MAX_LENGTH} characters.` },
           ]);
+        // A question never holds a person either: a reference, a phone, an email, a birth date.
+        refuseAPerson("text", text);
         const found = match(text);
         if (found === null) return { kind: "unknown", questionId: null, text: { key: "unknown" } };
         if (found === "child_name")
@@ -841,6 +844,8 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
             throw new ApiError("invalid_argument", "Some fields need another look.", [
               { field: "text", message: `1 to ${MAX_DRAFT_LENGTH} characters.` },
             ]);
+          // Words a person edits into a draft never hold a person either.
+          refuseAPerson("text", text);
         }
         const recipients: readonly AssistantRecipient[] = send.recipients;
         // Sent once: a second press answers the first sending. Nothing is sent anywhere.

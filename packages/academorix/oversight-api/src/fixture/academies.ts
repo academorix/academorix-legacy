@@ -67,6 +67,7 @@ import {
 } from "./academies-added";
 import {
   holdsAPerson,
+  refuseAPerson,
   NOTE_LENGTH,
   nextNoteInstant,
   noteActivity,
@@ -1130,6 +1131,8 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
           problems.push({ field: "reportsThrough", message: "Choose how it reports." });
         if (problems.length)
           throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+        // An academy is named, never a person.
+        refuseAPerson("name", name);
         const same = name.toLowerCase();
         const taken =
           world.academies.some((a) => a.name.en.toLowerCase() === same) ||

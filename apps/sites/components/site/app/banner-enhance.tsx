@@ -2,36 +2,32 @@
 
 import { useEffect, useRef } from "react";
 
-/*
- * Shows the app banner on a phone-width page unless it was closed on this device, or the page is
- * Safari on an iPhone with the academy's own app (Apple's banner shows there). The close button
- * hides it and remembers that in the browser's own storage (no cookie, nothing sent); focus moves
- * to the page's content so it is not lost. A browser that refuses storage simply shows it again
- * next time.
- */
-const KEY = "academorix.appbar.closed";
+import { APPBAR_KEY } from "./banner-script";
 
+/*
+ * Wires the app banner's close button. The banner is drawn by the server and shown by CSS on phone
+ * widths (it never appears after first paint: that moved the whole page). A closed banner, or
+ * Apple's own banner for the academy's own app on an iPhone, is hidden before paint by
+ * `APPBAR_SCRIPT` (banner-script.ts); this effect hides it again when it was closed in another tab or
+ * the pre-paint script could not run. The close button hides it and remembers that in the browser's
+ * own storage (no cookie, nothing sent); focus moves to the page's content so it is not lost. A
+ * browser that refuses storage simply shows it again next time.
+ */
 export function AppBannerEnhance() {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const bar = ref.current?.closest<HTMLElement>("[data-st-appbar]");
     if (!bar) return;
-    let closed = false;
     try {
-      closed = window.localStorage.getItem(KEY) === "1";
+      if (window.localStorage.getItem(APPBAR_KEY) === "1") bar.hidden = true;
     } catch {
-      closed = false;
+      // No storage: the banner stays as drawn.
     }
-    const ua = navigator.userAgent;
-    const iosSafari = /iPhone|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-    const phone = window.matchMedia("(max-width: 767.98px)").matches;
-    if (closed || !phone || (iosSafari && bar.dataset.own === "1")) return;
-    bar.hidden = false;
     const x = bar.querySelector<HTMLButtonElement>("[data-st-appbar-x]");
     const onClose = () => {
       bar.hidden = true;
       try {
-        window.localStorage.setItem(KEY, "1");
+        window.localStorage.setItem(APPBAR_KEY, "1");
       } catch {
         // No storage: closed for this page only.
       }

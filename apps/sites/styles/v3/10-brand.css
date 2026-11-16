@@ -66,12 +66,15 @@
   --radius-lg: 6px;
   --radius-full: 9999px;
   --lean: -12deg;
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Barlow", "Barlow Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Barlow Condensed Fallback", "Barlow", "Barlow Fallback", ui-sans-serif,
+    system-ui, sans-serif;
   --font-endorse: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-arabic: "Tajawal", "Barlow", system-ui, sans-serif;
-  --font-arabic-display: "Changa", "Tajawal", system-ui, sans-serif;
+  --font-arabic: "Tajawal", "Tajawal Fallback", "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --font-arabic-display:
+    "Changa", "Changa Fallback", "Tajawal", "Tajawal Fallback", system-ui, sans-serif;
   color: var(--foreground);
 }
 /* ── tokens · dark ────────────────────────────────────────────────── */

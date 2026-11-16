@@ -5,6 +5,7 @@ import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { AppBannerEnhance } from "./banner-enhance";
+import { APPBAR_SCRIPT } from "./banner-script";
 import { AppIcon, appHref, appOf, appWords, getAppTitle } from "./parts";
 
 /*
@@ -15,9 +16,12 @@ import { AppIcon, appHref, appOf, appWords, getAppTitle } from "./parts";
  * app reads "Get the Academorix app, then find <academy>" and its Get opens the landing's `/app`
  * with the academy chosen, which picks the store.
  *
- * It starts hidden and only a phone-width page with script shows it (AppBannerEnhance): closed
- * once, it stays closed on that device (the browser's own storage, no cookie, nothing sent). It
- * sits in the page's flow, so it never covers the sticky booking bar.
+ * It is drawn by the server and shown by CSS on phone widths only (`.ap-bnr:not([hidden])` in the
+ * phone media query), so the first paint already has its space and the page never moves when
+ * script arrives. Closed once, it stays closed on that device (the browser's own storage, no
+ * cookie, nothing sent): the tiny `APPBAR_SCRIPT` right after it hides it before the page below is
+ * drawn, and AppBannerEnhance wires its close button. It sits in the page's flow, so it never
+ * covers the sticky booking bar.
  */
 export function AppBanner({ ctx }: { ctx: SiteCtx }) {
   const app = appOf(ctx);
@@ -27,38 +31,41 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
   const href = own ? playUrl(app.playPackage, null) : appHref(ctx, app);
   if (!href) return null;
   return (
-    <aside
-      aria-label={w.getTheApp}
-      className="ap-bnr"
-      data-own={own ? "1" : undefined}
-      data-st-appbar=""
-      hidden
-    >
-      <button aria-label={w.closeBanner} className="ap-x" data-st-appbar-x="" type="button">
-        <Ic name="close" />
-      </button>
-      <AppIcon app={app} ctx={ctx} />
-      <span className="t">
-        <b lang={own ? undefined : "en"}>{app.name}</b>
-        <span>
-          {own ? fill(w.bannerOwn, { academy: ctx.academy.name }) : getAppTitle(ctx, app)}
-        </span>
-      </span>
-      <ExtLink
-        className="st-btn st-btn-sm st-btn-ghost"
-        href={href}
-        label={
-          own
-            ? fill(w.bannerOwnLabel, { app: app.name })
-            : fill(w.bannerSharedLabel, { academy: ctx.academy.name })
-        }
-        rel="noopener noreferrer"
-        v2={ctx.v2}
+    <>
+      <aside
+        aria-label={w.getTheApp}
+        className="ap-bnr"
+        data-own={own ? "1" : undefined}
+        data-st-appbar=""
       >
-        {w.get}
-      </ExtLink>
-      <AppBannerEnhance />
-    </aside>
+        <button aria-label={w.closeBanner} className="ap-x" data-st-appbar-x="" type="button">
+          <Ic name="close" />
+        </button>
+        <AppIcon app={app} ctx={ctx} />
+        <span className="t">
+          <b lang={own ? undefined : "en"}>{app.name}</b>
+          <span>
+            {own ? fill(w.bannerOwn, { academy: ctx.academy.name }) : getAppTitle(ctx, app)}
+          </span>
+        </span>
+        <ExtLink
+          className="st-btn st-btn-sm st-btn-ghost"
+          href={href}
+          label={
+            own
+              ? fill(w.bannerOwnLabel, { app: app.name })
+              : fill(w.bannerSharedLabel, { academy: ctx.academy.name })
+          }
+          rel="noopener noreferrer"
+          v2={ctx.v2}
+        >
+          {w.get}
+        </ExtLink>
+        <AppBannerEnhance />
+      </aside>
+      {/* Before the page below is drawn: a closed banner, or Apple's own on an iPhone, is hidden. */}
+      <script>{APPBAR_SCRIPT}</script>
+    </>
   );
 }
 

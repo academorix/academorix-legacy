@@ -273,24 +273,47 @@ const THEME_SCRIPT = /THEME_SCRIPT = `([^`]*)`/
     ),
   )[1]
   .replace("${THEME_KEY}", "st-theme");
+/**
+ * The app banner's pre-paint script (components/site/app/banner-script.ts): it reads one localStorage
+ * key and hides the banner just before it (so a phone never sees it move). Allowed by its exact text,
+ * once per page, pinned local the same way.
+ */
+const APPBAR_SCRIPT = /APPBAR_SCRIPT = `([^`]*)`/
+  .exec(
+    readFileSync(
+      join(
+        dirname(fileURLToPath(import.meta.url)),
+        "..",
+        "components",
+        "site",
+        "app",
+        "banner-script.ts",
+      ),
+      "utf8",
+    ),
+  )[1]
+  .replace("${APPBAR_KEY}", "academorix.appbar.closed");
+const LOCAL_ONLY =
+  /fetch|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|import\(|eval\(|https?:/;
 const themeScriptIsLocal = () =>
-  /fetch|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|import\(|eval\(|https?:/.test(
-    THEME_SCRIPT,
-  )
-    ? "the theme script reaches the network, a cookie or another script"
+  LOCAL_ONLY.test(THEME_SCRIPT) || LOCAL_ONLY.test(APPBAR_SCRIPT)
+    ? "the theme or app banner script reaches the network, a cookie or another script"
     : null;
 const foreign = (html) =>
   scriptsOf(html).filter(([, attrs, body]) => {
     if (/type="application\/ld\+json"/.test(attrs)) return false;
     const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1];
     if (src) return !src.startsWith("/_next/");
-    if (!/\S/.test(attrs) && body === THEME_SCRIPT) return false;
+    if (!/\S/.test(attrs) && (body === THEME_SCRIPT || body === APPBAR_SCRIPT)) return false;
     return !nextScripts.has(signature(attrs, body));
   });
 /** The theme script appears at most once per page. */
 const themeScriptOnce = (html) =>
-  scriptsOf(html).filter(([, attrs, body]) => !/\S/.test(attrs) && body === THEME_SCRIPT).length > 1
-    ? "the theme script is on the page twice"
+  [THEME_SCRIPT, APPBAR_SCRIPT].some(
+    (one) =>
+      scriptsOf(html).filter(([, attrs, body]) => !/\S/.test(attrs) && body === one).length > 1,
+  )
+    ? "the theme or app banner script is on the page twice"
     : null;
 
 const onlyOurScripts = (res) => {

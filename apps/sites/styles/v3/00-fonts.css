@@ -177,3 +177,106 @@
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/* Metric-matched fallbacks (no layout shift when the web font swaps in): each one is a local system face
+   (Arial, or Liberation Sans where Arial is absent) scaled with size-adjust and the web font's own vertical
+   metrics, so the first paint wraps the nav, the announcement and the headings the way the final one does.
+   Measured in Chromium with the same sentence set in each script; the Arabic and Cyrillic ones apply only to
+   their own script so a Latin word in an Arabic page still takes Barlow. Named after the family they stand
+   in for ("Barlow Fallback"); the font stacks in parts 10 and 20 list them right after it. */
+@font-face {
+  font-family: "Barlow Fallback";
+  font-style: normal;
+  font-weight: 400 500;
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 96.3%;
+  ascent-override: 103.84%;
+  descent-override: 20.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Barlow Fallback";
+  font-style: normal;
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 91.6%;
+  ascent-override: 109.17%;
+  descent-override: 21.83%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Barlow Condensed Fallback";
+  font-style: italic;
+  font-weight: 700 900;
+  src: local("Arial Bold Italic"), local("Liberation Sans Bold Italic");
+  size-adjust: 76.4%;
+  ascent-override: 130.89%;
+  descent-override: 26.18%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Tajawal Fallback";
+  font-style: normal;
+  font-weight: 400 500;
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 123.3%;
+  ascent-override: 52.15%;
+  descent-override: 28.95%;
+  line-gap-override: 16.22%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Tajawal Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 129.3%;
+  ascent-override: 49.73%;
+  descent-override: 27.61%;
+  line-gap-override: 15.47%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Changa Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 131.4%;
+  ascent-override: 93.38%;
+  descent-override: 46.65%;
+  line-gap-override: 0%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Roboto Fallback";
+  font-style: normal;
+  font-weight: 400 500;
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 101.6%;
+  ascent-override: 91.31%;
+  descent-override: 24.03%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-04FF;
+}
+@font-face {
+  font-family: "Roboto Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 95.7%;
+  ascent-override: 96.94%;
+  descent-override: 25.51%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-04FF;
+}
+@font-face {
+  font-family: "Roboto Condensed Fallback";
+  font-style: italic;
+  font-weight: 800;
+  src: local("Arial Bold Italic"), local("Liberation Sans Bold Italic");
+  size-adjust: 78.9%;
+  ascent-override: 117.58%;
+  descent-override: 30.94%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-04FF;
+}

@@ -418,9 +418,9 @@
 /* Arabic: Tajawal and Changa, upright, no capitals. Brand classes inside follow, through the font tokens. */
 .ax [lang="ar"] {
   --st-d-font: initial;
-  --font-sans: "Tajawal", "Barlow", system-ui, sans-serif;
-  --font-display: "Changa", "Tajawal", system-ui, sans-serif;
-  --font-endorse: "Tajawal", system-ui, sans-serif;
+  --font-sans: "Tajawal", "Tajawal Fallback", "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --font-display: "Changa", "Changa Fallback", "Tajawal", "Tajawal Fallback", system-ui, sans-serif;
+  --font-endorse: "Tajawal", "Tajawal Fallback", system-ui, sans-serif;
   --st-d-style: normal;
   --st-d-weight: 700;
   --st-d-case: none;
@@ -445,8 +445,10 @@
 /* Russian: the proposed Cyrillic pair (owner decision 06-M), no capitals for long words */
 .ax [lang="ru"] {
   --st-d-font: initial;
-  --font-sans: "Roboto", "Barlow", system-ui, sans-serif;
-  --font-display: "Roboto Condensed", "Barlow Condensed", system-ui, sans-serif;
+  --font-sans: "Roboto", "Roboto Fallback", "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --font-display:
+    "Roboto Condensed", "Roboto Condensed Fallback", "Barlow Condensed",
+    "Barlow Condensed Fallback", system-ui, sans-serif;
   --st-d-case: none;
   --st-d-weight: 800;
   --st-d-lh: 1;

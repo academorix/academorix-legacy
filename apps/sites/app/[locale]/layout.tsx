@@ -1,3 +1,4 @@
+import type { SiteLocale } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -8,7 +9,7 @@ import "@/styles/site.css";
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
 import { appleBanner } from "@/lib/app-links";
-import { siteIcon, siteOrigin } from "@/lib/seo";
+import { localeEnabled, siteIcon, siteOrigin } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
 import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
@@ -18,6 +19,17 @@ import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
  * bump `v` when it changes). The name stays V2_: it draws documents of schema 2.
  */
 const V2_STYLESHEET = "/v3/site.css?v=1";
+
+/**
+ * The two weights the first paint of every page uses (body text and the navigation), per language,
+ * fetched while the stylesheet loads so the swap from the metric-matched fallback comes early and
+ * moves nothing (public/v3/site.css part 00). Same-origin, so `font-src 'self'` holds.
+ */
+const FIRST_PAINT_FONTS: Record<SiteLocale, readonly string[]> = {
+  en: ["barlow-latin-400-normal", "barlow-latin-600-normal"],
+  ar: ["tajawal-arabic-400-normal", "tajawal-arabic-700-normal"],
+  ru: ["roboto-cyrillic-400-normal", "roboto-cyrillic-700-normal"],
+};
 
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
@@ -57,6 +69,8 @@ export default async function SiteRootLayout({ children, params }: Props) {
   const found = await currentSite();
   const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
   if (!found || !locale) notFound();
+  // A revamped site serves only the languages its document enables (`doc.locales`).
+  if (!localeEnabled(found.v2?.locales, locale, found.site.defaultLocale)) notFound();
   const brand = brandOf(found);
   // The brand colour plus the readable link / button colours derived from it (lib/color.ts).
   const derived = brandColors(brand);
@@ -108,6 +122,16 @@ export default async function SiteRootLayout({ children, params }: Props) {
         ) : null}
         <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
           <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+          {FIRST_PAINT_FONTS[locale].map((file) => (
+            <link
+              as="font"
+              crossOrigin="anonymous"
+              href={`/v3/fonts/${file}.woff2`}
+              key={file}
+              rel="preload"
+              type="font/woff2"
+            />
+          ))}
           {children}
         </body>
       </html>

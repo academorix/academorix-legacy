@@ -25,6 +25,7 @@ import type {
   AoCredCell,
 } from "@/lib/marketing/content";
 
+import { SpotIllustration } from "../../../brand/spot-illustration";
 import { Head } from "../../../kit/base";
 import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
@@ -73,31 +74,9 @@ function Face({ s, back }: { s: AoBgHeroSection["card"]; back?: boolean }) {
   );
 }
 
-/** The pale shield behind the hero: tick stripes at the brand lean inside, a thin outline round it. */
+/** The pale shield behind the hero: the brand set's "security" drawing (a shield with a tick), faded. */
 function ShieldBg() {
-  const d = "M300 18 L564 108 V338 C564 520 452 640 300 692 C148 640 36 520 36 338 V108 Z";
-  return (
-    <svg aria-hidden="true" className="ao-bg-shieldbg" viewBox="0 0 600 700">
-      <defs>
-        <clipPath id="ao-bg-sh-clip">
-          <path d={d} />
-        </clipPath>
-        <pattern
-          height="64"
-          id="ao-bg-sh-pat"
-          patternTransform="skewX(-12)"
-          patternUnits="userSpaceOnUse"
-          width="52"
-        >
-          <rect fill="currentColor" height="64" width="16" />
-        </pattern>
-      </defs>
-      <g clipPath="url(#ao-bg-sh-clip)" opacity={0.07}>
-        <rect fill="url(#ao-bg-sh-pat)" height="700" width="600" />
-      </g>
-      <path d={d} fill="none" stroke="currentColor" strokeOpacity={0.28} strokeWidth={2} />
-    </svg>
-  );
+  return <SpotIllustration className="ao-bg-shieldbg" name="security" />;
 }
 
 export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {

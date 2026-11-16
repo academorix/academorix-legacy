@@ -2039,7 +2039,7 @@
     inline-size: 570px;
     block-size: 665px;
     max-inline-size: 60%;
-    color: var(--foreground);
+    opacity: 0.14;
     pointer-events: none;
   }
   .ao-bg-stage {

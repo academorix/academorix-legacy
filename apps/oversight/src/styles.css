@@ -551,6 +551,77 @@ body {
   );
 }
 
+/*
+ * Density (ui.md 4 and 5g.2): the person's preference on `<html data-density>` (`lib/density.ts`,
+ * the account menu), one token set read by tables, controls, cards, lists, menus and drawer bodies.
+ * The values mirror `DENSITY_TOKENS` (`lib/density.test.ts` keeps them in step). Comfortable is the
+ * default and is what the app looked like before the preference existed, so its rules below only
+ * apply to the two tighter steps.
+ */
+:root {
+  --density-stack: 1rem;
+  --density-control-h: 2.5rem;
+  --density-row-h: 3rem;
+  --density-card-p: 1rem;
+  --density-text: 0.875rem;
+  --density-row-py: 0.75rem;
+  --density-cell-px: 1rem;
+  --density-nav-py: 0.375rem;
+}
+:root[data-density="compact"] {
+  --density-stack: 0.75rem;
+  --density-control-h: 2.25rem;
+  --density-row-h: 2.5rem;
+  --density-card-p: 0.75rem;
+  --density-text: 0.8125rem;
+  --density-row-py: 0.5rem;
+  --density-cell-px: 0.75rem;
+  --density-nav-py: 0.25rem;
+}
+:root[data-density="dense"] {
+  --density-stack: 0.5rem;
+  --density-control-h: 2rem;
+  --density-row-h: 2rem;
+  --density-card-p: 0.5rem;
+  --density-text: 0.75rem;
+  --density-row-py: 0.25rem;
+  --density-cell-px: 0.5rem;
+  --density-nav-py: 0.125rem;
+}
+@layer components {
+  :is(:root[data-density="compact"], :root[data-density="dense"]) {
+    /* Table cells and heads: padding and type step (the rows of ResourceTable and DataTable). */
+    :is(.table__cell, .table__column) {
+      padding-block: var(--density-row-py);
+      padding-inline: var(--density-cell-px);
+      font-size: var(--density-text);
+    }
+    /* Controls: text fields, selects and buttons share one height (icon-only keep their square). */
+    :is(.input, .select__trigger, .button:not(.button--icon-only)) {
+      min-height: var(--density-control-h);
+      font-size: var(--density-text);
+    }
+    /* Cards. */
+    .card {
+      padding: var(--density-card-p);
+      font-size: var(--density-text);
+    }
+    /* Lists and menus: row height and type step. */
+    :is(.list-box-item, .listbox-item, .menu__item, .dropdown__item) {
+      min-height: var(--density-row-h);
+      font-size: var(--density-text);
+    }
+    /* The rail's rows. */
+    [data-slot="sidebar-menu-item-content"] {
+      padding-block: var(--density-nav-py);
+    }
+    /* Drawer and sheet bodies (and any flex or grid column that opts in). */
+    :is([data-slot="sheet-body"], [data-density-stack]) {
+      row-gap: var(--density-stack);
+    }
+  }
+}
+
 /* Reduced motion (ui.md 5g.11): every duration is a token, and the tokens are 0 ms under reduced
    motion (the sprint and the sweep 120 ms, for the pieces that name them), so a component that
    follows the tokens needs nothing here. This rule is the net for everything that does not

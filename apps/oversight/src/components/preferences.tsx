@@ -8,13 +8,15 @@ import { PersonAvatar } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
+import { DENSITY_ORDER, useDensity } from "@/lib/density";
 import { LanguageMenu, LanguageSection } from "@/components/language-picker";
 import { useI18n } from "@/lib/i18n";
 import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
 import { otherMode, type Mode } from "@/lib/theme";
 
 /*
- * The two per-browser preferences: language (in its own script, never a flag) and light / dark.
+ * The per-browser preferences: language (in its own script, never a flag), light / dark and the
+ * density of tables, lists and cards (comfortable, compact, dense; `lib/density.ts`).
  * Signed in, they live in the account menu at the foot of the rail (docs/standards/ui.md 5e: "an
  * account menu at the foot of the rail"; the top bar carries no language switch). The public
  * pages and the sign-in have no rail: there the two controls sit in the header.
@@ -26,6 +28,7 @@ const MODES: readonly Mode[] = ["light", "dark"];
 export function AccountMenu({ session, rail }: { session: OversightSession; rail: boolean }) {
   const { t, td, text } = useI18n();
   const { mode, setMode } = useMode();
+  const { density, setDensity } = useDensity();
   const navigate = useNavigate();
   const { signOut } = useSignOut();
   const { official } = session;
@@ -77,6 +80,27 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
           const word = t(m === "light" ? "oversight.prefs.light" : "oversight.prefs.dark");
           return (
             <Dropdown.Item key={m} id={m} textValue={word}>
+              <Dropdown.ItemIndicator />
+              <Label>{word}</Label>
+            </Dropdown.Item>
+          );
+        })}
+      </Dropdown.Section>
+      <Separator />
+      <Dropdown.Section
+        selectedKeys={new Set([density])}
+        selectionMode="single"
+        onSelectionChange={(keys) => {
+          const next = keys === "all" ? null : [...keys][0];
+          const found = DENSITY_ORDER.find((d) => d === next);
+          if (found) setDensity(found);
+        }}
+      >
+        <Header>{t("oversight.prefs.density")}</Header>
+        {DENSITY_ORDER.map((d) => {
+          const word = t(`oversight.prefs.density.${d}`);
+          return (
+            <Dropdown.Item key={d} id={d} textValue={word}>
               <Dropdown.ItemIndicator />
               <Label>{word}</Label>
             </Dropdown.Item>

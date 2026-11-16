@@ -350,6 +350,7 @@ export const OVERSIGHT_STEP_UP = {
   openAcademyDocument: "named_record",
   createRequest: "named_record",
   approveRequest: "approval",
+  decideApplication: "approval",
   declineRequest: "approval",
   approvePackPublication: "approval",
   confirmAppealDecision: "approval",

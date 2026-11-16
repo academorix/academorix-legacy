@@ -57,15 +57,15 @@ import {
   ADD_SPORTS,
   addedById,
   addedIn,
-  addedNumberOf,
+  addedLive,
   addedPage,
   addedRegisterRow,
   isAdded,
   leafOfArea,
   nextAddedSerial,
   withAdded,
-  type StoredAddedAcademy,
 } from "./academies-added";
+import { registerApplicant } from "./applications";
 import {
   refuseAPerson,
   NOTE_LENGTH,
@@ -1128,7 +1128,7 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
         const same = name.toLowerCase();
         const taken =
           world.academies.some((a) => a.name.en.toLowerCase() === same) ||
-          (rt.state.addedAcademies ?? []).some((a) => a.name.toLowerCase() === same);
+          addedLive(rt.state).some((a) => a.name.toLowerCase() === same);
         if (taken)
           throw new ApiError(
             "failed_precondition",
@@ -1136,22 +1136,20 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
             [],
             "academy_exists",
           );
-        const stored: StoredAddedAcademy = {
-          serial: nextAddedSerial(rt.state),
-          name,
-          areaId: input.areaId,
-          sports,
-          reportsThrough: input.reportsThrough,
-          on: LOCAL_TODAY,
-          by: official.key,
-        };
-        rt.state.addedAcademies = [...(rt.state.addedAcademies ?? []), stored];
-        const number = addedNumberOf(world, stored);
-        recordAudit(rt, caller, LOCAL_NOW, {
-          kind: "decision",
-          what: { key: "academy_added" },
-          reference: number,
-        });
+        // Deprecated: `addAcademy` is `startRegistration` with the contact role `other`. The
+        // register's applicant and the application are made together (`fixture/applications.ts`).
+        const { number } = registerApplicant(
+          rt,
+          caller,
+          {
+            name,
+            areaId: input.areaId,
+            sports,
+            reportsThrough: input.reportsThrough,
+            contactRole: "other",
+          },
+          "academy_added",
+        );
         const [added] = addedIn(world, rt.state, official.leaves).filter(
           (a) => a.licence.number === number,
         );

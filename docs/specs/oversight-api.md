@@ -1790,8 +1790,9 @@ domain; the fixture is `src/fixture/auth.ts`, `auth-data.ts` and `runtime.ts`; t
 #### 7.8.1 The session cookie and its lifetimes
 
 - The session is one **host-only** cookie (no `Domain` attribute), `Secure`, `HttpOnly`,
-  `SameSite=Lax`, `Path=/`, named `__Host-oversight` (a `__Host-` cookie cannot be set by a sibling
-  host). It holds an opaque id; the server keeps the session. No script reads it and no request
+  `SameSite=Lax`, `Path=/`, named `__Host-amx_session` on a real host (`__Host-oversight` is the mock
+  server's; a `__Host-` cookie cannot be set by a sibling host). The Worker of the host sets it and turns it
+  into `Authorization: Bearer` on `/api` (section 11). It holds an opaque id; the server keeps the session. No script reads it and no request
   carries a token, an authority id or a role (section 1, rule 1).
 - **Idle lifetime** (default **30 minutes**) and **absolute lifetime** (default **12 hours**) are
   the authority's sign-in policy (`SignInPolicy.session.idleMinutes` and `.absoluteHours`; one mapping,
@@ -2557,19 +2558,64 @@ asked, and the answers are folded in:
    through the same-origin `/api` proxy Worker of the authority's host (ADR 0014 section 4): the session is the
    host-only `__Host-` cookie on that host, which the Worker forwards to `api.academorix.com`. There is no
    cross-origin CORS with credentials (per-authority origins will never be in an allow-list), so the adapter's
-   default `baseUrl` `/api` is right. The Worker itself is a build lane task (rows 21.4 and 21.11); until it
-   exists the app runs on the fixture.
+   default `baseUrl` `/api` is right. The Worker is built (`apps/oversight/worker/`, 11.1); wiring it into CI and the
+   first deploy of an authority host are build lane tasks (rows 21.4 and 21.11); the demo address stays on the fixture.
 
-Two things stay open, listed so they are not mistaken for decisions:
+### 11.1 Built, and checked against the sign-in session's instance (16 November 2026)
 
-- **A passkey step-up.** Step-up is code-only (`POST /identity/me/step-up { code }`); a passkey sign-in also
-  stamps a fresh factor, but there is no passkey step-up endpoint. If one is needed it is requested from the build
-  lane as `/identity/me/step-up/passkey`; it is not built here.
-- **Assumptions.** The sign-in host's page that takes `return`, `state` and `code_challenge` is `/realm-host`
-  (the console's is `/custom-host`) and which Worker holds the PKCE code verifier (the console's custom-host Worker
-  keeps it in a short-lived host-only cookie; `buildSignInRedirect` returns it to its caller and sends it nowhere);
-  `GET /authority/sso/scim` (the status read, a sibling of the enable call at the same path);
-  `acceptInvitation` answers an `AuthStep` where the plan's `/authority/invitations/:token/accept` may answer the
-  membership; `requestNewInvitation` has no endpoint in the session's list and is provider-side; `extraRoles`
-  (reviewer, approver) are Oversight's own and have no field in `authority_members`; an invitation carries a reach of
-  the whole authority or one office in the sample.
+The app has an authority-host Worker (`apps/oversight/worker/`), a per-service HTTP adapter and the states
+of sign-in. It was run against the sign-in session's own Encore instance (`http://localhost:4170`, its local-only
+dev seed and passkey-free dev sign-in at `/dev/seed-authority` and `/dev/sign-in`) through the Worker, with the
+`oversight` service answered by the package's mock server in the page (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`:
+`services/oversight` does not exist). What ran live and what ran against a stand-in is listed in
+`apps/oversight/README.md` ("Tests"). Differences between what this contract assumed and what that instance
+does, each read into the contract by `src/http/identity-wire.ts` (or answered by the Worker) and covered by a
+test:
+
+| Assumed here | The instance does | Handled in |
+| --- | --- | --- |
+| The sign-in host's page is `/realm-host` | `/custom-host?return&state&code_challenge` (the console's `CustomHostPage`, `AUTH_PATHS`); only the API's endpoints are `/identity/realm-host/*`. It hands back to `https://<return>/auth/callback?code&state` (always `https`) | `REALM_HOST_PATH`, `worker/auth.ts` |
+| The page keeps the PKCE verifier (`buildSignInRedirect` returns it) | The Worker keeps it in a host-only cookie `__Host-amx_pkce`; the page never holds a verifier. `buildSignInRedirect` is kept (tests, hosts with no Worker) but the app links to `/auth/start` | `worker/auth.ts`, `lib/signin-url.ts` |
+| The session cookie is `__Host-oversight` | `__Host-amx_session` (the console's custom-host cookie); the API never sees a cookie, only `Authorization: Bearer`. `OFFICIAL_COOKIE` is the mock server's | `worker/cookies.ts` |
+| `getAuthorityPrincipal` answers `{ principal: "authority", authority: { authorityId, ... }, realm }` | `{ principal: { authorityID, role, admin, allReach, officeIDs, areaIDs, sports } }` | `principalFromWire` |
+| `getSignInContext`: names are localized text, `copy` is text, `legal` a list | plain strings; `copy.heading`, `copy.welcome` and `defaultLocale` can be `null`; `legal` is `{ privacyUrl, termsUrl }`; the context also answers for organizations (only `authority` is read) | `signInContextFromWire` |
+| `acceptInvitation` is public and answers the next `AuthStep` | `POST /authority/invitations/accept { token }` is a *personal* endpoint: it needs the invited person's own session on the sign-in host (verified email = the invited one) and answers `{ authority: { shortName, name } }`. An invitee has no session on an authority host, so the Oversight host cannot call it; the sign-in host's page must | `/invitation/:token`, Worker `/auth/invitation` (see 11.2) |
+| `listMySessions` / `revokeSession` / `signOutEverywhere` are Better Auth's routes as they are | `list-sessions` answers raw rows **with each session's `token`** (the sign-in host's own session included) and no `current`; child sessions record the user agent `academorix-custom-host` and no address; `revoke-session` of an unknown token answers 200 `{ status: true }` (no 404); **`revoke-other-sessions` from an authority session also ends the caller** (it deletes the sign-in host's session, whose child this is: 401 afterwards, seen on the instance); `sign-out` answers `{ success: true }` and ends the child only | the Worker answers these three itself (`worker/sessions.ts`): opaque `id`, this authority's sessions only, `current`, the current device named from the request's own user agent, 404 for an unknown id, others ended one by one |
+| `completeStepUp` answers `elevated` / `wrong_code` / `locked` | `{ confirmedAt }`; a wrong code is `403 identity_step_up_bad_code` with no attempts left; five a quarter hour, then `429`; a missing `Idempotency-Key` header is `400`; an account with no authenticator app is `400 identity_step_up_no_factor` | `stepUpFromWire`, the adapter's step-up outcomes (attempts counted on the device) |
+| `listSecurityEvents` answers `{ items: [{ id, actor: { id, role } ... }] }` and takes `limit` | `{ events: [{ action, actorId, at, details, realmKind, subjectId }] }`, no id, no role, `before` as the cursor, `403 identity_authority_admin_only` for anyone else | `securityEventsFromWire` (`actor.role` is optional now) |
+| A 401 says `session_expired`, `session_idle` or `session_revoked` | `identity_session_ended` (the realm's policy ended it: the idle or absolute limit, or a method no longer accepted: the wire does not say which), once, on the first call after the end; every later call finds no session (`identity_invalid_or_missing_credentials`). A signed-out, revoked or past-its-day session is that second one | `reasonOfCode`, `noteSessionEnded` (the reason of the first 401 is kept until the next sign-in) |
+
+Other things confirmed: a `Secure`, `__Host-` cookie is accepted by Chromium over `http://<name>.localhost`;
+an authority session on an academy endpoint is `404 principal_not_allowed` (the Worker answers `404
+not_available` first for any path an authority host does not use); `GET /identity/authority/me` is refused
+with `realm_second_factor_required` while the realm's second factor is due, as any non-personal endpoint is,
+so the session read is where the step-up sheet opens; the API's context call strips a port from `host`.
+
+### 11.2 Assumed, missing or open
+
+- **The sign-in host's invitation page.** The Worker's `/auth/invitation?token=` sends the invited person to
+  `<auth host>/authority-invitation?token=&return=<host>`. That page does not exist (apps/console has none): it
+  must sign the person in or up on the sign-in host, add a passkey, `POST /authority/invitations/accept`, then
+  send the browser to `https://<return>/auth/start`. Until it exists the invitation page's Continue ends on a
+  404 there. The three non-open states (`expired`, `used`, `unknown`) need nothing from it.
+- **Step-up for a passkey-only official.** `POST /identity/me/step-up` takes a TOTP or backup code and needs an
+  enrolled authenticator app (`identity_step_up_no_factor` otherwise). An official who signs in with a passkey
+  and never enrolled one cannot satisfy `step_up_required` or `realm_second_factor_required` from this page: the
+  sheet says so. A passkey step-up endpoint (`/identity/me/step-up/passkey`) is still the request to the build
+  lane.
+- **The user agent of an authority session.** The exchange is made by the Worker, so the session records
+  `academorix-custom-host` and no address. The Devices page names only the current device (from the request);
+  the others read "Unknown device". The exchange could take the browser's `User-Agent` as a body field.
+- **`revoke-other-sessions`** should leave the caller's session alone, or end only the realm's others; the
+  Worker works around it.
+- **The unknown reasons** of an ended session (idle, absolute, method) are one word on the wire.
+- **`services/oversight`.** Nothing of the authority's own data has run against a real server: `getSession`
+  (the composite, with `auth` lifetimes, `can` and the profile), every `/oversight/*` route and the files
+  routes. In the hybrid mode the page's mock answers them as the sample official, which is not the
+  principal the identity service names (the Devices page shows the identity service's role and reach).
+- **A passkey step-up**, `GET /authority/sso/scim`, `requestNewInvitation` (no endpoint: provider-side),
+  `extraRoles` and an invitation's reach are unchanged from the earlier list: not built on the session's side.
+- **A real single sign-on connection** was not run (the instance has none): the button, its `required` rule and
+  the `sso` method are drawn from the context in the MOCK journeys only.
+- The host's Worker was run under Node (the same handler functions) and checked with `wrangler deploy --dry-run`;
+  it has not run under `wrangler dev` or on Cloudflare.

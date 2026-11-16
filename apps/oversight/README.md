@@ -22,6 +22,72 @@ server (`VITE_OVERSIGHT_API_URL`, default `/api`) and the build holds no fixture
 with no backend (development only), add `VITE_OVERSIGHT_MOCK=1`: the page answers its own calls from the package's mock
 server. See `AGENTS.md` and `docs/specs/oversight-api.md` 7.9.
 
+### The authority host (a real server)
+
+On an authority's own host (`oversight.<authority>.example`) the same Worker that serves the files
+(`worker/index.ts`, `wrangler.jsonc`) does what a static page cannot. The browser holds a host-only
+session cookie and never a token; the app's `fetch` calls only its own origin.
+
+| Route | What it does | Where |
+| --- | --- | --- |
+| `GET /auth/start?next=/x[&method&provider]` | checks the host is an authority's (`GET /public/sign-in/context`), keeps the PKCE verifier, state and `next` in `__Host-amx_pkce`, 302 to `<AUTH_ORIGIN>/custom-host?return&state&code_challenge` | `worker/auth.ts` |
+| `GET /auth/callback?code&state` | state against the cookie, then `POST /identity/realm-host/exchange`, sets `__Host-amx_session` (HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age from `expiresAt`), 302 to `next` (a path of this host only). Any refusal ends on `/signed-out?why=state\|link` | `worker/auth.ts` |
+| `GET /auth/invitation?token=` | hands a new official to the sign-in host's invitation page (assumed, not built there yet: spec 11.2) | `worker/auth.ts` |
+| `/api/*` | the same-origin proxy: an allow-list of API paths (no `/dev/*`, no password sign-in, no academy endpoint), cookie, origin, referer and client address stripped, one `Authorization: Bearer`, a write needs `X-Oversight-Request: 1` and this host's own `Origin`, no `Set-Cookie` back | `worker/proxy.ts` |
+| `/api/auth/list-sessions`, `revoke-session`, `revoke-other-sessions` | answered by the Worker in the contract's shapes (the API's lists hold every session's token) | `worker/sessions.ts` |
+| everything else | the static files, `index.html` for any page address, with the security headers (CSP with `connect-src 'self'` and the map's tile host, HSTS, no framing) | `worker/headers.ts` |
+
+Bindings (`wrangler.jsonc` `vars`, none is a secret): `API_ORIGIN`, `AUTH_ORIGIN`, `ENVIRONMENT`; the optional
+secret binding `EDGE_WORKER_SHARED_SECRET` (the owner sets it) lets the API's per-address limits count each visitor.
+
+The app reads the real server with `VITE_OVERSIGHT_DATA=http` (the build holds no fixture code). Its adapter then
+reads the identity and tenancy answers in their own shapes (`platformIdentity`) and asks identity first for the
+session (`principalFirst`).
+
+### Run the Worker locally
+
+```bash
+# 1. a build that talks to the server through the Worker
+VITE_OVERSIGHT_DATA=http pnpm --filter @academorix/oversight build        # or the hybrid below
+# 2. the Worker, on a port that is not 3400 (that is the dev server)
+cd apps/oversight && pnpm exec wrangler dev --port 3403                  # reads `vars` (API_ORIGIN, AUTH_ORIGIN)
+# 3. open http://oversight.nysa.localhost:3403  (Chromium resolves *.localhost; Secure cookies work there)
+```
+
+The sign-in host is another site: `AUTH_ORIGIN` must be one that serves `/custom-host` (the console on
+`auth.<apex>`), and its page returns to `https://<host>/auth/callback`, so a local run is easiest with the
+journeys below, which play that page.
+
+**The hybrid build** (`VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK_SERVICES=oversight`, development and the
+journeys only): the `oversight` service is answered by the package's mock server in the page (signed in as the
+sample official) and identity and tenancy are the real ones through `/api`. A build with the flag holds the
+fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: never deploy one.
+
+### Tests of the authority host
+
+- `pnpm --filter @academorix/oversight test`: the Worker's unit tests (`worker/worker.test.ts`: every branch of
+  start, callback, proxy, devices, headers; state mismatch, expired and used codes, bad host, origin and CSRF,
+  cookie attributes, header stripping, open redirects) and `src/lib`.
+- `tests/e2e-auth/run.mjs`: Chromium through the real Worker handler, in two modes, no dependency of its own
+  (Playwright is `tests/e2e`'s):
+
+  ```bash
+  VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK_SERVICES=oversight \
+    pnpm --filter @academorix/oversight exec vite build --outDir /tmp/oversight-hybrid --emptyOutDir
+  node apps/oversight/tests/e2e-auth/run.mjs --mode mock --dist /tmp/oversight-hybrid --shots /tmp/shots
+  node apps/oversight/tests/e2e-auth/run.mjs --mode live --dist /tmp/oversight-hybrid --api http://localhost:4170
+  ```
+
+  `--mode mock` uses `mock-identity.mjs`, an in-memory stand-in for the identity and tenancy endpoints in the
+  shapes the real instance answers: it runs anywhere and reaches the states a live one cannot be made to show
+  (a session ended by policy, a second factor due, a lock, each invitation state, the countdown). Every
+  assertion is labelled MOCK. `--mode live` runs against the sign-in session's Encore instance (seeded with
+  the instance's `/dev/seed-authority`, signed in with its `/dev/sign-in` using `method: "passkey"`, local only); the
+  sign-in host's `/custom-host` page is played by `harness.mjs` (`POST /identity/realm-host/authorize`, then
+  the callback). Everything else in the journey is real: PKCE and exchange, the cookie, the proxy, the
+  principal, the sessions, the 401s. Assertions are labelled LIVE. Neither mode runs `services/oversight`.
+  The live run signs the inspector out of every other device: use it on a local database only.
+
 ## How it is put together
 
 | Part | Where |
@@ -100,12 +166,28 @@ The app is **not in any workflow yet**. Nothing here deploys it; the build lane 
 | Wrangler config | `apps/oversight/wrangler.jsonc` |
 | Deploy, demo address | `cd apps/oversight && pnpm exec wrangler deploy --env demo` (Worker `academorix-oversight-demo`) |
 | Deploy, dev | `cd apps/oversight && pnpm exec wrangler deploy --env dev` (Worker `academorix-oversight-dev`, workers.dev only) |
-| Secrets | none. No Infisical path, no `wrangler secret`, no binding, no Worker script |
-| Environment variables | none are needed. The build reads only the optional switches below |
-| Headers | `public/_headers` is copied into `dist` and read by Cloudflare static assets |
+| Secrets | none for the demo address. An authority host may set the optional `EDGE_WORKER_SHARED_SECRET` binding (owner, Infisical first) |
+| Environment variables | the demo needs none. An authority host's Worker takes `API_ORIGIN`, `AUTH_ORIGIN`, `ENVIRONMENT` from `wrangler.jsonc` `vars` per environment (`staging`, `production` hold placeholders for the build lane to confirm) |
+| Headers | the Worker sets them on every response (`worker/headers.ts`); `public/_headers` is the static-assets equivalent |
 | Single-page fallback | `assets.not_found_handling: "single-page-application"` (deep links such as `/register/<slug>` open) |
 
 Without `--env`, `wrangler deploy` reaches workers.dev only, never the demo address.
+
+For an authority's own host (not the demo address) the build lane also needs:
+
+- **Wrangler:** `wrangler.jsonc` now has `main: worker/index.ts`, the `ASSETS` binding with `run_worker_first`, and
+  `env.staging` and `env.production` blocks (no `routes` yet). Build with `VITE_OVERSIGHT_DATA=http`; never with a
+  `VITE_OVERSIGHT_MOCK*` flag.
+- **Hostnames:** an authority's `oversight.`, `register.` and `portal.` hosts are registered in the realm registry
+  (tenancy `realm_hosts`, verified by DNS) and are custom hostnames of this Worker through Cloudflare for SaaS, as an
+  academy's custom domain is (ADR 0014 section 7): the authority adds a CNAME and a TXT record; `*/*` zone routes
+  or the SaaS fallback origin send them here. `*.localhost` names reach the local instance without DNS.
+- **`/api` proxy:** nothing to set up beyond `API_ORIGIN`; the API does no CORS for an authority host.
+- **The sign-in host:** its `/custom-host` page must hand back to `https://<host>/auth/callback` for an
+  authority host (it does for any registered realm host), and an invitation page at `/authority-invitation`
+  (spec 11.2).
+- **CSP:** `connect-src 'self'` plus the map's tile host; a new outside host is added in `worker/headers.ts`, the
+  tile list in `public/_headers` and here.
 
 Optional switches, **all left unset for the demo** (unset means the sample data; `http` sends that
 domain to an API that does not exist yet, and every call would answer `unavailable`):

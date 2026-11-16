@@ -79,8 +79,14 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     no other host. A new outside host is added there and in the README, or not used.
 11. **Numbers inside a message** come from the formatter too: `{thousand}` and `{minCount}` are
     filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
-12. **Deploy is prepared, not done.** `wrangler.jsonc` stays static assets only (no Worker script,
-    no secret, no variable). The build lane wires CI and deploys (`README.md`).
+12. **Deploy is prepared, not done.** `wrangler.jsonc` has the authority-host Worker (`worker/`, README "The
+    authority host"): bindings are names only, no secret value is ever written in a file. The Worker's
+    handler functions are pure and tested under Node (`worker/worker.test.ts`); the page calls only its own
+    origin (`/api`). The build lane wires CI and deploys (`README.md`). A page never holds a session token:
+    the cookie is HttpOnly and the three device calls are answered by the Worker without tokens.
+12a. **Two modes of the e2e** (`tests/e2e-auth`): MOCK (a stand-in for identity) and LIVE (the sign-in session's
+    instance); a report says which assertion ran where and never claims LIVE for the mock. The hybrid build
+    (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`) is for those journeys and development only.
 13. **Pages and lists use `src/components/kit-console/`**: local copies of the console's page and
     list primitives, with the console's names and props, so the later swap to the shared UI kit is
     mechanical. Every file there starts with "Local copy: to be replaced by the shared UI kit
@@ -144,16 +150,23 @@ beta behaves today, so a reader is not surprised.
   builds hold the fixture and `check-no-fixtures --dist` says so: never deploy one.
 - **Sign-in and session.** Officials never use passwords: single sign-on where the authority connected it, otherwise a passkey,
   with a second factor and a step-up (a code) before a named record or an approval. Before sign-in the app reads only the
-  presentation-safe `useSignInContext(host)` (brand, languages, methods, legal; `unknown_host` is a state, drawn by
+  presentation-safe `useSignInContext(hostname)` (brand, languages, methods, legal; `unknown_host` is a state, drawn by
   `UnknownHostScreen`); the jurisdiction profile is `useSession().data.profile`, behind the session, and the public register and
-  portal publish their own public part (`usePublishProfile`). On the fixture the sign-in screens use `startSignIn` (the sample
-  official), not the conversation of 7.8: that conversation is the identity provider's, on the Academorix sign-in host; with the
-  HTTP adapter the page only redirects there (`useSignInRedirect`, `buildSignInRedirect`). There is no passkey, code or
-  second-factor step, no `/auth/callback`, no invitation page, no "your session ends" notice (and no keep-alive: a real server
-  has none), no step-up sheet and no devices or passkeys page; every demo sign-in counts as just verified, so the demo never shows
-  `reauth_required` by itself. The portal's screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn`
-  and `redeemBetaCode` sign the sample official in. The only digit-code field in use is the beta's invitation code (`/beta`).
-  (21.3, 21.8)
+  portal publish their own public part (`usePublishProfile`). **On a real server** (`VITE_OVERSIGHT_DATA=http`) the sign-in
+  (`AuthoritySignInScreen`) has no field: a button per method links to the Worker's `/auth/start`, which does the PKCE round trip
+  through the Academorix sign-in host's `/custom-host` page and sets the host session cookie; `getSession` is first asked of
+  `GET /identity/authority/me`, whose 401 (and the reason `identity_session_ended`, kept by `noteSessionEnded`) shows the sign-in
+  in place with why. `/signed-out?why=state|link` and `/invitation/:token` (states open, expired, used, unknown; Continue goes to
+  the sign-in host through `/auth/invitation`, a page spec 11.2 says is not built there yet) are public pages. A step-up
+  (`components/step-up.tsx`, the shared `CodeField`) opens on `step_up_required` and `second_factor_required` from any call; a
+  notice counts down two minutes before the session ends, "Keep working" is a request (there is no extend call on a real
+  server); `principal_not_allowed` reads as "Not available". Settings, "Your devices" (every official) lists this authority's
+  sessions, ends one or every other. A passkey-only official cannot satisfy a step-up (it takes an authenticator code: spec
+  11.2). **On the fixture** (the demo) the sign-in screens use `startSignIn` (the sample official), not the conversation of 7.8:
+  there is no `/auth/callback`, no invitation page, no step-up sheet, no ending notice and every demo sign-in counts as just
+  verified, so the demo never shows `reauth_required` by itself; the Devices page lists the fixture's own sessions. The portal's
+  screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn` and `redeemBetaCode` sign the sample official
+  in. The only digit-code fields in use are the beta's invitation code (`/beta`) and the step-up. (21.3, 21.8)
 - **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Only the
   open-a-case and new-request sheets use an intent key, no sheet sends a `revision` or handles `aborted` yet (the pack
   publication sheet handles it from its own token), and lists ask for a bigger `limit` (100 at most) instead of a cursor. (21.3)

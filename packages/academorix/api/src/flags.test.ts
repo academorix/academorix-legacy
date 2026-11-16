@@ -476,14 +476,15 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     (defaultFlags(env) as Record<string, unknown>)[key];
 
   it("the other capabilities in the launch scope are on in staging and production", () => {
-    // Development keeps what it had: on for the first five, off for sites.coedit.
+    // Development keeps what it had: on for all six (sites.coedit joined them on 15 Nov, owner:
+    // "everything is enabled on day 1", so a local backend shows the co-editing editor too).
     const devOn: Record<string, boolean> = {
       "collaboration.liveBoards": true,
       "frontDesk.mobilePayments": true,
       "facilities.hireDeposits": true,
       "sites.builder": true,
       "sites.renderer": true,
-      "sites.coedit": false,
+      "sites.coedit": true,
     };
     for (const [key, dev] of Object.entries(devOn))
       expect([key, ENVS.map((e) => at(e, key))]).toEqual([key, [dev, true, true]]);

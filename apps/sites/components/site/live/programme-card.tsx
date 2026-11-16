@@ -6,6 +6,7 @@ import { agesLine, daysLine } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
+import { isVerifiedCoach, PhotoMark } from "../marks";
 import { SiteImg, StaffCharacter } from "../media";
 import { Availability, Btn, isOutbound, Price, SiteLink, SiteNavLink, sportName } from "../kit";
 import { generatedHref, siteBranches, words } from "./links";
@@ -67,6 +68,8 @@ export function ProgrammeCard({
   const H = heading;
   const coach = item.coach ?? null;
   const coachName = coach ? t(ctx, coach.label) : "";
+  // The server's mark for this coach (by their public key); none sent, none drawn.
+  const verified = !!coach && isVerifiedCoach(ctx, coach.key);
   const sport = (item.sports ?? []).find((k) => sportName(ctx, k));
   const where = branchName(ctx, item.branch) || t(ctx, item.place);
   const latest = latestLine(ctx.words.live, ctx.locale, item.latest);
@@ -120,9 +123,7 @@ export function ProgrammeCard({
                   img={coach.photo}
                   sizes="28px"
                 />
-                <span aria-label={ctx.words.kinds.verifiedPhoto} className="w4-ver" role="img">
-                  <Ic name="check" />
-                </span>
+                {verified ? <PhotoMark small /> : null}
               </>
             ) : (
               <StaffCharacter kitColour={ctx.academy.brand} label={coachName} seed={coach.key} />
@@ -130,6 +131,7 @@ export function ProgrammeCard({
           </span>
           <span className="st-small">
             {fill(ctx.words.content.coachLine, { name: coachName }, ctx.locale)}
+            {verified ? <span className="sr">{` ${ctx.words.content.verifiedCoach}`}</span> : null}
           </span>
         </div>
       ) : null}

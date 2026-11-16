@@ -15,6 +15,7 @@ import { fill, type NewsStrings, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
+import { PhotoMark } from "../marks";
 import { hrefIn, SiteLink, SiteNavLink, sportName } from "../kit";
 import { pageWith } from "../live/links";
 import { sportKind } from "../live/sport";
@@ -200,9 +201,7 @@ export function AuthorLine({
               img={{ ...author.photo, focal: null }}
               sizes="44px"
             />
-            <span aria-label={w.verifiedPhoto} className="w4-ver" role="img">
-              <Ic name="check" />
-            </span>
+            {author.verified ? <PhotoMark small /> : null}
           </>
         ) : (
           <StaffCharacter
@@ -214,7 +213,12 @@ export function AuthorLine({
         )}
       </span>
       <span className="col g2">
-        <b className="st-small">{name}</b>
+        <b className="st-small">
+          {name}
+          {author.verified ? (
+            <span className="sr">{` ${ctx.words.content.verifiedCoach}`}</span>
+          ) : null}
+        </b>
         <span className="st-meta">{meta}</span>
       </span>
     </div>

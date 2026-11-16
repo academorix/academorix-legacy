@@ -176,25 +176,6 @@
   border-radius: var(--st-radius);
   object-fit: cover;
 }
-.ax .w4-ver {
-  position: absolute;
-  inset-inline-end: -2px;
-  inset-block-end: -2px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-full);
-  background: var(--volt);
-  color: var(--ink);
-  box-shadow: 0 0 0 2px var(--surface);
-}
-.ax .w4-ver .ic {
-  width: 11px;
-  height: 11px;
-  stroke-width: 3.2;
-}
-
 /* the generated programme page: the answer beside the next trial dates */
 .ax .w4-hero {
   display: grid;

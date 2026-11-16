@@ -32,7 +32,7 @@ export interface PreviewSite {
 
 /** The API answer (`/sites/resolve` v2 fields, plus the draft's live data and the console origin). */
 interface PreviewWire extends Partial<
-  Omit<PublicSite, "site" | "v2" | "words" | "terms" | "policies">
+  Omit<PublicSite, "site" | "v2" | "words" | "terms" | "policies" | "academyMark">
 > {
   words?: SiteWordsData;
   terms?: SiteTerms;
@@ -69,17 +69,20 @@ export const getPreview = cache(
     if (raw.renderer !== "v2" || !raw.site || !raw.academy) return null;
     if (!isConsoleOrigin(raw.consoleOrigin, process.env.ACADEMORIX_APP_ENV)) return null;
     // The words, terms and policies are the published ones: the answer's own, else the host's.
+    const own = await extrasForHost(host);
     const extras = hasWords(raw.words)
       ? {
           words: raw.words,
           terms: raw.terms ?? { trial: null, vat: null },
           policies: raw.policies ?? {},
         }
-      : await extrasForHost(host);
+      : own;
     if (!extras) throw new Error("sites/preview answered without the word catalogue");
     return {
       found: {
         ...extras,
+        // The Verified academy mark is the published site's (a draft changes no verification).
+        academyMark: own?.academyMark ?? null,
         academy: { ...raw.academy, country: raw.academy.country ?? null },
         site: classicShell(raw.site),
         v2: raw.site,

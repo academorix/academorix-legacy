@@ -25,6 +25,7 @@ const walk = (dir) =>
   });
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const coaches = code(read("components", "site", "sections", "coaches.tsx"));
+const marks = code(read("components", "site", "marks.tsx"));
 
 const NON_LATIN_DIGITS = /[٠-٩۰-۹०-९০-৯൦-൯]/;
 
@@ -65,15 +66,22 @@ test("how academies are verified: the landing host of the deployment, the path i
 });
 
 test("the section draws the server's marks and works none out", () => {
-  // Marks come from the live data only.
-  assert.match(coaches, /ctx\.live\?\.marks\?\.academy\.verified/);
-  assert.match(coaches, /ctx\.live\?\.marks\?\.coaches\[item\.key\]\?\.verified === true/);
+  // Marks come from the server's answers only: the shell's academy mark (`academyMark(ctx)`, the
+  // resolve answer, else the live data's) and the live data's coach marks (`isVerifiedCoach`).
+  assert.match(coaches, /academyMark\(ctx\)/);
+  assert.match(coaches, /isVerifiedCoach\(ctx, item\.key\)/);
+  assert.match(marks, /ctx\.live\?\.marks\?\.coaches\[key\]\?\.verified === true/);
+  assert.match(
+    read("components", "site", "ctx.ts"),
+    /ctx\.mark \?\? \(ctx\.live\?\.marks\?\.academy\.verified/,
+  );
   // The academy chip and panel lead the Coaches page, never the home page.
   assert.match(coaches, /ctx\.page\.path !== "\/"/);
   assert.match(coaches, /<aside aria-label=\{c\.verifiedPanel\} className="st-card w10-panel"/);
   assert.match(coaches, /aria-label=\{c\.verifiedAcademyAria\} className="st st-ok w10-ac"/);
   // The coach mark and chip only for a marked coach; the old approved-photo tick is gone here.
-  assert.match(coaches, /\{verified \? \(\s*<span aria-hidden="true" className="w10-vm">/);
+  assert.match(coaches, /\{verified \? <PhotoMark \/> : null\}/);
+  assert.match(marks, /<span aria-hidden="true" className=\{small \? "w10-vm s" : "w10-vm"\}>/);
   assert.match(coaches, /c\.verifiedCoach/);
   assert.equal(/w4-ver/.test(coaches), false);
   // No computation of a mark from a photo, a date, a count or a role.
@@ -122,7 +130,7 @@ test("the words: every phrase in en, ar and ru, the same placeholders, limits ke
   for (const k of keys) {
     const e = SEED_ENTRIES.find((x) => x.key === `content.${k}`);
     assert.ok(e, k);
-    assert.deepEqual(e.where, ["sections/coaches"], k);
+    assert.ok(e.where.includes("sections/coaches"), k);
     for (const l of ["en", "ar", "ru"]) {
       assert.ok(e[l]?.trim(), `${k} ${l}`);
       assert.ok(e[l].length <= e.limit, `${k} ${l} is ${e[l].length} of ${e.limit}`);
@@ -142,15 +150,15 @@ test("the words: every phrase in en, ar and ru, the same placeholders, limits ke
 });
 
 test("the shield never mirrors, in a right-to-left page or anywhere", () => {
-  const part = read("styles", "v3", "57-marks.css");
+  const part = read("styles", "v3", "marks", "57-marks.css");
   const css = part.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.w10-vm \{[^}]*clip-path: var\(--w10-s\)/);
   assert.equal(/scaleX|\[dir|:dir\(|rotate|scale\(-/i.test(css), false);
   // Logical position only: it sits at the photo's end corner on both sides.
   assert.match(css, /inset-inline-end: -3px/);
   assert.equal(/(?:^|[\s;{])(?:left|right)\s*:/m.test(css), false);
-  // The built sheet carries it, in the mark colours (lime on dark, grass on light).
-  const built = read("public", "v3", "site.css");
+  // The built marks sheet carries it, in the mark colours (lime on dark, grass on light).
+  const built = read("public", "v3", "generated", "marks.css");
   assert.match(built, /\.ax \.w10-vm\{/);
   assert.match(built, /\.ax\.dark \.w10-vm::before\{background:var\(--volt\)\}/);
   // The check inside is the plain `check` glyph, which is not a directional icon.
@@ -164,4 +172,78 @@ test("no mark is the academy's to set: the section reads no field of the documen
   // document model (the public document carries no field for a mark).
   const view = read("components", "site", "sections", "coaches.tsx");
   assert.equal(/s\.(verified|mark)/.test(view), false);
+});
+
+test("the Verified academy chip stands beside the name on every page, from the shell's data, drawn only when sent", () => {
+  const frame = code(read("components", "site", "frame.tsx"));
+  // One name line for the header, the phone menu and the footer; no mark sent, the logo alone.
+  assert.match(frame, /if \(!academyMark\(ctx\)\) return logo;/);
+  assert.equal(frame.match(/<NameLine /g).length, 3);
+  assert.equal(frame.match(/<Logo /g).length, 1);
+  // A status chip (a span, never a button or link) in the line's own flow: the kit's 28 px chip.
+  assert.match(frame, /<span className="st st-ok w11-vc">\s*<Ic name="shield" \/>/);
+  assert.match(frame, /<span className="w11-w">\{ctx\.words\.content\.verifiedAcademy\}<\/span>/);
+  // The shell reads the mark from /sites/resolve (`academyMark`), cleaned by the domain, in the
+  // published site's answer and the editor's preview; no page fetches anything for it.
+  const site = code(read("lib", "site.ts"));
+  assert.match(site, /academyMark: v2 \? cleanAcademyMark\(found\.academyMark\) : null/);
+  const ctx = code(read("components", "site", "ctx.ts"));
+  assert.match(ctx, /mark: site\.academyMark \?\? null/);
+  assert.match(read("lib", "preview-site.ts"), /academyMark: own\?\.academyMark \?\? null/);
+  assert.equal(/fetch\(/.test(frame), false);
+  // Below 1280 px the bar and the menu keep the shield (the words stay for screen readers); 28 px.
+  const part = read("styles", "v3", "58-name-mark.css");
+  assert.match(part, /@media \(max-width: 1279\.98px\)/);
+  assert.match(part, /\.ax \.w11-bar \.w11-vc \{[^}]*width: 28px/);
+  assert.match(part, /\.ax \.w11-bar \.w11-w \{[^}]*clip-path: inset\(50%\)/);
+  assert.equal(
+    /(?:^|[\s;{])(?:left|right)\s*:|margin-(?:left|right)|padding-(?:left|right)/m.test(part),
+    false,
+  );
+});
+
+test("a coach's mark is the server's wherever a coach shows: the card, the trial, the news author; the old tick is gone", () => {
+  for (const f of walk("components").concat(walk("lib"), walk("styles"))) {
+    if (!/\.(tsx?|css)$/.test(f)) continue;
+    assert.equal(/w4-ver/.test(read(f)), false, `${f} still draws the approved-photo tick`);
+  }
+  const card = code(read("components", "site", "live", "programme-card.tsx"));
+  assert.match(card, /const verified = !!coach && isVerifiedCoach\(ctx, coach\.key\);/);
+  assert.match(card, /\{verified \? <PhotoMark small \/> : null\}/);
+  const trial = code(read("components", "site", "booking-forms", "trial.tsx"));
+  assert.match(trial, /const verified = isVerifiedCoach\(ctx, coach\.key\);/);
+  assert.match(trial, /\{verified \? <PhotoMark small \/> : null\}/);
+  const news = code(read("components", "site", "news", "parts.tsx"));
+  assert.match(news, /\{author\.verified \? <PhotoMark small \/> : null\}/);
+  // The word for screen readers is the catalogue's, after the name, only for a marked coach.
+  for (const src of [card, trial, news]) assert.match(src, /ctx\.words\.content\.verifiedCoach/);
+  // The news author's flag is the API's (`PublicNewsAuthor.verified`), never worked out here.
+  const shape = read("..", "..", "packages", "academorix", "domain", "src", "site-news.ts");
+  assert.match(shape, /verified\?: true;/);
+});
+
+test("the marks sheet is its own and loads only where a mark is drawn; no rule of it is dead", () => {
+  const site = read("public", "v3", "site.css");
+  const marks = read("public", "v3", "generated", "marks.css");
+  assert.equal(/\.w10-/.test(site), false);
+  assert.ok(/\.w10-vm/.test(marks) && /\.w10-panel/.test(marks) && /\.w10-mrow/.test(marks));
+  // Whatever draws a mark links the sheet: the photo shield does itself, the Coaches page's chip
+  // row (the only other user of the sheet) does beside the row.
+  const m = code(read("components", "site", "marks.tsx"));
+  assert.match(m, /export function PhotoMark[\s\S]*<MarksSheet \/>/);
+  const c = code(read("components", "site", "sections", "coaches.tsx"));
+  assert.match(c, /<div className="w10-mrow">\s*<MarksSheet \/>/);
+  // Every class the sheet's source styles is drawn by some component (no dead rule).
+  const src = read("styles", "v3", "marks", "57-marks.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const words = ["app", "components", "lib"]
+    .flatMap(walk)
+    .filter((f) => /\.tsx?$/.test(f))
+    .map((f) => code(read(f)))
+    .join("\n");
+  for (const cls of new Set(src.match(/\.w10-[a-z]+/g)))
+    assert.ok(words.includes(cls.slice(1)), `${cls} is styled but never drawn`);
+  // The shell's own rules are drawn as well.
+  const shell = read("styles", "v3", "58-name-mark.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const cls of new Set(shell.match(/\.w11-[a-z]+/g)))
+    assert.ok(words.includes(cls.slice(1)), `${cls} is styled but never drawn`);
 });

@@ -6,7 +6,7 @@ import { fill, plural } from "@/lib/words";
 import { liveItems } from "@/lib/v2-view";
 
 import { FallbackLine, W } from "../authored/words";
-import { t, type SiteCtx } from "../ctx";
+import { academyMark, t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Section, sportName, Unavailable } from "../kit";
@@ -14,6 +14,7 @@ import { FilterBar, sportGroup } from "../live/filters";
 import { matches, readFilter } from "../live/model";
 import { branchName } from "../live/programme-card";
 import { SportTag, inSiteOrder, sportsOf } from "../live/sport";
+import { isVerifiedCoach, MarksSheet, PhotoMark } from "../marks";
 import { SiteImg, StaffCharacter } from "../media";
 
 /*
@@ -72,7 +73,7 @@ export function CoachesSection({
   const f = readFilter(ctx.query, { sports: new Set(sports), branches: new Set() });
   const shown = items.filter((i) => matches(i, f));
   const count = plural(ctx.locale, c.coachCount, shown.length);
-  const academy = ctx.live?.marks?.academy.verified ? ctx.live.marks.academy : null;
+  const academy = academyMark(ctx);
   const lead = academy && ctx.page.path !== "/" ? academy : null;
   const day = markDay(lead?.checkedOn, ctx.locale);
   const panel = `${s.id}-verified`;
@@ -81,6 +82,7 @@ export function CoachesSection({
       <FallbackLine ctx={ctx} s={s} />
       {lead ? (
         <div className="w10-mrow">
+          <MarksSheet />
           <a aria-label={c.verifiedAcademyAria} className="st st-ok w10-ac" href={`#${panel}`}>
             <Ic name="shield" />
             {c.verifiedAcademy}
@@ -148,7 +150,7 @@ export function CoachCard({
   // The branch the coach works at, when the live data names one of the site's branches.
   const where = branchName(ctx, item.branch);
   // The server's mark for this coach (by the coach's public key); none sent, none drawn.
-  const verified = ctx.live?.marks?.coaches[item.key]?.verified === true;
+  const verified = isVerifiedCoach(ctx, item.key);
   return (
     <article className="st-card w9-coach">
       <div className="w9-coach-h">
@@ -161,11 +163,7 @@ export function CoachCard({
                 img={item.photo}
                 sizes="88px"
               />
-              {verified ? (
-                <span aria-hidden="true" className="w10-vm">
-                  <Ic name="check" />
-                </span>
-              ) : null}
+              {verified ? <PhotoMark /> : null}
             </>
           ) : (
             <StaffCharacter

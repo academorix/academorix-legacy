@@ -329,8 +329,8 @@ test("each script's sheet: its families, three weights, files that exist, and no
     assert.equal(scriptSheetHref(l), null, l);
   assert.equal(scriptSheetHref("hi"), "/v3/generated/script-deva.css?v=1");
   // the one sheet keeps its budget (the whole point of per-script sheets)
-  // (102 KB since 16 Nov: the verification marks, styles/v3/57-marks.css; same cap as site-v2.test.mjs)
-  assert.ok(SITE_CSS.length <= 102_000, `${SITE_CSS.length} bytes`);
+  // (the verification marks have their own sheet, styles/v3/marks; same cap as site-v2.test.mjs)
+  assert.ok(SITE_CSS.length <= 100_000, `${SITE_CSS.length} bytes`);
 });
 
 test("no tofu: every letter of each language's sample text lies in a declared range of a face its page loads", () => {

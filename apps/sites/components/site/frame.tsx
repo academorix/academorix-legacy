@@ -8,7 +8,7 @@ import { commaOf } from "@/lib/locales";
 import { timeText } from "@/lib/v2-view";
 
 import { BranchRow, BranchSwitch } from "./branch-switch";
-import { t, type SiteCtx } from "./ctx";
+import { academyMark, t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
 import { headerLangsAreMenu, langHref, LangMenu, LangRow, langsAreMenu } from "./lang-menu";
 import { Btn, hrefIn, isOutbound, SiteLink, SiteNavLink } from "./kit";
@@ -115,6 +115,36 @@ function Logo({ ctx, prefetch }: { ctx: SiteCtx; prefetch?: boolean }) {
   );
 }
 
+/**
+ * The academy's name with the server's Verified academy chip beside it (board VerifiedMarksPublic:
+ * "beside the name on every page"). A status chip in the line's own flow, never a button and never
+ * in a browser toolbar; 28 px like every chip in a row. No mark sent, no chip: the logo stands
+ * alone exactly as before. On a phone the header and the phone menu keep the shield and the words
+ * stay for screen readers (the footer has the room for both).
+ */
+function NameLine({
+  ctx,
+  prefetch,
+  bar,
+}: {
+  ctx: SiteCtx;
+  prefetch?: boolean;
+  /** The header's and the phone menu's line (a phone keeps only the shield there). */
+  bar?: boolean;
+}) {
+  const logo = <Logo ctx={ctx} prefetch={prefetch} />;
+  if (!academyMark(ctx)) return logo;
+  return (
+    <div className={bar ? "w11-nm w11-bar" : "w11-nm"}>
+      {logo}
+      <span className="st st-ok w11-vc">
+        <Ic name="shield" />
+        <span className="w11-w">{ctx.words.content.verifiedAcademy}</span>
+      </span>
+    </div>
+  );
+}
+
 /** The page opens with its own primary button (a hero's or a call to action's): the header's steps back. */
 function leadHasPrimary(ctx: SiteCtx): boolean {
   const lead = ctx.page.sections[0] as { kind?: string; cta?: unknown; link?: unknown } | undefined;
@@ -129,7 +159,7 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
     <header className="st-head">
       <div className="st-wrap">
         {/* The header's logo is the way home: prefetched with the menu, except on the home page itself. */}
-        <Logo ctx={ctx} prefetch={isCurrent(ctx, "/") ? false : MENU_PREFETCH} />
+        <NameLine bar ctx={ctx} prefetch={isCurrent(ctx, "/") ? false : MENU_PREFETCH} />
         {links.length ? (
           <nav aria-label={ctx.labels.headerNav} className="st-nav">
             {links.map((l, i) => (
@@ -184,7 +214,7 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
       </summary>
       <div className="st-menu-panel" role="dialog" aria-label={ctx.v2.menu}>
         <div className="st-menu-top">
-          <Logo ctx={ctx} />
+          <NameLine bar ctx={ctx} />
           <button
             aria-label={ctx.frame.closeMenu}
             className="st-menubtn"
@@ -363,7 +393,7 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
       <div className="st-wrap">
         <div className="st-foot-top">
           <div className="col g12" style={{ alignItems: "flex-start" }}>
-            <Logo ctx={ctx} />
+            <NameLine ctx={ctx} />
             {tagline ? (
               <p className="st-small st-muted" style={{ maxWidth: "30em" }}>
                 {tagline}

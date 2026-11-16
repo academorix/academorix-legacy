@@ -1,11 +1,13 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
-import type {
-  PublicPolicies,
-  PublicSiteDocument,
-  SiteDocument,
-  SiteLocale,
-  SiteTerms,
+import {
+  cleanAcademyMark,
+  type PublicPolicies,
+  type PublicSiteDocument,
+  type SiteAcademyMark,
+  type SiteDocument,
+  type SiteLocale,
+  type SiteTerms,
 } from "@academorix/domain";
 import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
@@ -60,6 +62,12 @@ export interface PublicSite {
   terms: SiteTerms;
   /** The policies the academy has published (privacy, refunds, terms). */
   policies: PublicPolicies;
+  /**
+   * The server's Verified academy mark with the day it was last checked (domain site-marks.ts),
+   * only while the verification source says verified: the header and footer chip on every page
+   * reads it. Null = no mark, no chip. Never worked out here.
+   */
+  academyMark: SiteAcademyMark | null;
 }
 
 /** Only the production deployment may be indexed (audit C2): staging and local never are. */
@@ -96,7 +104,11 @@ let lastWords: SiteWordsData | null = null;
 class NoSite extends Error {}
 
 /** What /sites/resolve answers: the classic document, or the v2 one when `renderer` says so. */
-type ResolvedSite = Omit<PublicSite, "site" | "v2" | "words" | "terms" | "policies"> & {
+type ResolvedSite = Omit<
+  PublicSite,
+  "site" | "v2" | "words" | "terms" | "policies" | "academyMark"
+> & {
+  academyMark?: unknown;
   words?: SiteWordsData;
   terms?: SiteTerms;
   policies?: PublicPolicies;
@@ -175,6 +187,8 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
     words,
     terms: found.terms ?? { trial: null, vat: null },
     policies: found.policies ?? {},
+    // Only the mark and its day survive; anything else, or an older API's silence, is no chip.
+    academyMark: v2 ? cleanAcademyMark(found.academyMark) : null,
   };
 });
 
@@ -188,13 +202,21 @@ export const currentSite = async () => getSite(await requestHost());
  */
 export async function extrasForHost(
   host: string | null,
-): Promise<Pick<PublicSite, "words" | "terms" | "policies"> | null> {
+): Promise<Pick<PublicSite, "words" | "terms" | "policies" | "academyMark"> | null> {
   let own: PublicSite | null = null;
   try {
     own = await getSite(host);
   } catch {
     own = null;
   }
-  if (own) return { words: own.words, terms: own.terms, policies: own.policies };
-  return lastWords ? { words: lastWords, terms: { trial: null, vat: null }, policies: {} } : null;
+  if (own)
+    return {
+      words: own.words,
+      terms: own.terms,
+      policies: own.policies,
+      academyMark: own.academyMark,
+    };
+  return lastWords
+    ? { words: lastWords, terms: { trial: null, vat: null }, policies: {}, academyMark: null }
+    : null;
 }

@@ -1,6 +1,7 @@
 import type {
   PublicSiteDocument,
   PublicSitePage,
+  SiteAcademyMark,
   SiteLiveData,
   SiteLocale,
   SiteTerms,
@@ -42,6 +43,12 @@ export interface SiteCtx {
    */
   terms: SiteTerms;
   live: SiteLiveData | null;
+  /**
+   * The server's Verified academy mark with its day, the shell data every page reads
+   * (`/sites/resolve` `academyMark`; the live data's mark stands in where the shell has none,
+   * the editor's preview). Null or absent: no mark, no chip anywhere. Never worked out here.
+   */
+  mark?: SiteAcademyMark | null;
   /** The time of this request (lists show what is still to come). */
   now: Date;
   /** `brand`: the academy's colour (a staff drawn character's kit), when known. */
@@ -94,9 +101,23 @@ export const t = (ctx: Pick<SiteCtx, "locale" | "fallback">, v: SiteText | null 
 
 /** The word groups of a context in `locale`, from the catalogue the site data carries. */
 export function ctxWords(
-  site: { words: SiteWordsData; terms: SiteTerms },
+  site: { words: SiteWordsData; terms: SiteTerms; academyMark?: SiteAcademyMark | null },
   locale: SiteLocale,
-): Pick<SiteCtx, "words" | "labels" | "v2" | "frame" | "terms"> {
+): Pick<SiteCtx, "words" | "labels" | "v2" | "frame" | "terms" | "mark"> {
   const words = wordsFor(site.words, locale);
-  return { words, labels: words.labels, v2: words.v2, frame: words.frame, terms: site.terms };
+  return {
+    words,
+    labels: words.labels,
+    v2: words.v2,
+    frame: words.frame,
+    terms: site.terms,
+    mark: site.academyMark ?? null,
+  };
 }
+
+/**
+ * The academy's mark for a page: the shell's (`ctx.mark`), else a verified one in the live data
+ * (the editor's preview). Only a verified academy has one.
+ */
+export const academyMark = (ctx: Pick<SiteCtx, "mark" | "live">): SiteAcademyMark | null =>
+  ctx.mark ?? (ctx.live?.marks?.academy.verified ? ctx.live.marks.academy : null);

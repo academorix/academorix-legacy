@@ -56,13 +56,17 @@ test("prefetch: viewport prefetch on the header only (the main menu and the logo
   const frame = code(read("components", "site", "frame.tsx"));
   // one switch (MENU_PREFETCH), used by the header's navigation (`st-nav`) and the header's logo
   // (not on the home page itself); never the phone menu, the footer or a card
-  assert.equal(frame.match(/\bprefetch=\{/g).length, 3);
+  // (the header's name line, which hands it to the logo, the logo's link and the navigation)
+  assert.equal(frame.match(/\bprefetch=\{/g).length, 4);
   assert.equal(frame.match(/MENU_PREFETCH/g).length, 3);
+  // the logo sits in the academy's name line (the Verified chip may stand beside it, wave 11)
   assert.match(
     frame,
-    /<Logo ctx=\{ctx\} prefetch=\{isCurrent\(ctx, "\/"\) \? false : MENU_PREFETCH\} \/>/,
+    /<NameLine bar ctx=\{ctx\} prefetch=\{isCurrent\(ctx, "\/"\) \? false : MENU_PREFETCH\} \/>/,
   );
-  assert.equal(frame.match(/<Logo ctx=\{ctx\} \/>/g).length, 2);
+  // the phone menu's and the footer's name lines never prefetch
+  assert.equal(frame.match(/<NameLine bar ctx=\{ctx\} \/>/g).length, 1);
+  assert.equal(frame.match(/<NameLine ctx=\{ctx\} \/>/g).length, 1);
   assert.match(frame, /className="st-nav"[\s\S]*?<SiteLink[^>]*prefetch=\{MENU_PREFETCH\}/);
   // the client keeps a prefetched page for the minute the site's own copy is reused, nothing more
   assert.match(read("next.config.mjs"), /staleTimes: \{ dynamic: 0, static: 60 \}/);

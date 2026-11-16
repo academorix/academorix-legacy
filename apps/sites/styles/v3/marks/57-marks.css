@@ -1,5 +1,6 @@
 /* verification marks on an academy site (board VerifiedMarksPublic): the chip row above the Coaches
-   page's head, the panel under the cards, the shield on a coach's official photo. The shield is the
+   page's head, the panel under the cards, the shield on a coach's official photo. Its own sheet
+   (public/v3/generated/marks.css), linked by whatever draws a mark (components/site/marks.tsx). The shield is the
    brand's slanted one (it leans with the slash) and NEVER mirrors in a right-to-left page: it is a
    clip-path, not a transform, and its check is symmetric in direction. The mark colour is the
    platform's lime (grass green on light), never the academy's accent. */
@@ -37,8 +38,8 @@
   inset-block-end: -3px;
   display: grid;
   place-items: center;
-  width: 21px;
-  height: 21px;
+  width: calc(21px * var(--w10-k, 1));
+  height: calc(21px * var(--w10-k, 1));
   background: var(--st-card);
   clip-path: var(--w10-s);
   color: var(--white);
@@ -52,10 +53,16 @@
 }
 .ax .w10-vm .ic {
   position: relative;
-  width: 12px;
-  height: 12px;
+  width: calc(12px * var(--w10-k, 1));
+  height: calc(12px * var(--w10-k, 1));
   stroke-width: 3.6;
   transform: translate(1px, -2px);
+}
+/* on the 28 to 48 px photos of a programme card, a trial and a news author */
+.ax .w10-vm.s {
+  --w10-k: 0.8;
+  inset-inline-end: -2px;
+  inset-block-end: -2px;
 }
 .ax.dark .w10-vm {
   color: var(--ink);

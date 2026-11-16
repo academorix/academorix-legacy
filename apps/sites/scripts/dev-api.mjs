@@ -1771,6 +1771,8 @@ const NEWS_AUTHOR = {
   role: t("Head football coach", "مدرب كرة القدم الأول", "Главный тренер по футболу"),
   photo: staffPhoto("stf_elitecoach065"),
   key: "au1",
+  // The server's Verified coach mark for the author (the sample's Karim is verified).
+  verified: true,
 };
 const NEWS_POSTS = [
   {
@@ -2710,6 +2712,8 @@ const server = createServer(async (req, res) => {
       moved: false,
       site: sampled(s, s.doc),
       renderer: "v2",
+      // The academy's Verified mark for every page's header and footer (the sample's own marks).
+      ...(s.data?.marks?.academy?.verified ? { academyMark: s.data.marks.academy } : {}),
       ...extras(slug),
     };
   } else if (s && u.pathname === "/sites/data") {

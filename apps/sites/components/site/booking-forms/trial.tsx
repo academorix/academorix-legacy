@@ -12,6 +12,7 @@ import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
+import { isVerifiedCoach, PhotoMark } from "../marks";
 import { SportGlyph, sportKind } from "../live/sport";
 import { SiteNavLink, sportName, Unavailable } from "../kit";
 import { generatedCtx } from "../page";
@@ -598,6 +599,8 @@ function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveIt
   const name = t(ctx, coach.label);
   if (!name) return null;
   const role = t(ctx, coach.description);
+  // The server's mark for this coach (by their public key); none sent, none drawn.
+  const verified = isVerifiedCoach(ctx, coach.key);
   return (
     <div className="row g12">
       <span className="w4-ph">
@@ -609,16 +612,17 @@ function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveIt
               img={coach.photo}
               sizes="48px"
             />
-            <span aria-label={k.verifiedPhoto} className="w4-ver" role="img">
-              <Ic name="check" />
-            </span>
+            {verified ? <PhotoMark small /> : null}
           </>
         ) : (
           <StaffCharacter kitColour={ctx.academy.brand} label={name} seed={coach.key} />
         )}
       </span>
       <span className="col g2">
-        <b className="st-small">{fill(k.yourCoach, { name }, ctx.locale)}</b>
+        <b className="st-small">
+          {fill(k.yourCoach, { name }, ctx.locale)}
+          {verified ? <span className="sr">{` ${ctx.words.content.verifiedCoach}`}</span> : null}
+        </b>
         {role ? <span className="st-meta">{role}</span> : null}
       </span>
     </div>

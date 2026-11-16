@@ -1,9 +1,9 @@
 import { Button, Heading, Link, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
-import { frameCopy, type EmailLocale } from "../i18n";
+import { frameCopy, isRtl, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
-import { useBrand, useRtl } from "./brand";
+import { useBrand, useRtl, useUpright } from "./brand";
 import { DANGER_CTA, DARK_HOOK } from "./dark-mode";
 
 /*
@@ -17,9 +17,10 @@ import { DANGER_CTA, DARK_HOOK } from "./dark-mode";
 /** Corner radius of the boxes inside the card (note, who row, summary) and of the button. */
 const BOX_RADIUS = 12;
 
-/** The heading: the product's bold italic display style; upright in Arabic, which has no italic. */
+/** The heading: the product's bold italic display style; upright where the script has no italic (Arabic, Urdu, Persian, Hindi, Bengali, Malayalam, Chinese). */
 export function Title({ children }: { children: ReactNode }) {
   const rtl = useRtl();
+  const upright = useUpright();
   return (
     <Heading
       as="h1"
@@ -29,7 +30,7 @@ export function Title({ children }: { children: ReactNode }) {
         // The heading font where the reader has it; otherwise the system's bold italic.
         fontFamily: rtl ? font.arabic : font.display,
         fontWeight: 800,
-        fontStyle: rtl ? "normal" : "italic",
+        fontStyle: upright ? "normal" : "italic",
         fontSize: 28,
         lineHeight: "34px",
         color: color.graphite,
@@ -315,7 +316,7 @@ export function Facts({
   /** Aligns values to the reading edge (right-to-left for Arabic). */
   locale?: EmailLocale;
 }) {
-  const rtl = locale === "ar";
+  const rtl = isRtl(locale);
   const cell = (last: boolean) =>
     ({
       padding: "10px 0",

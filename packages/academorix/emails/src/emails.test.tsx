@@ -9,6 +9,7 @@ import {
   SAFEGUARDING_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
+  isRtl,
   otpSmsBody,
   renderEmail,
   type AnnouncementEmailProps,
@@ -88,7 +89,7 @@ describe("templates", () => {
         expect(out.html).not.toMatch(/oklch\(/);
         expect(out.text.length).toBeGreaterThan(20);
         expect(out.html).toContain(`lang="${locale}"`);
-        expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+        expect(out.html).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
       });
     }
 
@@ -237,6 +238,60 @@ describe("templates", () => {
     expect(emailLocale("ru-RU")).toBe("ru");
     expect(emailLocale("ru")).toBe("ru");
     expect(emailLocale("RU")).toBe("ru");
+  });
+
+  it("emailLocale resolves the fifteen languages and their regional tags, English otherwise", () => {
+    for (const l of EMAIL_LOCALES) expect(emailLocale(l), l).toBe(l);
+    expect(emailLocale("ZH-cn")).toBe("zh-Hans");
+    expect(emailLocale("zh_TW")).toBe("zh-Hans");
+    expect(emailLocale("pt-PT")).toBe("pt-BR");
+    expect(emailLocale("tl")).toBe("fil");
+    expect(emailLocale("ur-PK")).toBe("ur");
+    expect(emailLocale("fa-IR")).toBe("fa");
+    expect(emailLocale("fi")).toBe("en");
+    expect(emailLocale("")).toBe("en");
+    expect(emailLocale(null)).toBe("en");
+  });
+
+  it("Arabic, Urdu and Persian read right to left; the other twelve left to right", () => {
+    expect(EMAIL_LOCALES.filter((l) => isRtl(l))).toEqual(["ar", "ur", "fa"]);
+    expect(isRtl(undefined)).toBe(false);
+  });
+
+  it("the one-time-code mail in each of the fifteen languages: its direction, its language tag and the code, English words until wave 9 fills words-15.ts", async () => {
+    const en = await renderEmail("one-time-code", {
+      ...preview("one-time-code"),
+      locale: "en",
+    } as never);
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("one-time-code", {
+        ...preview("one-time-code"),
+        locale,
+      } as never);
+      expect(out.html, locale).toContain(`lang="${locale}"`);
+      expect(out.html, locale).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
+      expect(out.subject, locale).toContain("123456");
+      expect(out.text, locale).toContain("123456");
+      // The twelve new languages read English until their words are written (a word at a time):
+      // for the three written by hand the subject differs from English, for the rest it is the same.
+      const written = ["en", "ar", "ru"].includes(locale);
+      expect(out.subject === en.subject, locale).toBe(locale === "en" || !written);
+      expect(out.html.includes("the operating system for sports academies"), locale).toBe(
+        locale === "en" || !written,
+      );
+    }
+  });
+
+  it("a word written in the table of the twelve languages wins over English, one word at a time", async () => {
+    const { withBeta } = await import("./i18n");
+    const t = withBeta(
+      { en: { a: "A", b: "B" }, ar: { a: "ا", b: "ب" }, ru: { a: "А", b: "Б" } },
+      { de: { a: "Ä" } },
+    );
+    expect(t("de")).toEqual({ a: "Ä", b: "B" });
+    expect(t("hi")).toEqual({ a: "A", b: "B" });
+    expect(t("ar")).toEqual({ a: "ا", b: "ب" });
+    expect(t()).toEqual({ a: "A", b: "B" });
   });
 
   it("reset-password email in Russian contains Cyrillic and is LTR", async () => {

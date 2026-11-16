@@ -176,6 +176,8 @@ const ctx =
     : null;
 
 const rtlCtx = typeof React.createContext === "function" ? React.createContext(false) : null;
+/** Whether headings are upright (a script with no italic: Arabic, Urdu, Persian, Hindi, Bengali, Malayalam, Chinese). */
+const uprightCtx = typeof React.createContext === "function" ? React.createContext(false) : null;
 
 /**
  * Provides the sender's brand and the reading direction to the parts below; renders the children
@@ -184,17 +186,24 @@ const rtlCtx = typeof React.createContext === "function" ? React.createContext(f
 export function BrandProvider({
   value,
   rtl = false,
+  upright = rtl,
   children,
 }: {
   value: EmailBrand;
   rtl?: boolean;
+  /** Headings upright (default: when the language reads right to left). */
+  upright?: boolean;
   children: React.ReactNode;
 }) {
-  if (!ctx || !rtlCtx) return children;
+  if (!ctx || !rtlCtx || !uprightCtx) return children;
   return React.createElement(
     ctx.Provider,
     { value },
-    React.createElement(rtlCtx.Provider, { value: rtl }, children),
+    React.createElement(
+      rtlCtx.Provider,
+      { value: rtl },
+      React.createElement(uprightCtx.Provider, { value: upright }, children),
+    ),
   );
 }
 
@@ -202,8 +211,15 @@ function useFrameRtl(): boolean {
   return React.useContext(rtlCtx as React.Context<boolean>);
 }
 
-/** Whether the email reads right to left (Arabic). */
+/** Whether the email reads right to left (Arabic, Urdu, Persian). */
 export const useRtl: () => boolean = rtlCtx ? useFrameRtl : () => false;
+
+function useFrameUpright(): boolean {
+  return React.useContext(uprightCtx as React.Context<boolean>);
+}
+
+/** Whether headings are upright (no italic in the script). */
+export const useUpright: () => boolean = uprightCtx ? useFrameUpright : () => false;
 
 function useAcademyBrand(): EmailBrand {
   return React.useContext(ctx as React.Context<EmailBrand>);

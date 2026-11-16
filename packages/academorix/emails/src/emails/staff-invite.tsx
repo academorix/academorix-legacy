@@ -1,7 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Steps, Title, Who } from "../components/parts";
 import { emailMarkup } from "../components/markup";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type CoreEmailLocale, type EmailLocale } from "../i18n";
 import { personName } from "../names";
 
 export type StaffInviteRole =
@@ -28,7 +28,7 @@ export interface StaffInviteEmailProps {
   locale?: EmailLocale;
 }
 
-const SOMEONE: Record<EmailLocale, (academy: string) => string> = {
+const SOMEONE: Record<CoreEmailLocale, (academy: string) => string> = {
   en: (academy) => `Someone at ${academy}`,
   ar: (academy) => `أحد أعضاء ${academy}`,
   ru: (academy) => `Сотрудник ${academy}`,
@@ -36,7 +36,8 @@ const SOMEONE: Record<EmailLocale, (academy: string) => string> = {
 
 /** Who invited: their name, or "Someone at <academy>" when the account has none yet. */
 const inviter = (p: StaffInviteEmailProps) =>
-  personName(p.inviterName) ?? SOMEONE[p.locale ?? "en"](p.academy.name);
+  personName(p.inviterName) ??
+  (SOMEONE[(p.locale ?? "en") as CoreEmailLocale] ?? SOMEONE.en)(p.academy.name);
 
 const copy = bilingual({
   en: {
@@ -104,7 +105,7 @@ const copy = bilingual({
   },
 });
 
-const roleWord: Record<EmailLocale, Record<StaffInviteRole, string>> = {
+const roleWord: Record<CoreEmailLocale, Record<StaffInviteRole, string>> = {
   en: {
     coach: "a coach",
     head_coach: "a head coach",
@@ -135,7 +136,11 @@ const roleWord: Record<EmailLocale, Record<StaffInviteRole, string>> = {
 };
 
 const word = (l: EmailLocale, p: StaffInviteEmailProps): string =>
-  p.roleName ? (l === "en" ? `a ${p.roleName}` : p.roleName) : (roleWord[l][p.role] ?? p.role);
+  p.roleName
+    ? l === "en"
+      ? `a ${p.roleName}`
+      : p.roleName
+    : ((roleWord[l as CoreEmailLocale] ?? roleWord.en)[p.role] ?? p.role);
 
 export const subject = (p: StaffInviteEmailProps) => copy(p.locale).subject(p);
 

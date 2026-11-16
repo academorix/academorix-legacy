@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";
 
-import { frameCopy, type EmailLocale } from "../i18n";
+import { frameCopy, hasItalic, isRtl, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 import { ACADEMORIX_BRAND, BrandProvider, brandOf } from "./brand";
 import { barStyle, CHIP, DARK_HOOK, darkModeCss, lockedGround, type ChipTone } from "./dark-mode";
@@ -177,7 +177,7 @@ export function Layout({
   markup,
   children,
 }: LayoutProps) {
-  const rtl = locale === "ar";
+  const rtl = isRtl(locale);
   const bodyFont = rtl ? font.arabic : font.body;
   const start = rtl ? "right" : "left";
   const end = rtl ? "left" : "right";
@@ -218,7 +218,7 @@ export function Layout({
       : "rgba(0, 0, 0, 0.14)";
   const edge = { ...bandGround, width: CARD_INSET, fontSize: 0, lineHeight: 0 } as const;
   return (
-    <BrandProvider value={brand} rtl={rtl}>
+    <BrandProvider value={brand} rtl={rtl} upright={!hasItalic(locale)}>
       <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
         <Head>
           <Font

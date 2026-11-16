@@ -598,9 +598,8 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
  * email carries the same words. An academy's published override (2.47) still wins.
  */
-export const STAFF_TEMPLATE_COPY: Record<
-  EmailLocale,
-  Partial<Record<StaffNotificationKind, { title: string; body: string }>>
+export const STAFF_TEMPLATE_COPY: Partial<
+  Record<EmailLocale, Partial<Record<StaffNotificationKind, { title: string; body: string }>>>
 > = {
   en: STAFF_PUSH_COPY,
   ar: {

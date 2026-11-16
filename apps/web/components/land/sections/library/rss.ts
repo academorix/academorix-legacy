@@ -5,7 +5,7 @@
  */
 import { stegaClean } from "next-sanity";
 
-import { isLocale, localePath, LOCALES, DEFAULT_LOCALE } from "@/lib/i18n/locale";
+import { isLocale, localePath, PRERENDERED_LOCALES, DEFAULT_LOCALE } from "@/lib/i18n/locale";
 import { getPage, libraryPath, type ChangelogEntryDoc } from "@/lib/marketing/content";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
@@ -17,7 +17,7 @@ const esc = (s: string) =>
 export function changelogRssRoute() {
   return {
     generateStaticParams() {
-      return LOCALES.map((locale) => ({ locale }));
+      return PRERENDERED_LOCALES.map((locale) => ({ locale }));
     },
     async GET(_req: Request, ctx: { params: Promise<{ locale: string }> }): Promise<Response> {
       const { locale: raw } = await ctx.params;

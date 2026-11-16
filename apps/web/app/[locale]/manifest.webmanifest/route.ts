@@ -1,12 +1,13 @@
 import { webManifest } from "@/lib/marketing/web-app";
-import { LOCALES, isLocale } from "@/lib/i18n/locale";
+import { PRERENDERED_LOCALES, isLocale } from "@/lib/i18n/locale";
 
 /**
- * Per-locale web app manifest: Arabic `/ar/manifest.webmanifest`, Russian `/ru/manifest.webmanifest`.
+ * Per-locale web app manifest: `/ar/manifest.webmanifest`, `/ru/manifest.webmanifest` (prerendered) and,
+ * on demand, one for each other language.
  * English is served from `app/manifest.ts` at `/manifest.webmanifest` (no `/en` prefix).
  */
 export async function generateStaticParams() {
-  return LOCALES.filter((l) => l !== "en").map((locale) => ({ locale }));
+  return PRERENDERED_LOCALES.filter((l) => l !== "en").map((locale) => ({ locale }));
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {

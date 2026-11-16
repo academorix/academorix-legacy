@@ -20,7 +20,10 @@ test("the page's locale header wins, then the Referer path, then English", () =>
   assert.equal(pageLocale(null, "https://academorix.com/demo"), "en");
   assert.equal(pageLocale(null, null), "en");
   // Anything else a client sends is ignored.
-  assert.equal(pageLocale("fr", null), "en");
+  assert.equal(pageLocale("xx", null), "en");
+  // The twelve other site languages are page locales too (their emails are written in English).
+  assert.equal(pageLocale("fr", null), "fr");
+  assert.equal(pageLocale(null, "https://academorix.com/zh-hans/demo"), "zh-hans");
   assert.equal(pageLocale("<script>", "not a url"), "en");
   assert.equal(pageLocale("en", "https://academorix.com/ar/demo"), "en");
   assert.equal(PAGE_LOCALE_HEADER, PAGE_LOCALE_HEADER.toLowerCase());

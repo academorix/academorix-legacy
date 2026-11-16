@@ -1,5 +1,5 @@
 /**
- * Guardrail: every non-English locale has a complete draft of the local snapshot.
+ * Guardrail: Arabic and Russian have a complete draft of the local snapshot.
  *
  * For each dictionary locale (`content/ar`, `content/ru`), every English string of every page,
  * the navigation and the site settings has a translation (no `missing`), no two dictionary parts
@@ -49,4 +49,47 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
       );
     }
   });
+}
+
+/*
+ * The twelve on-demand languages (Beta) are static assets, `public/i18n/<code>.json`, built by
+ * `scripts/land-i18n-assemble.mjs` from the translation run. They are NOT required to be complete
+ * (a string without a translation shows in English), only well formed: drafting the snapshot with
+ * one never throws, never touches a technical field, and translates something.
+ */
+const { ASSET_LOCALES } = await import("../lib/i18n/locale.ts");
+const { existsSync, readFileSync } = await import("node:fs");
+const { join, dirname } = await import("node:path");
+const { fileURLToPath } = await import("node:url");
+const PUBLIC_I18N = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "i18n");
+
+for (const locale of ASSET_LOCALES) {
+  const file = join(PUBLIC_I18N, `${locale}.json`);
+  test(
+    `${locale}: the on-demand dictionary drafts the snapshot (English fallback allowed)`,
+    {
+      skip: existsSync(file) ? false : "run scripts/land-i18n-assemble.mjs first",
+    },
+    () => {
+      const dict = JSON.parse(readFileSync(file, "utf8"));
+      assert.ok(dict.strings && typeof dict.strings === "object");
+      let translated = 0;
+      let missing = 0;
+      for (const docs of Object.values(LOCAL_DOCS))
+        for (const doc of docs) {
+          const r = translate(doc, dict);
+          missing += r.missing.length;
+          // technical fields are untouched
+          assert.equal(r.value._type, doc._type);
+          assert.equal(r.value.slug, doc.slug);
+          if (JSON.stringify(r.value) !== JSON.stringify(doc)) translated += 1;
+        }
+      const nav = translate(LOCAL_NAVIGATION, dict);
+      assert.equal(nav.value.menus.length, LOCAL_NAVIGATION.menus.length);
+      assert.ok(
+        translated > 0,
+        `${locale}: nothing of the snapshot is translated (${missing} missing)`,
+      );
+    },
+  );
 }

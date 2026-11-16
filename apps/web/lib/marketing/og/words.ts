@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n/locale";
+import type { CopyLocale } from "@/lib/i18n/locale";
 
 /**
  * The few words a share picture's product frame draws, per locale, and the sample rows around
@@ -188,4 +188,4 @@ const ru: OgFrameWords = {
   },
 };
 
-export const OG_FRAME_WORDS: Record<Locale, OgFrameWords> = { en, ar, ru };
+export const OG_FRAME_WORDS: Record<CopyLocale, OgFrameWords> = { en, ar, ru };

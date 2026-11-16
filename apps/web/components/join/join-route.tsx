@@ -24,7 +24,13 @@ import type { Metadata } from "next";
 
 import { FlowHero, FlowLabel } from "@/components/land/sections/flows/flow-hero";
 import { FlowStoreBadges, OpenInApp } from "@/components/land/sections/flows/store-badges";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  copyLocale,
+  isLocale,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 
 interface JoinLabels {
@@ -50,7 +56,7 @@ const ART: Record<OpenInAppKind, BrandIllustrationName> = {
   sign: "signed-document",
 };
 
-const LABELS: Record<OpenInAppKind, Record<Locale, JoinLabels>> = {
+const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
   join: {
     en: {
       eyebrow: "Invitation",
@@ -117,7 +123,7 @@ const LABELS: Record<OpenInAppKind, Record<Locale, JoinLabels>> = {
 const TOKEN = /^[\w.-]{2,256}$/;
 
 /** Row 15.25: shown when the join link carries a friend's referral code. */
-const REFERRAL: Record<Locale, { title: string; body: string; code: string }> = {
+const REFERRAL: Record<CopyLocale, { title: string; body: string; code: string }> = {
   en: {
     title: "A friend invited you to their academy",
     body: "Install the Academorix app and open this link again on your phone, then request a place for your child. Once your family starts, you both get the academy's reward.",
@@ -147,7 +153,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
   const byLocale = LABELS[kind];
   return {
     async generateMetadata({ params }: Params): Promise<Metadata> {
-      const labels = byLocale[localeOf((await params).locale)];
+      const labels = byLocale[copyLocale(localeOf((await params).locale))];
       return {
         title: labels.title,
         description: labels.body,
@@ -162,7 +168,8 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       const token = TOKEN.test(rawToken) ? rawToken : null;
       const rawRef = kind === "join" ? (await searchParams)?.ref : undefined;
       const ref = normalizeReferralCode(typeof rawRef === "string" ? rawRef : null);
-      const labels = ref ? { ...byLocale[locale], ...REFERRAL[locale] } : byLocale[locale];
+      const copy = copyLocale(locale);
+      const labels = ref ? { ...byLocale[copy], ...REFERRAL[copy] } : byLocale[copy];
       const settings = await getSiteSettings(locale);
       return (
         <FlowHero
@@ -174,7 +181,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
         >
           {ref ? (
             <div className="flex flex-col gap-1.5">
-              <FlowLabel>{REFERRAL[locale].code}</FlowLabel>
+              <FlowLabel>{REFERRAL[copyLocale(locale)].code}</FlowLabel>
               <span
                 className="w-fit rounded-(--radius) bg-surface-secondary px-3 py-1.5 font-mono text-2xl font-semibold tracking-widest tabular-nums"
                 dir="ltr"

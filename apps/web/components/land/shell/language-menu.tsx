@@ -7,17 +7,20 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { LOCALES, LOCALE_META, localeOfPath, switchLocalePath } from "@/lib/i18n/locale";
 
+import { Status } from "../kit/base";
 import { useSiteCopy } from "../util/site-copy";
 
 /**
  * The header's language menu (LandNavMega, 15 Nov): the current language as a word in its own
  * script with a chevron, a quiet button; the other languages as plain links to this page in that language (a full load: each locale is its own
- * document with its own `lang` and `dir`). A language is never shown as a flag.
+ * document with its own `lang` and `dir`). A language is never shown as a flag. Fifteen languages:
+ * the list scrolls on a short screen, and a language no native reader has read yet carries a
+ * "Beta" chip (`siteSettings.land.status.beta`, in the page's language).
  */
 export function LanguageMenu({ className }: { className?: string }) {
   const pathname = usePathname() ?? "/";
   const locale = localeOfPath(pathname);
-  const { preferences } = useSiteCopy().settings;
+  const { preferences, land } = useSiteCopy().settings;
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -58,7 +61,7 @@ export function LanguageMenu({ className }: { className?: string }) {
       </button>
       <ul
         className={cn(
-          "absolute end-0 top-[calc(100%+8px)] z-50 w-max min-w-full flex-col gap-1 rounded-(--radius-lg) bg-overlay p-1.5 shadow-(--overlay-shadow)",
+          "absolute end-0 top-[calc(100%+8px)] z-50 max-h-[min(32rem,calc(100dvh-5rem))] w-max min-w-full flex-col gap-1 overflow-y-auto overscroll-contain rounded-(--radius-lg) bg-overlay p-1.5 shadow-(--overlay-shadow)",
           open ? "flex" : "hidden",
         )}
         id={id}
@@ -89,9 +92,11 @@ export function LanguageMenu({ className }: { className?: string }) {
                 {l === locale ? <Check aria-hidden="true" className="size-4 text-mark" /> : null}
               </span>
               {LOCALE_META[l].label}
-              <span className="ms-auto ps-6 text-xs font-medium text-muted uppercase" lang="en">
-                {l}
-              </span>
+              {LOCALE_META[l].beta ? (
+                <Status className="ms-auto" kind="beta">
+                  {land.status.beta}
+                </Status>
+              ) : null}
             </a>
           </li>
         ))}

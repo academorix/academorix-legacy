@@ -5,15 +5,20 @@ import type { ReactNode } from "react";
 import "@/styles/globals.css";
 
 import { RootShell } from "@/components/land/shell/root-shell";
-import { LOCALES, isLocale } from "@/lib/i18n/locale";
+import { PRERENDERED_LOCALES, isLocale } from "@/lib/i18n/locale";
 import { siteMetadata, siteViewport } from "@/lib/marketing/seo";
 
-/** The one root layout: a static `<html lang dir>` per locale; any other segment is a 404. */
+/**
+ * The one root layout: `<html lang dir>` per locale; any segment that is not one of the fifteen
+ * languages is a 404 (`isLocale`). Only English, Arabic and Russian are generated at build time;
+ * the other twelve languages render on demand and are cached (`dynamicParams`), so the build and the
+ * Worker bundle do not grow with them.
+ */
 export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
+  return PRERENDERED_LOCALES.map((locale) => ({ locale }));
 }
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 

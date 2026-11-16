@@ -1,6 +1,6 @@
 import type { ShareKind } from "@academorix/api";
 
-import type { Locale } from "@/lib/i18n/locale";
+import type { CopyLocale } from "@/lib/i18n/locale";
 
 /**
  * Chrome of the public share page (`/s/<token>`) and its card, per locale. The achievement's
@@ -27,7 +27,7 @@ export interface ShareLabels {
   description: string;
 }
 
-export const SHARE_LABELS: Record<Locale, ShareLabels> = {
+export const SHARE_LABELS: Record<CopyLocale, ShareLabels> = {
   en: {
     kind: {
       card: "Player card",

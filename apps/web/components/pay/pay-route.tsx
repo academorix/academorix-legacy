@@ -16,7 +16,13 @@ import type { Metadata } from "next";
 
 import { joinRoute } from "@/components/join/join-route";
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  copyLocale,
+  isLocale,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { resolvePayLink } from "@/lib/pay/api";
 
 import { PayForm, type PayFormLabels } from "./pay-form";
@@ -37,7 +43,7 @@ interface PayLabels {
   form: PayFormLabels;
 }
 
-const PAY_LABELS: Record<Locale, PayLabels> = {
+const PAY_LABELS: Record<CopyLocale, PayLabels> = {
   en: {
     eyebrow: "Payment",
     title: "Pay your invoice",
@@ -137,7 +143,7 @@ const openInApp = joinRoute("pay");
 export function payRoute() {
   return {
     async generateMetadata({ params }: Pick<Params, "params">): Promise<Metadata> {
-      const labels = PAY_LABELS[localeOf((await params).locale)];
+      const labels = PAY_LABELS[copyLocale(localeOf((await params).locale))];
       return {
         title: labels.title,
         description: labels.metaBody,
@@ -150,7 +156,7 @@ export function payRoute() {
       // `/pay/inv_…` is the app's invoice link (a universal link): here only without the app.
       if (token.startsWith("inv_")) return openInApp.Page({ params });
       const locale = localeOf(raw);
-      const labels = PAY_LABELS[locale];
+      const labels = PAY_LABELS[copyLocale(locale)];
       const returned = (await searchParams).redirect_status;
       const view = returned ? null : await resolvePayLink(token);
       const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });

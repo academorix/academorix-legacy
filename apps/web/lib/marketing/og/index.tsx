@@ -1,7 +1,13 @@
 import { ADD_ONS, type AddOnId } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
 
-import { LOCALES, isLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  PRERENDERED_LOCALES,
+  copyLocale,
+  isCopyLocale,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { SHARE_LABELS } from "@/lib/share/labels";
 import { resolveShare } from "@/lib/share/resolve";
@@ -32,7 +38,7 @@ export { aed, type OgFrameKind } from "./frames";
 export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
 
 /** The card's wordmark per locale. `alt` must be a static export (Next serialises it), so it is the English brand for every locale. */
-const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
+const BRAND_NAME: Record<CopyLocale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Drops a leading or trailing brand name from an SEO title — the card carries the wordmark. */
 function cardTitle(seoTitle: string): string {
@@ -53,7 +59,7 @@ type CardOpts = {
 
 /** The card's title for a document (also the image's alt text). */
 const docCardTitle = (doc: AnyDoc | null, locale: Locale) =>
-  cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[locale]));
+  cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[copyLocale(locale)]));
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
@@ -100,7 +106,7 @@ export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts =
   const path = doc ? pathOf(doc) : "/";
   return renderOgCard({
     locale,
-    eyebrow: eyebrow ?? BRAND_NAME[locale],
+    eyebrow: eyebrow ?? BRAND_NAME[copyLocale(locale)],
     title,
     mark,
     subtitle: opts.subtitle ?? stegaClean(doc?.seo.description),
@@ -131,10 +137,10 @@ export function pageOgImage(slug: string) {
     alt: BRAND_NAME.en,
     size: OG_SIZE,
     contentType: OG_CONTENT_TYPE,
-    generateStaticParams: () => LOCALES.map((locale) => ({ locale })),
+    generateStaticParams: () => PRERENDERED_LOCALES.map((locale) => ({ locale })),
     async Image({ params }: Params) {
       const { locale } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const doc = await getPage("page", slug, locale);
       return renderDocOg(doc, locale, {
@@ -163,7 +169,7 @@ export function collectionOgImage<T extends CollectionType>(
     async generateStaticParams() {
       return (
         await Promise.all(
-          LOCALES.map(async (locale) =>
+          PRERENDERED_LOCALES.map(async (locale) =>
             (await getAll(type, locale)).map((d) => ({ locale, slug: d.slug })),
           ),
         )
@@ -171,7 +177,7 @@ export function collectionOgImage<T extends CollectionType>(
     },
     async Image({ params }: SlugParams) {
       const { locale, slug } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const doc = await getPage(type, slug, locale);
       return renderDocOg(doc, locale, doc && decorate ? await decorate(doc, locale) : {});
@@ -181,7 +187,7 @@ export function collectionOgImage<T extends CollectionType>(
 
 /** A sport's card: the sport's name as eyebrow, its programme tint, "planned" when on the roadmap. */
 export const sportCard = async (doc: DocTypeMap["sport"], locale: Locale): Promise<CardOpts> => ({
-  eyebrow: `${doc.title} · ${BRAND_NAME[locale]}`,
+  eyebrow: `${doc.title} · ${BRAND_NAME[copyLocale(locale)]}`,
   badge:
     doc.status === "roadmap"
       ? (await getSiteSettings(locale)).labels.sports.plannedCard
@@ -213,7 +219,7 @@ async function libraryEntry(slug: string, entry: string, locale: Locale) {
 }
 
 const libraryTitle = (doc: LibraryDoc | null, locale: Locale) =>
-  stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]);
+  stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[copyLocale(locale)]);
 
 /** `opengraph-image` exports for `/resources/<hub>/<entry>` (posts, guides, case studies, …). */
 export function libraryOgImage() {
@@ -223,7 +229,7 @@ export function libraryOgImage() {
     contentType: OG_CONTENT_TYPE,
     async generateStaticParams() {
       const out: { locale: string; slug: string; entry: string }[] = [];
-      for (const locale of LOCALES)
+      for (const locale of PRERENDERED_LOCALES)
         for (const def of Object.values(COLLECTIONS)) {
           if (!def.detail) continue;
           const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
@@ -235,14 +241,14 @@ export function libraryOgImage() {
     },
     async Image({ params }: EntryParams) {
       const { locale, slug, entry } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
       const { doc, hub } = await libraryEntry(slug, entry, locale);
       const minutes = doc?._type === "post" ? doc.readingMinutes : undefined;
       const { labels } = await getSiteSettings(locale);
       return renderOgCard({
         locale,
-        eyebrow: stegaClean(hub?.title ?? BRAND_NAME[locale]),
+        eyebrow: stegaClean(hub?.title ?? BRAND_NAME[copyLocale(locale)]),
         title: libraryTitle(doc, locale),
         subtitle: stegaClean(doc?.seo.description || doc?.summary),
         badge: minutes ? fill(labels.library.readingTime, { minutes }) : undefined,
@@ -268,9 +274,9 @@ export function shareOgImage() {
     contentType: OG_CONTENT_TYPE,
     async Image({ params }: TokenParams) {
       const { locale, token } = await params;
-      if (!isLocale(locale))
+      if (!isCopyLocale(locale))
         return renderOgCard({ locale: "en", eyebrow: BRAND_NAME.en, title: BRAND_NAME.en });
-      const labels = SHARE_LABELS[locale];
+      const labels = SHARE_LABELS[copyLocale(locale)];
       const snap = await resolveShare(token);
       if (!snap)
         return renderOgCard({

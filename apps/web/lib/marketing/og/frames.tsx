@@ -1,7 +1,7 @@
 import { ACADEMY_PLANS, ADD_ONS, MOST_POPULAR_PLAN, type AddOnId } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { copyLocale, type Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 
 import { Words } from "./text";
@@ -76,7 +76,7 @@ export function OgFrame({
 }) {
   const { kind, locale } = input;
   const rtl = locale === "ar";
-  const w = OG_FRAME_WORDS[locale];
+  const w = OG_FRAME_WORDS[copyLocale(locale)];
   const row = rtl ? "row-reverse" : "row";
   const text = (t: string, style: CSSProperties) => <Words rtl={rtl} style={style} text={t} />;
   const label = (t: string) =>

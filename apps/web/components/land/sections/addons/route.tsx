@@ -11,7 +11,13 @@ import { notFound } from "next/navigation";
 
 import { LocalizedDocPage } from "@/components/land/page-route";
 import { JsonLd } from "@/components/land/util/json-ld";
-import { LOCALES, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  PRERENDERED_LOCALES,
+  copyLocale,
+  isLocale,
+  localePath,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { getAll, getPage, pathOf } from "@/lib/marketing/content";
 import { breadcrumbLd, faqLd } from "@/lib/marketing/ld";
 import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/lib/marketing/og";
@@ -85,13 +91,13 @@ export const addOnOg = {
   contentType: OG_CONTENT_TYPE,
   async generateStaticParams() {
     const out: { locale: string; slug: string }[] = [];
-    for (const locale of LOCALES)
+    for (const locale of PRERENDERED_LOCALES)
       for (const slug of await addOnSlugs(locale)) out.push({ locale, slug });
     return out;
   },
   async Image({ params }: Params) {
     const { locale, slug } = await params;
-    const l = isLocale(locale) ? locale : "en";
+    const l = copyLocale(locale);
     return renderDocOg(await getPage("page", `${ADDON_PREFIX}${slug}`, l), l);
   },
 };

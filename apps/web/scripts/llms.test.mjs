@@ -6,8 +6,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { FACTS_DRAFT_LOCALES, FACTS_LABELS, FACTS_PATH } from "../lib/marketing/facts-labels.ts";
-import { llmsTxt, planLine } from "../lib/marketing/llms.ts";
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const { ASSET_LOCALES } = await import("../lib/i18n/locale.ts");
+const { FACTS_DRAFT_LOCALES, FACTS_LABELS, FACTS_PATH } =
+  await import("../lib/marketing/facts-labels.ts");
+const { llmsTxt, planLine } = await import("../lib/marketing/llms.ts");
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -136,9 +140,14 @@ test("facts are read through the content loader only, with nothing about a perso
   assert.match(route, /text\/plain; charset=utf-8/);
 });
 
-test("the facts page is indexable in every locale; a draft locale would be held back", () => {
-  // Arabic and Russian labels were approved by the owner (2026-11-12): no draft locale left.
-  assert.deepEqual([...FACTS_DRAFT_LOCALES], []);
+test("the facts page is indexable in en, ar, ru; a draft locale is held back", () => {
+  // Arabic and Russian labels were approved by the owner (2026-11-12). The twelve on-demand
+  // languages have no hand-written facts labels (they read the English ones): all drafts.
+  assert.deepEqual([...FACTS_DRAFT_LOCALES].sort(), [...ASSET_LOCALES].sort());
+  assert.equal(
+    FACTS_DRAFT_LOCALES.some((l) => ["en", "ar", "ru"].includes(l)),
+    false,
+  );
   assert.equal(FACTS_PATH, "/about/facts");
   // The mechanism stays: a locale put back in the list is noindex and out of the sitemap.
   const route = read("../components/land/routes/facts-route.tsx");

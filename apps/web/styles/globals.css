@@ -52,6 +52,8 @@
 @import "./land/addons-developer-tools.css";
 /* Right to left and Arabic: the marker never cut, upright display type (PAGE-TYPES 22, 25). */
 @import "./land/rtl.css";
+/* Type per script for the fifteen languages: stacks, upright display, taller lines (hi bn ml ur fa zh-Hans). */
+@import "./land/scripts.css";
 /* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
 @import "./land/motion.css";
 @import "./land/help-chat.css";

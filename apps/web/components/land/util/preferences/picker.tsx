@@ -17,6 +17,8 @@ export interface PickerOption {
   detail?: string;
   /** BCP 47 language of `label` (a language's own name), so screen readers pronounce it. */
   lang?: string;
+  /** A small mark after the label (a language's "Beta" chip). */
+  chip?: ReactNode;
   /** Plain-text name for type-ahead and the accessible name of the row. */
   textValue: string;
 }
@@ -114,6 +116,7 @@ export function PreferencePicker({
                   {o.flag ? <Flag code={o.flag} /> : null}
                   <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
                     <span lang={o.lang}>{o.label}</span>
+                    {o.chip ? <span className="ms-auto ps-3">{o.chip}</span> : null}
                     {o.detail ? (
                       <>
                         <span aria-hidden className="text-muted">

@@ -12,7 +12,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { LOCALES, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  LOCALES,
+  PRERENDERED_LOCALES,
+  copyLocale,
+  isLocale,
+  localePath,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { getPage, getSiteSettings } from "@/lib/marketing/content";
 import { getSiteFacts } from "@/lib/marketing/facts";
 import { FACTS_DRAFT_LOCALES, FACTS_LABELS, FACTS_PATH } from "@/lib/marketing/facts-labels";
@@ -70,7 +77,7 @@ export function factsRoute() {
     async generateMetadata({ params }: Params): Promise<Metadata> {
       const { locale } = await params;
       if (!isLocale(locale)) notFound();
-      const labels = FACTS_LABELS[locale];
+      const labels = FACTS_LABELS[copyLocale(locale)];
       const draft = isDraft(locale);
       return {
         title: labels.title,
@@ -93,7 +100,7 @@ export function factsRoute() {
     async Page({ params }: Params) {
       const { locale } = await params;
       if (!isLocale(locale)) notFound();
-      const labels = FACTS_LABELS[locale];
+      const labels = FACTS_LABELS[copyLocale(locale)];
       const [facts, about, settings] = await Promise.all([
         getSiteFacts(locale),
         getPage("page", "about", locale),
@@ -234,11 +241,11 @@ export function factsOgImage() {
     alt: SITE_NAME,
     size: OG_SIZE,
     contentType: OG_CONTENT_TYPE,
-    generateStaticParams: () => LOCALES.map((locale) => ({ locale })),
+    generateStaticParams: () => PRERENDERED_LOCALES.map((locale) => ({ locale })),
     async Image({ params }: Params) {
       const { locale: raw } = await params;
       const locale = isLocale(raw) ? raw : "en";
-      const labels = FACTS_LABELS[locale];
+      const labels = FACTS_LABELS[copyLocale(locale)];
       const { siteName } = await getSiteSettings(locale);
       return renderOgCard({
         locale,

@@ -4,7 +4,7 @@
  * `seed/library.ndjson`. Case studies have no published fallback on purpose: illustrative
  * drafts live only in `apps/studio/scripts/case-study-drafts.ts` and never render.
  */
-import type { Locale } from "../../../i18n/locale";
+import type { CopyLocale } from "../../../i18n/locale";
 
 import type { LibraryType, LibraryTypeMap } from "../schema";
 import { CHANGELOG } from "./changelog";
@@ -13,15 +13,17 @@ import { POSTS } from "./posts";
 import { TEMPLATES } from "./templates";
 import { WEBINARS } from "./webinars";
 
-type Pairs<T> = readonly Record<Locale, T>[];
+type Pairs<T> = readonly Record<CopyLocale, T>[];
 
-const split = <T>(pairs: Pairs<T>): Record<Locale, readonly T[]> => ({
+const split = <T>(pairs: Pairs<T>): Record<CopyLocale, readonly T[]> => ({
   en: pairs.map((p) => p.en),
   ar: pairs.map((p) => p.ar),
   ru: pairs.map((p) => p.ru),
 });
 
-export const LOCAL_LIBRARY: { [K in LibraryType]: Record<Locale, readonly LibraryTypeMap[K][]> } = {
+export const LOCAL_LIBRARY: {
+  [K in LibraryType]: Record<CopyLocale, readonly LibraryTypeMap[K][]>;
+} = {
   post: split(POSTS),
   caseStudy: { en: [], ar: [], ru: [] },
   template: split(TEMPLATES),

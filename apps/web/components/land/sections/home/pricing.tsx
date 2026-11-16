@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { intlTag, type Locale } from "@/lib/i18n/locale";
 import type { HomePricingSection, PricingTeaserSection } from "@/lib/marketing/content";
 
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
@@ -22,7 +22,7 @@ type Labels = HomePricingSection["labels"];
 
 /** Latin digits in every language (the brand's rule), grouped the locale's way. */
 function count(n: number, locale: Locale) {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale).format(n);
+  return new Intl.NumberFormat(intlTag(locale)).format(n);
 }
 
 /**

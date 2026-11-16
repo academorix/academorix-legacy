@@ -4,7 +4,7 @@ import { buttonVariants, cn } from "@heroui/styles";
 
 import { Actions, Cta } from "@/components/land/kit/cta";
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
-import { localePath } from "@/lib/i18n/locale";
+import { copyLocale, localePath } from "@/lib/i18n/locale";
 
 import { useSiteCopy } from "./site-copy";
 
@@ -36,7 +36,7 @@ const COPY = {
 /** The route error boundary's page (`app/(en)/error.tsx`, `app/ar/error.tsx`). */
 export function ErrorPage({ reset }: { reset: () => void }) {
   const { locale, settings } = useSiteCopy();
-  const copy = COPY[locale];
+  const copy = COPY[copyLocale(locale)];
   return (
     <FlowHero
       eyebrow={copy.eyebrow}

@@ -10,6 +10,8 @@ import { dataRegion, defaultDataRegion } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
+import { LOCALE_META } from "@/lib/i18n/locale";
+
 import type {
   Cta as CtaRef,
   ResidencyHeroSection,
@@ -217,7 +219,7 @@ const flagOf = (key: string | undefined, flag?: string) => {
 /** `residencyHero` — the question and its answer, over the map with the UAE lit. */
 export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSection>) {
   const id = section.anchor ?? section._key;
-  const dir = site.locale === "ar" ? "rtl" : "ltr";
+  const dir = LOCALE_META[site.locale].dir;
   const pins = section.map.pins.flatMap((p) => {
     const geo = PIN_GEO[p.key];
     const status = regionStatus(p.key);

@@ -8,9 +8,11 @@
  * document fails the build, and an unreachable Sanity throws (the build fails; at runtime Next
  * keeps the last good page).
  *
- * Locales: English is the base. Arabic and Russian read the dataset's document in the locale,
- * else the English document marked `translationPending` (the page shows the notice). Every
- * internal `href` is rewritten for the locale.
+ * Locales: English is the base. Every other language reads the dataset's document in the locale
+ * if there is one. Else: Arabic and Russian show the English document marked `translationPending`
+ * (the page shows the notice); the twelve other languages show the English document translated by
+ * their dictionary (`./dictionaries`, a static asset read on demand), strings it lacks staying in
+ * English with no notice (the language is Beta). Every internal `href` is rewritten for the locale.
  *
  * `SANITY_DISABLED=1` (tests, offline builds) serves the local snapshot (`./local.ts`, drafted
  * into `./ar` / `./ru` by their dictionaries) instead — and never otherwise.
@@ -50,11 +52,18 @@ import type {
 } from "@/lib/sanity/sanity.types";
 
 import { localizeHrefs } from "@/lib/i18n/content";
-import { DEFAULT_LOCALE, stripLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  copyLocale,
+  isAssetLocale,
+  stripLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { withCatalogue as withPrices } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
 import { AR } from "./ar";
+import { loadDictionary } from "./dictionaries";
 import { draftDoc, translate, type Dictionary } from "./translate";
 import { RU } from "./ru";
 import { sortLibrary } from "./collections";
@@ -65,6 +74,7 @@ import type {
   AnyDoc,
   DocType,
   DocTypeMap,
+  LibraryDoc,
   LibraryType,
   LibraryTypeMap,
   NavigationDoc,
@@ -125,23 +135,51 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   return res.doc ? (toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
 }
 
-/** The dictionary that drafts each non-English locale from the English snapshot (`./ar`, `./ru`). */
-const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU } satisfies Record<
-  Exclude<Locale, "en">,
-  Dictionary
->;
+/** The TypeScript dictionaries (in the bundle) that draft Arabic and Russian from the English snapshot. */
+const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU };
+
+/**
+ * The dictionary of a non-English locale: Arabic and Russian from their TypeScript dictionaries,
+ * the other twelve languages from their static assets (read once per isolate). `null` when English,
+ * or when the asset cannot be read: the content then stays in English.
+ */
+async function dictionaryOf(locale: Locale): Promise<Dictionary | null> {
+  return DICTIONARIES[locale] ?? (isAssetLocale(locale) ? loadDictionary(locale) : null);
+}
 
 /** `value` translated into `locale` by its dictionary (English stays as it is). */
-function draft<T>(value: T, locale: Locale): T {
-  const dict = DICTIONARIES[locale];
+async function draft<T>(value: T, locale: Locale): Promise<T> {
+  const dict = await dictionaryOf(locale);
   return dict ? translate(value, dict).value : value;
 }
 
 /**
- * The stand-in for an English document the dataset has no `locale` version of: the English
- * document marked pending — or, with Sanity disabled, the dictionary's draft of it.
+ * An on-demand language's page from the English document: translated by the dictionary, strings
+ * it lacks left in English without a notice. A legal document stays a draft (notice, `noindex`:
+ * English prevails), as in Arabic and Russian.
  */
-function untranslated<D extends AnyDoc>(en: D, locale: Locale): D {
+function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary): D {
+  const { value } = translate(en, dict);
+  const isLegal = en._type === "legal";
+  return {
+    ...value,
+    translationPending: isLegal,
+    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+  };
+}
+
+/**
+ * The stand-in for an English document the dataset has no `locale` version of: for the twelve
+ * on-demand languages the dictionary's translation of it; for Arabic and Russian the English
+ * document marked pending (or, with Sanity disabled, the dictionary's draft of it).
+ */
+async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D> {
+  if (isAssetLocale(locale)) {
+    const dict = await loadDictionary(locale);
+    return dict
+      ? draftSilently(en, dict)
+      : { ...en, translationPending: true, englishFallback: true };
+  }
   const dict = DICTIONARIES[locale];
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
   if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
@@ -166,8 +204,10 @@ export async function getAll<T extends DocType>(
     for (const d of res.docs) translated.set(d.slug, toDoc(d) as DocTypeMap[T]);
   }
   return Promise.all(
-    en.map((doc) =>
-      withCatalogue(localizeHrefs(translated.get(doc.slug) ?? untranslated(doc, locale), locale)),
+    en.map(async (doc) =>
+      withCatalogue(
+        localizeHrefs(translated.get(doc.slug) ?? (await untranslated(doc, locale)), locale),
+      ),
     ),
   );
 }
@@ -187,7 +227,7 @@ export async function getPage<T extends DocType>(
   ]);
   if (res?.doc) return withCatalogue(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale));
   if (!en) return null;
-  return withCatalogue(localizeHrefs(untranslated(en, locale), locale));
+  return withCatalogue(localizeHrefs(await untranslated(en, locale), locale));
 }
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
@@ -201,7 +241,9 @@ async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
   const own = locale === DEFAULT_LOCALE ? null : await fetchNav(locale);
   const nav = own ?? (await fetchNav(DEFAULT_LOCALE));
   if (!nav) throw new Error("[content] Sanity has no navigation document.");
-  const doc = toNavigation(nav);
+  // An on-demand language has no dataset navigation: the English one, translated by its dictionary.
+  const doc =
+    !own && isAssetLocale(locale) ? await draft(toNavigation(nav), locale) : toNavigation(nav);
   // Redesign default 2: the new header needs menus in the redesign's shape.
   return doc.menus.some((m) => m.banners?.length) ? doc : draft(LOCAL_NAVIGATION, locale);
 }
@@ -249,7 +291,7 @@ function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationD
 /** Site-wide copy for `locale`. Cached per request: every section and the chrome read it. */
 export const getSiteSettings = cache(
   async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettingsDoc> => {
-    if (sanityDisabled) return localizeHrefs(draft(LOCAL_SITE_SETTINGS, locale), locale);
+    if (sanityDisabled) return localizeHrefs(await draft(LOCAL_SITE_SETTINGS, locale), locale);
     const fetchSettings = (language: Locale) =>
       sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
         query: SITE_SETTINGS_QUERY,
@@ -259,9 +301,13 @@ export const getSiteSettings = cache(
     const own = locale === DEFAULT_LOCALE ? null : await fetchSettings(locale);
     const res = own ?? (await fetchSettings(DEFAULT_LOCALE));
     if (!res) throw new Error("[content] Sanity has no siteSettings document.");
-    const settings = toSiteSettings(res);
+    // An on-demand language has no dataset settings: the English ones, translated by its dictionary.
+    const settings =
+      !own && isAssetLocale(locale)
+        ? await draft(toSiteSettings(res), locale)
+        : toSiteSettings(res);
     // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
-    if (!settings.land) settings.land = draft(LOCAL_SITE_SETTINGS, locale).land;
+    if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
     return localizeHrefs(settings, locale);
   },
 );
@@ -296,6 +342,17 @@ async function fetchLibrary<T extends LibraryType>(type: T, language: Locale) {
 }
 
 /**
+ * An English library document standing in for `locale`: marked pending and `englishFallback`
+ * (notice, `noindex`). In an on-demand language its short fields (title, summary, labels) are
+ * translated by the dictionary; the article text stays English until a translation of it exists.
+ */
+async function libraryStandIn<D extends LibraryDoc>(en: D, locale: Locale): Promise<D> {
+  const dict = isAssetLocale(locale) ? await loadDictionary(locale) : null;
+  const doc = dict ? translate(en, dict).value : en;
+  return { ...doc, translationPending: true, englishFallback: true };
+}
+
+/**
  * Every published library document of a type in `locale`, in display order. Library documents
  * are translated as whole documents: none in this locale yet → the English ones, marked pending.
  */
@@ -305,15 +362,17 @@ export async function getLibrary<T extends LibraryType>(
 ): Promise<Lib<T>[]> {
   let docs: Lib<T>[];
   if (sanityDisabled) {
-    docs = [...(LOCAL_LIBRARY[type][locale] as readonly Lib<T>[])];
+    docs = isAssetLocale(locale)
+      ? await Promise.all(
+          (LOCAL_LIBRARY[type].en as readonly Lib<T>[]).map((d) => libraryStandIn(d, locale)),
+        )
+      : [...(LOCAL_LIBRARY[type][copyLocale(locale)] as readonly Lib<T>[])];
   } else {
     docs = await fetchLibrary(type, locale);
     if (docs.length === 0 && locale !== DEFAULT_LOCALE)
-      docs = (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => ({
-        ...d,
-        translationPending: true,
-        englishFallback: true,
-      }));
+      docs = await Promise.all(
+        (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => libraryStandIn(d, locale)),
+      );
   }
   return sortLibrary<T>(docs).map((d) => localizeHrefs(d, locale));
 }
@@ -325,7 +384,13 @@ export async function getLibraryEntry<T extends LibraryType>(
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Lib<T> | null> {
   if (sanityDisabled) {
-    const local = (LOCAL_LIBRARY[type][locale] as readonly Lib<T>[]).find((d) => d.slug === slug);
+    if (isAssetLocale(locale)) {
+      const en = (LOCAL_LIBRARY[type].en as readonly Lib<T>[]).find((d) => d.slug === slug);
+      return en ? localizeHrefs(await libraryStandIn(en, locale), locale) : null;
+    }
+    const local = (LOCAL_LIBRARY[type][copyLocale(locale)] as readonly Lib<T>[]).find(
+      (d) => d.slug === slug,
+    );
     return local ? localizeHrefs(local, locale) : null;
   }
   const fetchOne = (language: Locale) =>
@@ -339,10 +404,7 @@ export async function getLibraryEntry<T extends LibraryType>(
   if (locale === DEFAULT_LOCALE) return null;
   const en = await fetchOne(DEFAULT_LOCALE);
   if (!en.doc) return null;
-  return localizeHrefs(
-    { ...(toLibraryDoc(en.doc) as Lib<T>), translationPending: true, englishFallback: true },
-    locale,
-  );
+  return localizeHrefs(await libraryStandIn(toLibraryDoc(en.doc) as Lib<T>, locale), locale);
 }
 
 export {

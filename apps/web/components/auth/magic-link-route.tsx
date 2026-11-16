@@ -13,7 +13,13 @@ import type { Metadata } from "next";
 
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
 import { OpenInApp } from "@/components/land/sections/flows/store-badges";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  copyLocale,
+  isLocale,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 
 interface MagicLabels {
   eyebrow: string;
@@ -23,7 +29,7 @@ interface MagicLabels {
   missing: string;
 }
 
-const LABELS: Record<Locale, MagicLabels> = {
+const LABELS: Record<CopyLocale, MagicLabels> = {
   en: {
     eyebrow: "Sign-in link",
     title: "Open this link on your phone",
@@ -52,7 +58,7 @@ type Props = Params & { searchParams: Promise<{ token?: string | string[] }> };
 
 const labelsFor = async (params: Params["params"]) => {
   const { locale } = await params;
-  return LABELS[isLocale(locale) ? locale : DEFAULT_LOCALE];
+  return LABELS[copyLocale(isLocale(locale) ? locale : DEFAULT_LOCALE)];
 };
 
 export function magicLinkRoute() {

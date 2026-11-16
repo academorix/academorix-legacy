@@ -42,7 +42,12 @@ export const CURRENCY_FLAG: Record<
   OMR: "OM",
 };
 
-const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
+// The other languages default to USD: the visitor's price region (geo, cookie) decides, not the language.
+const DEFAULT_BY_LOCALE: Partial<Record<Locale, PricingCurrency>> = {
+  en: "USD",
+  ar: "AED",
+  ru: "USD",
+};
 
 const COOKIE = "amx-currency";
 const MAX_AGE = 60 * 60 * 24 * 365;
@@ -52,7 +57,7 @@ export function isSupportedCurrency(value: unknown): value is PricingCurrency {
 }
 
 export function defaultCurrency(locale: Locale): PricingCurrency {
-  return DEFAULT_BY_LOCALE[locale];
+  return DEFAULT_BY_LOCALE[locale] ?? "USD";
 }
 
 function readStored(): PricingCurrency | null {

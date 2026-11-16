@@ -9,7 +9,7 @@
  */
 import type { PromotionKind, PublicPromotion, WebsiteCurrency } from "@academorix/api";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { copyLocale, type Locale } from "@/lib/i18n/locale";
 
 import { readPromotions } from "./client";
 
@@ -25,7 +25,7 @@ export async function promotionsFor(
   locale: Locale,
   currency: WebsiteCurrency = "AED",
 ): Promise<PromotionsRead> {
-  const read = await readPromotions(path, locale, currency);
+  const read = await readPromotions(path, copyLocale(locale), currency);
   return read.status === "ok"
     ? { status: "ok", promotions: read.data.promotions ?? [] }
     : { status: read.status };

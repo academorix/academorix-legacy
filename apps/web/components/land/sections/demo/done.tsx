@@ -7,7 +7,7 @@
  */
 import type { Ref } from "react";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { intlTag, type Locale } from "@/lib/i18n/locale";
 import type { DemoBookingCopy } from "@/lib/marketing/content/schema/land/demo";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
@@ -29,7 +29,11 @@ export interface DoneInfo {
 }
 
 /** Dates as the site writes them: "Sat 14 Nov 2026, 10:42", Latin digits in Arabic. */
-const DATE_LOCALE: Record<Locale, string> = { en: "en-GB", ar: "ar-u-nu-latn", ru: "ru-RU" };
+const DATE_LOCALE: Partial<Record<Locale, string>> = {
+  en: "en-GB",
+  ar: "ar-u-nu-latn",
+  ru: "ru-RU",
+};
 
 /** The thanks: chip and reference, the title with the first name on the slab, the next steps. */
 export function DemoDoneIntro({
@@ -122,7 +126,7 @@ export function DemoAckEmail({
 }) {
   const { ack } = booking.done;
   const email = info.email.trim();
-  const date = new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? locale, {
+  const date = new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? intlTag(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",

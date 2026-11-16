@@ -15,7 +15,12 @@ import type { Locale } from "@/lib/i18n/locale";
 import type { PricingCurrency } from "@/lib/marketing/content";
 
 const SUPPORTED: readonly PricingCurrency[] = ["USD", "SAR", "AED", "QAR", "KWD", "BHD", "OMR"];
-const DEFAULT_BY_LOCALE: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED", ru: "USD" };
+// The other languages default to USD: the visitor's price region (geo, cookie) decides, not the language.
+const DEFAULT_BY_LOCALE: Partial<Record<Locale, PricingCurrency>> = {
+  en: "USD",
+  ar: "AED",
+  ru: "USD",
+};
 const COOKIE = "amx-currency";
 
 function isSupported(value: unknown): value is PricingCurrency {
@@ -77,5 +82,7 @@ const serverSnapshot = (): PricingCurrency | null => null;
 
 /** The display currency for `locale`. */
 export function useCurrency(locale: Locale): PricingCurrency {
-  return useSyncExternalStore(subscribe, snapshot, serverSnapshot) ?? DEFAULT_BY_LOCALE[locale];
+  return (
+    useSyncExternalStore(subscribe, snapshot, serverSnapshot) ?? DEFAULT_BY_LOCALE[locale] ?? "USD"
+  );
 }

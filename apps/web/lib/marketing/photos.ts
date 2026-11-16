@@ -3,7 +3,7 @@
  * brand). Everyone shown is generated and fictional; the cast list lives with the design files.
  * Files sit in `public/photos`; add an entry here for every new file.
  */
-import type { Locale } from "@/lib/i18n/locale";
+import type { CopyLocale } from "@/lib/i18n/locale";
 
 export interface PhotoMeta {
   /** Public path under /photos. */
@@ -11,7 +11,7 @@ export interface PhotoMeta {
   width: number;
   height: number;
   /** What the photo shows, per language. No child's full name: first names at most, usually none. */
-  alt: Record<Locale, string>;
+  alt: Record<CopyLocale, string>;
   /**
    * Who is in it, by role key: "owner" | "coach" | "frontDesk" | "medical" | "admin" | "marketing"
    * | "finance" | "guardian" | "athlete" | "support" | "inspector" | "contractor".

@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-import { localeOfPath, LOCALE_META, type Locale } from "@/lib/i18n/locale";
+import {
+  copyLocale,
+  localeOfPath,
+  LOCALE_META,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 
 /*
  * The page of last resort: it draws when the site's own shell or content layer is what failed
@@ -13,7 +19,7 @@ import { localeOfPath, LOCALE_META, type Locale } from "@/lib/i18n/locale";
  * when Next gives a digest.
  */
 const WORDS: Record<
-  Locale,
+  CopyLocale,
   {
     eyebrow: (code: string) => string;
     title: string;
@@ -45,7 +51,7 @@ const WORDS: Record<
   },
 };
 
-const NOT_FOUND: Record<Locale, { title: string; body: string }> = {
+const NOT_FOUND: Record<CopyLocale, { title: string; body: string }> = {
   en: {
     title: "We can't find that page",
     body: "The address may have changed, or the page may have moved. Nothing is wrong on your side.",
@@ -72,8 +78,8 @@ export function LastResort({
   // The address says which language; the server render uses English until the client knows.
   const [locale, setLocale] = useState<Locale>("en");
   useEffect(() => setLocale(localeOfPath(window.location.pathname)), []);
-  const w = WORDS[locale];
-  const nf = NOT_FOUND[locale];
+  const w = WORDS[copyLocale(locale)];
+  const nf = NOT_FOUND[copyLocale(locale)];
   const title = kind === "404" ? nf.title : w.title;
   const body = kind === "404" ? nf.body : w.body;
   const ref = (digest ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 8);

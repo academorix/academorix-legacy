@@ -18,7 +18,13 @@ import type { Metadata } from "next";
 import { Bars, Eyebrow, More, Title } from "@/components/land/kit/base";
 import { Actions, Cta } from "@/components/land/kit/cta";
 import { FlowStoreBadges } from "@/components/land/sections/flows/store-badges";
-import { DEFAULT_LOCALE, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  copyLocale,
+  localePath,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { defineShareMeta } from "@/lib/marketing/share-meta";
@@ -41,7 +47,7 @@ function formatDay(iso: string, locale: Locale): string {
 }
 
 export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
-  const labels = SHARE_LABELS[locale];
+  const labels = SHARE_LABELS[copyLocale(locale)];
   return {
     async generateMetadata({ params }: Params): Promise<Metadata> {
       const { token } = await params;

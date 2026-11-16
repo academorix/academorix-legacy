@@ -5,7 +5,7 @@
  * the manifest lists one (`installers[].size`, bytes) and names each file.
  */
 import { getDesktopRelease, type DesktopInstaller } from "@/lib/marketing/desktop-release";
-import type { Locale } from "@/lib/i18n/locale";
+import { intlTag, type Locale } from "@/lib/i18n/locale";
 import { DESKTOP_DOWNLOADS } from "@/lib/marketing/site";
 
 export interface ReleaseInfo {
@@ -67,12 +67,16 @@ export function fileKind(file: DesktopInstaller): FileKind {
   return file.os === "macos" ? "mac" : file.os;
 }
 
-const DATE_LOCALE: Record<Locale, string> = { en: "en-GB", ar: "ar-AE-u-nu-latn", ru: "ru-RU" };
+const DATE_LOCALE: Partial<Record<Locale, string>> = {
+  en: "en-GB",
+  ar: "ar-AE-u-nu-latn",
+  ru: "ru-RU",
+};
 
 /** "12 Nov 2026" in the page's language, on the UAE calendar day. */
 export function releaseDate(iso: string | undefined, locale: Locale): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? "en-GB", {
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? intlTag(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -83,7 +87,7 @@ export function releaseDate(iso: string | undefined, locale: Locale): string {
 /** "98.4 MB" in the page's language (decimal megabytes, as the operating systems show them). */
 export function fileSize(bytes: number | undefined, locale: Locale): string {
   if (!bytes) return "";
-  return new Intl.NumberFormat(DATE_LOCALE[locale] ?? "en-GB", {
+  return new Intl.NumberFormat(DATE_LOCALE[locale] ?? intlTag(locale), {
     style: "unit",
     unit: "megabyte",
     maximumFractionDigits: 1,

@@ -11,7 +11,7 @@ import {
   type AcademyPlanId,
 } from "@academorix/domain";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { intlTag, type Locale } from "@/lib/i18n/locale";
 
 const PLANS: readonly AcademyPlanId[] = ["starter", "pro", "business", "enterprise"];
 
@@ -35,7 +35,7 @@ export function aiFigures(): AiFigures {
 }
 
 function format(n: number, locale: Locale): string {
-  const tag = locale === "ar" ? "ar-u-nu-latn" : locale === "ru" ? "ru-RU" : "en-US";
+  const tag = locale === "ru" ? "ru-RU" : locale === "en" ? "en-US" : intlTag(locale);
   return new Intl.NumberFormat(tag).format(n);
 }
 

@@ -8,7 +8,7 @@
  */
 import type { LeadAcknowledgedEmailProps, LeadAcknowledgedKind } from "@academorix/emails";
 
-import { DEFAULT_LOCALE, isLocale, localeOfPath, type Locale } from "../i18n/locale";
+import { DEFAULT_LOCALE, copyLocale, isLocale, localeOfPath, type Locale } from "../i18n/locale";
 import type { FormKind } from "./schemas";
 
 /** Sent by `submitForm` with the page's route locale (`/ar/demo` → `ar`). */
@@ -73,7 +73,7 @@ export function buildAcknowledgement(
   return {
     to,
     template: "lead-acknowledged",
-    props: { kind: copy, reference: ref, locale },
+    props: { kind: copy, reference: ref, locale: copyLocale(locale) },
     idempotencyKey: `ack-${kind}-${ref}`,
   };
 }

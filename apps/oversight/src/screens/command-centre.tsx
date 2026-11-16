@@ -188,12 +188,13 @@ function MapKey({ wall }: { wall: boolean }) {
 
 const PANEL = "min-w-0 rounded-surface bg-surface shadow-surface";
 /** On the wall the two lists share the column five to four and each shows whole rows only. */
-const WALL_PANEL = "flex min-h-0 flex-col overflow-hidden";
+const WALL_PANEL = "xl:flex xl:min-h-0 xl:flex-col xl:overflow-hidden";
 /**
  * A column that wraps: a row that does not fit moves to a second column outside the box, so the
- * box shows whole rows and never a cut one.
+ * box shows whole rows and never a cut one. Only where the wall is one picture (xl): below that it
+ * is a page that scrolls and every row shows.
  */
-const WALL_ROWS = "flex min-h-0 flex-1 flex-col flex-wrap overflow-hidden";
+const WALL_ROWS = "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:flex-wrap xl:overflow-hidden";
 
 function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall: boolean }) {
   const { t } = useI18n();
@@ -325,7 +326,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
             <li
               key={i.id}
               className={clsx(
-                "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-separator last:border-b-0",
+                "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-separator last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]",
                 wall && "w-full",
                 wall ? "px-5 py-2.5" : "px-4 py-3",
               )}
@@ -334,7 +335,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
                 {i.time}
               </span>
               <div className="min-w-0">
-                <p className="truncate font-semibold">
+                <p className="font-semibold sm:truncate">
                   {wall ? (
                     text(i.academy.name)
                   ) : (
@@ -345,7 +346,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
                 </p>
                 <p
                   className={clsx(
-                    "flex items-center gap-1.5 text-muted",
+                    "flex flex-wrap items-center gap-x-1.5 text-muted",
                     wall ? "text-lg" : "text-xs",
                   )}
                 >
@@ -355,7 +356,9 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
                   {text(i.inspector.name)}
                 </p>
               </div>
-              <VisitChip size={wall ? "lg" : "sm"} status={i.status} />
+              <span className="col-start-2 justify-self-start sm:col-start-auto">
+                <VisitChip size={wall ? "lg" : "sm"} status={i.status} />
+              </span>
             </li>
           ))}
         </ul>
@@ -511,7 +514,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
     <PageShell variant="list">
       <PageHeader
         actions={
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
             <ScopeSegment session={session} value={scope} onChange={setScope} />
             <Button size="sm" variant="secondary" onPress={() => void navigate("/wall")}>
               <Display aria-hidden className="size-4" />

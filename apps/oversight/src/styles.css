@@ -1250,7 +1250,7 @@ body {
   gap: 2px;
   border-radius: 9999px;
   color: var(--foreground);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
@@ -1397,4 +1397,9 @@ body {
 }
 .wall .chip.chip .chip__label {
   font-size: 1.125rem;
+}
+
+/* Chart axes read at 12 px at least, like every other text (the chart parts default to 10 px). */
+.recharts-cartesian-axis-tick-value {
+  font-size: 12px;
 }

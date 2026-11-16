@@ -82,7 +82,10 @@ export function GateChip({ failed = false }: { failed?: boolean }) {
 export function Ltr({ children }: { children: ReactNode }) {
   return (
     <bdi
-      className={clsx("whitespace-nowrap", isCode(children) && "font-mono text-[0.92em]")}
+      className={clsx(
+        "whitespace-nowrap",
+        isCode(children) && "font-mono text-[length:max(0.92em,12px)]",
+      )}
       dir="ltr"
     >
       {children}

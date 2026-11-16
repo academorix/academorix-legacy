@@ -496,7 +496,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
       id: "title",
       header: t("oversight.rulebook.col.title"),
       render: (r) => (
-        <span className="block min-w-52">
+        <span className="block min-w-0 sm:min-w-52">
           <span className="font-medium">
             {td(`oversight.rulebook.title.${r.titleKey}`, r.titleKey)}
           </span>

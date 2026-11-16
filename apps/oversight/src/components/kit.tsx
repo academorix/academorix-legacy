@@ -147,7 +147,7 @@ export function VisitChip({
  */
 function Mark({ children }: { children: ReactNode }) {
   return (
-    <span className="hatch inline-flex h-[1.6em] items-center gap-1 rounded-control border border-border px-1.5 align-middle text-[0.8em] font-medium whitespace-nowrap text-muted">
+    <span className="hatch inline-flex min-h-[1.6em] max-w-full items-center gap-1 rounded-control border border-border px-1.5 align-middle text-[length:max(0.8em,12px)] font-medium text-muted">
       <EyeSlash aria-hidden className="size-[1em] shrink-0" />
       {children}
     </span>

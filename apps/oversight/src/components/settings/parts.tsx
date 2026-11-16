@@ -122,7 +122,10 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 /** A reference, an address or a file name: Latin, never mirrored. */
 export function Ltr({ children, mono = true }: { children: ReactNode; mono?: boolean }) {
   return (
-    <bdi className={clsx("break-all", mono && "font-mono text-[0.92em]")} dir="ltr">
+    <bdi
+      className={clsx("break-all", mono && "font-mono text-[length:max(0.92em,12px)]")}
+      dir="ltr"
+    >
       {children}
     </bdi>
   );

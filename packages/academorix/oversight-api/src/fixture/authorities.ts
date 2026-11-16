@@ -456,8 +456,8 @@ const NYSA: AuthorityDefinition = {
     },
     rulebook: {
       source: {
-        en: "Legal references from Resolution 1 of the NYSA board (sample)",
-        ar: "المراجع القانونية من القرار رقم 1 لمجلس إدارة الهيئة (نموذج)",
+        en: "Resolution 1 of the NYSA board (sample)",
+        ar: "القرار رقم 1 لمجلس إدارة الهيئة (نموذج)",
       },
       legal: {
         r01: {
@@ -1075,7 +1075,7 @@ const CRYSO: AuthorityDefinition = {
       contact: { en: "Nora Falk" },
     },
     rulebook: {
-      source: { en: "Legal references from the Youth sport provider code of CRYSO (sample)" },
+      source: { en: "the Youth sport provider code of CRYSO (sample)" },
       legal: {
         r01: { en: "Provider code 2026, § 1 (sample)" },
         r07: { en: "Provider code 2026, § 7 (sample)" },

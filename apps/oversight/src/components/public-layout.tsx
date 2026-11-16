@@ -62,7 +62,11 @@ export function Ltr({ children, className }: { children: ReactNode; className?: 
   const code = isCode(children);
   return (
     <span
-      className={clsx("whitespace-nowrap", code && "font-mono text-[0.92em]", className)}
+      className={clsx(
+        "whitespace-nowrap",
+        code && "font-mono text-[length:max(0.92em,12px)]",
+        className,
+      )}
       dir="ltr"
     >
       {children}
@@ -73,7 +77,10 @@ export function Ltr({ children, className }: { children: ReactNode; className?: 
 /** A code or reference in running text or a cell, whatever it looks like: Geist Mono, left to right. */
 export function Code({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <bdi className={clsx("font-mono text-[0.92em] whitespace-nowrap", className)} dir="ltr">
+    <bdi
+      className={clsx("font-mono text-[length:max(0.92em,12px)] whitespace-nowrap", className)}
+      dir="ltr"
+    >
       {children}
     </bdi>
   );
@@ -128,7 +135,7 @@ function Header({
             <span className="block text-sm font-semibold sm:truncate sm:text-base">
               {text(authority.name)}
             </span>
-            <span className="block truncate text-xs text-muted sm:text-sm">{page}</span>
+            <span className="block text-xs text-muted wrap-break-word sm:text-sm">{page}</span>
           </span>
         </Pressable>
         {aside}

@@ -1,5 +1,4 @@
 import type { PublicLicence, PublicRegisterCard, SportKey } from "@academorix/oversight-api";
-import { useRegisterSearch } from "@academorix/oversight-api/react";
 import { Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, Label, SearchField } from "@heroui/react";
@@ -7,6 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { BandChip, LicenceChip, QueryState } from "@/components/kit";
+import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
@@ -25,8 +26,8 @@ import { usePublicContext, usePublicWords } from "@/lib/public";
  */
 
 const ALL = "all";
-const STEP = 6;
-const MOST = 100;
+/** A page of the public register: the cards of one screenful. */
+const PUBLIC_PAGE = 10;
 
 /** The date that goes with a public licence: valid to, or paused until, with the appeal in words. */
 export function usePublicLicenceLine() {
@@ -172,7 +173,6 @@ export function PublicRegisterScreen() {
   const q = params.get("q") ?? "";
   const sport = context.sports.find((s) => s === params.get("sport")) ?? null;
   const areaId = context.profile.areas.find((a) => a.id === params.get("area"))?.id ?? null;
-  const limit = Math.min(MOST, Math.max(STEP, Number(params.get("n")) || STEP));
   const [typed, setTyped] = useState(q);
   // The address changed under the field (Back, a cleared filter): the field follows it.
   const [seenQ, setSeenQ] = useState(q);
@@ -186,7 +186,6 @@ export function PublicRegisterScreen() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        next.delete("n");
         for (const [key, value] of Object.entries(patch)) {
           if (value) next.set(key, value);
           else next.delete(key);
@@ -204,12 +203,17 @@ export function PublicRegisterScreen() {
     setParams({}, { replace: true });
   };
 
-  const search = useRegisterSearch({
-    q: q || undefined,
-    sport: sport ?? undefined,
-    areaId: areaId ?? undefined,
-    limit,
-  });
+  // A changed search is another query: the cards start over at the first page.
+  const {
+    state: search,
+    paging,
+    first,
+  } = useCursorList(
+    "register",
+    "searchRegister",
+    { q: q || undefined, sport: sport ?? undefined, areaId: areaId ?? undefined },
+    { tableId: "public-register", getId: (card) => card.slug, defaultPageSize: PUBLIC_PAGE },
+  );
 
   // "What the words mean" is linked from the footer of every public page.
   const ready = search.data !== undefined;
@@ -286,8 +290,9 @@ export function PublicRegisterScreen() {
       )}
 
       <QueryState query={search} rows={6}>
-        {(page) => {
-          const pins: MapPin[] = page.items.flatMap((card) =>
+        {(cards) => {
+          const total = paging.total ?? cards.length;
+          const pins: MapPin[] = cards.flatMap((card) =>
             card.places.map((at, i) => ({
               id: `${card.slug}:${i}`,
               at,
@@ -299,7 +304,7 @@ export function PublicRegisterScreen() {
               }),
             })),
           );
-          if (page.items.length === 0)
+          if (cards.length === 0)
             return (
               <EmptyState>
                 <EmptyState.Header>
@@ -323,51 +328,38 @@ export function PublicRegisterScreen() {
             <section aria-labelledby="results-title" className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className="type-section-title" id="results-title">
-                  {t("oversight.public.results.count", { count: page.total })}
+                  {t("oversight.public.results.count", { count: total })}
                 </h2>
                 <p className="text-sm text-muted">
                   {t("oversight.public.updated", {
-                    date: date(page.updatedAt),
-                    time: time(page.updatedAt),
+                    date: date(first?.updatedAt ?? ""),
+                    time: time(first?.updatedAt ?? ""),
                   })}
                 </p>
               </div>
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <div className="space-y-3">
                   <ul aria-label={t("oversight.public.results.list")} className="space-y-3">
-                    {page.items.map((card) => (
+                    {cards.map((card) => (
                       <Card key={card.slug} card={card} />
                     ))}
                   </ul>
-                  <p className="text-sm text-muted" role="status">
-                    {t("oversight.public.results.shown", {
-                      shown: n(page.items.length),
-                      total: n(page.total),
-                    })}
-                    {!page.nextCursor && page.items.length < page.total
-                      ? ` · ${t("oversight.public.results.sample", { shown: n(page.items.length) })}`
-                      : ""}
-                  </p>
-                  {page.nextCursor && limit < MOST ? (
-                    <Button
-                      fullWidth
-                      className="min-h-11"
-                      isPending={search.isFetching}
-                      variant="secondary"
-                      onPress={() =>
-                        setParams(
-                          (prev) => {
-                            const next = new URLSearchParams(prev);
-                            next.set("n", String(Math.min(MOST, limit + STEP)));
-                            return next;
-                          },
-                          { replace: true, preventScrollReset: true },
-                        )
-                      }
-                    >
-                      {t("oversight.public.results.more")}
-                    </Button>
-                  ) : null}
+                  <LoadMoreFoot
+                    bare
+                    loadLabel={t("oversight.public.results.more")}
+                    paging={paging}
+                    summary={
+                      <>
+                        {t("oversight.public.results.shown", {
+                          shown: n(cards.length),
+                          total: n(total),
+                        })}
+                        {!paging.hasMore && cards.length < total
+                          ? ` · ${t("oversight.public.results.sample", { shown: n(cards.length) })}`
+                          : ""}
+                      </>
+                    }
+                  />
                 </div>
                 {wide ? (
                   <div className="sticky top-4 h-[32rem] overflow-hidden rounded-surface shadow-surface">

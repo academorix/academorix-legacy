@@ -4,7 +4,7 @@ import type {
   EvidenceTab,
   OversightSession,
 } from "@academorix/oversight-api";
-import { useEvidence, useEvidenceAccess } from "@academorix/oversight-api/react";
+import { useEvidenceAccess } from "@academorix/oversight-api/react";
 import { CircleExclamation, Lock } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
 import { useEffect, useState } from "react";
@@ -25,7 +25,8 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { inServerOrder } from "@/lib/cursor-list";
 import { useOffices } from "@/components/map-filters";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -219,15 +220,13 @@ function Queue({ session }: { session: OversightSession }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab: EvidenceTab = TABS.find((x) => x === params.get("tab")) ?? "waiting";
-  const q = params.get("q") ?? "";
   const scope = params.get("scope") ?? undefined;
   const pillar = PILLARS.find((p) => p === params.get("pillar"));
   const source = SOURCES.find((s) => s === params.get("source"));
   const reviewer = params.get("reviewer") ?? undefined;
   const offices = useOffices(session);
-  const paging = useListPaging(EVIDENCE_TABLE);
+  // A changed filter, tab or word is another query: the list starts over at its first page.
   const set = (changes: Record<string, string | null>) => {
-    paging.reset();
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -241,38 +240,47 @@ function Queue({ session }: { session: OversightSession }) {
     );
   };
 
-  // Typing searches after a short pause; the address keeps the word.
-  const [typed, setTyped] = useState(q);
+  // Typing searches after a short pause. What is typed stays in this component: never in the
+  // address bar or the history (the other filters are in the address, a typed word is not).
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    if (typed === q) return;
-    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => setQ(searched), 250);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typed]);
+  }, [typed, q]);
 
-  const list = useEvidence({
-    tab,
-    ...(q ? { q } : {}),
-    ...(scope ? { scope } : {}),
-    ...(pillar ? { pillar } : {}),
-    ...(source ? { source } : {}),
-    ...(reviewer ? { reviewer } : {}),
-    limit: paging.limit,
-  });
-  const data = list.data;
+  const {
+    resource,
+    paging,
+    first: data,
+  } = useCursorList(
+    "evidence",
+    "listEvidence",
+    {
+      tab,
+      ...(q ? { q } : {}),
+      ...(scope ? { scope } : {}),
+      ...(pillar ? { pillar } : {}),
+      ...(source ? { source } : {}),
+      ...(reviewer ? { reviewer } : {}),
+    },
+    { tableId: EVIDENCE_TABLE, getId: rowId },
+  );
   const columns = useColumns(tab, data?.summary.targetDays);
 
   // The rows chosen for the selection bar, kept across pages and filters; a selection belongs to
   // the tab it was made in. "Review" opens the oldest of the ones the official may review.
   const [picked, setPicked] = useState<ReadonlyMap<string, EvidenceRow>>(new Map());
-  const reviewable = [...picked.values()]
-    .filter((row) => row.canReview)
-    .sort((a, b) => b.waitingMinutes - a.waitingMinutes);
+  const reviewable = inServerOrder(picked, resource.rows ?? [], rowId).filter(
+    (row) => row.canReview,
+  );
   const onPick = (next: Set<string>) =>
     setPicked((prev) => {
       const kept = new Map<string, EvidenceRow>();
       for (const id of next) {
-        const row = list.data?.items.find((r) => r.id === id) ?? prev.get(id);
+        const row = resource.rows?.find((r) => r.id === id) ?? prev.get(id);
         if (row) kept.set(id, row);
       }
       return kept;
@@ -409,12 +417,7 @@ function Queue({ session }: { session: OversightSession }) {
                 getRowId={rowId}
                 minWidth={900}
                 paging={paging}
-                resource={{
-                  query: list,
-                  rows: data?.items,
-                  total: data?.total,
-                  hasMore: Boolean(data?.nextCursor),
-                }}
+                resource={resource}
                 rowActions={rowActions}
                 selection={
                   tab === "decided"
@@ -427,7 +430,7 @@ function Queue({ session }: { session: OversightSession }) {
                 summary={
                   data
                     ? t("oversight.evidence.listed", {
-                        shown: n(data.items.length),
+                        shown: n(paging.loaded),
                         // The whole queue counts the items of academies the list does not name.
                         total: n(unfiltered ? data.summary.waiting : data.total),
                       })
@@ -436,7 +439,8 @@ function Queue({ session }: { session: OversightSession }) {
                 tableId={EVIDENCE_TABLE}
                 onClearAll={() => {
                   setTyped("");
-                  set({ q: null, scope: null, pillar: null, source: null, reviewer: null });
+                  setQ("");
+                  set({ scope: null, pillar: null, source: null, reviewer: null });
                 }}
               />
               <p className="text-xs text-muted">{t("oversight.evidence.order")}</p>

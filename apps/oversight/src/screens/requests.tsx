@@ -1,5 +1,4 @@
 import type { OversightSession, RequestRow, RequestTab } from "@academorix/oversight-api";
-import { useRequests } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -12,7 +11,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
@@ -176,18 +175,20 @@ export function RequestsScreen({
   const drawers = useDrawers();
   const [params, setParams] = useSearchParams();
   const tab: TabKey = TABS.find((x) => x === params.get("tab")) ?? "all";
-  const paging = useListPaging(REQUESTS_TABLE);
   const columns = useColumns();
-  const requests = useRequests({
-    ...(tab === "all" ? {} : { tab: tab as RequestTab }),
-    limit: paging.limit,
+  const {
+    resource,
+    paging,
+    first: page,
+  } = useCursorList("requests", "listRequests", tab === "all" ? {} : { tab: tab as RequestTab }, {
+    tableId: REQUESTS_TABLE,
+    getId: rowId,
   });
-  const page = requests.data;
   const s = page?.summary;
   const readable = s?.readableNow[0];
 
+  // Another tab is another query: the list starts over at its first page.
   const setTab = (next: TabKey) => {
-    paging.reset();
     setParams(next === "all" ? {} : { tab: next }, { replace: true });
   };
 
@@ -216,18 +217,13 @@ export function RequestsScreen({
       getRowId={rowId}
       minWidth={1060}
       paging={paging}
-      resource={{
-        query: requests,
-        rows: page?.items,
-        total: page?.total,
-        hasMore: Boolean(page?.nextCursor),
-      }}
+      resource={resource}
       rowActions={rowActions}
       rowTitle={rowId}
       onRowAction={(r) => drawers.open({ kind: "request", id: r.id })}
       summary={
         page
-          ? t("oversight.requests.listed", { shown: n(page.items.length), total: n(page.total) })
+          ? t("oversight.requests.listed", { shown: n(paging.loaded), total: n(page.total) })
           : undefined
       }
       tableId={REQUESTS_TABLE}

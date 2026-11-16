@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import { createFixtureOversightApi } from "./fixture/index";
@@ -204,5 +204,98 @@ describe("useOversightInfiniteList (its react-query options)", () => {
   it("flattenPages of nothing is nothing", () => {
     expect(flattenPages(undefined)).toEqual([]);
     expect(flattenPages({ pages: [], pageParams: [] })).toEqual([]);
+  });
+});
+
+describe("an infinite list through react-query: the reset and the failed second page", () => {
+  const spyOn = (api: OversightApi, fail?: (q: { cursor?: string }) => boolean) => {
+    const seen: ({ cursor?: string } | undefined)[] = [];
+    const calls = {
+      ...api,
+      listAcademies: (q: { cursor?: string } | undefined, o?: unknown) => {
+        seen.push(q);
+        if (q && fail?.(q))
+          return Promise.reject(new (class extends Error {})("The connection dropped."));
+        return api.listAcademies(q as never, o as never);
+      },
+    } as unknown as OversightCalls;
+    return { calls, seen };
+  };
+
+  it("a changed filter or sort is another list that starts with no cursor; the old one keeps its pages", async () => {
+    const api = await signedIn("auth_nysa");
+    const qc = new QueryClient();
+    const { calls, seen } = spyOn(api);
+    const all = oversightInfiniteOptions(calls, "academies", "listAcademies", { limit: 5 });
+    const sorted = oversightInfiniteOptions(calls, "academies", "listAcademies", {
+      limit: 5,
+      sort: "name",
+    });
+    const filtered = oversightInfiniteOptions(calls, "academies", "listAcademies", {
+      limit: 5,
+      band: "b3" as never,
+    });
+    expect(JSON.stringify(sorted.queryKey)).not.toBe(JSON.stringify(all.queryKey));
+    expect(JSON.stringify(filtered.queryKey)).not.toBe(JSON.stringify(all.queryKey));
+    // The same input is the same list (a repaint keeps every page).
+    expect(
+      oversightInfiniteOptions(calls, "academies", "listAcademies", { limit: 5 }).queryKey,
+    ).toEqual(all.queryKey);
+
+    await qc.fetchInfiniteQuery({ ...all, pages: 3 });
+    expect(seen.map((q) => q?.cursor !== undefined)).toEqual([false, true, true]);
+    seen.length = 0;
+    // The sorted list asks for its first page without the cursor of the other list.
+    const data = await qc.fetchInfiniteQuery(sorted);
+    expect(seen).toEqual([{ limit: 5, sort: "name" }]);
+    expect(data.pages).toHaveLength(1);
+    // The first list still has its three pages.
+    expect(qc.getQueryData<{ pages: unknown[] }>(all.queryKey)?.pages).toHaveLength(3);
+  });
+
+  it("a failed second page keeps the first page's rows and a retry asks for the same cursor", async () => {
+    const api = await signedIn("auth_nysa");
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let failing = true;
+    const { calls, seen } = spyOn(api, (q) => failing && q.cursor !== undefined);
+    const opts = oversightInfiniteOptions(calls, "academies", "listAcademies", { limit: 4 });
+    const observer = new InfiniteQueryObserver(qc, { ...opts, retry: false });
+    const unsubscribe = observer.subscribe(() => undefined);
+    try {
+      const first = await observer.refetch();
+      expect(first.data?.pages).toHaveLength(1);
+      const cursor = first.data!.pages[0]!.nextCursor!;
+      expect(cursor).toBeDefined();
+
+      const failed = await observer.fetchNextPage();
+      expect(failed.isFetchNextPageError).toBe(true);
+      // The rows of page one are still there, and more is still to be had.
+      expect(failed.data?.pages).toHaveLength(1);
+      expect(flattenPages(failed.data)).toHaveLength(4);
+      expect(failed.hasNextPage).toBe(true);
+
+      failing = false;
+      const retried = await observer.fetchNextPage();
+      expect(retried.isFetchNextPageError).toBe(false);
+      expect(retried.data?.pages).toHaveLength(2);
+      // Both tries asked for the cursor of page one.
+      const asked = seen.filter((q) => q?.cursor !== undefined).map((q) => q!.cursor);
+      expect(asked).toEqual([cursor, cursor]);
+      expect(flattenPages(retried.data)).toHaveLength(8);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("a row that comes on two pages is the server's to keep once: the pages themselves never repeat", async () => {
+    const api = await signedIn("auth_nysa");
+    const walked: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await api.listAcademies({ limit: 17, cursor });
+      walked.push(...page.items.map((r) => r.academy.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(new Set(walked).size).toBe(walked.length);
   });
 });

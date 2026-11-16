@@ -6,7 +6,6 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import {
-  useAuditEntries,
   useAuditOptions,
   useRecordAuditExport,
   useSetAuditAccessEnd,
@@ -14,7 +13,7 @@ import {
 import { ArrowDownToSquare, ChevronDown, Gear, Lock, Magnifier } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText, DayField } from "@/components/fields";
@@ -22,6 +21,8 @@ import { PersonAvatar, PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
+import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
 import { useAdminText } from "@/components/settings/audit-text";
@@ -48,7 +49,7 @@ import { isPersonRefusal } from "@/lib/person";
  * server sent. An export is recorded and is itself a line.
  */
 
-const PAGE = 25;
+const AUDIT_TABLE = "settings-audit";
 
 function ExportSheet({ range }: { range: { from: string; to: string } }) {
   const { t } = useI18n();
@@ -411,29 +412,35 @@ export function AuditSection({ session }: { session: OversightSession }) {
   const { n, longDate, day } = useFmt();
   const roleName = useRoleName();
   const stack = useSettingsStack();
+  // What is typed searches after a short pause (a request a letter would be a flood).
+  const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
+  useEffect(() => {
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => setQ(searched), 250);
+    return () => clearTimeout(timer);
+  }, [typed, q]);
   const [kind, setKind] = useState(ALL);
   const [official, setOfficial] = useState(ALL);
   const [academy, setAcademy] = useState(ALL);
   const [on, setOn] = useState(ALL);
-  const [limit, setLimit] = useState(PAGE);
   const options = useAuditOptions();
   const query = useMemo(
     () => ({
-      limit,
-      ...(q.trim() ? { q: q.trim() } : {}),
+      ...(q ? { q } : {}),
       ...(kind !== ALL ? { kind: kind as AuditKind } : {}),
       ...(official !== ALL ? { officialId: official } : {}),
       ...(academy !== ALL ? { academyId: academy } : {}),
       ...(on !== ALL ? { from: on, to: on } : {}),
     }),
-    [limit, q, kind, official, academy, on],
+    [q, kind, official, academy, on],
   );
-  const entries = useAuditEntries(query);
-  const set = (change: (value: string) => void) => (value: string) => {
-    setLimit(PAGE);
-    change(value);
-  };
+  // A changed filter or word is another query: the log starts over at its newest entries.
+  const { state: entries, paging } = useCursorList("audit", "listAuditEntries", query, {
+    tableId: AUDIT_TABLE,
+    getId: (e) => e.id,
+  });
 
   return (
     <QueryState query={options} rows={10}>
@@ -453,7 +460,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
             allLabel: t("oversight.audit.filter.allKinds"),
             options: opts.kinds.map((k) => ({ id: k, label: t(`oversight.audit.kind.${k}`) })),
             value: kind,
-            onChange: set(setKind),
+            onChange: setKind,
           },
           {
             id: "official",
@@ -464,7 +471,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
               label: `${text(o.official.name)} · ${roleName(o.role)}`,
             })),
             value: official,
-            onChange: set(setOfficial),
+            onChange: setOfficial,
           },
           {
             id: "academy",
@@ -472,7 +479,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
             allLabel: t("oversight.audit.academy.all"),
             options: opts.academies.map((a) => ({ id: a.id, label: text(a.name) })),
             value: academy,
-            onChange: set(setAcademy),
+            onChange: setAcademy,
           },
           {
             id: "day",
@@ -483,7 +490,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
             }),
             options: days.map((d) => ({ id: d, label: longDate(d) })),
             value: on,
-            onChange: set(setOn),
+            onChange: setOn,
           },
         ];
         return (
@@ -512,8 +519,8 @@ export function AuditSection({ session }: { session: OversightSession }) {
             {opts.access ? <AccessPanel access={opts.access} /> : null}
             <Block
               aside={
-                entries.data ? (
-                  <span className="text-sm text-muted">{n(entries.data.total)}</span>
+                paging.total !== undefined ? (
+                  <span className="text-sm text-muted">{n(paging.total)}</span>
                 ) : null
               }
               title={t("oversight.audit.entries")}
@@ -522,8 +529,8 @@ export function AuditSection({ session }: { session: OversightSession }) {
                 <TextField
                   aria-label={t("oversight.audit.search")}
                   className="min-w-56 flex-1 sm:max-w-80"
-                  value={q}
-                  onChange={set(setQ)}
+                  value={typed}
+                  onChange={setTyped}
                 >
                   <Label className="sr-only">{t("oversight.audit.search")}</Label>
                   <div className="relative">
@@ -540,7 +547,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
                 <Filters
                   filters={filters}
                   onClearAll={() => {
-                    setLimit(PAGE);
+                    setTyped("");
                     setQ("");
                     setKind(ALL);
                     setOfficial(ALL);
@@ -550,8 +557,8 @@ export function AuditSection({ session }: { session: OversightSession }) {
                 />
               </div>
               <QueryState query={entries} rows={8}>
-                {(page) => {
-                  if (page.items.length === 0)
+                {(rows) => {
+                  if (rows.length === 0)
                     return (
                       <EmptyState
                         title={t("oversight.audit.empty.title")}
@@ -559,7 +566,7 @@ export function AuditSection({ session }: { session: OversightSession }) {
                       />
                     );
                   const groups: { day: string; items: AuditEntry[] }[] = [];
-                  for (const e of page.items) {
+                  for (const e of rows) {
                     const d = e.at.slice(0, 10);
                     const last = groups[groups.length - 1];
                     if (last && last.day === d) last.items.push(e);
@@ -577,24 +584,16 @@ export function AuditSection({ session }: { session: OversightSession }) {
                           </ul>
                         </section>
                       ))}
-                      <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                        <span>
-                          {t("oversight.audit.foot", {
-                            shown: n(page.items.length),
-                            total: n(page.total),
-                          })}
-                        </span>
-                        {page.nextCursor !== undefined && limit < 100 ? (
-                          <Button
-                            isPending={entries.isFetching}
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => setLimit((v) => Math.min(v + PAGE, 100))}
-                          >
-                            {t("oversight.audit.older")}
-                          </Button>
-                        ) : null}
-                      </p>
+                      <LoadMoreFoot
+                        bare
+                        extra={<PageSizePicker paging={paging} />}
+                        loadLabel={t("oversight.audit.older")}
+                        paging={paging}
+                        summary={t("oversight.audit.foot", {
+                          shown: n(paging.loaded),
+                          total: n(paging.total ?? paging.loaded),
+                        })}
+                      />
                     </div>
                   );
                 }}

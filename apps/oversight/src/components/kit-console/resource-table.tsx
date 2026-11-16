@@ -17,7 +17,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { CardRow } from "@/components/card-row";
 import { MenuButton } from "@/components/menu-button";
-import { Picker } from "@/components/picker";
+import { selectionNote, skeletonRows } from "@/lib/cursor-list";
+import { useDensity } from "@/lib/density";
 import { useFmt } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
@@ -28,7 +29,9 @@ import { ALL, Filters, type ResourceFilter } from "./filters";
 import { IconButton } from "./icon-button";
 import { InlineHelp, type InlineHelpContent } from "./inline-help";
 import { usePublishListOrder } from "./record-pager";
-import { PAGE_SIZES, useTableMemory, type PageSize, type useListPaging } from "./table-memory";
+import { LoadMoreFoot, PageSizePicker } from "./load-more-foot";
+import { useTableMemory } from "./table-memory";
+import type { CursorPaging } from "./use-cursor-list";
 import { useIsDesktopTable } from "./use-media-query";
 
 /*
@@ -91,6 +94,8 @@ export interface ResourceTableProps<T> {
     total?: number;
     /** The server has more rows of this list than it sent. */
     hasMore?: boolean;
+    /** When the rows were last answered (ms): a refresh that failed says how old they are. */
+    updatedAt?: number;
   };
   columns: readonly ResourceColumn<T>[];
   getRowId: (row: T) => string;
@@ -112,8 +117,8 @@ export interface ResourceTableProps<T> {
   tableId: string;
   sort?: SortState;
   onSortChange?: (sort: SortState) => void;
-  /** The page's paging (`useListPaging(tableId)`): page size and "Show more". */
-  paging?: ReturnType<typeof useListPaging>;
+  /** The page's paging (`useCursorList`): page size, "Load more" and the server's count. */
+  paging?: CursorPaging;
   /** The line in the foot, in place of "Showing N of M". */
   summary?: ReactNode;
   /** Narrowest the grid gets before it scrolls sideways in its own box. */
@@ -230,9 +235,11 @@ function SortMenu<T>({
 }
 
 function LoadingRows({ label }: { label: string }) {
+  // More, thinner rows where the person chose a denser list.
+  const { density } = useDensity();
   return (
     <div aria-busy="true" aria-label={label} className="space-y-3 p-4" role="status">
-      {Array.from({ length: 8 }, (_, i) => (
+      {Array.from({ length: skeletonRows(density) }, (_, i) => (
         <Skeleton key={i} className="h-11 w-full rounded-control" />
       ))}
     </div>
@@ -262,7 +269,7 @@ export function ResourceTable<T>({
   rowOpens,
 }: ResourceTableProps<T>) {
   const t = useT();
-  const { n } = useFmt();
+  const { n, time } = useFmt();
   const viewportDesktop = useIsDesktopTable();
   // The table needs most of its width: in a box much narrower than that (a tablet, the Assistant
   // docked beside the page) the rows are cards, never a table cut at the card's edge.
@@ -279,7 +286,7 @@ export function ResourceTable<T>({
   // Cards only when the box is really too narrow: a table may give up a sixth of its width (its
   // columns wrap a little more) before it stops being a table, and it never scrolls for that.
   const desktop = viewportDesktop && (boxWidth === undefined || boxWidth >= minWidth * 0.85);
-  const { query, rows, total, hasMore } = resource;
+  const { query, rows, total, updatedAt } = resource;
 
   // Per browser, per table: which columns are hidden (table-memory).
   const [mem, remember] = useTableMemory(tableId);
@@ -294,6 +301,12 @@ export function ResourceTable<T>({
   const ids = useMemo(() => (rows ?? []).map(getRowId), [rows, getRowId]);
   usePublishListOrder(tableId, ids);
 
+  // The header box ticks the rows loaded, never every row that matches: the bar says so.
+  const selected = selectionNote({
+    loaded: ids.length,
+    total,
+    ticked: selection ? ids.filter((id) => selection.selected.has(id)).length : 0,
+  });
   const isFiltered = Boolean(search?.value) || filters.some((f) => f.value !== ALL);
   const hasMenu = rowActions.length > 0;
   const opens = (row: T) => rowOpens?.(row) ?? true;
@@ -366,7 +379,7 @@ export function ResourceTable<T>({
               {selection ? (
                 <Table.Column className="w-10" id="__select">
                   <Checkbox
-                    aria-label={t("oversight.kit.table.selectPage")}
+                    aria-label={t("oversight.kit.table.selectLoaded")}
                     slot="selection"
                     variant="secondary"
                   >
@@ -598,18 +611,34 @@ export function ResourceTable<T>({
           className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm text-danger"
           role="alert"
         >
-          {t("oversight.kit.table.staleData")}
+          {updatedAt
+            ? t("oversight.kit.table.staleSince", { time: time(new Date(updatedAt).toISOString()) })
+            : t("oversight.kit.table.staleData")}
           <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
             {t("oversight.state.error.retry")}
           </Button>
         </div>
       ) : null}
+      {selection && selected.partial ? (
+        <p className="px-4 pb-2 text-sm text-muted" role="status">
+          {t("oversight.kit.table.loadedSelected", {
+            loaded: n(ids.length),
+            total: n(total ?? ids.length),
+          })}
+        </p>
+      ) : null}
       <div ref={boxRef} aria-busy={query.isFetching || undefined}>
         {body}
       </div>
       {showFoot ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        paging ? (
+          <LoadMoreFoot
+            extra={<PageSizePicker paging={paging} />}
+            paging={paging}
+            summary={summary}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
             <p className="text-sm text-muted tabular-nums">
               {summary ??
                 t("oversight.kit.table.showing", {
@@ -617,31 +646,8 @@ export function ResourceTable<T>({
                   total: n(total ?? rows?.length ?? 0),
                 })}
             </p>
-            {paging ? (
-              <Picker
-                chip="value"
-                className="w-44"
-                label={t("oversight.kit.table.rowsPerPage")}
-                options={PAGE_SIZES.map((size) => ({
-                  id: String(size),
-                  label: t("oversight.kit.table.perPage", { count: n(size) }),
-                }))}
-                value={String(paging.pageSize)}
-                onChange={(id) => id && paging.setPageSize(Number(id) as PageSize)}
-              />
-            ) : null}
           </div>
-          {paging && hasMore && paging.canShowMore ? (
-            <Button
-              isPending={query.isFetching}
-              size="sm"
-              variant="secondary"
-              onPress={paging.showMore}
-            >
-              {t("oversight.kit.table.showMore")}
-            </Button>
-          ) : null}
-        </div>
+        )
       ) : null}
     </Card>
   );

@@ -134,6 +134,11 @@ export function ErrorState({
       />
       <p className="font-semibold">{t(`oversight.kit.error.${category}.title`)}</p>
       <p className="max-w-sm text-sm text-muted">{t(`oversight.kit.error.${category}.body`)}</p>
+      {isApiError(error) && error.requestId ? (
+        <p className="text-xs text-muted">
+          {t("oversight.kit.error.requestId")}: <span dir="ltr">{error.requestId}</span>
+        </p>
+      ) : null}
       {category === "second_factor" ? (
         <Button size="sm" variant="primary" onPress={() => openStepUp()}>
           {t("oversight.auth.stepUp.open")}

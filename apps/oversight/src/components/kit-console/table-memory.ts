@@ -10,8 +10,6 @@ import { useCallback, useState } from "react";
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 20;
-/** The most rows one request may ask for (`PageQuery.limit`). */
-export const MAX_ROWS = 100;
 
 export interface TableMemory {
   pageSize?: PageSize;
@@ -64,30 +62,4 @@ export function useTableMemory(tableId: string) {
     [tableId],
   );
   return [mem, remember] as const;
-}
-
-/**
- * Paging for a list the server pages by `limit`: the remembered page size is the first page,
- * "Show more" asks for one page more of the same list (up to the server's limit), and a changed
- * filter starts over (`reset`).
- */
-export function useListPaging(tableId: string) {
-  const [mem, remember] = useTableMemory(tableId);
-  const pageSize = mem.pageSize ?? DEFAULT_PAGE_SIZE;
-  const [extra, setExtra] = useState(0);
-  const limit = Math.min(MAX_ROWS, pageSize + extra);
-  return {
-    pageSize,
-    limit,
-    canShowMore: limit < MAX_ROWS,
-    setPageSize: useCallback(
-      (n: PageSize) => {
-        setExtra(0);
-        remember({ pageSize: n });
-      },
-      [remember],
-    ),
-    showMore: useCallback(() => setExtra((e) => e + pageSize), [pageSize]),
-    reset: useCallback(() => setExtra(0), []),
-  };
 }

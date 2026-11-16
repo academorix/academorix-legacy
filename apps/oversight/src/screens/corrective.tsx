@@ -10,7 +10,6 @@ import {
 import {
   useAddCorrectiveActionToCase,
   useCorrectiveAction,
-  useCorrectiveActions,
   useDecideCorrectiveAction,
 } from "@academorix/oversight-api/react";
 import {
@@ -23,7 +22,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
@@ -39,7 +38,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { useOffices } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
@@ -540,14 +539,12 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
   const severity = SEVERITIES.find((s) => s === params.get("severity"));
   const status = STATUSES.find((s) => s === params.get("status"));
   const inspectorId = params.get("inspector") ?? undefined;
-  const q = params.get("q") ?? "";
   const search = params.toString() ? `?${params.toString()}` : "";
   const columns = useColumns(search);
   const offices = useOffices(session);
-  const paging = useListPaging(TABLE);
 
+  // A changed filter or word is another query: the list starts over at its first page.
   const set = (changes: Record<string, string | null>) => {
-    paging.reset();
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -561,17 +558,36 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
     );
   };
 
-  const actions = useCorrectiveActions({
-    ...(scope ? { scope } : {}),
-    ...(severity ? { severity } : {}),
-    ...(status ? { status } : {}),
-    ...(inspectorId ? { inspectorId } : {}),
-    ...(q.trim() ? { q: q.trim() } : {}),
-    limit: paging.limit,
-  });
-  const s = actions.data?.summary;
-  const inspectors = actions.data?.inspectors ?? [];
-  const rowsOnScreen = actions.data?.items;
+  // Typing searches after a short pause. What is typed stays in this component: never in the
+  // address bar or the history (the other filters are in the address, a typed word is not).
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => setQ(searched), 250);
+    return () => clearTimeout(timer);
+  }, [typed, q]);
+
+  const {
+    resource,
+    paging,
+    first: head,
+  } = useCursorList(
+    "inspections",
+    "listCorrectiveActions",
+    {
+      ...(scope ? { scope } : {}),
+      ...(severity ? { severity } : {}),
+      ...(status ? { status } : {}),
+      ...(inspectorId ? { inspectorId } : {}),
+      ...(q ? { q } : {}),
+    },
+    { tableId: TABLE, getId: rowId },
+  );
+  const s = head?.summary;
+  const inspectors = head?.inspectors ?? [];
+  const rowsOnScreen = resource.rows;
   const exportCorrective = rowsOnScreen
     ? () => ({
         head: [
@@ -726,37 +742,34 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
         getRowId={rowId}
         minWidth={1080}
         noMatchHint={
-          actions.data && actions.data.total > 0
-            ? t("oversight.corrective.empty.counted", { total: n(actions.data.total) })
+          resource.total !== undefined && resource.total > 0
+            ? t("oversight.corrective.empty.counted", { total: n(resource.total) })
             : t("oversight.corrective.empty.body")
         }
         paging={paging}
-        resource={{
-          query: actions,
-          rows: actions.data?.items,
-          total: actions.data?.total,
-          hasMore: Boolean(actions.data?.nextCursor),
-        }}
+        resource={resource}
         rowActions={rowActions}
         onRowAction={(row) => open(row.id)}
         rowTitle={(row) => row.number}
         search={{
-          value: q,
-          onChange: (value) => set({ q: value || null }),
+          value: typed,
+          onChange: setTyped,
           label: t("oversight.corrective.search"),
         }}
         summary={
-          actions.data
+          resource.total !== undefined
             ? t("oversight.corrective.listed", {
-                shown: n(actions.data.items.length),
-                total: n(actions.data.total),
+                shown: n(paging.loaded),
+                total: n(resource.total),
               })
             : undefined
         }
         tableId={TABLE}
-        onClearAll={() =>
-          set({ scope: null, severity: null, status: null, inspector: null, q: null })
-        }
+        onClearAll={() => {
+          setTyped("");
+          setQ("");
+          set({ scope: null, severity: null, status: null, inspector: null });
+        }}
       />
       <p className="text-xs text-muted">{t("oversight.corrective.neverAChild")}</p>
 

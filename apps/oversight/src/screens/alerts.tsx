@@ -6,7 +6,7 @@ import type {
   RiskRow,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAcknowledgeAlert, useAlerts, useRiskList } from "@academorix/oversight-api/react";
+import { useAcknowledgeAlert, useRiskList } from "@academorix/oversight-api/react";
 import { Lock, Sliders } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
@@ -28,7 +28,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { AsOfLine, LevelChip, PersonLine, ToneChip } from "@/components/kit";
 import { useOffices } from "@/components/map-filters";
 import { Pressable } from "@/components/pressable";
@@ -368,7 +368,6 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const assignee = params.get("assignee") ?? undefined;
   const offices = useOffices(session);
   const words = useAlertsWords();
-  const paging = useListPaging(ALERTS_TABLE);
   const drawers = useDrawers();
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
@@ -378,8 +377,8 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const acknowledge = useAcknowledgeAlert();
   const [pending, setPending] = useState<string | null>(null);
 
+  // A changed filter, tab or word is another query: the list starts over at its first page.
   const set = (changes: Record<string, string | null>) => {
-    paging.reset();
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -400,28 +399,31 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   useEffect(() => {
     const searched = typed.trim();
     if (searched === q) return;
-    const timer = setTimeout(() => {
-      paging.reset();
-      setQ(searched);
-    }, 250);
+    const timer = setTimeout(() => setQ(searched), 250);
     return () => clearTimeout(timer);
-    // `paging` is new each render; the pause depends only on what was typed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, q]);
 
   const listTab: AlertListTab =
     tab === "mine" ? "mine" : tab === "dismissed" ? "dismissed" : "open";
-  const list = useAlerts({
-    tab: listTab,
-    ...(level ? { level } : {}),
-    ...(signal ? { signal: signal as AlertSignal } : {}),
-    ...(scope ? { scope } : {}),
-    ...(assignee ? { assignee } : {}),
-    ...(q ? { search: q } : {}),
-    limit: paging.limit,
-  });
-  const counts = list.data?.counts;
-  const assignees = list.data?.assignees ?? [];
+  const {
+    resource,
+    paging,
+    first: head,
+  } = useCursorList(
+    "alerts",
+    "listAlerts",
+    {
+      tab: listTab,
+      ...(level ? { level } : {}),
+      ...(signal ? { signal: signal as AlertSignal } : {}),
+      ...(scope ? { scope } : {}),
+      ...(assignee ? { assignee } : {}),
+      ...(q ? { search: q } : {}),
+    },
+    { tableId: ALERTS_TABLE, getId: (row) => row.id },
+  );
+  const counts = head?.counts;
+  const assignees = head?.assignees ?? [];
 
   const scopeFilter: ResourceFilter[] =
     offices.length > 1
@@ -449,7 +451,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
       id: "signal",
       label: t("oversight.alerts.filter.signal"),
       allLabel: t("oversight.alerts.filter.allSignals"),
-      options: (list.data?.signals ?? []).map((s) => ({
+      options: (head?.signals ?? []).map((s) => ({
         id: s,
         label: td(`oversight.alerts.title.${s}`, s, { count: 1 }),
       })),
@@ -505,7 +507,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
     setPicked((prev) => {
       const kept = new Map<string, AlertRow>();
       for (const id of next) {
-        const row = list.data?.items.find((r) => r.id === id) ?? prev.get(id);
+        const row = resource.rows?.find((r) => r.id === id) ?? prev.get(id);
         if (row) kept.set(id, row);
       }
       return kept;
@@ -585,11 +587,11 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
                 {t("oversight.alerts.subtitle", {
                   open: n(counts.open),
                   serious: n(counts.serious),
-                  time: time(list.data?.workedOutAt ?? session.now),
+                  time: time(head?.workedOutAt ?? session.now),
                 })}
               </span>
             ) : null}
-            {list.data ? <AsOfLine at={list.data.workedOutAt} /> : null}
+            {head ? <AsOfLine at={head.workedOutAt} /> : null}
           </span>
         }
         title={t("oversight.nav.alerts")}
@@ -614,12 +616,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
           minWidth={1040}
           noMatchHint={empty}
           paging={paging}
-          resource={{
-            query: list,
-            rows: list.data?.items,
-            total: list.data?.total,
-            hasMore: Boolean(list.data?.nextCursor),
-          }}
+          resource={resource}
           rowActions={rowActions}
           rowTitle={(row) => words.title(row)}
           rowOpens={(row) => row.canOpen}
@@ -629,10 +626,10 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
           onRowAction={(row) => drawers.open({ kind: "alert", id: row.id })}
           search={{ value: typed, onChange: setTyped, label: t("oversight.alerts.search") }}
           summary={
-            list.data
+            resource.total !== undefined
               ? t("oversight.alerts.listed", {
-                  shown: n(list.data.items.length),
-                  total: n(list.data.total),
+                  shown: n(paging.loaded),
+                  total: n(resource.total),
                 })
               : undefined
           }

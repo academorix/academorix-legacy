@@ -32,6 +32,8 @@ import { Button, Chip, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
+import { skeletonRows } from "@/lib/cursor-list";
+import { useDensity } from "@/lib/density";
 import { useFmt } from "@/lib/format";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { StatusChip } from "@/components/kit-console/status-chip";
@@ -513,6 +515,9 @@ export function Panel({
 /** A page or block loading: skeleton rows in one status region (ui.md §5). */
 export function Loading({ rows = 6 }: { rows?: number }) {
   const t = useT();
+  // More, thinner rows where the person chose a denser view.
+  const { density } = useDensity();
+  const count = Math.round((rows * skeletonRows(density)) / skeletonRows("comfortable"));
   return (
     <div
       aria-busy="true"
@@ -520,7 +525,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       className="space-y-3 py-6"
       role="status"
     >
-      {Array.from({ length: rows }, (_, i) => (
+      {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
     </div>

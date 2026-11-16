@@ -3,6 +3,9 @@ import { Table } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { LoadMoreFoot } from "./load-more-foot";
+import type { CursorPaging } from "./use-cursor-list";
+
 import { CardRow } from "@/components/card-row";
 import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
 
@@ -70,6 +73,7 @@ export function SummaryTable<T>({
   rowOpens,
   rowTitle,
   totals,
+  paging,
 }: {
   /** The table's accessible name. */
   caption: string;
@@ -81,6 +85,8 @@ export function SummaryTable<T>({
   phone?: "cards" | "scroll";
   /** A totals line under the table: subtotal, discount, tax, total. */
   totals?: readonly SummaryTotal[];
+  /** A table of a list read a cursor page at a time (`useCursorList`): the foot loads more. */
+  paging?: CursorPaging;
 } & RowTarget<T>) {
   const opens = (row: T) => onRowAction !== undefined && (rowOpens?.(row) ?? true);
   const viewportWide = useIsDesktopTable();
@@ -105,6 +111,11 @@ export function SummaryTable<T>({
   return (
     <div ref={boxRef} className="min-w-0 space-y-2">
       {scroll ? tableView() : cardView()}
+      {paging ? (
+        <div className="-mx-3 -mb-2">
+          <LoadMoreFoot paging={paging} />
+        </div>
+      ) : null}
       {totals?.length ? (
         <dl className="ms-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 px-3 text-sm">
           {totals.map((x) => (

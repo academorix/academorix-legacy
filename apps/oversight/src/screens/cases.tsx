@@ -24,7 +24,7 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ActionLink } from "@/components/pressable";
 import { useOffices } from "@/components/map-filters";
@@ -174,10 +174,8 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const opening = routeSheet.sheet?.name === "open-case";
   const columns = useColumns();
   const offices = useOffices(session);
-  // "Show more" asks for a longer first page of the same list; a changed filter starts over.
-  const paging = useListPaging(CASES_TABLE);
+  // A changed filter, tab or word is another query: the list starts over at its first page.
   const set = (changes: Record<string, string | null>) => {
-    paging.reset();
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -198,28 +196,31 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   useEffect(() => {
     const searched = typed.trim();
     if (searched === q) return;
-    const timer = setTimeout(() => {
-      paging.reset();
-      setQ(searched);
-    }, 250);
+    const timer = setTimeout(() => setQ(searched), 250);
     return () => clearTimeout(timer);
-    // `paging` is new each render; the pause depends only on what was typed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, q]);
 
-  const cases = useCases({
-    ...(q ? { search: q } : {}),
-    ...(step ? { step } : {}),
-    ...(scope ? { scope } : {}),
-    ...(ownerId ? { ownerId } : {}),
-    limit: paging.limit,
-  });
-  const s = cases.data?.summary;
+  const {
+    resource,
+    paging,
+    first: head,
+  } = useCursorList(
+    "cases",
+    "listCases",
+    {
+      ...(q ? { search: q } : {}),
+      ...(step ? { step } : {}),
+      ...(scope ? { scope } : {}),
+      ...(ownerId ? { ownerId } : {}),
+    },
+    { tableId: CASES_TABLE, getId: (row) => row.id },
+  );
+  const s = head?.summary;
   // The owners to choose from: whoever owns a case in view (read without the owner filter, so the
   // choice does not shrink to the one chosen), and the signed-in official first.
   const everyone = useCases({ ...(scope ? { scope } : {}), limit: 100 });
   const owners = new Map<string, string>([[session.official.id, text(session.official.name)]]);
-  for (const row of [...(everyone.data?.items ?? []), ...(cases.data?.items ?? [])])
+  for (const row of [...(everyone.data?.items ?? []), ...(resource.rows ?? [])])
     owners.set(row.owner.id, text(row.owner.name));
 
   const filters: ResourceFilter[] = [
@@ -256,7 +257,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   };
 
   // What the list shows, as a table for the CSV and the print page (no person, no child).
-  const rowsOnScreen = cases.data?.items;
+  const rowsOnScreen = resource.rows;
   const exportCases = rowsOnScreen
     ? (): ExportTable => ({
         head: [
@@ -296,7 +297,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
           <div className="flex flex-wrap items-center gap-3">
             <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
             <ExportMenu build={exportCases} fileName="cases" session={session} surface="cases" />
-            {cases.data?.canIssueSteps ? (
+            {head?.canIssueSteps ? (
               <Button size="sm" variant="primary" onPress={() => routeSheet.open("open-case")}>
                 <Plus aria-hidden className="size-4" />
                 {t("oversight.openCase.action")}
@@ -384,25 +385,20 @@ export function CasesScreen({ session }: { session: OversightSession }) {
         getRowId={rowId}
         minWidth={1080}
         noMatchHint={
-          cases.data && cases.data.total > 0
-            ? t("oversight.cases.empty.counted", { total: n(cases.data.total) })
+          resource.total !== undefined && resource.total > 0
+            ? t("oversight.cases.empty.counted", { total: n(resource.total) })
             : t("oversight.cases.empty.body")
         }
         paging={paging}
-        resource={{
-          query: cases,
-          rows: cases.data?.items,
-          total: cases.data?.total,
-          hasMore: Boolean(cases.data?.nextCursor),
-        }}
+        resource={resource}
         rowActions={rowActions}
         rowTitle={rowId}
         onRowAction={(row) => drawers.open({ kind: "case", id: row.id })}
         summary={
-          cases.data
+          resource.total !== undefined
             ? t("oversight.cases.listed", {
-                shown: n(cases.data.items.length),
-                total: n(cases.data.total),
+                shown: n(paging.loaded),
+                total: n(resource.total),
               })
             : undefined
         }
@@ -415,7 +411,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
         }}
       />
       <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
-      {opening && cases.data?.canIssueSteps ? (
+      {opening && head?.canIssueSteps ? (
         <CaseOpenSheet
           academyId={routeSheet.sheet?.academyId ?? null}
           session={session}

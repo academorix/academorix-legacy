@@ -10,7 +10,7 @@ import type {
   ReportsThrough,
 } from "@academorix/oversight-api";
 import { COMPARE_MAX } from "@academorix/oversight-api";
-import { useAcademies, useRegisterSummary } from "@academorix/oversight-api/react";
+import { useRegisterSummary } from "@academorix/oversight-api/react";
 import { CircleInfo, Clock, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
@@ -30,7 +30,7 @@ import {
   type RowAction,
   type SortState,
 } from "@/components/kit-console/resource-table";
-import { useListPaging } from "@/components/kit-console/table-memory";
+import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import {
   AsOfLine,
@@ -335,12 +335,8 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   const offices = useOffices(session);
   // A link may arrive with an area as its scope: it shows as a chip and can be removed.
   const scopeIsArea = Boolean(filters.scope && !offices.some((o) => o.id === filters.scope));
-  const paging = useListPaging(ACADEMIES_TABLE);
-  // A changed filter or order starts the list over at its first page.
-  const set: typeof write = (changes) => {
-    paging.reset();
-    write(changes);
-  };
+  // A changed filter or order is another query: the list starts over at its first page.
+  const set = write;
   const columns = useColumns();
 
   // Typing searches after a short pause; the address keeps the word.
@@ -365,10 +361,12 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
     ...(filters.through ? { reportsThrough: filters.through } : {}),
     ...(filters.sort ? { sort: SORTS[filters.sort] } : {}),
     ...(filters.descending ? { order: "desc" as const } : {}),
-    limit: paging.limit,
   };
   const summary = useRegisterSummary(filters.scope ? { scope: filters.scope } : {});
-  const list = useAcademies(query);
+  const { resource, paging } = useCursorList("academies", "listAcademies", query, {
+    tableId: ACADEMIES_TABLE,
+    getId: rowId,
+  });
 
   // The rows chosen for the bulk bar, kept across pages and filters (with what the bar needs of
   // them), and the run of visits being planned for them one academy after another.
@@ -380,14 +378,14 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
     setPicked((prev) => {
       const kept = new Map<string, RegisterRow>();
       for (const id of next) {
-        const row = list.data?.items.find((r) => r.academy.id === id) ?? prev.get(id);
+        const row = resource.rows?.find((r) => r.academy.id === id) ?? prev.get(id);
         if (row) kept.set(id, row);
       }
       return kept;
     });
   const nextOfRun = run?.[0];
   const nextRow = nextOfRun ? picked.get(nextOfRun) : undefined;
-  const exportRegister = useRegisterExport(list.data?.items);
+  const exportRegister = useRegisterExport(resource.rows);
 
   const pick = (key: string) => (value: string) => set({ [key]: value === ALL ? null : value });
   const tableFilters: ResourceFilter[] = [
@@ -546,17 +544,12 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         getRowId={rowId}
         minWidth={1040}
         noMatchHint={
-          list.data && list.data.total > 0
-            ? t("oversight.register.empty.counted", { total: n(list.data.total) })
+          resource.total !== undefined && resource.total > 0
+            ? t("oversight.register.empty.counted", { total: n(resource.total) })
             : undefined
         }
         paging={paging}
-        resource={{
-          query: list,
-          rows: list.data?.items,
-          total: list.data?.total,
-          hasMore: Boolean(list.data?.nextCursor),
-        }}
+        resource={resource}
         rowActions={rowActions}
         rowTitle={(row) => text(row.academy.name)}
         onRowAction={(row) => drawers.open({ kind: "academy", id: row.academy.id })}
@@ -564,10 +557,10 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         selection={{ selected: new Set(picked.keys()), onChange: onPick }}
         sort={sort}
         summary={
-          !sort && list.data
+          !sort && resource.total !== undefined
             ? t("oversight.register.listed", {
-                shown: n(list.data.items.length),
-                total: n(list.data.total),
+                shown: n(paging.loaded),
+                total: n(resource.total),
               })
             : undefined
         }

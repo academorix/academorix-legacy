@@ -102,10 +102,18 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       `SummaryTable` (the console's name and props: `columns` of `{ id, header, cell, align }`; local copy
       in `kit-console/summary-table.tsx`, with the row action and phone-scroll additions). Never a raw
       `<table>` or a hand-built HeroUI `Table` (`scripts/check-console-rules.mjs`).
-    - A list of records is `ResourceTable`: the page owns search, filters, sort and the page
-      size (`useListPaging(tableId)`), because every list is paged, filtered and sorted by the
-      server. A header is `sortable` only when the call can order by it; never sort rows in a
-      screen, and never by a number about children.
+    - A list of records is `ResourceTable`: the page owns search, filters and sort, and reads its
+      rows with `useCursorList(root, method, input, { tableId, getId })` (cursor paging over
+      `useOversightInfiniteList`; the first page is the remembered "20 per page"), because every
+      list is paged, filtered and sorted by the server. The foot (`LoadMoreFoot`) shows the
+      server's count ("20 of 1,240"), a "Load more" button (the keyboard way on), the next page
+      asked for by itself when the foot scrolls into view (five pages deep, then the button only)
+      and a failed following page with "Try again" while the rows stay. A changed filter, sort or
+      word is another query key, so the list starts at its first page. The header box of a list
+      with selection ticks the rows loaded and the table says so ("All 20 rows loaded are
+      selected. 214 match"). A header is `sortable` only when the call can order by it; never
+      sort, filter or sum rows in a screen (rule 13), and never by a number about children.
+      Typed search words stay in component state (debounced 250 ms), never in the address.
     - Filters of a list are one `Filters` control (count, removable chips, Clear all). On a work
       surface's toolbar it is `chips={false}`: one menu with the count, "Clear all" inside it, never a
       row of chips.

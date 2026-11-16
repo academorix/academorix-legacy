@@ -197,6 +197,7 @@ export function RailClient({
             ref={prevRef}
             type="button"
           >
+            {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronLeft aria-hidden="true" />
           </button>
           <button
@@ -206,6 +207,7 @@ export function RailClient({
             ref={nextRef}
             type="button"
           >
+            {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronRight aria-hidden="true" />
           </button>
         </span>

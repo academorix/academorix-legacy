@@ -5,7 +5,7 @@
  * (`styles/land/pricing.css`); every word is a sample text read by key from the document
  * (`moment.words`), never typed here. Decorative for the eye, named for a screen reader by `alt`.
  *
- * No `<svg>` is written here: icons are @gravity-ui, the crest is the add-on pages' CSS crest, the
+ * No inline drawing is written here: icons are @gravity-ui, the crest is the add-on pages' CSS crest, the
  * signature is the e-signatures page's stroke, and the pitch and the shirt are CSS shapes.
  */
 import { ArrowRight, Check, Lock, Person, Play, ShoppingBag } from "@gravity-ui/icons";

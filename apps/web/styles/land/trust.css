@@ -1260,7 +1260,7 @@
   .tr-hx-scene > .tr-hx-canvas {
     position: absolute;
     inset-block-start: 0;
-    left: 0;
+    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
     width: 726px;
     height: 510px;
     transform-origin: 0 0;
@@ -1271,7 +1271,7 @@
   }
   .tr-lines {
     position: absolute;
-    left: 0;
+    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
     top: 0;
     fill: none;
     stroke: var(--mark);
@@ -1291,10 +1291,10 @@
     color: var(--muted);
   }
   .tr-hx-col.r {
-    left: 0;
+    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
   }
   .tr-hx-col.h {
-    left: 484px;
+    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
   }
   .tr-hx-card {
     border-radius: var(--radius-lg);
@@ -1317,7 +1317,7 @@
     padding: 0 14px;
   }
   .tr-hx-canvas .tr-hx-p {
-    left: 0;
+    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
     width: 214px;
     height: 84px;
   }
@@ -1332,7 +1332,7 @@
       0 24px 48px -20px color-mix(in oklch, var(--ink) 30%, transparent);
   }
   .tr-hx-canvas .tr-hx-hub {
-    left: 254px;
+    left: 254px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
     top: 150px;
     width: 190px;
     height: 250px;
@@ -1357,7 +1357,7 @@
     padding: 14px;
   }
   .tr-hx-canvas .tr-hx-r {
-    left: 484px;
+    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
     width: 242px;
   }
   .tr-hx-r.dash {

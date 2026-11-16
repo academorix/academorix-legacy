@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 
 import { LOCALES, LOCALE_META, localeOfPath, switchLocalePath } from "@/lib/i18n/locale";
 
-import { useSiteCopy } from "../site/site-copy";
-import { PreferencePicker, type PickerOption } from "./preferences/picker";
+import { useSiteCopy } from "@/components/site/site-copy";
+import { PreferencePicker, type PickerOption } from "./picker";
 
 const OPTIONS: PickerOption[] = LOCALES.map((l) => ({
   id: l,

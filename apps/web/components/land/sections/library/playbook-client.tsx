@@ -193,6 +193,7 @@ export function Playbook({
                 type="button"
                 onClick={() => save({})}
               >
+                {/* rtl-physical: a reset arrow is a rotation, not a direction */}
                 <ArrowRotateLeft aria-hidden="true" className="size-4" />
                 {words.reset}
               </button>

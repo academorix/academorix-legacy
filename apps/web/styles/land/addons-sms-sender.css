@@ -2615,7 +2615,7 @@
 .ao-va-d {
   /* rtl-physical: offset-path coordinates are the scene's own */
   position: absolute;
-  left: 0;
+  left: 0; /* rtl-physical: video-analysis scene coordinates are the picture's own, not reading order */
   top: 0;
   inline-size: 20px;
   block-size: 20px;
@@ -2650,7 +2650,7 @@
 }
 .ao-va-d b {
   position: absolute;
-  left: 100%;
+  left: 100%; /* rtl-physical: video-analysis scene coordinates are the picture's own, not reading order */
   top: 50%;
   translate: 8px -50%;
   padding: 3px 7px;
@@ -2989,7 +2989,9 @@
 }
 .ao-va-mk {
   position: absolute;
-  left: var(--at);
+  left: var(
+    --at
+  ); /* rtl-physical: video-analysis scene coordinates are the picture's own, not reading order */
   top: 50%;
   translate: -50% -50%;
   display: inline-flex;
@@ -3054,7 +3056,9 @@
   position: absolute;
   z-index: 2;
   inset-block: -4px;
-  left: calc(var(--lw) + (100% - var(--lw)) * var(--p));
+  left: calc(
+    var(--lw) + (100% - var(--lw)) * var(--p)
+  ); /* rtl-physical: video-analysis scene coordinates are the picture's own, not reading order */
   inline-size: 2px;
   margin-inline-start: -1px;
   border-radius: 2px;
@@ -3064,7 +3068,7 @@
 .ao-va-ph b {
   position: absolute;
   top: -2px;
-  left: 50%;
+  left: 50%; /* rtl-physical: video-analysis scene coordinates are the picture's own, not reading order */
   translate: -50% -100%;
   padding: 4px 8px;
   border-radius: 7px;

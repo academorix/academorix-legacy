@@ -141,7 +141,7 @@ test("the facts page is indexable in every locale; a draft locale would be held 
   assert.deepEqual([...FACTS_DRAFT_LOCALES], []);
   assert.equal(FACTS_PATH, "/about/facts");
   // The mechanism stays: a locale put back in the list is noindex and out of the sitemap.
-  const route = read("../components/marketing/facts-route.tsx");
+  const route = read("../components/land/routes/facts-route.tsx");
   assert.match(route, /draft\s*\?\s*\{ index: false, follow: true \}/);
   assert.match(route, /alternates: !draft/);
   const sitemap = read("../app/sitemap.ts");

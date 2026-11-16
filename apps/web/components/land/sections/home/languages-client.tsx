@@ -50,6 +50,7 @@ function Console({ l }: { l: Language }) {
       <span className="h3l-row">
         <span className="h3l-crumb">
           <span>{line(l, L.crumb)}</span>
+          {/* rtl-mirrored: .h3l-dirx in home.css */}
           <ChevronRight aria-hidden="true" className="h3l-dirx" />
           <b>{line(l, L.page)}</b>
         </span>
@@ -76,6 +77,7 @@ function Console({ l }: { l: Language }) {
       </span>
       <span className="h3l-act">
         <span className="h3l-back">
+          {/* rtl-mirrored: .h3l-dirx in home.css */}
           <ArrowLeft aria-hidden="true" className="h3l-dirx" />
           {line(l, L.back)}
         </span>
@@ -94,6 +96,7 @@ function Phone({ l, i }: { l: Language; i: number }) {
         <PhoneCrop show={0.62} theme="light" width={210}>
           <div aria-hidden="true" className="h3l-ps" dir={l.dir} lang={l.code}>
             <span className="h3l-pn">
+              {/* rtl-mirrored: .h3l-dirx in home.css */}
               <ArrowLeft aria-hidden="true" className="h3l-dirx" />
               {line(l, L.pn)}
             </span>
@@ -186,6 +189,7 @@ export function LanguagesDemo({
               {p.key === "mirror" ? (
                 <>
                   <span className="h3l-d1a">
+                    {/* rtl-physical: proof picture, the h3l-flip animation turns it with the layout */}
                     <ArrowLeft className="size-4" />
                   </span>
                   <span className="h3l-d1b">

@@ -17,8 +17,8 @@ import { breadcrumbLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
-import { DocPage } from "./doc-page";
-import { JsonLd } from "./json-ld";
+import { DocPage } from "../doc-page";
+import { JsonLd } from "../util/json-ld";
 
 /**
  * A document in a locale. A pending translation shows a notice: for legal documents the

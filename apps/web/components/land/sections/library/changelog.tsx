@@ -44,6 +44,7 @@ export async function LibraryChangelogTop({
           {kit ? (
             <nav aria-label={kit.words.breadcrumb} className="rs-crumb">
               <a href={localePath("/resources", locale)}>{kit.words.resources}</a>
+              {/* rtl-mirrored: .rs-crumb svg in library.css */}
               <ArrowRight aria-hidden="true" />
               <span aria-current="page">{kit.words.whatsNew}</span>
             </nav>
@@ -87,6 +88,7 @@ export async function LibraryChangelogTop({
               <p>{latest.summary}</p>
               <a className="ld-more self-start" href={`#${latest.slug}`}>
                 {kit.changelog.read}
+                {/* rtl-mirrored: .rs-btn svg in library.css */}
                 <ArrowRight aria-hidden="true" />
               </a>
             </div>

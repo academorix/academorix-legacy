@@ -77,7 +77,7 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
             </div>
             <Lift className="csl-lift">
               <span aria-hidden="true" className="csl-pbtn">
-                <ChevronLeft />
+                <ChevronLeft className="rtl:-scale-x-100" />
               </span>
               <span
                 aria-hidden="true"
@@ -88,7 +88,7 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
                 <Play />
               </span>
               <span aria-hidden="true" className="csl-pbtn">
-                <ChevronRight />
+                <ChevronRight className="rtl:-scale-x-100" />
               </span>
               <span className="csl-pstep">
                 <b>{lift.title}</b>

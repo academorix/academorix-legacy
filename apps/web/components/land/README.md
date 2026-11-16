@@ -335,8 +335,7 @@ that exists; never invent a hero, a product bar or a page from the documents alo
 Ported from the Landing Motion Lab with its timings and curves (`--motion-*`, `--ease-burst / drive /
 sweep / press`, the 12 degree lean, mirrored in right to left). Files: `kit/motion.tsx` (server
 primitives), `kit/motion-client.tsx` (the one script), `kit/rail.tsx` + `kit/rail-client.tsx`,
-`styles/land/motion.css` (imported in `styles/globals.css`, outside any `@layer`). Demo: `/live-lab/motion`
-(scratch, deleted before release).
+`styles/land/motion.css` (imported in `styles/globals.css`, outside any `@layer`).
 
 How it works
 - Mount `<MotionRuntime />` once per page (it belongs in `shell/root-shell.tsx`; until the shell mounts it, a page that uses a primitive mounts it itself, as the demo does; a second mount is harmless). It is the ONLY script: one

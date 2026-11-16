@@ -273,6 +273,7 @@ function PitchScene({
           <span
             className={cn("ao-va-ev", `e${i + 1}`)}
             key={e.kind}
+            // rtl-physical: event coordinates are the picture's own, the pitch does not mirror
             style={{ left: x, top: y } as CSSProperties}
           >
             <Ic name={e.kind} />

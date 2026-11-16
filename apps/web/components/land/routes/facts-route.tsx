@@ -24,7 +24,7 @@ import { INDEXABLE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/sit
 
 import { Bars, Eyebrow, More, Slab, Title } from "@/components/land/kit/base";
 
-import { JsonLd } from "./json-ld";
+import { JsonLd } from "../util/json-ld";
 
 type Params = { params: Promise<{ locale: string }> };
 

@@ -53,6 +53,7 @@ export function SectionFailure({
             type="button"
             onClick={onRetry}
           >
+            {/* rtl-physical: a retry arrow is a rotation, not a direction */}
             <ArrowRotateRight aria-hidden="true" className="size-4" />
             {copy.retry}
           </button>

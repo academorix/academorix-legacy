@@ -166,6 +166,7 @@ function Rollup({ r }: { r: EntRollup }) {
             <span className="en-narrow">{r.group.metaPhone ?? r.group.meta}</span>
           </span>
           <span className="en-asof">
+            {/* rtl-physical: a refresh arrow is a rotation, not a direction */}
             <ArrowRotateRight />
             {r.group.asOf}
           </span>

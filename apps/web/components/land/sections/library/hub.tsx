@@ -138,6 +138,7 @@ export async function LibraryHubTop({ section, site, doc }: SectionProps<Library
                 <span className="rs-act">
                   <span className="rs-btn">
                     {section.featured.cta}
+                    {/* rtl-mirrored: .rs-btn svg in library.css */}
                     <ArrowRight aria-hidden="true" />
                   </span>
                   <span className="rs-meta">{section.featured.note}</span>

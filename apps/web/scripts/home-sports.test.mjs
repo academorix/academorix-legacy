@@ -39,28 +39,27 @@ test("the sport routes the links rely on exist", () => {
     assert.ok(existsSync(join(WEB, file)), `${file} is missing`);
 });
 
-test("the home switcher builds its links with switcherHref", () => {
-  // The component is TSX (not importable here): make sure it uses the tested function and has
-  // no hand-built sport path left.
-  const src = readFileSync(join(WEB, "components/marketing/home/sections.tsx"), "utf8");
-  assert.match(src, /href: switcherHref\(slug, pages, site\.locale\)/);
-  assert.doesNotMatch(src, /`\/sports\/\$\{/);
+test("the home switcher hand-builds no sport path", () => {
+  // The component is TSX (not importable here): the sport links of the home go through
+  // switcherHref (tested below); the switcher itself writes no `/sports/${slug}` by hand.
+  for (const file of [
+    "components/land/sections/home/sport-switcher.tsx",
+    "components/land/sections/home/index.tsx",
+  ]) {
+    const src = readFileSync(join(WEB, file), "utf8");
+    assert.doesNotMatch(src, /`\/sports\/\$\{/, `${file} builds a sport path by hand`);
+  }
 });
 
+// The 2026-11 home shows one shelf of sport cards (`homeSportCards`, no link per sport) and one link
+// to the sports index; every sport of the registry has a card and a page of its own on the site.
 for (const locale of ["en", "ar", "ru"]) {
   const prefix = locale === "en" ? "" : `/${locale}`;
-  test(`${locale}: every sport link on the home resolves to an existing route`, () => {
-    const switcher = sectionOf("sportSwitcher");
-    assert.ok(switcher, "the home page has no sport switcher");
-    const dead = [];
-    for (const slug of switcher.sports) {
-      const href = switcherHref(slug, sportPages, locale);
-      if (href === undefined) continue;
-      const page = href.match(new RegExp(`^${prefix}/sports/([^/?#]+)$`))?.[1];
-      if (href !== `${prefix}/sports` && !(page && sportPages.includes(page)))
-        dead.push(`${slug} → ${href}`);
-    }
-    assert.deepEqual(dead, []);
+  test(`${locale}: the home's sport link resolves to an existing route`, () => {
+    const shelf = sectionOf("homeSportCards");
+    assert.ok(shelf, "the home page has no sport cards shelf");
+    assert.equal(shelf.link.href, "/sports");
+    assert.equal(switcherHref("generic", sportPages, locale), `${prefix}/sports`);
   });
 }
 
@@ -74,10 +73,11 @@ test("switcherHref: localised page links, the index for the universal profile, n
   assert.equal(switcherHref("volleyball", pages, "ar"), undefined);
 });
 
-test("registry sports without a page stay in the switcher, unlinked", () => {
-  const switcher = sectionOf("sportSwitcher");
+test("the home's shelf holds a card for every registry sport, and every one has a page", () => {
+  const shelf = sectionOf("homeSportCards");
+  const onShelf = new Set(shelf.cards.map((c) => c.card.sport));
   for (const key of REGISTRY_SPORTS) {
-    assert.ok(switcher.sports.includes(key), `${key} left the switcher`);
+    assert.ok(onShelf.has(key), `${key} left the shelf`);
     if (!sportPages.includes(key))
       assert.equal(
         switcherHref(key, sportPages, "ar"),
@@ -90,7 +90,7 @@ test("registry sports without a page stay in the switcher, unlinked", () => {
 test("the home's sport numbers are counted from the registry and the sport pages", () => {
   assert.equal(REGISTRY_SPORT_COUNT, REGISTRY_SPORTS.length);
   assert.equal(SPORT_PAGE_COUNT, sportPages.filter((s) => REGISTRY_SPORTS.includes(s)).length);
-  const fact = sectionOf("facts").items.find((i) => i.label.startsWith("sports coded"));
+  const fact = sectionOf("homeFacts").items.find((i) => i.label.startsWith("sports coded"));
   assert.equal(fact.value, String(REGISTRY_SPORTS.length));
   const faq = sectionOf("faq").items.find((i) => i.q === "Which sports does it support?");
   assert.equal(faq.a, SPORTS_FAQ_ANSWER);

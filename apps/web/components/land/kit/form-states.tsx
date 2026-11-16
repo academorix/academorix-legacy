@@ -186,5 +186,6 @@ export function StateTile({
 
 /** The icon a retry button carries. */
 export function RetryIcon() {
+  // rtl-physical: a clockwise retry arrow is a rotation, not a direction
   return <ArrowRotateRight aria-hidden="true" className="fs-retry-i" />;
 }

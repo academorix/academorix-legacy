@@ -1610,17 +1610,17 @@
    first line (the breadcrumb row), and the chip rests by the list it speaks about. */
 .mm-staff-hero .axl .hx-card[style*="top:-28px"] {
   top: 56px !important;
-  right: 48px !important;
+  right: 48px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
 }
 .mm-staff-hero .axl .hx-card[style*="top:-28px"] .hx-row:last-child {
   display: none;
 }
 .mm-staff-hero .axl .hx-card[style*="top:372px"] {
   top: 388px !important;
-  right: 48px !important;
+  right: 48px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
   height: 312px !important;
 }
 .mm-staff-hero .axl .hx-chip {
   top: 648px !important;
-  left: 240px !important;
+  left: 240px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
 }

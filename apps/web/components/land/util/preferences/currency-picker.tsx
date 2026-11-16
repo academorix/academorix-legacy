@@ -1,6 +1,6 @@
 "use client";
 
-import { useSiteCopy } from "../../site/site-copy";
+import { useSiteCopy } from "@/components/site/site-copy";
 import { CURRENCY_FLAG, isSupportedCurrency, setCurrency, useCurrency } from "./currency";
 import { PreferencePicker, type PickerOption } from "./picker";
 

@@ -133,6 +133,7 @@ export function AnnouncementBarView({
           <span aria-hidden="true" className="ld-annc-l-p">
             {bar.text}
           </span>
+          {/* rtl-mirrored: .ld-more svg in land.css / kit-rules.css */}
           {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
         </SiteLink>
       </p>

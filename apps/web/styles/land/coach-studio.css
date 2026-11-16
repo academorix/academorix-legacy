@@ -37,7 +37,7 @@
   .csl-iso {
     position: absolute;
     top: 0;
-    left: 0;
+    left: 0; /* rtl-physical: pitch / board coordinates are physical */
     width: 0;
     height: 0;
     transform-style: preserve-3d;
@@ -95,7 +95,7 @@
   }
   .csl-ptag {
     position: absolute;
-    left: 2%;
+    left: 2%; /* rtl-physical: pitch / board coordinates are physical */
     top: 2.6%;
     display: inline-flex;
     align-items: center;
@@ -223,7 +223,7 @@
     position: absolute;
     z-index: 6;
     top: 20px;
-    left: 20px;
+    left: 20px; /* rtl-physical: pitch / board coordinates are physical */
     display: flex;
     align-items: center;
     gap: 12px;
@@ -409,7 +409,7 @@
     }
     .csl-ebar {
       top: 12px;
-      left: 12px;
+      left: 12px; /* rtl-physical: pitch / board coordinates are physical */
       height: 34px;
       gap: 10px;
       padding: 0 12px 0 10px;

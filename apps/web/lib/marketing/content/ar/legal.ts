@@ -149,8 +149,8 @@ export const STRINGS: Record<string, string> = {
   "marketing messages.": "الرسائل التسويقية.",
   "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.":
     "يجب على الأكاديمية احترام هذه الخيارات، ولا يجوز لها أن تطلب منّا معالجة بيانات طفل لغرض رفضه ولي الأمر أو سحب موافقته عليه.",
-  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
-    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وكذلك إدارة حالات حماية الأطفال في خطتي Business وEnterprise. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
+  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
+    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وإدارة حالات حماية الأطفال. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
   "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.":
     "تُحفظ المعلومات الطبية في مخزن منفصل ومعزول. وتتحمّل الأكاديمية المسؤولية عن دقتها. والخدمة ليست جهازاً طبياً ولا تُقدّم مشورة طبية. وفي حالات الطوارئ، اتصل بخدمات الطوارئ المحلية.",
   "8. Your data": "8. بياناتك",
@@ -232,7 +232,7 @@ export const STRINGS: Record<string, string> = {
     "تظل سارية بعد انتهاء هذه الشروط البنود التي يُفترض بطبيعتها أن تظل سارية، بما فيها البنود المتعلقة بالرسوم المستحقة والسرية والمسؤولية والتعويضات والقانون الواجب التطبيق.",
   "15. Warranties and disclaimers": "15. الضمانات وإخلاء المسؤولية",
   "We will provide the Service with reasonable skill and care, and it will perform materially as described in its documentation. If it does not, tell us and we will fix it. If we cannot fix it within a reasonable time, you may end the affected subscription and we will refund prepaid fees for the unused period.":
-    "سنُقدّم الخدمة بمهارة وعناية معقولتين، وستعمل بصورة مطابقة جوهرياً لما هو موضّح في وثائقها. وإن لم تكن كذلك، فأبلغنا وسنُصلحها. وإذا تعذّر علينا إصلاحها خلال مدة معقولة، جاز لك إنهاء الاشتراك المتأثر، وسنردّ الرسوم المدفوعة مقدّماً عن الفترة غير المستخدمة.",
+    "سنُقدّم الخدمة بمهارة وعناية معقولتين، وستعمل بصورة مطابقة جوهرياً لما هو موضّح في وثائقها. وإن لم تكن كذلك، فأبلغنا وسنُصلحها. وإذا تعذر علينا إصلاحها خلال مدة معقولة، جاز لك إنهاء الاشتراك المتأثر، وسنردّ الرسوم المدفوعة مقدّماً عن الفترة غير المستخدمة.",
   "Each party confirms that it has the authority to enter into these Terms and will comply with the laws that apply to it.":
     "يؤكّد كل طرف أنه يتمتّع بالصلاحية اللازمة لإبرام هذه الشروط، وأنه سيلتزم بالقوانين السارية عليه.",
   "Apart from what these Terms say expressly, and to the extent the law allows, the Service is provided “as is”. We do not promise that it will be uninterrupted or error-free. The Service does not replace professional medical, legal or safeguarding advice.":
@@ -427,8 +427,6 @@ export const STRINGS: Record<string, string> = {
     "Anthropic — Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. يُعالَج في الولايات المتحدة، ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — قراءة المستندات الممسوحة ضوئياً التي تستوردها الأكاديمية. تُعالَج في الاتحاد الأوروبي (أيرلندا).",
-  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.":
-    "Intercom — محادثة الدعم داخل التطبيق لموظفي الأكاديمية، فقط إذا استخدمناها بدلاً من محادثة الدعم الخاصة بنا التي تعمل على خوادمنا في الإمارات. مستضافة في الاتحاد الأوروبي.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "سيتم تأكيد هذه القائمة قبل الإتاحة العامة. وتُنشر القائمة الحالية، بما في ذلك أماكن معالجة كل مزوّد للبيانات، في مركز الثقة الخاص بنا.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
@@ -567,7 +565,7 @@ export const STRINGS: Record<string, string> = {
   "The Academy authorises us to engage the sub-processors listed in Annex C. We bind each one by a written contract to data protection obligations no less protective than this DPA, and we remain responsible for their performance.":
     "تأذن الأكاديمية لنا بالاستعانة بالمعالِجين الفرعيين المدرجين في الملحق (ج). ونُلزم كلاً منهم بموجب عقد مكتوب بالتزامات لحماية البيانات لا تقل حمايةً عما تنص عليه هذه الاتفاقية، ونظل مسؤولين عن أدائهم.",
   "We will give at least 30 days' notice of a new or replacement sub-processor, by email and in our Trust Center. The Academy may object on reasonable data protection grounds within that period. If we cannot resolve the objection, the Academy may end the affected part of the Service, and we will refund prepaid fees for the period after it ends.":
-    "سنرسل إشعاراً قبل 30 يوماً على الأقل من الاستعانة بمعالِج فرعي جديد أو بديل، عبر البريد الإلكتروني وفي مركز الثقة لدينا. ويجوز للأكاديمية الاعتراض خلال تلك المدة لأسباب معقولة تتعلق بحماية البيانات. وإذا تعذّر علينا معالجة الاعتراض، جاز للأكاديمية إنهاء الجزء المتأثر من الخدمة، وسنردّ الرسوم المدفوعة مقدماً عن الفترة التالية لإنهائه.",
+    "سنرسل إشعاراً قبل 30 يوماً على الأقل من الاستعانة بمعالِج فرعي جديد أو بديل، عبر البريد الإلكتروني وفي مركز الثقة لدينا. ويجوز للأكاديمية الاعتراض خلال تلك المدة لأسباب معقولة تتعلق بحماية البيانات. وإذا تعذر علينا معالجة الاعتراض، جاز للأكاديمية إنهاء الجزء المتأثر من الخدمة، وسنردّ الرسوم المدفوعة مقدماً عن الفترة التالية لإنهائه.",
   "8. Data location and international transfers": "8. موقع البيانات ونقلها عبر الحدود",
   "Customer Personal Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
     "تُستضاف البيانات الشخصية للعميل في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، كما هو مُفصَح عنه في مركز الثقة لدينا. وسنُبلغ الأكاديمية قبل نقل بياناتها إلى منطقة استضافة أخرى.",
@@ -755,7 +753,7 @@ export const STRINGS: Record<string, string> = {
     "يُسجَّل خروجك من جميع الأجهزة فوراً، ولا يعود بإمكانك تسجيل الدخول. ولا يغيّر تكرار الطلب شيئاً.",
   "2. Ask us without the app": "2. اطلب منا الحذف دون التطبيق",
   "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
-    "إذا تعذّر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
+    "إذا تعذر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
   "3. What we delete": "3. ما الذي نحذفه",
   "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
     "عند طلبك، ننهي جميع جلساتك ونرفض أي تسجيل دخول جديد. وبعد 30 يوماً نمحو بيانات حسابك:",

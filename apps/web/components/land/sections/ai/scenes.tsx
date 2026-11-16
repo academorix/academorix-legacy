@@ -12,7 +12,7 @@
 import { ArrowRight, CircleCheck, Lock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
-import { useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
@@ -755,34 +755,48 @@ function Controls({ scene, t }: SceneProps) {
 /** The middle of the arc to the US, where its words sit. */
 const MID = { x: (PLACES.uae.x + PLACES.us.x) / 2, y: (PLACES.uae.y + PLACES.us.y) / 2 };
 
-const noSubscribe = () => () => {};
-
 /**
- * The land as a faint dot map of the brand's slanted ticks: one path, built in the browser only
- * (about 3,000 ticks would weigh down the page's HTML), physical because geography does not mirror.
+ * The land as a faint dot map of the brand's slanted ticks, drawn on a canvas in the browser only
+ * (about 3,000 ticks would weigh down the page's HTML, and a canvas is not a hand-drawn illustration).
+ * Physical because geography does not mirror.
  */
 function WorldDots() {
-  const client = useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
-  const d = useMemo(
-    () =>
-      client
-        ? landDots()
-            .map(
-              (p) => `M${(p.x * 1000 - 1.6).toFixed(1)} ${(p.y * 1000 + 0.9).toFixed(1)}l3.2-1.8`,
-            )
-            .join("")
-        : "",
-    [client],
-  );
-  return (
-    <svg preserveAspectRatio="none" viewBox="0 0 1000 1000">
-      <path d={d} />
-    </svg>
-  );
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const draw = () => {
+      const size = Math.max(
+        1,
+        Math.round(cv.clientWidth * Math.min(2, window.devicePixelRatio || 1)),
+      );
+      cv.width = size;
+      cv.height = size;
+      const g = cv.getContext("2d");
+      if (!g) return;
+      g.clearRect(0, 0, size, size);
+      g.strokeStyle = getComputedStyle(cv).color;
+      g.lineWidth = Math.max(1, size * 0.0016);
+      g.beginPath();
+      for (const p of landDots()) {
+        const x = p.x * size;
+        const y = p.y * size;
+        g.moveTo(x - size * 0.0016, y + size * 0.0009);
+        g.lineTo(x + size * 0.0016, y - size * 0.0009);
+      }
+      g.stroke();
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(cv);
+    const mo = new MutationObserver(draw);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  return <canvas ref={ref} />;
 }
 
 function Safety({ scene, t }: SceneProps) {

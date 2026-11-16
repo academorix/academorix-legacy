@@ -1,7 +1,151 @@
 /**
- * New section types of the "demo" area — mirrors
- * `apps/web/lib/marketing/content/schema/land/demo.ts` field for field.
+ * The "demo" area (`/demo`) — mirrors `apps/web/lib/marketing/content/schema/land/demo.ts` field
+ * for field. It adds no section type: `demoBookingCopy` is the optional `booking` field of the
+ * existing `demoBooking` section (`../core.ts`), the words around the coded demo request form.
+ *
+ * Tokens the site fills: `{name}` (the visitor's first name), `{email}` (the address they typed),
+ * `{academy}`, `{address}` (our contact address from Site settings → Contact) and `{reference}`
+ * (the request's short reference, shown only when the server returns it).
  */
-import type { defineSection } from "../../helpers";
+import { type defineSection, obj, str, strList, text, typed } from "../../helpers";
+
+const TOKENS =
+  "Tokens filled by the site: {name}, {email}, {academy}, {address} (our contact address), {reference}.";
+
+const failure = (name: string, title: string, aside: boolean) =>
+  obj(
+    name,
+    [
+      str("lead", { required: true, description: "Bold start of the alert." }),
+      text("body", { required: true, rows: 2, description: TOKENS }),
+      str("action", { required: true, description: "The action's label." }),
+      ...(aside ? [str("aside", { description: "A short line beside the action." })] : []),
+      text("fine", { required: true, rows: 2, description: "The line under the action." }),
+    ],
+    { required: true, title },
+  );
+
+/** The optional `booking` field of `demoBooking`. */
+export const demoBookingCopy = obj(
+  "booking",
+  [
+    obj(
+      "picker",
+      [
+        str("done", { required: true, description: '"Done": closes the phone sheet.' }),
+        str("clear", { required: true, description: '"Clear": empties the sports.' }),
+        str("selected", { required: true, description: '"{count} selected".' }),
+        str("remove", {
+          required: true,
+          description: '"Remove {label}": a chip\'s remove button.',
+        }),
+        str("close", { required: true, description: '"Close": the sheet\'s close button.' }),
+        str("search", {
+          required: true,
+          description: '"Search": the search field of a list longer than 7 options (sports).',
+        }),
+        str("noMatches", {
+          required: true,
+          description: '"No matches for "{query}"": {query} is what was typed.',
+        }),
+        str("clearSearch", { required: true, description: '"Clear search".' }),
+      ],
+      {
+        required: true,
+        title: "Pickers",
+        description: "The small words of the country and sports pickers.",
+      },
+    ),
+    str("nextTitle", { required: true, title: "What happens next (heading)" }),
+    strList("next", {
+      required: true,
+      title: "What happens next",
+      description: "The same three steps as the acknowledgement email.",
+    }),
+    str("trialPrompt", { required: true, description: '"Rather try it yourself first?"' }),
+    typed("trial", "linkRef", {
+      required: true,
+      description: "The free trial link (href console:/sign-up).",
+    }),
+    str("formTitle", { required: true, description: '"Tell us about your academy".' }),
+    str("consentName", {
+      required: true,
+      description: "The consent box's name in the error summary.",
+    }),
+    text("privacy", {
+      required: true,
+      rows: 2,
+      description: "The line under the form; {link} is replaced by the privacy link.",
+    }),
+    typed("privacyLink", "linkRef", { required: true }),
+    str("flag", { required: true, description: "Accessible name of the UAE flag." }),
+    obj(
+      "done",
+      [
+        str("chip", { required: true }),
+        str("reference", { required: true }),
+        str("title", { required: true, description: "The name is painted on the lime slab." }),
+        text("body", { required: true, rows: 2, description: TOKENS }),
+        typed("primary", "linkRef", { required: true }),
+        typed("more", "linkRef", { required: true }),
+        text("help", { required: true, rows: 2, description: TOKENS }),
+        text("helpNoReference", { required: true, rows: 2, description: TOKENS }),
+        obj(
+          "ack",
+          [
+            str("from", { required: true }),
+            str("subject", { required: true }),
+            str("to", {
+              required: true,
+              description: `${TOKENS} {date}: when the request was sent, in the page's language.`,
+            }),
+            str("eyebrow", { required: true }),
+            str("title", { required: true }),
+            str("intro", { required: true }),
+            str("reference", { required: true }),
+            text("reply", { required: true, rows: 2 }),
+            text("reason", { required: true, rows: 2 }),
+            text("alt", { required: true, rows: 2, description: TOKENS }),
+            text("caption", { required: true, rows: 2 }),
+          ],
+          {
+            required: true,
+            title: "Acknowledgement email",
+            description:
+              "The email as it lands (@academorix/emails lead-acknowledged); keep it in step with the template.",
+          },
+        ),
+      ],
+      { required: true, title: "Done state" },
+    ),
+    obj(
+      "failed",
+      [
+        str("kept", { required: true }),
+        obj("keptLabels", [str("academy", { required: true }), str("sports", { required: true })], {
+          required: true,
+          title: "Kept answers: short labels",
+          description:
+            'Short labels of the kept answers ("Academy", "Sports"); name and email keep the form\'s labels.',
+        }),
+        str("edit", { required: true }),
+        failure("retry", "Not sent: try again", true),
+        obj(
+          "offline",
+          [str("lead", { required: true }), text("body", { required: true, rows: 2 })],
+          { required: true, title: "Offline" },
+        ),
+        failure("wait", "Too many requests: wait", false),
+        failure("mail", "Form switched off: email us", false),
+      ],
+      { required: true, title: "When a request does not go through" },
+    ),
+  ],
+  {
+    title: "Around the form (2026-11 design)",
+    description:
+      "Next steps, the done state and the failed states. Field labels and messages are Site settings → Forms.",
+  },
+);
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [];

@@ -2,32 +2,80 @@
  * Documents of the "ai" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * `/ai` is the Academorix AI journey: one training session followed through the engine, Sidekick,
- * the agents, the vision system, the academy's controls and the promises. Every claim is traced to
- * the code in `apps/web/components/land/sections/ai/JOURNEY-NOTES.md` (section 3). Every AI feature
- * here launches on day 1 (owner, 2026-11-14), so no step carries a "Coming" chip.
+ * `/ai` (boards LandAIPageP1 to P3, canvas v43, with the journey of the AI journey session restored,
+ * `components/land/sections/ai/JOURNEY-NOTES.md`): Academorix AI. The sport carousel hero, then
+ * "Academorix AI at work" as one scroll over a pinned stage (the engine, Sidekick, agents, vision,
+ * controls, safety), then what comes out for each group of people, for coaches, for the office,
+ * credits on every plan, consent and data use, questions, the previous / next cards and the closing
+ * band. The product bar (drawn by the shell; this page's topics are kept by hand in
+ * `lib/marketing/product-bar.ts`) links to the journey's six chapter anchors (how-it-works, sidekick,
+ * agents, vision, controls, safety), then for-coaches, for-the-office, credits, safety-and-privacy
+ * (the consent section) and questions. Every AI feature launches on day 1
+ * (owner, 2026-11-14), so a step carries no "Coming" chip.
  *
- * Numbers come from the price book: the FAQ is written with the figures from `@academorix/domain`,
- * the journey's words carry `{credits.<plan>}` / `{video.<plan>}` tokens the page fills.
+ * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,
+ * trial days), never typed; every price is a price token the content loader fills from the public
+ * catalogue (`lib/marketing/prices/tokens.ts`). AI processing in the United States or the European
+ * Union is the one exception to UAE storage; nothing sent is used to train models.
  */
 import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_IDS,
   AI_TOKEN_CREDITS_PER_MONTH,
-  AI_TRIAL_TOKEN_CREDITS,
+  SIDEKICK_PACKS,
+  SIDEKICK_PACK_IDS,
+  TRIAL_DAYS,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
 } from "@academorix/domain";
 
+import { price as priceToken } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc } from "../../schema";
+import type { AnyDoc, ProductShot } from "../../schema";
+
+/* ------------------------------------------------------------------------- price book */
 
 const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
 /** Footage hours a month: videos × the minutes one video covers (price book D5). */
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
+const planPrice = (p: AcademyPlanId) =>
+  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${priceToken(`plan.${p}.month`)}`;
 
-/** "Which plans include it?", written with the price book's figures (the dictionaries build the same key). */
-export const AI_PLANS_ANSWER = `Every plan. Sidekick credits a month: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")}, and ${n(AI_TRIAL_TOKEN_CREDITS)} during the free trial. Match video has its own allowance: ${hours("starter")}, ${hours("pro")}, ${hours("business")} or ${hours("enterprise")} hours of footage a month. Unused allowance does not roll over, extra packs can be bought, and an academy can set a lower cap.`;
+/** "500 credits for <price>, 2,000 for <price>, 10,000 for <price>" (a token each). */
+const PACKS = SIDEKICK_PACK_IDS.map((id, i) => {
+  const pack = SIDEKICK_PACKS[id];
+  const cost = priceToken(`pack.${id}`);
+  return i === 0 ? `${n(pack.credits)} credits for ${cost}` : `${n(pack.credits)} for ${cost}`;
+}).join(", ");
+
+const plan = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
+
+/**
+ * "Which plans include it?", written with the price book's figures (the Arabic and Russian
+ * dictionaries import this key).
+ */
+export const AI_PLANS_ANSWER = `Every plan. ${plan("starter")} has ${credits("starter")} credits a month, ${plan("pro")} ${credits("pro")}, ${plan("business")} ${credits("business")} and ${plan("enterprise")} ${credits("enterprise")}. Unused credits don't roll over, and extra packs can be bought.`;
+
+/* ---------------------------------------------------------------------------------- shots */
+
+/** The screen captured from the boards (`scripts/land-shot.mjs`, canvas v43) beside "what comes out". */
+const SHOTS = {
+  draft: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
+    flush: ["b"],
+    src: "/shots/ai/answer-draft.webp",
+    width: 1368,
+    height: 1503,
+    alt: "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used",
+    caption: "The words, the figures, the draft and the five records it used.",
+  },
+} satisfies Record<string, ProductShot>;
+
+/* ----------------------------------------------------------------------------------- page */
 
 export const DOCS: AnyDoc[] = [
   {
@@ -221,7 +269,7 @@ export const DOCS: AnyDoc[] = [
             ],
           },
           {
-            anchor: "assistant",
+            anchor: "sidekick",
             number: "02",
             label: "Sidekick",
             time: "Wednesday, 08:00",
@@ -634,58 +682,241 @@ export const DOCS: AnyDoc[] = [
         ],
       },
       {
-        _type: "faq",
-        _key: "ai-faq",
-        anchor: "faq",
-        eyebrow: "Questions",
-        title: "Questions about Academorix AI",
-        structuredData: true,
-        items: [
+        _type: "aiOutputs",
+        _key: "ai-outputs",
+        anchor: "data-out",
+        eyebrow: "Data out",
+        title: "What comes out the other end",
+        titleMark: "end",
+        lede: "Each output is an editable draft, labelled as AI-generated, that a person checks. Here they are by the people who use them.",
+        shot: SHOTS.draft,
+        groups: [
           {
-            q: "Is Academorix AI available from the start?",
-            a: "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.",
+            icon: "stopwatch",
+            title: "Coaches",
+            outputs: [
+              {
+                title: "Coach brief",
+                body: "Before the day's sessions: what's on, where, which replies are pending and one thing to plan for this week.",
+              },
+              {
+                title: "Player summary and session notes",
+                body: "A player at a glance, and session notes drafted from the register for the coach to finish.",
+              },
+              {
+                title: "Assessment suggestions",
+                body: "Ratings suggested from a coach's observation, checked against the sport's attributes. The coach applies them, or doesn't.",
+              },
+            ],
           },
           {
-            q: "Does it make decisions about my athletes?",
-            a: "No. It never rates, ranks or selects a child on its own. It drafts and suggests, and a coach or an owner decides.",
+            icon: "home",
+            title: "Owners and staff",
+            outputs: [
+              {
+                title: "Ask the assistant",
+                body: "A question about the record on screen, answered from that record with its sources, or a pointer to where to look.",
+              },
+              {
+                title: "Drafts you confirm",
+                body: "Reminders and messages written for you, waiting for your yes before anything is sent.",
+              },
+            ],
           },
           {
-            q: "What data does it read?",
-            a: "Only records your academy already keeps in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, balances and invoices. What you type is sent too. It never reads safeguarding or medical records or the text of messages.",
+            icon: "persons",
+            title: "Families",
+            outputs: [
+              {
+                title: "Family weekly summary",
+                body: "One short summary per child: attendance so far and the week's sessions, in the family's language.",
+              },
+            ],
           },
           {
-            q: "Can it send messages or book sessions for me?",
-            a: "It can prepare them. A message is sent, or a session booked, only when a person presses to approve it. It never pays, deletes, sends on your behalf or changes permissions.",
-          },
-          {
-            q: "Does the vision system recognise faces?",
-            a: "No. It follows players and the ball, reads shirt numbers and asks the coach to confirm who is who. It stores no faces, frames or crops, and names only players whose family allowed video.",
-          },
-          {
-            q: "Where is our data, and is it used to train AI models?",
-            a: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States. Email addresses and long numbers are removed first, children are included only with their family's AI consent, and nothing is used to train AI models.",
-          },
-          {
-            q: "Which languages does it write in?",
-            a: "English, Arabic and Russian, in the language each person uses Academorix in.",
-          },
-          {
-            q: "Which plans include it, and how many credits?",
-            a: AI_PLANS_ANSWER,
-          },
-          {
-            q: "Can my academy switch it off?",
-            a: "Yes, all of it with one switch, or one part at a time. Every other part of Academorix keeps working.",
+            icon: "medal",
+            title: "Athletes 18 and over",
+            outputs: [
+              {
+                title: "Progress and drills",
+                body: "An encouraging progress note and three simple drills aimed at what they're working on. Never for athletes under 18.",
+              },
+            ],
           },
         ],
       },
       {
+        _type: "aiChecks",
+        _key: "for-coaches",
+        anchor: "for-coaches",
+        eyebrow: "For coaches",
+        title: "A brief before the session, notes after it",
+        lede: "The Assistant reads the register, the plan and the replies waiting, and drafts a one-page brief for the coach. After the session it drafts the notes from who was there. The coach edits and keeps them.",
+        checks: [
+          "A coach brief before the day's sessions",
+          "A player at a glance, drafted from the register",
+          "Assessment suggestions for the coach to approve",
+          "Drafts stay apart until the coach keeps them",
+        ],
+      },
+      {
+        _type: "aiChecks",
+        _key: "for-the-office",
+        anchor: "for-the-office",
+        eyebrow: "For the office",
+        title: "The follow-ups nobody has time to write",
+        lede: "Ask a question about fees, attendance or enrolments and get the answer with the records behind it. Reminders and messages are drafted for you and wait for your yes before they send.",
+        checks: [
+          "Who owes what, and how late",
+          "Reminders drafted in English, Arabic or Russian",
+          "Every answer lists the records it used",
+          "Nothing is sent without a person approving it",
+        ],
+      },
+      {
+        _type: "aiAllowance",
+        _key: "credits",
+        anchor: "credits",
+        tone: "muted",
+        eyebrow: "Credits",
+        title: "On every plan, with a monthly allowance",
+        lede: `Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the ${TRIAL_DAYS}-day trial includes credits too.`,
+        checks: [
+          "Unused credits don't roll over",
+          `Extra packs: ${PACKS}`,
+          "An owner can set a lower monthly cap",
+          "Running out pauses the Assistant, and nothing else",
+        ],
+        link: { label: "Compare plans", href: "/pricing" },
+        rowsLabel: "Allowance",
+        columns: ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name),
+        rows: [
+          { label: "AI credits a month", strong: true, values: ACADEMY_PLAN_IDS.map(credits) },
+          {
+            label: "Video hours a month",
+            status: "beta",
+            strong: true,
+            values: ACADEMY_PLAN_IDS.map(hours),
+          },
+          { label: "Plan price a month", values: ACADEMY_PLAN_IDS.map(planPrice) },
+        ],
+      },
+      {
+        _type: "aiConsent",
+        _key: "consent",
+        anchor: "safety-and-privacy",
+        eyebrow: "Consent and data use",
+        title: "A yes for every child it reads",
+        titleMark: "yes",
+        lede: "Academorix AI only works with a child's records when their guardian has said yes, or the athlete has from 18. An athlete under 18 never gets an Assistant of their own.",
+        cards: [
+          {
+            icon: "person",
+            title: "Consent per child",
+            body: "A child's data reaches Academorix AI only with a current yes in the Consent Centre. No decision means no.",
+          },
+          {
+            icon: "lock",
+            title: "Not for athletes under 18",
+            body: "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.",
+          },
+          {
+            icon: "shield",
+            title: "Never a verdict on a child",
+            body: "It never selects, rates or ranks a child on its own. It suggests, and a person decides.",
+          },
+        ],
+        whereLabel: "Where each part runs",
+        regions: [
+          {
+            flag: "ae",
+            name: "United Arab Emirates",
+            body: "Your records, the answers and the drafts are stored here",
+            kind: "stored",
+            chip: "Stored",
+          },
+          {
+            flag: "us",
+            name: "United States",
+            body: "Requests processed by Anthropic's Claude API, not used to train models",
+            kind: "processed",
+            chip: "Processed",
+          },
+          {
+            flag: "eu",
+            name: "European Union",
+            body: "Amazon Bedrock in Sweden, if Academorix switches to it",
+            kind: "processed",
+            chip: "Processed",
+          },
+        ],
+        whereNote:
+          "Processing outside the UAE is the one stated exception to UAE storage. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+        neverLabel: "What it never reads",
+        never: [
+          "Message text",
+          "Medical records and the medical card",
+          "Safeguarding cases and concerns",
+          "Incident reports",
+          "Pickup people and their pictures",
+          "A child whose family hasn't allowed it",
+          "Bank details and card numbers",
+          "Anything outside the asker's role",
+        ],
+        link: { label: "Read the trust centre", href: "/trust" },
+      },
+      {
+        _type: "aiQuestions",
+        _key: "ai-faq",
+        anchor: "questions",
+        tone: "muted",
+        eyebrow: "Questions",
+        title: "Questions, answered",
+        lede: "What owners, coaches and families ask us most about Academorix AI.",
+        structuredData: true,
+        items: [
+          {
+            q: "Is Academorix AI available now?",
+            a: "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.",
+          },
+          {
+            q: "Will it make decisions about my athletes?",
+            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.",
+          },
+          {
+            q: "What data does it read?",
+            a: "Only what your academy already records, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, balances and invoices. Message text, safeguarding and medical records are never read.",
+          },
+          {
+            q: "Who can see what it produces?",
+            a: "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.",
+          },
+          {
+            q: "Is our data used to train AI models?",
+            a: "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.",
+          },
+          {
+            q: "Which languages does it write in?",
+            a: "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.",
+          },
+          {
+            q: "Can my academy switch it off?",
+            a: "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.",
+          },
+          { q: "Which plans include it?", a: AI_PLANS_ANSWER },
+        ],
+      },
+      { _type: "aiNext", _key: "next", anchor: "keep-exploring" },
+      {
         _type: "cta",
         _key: "ai-cta",
-        title: "See a session go from the register to the morning brief",
-        body: "Book a demo and we will walk through this journey in the console with sample data. Or start a free trial and switch Academorix AI on for your own academy.",
-        primary: { label: "Book a demo", href: DEMO_HREF },
-        secondary: { label: "Start free trial", href: START_TRIAL_HREF },
+        anchor: "start",
+        eyebrow: "Academorix AI",
+        title: "See it with your own academy",
+        body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
+        primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+        fine: "The trial needs no card. No VAT charged on Academorix prices.",
       },
     ],
   },

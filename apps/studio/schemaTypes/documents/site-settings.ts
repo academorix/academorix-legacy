@@ -10,7 +10,7 @@
 import CogIcon from "@sanity/icons/Cog";
 import { defineField, defineType, type FieldDefinition } from "sanity";
 
-import { bool, obj, objList, str, text, typed } from "../helpers";
+import { bool, obj, objList, str, strList, text, typed } from "../helpers";
 
 /** A group of required single-line strings. `tokens` documents the `{tokens}` a field carries. */
 function strings(
@@ -240,6 +240,143 @@ export const siteSettings = defineType({
         typed("secondary", "linkRef"),
       ],
       { title: "404 page", required: true, group: "notices" },
+    ),
+
+    obj(
+      "states",
+      [
+        group(
+          "notFound",
+          "404 page",
+          [
+            ...strings(
+              [
+                "eyebrow",
+                "title",
+                "titleMark",
+                "body",
+                "home",
+                "tellBefore",
+                "tellLink",
+                "tellAfter",
+                "tellHref",
+              ],
+              { titleMark: "A substring of the title, painted on the lime marker." },
+              ["body"],
+            ),
+          ],
+          false,
+        ),
+        group(
+          "serverError",
+          "500 page and error boundary",
+          strings(
+            [
+              "eyebrow",
+              "title",
+              "titleMark",
+              "body",
+              "home",
+              "reference",
+              "writeBefore",
+              "writeLink",
+              "writeAfter",
+              "writeHref",
+              "retry",
+            ],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["body"],
+          ),
+        ),
+        group(
+          "search",
+          "Search field of the error pages",
+          strings(["label", "placeholder", "submit", "href", "key"], {
+            href: "Where the search goes: a site path.",
+            key: "The one key that focuses the field; printed in it.",
+          }),
+        ),
+        group(
+          "couldNotLoad",
+          "A section could not load",
+          strings(
+            ["eyebrow", "title", "titleMark", "cardTitle", "cardBody", "retry", "home"],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["cardBody"],
+          ),
+        ),
+        group(
+          "draftTranslation",
+          "Draft translation (a visitor's view)",
+          strings(
+            [
+              "title",
+              "titleMark",
+              "body",
+              "readEnglish",
+              "home",
+              "englishStatus",
+              "translationStatus",
+              "homeHref",
+            ],
+            { titleMark: "A substring of the title, painted on the lime marker." },
+            ["body"],
+          ),
+        ),
+        group(
+          "preview",
+          "Preview bar (an editor's view)",
+          strings(["region", "chip", "who", "whoUnknown", "role", "leave"], {
+            who: "{name} and {role}, filled when the editor is known.",
+          }),
+        ),
+        group(
+          "consent",
+          "Cookie banner, preferences and confirmation",
+          strings(
+            [
+              "region",
+              "title",
+              "body",
+              "bodyNoAds",
+              "readThe",
+              "policyLink",
+              "essentialOn",
+              "analyticsOn",
+              "analyticsOff",
+              "advertisingOn",
+              "advertisingOff",
+              "onlyNeeded",
+              "allowAll",
+              "choose",
+              "save",
+              "sheetTitle",
+              "sheetBody",
+              "close",
+              "essential",
+              "essentialBody",
+              "alwaysOn",
+              "analytics",
+              "analyticsBody",
+              "advertising",
+              "advertisingBody",
+              "on",
+              "off",
+              "savedTitle",
+              "savedBody",
+              "savedClose",
+            ],
+            {},
+            ["body", "bodyNoAds", "sheetBody", "essentialBody", "analyticsBody", "advertisingBody"],
+          ),
+        ),
+      ],
+      {
+        title: "States (errors, cookies, preview)",
+        description:
+          'The 404 and 500 pages, the "could not load" card, the cookie banner with its preferences, the preview bar and the draft-translation page (boards LandErrorPages, LandConsent, LandPreviewBanner). "Only what is needed" stays as easy to press as "Allow all".',
+        group: "notices",
+      },
     ),
 
     obj(
@@ -718,11 +855,87 @@ export const siteSettings = defineType({
           strings(["panel", "clipLength"], { panel: "{menu}", clipLength: "{seconds}" }),
         ),
         group("sticky", "Phone action bar", strings(["label"])),
+        group(
+          "pbar",
+          "Product bar",
+          strings(["overview", "help", "helpLabel", "more", "switchLabel", "label", "close"], {
+            helpLabel: "{name}",
+            switchLabel: "{name} {group}",
+            label: "{name}",
+          }),
+        ),
+        group(
+          "next",
+          "Previous and next cards",
+          strings(["heading", "previous", "next"], { heading: "{group}" }),
+        ),
+        group("oversight", "Oversight lockup", strings(["word", "label"])),
+        group(
+          "family",
+          'The "by Academorix" lockups (accessible names)',
+          strings([
+            "pay",
+            "studio",
+            "sites",
+            "oversight",
+            "shop",
+            "showcase",
+            "planner",
+            "community",
+            "desk",
+            "video",
+            "signature",
+          ]),
+        ),
+        group("footer", "Mega footer", strings(["tagline", "short"], {}, ["tagline"])),
+        str("opens", {
+          required: true,
+          description: "Note on a link that leaves for another site. Tokens: {host}",
+        }),
       ],
       {
         title: "2026-11 design",
         description: "Status chips, role names, the theme switch and the menus of the redesign.",
         required: true,
+        group: "land",
+      },
+    ),
+    obj(
+      "helpChat",
+      [
+        ...strings(["open", "opening", "title", "close"]),
+        text("intro", { required: true, rows: 2 }),
+        str("try", { required: true, description: "The label over the suggested questions." }),
+        strList("suggestions", {
+          required: true,
+          max: 4,
+          description: "Questions to start with; a press asks it.",
+        }),
+        ...strings([
+          "label",
+          "placeholder",
+          "followUp",
+          "send",
+          "youAsked",
+          "thinking",
+          "aiLabel",
+          "localLabel",
+          "englishSource",
+        ]),
+        ...strings(["error", "limited", "limitedPlaceholder", "off", "offPlaceholder"], {}, [
+          "limited",
+          "off",
+        ]),
+        typed("contact", "linkRef", {
+          required: true,
+          description: "Beside the limit and switched-off notices.",
+        }),
+        text("note", { required: true, rows: 2, description: "Small print under the field." }),
+      ],
+      {
+        title: "Ask Academorix AI (help chat)",
+        description:
+          "The site assistant's launcher and panel (board LandHelpChat). The answers come from the public help endpoint; these are the words around them.",
         group: "land",
       },
     ),

@@ -1,7 +1,8 @@
 /**
  * `aiJourney` — Academorix AI at work, as one scroll over a pinned stage (`ScrollJourney`). The
  * words are prepared here on the server (numbers filled from the price book); each chapter's bars
- * take the shape of a brand illustration before they become its pictures.
+ * take the shape of a brand illustration before they become its pictures. The section is the page's
+ * one inverse stage: a Night panel on a light page (land.css 0d), the Night ground itself in dark.
  */
 import { ILLUSTRATION_ART, type BrandIllustrationName } from "@academorix/brand/illustrations";
 
@@ -56,7 +57,7 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
   const id = section.anchor ?? section._key;
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="aj sj-section dark" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="aj sj-section dark ld-band" id={id}>
       <ScrollJourney
         chapterLabel={section.chapterLabel}
         chapters={cases}

@@ -32,6 +32,7 @@ import {
   type AcademyPlanId,
   type BillingInterval,
 } from "./academy-plans";
+import { FOUNDING_OFFERS, type FoundingOffer } from "./founding-offers";
 
 /** The catalogue version this seed is. */
 export const PRICING_CATALOGUE_VERSION = 1;
@@ -1135,11 +1136,40 @@ export function cappedMonth(
   };
 }
 
+// ── The catalogue as one value (the versioned record holds the same shape) ─────────────────
+
+/**
+ * Everything a catalogue version holds: plans, add-ons, packs, meters, the trial and the founding
+ * offers. Pure data. The code's own book is `CODE_CATALOGUE_BOOK`; the website service stores
+ * versions of the same shape and runs `catalogueProblems(book)` on them (one set of checks).
+ */
+export interface CatalogueBook {
+  plans: Readonly<Record<AcademyPlanId, PlanCatalogueEntry>>;
+  addOns: Readonly<Record<AddOnId, AddOnDefinition>>;
+  packs: Readonly<Record<PackId, PackDefinition>>;
+  meters: Readonly<Record<MeterKey, MeterDefinition>>;
+  trial: typeof TRIAL_CATALOGUE;
+  foundingOffers: Readonly<Record<string, FoundingOffer>>;
+}
+
+export const CODE_CATALOGUE_BOOK: CatalogueBook = {
+  plans: PLAN_CATALOGUE,
+  addOns: ADD_ONS,
+  packs: PACKS,
+  meters: METERS,
+  trial: TRIAL_CATALOGUE,
+  foundingOffers: FOUNDING_OFFERS,
+};
+
 // ── Governance (§4.1) ───────────────────────────────────────────────────────────────────────
 
 /** Price of a `kind: "price"` add-on on a plan in AED, else null. */
-const aedPrice = (id: AddOnId, p: AcademyPlanId): number | null => {
-  const a = ADD_ONS[id].perPlan[p];
+const aedPrice = (
+  id: AddOnId,
+  p: AcademyPlanId,
+  addOns: Readonly<Record<AddOnId, AddOnDefinition>> = ADD_ONS,
+): number | null => {
+  const a = addOns[id].perPlan[p];
   return a.kind === "price" ? a.amount.AED : null;
 };
 
@@ -1147,11 +1177,20 @@ const aedPrice = (id: AddOnId, p: AcademyPlanId): number | null => {
  * G4: the athlete count at which a plan's athlete overage alone reaches the next plan's price
  * (119 / 535 / 1,887 on the D1–D29 prices). Null on Enterprise.
  */
-export function athleteCrossover(p: AcademyPlanId): number | null {
+export const athleteCrossover = (p: AcademyPlanId): number | null =>
+  athleteCrossoverIn(p, PLAN_CATALOGUE);
+
+/** `athleteCrossover` on any catalogue's plans (a stored version is checked with the same rule). */
+export function athleteCrossoverIn(
+  p: AcademyPlanId,
+  plans: Readonly<Record<AcademyPlanId, PlanCatalogueEntry>>,
+): number | null {
   const up = nextPlan(p);
   if (!up) return null;
-  const gap = PLAN_CATALOGUE[up].monthly.AED - PLAN_CATALOGUE[p].monthly.AED;
-  return athleteTolerance(p) + ceilDiv(gap, PLAN_CATALOGUE[p].athleteOverage.AED);
+  const gap = plans[up].monthly.AED - plans[p].monthly.AED;
+  const c = plans[p].capacity;
+  const tolerance = Math.floor((c.athletes * (100 + c.athleteTolerancePct)) / 100);
+  return tolerance + ceilDiv(gap, plans[p].athleteOverage.AED);
 }
 
 /**
@@ -1174,7 +1213,9 @@ export function payFeeBreakEvenMinor(p: AcademyPlanId): number | null {
  *   G4 — athlete overage reaches the next plan's price before the next plan's cap.
  *   Plan prices here match `ACADEMY_PLANS` (AED) and the add-on seats there match table 2.4.
  */
-export function catalogueProblems(): string[] {
+export function catalogueProblems(book: CatalogueBook = CODE_CATALOGUE_BOOK): string[] {
+  const ADD_ONS = book.addOns;
+  const PLAN_CATALOGUE = book.plans;
   const problems: string[] = [];
   const rank = (p: AcademyPlanId) => ACADEMY_PLAN_IDS.indexOf(p);
   for (const id of ADD_ON_IDS) {
@@ -1190,7 +1231,7 @@ export function catalogueProblems(): string[] {
       if (includedBelow && on.kind !== "included")
         problems.push(`G2: ${id} is included below ${p} but not on ${p}`);
       if (on.kind === "included") includedBelow = true;
-      const price = aedPrice(id, p);
+      const price = aedPrice(id, p, ADD_ONS);
       if (price !== null && lowerPrice !== null && price > lowerPrice)
         problems.push(`G2: ${id} costs more on ${p} than on a lower plan`);
       if (price !== null) lowerPrice = price;
@@ -1203,14 +1244,14 @@ export function catalogueProblems(): string[] {
   }
   for (const p of ACADEMY_PLAN_IDS) {
     const up = nextPlan(p);
-    const crossing = athleteCrossover(p);
+    const crossing = athleteCrossoverIn(p, PLAN_CATALOGUE);
     if (up && crossing !== null && crossing > PLAN_CATALOGUE[up].capacity.athletes)
       problems.push(`G4: ${p} athletes reach ${up}'s price only at ${crossing}, past its cap`);
     if (PLAN_CATALOGUE[p].monthly.AED !== ACADEMY_PLANS[p].monthlyPriceMinor)
       problems.push(`plan: ${p} AED price differs from ACADEMY_PLANS`);
     const seats = ACADEMY_PLANS[p].organization.addOnMonthlyMinor;
-    const academy = aedPrice("extra_academy", p);
-    const branch = aedPrice("extra_branch", p);
+    const academy = aedPrice("extra_academy", p, ADD_ONS);
+    const branch = aedPrice("extra_branch", p, ADD_ONS);
     if ((seats?.academy ?? null) !== academy || (seats?.branch ?? null) !== branch)
       problems.push(`plan: ${p} add-on seats differ from the extra academy / branch add-ons`);
   }
@@ -1257,7 +1298,17 @@ export interface StripeCatalogueObject {
  * that sells them, monthly and yearly (10 months for 12, D20; the branded app yearly only);
  * setup fees and one-off packs once; storage packs monthly. All `tax_behavior: exclusive`.
  */
-export function stripeCatalogueObjects(): StripeCatalogueObject[] {
+export function stripeCatalogueObjects(
+  book: CatalogueBook = CODE_CATALOGUE_BOOK,
+  version: number = PRICING_CATALOGUE_VERSION,
+): StripeCatalogueObject[] {
+  const ADD_ONS = book.addOns;
+  const METERS = book.meters;
+  const PACKS = book.packs;
+  const PLAN_CATALOGUE = book.plans;
+  const METER_KEYS = Object.keys(METERS) as MeterKey[];
+  const ADD_ON_IDS = Object.keys(ADD_ONS) as AddOnId[];
+  const PACK_IDS = Object.keys(PACKS) as PackId[];
   const out: StripeCatalogueObject[] = [];
   for (const key of METER_KEYS) {
     const m = METERS[key];
@@ -1286,6 +1337,7 @@ export function stripeCatalogueObjects(): StripeCatalogueObject[] {
             plan: on,
             interval: "month",
             currency,
+            version,
           }),
           currency,
           unitAmountMinor: amount[currency],
@@ -1307,7 +1359,14 @@ export function stripeCatalogueObjects(): StripeCatalogueObject[] {
             out.push({
               object: "price",
               product: `Academorix ${a.name}`,
-              lookupKey: catalogueLookupKey({ kind: "addon", id, plan: p, interval, currency }),
+              lookupKey: catalogueLookupKey({
+                kind: "addon",
+                id,
+                plan: p,
+                interval,
+                currency,
+                version,
+              }),
               currency,
               unitAmountMinor:
                 interval === "year" ? on.amount[currency] * yearMonths(a) : on.amount[currency],
@@ -1326,6 +1385,7 @@ export function stripeCatalogueObjects(): StripeCatalogueObject[] {
               plan: p,
               interval: "month",
               currency,
+              version,
             }),
             currency,
             unitAmountMinor: perUnit[currency],
@@ -1343,6 +1403,7 @@ export function stripeCatalogueObjects(): StripeCatalogueObject[] {
               plan: p,
               interval: "once",
               currency,
+              version,
             }),
             currency,
             unitAmountMinor: on.setup[currency],
@@ -1360,7 +1421,14 @@ export function stripeCatalogueObjects(): StripeCatalogueObject[] {
       out.push({
         object: "price",
         product: `Academorix pack · ${id}`,
-        lookupKey: catalogueLookupKey({ kind: "pack", id, plan: "all", interval, currency }),
+        lookupKey: catalogueLookupKey({
+          kind: "pack",
+          id,
+          plan: "all",
+          interval,
+          currency,
+          version,
+        }),
         currency,
         unitAmountMinor: amount,
         interval,

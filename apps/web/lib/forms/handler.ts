@@ -1,22 +1,25 @@
 /**
- * The one POST handler behind `/api/forms/{demo,dpa,beta}`:
+ * The one POST handler behind `/api/forms/{demo,dpa,beta,enterprise,contact,newsletter}`:
  * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
  * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
  *
  * Responses: `200 { ok: true }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production). Before a
  * 502 / 503 the submission is handed to the backend (`./persist.ts`), which keeps it and retries
- * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`.
+ * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`. The contact
+ * message and the newsletter sign-up have no backend kind (`EMAIL_ONLY_FORMS`): for them a failed
+ * email is the 502 / 503 itself.
  * A filled honeypot gets the same `200` as a real submission, so a bot learns nothing.
  *
  * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —
  * from here when the team email was sent, else from the backend that took the lead (never both).
  * It runs after the response (`after`), so it never delays or fails the submission.
  *
- * CRM: with the landing's `CRM_HANDOFF` on (default off), an emailed demo / DPA lead is also handed
- * to the backend after the response (`handOffLead`, `emailed: true`), which passes it to the
- * Twenty CRM only with our edge proof and while `marketing.crm.twenty` is on. A lead the backend
- * kept (the fallback above) reaches the CRM from there, under the same conditions.
+ * CRM: with the landing's `CRM_HANDOFF` on (default off), an emailed demo / DPA / Enterprise lead
+ * is also handed to the backend after the response (`handOffLead`, `emailed: true`), which passes
+ * it to the Twenty CRM only with our edge proof and while `marketing.crm.twenty` is on. A lead the
+ * backend kept (the fallback above) reaches the CRM from there, under the same conditions. An
+ * Enterprise enquiry reaches the backend as a demo lead (`persist.ts`, `backendLead`).
  */
 import { createHash, randomUUID } from "node:crypto";
 

@@ -20,8 +20,15 @@ export type ShipStatus = "shipped" | "beta" | "coming";
  * site (`/shots/<name>.webp`); an `image` uploaded in Sanity replaces it.
  */
 export interface ProductShot {
-  /** `browser`: a console screen in a window; `phone`: an app screen in a handset; `detail`: one part of a screen, cropped. */
-  frame: "browser" | "phone" | "detail";
+  /**
+   * The frame, by what is shown (docs/standards/ui.md, "Frames"): `browser` a web page of the
+   * console or an academy site; `window` the desktop app; `phone` the app on an iPhone; `android`
+   * only for something only Android has; `tablet` the front-desk station; `detail` / `stage` a
+   * component or a fragment of a screen, shown on the stage without a device.
+   */
+  frame: "browser" | "window" | "phone" | "android" | "tablet" | "detail" | "stage";
+  /** The screenshot's own theme (the frame's chrome follows it). Unset: read from the picture. */
+  theme?: "light" | "dark";
   src: string;
   image?: SanityImageRef;
   /** Pixel size of `src` (for the layout box; the picture scales to its column). */
@@ -34,6 +41,24 @@ export interface ProductShot {
   /** The address in a browser frame's bar, e.g. `elitesports.academorix.com`. */
   url?: string;
   status?: ShipStatus;
+  /**
+   * How the frame sits on the page (PAGE-TYPES section 7, land.css "product frames"); each one
+   * can also be set by the component drawing the shot (the document wins when both say).
+   */
+  /** Browser and window frames: a screen that stands alone sits in the pale tray. */
+  tray?: boolean;
+  /** Browser and window frames: edges the section or card cuts (straight, no shadow there). */
+  flush?: ("b" | "r" | "l")[];
+  /**
+   * Phone frames: the zoomed phone cut by its card's bottom edge; `true` shows the top 58% of
+   * the phone, a number from 0.3 to 1 sets that share.
+   */
+  crop?: boolean | number;
+  /**
+   * Browser frames: `address` draws the bar with the address (an academy's own site, where the
+   * address matters); `none` keeps the frame bare. Unset: the bar only for an academy-site `url`.
+   */
+  bar?: "address" | "none";
 }
 
 /** A photograph from the site's library (`lib/marketing/photos.ts`); an `image` uploaded in Sanity replaces it. */
@@ -102,21 +127,6 @@ export interface ModuleGridSection extends SectionBase {
   }[];
 }
 
-/** `moduleTour` — the platform page: one band per part of the platform. */
-export interface ModuleTourSection extends SectionBase {
-  _type: "moduleTour";
-  /** "01" … "09". */
-  number: string;
-  title: string;
-  status?: ShipStatus;
-  features: { title: string; body: string; status?: ShipStatus }[];
-  who: RoleKey[];
-  shots: ProductShot[];
-  photo?: PhotoRef;
-  flip?: boolean;
-  tourLink?: LinkRef;
-}
-
 /**
  * `productBand` — a band for a product shown before it is on general sale (Academorix Oversight
  * for sports authorities). Its action is never the page's lime action.
@@ -131,8 +141,4 @@ export interface ProductBandSection extends SectionBase, Media {
   link?: LinkRef;
 }
 
-export type LandCoreSection =
-  | FeatureRowSection
-  | ModuleGridSection
-  | ModuleTourSection
-  | ProductBandSection;
+export type LandCoreSection = FeatureRowSection | ModuleGridSection | ProductBandSection;

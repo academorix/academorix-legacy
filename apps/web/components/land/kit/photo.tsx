@@ -2,7 +2,7 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import type { Locale } from "@/lib/i18n/locale";
+import { copyLocale, type Locale } from "@/lib/i18n/locale";
 import type { PhotoRef } from "@/lib/marketing/content";
 import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
@@ -52,7 +52,7 @@ export function Photo({
   const sanity = photo?.image?.asset ? urlFor(photo.image).url() : null;
   if (!sanity && !hasPhoto(key)) return fallback;
   const meta = hasPhoto(key) ? PHOTOS[key] : null;
-  const text = alt ?? photo?.image?.alt ?? meta?.alt[locale] ?? "";
+  const text = alt ?? photo?.image?.alt ?? meta?.alt[copyLocale(locale)] ?? "";
   const style: CSSProperties = fill
     ? {}
     : { aspectRatio: ratio ?? (meta ? `${meta.width} / ${meta.height}` : "4 / 3") };

@@ -3,6 +3,11 @@
  * no network, so the landing builds offline). Each file is one subset with a unicode-range and
  * a browser downloads a face only when a rendered glyph needs it: the Arabic faces load on /ar
  * pages only, the Roboto Cyrillic fallback only for Cyrillic text.
+ *
+ * The other scripts (Devanagari, Bengali, Malayalam, Han, and the Urdu / Persian Arabic faces) are
+ * not bundled yet: `land/scripts.css` names the families and the device's own copy is used. To
+ * self-host them add `@fontsource/noto-sans-devanagari` `-bengali` `-malayalam` `-sc` `-arabic` and
+ * `@fontsource/vazirmatn` (weights 400, 500, 700, 800) and import their per-script CSS here.
  */
 
 /* Barlow — text */
@@ -22,6 +27,16 @@
 @import "@fontsource/geist/latin-700.css";
 @import "@fontsource/geist-mono/latin-400.css";
 @import "@fontsource/geist-mono/latin-500.css";
+
+/* Latin Extended (Turkish: ğ ı ş İ …): the same faces, a second subset; downloaded only when a glyph needs it. */
+@import "@fontsource/barlow/latin-ext-400.css";
+@import "@fontsource/barlow/latin-ext-500.css";
+@import "@fontsource/barlow/latin-ext-600.css";
+@import "@fontsource/barlow/latin-ext-700.css";
+@import "@fontsource/barlow-condensed/latin-ext-800.css";
+@import "@fontsource/barlow-condensed/latin-ext-900.css";
+@import "@fontsource/barlow-condensed/latin-ext-800-italic.css";
+@import "@fontsource/barlow-condensed/latin-ext-900-italic.css";
 
 /* Brand Arabic families (`@academorix/brand/tokens.css`): Tajawal text, Changa display, IBM Plex Sans Arabic endorse. */
 @import "@fontsource/tajawal/400.css";

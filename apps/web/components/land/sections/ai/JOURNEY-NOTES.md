@@ -289,3 +289,25 @@ cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
   academies or people, and it says no more than the residency sentence. Geography does not mirror:
   in Arabic the canvas map is drawn pre-mirrored (`FormationInput.mirror`) and its labels sit at
   physical positions (`rtl-physical`).
+
+## 7. Restored on the final shell (16 Nov)
+
+The canvas batch (`80ba2bea9`) had replaced the journey with a static page; this restores it on the
+new shell and kit. What changed from section 6:
+
+- **Page:** `aiJourneyHero` (the sport carousel) and `aiJourney` replace the static `aiHero` and
+  `aiPhases`; after them the board's own sections stay (what comes out, for coaches, for the office,
+  credits, consent and data use, questions, previous / next, the closing band). The chapter anchors are
+  `how-it-works`, `sidekick` (the product bar's topic; `#assistant` still lands there), `agents`,
+  `vision`, `controls`, `safety`; the board's `safety-and-privacy`, `credits` and the others stay.
+- **Grounds (PAGE-TYPES 18):** the hero sits on the page's ground (it was painted `--background` before
+  too, the static page made it a Night hero), so the product bar at rest over it is the page's ground, not
+  a pale film over Night (the grey band: the bar paints the page background at 85% and the static hero
+  was `dark`). The journey is the page's one inverse stage: a `.ld-band.dark` in `#main`, so land.css 0d
+  makes it a Night panel (24 px around, 24 px corners) on a light page and the Night ground itself in dark.
+- **Product bar:** the header is not pinned on a page with a product bar, so the cinema rule (header
+  steps away) is gone; the pin sticks under the stuck bar (`top: var(--lk-pbar-h)`), the scroll position
+  is measured from the pin's sticky offset, and an address lands where the pin starts.
+- **Reduced motion** reads as a static article (same rules as a short screen), the hero keeps manual tabs.
+- **Map:** the dot map of step 6.1 is drawn on a canvas, not an inline `<svg>`, so the illustration guard
+  needs no allowlist entry.

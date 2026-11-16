@@ -407,8 +407,8 @@ export const STRINGS: Record<string, string> = {
   "We import families, athletes and groups from your spreadsheets and set up your first branch with you.":
     "Мы импортируем семьи, спортсменов и группы из ваших таблиц и вместе с вами настраиваем первый филиал.",
   "Safeguarding built in": "Защита детей встроена",
-  "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Business and Enterprise add safeguarding case management and the full staff access log.":
-    "Передача ребёнка только одобренным родителями лицам входит в каждый тариф, а родители видят, кто открывал карточку их ребёнка. В тарифах Business и Enterprise добавляются ведение дел по защите детей и полный журнал доступа сотрудников.",
+  "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Safeguarding case management and the full staff access log are part of every plan too.":
+    "Передача ребёнка только одобренным родителями лицам входит в каждый тариф, а родители видят, кто открывал карточку их ребёнка. Ведение дел по защите детей и полный журнал доступа сотрудников тоже входят в каждый тариф.",
   "Have these ready": "Подготовьте заранее",
   "A list of branches and venues": "Список филиалов и площадок",
   "Your groups, age bands and prices": "Ваши группы, возрастные категории и цены",

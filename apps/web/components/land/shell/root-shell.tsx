@@ -2,20 +2,24 @@ import { VisualEditing } from "next-sanity/visual-editing";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
-import { HelpChat } from "@/components/marketing/help-chat";
+import { HelpChat } from "@/components/land/help-chat";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
-import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
+import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/content";
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
 import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
+import { MotionRuntime } from "../kit/motion";
 import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
+import { AnnouncementBar } from "./announcement-bar";
 import { LandFooter } from "./footer";
-import { LandHeader } from "./header";
-import { MegaPanel } from "./mega-panel";
+import { FontPreload } from "./font-preload";
+import { LandHeader, type HeaderPage } from "./header";
+import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
+import { ProductBar } from "./product-bar";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the site shell (skip link,
@@ -23,18 +27,71 @@ import { MegaPanel } from "./mega-panel";
  * The menus' panels are rendered here, on the server, and handed to the header.
  */
 export async function RootShell({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const [nav, settings, editing, areaServed] = await Promise.all([
+  const [nav, settings, editing, areaServed, changes] = await Promise.all([
     getNavigation(locale),
     getSiteSettings(locale),
     visualEditingEnabled(),
     pricingCountries(),
+    getLibrary("changelogEntry", locale).catch(() => []),
   ]);
   const meta = LOCALE_META[locale];
+  // The newest changelog entry, beside "What's new" in the Product menu's footer row.
+  const newest = [...changes].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const latest: LatestChange | undefined = newest
+    ? {
+        title: newest.title,
+        date: new Intl.DateTimeFormat(meta.htmlLang, {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        }).format(new Date(newest.date)),
+      }
+    : undefined;
   const panels = Object.fromEntries(
     nav.menus
       .filter((m) => m.groups)
-      .map((m) => [m.key, <MegaPanel key={m.key} locale={locale} menu={m} settings={settings} />]),
+      .map((m) => [
+        m.key,
+        <MegaPanel key={m.key} latest={latest} locale={locale} menu={m} settings={settings} />,
+      ]),
   );
+  // The phone menu: a menu's feature card and footer row close its section; the second-product
+  // band follows the Pricing row as one taller row (LandOversightIdentity b).
+  const phonePanels: Record<string, ReactNode> = {};
+  for (const m of nav.menus) {
+    if (m.feature || m.foot?.length) {
+      phonePanels[m.key] = (
+        <div className="flex flex-col gap-3">
+          {m.feature ? (
+            <FeatureCard
+              className="row"
+              clipLength={settings.land.menu.clipLength}
+              feature={m.feature}
+              items={(m.groups ?? []).flatMap((g) => g.items)}
+              locale={locale}
+            />
+          ) : null}
+          {m.foot?.length ? <MenuFoot foot={m.foot} latest={latest} /> : null}
+        </div>
+      );
+    }
+    const band = m.banners?.find((b) => b.visual === "oversight");
+    if (band) {
+      phonePanels["after:pricing"] = (
+        <MenuBanner banner={band} locale={locale} placement="row" settings={settings} />
+      );
+    }
+  }
+  // The header needs only each product-bar page's lit menu, night and own action.
+  const bars = nav.productBar ?? [];
+  const pages: HeaderPage[] = bars.map((b) => ({
+    href: b.href,
+    menu: b.menu,
+    dark: b.dark,
+    cta: b.headerCta,
+  }));
+  const darkPaths = bars.filter((b) => b.dark).map((b) => b.href);
+  const headerNav = { ...nav, productBar: undefined };
   return (
     <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
@@ -43,21 +100,38 @@ export async function RootShell({ locale, children }: { locale: Locale; children
         className="min-h-screen bg-background text-foreground antialiased"
         suppressHydrationWarning
       >
+        <FontPreload locale={locale} />
         <SiteCopyProvider value={{ locale, settings }}>
           <Providers>
             <div className="ld-page min-h-screen overflow-x-clip">
+              {/* states: the skip link shows only on keyboard focus */}
               <a
                 className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
                 href="#main"
               >
                 {settings.chrome.skipToContent}
               </a>
-              <LandHeader locale={locale} nav={nav} panels={panels} />
+              {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
+              <AnnouncementBar locale={locale} />
+              <LandHeader
+                locale={locale}
+                nav={headerNav}
+                pages={pages}
+                panels={panels}
+                phonePanels={phonePanels}
+              />
               <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
+                <ProductBar nav={nav} settings={settings} />
                 {children}
               </main>
-              <LandFooter locale={locale} nav={nav} settings={settings} />
-              <HelpChat locale={locale} />
+              <LandFooter
+                darkPaths={darkPaths}
+                locale={locale}
+                nav={headerNav}
+                settings={settings}
+              />
+              <HelpChat />
+              <MotionRuntime />
               <JsonLd data={organizationLd(settings, areaServed)} />
               <JsonLd
                 data={websiteLd({

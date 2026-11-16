@@ -1,0 +1,86 @@
+# 0050 — The landing: architecture and delivery
+
+- Status: Proposed. The number may need adjusting at merge: `build/integrate-2026-11-15` already holds 0047 to 0049; the landing branch (`claude/landing-revamp-accc1b`) takes 0050 to 0053 together.
+- Date: 2026-11-16
+- Deciders: the owner (direction 15 Nov 2026 "grounds B", lime primary action, external-link mark, numbers, frames, Arabic pages; 16 Nov 2026 website control from Ops); Claude (record)
+- Builds on: ADR 0008 (Sentry), ADR 0014 (hosts), ADR 0046 (residency), `docs/standards/ui.md`
+- Related: ADR 0051 (languages), ADR 0052 (live-shot frames), ADR 0053 (Ops website control), `apps/web/AGENTS.md`
+
+## Context
+
+The landing (`apps/web`, academorix.com) was rebuilt on 15 and 16 Nov 2026 from the design canvas. Review of 16 Nov
+(`.claude/worktrees/REVIEW-LANDING-FRONTEND-2026-11-16.md`, B4, B5, B23, D9) found that the branch introduced
+patterns that no ADR or standard records:
+
+- `docs/standards/ui.md` section 2 says the landing uses `@heroui/react` + `@heroui-pro/react` with the brand `tokens.css`
+  and `patterns.css`. The rebuilt site is drawn in its own marketing stylesheet: `styles/land.css` (104 KB, the `ld-*`
+  classes) and 40 area files in `styles/land/` (about 1.5 MB of source, of which `live-shots.css` is 362 KB), imported
+  by `styles/globals.css` for every route. Before the rebuild the whole landing had one 9.9 KB `globals.css`. Only 22
+  of the 377 TypeScript files under `components/land` import `@heroui/react` or `@heroui-pro/react`.
+- Words and sections are in Sanity (project `8h1qe8ww`, dataset `production`); prices, status chips, promotions and
+  the price catalogue come from public endpoints of `services/platform/website`.
+- The site runs as a Cloudflare Worker through OpenNext. The Worker has no filesystem and a bundle size limit, and
+  rendering every request once exceeded the Workers CPU limit (error 1102: see `open-next.config.ts`), which is why
+  pages are prerendered and served from a cache.
+
+## Decision
+
+**1. A marketing styling layer, as a limited exception to "HeroUI components + brand tokens".** The landing keeps
+HeroUI / HeroUI Pro for controls it can use, and draws composition, layout, motion and artwork in the marketing layer
+(`styles/land.css` and `styles/land/<area>.css`, classes `ld-*` and area prefixes). The layer is allowed only under
+these limits:
+
+- **Tokens only.** Every colour, radius, shadow and font is a brand or theming token (`@academorix/brand/tokens.css`,
+  `@academorix/theming/theme.css`) or a `--ld-*` alias of one. No hex, `rgb()` or `oklch()` literal in layout, text or
+  control styles. Literals are allowed in token files and in four kinds of artwork, each commented where it is used:
+  the player card (`player-card.css`), an invented academy's skin on the white-label page
+  (`addons-white-label.css`), device hardware (`land.css`), and generated product frames (ADR 0052); provider marks
+  (`kit/provider-marks.ts`) and flag drawings (`util/preferences/flag.tsx`) are the same case.
+- **The dark lifted set is a bridge.** `land.css` section 0c copies the brand's approved `dark-lifted` values for
+  `.dark` because `@academorix/brand` does not carry them yet; the block is deleted when the package does.
+- **States and accessibility are the layer's job.** Marketing classes carry rest, hover, pressed, focus-visible,
+  selected and disabled states (`land.css` section 15, `kit-rules.css`); `scripts/check-states.mjs` checks a link or
+  button has them. Pressables are HeroUI, kit parts (`Cta`, `More`, `SiteLink`) or real `a` / `button` / `summary`.
+- **Native `<dialog>` is allowed** for overlays (`showModal()`, `::backdrop` styled as the scrim, Escape and scrim
+  press close, focus returns): used by the demo and founding pickers, the add-on notify form, the product bar, the
+  phone menu and the consent banner. A raw `<select>` is not (the searchable picker is the rule).
+- **Budget goal.** The layer should be imported per route area, not globally, and stay inside a gzip budget per route
+  recorded in `figentra.yaml`. Today `globals.css` imports every area file on every route and only the Lighthouse
+  budgets exist (accessibility 95, SEO 100 blocking). Meeting the goal is follow-up work, not a precondition.
+
+**2. Content in Sanity, prices from the price book.** Components render no user-visible words: the loader
+(`lib/marketing/content/index.ts`) is the only reader. Sanity is the only runtime source; the repo snapshot
+(`content/docs`, `local.ts`, the `ar` / `ru` dictionaries) is the seed for the Studio NDJSON import and the data of
+tests (`SANITY_DISABLED=1`), plus the "redesign defaults" that cover documents the dataset does not have yet
+(`content-boundary.test.mjs` forbids components importing it). A price is a token resolved from the price book in code
+overlaid by the public catalogue; one money function prints it (`lib/marketing/prices`). Public website reads are cached
+60 seconds and fall back to the code price book when the backend does not answer; the fallback is reported (ADR 0053).
+
+**3. Delivery.** Next.js 16 on Cloudflare Workers through OpenNext: prerendered pages in KV, tag cache in D1, a
+Sanity webhook to `/api/revalidate`. `build:cf` then `smoke:cf` (local workerd, includes on-demand languages and a
+dictionary asset) run before every deploy; deploys go through CI (staging on main, production behind the GitHub
+Environment approval). Public values are baked at build time; secrets are Worker secrets set by a human.
+
+**4. Checks.** `lint` (oxlint, `check-cursors`, `check-rtl`, `check-illustrations`), the node tests in
+`scripts/*.test.mjs` (content boundary, prices in content, locale table and parity, live-shot anchors, add-on status,
+fonts, SEO, share), the Playwright landing project (axe is report only), `check-states` (manual).
+
+## Consequences
+
+- The landing can match the canvas without bending HeroUI, at the price of a second styling system to maintain and
+  about 1.6 MB of CSS source. Without the budget work every route ships all of it.
+- Reviewers have written limits to hold the layer to; ui.md gets the matching wording
+  (`.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md`, written for the build lane).
+- Hard-coded colours remain in a short, named list of artwork files; anything else is a review BLOCK.
+- Editing content never needs a deploy; a Sanity or backend outage degrades to the last cached page or the code price
+  book, never to a broken page.
+
+## Alternatives considered
+
+- **HeroUI only, utilities only.** The canvas's layout, stages, rails, marker sweep and motion primitives were drawn as
+  CSS; rebuilding each in utilities would repeat the same declarations in hundreds of files and lose the shared
+  states. Rejected for composition, kept for controls.
+- **Per-component CSS modules.** Would give per-route splitting for free but not the shared `ld-*` vocabulary the
+  boards and the design lane use. Revisit if the budget work finds the split too costly.
+- **Snapshot as a general fallback when Sanity is down.** Would hide an outage and serve stale prices; rejected, Next
+  keeps the last good page instead.

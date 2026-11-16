@@ -5,7 +5,7 @@
  */
 import { defineField, defineType } from "sanity";
 
-import { bool, iconField, num, pictogramField, str, text } from "../helpers";
+import { bool, iconField, num, pictogramField, str, strList, text } from "../helpers";
 import {
   CTA_VARIANTS,
   CURRENCIES,
@@ -280,6 +280,15 @@ export const navItem = defineType({
       description: "A UI icon instead of a pictogram, when the pictogram set has no drawing.",
     }),
     str("badge"),
+    str("product", {
+      list: ["pay", "studio", "sites", "shop", "app", "ai"],
+      description:
+        "A named product: its menu row is one step larger than a capability's (the family's glyph, the app's icon or the AI mark).",
+    }),
+    str("avatar", {
+      list: ["owner", "coach", "admin", "medical", "guardian", "athlete"],
+      description: "A drawn role avatar at 36 px (the Solutions menu's By role rows).",
+    }),
     str("motif", { list: PATTERNS, description: "Surface motif for sport tiles." }),
     defineField({ name: "preview", type: "navPreview" }),
     defineField({
@@ -305,8 +314,13 @@ export const productShot = defineType({
     str("frame", {
       required: true,
       list: SHOT_FRAMES,
-      radio: true,
-      description: "browser: a console screen in a window · phone: an app screen · detail: a crop",
+      description:
+        "browser: a web page · window: the desktop app · phone: the app on an iPhone · android: Android-only things · tablet: the station · detail / stage: a fragment, no device",
+    }),
+    str("theme", {
+      list: ["light", "dark"],
+      description:
+        "The screenshot's own theme (the frame follows it). Empty: read from the picture.",
     }),
     str("src", {
       required: true,
@@ -325,6 +339,25 @@ export const productShot = defineType({
     str("caption", { description: "One short sentence under the shot." }),
     str("url", { description: "The address in a browser frame's bar." }),
     str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped screen." }),
+    bool("tray", {
+      description: "Browser and window frames: a screen that stands alone sits in the pale tray.",
+    }),
+    strList("flush", {
+      list: ["b", "r", "l"],
+      description:
+        "Browser and window frames: edges the section or card cuts (b bottom, r inline end, l inline start); straight, no shadow there.",
+    }),
+    num("crop", {
+      min: 0.3,
+      max: 1,
+      description:
+        "Phone frames: the zoomed phone cut by its card's bottom edge, showing this share of the phone (0.58 is the usual cut). Empty: the whole phone.",
+    }),
+    str("bar", {
+      list: ["address", "none"],
+      description:
+        "Browser frames: address draws the bar with the address (an academy's own site); none keeps the frame bare. Empty: the bar only for an academy-site address.",
+    }),
   ],
   preview: { select: { title: "alt", subtitle: "src" } },
 });

@@ -1,115 +1,280 @@
 import { cn } from "@heroui/styles";
+import Image from "next/image";
 import Link from "next/link";
 
-import type { Locale } from "@/lib/i18n/locale";
-import type { NavGroup, NavItem, NavMenu, SiteSettingsDoc } from "@/lib/marketing/content";
+import { stripLocale, type Locale } from "@/lib/i18n/locale";
+import type {
+  NavBanner,
+  NavFootLink,
+  NavGroup,
+  NavItem,
+  NavMenu,
+  NavModule,
+  SiteSettingsDoc,
+} from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
+import { AiMark } from "../brand/ai-mark";
+import { Icon } from "../brand/icon";
 import { Pictogram } from "../brand/pictogram";
-import { More, MoreLabel, Picto, Status } from "../kit/base";
+import { More, MoreLabel, Picto, Status, type StatusKind } from "../kit/base";
+import { FamilyGlyph } from "../kit/family";
+import { hasLiveShot, LiveShot } from "../kit/live-shot";
+import { OversightCard, OversightPictogram } from "../kit/oversight";
 import { Photo } from "../kit/photo";
-import { SmartLink } from "../util/smart-link";
+import { TitleLine } from "../kit/link";
+import { SmartLink, isExternal } from "../util/smart-link";
 import { BannerArt } from "./banner-art";
 
-/** One row of a menu: pictogram tile, title, one line under it. */
-export function MenuLink({ item, compact }: { item: NavItem; compact?: boolean }) {
-  const hasIcon = Boolean(item.icon || item.glyph);
+/** The newest changelog entry, for the "What's new" link of a menu's footer row. */
+export interface LatestChange {
+  title: string;
+  /** Already formatted for the page's language. */
+  date: string;
+}
+
+/** The chip of a menu link: its words decide the kind (the site copy's status words). */
+export function statusKind(badge: string, status: SiteSettingsDoc["land"]["status"]): StatusKind {
+  if (badge === status.coming) return "coming";
+  if (badge === status.invitation) return "invitation";
+  return "beta";
+}
+
+/** True for the AI item (drawn with the Academorix AI mark, never a pictogram). */
+const isAi = (href: string) => /(^|\/)ai$/.test(href.split(/[?#]/)[0] ?? "");
+/** True for Academorix Oversight (drawn with its own pictogram). */
+const isOversight = (href: string) => /(^|\/)oversight$/.test(href.split(/[?#]/)[0] ?? "");
+
+/**
+ * One row of a menu, one anatomy for every menu (PAGE-TYPES section 12): a tile (a pictogram, a
+ * drawn role avatar, a family glyph or the AI mark), the title (14 px / 600), a one-line excerpt
+ * (13 px), at least 52 px tall. Named products (Pay, Studio, Sites, Shop, the app, Academorix AI)
+ * are one step larger (`lk-named`: 44 px tile, 16 px title). Never a bare text link.
+ */
+export function MenuLink({
+  item,
+  status,
+}: {
+  item: NavItem;
+  status: SiteSettingsDoc["land"]["status"];
+}) {
+  const chip = item.badge ? (
+    <Status kind={statusKind(item.badge, status)}>{item.badge}</Status>
+  ) : null;
+  const named = Boolean(item.product);
+  const tile = isOversight(item.href) ? (
+    <OversightPictogram size={24} />
+  ) : item.product === "ai" || isAi(item.href) ? (
+    <Picto className="lk-ai-tile lk-tile">
+      <AiMark className="size-5 text-(--ai-ink)" />
+    </Picto>
+  ) : item.product && item.product !== "app" ? (
+    <span aria-hidden="true" className="ld-picto lk-tile lk-ptile">
+      <FamilyGlyph product={item.product} size={24} />
+    </span>
+  ) : item.avatar ? (
+    <span aria-hidden="true" className="lk-avt">
+      {/* The brand package's drawn role avatar (a file under public/brand/avatars). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt=""
+        decoding="async"
+        height={36}
+        src={`/brand/avatars/${item.avatar}.svg`}
+        width={36}
+      />
+    </span>
+  ) : item.icon ? (
+    <span aria-hidden="true" className="ld-picto lk-tile">
+      <Pictogram name={item.icon} size={18} />
+    </span>
+  ) : item.glyph ? (
+    <Picto className="lk-tile" icon={item.glyph} size="sm" />
+  ) : null;
   return (
-    <SmartLink className={cn("ld-mlink", !hasIcon && "plain")} href={item.href} icon={false}>
-      {hasIcon ? <Picto icon={item.glyph} pictogram={item.icon} size="sm" /> : null}
+    // states: styled by `.ld-mlink` in land.css (hover, pressed, focus, current)
+    <SmartLink
+      className={cn(
+        "ld-mlink",
+        named && "lk-named",
+        !tile && "plain",
+        isOversight(item.href) && "lk-ovs-row dark",
+      )}
+      href={item.href}
+      icon={false}
+      // the mark closes the title line (TitleLine), never a grid cell of its own under the tile
+      mark={false}
+    >
+      {tile}
       <span className="min-w-0">
-        <b className="flex items-center gap-2">
-          {item.title}
-          {item.badge ? <Status kind="beta">{item.badge}</Status> : null}
+        <b>
+          <TitleLine chip={chip} external={isExternal(item.href)}>
+            {item.title}
+          </TitleLine>
         </b>
-        {item.description && !compact ? <small>{item.description}</small> : null}
+        {item.description ? <small>{item.description}</small> : null}
       </span>
     </SmartLink>
   );
 }
 
-/** A module card inside a product column (Coach Studio): picture, words, one link. */
-function ModuleCard({
-  group,
+/** The fanned sport cards of the Sports menu's featured panel: pictograms, never a photograph. */
+function SportFan({ items }: { items: NavItem[] }) {
+  return (
+    <span aria-hidden="true" className="lk-fan">
+      {items.map((it, n) => (
+        <span key={it.href} className="lk-fan-c" data-n={n}>
+          {it.icon ? <Pictogram name={it.icon} size={28} /> : null}
+          <i>{it.title}</i>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The featured panel on the far side of the columns (PAGE-TYPES section 12): it fills the row.
+ * A photo (with a play mark and its length when it stands for a clip: Studio), or the fanned
+ * sport cards (`visual: "fan"`, the cards drawn from the menu's own items).
+ */
+export function FeatureCard({
+  feature,
   locale,
   clipLength,
+  className,
+  items = [],
 }: {
-  group: NavGroup;
+  feature: NavModule;
   locale: Locale;
   clipLength: string;
+  className?: string;
+  /** The menu's items, to resolve `feature.fan`. */
+  items?: NavItem[];
 }) {
-  const m = group.module;
-  if (!m) return null;
+  // The addresses of `fan` carry no locale prefix, the menu's items do: compare without it.
+  const fan =
+    feature.visual === "fan"
+      ? (feature.fan ?? []).flatMap((href) => {
+          const item = items.find((i) => stripLocale(i.href) === stripLocale(href));
+          return item ? [item] : [];
+        })
+      : [];
+  const clip = Boolean(feature.seconds);
   return (
-    <Link
-      className="mt-2 grid grid-cols-[140px_minmax(0,1fr)] items-center gap-4 rounded-(--radius-lg) bg-surface-secondary p-3 hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-[1279px]:grid-cols-[104px_minmax(0,1fr)]"
-      href={m.link.href}
-    >
-      <span className="relative block aspect-[16/10] overflow-hidden rounded-(--radius)">
-        <Photo fill alt="" id={m.photo} locale={locale} sizes="160px" />
-        {m.seconds ? (
-          <span className="absolute end-1.5 bottom-1.5 rounded-[3px] bg-night/80 px-1.5 py-0.5 text-[11px] font-semibold text-chalk">
-            {fill(clipLength, { seconds: m.seconds })}
-          </span>
+    // states: styled by `.lk-mfeat` in land.css (hover, pressed, focus)
+    <Link className={cn("lk-mfeat", className)} href={feature.link.href}>
+      <span className={cn("lk-mfeat-pic", clip && "is-clip", fan.length > 0 && "is-fan")}>
+        {fan.length ? (
+          <SportFan items={fan} />
+        ) : feature.photo ? (
+          <Photo fill alt="" id={feature.photo} locale={locale} sizes="320px" />
+        ) : null}
+        {feature.seconds ? (
+          <span className="lk-mfeat-len">{fill(clipLength, { seconds: feature.seconds })}</span>
         ) : null}
       </span>
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-          {m.title}
-          {m.badge ? <Status kind="module">{m.badge}</Status> : null}
-        </span>
-        <span className="text-[13px] leading-snug text-muted">{m.body}</span>
-        <MoreLabel className="mt-0.5 text-[14px]">{m.link.label}</MoreLabel>
+      <span className="flex flex-wrap items-center gap-2 text-[16px] leading-snug font-semibold">
+        {feature.title}
+        {feature.badge ? <Status kind="module">{feature.badge}</Status> : null}
       </span>
+      <span className="text-[13px] leading-snug text-muted">{feature.body}</span>
+      <MoreLabel className="text-[14px]">{feature.link.label}</MoreLabel>
     </Link>
   );
 }
 
-function GroupColumn({
-  group,
+/** The menu's own footer row: overview, what's new (with the newest entry), where data is kept. */
+export function MenuFoot({ foot, latest }: { foot: NavFootLink[]; latest?: LatestChange }) {
+  return (
+    <ul className="lk-mfoot">
+      {foot.map((f) => (
+        <li key={f.href + f.label}>
+          {/* states: styled by `.lk-mfoot a` in land.css (hover, pressed, focus) */}
+          <SmartLink href={f.href} icon={false} mark={false}>
+            {f.glyph ? <Icon className="lk-mfoot-ic" name={f.glyph} /> : null}
+            <TitleLine external={isExternal(f.href)}>{f.label}</TitleLine>
+            {f.latest === "changelog" && latest ? (
+              <span className="lk-mfoot-note">
+                {latest.title}, {latest.date}
+              </span>
+            ) : null}
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The command centre's small sample wall in the Oversight band (LandNavMega B): drawn live once
+ * built, its picture until then. Decorative: the band's words carry the meaning. */
+const OVERSIGHT_WALL = "shell/oversight-wall";
+function OversightWall() {
+  return hasLiveShot(OVERSIGHT_WALL) ? (
+    <LiveShot name={OVERSIGHT_WALL} />
+  ) : (
+    <Image alt="" height={109} src={`/shots/${OVERSIGHT_WALL}.webp`} width={341} />
+  );
+}
+
+/** A banner: the Oversight band (second product), or a picture card (earlier menus). */
+export function MenuBanner({
+  banner,
   locale,
-  clipLength,
+  settings,
+  placement = "band",
 }: {
-  group: NavGroup;
+  banner: NavBanner;
   locale: Locale;
-  clipLength: string;
+  settings: SiteSettingsDoc;
+  placement?: "band" | "row";
 }) {
-  const product = Boolean(group.tagline);
+  if (banner.visual === "oversight") {
+    return (
+      <OversightCard
+        action={banner.link.label}
+        aside={placement === "band" ? <OversightWall /> : undefined}
+        badge={banner.badge}
+        body={banner.body}
+        href={banner.link.href}
+        label={settings.land.oversight.label}
+        note={banner.note}
+        placement={placement}
+        title={placement === "row" ? banner.title : undefined}
+        word={settings.land.oversight.word}
+      />
+    );
+  }
+  return (
+    <Link
+      className="group flex flex-col gap-2 rounded-(--radius-lg) hover:opacity-90 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+      href={banner.link.href}
+    >
+      <BannerArt banner={banner} locale={locale} />
+      <span className="text-[14px] leading-snug font-semibold">{banner.title}</span>
+      <MoreLabel className="text-[14px]">{banner.link.label}</MoreLabel>
+    </Link>
+  );
+}
+
+function GroupColumn({ group, settings }: { group: NavGroup; settings: SiteSettingsDoc }) {
   const cols = group.columns ?? 1;
   return (
     <div className="ld-mcol" style={{ gridColumn: `span ${cols}` }}>
-      {product ? (
-        <div className="mb-2 flex flex-col gap-1 border-b border-separator px-3 pb-3">
-          <p className="flex items-center gap-2 text-[15px] font-semibold">
-            {group.icon ? <Pictogram className="text-mark" name={group.icon} size={18} /> : null}
-            {group.title}
-          </p>
-          <p className="text-[13px] leading-snug text-muted">{group.tagline}</p>
-          {group.badge ? (
-            <Status className="mt-1 self-start" kind="invitation">
-              {group.badge}
-            </Status>
-          ) : null}
-        </div>
-      ) : group.title ? (
-        <p className="ld-label">{group.title}</p>
+      {group.title ? (
+        <p className="ld-label lk-mlabel flex items-center gap-2">
+          {group.icon ? <Pictogram className="text-mark" name={group.icon} size={16} /> : null}
+          {group.title}
+        </p>
       ) : null}
-      <ul
-        className={cn(
-          "grid gap-x-2 gap-y-0.5",
-          cols === 2 && "grid-cols-2",
-          cols === 3 && "grid-cols-3",
-        )}
-      >
+      <ul className={cn("lk-mlist", cols === 2 && "c2", cols === 3 && "c3")}>
         {group.items.map((item) => (
           <li key={item.href + item.title}>
-            <MenuLink item={item} />
+            <MenuLink item={item} status={settings.land.status} />
           </li>
         ))}
       </ul>
-      <ModuleCard clipLength={clipLength} group={group} locale={locale} />
       {group.link ? (
-        <More className="mt-2 px-3" href={group.link.href}>
+        <More className="mt-1 px-3 text-[14px]" href={group.link.href}>
           {group.link.label}
         </More>
       ) : null}
@@ -118,53 +283,68 @@ function GroupColumn({
 }
 
 /**
- * The panel of one header menu: its groups as columns, then its picture banners on the far side.
- * Rendered on the server and handed to the header (a client component) as a node.
+ * The panel of one header menu (PAGE-TYPES section 12; boards LandNavMega and its redraw): its
+ * groups as columns 24 px apart, one featured panel on the right that fills the row, the menu's own
+ * footer row, then the second-product band (Oversight) across the full width. Rendered on the
+ * server and handed to the header (a client component) as a node.
  */
 export function MegaPanel({
   menu,
   locale,
   settings,
+  latest,
 }: {
   menu: NavMenu;
   locale: Locale;
   settings: SiteSettingsDoc;
+  latest?: LatestChange;
 }) {
-  const groups = menu.groups ?? [];
+  const groups = (menu.groups ?? []).filter((g) => !g.below);
+  const below = (menu.groups ?? []).filter((g) => g.below);
   const span = groups.reduce((n, g) => n + (g.columns ?? 1), 0);
-  const banners = menu.banners ?? [];
+  const bands = (menu.banners ?? []).filter((b) => b.visual === "oversight");
+  const pictures = (menu.banners ?? []).filter((b) => b.visual !== "oversight");
+  const aside = menu.feature || pictures.length;
+  const items = (menu.groups ?? []).flatMap((g) => g.items);
   return (
-    <div
-      className="grid gap-8"
-      style={{
-        gridTemplateColumns: banners.length
-          ? `repeat(${span}, minmax(0, 1fr)) minmax(0, ${span > 2 ? "1.05fr" : "0.9fr"})`
-          : `repeat(${span}, minmax(0, 1fr))`,
-      }}
-    >
-      {groups.map((g) => (
-        <GroupColumn
-          key={g.key}
-          clipLength={settings.land.menu.clipLength}
-          group={g}
-          locale={locale}
-        />
-      ))}
-      {banners.length ? (
-        <div className="flex min-w-0 flex-col gap-4">
-          {banners.map((b) => (
-            <Link
-              key={b.key}
-              className="group flex flex-col gap-2 rounded-(--radius-lg) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
-              href={b.link.href}
-            >
-              <BannerArt banner={b} locale={locale} />
-              <span className="text-[14px] leading-snug font-semibold">{b.title}</span>
-              <MoreLabel className="text-[14px]">{b.link.label}</MoreLabel>
-            </Link>
-          ))}
+    <div className="flex flex-col gap-5">
+      <div
+        className="lk-mgrid"
+        style={{
+          // The columns share the row with the featured panel, which stretches to the row's height.
+          gridTemplateColumns: aside
+            ? `repeat(${span}, minmax(0, 1fr)) minmax(0, ${span > 3 ? 0.9 : 1.15}fr)`
+            : `repeat(${span}, minmax(0, 1fr))`,
+        }}
+      >
+        {groups.map((g) => (
+          <GroupColumn key={g.key} group={g} settings={settings} />
+        ))}
+        {aside ? (
+          <div className="flex min-w-0 flex-col gap-4 self-stretch">
+            {menu.feature ? (
+              <FeatureCard
+                clipLength={settings.land.menu.clipLength}
+                feature={menu.feature}
+                items={items}
+                locale={locale}
+              />
+            ) : null}
+            {pictures.map((b) => (
+              <MenuBanner key={b.key} banner={b} locale={locale} settings={settings} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {below.map((g) => (
+        <div key={g.key} className="lk-mbelow">
+          <GroupColumn group={g} settings={settings} />
         </div>
-      ) : null}
+      ))}
+      {menu.foot?.length ? <MenuFoot foot={menu.foot} latest={latest} /> : null}
+      {bands.map((b) => (
+        <MenuBanner key={b.key} banner={b} locale={locale} settings={settings} />
+      ))}
     </div>
   );
 }

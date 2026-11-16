@@ -5,5 +5,8 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { DemoBooking } from "./booking";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {};
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  demoBooking: DemoBooking as ComponentType<SectionProps<never>>,
+};

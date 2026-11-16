@@ -579,6 +579,234 @@ export interface LandCopy {
   };
   /** The phone's sticky bar. */
   sticky: { label: string };
+  /** The product bar under the header (board LandProductBar; PAGE-TYPES section 3). */
+  pbar: {
+    /** The first topic, the top of the page. */
+    overview: string;
+    /** The Help Centre link at the end of the topics. */
+    help: string;
+    /** Accessible name of the Help link: `{name}` is the page's name. */
+    helpLabel: string;
+    /** The menu that holds the topics that do not fit. */
+    more: string;
+    /** Accessible name of the page-name button: `{name}`, `{group}`. */
+    switchLabel: string;
+    /** Accessible name of the bar: `{name}` is the page's name. */
+    label: string;
+    /** Close button of the phone sheet. */
+    close: string;
+  };
+  /** The previous / next cards that end a page (LandModuleTemplate, the kit's prevnext). */
+  next: {
+    /** `{group}` is the sibling group, e.g. "Money and growth". */
+    heading: string;
+    previous: string;
+    next: string;
+  };
+  /** Academorix Oversight's lockup (LandOversightIdentity). */
+  oversight: {
+    /** The product word set beside the Academorix wordmark. */
+    word: string;
+    /** The lockup's accessible name. */
+    label: string;
+  };
+  /**
+   * The "by Academorix" product family's lockups (kit/family.tsx): each lockup's accessible name,
+   * "Pay by Academorix". The product words stay Latin in every language; only "by" is translated.
+   */
+  family: {
+    pay: string;
+    studio: string;
+    sites: string;
+    oversight: string;
+    shop: string;
+    showcase: string;
+    planner: string;
+    community: string;
+    desk: string;
+    video: string;
+    /** The signature alone: "by Academorix". */
+    signature: string;
+  };
+  /** The mega footer (LandFooterMega). */
+  footer: {
+    /** What Academorix is, under the wordmark. */
+    tagline: string;
+    /** The same, shorter, for phones. */
+    short: string;
+  };
+  /** Accessible note on a link that leaves for another site: `{host}` is filled in. */
+  opens: string;
+}
+
+/**
+ * The site assistant "Ask Academorix AI" (board LandHelpChat; components/land/help-chat): the
+ * launcher at the bottom end corner of every page and its panel. Answers come from
+ * `/api/help` (backend flag `ai.publicHelp`); the words around them live here.
+ */
+export interface HelpChatCopy {
+  /** The launcher's words. */
+  open: string;
+  /** Accessible name of the launcher while the panel's code loads. */
+  opening: string;
+  /** The panel's heading. */
+  title: string;
+  /** Accessible name of the close button. */
+  close: string;
+  /** Under the heading before the first question. */
+  intro: string;
+  /** The label over the suggested questions. */
+  try: string;
+  /** Questions to start with; a press asks it. */
+  suggestions: string[];
+  /** The field's label. */
+  label: string;
+  placeholder: string;
+  /** Placeholder once a question has been answered. */
+  followUp: string;
+  /** The send button. */
+  send: string;
+  /** Screen-reader prefix of the visitor's own question in the conversation. */
+  youAsked: string;
+  /** While the answer is written. */
+  thinking: string;
+  /** Who wrote an answer: the model, from the public pages (the answer's source line). */
+  aiLabel: string;
+  /** Who wrote an answer: the site itself, no AI (health, injuries, safeguarding). */
+  localLabel: string;
+  /** Under a model's answer on an Arabic or Russian page: the source pages are English. */
+  englishSource: string;
+  /** The request failed (network, or the backend unavailable). */
+  error: string;
+  /** Over the per-visitor hourly limit. */
+  limited: string;
+  /** The field's placeholder while over the limit. */
+  limitedPlaceholder: string;
+  /** The assistant was switched off while the panel was open. */
+  off: string;
+  /** The field's placeholder while switched off. */
+  offPlaceholder: string;
+  /** The way to a person, beside the limit and switched-off notices. */
+  contact: LinkRef;
+  /** Small print under the field. */
+  note: string;
+}
+
+/**
+ * The states of the 2026-11 design (boards LandErrorPages, LandConsent, LandAnnouncementStates,
+ * LandPreviewBanner; components/land/states). Optional while the dataset has not been re-seeded:
+ * without it the earlier 404, error page and consent card still draw from `notFound` and `consent`.
+ */
+export interface StatesCopy {
+  /** The 404 page. The sentence under the actions is `tellBefore`, a link `tellLink`, then `tellAfter`. */
+  notFound: {
+    eyebrow: string;
+    title: string;
+    /** The word of the title painted on the lime marker; a substring of `title`. */
+    titleMark: string;
+    body: string;
+    home: string;
+    tellBefore: string;
+    tellLink: string;
+    tellAfter: string;
+    /** Where "tell us which one" goes. */
+    tellHref: string;
+  };
+  /** The 500 page and the route error boundary. */
+  serverError: {
+    eyebrow: string;
+    title: string;
+    titleMark: string;
+    body: string;
+    /** The word before the quotable reference ("Reference"). */
+    home: string;
+    reference: string;
+    writeBefore: string;
+    writeLink: string;
+    writeAfter: string;
+    writeHref: string;
+    /** The retry button of the boundary ("Try again"). */
+    retry: string;
+  };
+  /** Search field shared by both pages. */
+  search: {
+    label: string;
+    placeholder: string;
+    submit: string;
+    /** Where the search goes (the guides hub, which holds every guide and template). */
+    href: string;
+    /** The shortcut hint printed in the field (one key). */
+    key: string;
+  };
+  /** One section failed to load: the page stays, one card offers a retry. */
+  couldNotLoad: {
+    /** The eyebrow and title shown over the card on the Resources hub. */
+    eyebrow: string;
+    title: string;
+    titleMark: string;
+    cardTitle: string;
+    cardBody: string;
+    retry: string;
+    home: string;
+  };
+  /** A page published in English whose translation is still a draft (a visitor's view). */
+  draftTranslation: {
+    title: string;
+    titleMark: string;
+    body: string;
+    readEnglish: string;
+    home: string;
+    /** The two document cards: the language code is the locale's own; these are their status words. */
+    englishStatus: string;
+    translationStatus: string;
+    /** Where "back to home" goes. */
+    homeHref: string;
+  };
+  /** The editor's bar above the header while a draft is previewed. */
+  preview: {
+    region: string;
+    chip: string;
+    /** "Previewing as {name}, {role}"; `{name}` and `{role}` are filled when the editor is known. */
+    who: string;
+    /** The same line when the editor is not known. */
+    whoUnknown: string;
+    role: string;
+    leave: string;
+  };
+  /** The cookie banner, its preferences sheet and the "saved" confirmation. */
+  consent: {
+    region: string;
+    title: string;
+    /** The sentence with advertising offered, and without it. */
+    body: string;
+    bodyNoAds: string;
+    readThe: string;
+    policyLink: string;
+    essentialOn: string;
+    analyticsOn: string;
+    analyticsOff: string;
+    advertisingOn: string;
+    advertisingOff: string;
+    onlyNeeded: string;
+    allowAll: string;
+    choose: string;
+    save: string;
+    sheetTitle: string;
+    sheetBody: string;
+    close: string;
+    essential: string;
+    essentialBody: string;
+    alwaysOn: string;
+    analytics: string;
+    analyticsBody: string;
+    advertising: string;
+    advertisingBody: string;
+    on: string;
+    off: string;
+    savedTitle: string;
+    savedBody: string;
+    savedClose: string;
+  };
 }
 
 export interface SiteSettingsDoc {
@@ -602,6 +830,13 @@ export interface SiteSettingsDoc {
   labels: UiLabels;
   /** Copy of the 2026-11 redesign's shell and kit. */
   land: LandCopy;
+  /** The 2026-11 states: error pages, consent, preview and draft notices. Optional until the dataset is re-seeded. */
+  states?: StatesCopy;
+  /**
+   * The site assistant's words (board LandHelpChat). Optional while the dataset has not been
+   * re-seeded: without it the assistant does not show.
+   */
+  helpChat?: HelpChatCopy;
   /**
    * Show the Careers page. While false (the default), Careers is left out of the menus, the
    * footer and the sitemap, and `/careers` redirects (307) to `/about`.

@@ -23,6 +23,12 @@ import { DOCS as DEMO } from "./demo";
 import { DOCS as APPS } from "./apps";
 import { DOCS as LIBRARY } from "./library";
 import { DOCS as FLOWS } from "./flows";
+import { DOCS as MODULES } from "./modules";
+import { DOCS as OVERSIGHT } from "./oversight";
+import { DOCS as INTEGRATIONS } from "./integrations";
+import { DOCS as ADDONS } from "./addons";
+import { DOCS as CERTIFICATE_CHECK } from "./certificate-check";
+import { DOCS as VERIFICATION } from "./verification";
 
 export const LAND_DOCS: AnyDoc[] = [
   ...HOME,
@@ -44,4 +50,10 @@ export const LAND_DOCS: AnyDoc[] = [
   ...APPS,
   ...LIBRARY,
   ...FLOWS,
+  ...MODULES,
+  ...OVERSIGHT,
+  ...INTEGRATIONS,
+  ...ADDONS,
+  ...CERTIFICATE_CHECK,
+  ...VERIFICATION,
 ];

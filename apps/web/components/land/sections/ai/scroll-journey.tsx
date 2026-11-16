@@ -13,10 +13,10 @@
  * order (headings h2 → h3 → h4), so a screen reader or a search engine reads the whole story; only
  * the one being shown is visible. Each chapter has an address (`/ai#vision`) and a link in the rail.
  *
- * Reduced motion: the pictures change at once at each step (no in-between, no streams), the words
- * without fading. Short screens and high zoom (where the pinned screen cannot hold a step's words)
- * get a plain article instead (`ai.css`); the scroll code stands down there. Without JavaScript only
- * the section's opening words show.
+ * The pin sits under the stuck product bar (the header is not pinned on this page), so the scroll
+ * position is measured from the pin's own sticky offset. Reduced motion, short screens and high zoom
+ * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
+ * scroll code stands down there. Without JavaScript only the section's opening words show.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -49,18 +49,19 @@ export interface JourneyChapterData {
   steps: JourneyStepData[];
 }
 
-/** Older `/ai` anchors and the chapter they open now. */
+/** Older `/ai` anchors and the chapter they open now (`sidekick` is the product bar's topic). */
 const LEGACY: Record<string, string> = {
   engine: "how-it-works",
-  "data-out": "assistant",
-  "coach-assistant": "assistant",
-  "academy-assistant": "assistant",
-  "athlete-assistant": "assistant",
-  "parent-summaries": "assistant",
-  "ai-coach": "assistant",
-  "ai-owner": "assistant",
-  "ai-athlete": "assistant",
-  "ai-parent": "assistant",
+  assistant: "sidekick",
+  "data-out": "sidekick",
+  "coach-assistant": "sidekick",
+  "academy-assistant": "sidekick",
+  "athlete-assistant": "sidekick",
+  "parent-summaries": "sidekick",
+  "ai-coach": "sidekick",
+  "ai-owner": "sidekick",
+  "ai-athlete": "sidekick",
+  "ai-parent": "sidekick",
   "video-analysis": "vision",
   "ai-video": "vision",
   principles: "safety",
@@ -267,22 +268,16 @@ export function ScrollJourney({
     if (!el) return;
     let raf = 0;
     let lastActive = -1;
-    let cinema = false;
     const pin = el.querySelector<HTMLElement>(".sj-pin");
     const frame = () => {
       raf = 0;
       const box = el.getBoundingClientRect();
-      // A plain article on short screens (the pin lets go): no pictures to move, no cinema.
-      if (isFlat(pin)) {
-        if (cinema) {
-          cinema = false;
-          delete document.documentElement.dataset.ajCinema;
-        }
-        return;
-      }
+      // A plain article (short screens, reduced motion): the pin lets go, nothing to move.
+      if (isFlat(pin)) return;
       const run = Math.max(1, el.offsetHeight - (pin?.offsetHeight ?? window.innerHeight));
-      const top = box.top;
-      const p = Math.min(1, Math.max(0, -top / run));
+      // The pin sticks under the product bar: its sticky offset is where the scroll starts.
+      const stickTop = pin ? parseFloat(getComputedStyle(pin).top) || 0 : 0;
+      const p = Math.min(1, Math.max(0, (stickTop - box.top) / run));
       const s = p * total;
       let i = 0;
       while (i < keys.length - 1 && starts[i + 1]! <= s) i++;
@@ -302,13 +297,6 @@ export function ScrollJourney({
       // The rail: the chapter in view and how far through it.
       const r = rail.current;
       if (r) r.style.setProperty("--sj-p", String(p));
-      // Cinema: the header steps away while the journey holds the whole screen.
-      const holding = box.top <= 1 && box.bottom >= window.innerHeight - 1;
-      if (holding !== cinema) {
-        cinema = holding;
-        if (holding) document.documentElement.dataset.ajCinema = "";
-        else delete document.documentElement.dataset.ajCinema;
-      }
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -320,7 +308,6 @@ export function ScrollJourney({
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      delete document.documentElement.dataset.ajCinema;
     };
   }, [keys, starts, total, formations]);
 
@@ -355,6 +342,12 @@ export function ScrollJourney({
 
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;
   const activeChapter = "c" in activeKey ? activeKey.c : -1;
+  // The product bar lights the chapter on the pinned stage (`data-chapter` on the root, read by the
+  // bar's scroll-spy); it is told the moment the chapter changes, in step with this component.
+  const chapterAnchor = chapters[activeChapter]?.anchor;
+  useEffect(() => {
+    window.dispatchEvent(new Event("land:journey-chapter"));
+  }, [chapterAnchor]);
   const jump = (href: string) => {
     const id = href.replace(/^#/, "");
     const el = document.getElementById(id);
@@ -370,6 +363,8 @@ export function ScrollJourney({
     <div
       ref={track}
       className="sj"
+      data-chapter={chapterAnchor}
+      data-chapters={chapters.map((ch) => ch.anchor).join(" ")}
       style={{ "--sj-w": total, "--sj-unit": `${UNIT_SVH}svh` } as React.CSSProperties}
     >
       {/* Each chapter's address sits where the chapter starts in the scroll. */}

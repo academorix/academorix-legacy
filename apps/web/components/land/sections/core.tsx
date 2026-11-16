@@ -26,18 +26,7 @@ import type {
 import { faqLd } from "@/lib/marketing/ld";
 
 import { SportPattern } from "../brand/sport-pattern";
-import {
-  Bars,
-  Checks,
-  Eyebrow,
-  More,
-  MoreLabel,
-  Picto,
-  Section,
-  Slab,
-  Status,
-  Title,
-} from "../kit/base";
+import { Bars, Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";
 import { Actions, Cta } from "../kit/cta";
 import { Faq } from "../kit/faq";
 import { Photo } from "../kit/photo";
@@ -88,7 +77,7 @@ export function Hero({ section, site }: SectionProps<HeroSection>) {
       className={cn("ld-hero", dark && "dark ld-band")}
       id={id}
     >
-      <Slab tone={dark ? undefined : "soft"} />
+      {/* No slanted lime panel in a hero (owner, 15 Nov). */}
       {section.pattern ? (
         <SportPattern
           className="pointer-events-none absolute inset-0 size-full text-foreground/[0.05]"
@@ -326,35 +315,47 @@ export function FaqBlock({ section }: SectionProps<FaqSection>) {
 }
 
 /**
- * `cta` — the closing band, on night in both themes: a display line, one sentence, the page's lime
- * action and a quiet one beside it, with the speed bars on the far side.
+ * `cta` — the closing band (board LandCtaBand; the kit's cta snippets), the last section before the
+ * footer: words on the start side (eyebrow, a display line with one word on the lime slab, one
+ * sentence), the actions on the end side (the page's one lime action, then the second as an
+ * outline button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
+ * "How Oversight handles data") with the fine print under them (a fact only), the small speed bars
+ * in the corner and a hairline texture on the lean. Light by default; `tone: "night"` draws it on
+ * night (dark pages, or a page with no other dark band). Stacked on a phone. "Start free trial" is
+ * never the lime one (owner, 15 Nov): the page's own primary leads.
  */
 export function CtaBand({ section }: SectionProps<CtaSection>) {
   const id = section.anchor ?? section._key;
+  const fine = section.fine;
+  const night = section.tone === "night";
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="ld-sec dark ld-band overflow-hidden"
+      className={cn("lk-cta", night && "dark")}
+      data-ld-lime-slab=""
       id={id}
     >
-      <div className="ld-wrap relative">
-        <Bars className="abs end-0 top-1 max-md:hidden" size="lg" />
-        <div className="flex max-w-3xl flex-col items-start gap-6">
+      <Bars className="lk-cta-bars" size="sm" />
+      <div className="ld-wrap lk-cta-grid">
+        <div className="flex min-w-0 flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
             {section.title}
           </Title>
           <p className="ld-lead text-muted">{section.body}</p>
-          <Actions>
-            <Cta href={section.primary.href} size="lg">
-              {section.primary.label}
+        </div>
+        <div className="lk-cta-act">
+          <Cta block href={section.primary.href} size="lg">
+            {section.primary.label}
+          </Cta>
+          {section.secondary?.variant === "tertiary" ? (
+            <More href={section.secondary.href}>{section.secondary.label}</More>
+          ) : section.secondary ? (
+            <Cta block href={section.secondary.href} size="lg" variant="outline">
+              {section.secondary.label}
             </Cta>
-            {section.secondary ? (
-              <Cta href={section.secondary.href} size="lg" variant="outline">
-                {section.secondary.label}
-              </Cta>
-            ) : null}
-          </Actions>
+          ) : null}
+          {fine ? <p className="ld-fine text-muted">{fine}</p> : null}
         </div>
       </div>
     </section>

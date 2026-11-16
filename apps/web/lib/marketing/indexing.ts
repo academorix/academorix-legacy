@@ -2,14 +2,16 @@
  * Which pages search engines may list (SEO audit 2026-11-11, L2–L4). Dependency-free, so
  * scripts/indexing.test.mjs loads this file directly.
  *
- *   L2  An Arabic or Russian page that stands in English (the dataset has no document in that
+ *   L2  A page in another language that stands in English (the dataset has no document in that
  *       language) is a copy of the English page: `noindex`, no hreflang, not in the sitemap.
  *   L3  A translated legal document is a draft (English prevails): `noindex`, decided here and
  *       never by a field an editor can forget.
  *   L4  A sitemap entry's `lastmod` is the document's own date, never "now".
  */
 
-type LocaleKey = "en" | "ar" | "ru";
+import type { Locale } from "../i18n/locale";
+
+type LocaleKey = Locale;
 const BASE: LocaleKey = "en";
 
 /** The few fields the rules read (every content and library document has them). */

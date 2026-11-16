@@ -103,7 +103,7 @@ export const STRINGS: Record<string, string> = {
   "This form is temporarily unavailable. Please email hello@academorix.com instead.":
     "هذا النموذج غير متاح مؤقتاً. يُرجى مراسلتنا على hello@academorix.com بدلاً من ذلك.",
   "We couldn't send that just now. Please try again in a moment.":
-    "تعذّر الإرسال الآن. يُرجى المحاولة مجدداً بعد قليل.",
+    "تعذر الإرسال الآن. يُرجى المحاولة مجدداً بعد قليل.",
   "Some details need another look.": "بعض البيانات تحتاج إلى مراجعة.",
   "You seem to be offline. Check your connection and try again.":
     "يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مجدداً.",
@@ -420,8 +420,8 @@ export const STRINGS: Record<string, string> = {
   Results: "النتائج",
   "More in {hub}": "المزيد في {hub}",
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة في المنطقة الحرة مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز)، رخصة الخدمات رقم 47034892. العنوان المسجّل: VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.":
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC (رخصة راكز رقم 47034892)، رأس الخيمة، الإمارات.",
   "Your devices": "أجهزتك",
   "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",

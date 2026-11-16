@@ -17,7 +17,14 @@ const OPTIONS = [
  * Light / Dark / System as a segmented control (a radio group: one is always chosen). Nothing is
  * marked as chosen until mounted, so the server and the first client render agree.
  */
-export function ThemeSwitch({ className }: { className?: string }) {
+export function ThemeSwitch({
+  className,
+  compact,
+}: {
+  className?: string;
+  /** Light and Dark only (the phone footer and menu). */
+  compact?: boolean;
+}) {
   const { theme, setTheme } = useTheme();
   const { theme: copy } = useSiteCopy().settings.land;
   const [mounted, setMounted] = useState(false);
@@ -31,15 +38,18 @@ export function ThemeSwitch({ className }: { className?: string }) {
       )}
       role="radiogroup"
     >
-      {OPTIONS.map(({ id, Icon }) => {
+      {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => {
         const on = mounted && theme === id;
         return (
           <button
             key={id}
             aria-checked={on}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] font-medium whitespace-nowrap text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-7",
-              on && "bg-default font-semibold text-default-foreground",
+              "inline-flex h-9 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-7",
+              // Selected keeps its tint (and its filled look) while hovered; the others show hover and press.
+              on
+                ? "bg-accent-soft font-semibold text-accent-soft-foreground"
+                : "text-muted hover:bg-default hover:text-foreground active:bg-surface-tertiary",
             )}
             role="radio"
             type="button"

@@ -343,6 +343,13 @@ export const ID_PREFIX = {
   supportTicket: "stk",
   /** Support: one message in a ticket's thread (member or operator). */
   supportTicketMessage: "stm",
+  // --- website control (Ops > Website) ---
+  /** Website: one revision of a promotion (announcement bar, callout, banner). */
+  websitePromotion: "wpr",
+  /** Website: one append-only change record (promotion, status chip, provider, catalogue). */
+  websiteChange: "wch",
+  /** Website: one version of the editable price catalogue. */
+  catalogueVersion: "wcv",
   // --- identity verification (backlog 17) ---
   /** Verification: a KYC / KYB case for one subject and purpose. */
   verificationCase: "vcs",

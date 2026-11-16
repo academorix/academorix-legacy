@@ -24,6 +24,7 @@ export function Cta({
   onClick,
   track,
   block,
+  volt = true,
 }: {
   href: string;
   children: ReactNode;
@@ -36,6 +37,11 @@ export function Cta({
   track?: string;
   /** Full width (phone sticky bar, plan cards). */
   block?: boolean;
+  /**
+   * Mark a lime button as the page's lime action (`data-volt`, the default). The shell's own
+   * buttons (the header's, the product bar's) pass `false`: they step down for the page's.
+   */
+  volt?: boolean;
 }) {
   const cls = String(
     cn(
@@ -49,7 +55,7 @@ export function Cta({
   const props = {
     className: cls,
     "data-cta": track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`,
-    "data-volt": variant === "primary" ? "" : undefined,
+    "data-volt": variant === "primary" && volt ? "" : undefined,
     onClick,
   };
   if (isExternal(href) || href.startsWith("mailto:") || href.startsWith("tel:")) {

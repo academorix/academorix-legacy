@@ -14,8 +14,10 @@ import {
   text,
   typed,
   typedList,
+  PRICE_TOKEN_NOTE,
 } from "../helpers";
 import { HERO_VISUALS, PATTERNS } from "../lists";
+import { demoBookingCopy } from "./land/demo";
 
 const columns = num("columns", { list: [2, 3, 4] });
 
@@ -61,6 +63,7 @@ export const demoBooking = defineSection(
     text("body", { required: true }),
     str("expectTitle", { required: true, title: "What-to-expect heading" }),
     strList("expect", { required: true, title: "What to expect" }),
+    demoBookingCopy,
   ],
   {
     requireTitle: true,
@@ -191,7 +194,7 @@ export const faq = defineSection("faq", "FAQ", [
     "faqItem",
     [
       str("q", { title: "Question", required: true }),
-      text("a", { title: "Answer", required: true }),
+      text("a", { description: PRICE_TOKEN_NOTE, title: "Answer", required: true }),
     ],
     {
       required: true,
@@ -210,6 +213,7 @@ export const cta = defineSection(
     text("body", { required: true }),
     typed("primary", "ctaLink", { required: true }),
     typed("secondary", "ctaLink"),
+    text("fine"),
   ],
   { requireTitle: true },
 );

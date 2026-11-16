@@ -1,7 +1,437 @@
 /**
- * New section types of the "company" area — mirrors
+ * New section types of the "company" area (`/about`, `/contact`, `/careers`, `/press`) — mirrors
  * `apps/web/lib/marketing/content/schema/land/company.ts` field for field.
  */
-import type { defineSection } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  iconField,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+  typedList,
+} from "../../helpers";
+import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
+import { ICONS, SHIP_STATUSES } from "../../lists";
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [];
+const FLAGS = ["AE", "SA"];
+
+/** The shared icons plus the few the company boards draw that the shared set lacks. */
+const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
+
+const linkFields = [str("label", { required: true }), str("href", { required: true })];
+
+export const companyHero = defineSection(
+  "companyHero",
+  "Company hero (words beside the page's card)",
+  [
+    text("body", { required: true, rows: 3 }),
+    objList(
+      "actions",
+      "companyHeroAction",
+      [
+        ...linkFields,
+        str("variant", {
+          list: ["primary", "secondary", "tertiary", "link"],
+          description: "Primary is the lime action (one per page). Link: the quiet arrow link.",
+        }),
+        companyIcon(),
+        bool("download", { description: "On for a file to save." }),
+      ],
+      { max: 3, preview: { select: { title: "label", subtitle: "href" } } },
+    ),
+    str("note", { description: "A fine line under the actions." }),
+    str("bottom", {
+      list: ["tight", "short"],
+      description: "Bottom padding as the board draws it (tight: Contact; short: 48 px).",
+    }),
+    obj(
+      "mission",
+      [
+        str("label", { required: true, description: "What the card shows, read out." }),
+        str("eyebrow", { required: true }),
+        text("quote", { required: true, rows: 2 }),
+        objList(
+          "people",
+          "companyHeroPerson",
+          [
+            str("role", { required: true }),
+            companyIcon(),
+            str("photo", {
+              description:
+                "Library id of a real official portrait, only once the person agreed. Never a sample academy's person.",
+            }),
+          ],
+          { max: 6, preview: { select: { title: "role", subtitle: "photo" } } },
+        ),
+        strList("tags"),
+      ],
+      { description: "About: the mission and the team by role." },
+    ),
+    obj(
+      "values",
+      [
+        str("label", { required: true }),
+        str("eyebrow", { required: true }),
+        objList(
+          "items",
+          "companyHeroValue",
+          [str("title", { required: true }), text("body", { rows: 2 }), companyIcon()],
+          { max: 6, preview: { select: { title: "title", subtitle: "body" } } },
+        ),
+      ],
+      { description: "Careers: what we value." },
+    ),
+    obj(
+      "contact",
+      [
+        obj("form", [
+          str("title", { required: true }),
+          str("reply", { required: true }),
+          str("name", { required: true }),
+          str("namePlaceholder"),
+          str("email", { required: true }),
+          str("emailPlaceholder"),
+          str("topic", { required: true }),
+          objList(
+            "topics",
+            "contactTopic",
+            [
+              str("id", { required: true, description: "The value the form endpoint accepts." }),
+              str("label", { required: true }),
+            ],
+            { preview: { select: { title: "label", subtitle: "id" } } },
+          ),
+          str("message", { required: true }),
+          text("messagePlaceholder", { rows: 2 }),
+          str("submit", { required: true }),
+          str("alternative", { required: true, description: "{email} becomes the mail link." }),
+          str("alternativeEmail", { required: true }),
+          str("successTitle", { required: true, description: "{name}: the sender's name." }),
+          text("successBody", { required: true, rows: 2, description: "{email}: the sender." }),
+          obj("errors", [str("topic", { required: true }), str("message", { required: true })]),
+          obj(
+            "states",
+            [
+              str("reference", { required: true, description: "{ref}: the request's reference." }),
+              typed("next", "linkRef", { required: true }),
+              str("errorTitle", { required: true }),
+              text("errorBody", { required: true, rows: 2 }),
+              str("retry", { required: true }),
+              str("stuck", { required: true, description: "{email} becomes the mail link." }),
+              str("limitTitle", { required: true }),
+              text("limitBody", { required: true, rows: 2 }),
+              str("retryIn", { required: true, description: "{time}: the wait left, m:ss." }),
+              str("sending", { required: true, description: "For assistive technology." }),
+            ],
+            { description: "The form's states: sent, server error, too many tries." },
+          ),
+        ]),
+        obj("place", [str("title", { required: true }), text("body", { rows: 2 })]),
+      ],
+      { description: "Contact: the form and where we are." },
+    ),
+    obj(
+      "kit",
+      [
+        str("label", { required: true }),
+        str("title", { required: true }),
+        str("updated", { required: true }),
+        strList("grounds", { list: ["light", "dark"], description: "LOGO.md: paper and night." }),
+        objList(
+          "files",
+          "companyHeroKitFile",
+          [
+            str("label", { required: true }),
+            str("format", { required: true }),
+            companyIcon(),
+            str("status", { list: SHIP_STATUSES }),
+          ],
+          { max: 6, preview: { select: { title: "label", subtitle: "format" } } },
+        ),
+      ],
+      { description: "Press: the kit's preview." },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const companyFacts = defineSection("companyFacts", "Company facts (strip or columns)", [
+  str("layout", {
+    list: ["strip", "columns"],
+    radio: true,
+    description:
+      "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon (the contact page).",
+  }),
+  objList(
+    "items",
+    "companyFact",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      strList("flags", {
+        list: FLAGS,
+        description: "Flags drawn beside the words; the country is always named too.",
+      }),
+      companyIcon(),
+      typed("link", "linkRef"),
+    ],
+    { required: true, max: 4, preview: { select: { title: "title", subtitle: "body" } } },
+  ),
+]);
+
+export const aboutTeam = defineSection("aboutTeam", "About: the team", [
+  objList(
+    "items",
+    "aboutTeamMember",
+    [
+      str("role", { required: true }),
+      str("name", {
+        description:
+          "Only once the person has agreed to their name being shown. Never a made-up person.",
+      }),
+      text("body", { required: true, rows: 2 }),
+      companyIcon(),
+    ],
+    { required: true, max: 8, preview: { select: { title: "role", subtitle: "name" } } },
+  ),
+]);
+
+export const careersBand = defineSection(
+  "careersBand",
+  "Careers band",
+  [
+    text("body", { required: true, rows: 2 }),
+    str("status", { description: 'The chip beside the eyebrow, e.g. "No open roles right now".' }),
+    iconField(),
+    typed("cta", "linkRef", { required: true }),
+    str("note", { description: 'One quiet line under the action ("We read every message.").' }),
+    typed("secondary", "linkRef", { description: "A quiet link beside the card's action." }),
+    typed("link", "linkRef", {
+      description: "Shown only while careers are visible (Site settings: careers visible).",
+    }),
+  ],
+  { requireTitle: true },
+);
+
+export const contactRoutes = defineSection("contactRoutes", "Contact routes", [
+  str("label", {
+    description: 'Accessible name of the cards when the section has no title ("Ways to reach us").',
+  }),
+  objList(
+    "items",
+    "contactRoute",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      companyIcon(),
+      typed("action", "linkRef", {
+        description: "A button at the foot of the card. Never the page's lime action.",
+      }),
+      objList(
+        "links",
+        "contactRouteLink",
+        [
+          str("label", { required: true }),
+          str("href", { required: true }),
+          str("status", {
+            list: SHIP_STATUSES,
+            description: "Coming: the words show with a Coming chip and no link.",
+          }),
+        ],
+        { preview: { select: { title: "label", subtitle: "href" } } },
+      ),
+      str("email", {
+        description: "An address at the foot, drawn as a mailto link.",
+        regex: { pattern: /^[^@\s]+@[^@\s]+\.[a-z]+$/, name: "an email address" },
+      }),
+      text("notice", { rows: 2, description: "A warning line inside the card." }),
+    ],
+    { required: true, max: 8, preview: { select: { title: "title", subtitle: "body" } } },
+  ),
+]);
+
+export const helpChatBand = defineSection(
+  "helpChatBand",
+  "Help chat band",
+  [
+    str("button", { required: true, description: 'The button\'s words ("Ask a question").' }),
+    str("href", {
+      description: "Where the button goes while the help chat is not on (the help centre).",
+    }),
+    str("note", { description: "One quiet line beside the button." }),
+    str("status", {
+      list: SHIP_STATUSES,
+      description: "Coming: the button is replaced by the chip.",
+    }),
+    typed("shot", "productShot"),
+  ],
+  { requireTitle: true },
+);
+
+const linkRef = (name: string, description?: string, required = false) =>
+  typed(name, "linkRef", { description, required });
+
+export const careersRoles = defineSection("careersRoles", "Careers: open roles", [
+  str("allTeams", { required: true, description: 'The filter\'s first option ("All teams").' }),
+  str("filterLabel", {
+    required: true,
+    description: 'Accessible name of the team filter ("Show roles for").',
+  }),
+  str("salaryPattern", {
+    required: true,
+    description: 'How a salary range reads, with {min} and {max} ("{min} to {max} a month").',
+  }),
+  objList(
+    "roles",
+    "careersRole",
+    [
+      str("title", { required: true }),
+      str("team", { required: true, description: "The team as the filter names it." }),
+      text("body", { required: true, rows: 2 }),
+      str("location", { required: true }),
+      str("hours", { required: true, description: '"Full time".' }),
+      obj("salary", [
+        str("currency", { required: true, description: "ISO code, e.g. AED." }),
+        num("min", { required: true, integer: true, min: 0, description: "Minor units a month." }),
+        num("max", { required: true, integer: true, min: 0, description: "Minor units a month." }),
+      ]),
+      str("href", { required: true, description: "The role's page." }),
+    ],
+    { preview: { select: { title: "title", subtitle: "team" } } },
+  ),
+  text("note", { rows: 2, description: "One quiet line under the roles." }),
+  obj(
+    "empty",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 3 }),
+      iconField(),
+      linkRef("primary", "The card's button.", true),
+      linkRef("secondary", "A quiet link beside the button."),
+      str("note"),
+    ],
+    { required: true, description: "Shown while no role is open." },
+  ),
+]);
+
+export const careersHiring = defineSection("careersHiring", "Careers: how we hire", [
+  objList("items", "careersHiringStep", [str("title", { required: true }), text("body")], {
+    required: true,
+    max: 6,
+    preview: { select: { title: "title", subtitle: "body" } },
+  }),
+]);
+
+export const pressDownloads = defineSection("pressDownloads", "Press kit: downloads", [
+  objList(
+    "items",
+    "pressDownload",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      companyIcon(),
+      str("format", { required: true, description: 'Kind and size: "ZIP · 0.3 MB", "Page".' }),
+      str("href", { description: "The file or page. Leave empty while it is Coming." }),
+      str("linkLabel", { description: '"Download", "Open the page".' }),
+      bool("download", { description: "On for a file to save (adds the new-tab mark)." }),
+      str("status", { list: SHIP_STATUSES, description: "Coming: no link, a Coming chip." }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "title", subtitle: "format" } } },
+  ),
+]);
+
+const logoFile = objList(
+  "files",
+  "pressLogoFile",
+  [
+    str("label", { required: true, description: '"English, SVG".' }),
+    str("href", { required: true, description: "A file under /press/logos." }),
+  ],
+  { preview: { select: { title: "label", subtitle: "href" } } },
+);
+
+export const pressLogos = defineSection("pressLogos", "Press kit: the logo", [
+  objList(
+    "grounds",
+    "pressLogoGround",
+    [
+      str("ground", {
+        required: true,
+        list: ["light", "dark"],
+        radio: true,
+        description: "The grounds LOGO.md allows: paper and night.",
+      }),
+      str("caption", { required: true }),
+      { ...logoFile, description: "Optional: the files for that ground, under its caption." },
+    ],
+    { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
+  ),
+  obj("dos", [str("title", { required: true }), strList("items", { required: true })], {
+    required: true,
+  }),
+  obj("donts", [str("title", { required: true }), strList("items", { required: true })], {
+    required: true,
+  }),
+]);
+
+export const pressPictures = defineSection("pressPictures", "Press kit: product pictures", [
+  typedList("items", "productShot", { required: true, max: 9 }),
+]);
+
+export const pressFacts = defineSection("pressFacts", "Press kit: facts and boilerplate", [
+  objList(
+    "facts",
+    "pressFact",
+    [
+      str("label", { required: true }),
+      str("value", { required: true }),
+      str("flag", { list: FLAGS, description: "A flag before the value (a country)." }),
+    ],
+    { required: true, max: 10, preview: { select: { title: "label", subtitle: "value" } } },
+  ),
+  obj(
+    "boilerplate",
+    [
+      str("heading", {
+        required: true,
+        description: "{count} is the paragraph's word count, counted on the page.",
+      }),
+      text("text", { required: true, rows: 5 }),
+      str("copy", { required: true, description: 'The button ("Copy text").' }),
+      str("copied", { required: true, description: 'After copying ("Copied").' }),
+    ],
+    { required: true },
+  ),
+  obj(
+    "contact",
+    [
+      str("heading", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("email", {
+        required: true,
+        regex: { pattern: /^[^@\s]+@[^@\s]+\.[a-z]+$/, name: "an email address" },
+      }),
+    ],
+    { required: true },
+  ),
+]);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  companyHero,
+  companyFacts,
+  aboutTeam,
+  careersBand,
+  contactRoutes,
+  helpChatBand,
+  careersRoles,
+  careersHiring,
+  pressDownloads,
+  pressLogos,
+  pressPictures,
+  pressFacts,
+];

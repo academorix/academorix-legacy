@@ -3,26 +3,169 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  *
- * `/ai` is the Academorix AI journey (`../../docs/land/ai.ts`). Plan names follow `../pricing.ts`
- * (البداية · الاحترافية · الأعمال · المؤسسات), credits are نقاط, an access log is سجل الوصول.
- * The cast keeps its names: عمر، زيد، لينا، هناء، إدريس، مايا، يوسف.
+ * `/ai` is the Academorix AI page (`../../docs/land/ai.ts`). The AI is "المساعد" (the Assistant),
+ * credits are نقاط, an access log is سجل الوصول, an audit log is سجل التدقيق. Plan names follow
+ * `../pricing.ts`; the cast keeps its names: لينا، مايا، ليلى.
  */
 import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_IDS,
   AI_TOKEN_CREDITS_PER_MONTH,
-  AI_TRIAL_TOKEN_CREDITS,
-  VIDEO_ANALYSES_PER_MONTH,
-  VIDEO_MINUTES_PER_UNIT,
+  SIDEKICK_PACKS,
+  SIDEKICK_PACK_IDS,
   type AcademyPlanId,
 } from "@academorix/domain";
 
+import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
 
+const en = (v: number) => v.toLocaleString("en-US");
 const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
-/** Footage hours a month: videos × the minutes one video covers (price book D5). */
-const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
+const packPrice = (id: (typeof SIDEKICK_PACK_IDS)[number]) => priceTok(`pack.${id}`);
+/** The English plan price the document prints: a price token ("from <token>" for Enterprise). */
+const planPrice = (p: AcademyPlanId) => priceTok(`plan.${p}.month`);
+const enPlanPrice = (p: AcademyPlanId) =>
+  `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${planPrice(p)}`;
+const plan = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
+void plan;
+
+/** "500 credits for <price>, 2,000 for <price>, …" (English, as the document builds it). */
+const enPacks = SIDEKICK_PACK_IDS.map((id, i) =>
+  i === 0
+    ? `${en(SIDEKICK_PACKS[id].credits)} credits for ${packPrice(id)}`
+    : `${en(SIDEKICK_PACKS[id].credits)} for ${packPrice(id)}`,
+).join(", ");
 
 export const STRINGS: Record<string, string> = {
+  "Academorix AI: built for the people who coach kids":
+    "Academorix AI: ذكاء اصطناعي لمن يدرّبون الأطفال",
+  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, and a person decides what happens next.":
+    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخصات واقتراحات. كل إجابة مسودة قابلة للتعديل، ويقرر شخص ما يحدث بعدها.",
+  "Academorix AI · On every plan": "Academorix AI · في كل الخطط",
+  "What comes out": "ما الذي يخرج منه",
+  "The Assistant answering which U12 Girls families have not paid for November: three families, AED 1,125.00 in total, with the records it read listed as sources and a draft reminder that waits for approval":
+    "المساعد يجيب عن العائلات في فريق بنات تحت 12 سنة التي لم تدفع رسوم نوفمبر: ثلاث عائلات بإجمالي AED 1,125.00، مع السجلات التي قرأها مدرجة كمصادر ومسودة تذكير تنتظر الموافقة",
+  "Used 5 sources: the U12 Girls roster, three invoices and the registers for 30 days":
+    "استند إلى 5 مصادر: قائمة بنات تحت 12 سنة، وثلاث فواتير، وسجلات الحضور لمدة 30 يوماً",
+  "The engine as a stack of seven layers, from the records it reads at the top to the checked draft at the bottom. Layer 3, removing contact details, is lit.":
+    "المحرّك على شكل سبع طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسودة المفحوصة في الأسفل. الطبقة 3، إزالة بيانات التواصل، مضاءة.",
+  "The engine has no data of its own. Every answer starts from what coaches and staff have entered in Academorix, and only from a short, fixed list of facts for each kind of request.":
+    "لا يملك المحرّك بيانات خاصة به. تبدأ كل إجابة مما أدخله المدرّبون والموظفون في Academorix، ومن قائمة قصيرة وثابتة من المعلومات لكل نوع طلب فقط.",
+  "Only children whose family allowed AI are included":
+    "يُضمَّن فقط الأطفال الذين سمحت أسرهم بالذكاء الاصطناعي",
+  "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it only uses records they could already open.":
+    "السؤال نفسه يعني أشياء مختلفة للمدرّب والمالك وولي الأمر والرياضي. يقرأ المحرّك بصفة من يسأل، فلا يستخدم إلا سجلات كان بإمكانه فتحها أصلاً.",
+  "Before anything leaves Academorix, email addresses and long numbers are replaced with placeholders. Children appear by first name. Only a count of what was removed is kept.":
+    "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة برموز بديلة. ويظهر الأطفال بأسمائهم الأولى فقط. ولا يُحفظ إلا عدد ما أُزيل.",
+  "Bank account numbers removed": "أرقام الحسابات البنكية أُزيلت",
+  "Before a draft reaches a screen it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
+    "قبل أن تصل المسودة إلى الشاشة تُفحص بحثاً عن مصطلحات صحية أو متعلقة بحماية الأطفال لم ترد في الطلب، وعن أي تقييم لطفل أو ترتيب له بين غيره، وللتأكد من سلامة اللغة. والمسودة التي لا تجتاز الفحص تُحجب.",
+  "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep use predictable.":
+    "يبقى Academorix AI متوقفاً حتى يفعّله مالك أو مدير، ويمكنهما تحديد رصيد شهري. وتُبقي الحدود لكل شخص ولكل أكاديمية الاستخدام تحت السيطرة.",
+  "Monthly AI credits by plan, and an optional lower cap":
+    "نقاط ذكاء اصطناعي شهرية حسب الخطة، وسقف أقل اختياري",
+  "Stored in the UAE. Requests are processed outside the UAE by a listed sub-processor, in the United States or the European Union":
+    "تُخزَّن في الإمارات. وتُعالَج الطلبات خارجها لدى معالِج فرعي مدرج، في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Each output is an editable draft, labelled as AI-generated, that a person checks. Here they are by the people who use them.":
+    "كل مخرَج مسودة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، ويراجعها شخص. وهذه المخرجات موزّعة حسب من يستخدمها.",
+  "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used":
+    "إجابة واحدة: ثلاث رياضيات عليهن AED 1,125.00، وجدول بأسماء لينا ومايا وليلى مع رسومهن وأيام التأخر، ومسودة تذكير لم تُرسل بعد، والمصادر الخمسة التي استخدمها",
+  "The words, the figures, the draft and the five records it used.":
+    "الصياغة والأرقام والمسودة والسجلات الخمسة التي استخدمها.",
+  "Before the day's sessions: what's on, where, which replies are pending and one thing to plan for this week.":
+    "قبل حصص اليوم: ما الجدول وأين، وأي ردود بانتظار الإجابة، وأمر واحد يستحق التخطيط له هذا الأسبوع.",
+  "A player at a glance, and session notes drafted from the register for the coach to finish.":
+    "لاعب في لمحة، وملاحظات حصة مسودتها من سجل الحضور ليُكملها المدرّب.",
+  "Ratings suggested from a coach's observation, checked against the sport's attributes. The coach applies them, or doesn't.":
+    "تقييمات مقترحة من ملاحظة المدرّب، ومطابقة لسمات الرياضة. والمدرّب يعتمدها أو لا يعتمدها.",
+  "Owners and staff": "المالكون والموظفون",
+  "A question about the record on screen, answered from that record with its sources, or a pointer to where to look.":
+    "سؤال عن السجل المعروض على الشاشة، يُجاب عنه من هذا السجل مع مصادره، أو إرشاد إلى مكان البحث.",
+  "Drafts you confirm": "مسودات تؤكدها أنت",
+  "Reminders and messages written for you, waiting for your yes before anything is sent.":
+    "تذكيرات ورسائل تُكتب لك، وتنتظر موافقتك قبل إرسال أي شيء.",
+  "Progress and drills": "التقدم والتمارين",
+  "An encouraging progress note and three simple drills aimed at what they're working on. Never for athletes under 18.":
+    "ملاحظة تقدم مشجّعة وثلاثة تمارين بسيطة تستهدف ما يعمل عليه الرياضي. ولا تُقدَّم أبداً للرياضيين دون 18 سنة.",
+  "A brief before the session, notes after it": "موجز قبل الحصة، وملاحظات بعدها",
+  "The Assistant reads the register, the plan and the replies waiting, and drafts a one-page brief for the coach. After the session it drafts the notes from who was there. The coach edits and keeps them.":
+    "يقرأ المساعد سجل الحضور والخطة والردود المنتظرة، ويصوغ موجزاً من صفحة واحدة للمدرّب. وبعد الحصة يصوغ الملاحظات بحسب من حضر. ويعدّلها المدرّب ويحتفظ بها.",
+  "A coach brief before the day's sessions": "موجز المدرّب قبل حصص اليوم",
+  "A player at a glance, drafted from the register": "لاعب في لمحة، مسودته من سجل الحضور",
+  "Assessment suggestions for the coach to approve": "اقتراحات تقييم يعتمدها المدرّب",
+  "Drafts stay apart until the coach keeps them": "المسودات تبقى منفصلة حتى يحتفظ بها المدرّب",
+  "The follow-ups nobody has time to write": "المتابعات التي لا يجد أحد وقتاً لكتابتها",
+  "Ask a question about fees, attendance or enrolments and get the answer with the records behind it. Reminders and messages are drafted for you and wait for your yes before they send.":
+    "اسأل عن الرسوم أو الحضور أو التسجيلات واحصل على الإجابة مع السجلات التي تقف خلفها. وتُصاغ التذكيرات والرسائل لك وتنتظر موافقتك قبل أن تُرسل.",
+  "Who owes what, and how late": "من عليه ماذا، وكم تأخر",
+  "Reminders drafted in English, Arabic or Russian":
+    "تذكيرات مصوغة بالعربية أو الإنجليزية أو الروسية",
+  "Every answer lists the records it used": "كل إجابة تسرد السجلات التي استخدمتها",
+  "Nothing is sent without a person approving it": "لا يُرسل شيء دون موافقة شخص",
+  "On every plan, with a monthly allowance": "في كل الخطط، برصيد شهري",
+  "Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the 15-day trial includes credits too.":
+    "تشمل كل خطة نقاط ذكاء اصطناعي كل شهر. تستهلك الإجابة المعتادة 2 أو 3 نقاط، وتشمل التجربة المجانية لمدة 15 يوماً نقاطاً أيضاً.",
+  "Unused credits don't roll over": "النقاط غير المستخدمة لا تُرحَّل",
+  "An owner can set a lower monthly cap": "يمكن للمالك تحديد سقف شهري أقل",
+  "Running out pauses the Assistant, and nothing else": "نفاد النقاط يوقف المساعد فقط، ولا شيء غيره",
+  "Video hours a month": "ساعات الفيديو شهرياً",
+  "Plan price a month": "سعر الخطة شهرياً",
+  "Consent and data use": "الموافقة واستخدام البيانات",
+  "A yes for every child it reads": "موافقة لكل طفل يقرأ سجلاته",
+  "Academorix AI only works with a child's records when their guardian has said yes, or the athlete has from 18. An athlete under 18 never gets an Assistant of their own.":
+    "لا يعمل Academorix AI مع سجلات طفل إلا إذا وافق ولي أمره، أو وافق الرياضي نفسه من سن 18. ولا يحصل الرياضي دون 18 سنة على مساعد خاص به أبداً.",
+  "Consent per child": "موافقة لكل طفل",
+  "A child's data reaches Academorix AI only with a current yes in the Consent Centre. No decision means no.":
+    "لا تصل بيانات الطفل إلى Academorix AI إلا بموافقة سارية في مركز الموافقات. وغياب القرار يعني الرفض.",
+  "Not for athletes under 18": "ليس للرياضيين دون 18 سنة",
+  "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.":
+    "لا يحصل الرياضي دون 18 سنة على مساعد خاص به. ويمكن للمدرّبين وأولياء الأمور استخدامه مع موافقة الأسرة.",
+  "Never a verdict on a child": "لا حكم على الطفل أبداً",
+  "It never selects, rates or ranks a child on its own. It suggests, and a person decides.":
+    "لا يختار طفلاً ولا يقيّمه ولا يرتّبه من تلقاء نفسه. هو يقترح، والقرار لشخص.",
+  "Where each part runs": "أين يعمل كل جزء",
+  "Your records, the answers and the drafts are stored here": "سجلاتك والإجابات والمسودات تُخزَّن هنا",
+  Stored: "تخزين",
+  "Requests processed by Anthropic's Claude API, not used to train models":
+    "الطلبات تعالجها واجهة Claude البرمجية من Anthropic، ولا تُستخدم لتدريب النماذج",
+  Processed: "معالجة",
+  "Amazon Bedrock in Sweden, if Academorix switches to it":
+    "Amazon Bedrock في السويد، إذا انتقل إليه Academorix",
+  "Processing outside the UAE is the one stated exception to UAE storage. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "المعالجة خارج الإمارات هي الاستثناء الوحيد المعلن من التخزين في الإمارات. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
+  "What it never reads": "ما لا يقرؤه أبداً",
+  "Medical records and the medical card": "السجلات الطبية والبطاقة الطبية",
+  "Safeguarding cases and concerns": "قضايا حماية الأطفال والبلاغات",
+  "Incident reports": "تقارير الحوادث",
+  "Pickup people and their pictures": "الأشخاص المخوّلون بالاستلام وصورهم",
+  "A child whose family hasn't allowed it": "طفل لم تسمح أسرته بذلك",
+  "Bank details and card numbers": "البيانات البنكية وأرقام البطاقات",
+  "Anything outside the asker's role": "أي شيء خارج دور من يسأل",
+  "Only what your academy already records, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, balances and invoices. Message text, safeguarding and medical records are never read.":
+    "فقط ما تسجّله أكاديميتك أصلاً، ومن قائمة ثابتة من المعلومات لكل نوع طلب: الحصص والحضور والتقييمات، وفي أسئلة الفواتير الأرصدة والفواتير. ولا يقرأ نص الرسائل ولا سجلات حماية الأطفال ولا السجلات الطبية أبداً.",
+  "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
+    "من سأل فقط. يعمل بالصلاحيات نفسها في بقية Academorix، فموجز المدرّب يغطي فرقه وحدها.",
+  "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
+    "لا. بياناتك مخزَّنة في الإمارات. وتُعالَج الطلبات خارج الإمارات عبر واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو عبر Amazon Bedrock في الاتحاد الأوروبي إذا انتقل إليه Academorix. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
+  "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
+    "العربية والإنجليزية والروسية. يحصل كل شخص على المسودات باللغة التي يستخدم بها Academorix.",
+  "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
+    "نعرض لك المساعد على أكاديمية تجريبية مجهّزة برياضاتك، ثم نجيب عن أسئلتك.",
+  "Safety and privacy": "الأمان والخصوصية",
+  Credits: "النقاط",
+  "Message text": "نص الرسائل",
+  // Computed from the price book, like the document.
+  [AI_PLANS_ANSWER]: `كل الخطط. في خطة البداية ${credits("starter")} نقطة شهرياً، وفي الاحترافية ${credits("pro")}، وفي الأعمال ${credits("business")}، وفي المؤسسات ${credits("enterprise")}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.`,
+  [`Extra packs: ${enPacks}`]: `باقات إضافية: ${SIDEKICK_PACK_IDS.map((id, i) => (i === 0 ? `${en(SIDEKICK_PACKS[id].credits)} نقطة مقابل ${packPrice(id)}` : `${en(SIDEKICK_PACKS[id].credits)} مقابل ${packPrice(id)}`)).join("، ")}`,
+  ...Object.fromEntries(
+    ACADEMY_PLAN_IDS.map((p) => [
+      enPlanPrice(p),
+      `${ACADEMY_PLANS[p].priceFrom ? "من " : ""}${planPrice(p)}`,
+    ]),
+  ),
+
+  // The journey (restored from the AI journey session)
   Chapters: "الفصول",
   // Page
   "Academorix AI: assistant, agents and video for academies":
@@ -305,7 +448,6 @@ export const STRINGS: Record<string, string> = {
   "Your academy sets the limits": "أكاديميتك تضع الحدود",
   "An owner or admin decides how much AI the academy uses, which parts are on and who can use what. Families can see every time AI read their child's records.":
     "يقرّر المالك أو المدير مقدار ما تستخدمه الأكاديمية من الذكاء الاصطناعي، وأي أجزائه مفعّلة، ومن يستطيع استخدام ماذا. وتستطيع العائلات أن ترى كل مرة قرأ فيها الذكاء الاصطناعي سجلات طفلها.",
-  Credits: "النقاط",
   "Credits on every plan, and a cap you choose": "نقاط في كل خطة، وسقف تختاره أنت",
   "Every plan includes Sidekick credits each month: {credits.starter} on Starter, {credits.pro} on Pro, {credits.business} on Business and {credits.enterprise} on Enterprise. Match video has its own allowance, in hours.":
     "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة البداية، و{credits.pro} في الاحترافية، و{credits.business} في الأعمال، و{credits.enterprise} في المؤسسات. ولفيديو المباريات رصيد مستقل، بالساعات.",
@@ -336,7 +478,6 @@ export const STRINGS: Record<string, string> = {
     "يذكر سجل الوصول ما قُرئ: الحضور، أو الملف الشخصي، أو الأهداف، أو الجدول، أو الفوترة، أو التقدّم، أو تقرير الفصل",
 
   // 06 Safety and privacy
-  "Safety and privacy": "الأمان والخصوصية",
   Always: "دائماً",
   "Safety and privacy, plainly": "الأمان والخصوصية، بوضوح",
   "These hold on every plan, for every academy, in every step above.":
@@ -373,7 +514,6 @@ export const STRINGS: Record<string, string> = {
   Assessments: "التقييمات",
   "Balances and invoices": "الأرصدة والفواتير",
   "What Omar typed": "ما كتبه عمر",
-  Medical: "الملف الطبي",
   "Never read": "لا يُقرأ أبداً",
   Engine: "المحرّك",
   "Coach Omar · Under-11s": "المدرّب عمر · تحت 11 سنة",
@@ -410,8 +550,6 @@ export const STRINGS: Record<string, string> = {
   "2 players missed their last two sessions": "لاعبان غابا عن آخر حصتين",
   "4 goals due a check-in this week": "4 أهداف حان موعد مراجعتها هذا الأسبوع",
   "Note to 2 families about missed sessions": "رسالة إلى عائلتين بشأن الحصص الفائتة",
-  Send: "إرسال",
-  Sent: "أُرسلت",
   "How did attendance go this month?": "كيف كان الحضور هذا الشهر؟",
   "@Under-11s": "@تحت 11 سنة",
   "attendance across 12 sessions": "نسبة الحضور في 12 حصة",
@@ -436,9 +574,7 @@ export const STRINGS: Record<string, string> = {
   "Send the reminder to 14 families?": "إرسال التذكير إلى 14 عائلة؟",
   "Not now": "ليس الآن",
   Approve: "اعتماد",
-  Approved: "تم الاعتماد",
   "Never, whatever the settings": "أبداً، مهما كانت الإعدادات",
-  Pay: "الدفع",
   "Send on your behalf": "الإرسال نيابةً عنك",
   "Change permissions": "تغيير الصلاحيات",
   "08:02 Sidekick read the fixture and the replies (ids only)":
@@ -504,57 +640,25 @@ export const STRINGS: Record<string, string> = {
     "الأسبوع الماضي · قرأ الذكاء الاصطناعي التقدّم · تقرير الفصل",
 
   // Stage: safety
-  "Stored in the UAE": "مخزّنة في الإمارات",
   "AI processing": "معالجة الذكاء الاصطناعي",
   "EU or US: the one exception": "الاتحاد الأوروبي أو الولايات المتحدة: الاستثناء الوحيد",
-  "Not used to train models": "لا تُستخدم لتدريب النماذج",
   Request: "الطلب",
   "Safeguarding records": "سجلات الحماية",
   "Medical records": "السجلات الطبية",
   "Injury and incident reports": "تقارير الإصابات والحوادث",
-  "Message text": "نص الرسائل",
   "Faces in video": "الوجوه في الفيديو",
   "AI drafts · 90 days": "مسوّدات الذكاء الاصطناعي · 90 يوماً",
   "Saved conversations · 90 days": "المحادثات المحفوظة · 90 يوماً",
   "Raw match video · 30 days": "فيديو المباريات الخام · 30 يوماً",
   "Usage counts · 13 months, then without names": "أعداد الاستخدام · 13 شهراً، ثم دون أسماء",
-
-  // FAQ
-  "Questions about Academorix AI": "أسئلة عن Academorix AI",
-  "Is Academorix AI available from the start?": "هل Academorix AI متاح من البداية؟",
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً ويفعّلها للأكاديمية، ويستطيع إيقافها في أي وقت.",
-  "Does it make decisions about my athletes?": "هل يتخذ قرارات بشأن رياضييّ؟",
-  "No. It never rates, ranks or selects a child on its own. It drafts and suggests, and a coach or an owner decides.":
-    "لا. لا يقيّم طفلاً ولا يرتّبه ولا يختاره من تلقاء نفسه أبداً. يصوغ ويقترح، والقرار للمدرّب أو المالك.",
-  "Only records your academy already keeps in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, balances and invoices. What you type is sent too. It never reads safeguarding or medical records or the text of messages.":
-    "فقط السجلات التي تحتفظ بها أكاديميتك أصلاً في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، والأرصدة والفواتير عند أسئلة الفوترة. ويُرسَل أيضاً ما تكتبه. ولا يقرأ سجلات الحماية أو السجلات الطبية أو نص الرسائل أبداً.",
-  "Can it send messages or book sessions for me?": "هل يستطيع إرسال الرسائل أو حجز الحصص عني؟",
-  "It can prepare them. A message is sent, or a session booked, only when a person presses to approve it. It never pays, deletes, sends on your behalf or changes permissions.":
-    "يستطيع تجهيزها. لا تُرسَل الرسالة ولا تُحجز الحصة إلا عندما يضغط شخص لاعتمادها. ولا يدفع أبداً، ولا يحذف، ولا يرسل نيابةً عنك، ولا يغيّر الصلاحيات.",
-  "Does the vision system recognise faces?": "هل يتعرّف نظام الرؤية على الوجوه؟",
-  "No. It follows players and the ball, reads shirt numbers and asks the coach to confirm who is who. It stores no faces, frames or crops, and names only players whose family allowed video.":
-    "لا. يتتبّع اللاعبين والكرة، ويقرأ أرقام القمصان، ويطلب من المدرّب تأكيد هوية كل لاعب. لا يحفظ وجوهاً أو لقطات أو صوراً مقتطعة، ولا يسمّي إلا اللاعبين الذين وافقت أسرهم على الفيديو.",
-  "Where is our data, and is it used to train AI models?":
-    "أين بياناتنا، وهل تُستخدم لتدريب نماذج الذكاء الاصطناعي؟",
-  "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States. Email addresses and long numbers are removed first, children are included only with their family's AI consent, and nothing is used to train AI models.":
-    "تُخزَّن البيانات الشخصية في الإمارات. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة. وتُزال عناوين البريد الإلكتروني والأرقام الطويلة أولاً، ولا يُضمَّن الأطفال إلا بموافقة أسرهم على الذكاء الاصطناعي، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
-  "English, Arabic and Russian, in the language each person uses Academorix in.":
-    "العربية والإنجليزية والروسية، باللغة التي يستخدم بها كل شخص Academorix.",
-  "Which plans include it, and how many credits?": "ما الخطط التي تشمله، وكم عدد النقاط؟",
-  [AI_PLANS_ANSWER]: `كل الخطط. نقاط Sidekick شهرياً: البداية ${credits("starter")}، والاحترافية ${credits("pro")}، والأعمال ${credits("business")}، والمؤسسات ${credits("enterprise")}، و${n(AI_TRIAL_TOKEN_CREDITS)} خلال التجربة المجانية. ولفيديو المباريات رصيد مستقل: ${hours("starter")} أو ${hours("pro")} أو ${hours("business")} أو ${hours("enterprise")} ساعة من التصوير شهرياً. الرصيد غير المستخدم لا يُرحَّل، ويمكن شراء باقات إضافية، ويمكن للأكاديمية تحديد سقف أقل.`,
-  "Yes, all of it with one switch, or one part at a time. Every other part of Academorix keeps working.":
-    "نعم، بالكامل بمفتاح واحد، أو جزءاً بعد جزء. ويستمر كل جزء آخر من Academorix في العمل.",
-
-  // CTA
-  "See a session go from the register to the morning brief":
-    "شاهد حصة تنتقل من سجل الحضور إلى موجز الصباح",
-  "Book a demo and we will walk through this journey in the console with sample data. Or start a free trial and switch Academorix AI on for your own academy.":
-    "احجز عرضاً توضيحياً وسنمرّ معك على هذه الرحلة في لوحة التحكم ببيانات نموذجية. أو ابدأ التجربة المجانية وفعّل Academorix AI لأكاديميتك.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "What comes out the other end": "الطرف الآخر",
+  "A yes for every child it reads": "موافقة",
   "From the final whistle to the morning brief": "موجز الصباح",
   "Academorix AI at work": "أثناء العمل",
   "One request, followed through the engine": "المحرّك",

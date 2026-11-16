@@ -1,15 +1,18 @@
 /**
- * New section types of the "ai" area (`/ai`, the Academorix AI journey) — mirrors
+ * New section types of the "ai" area (`/ai`, Academorix AI, boards LandAIPageP1 to P3, with the AI
+ * journey's hero carousel and scroll journey restored in place of the static hero and phases) — mirrors
  * `apps/web/lib/marketing/content/schema/land/ai.ts` field for field.
  *
- * Numbers are never typed: words may carry `{tokens}` the site fills from the price book
- * (`{credits.starter}`, `{credits.pro}`, `{credits.business}`, `{credits.enterprise}`,
- * `{credits.trial}`, `{video.starter}` … `{video.enterprise}`).
+ * Numbers are never typed: credits, video hours, prices, packs and trial days are built from the
+ * price book in `@academorix/domain` by the site's document; the journey's words carry
+ * `{credits.<plan>}` / `{video.<plan>}` tokens the site fills from the same book.
  */
 import { SHIP_STATUSES } from "../../lists";
 import {
+  bool,
   ctaList,
   defineSection,
+  iconField,
   num,
   obj,
   objList,
@@ -17,6 +20,7 @@ import {
   strList,
   text,
   typed,
+  PRICE_TOKEN_NOTE,
 } from "../../helpers";
 
 const TOKENS =
@@ -49,10 +53,10 @@ const SCENES = [
   "safety-kept",
 ].map((v) => ({ title: v, value: v }));
 
-const shipStatus = () =>
-  str("status", {
+const shipStatus = (name = "status") =>
+  str(name, {
     list: SHIP_STATUSES.map((v) => ({ title: v, value: v })),
-    description: "A chip beside the title when this part is not on sale yet; shipped shows none.",
+    description: "A chip beside it; shipped shows none.",
   });
 
 export const aiJourneyHero = defineSection(
@@ -134,7 +138,8 @@ export const aiJourney = defineSection(
         str("anchor", {
           required: true,
           regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
-          description: "The first chapter keeps how-it-works (older links point at it).",
+          description:
+            "The first chapter keeps how-it-works (older links point at it); the second is sidekick (the product bar links to it).",
         }),
         str("number", { required: true, description: '"01" …' }),
         str("label", { required: true, description: "Short name in the rail." }),
@@ -183,4 +188,123 @@ export const aiJourney = defineSection(
   { requireTitle: false },
 );
 
-export const SECTIONS = [aiJourneyHero, aiJourney];
+export const aiOutputs = defineSection(
+  "aiOutputs",
+  "AI outputs by person",
+  [
+    typed("shot", "productShot", { required: true }),
+    objList(
+      "groups",
+      "aiOutputGroup",
+      [
+        iconField("icon"),
+        str("title", { required: true }),
+        objList(
+          "outputs",
+          "aiOutput",
+          [str("title", { required: true }), text("body", { required: true, rows: 2 })],
+          { required: true },
+        ),
+      ],
+      { required: true, preview: { select: { title: "title" } } },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const aiChecks = defineSection(
+  "aiChecks",
+  "AI words and ticks",
+  [strList("checks", { required: true })],
+  { requireTitle: true },
+);
+
+export const aiAllowance = defineSection(
+  "aiAllowance",
+  "AI credits by plan",
+  [
+    strList("checks", { required: true }),
+    typed("link", "linkRef"),
+    str("rowsLabel", { required: true, description: "Accessible name of the first column." }),
+    strList("columns", { required: true, description: "The plans." }),
+    objList(
+      "rows",
+      "aiAllowanceRow",
+      [
+        str("label", { required: true }),
+        shipStatus(),
+        strList("values", { required: true, description: "One per plan, from the price book." }),
+        bool("strong", { description: "Large figures (allowances)." }),
+      ],
+      { required: true, preview: { select: { title: "label" } } },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const aiConsent = defineSection(
+  "aiConsent",
+  "AI consent and data use",
+  [
+    objList(
+      "cards",
+      "aiConsentCard",
+      [iconField("icon"), str("title", { required: true }), text("body", { required: true })],
+      { required: true, max: 3 },
+    ),
+    str("whereLabel", { required: true }),
+    objList(
+      "regions",
+      "aiRegion",
+      [
+        str("flag", {
+          required: true,
+          list: ["ae", "us", "eu"].map((v) => ({ title: v, value: v })),
+        }),
+        str("name", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        str("kind", {
+          required: true,
+          list: ["stored", "processed"].map((v) => ({ title: v, value: v })),
+        }),
+        str("chip", { required: true }),
+      ],
+      { required: true, preview: { select: { title: "name", subtitle: "chip" } } },
+    ),
+    text("whereNote", { rows: 2 }),
+    str("neverLabel", { required: true }),
+    strList("never", { required: true }),
+    typed("link", "linkRef"),
+  ],
+  { requireTitle: true },
+);
+
+export const aiQuestions = defineSection(
+  "aiQuestions",
+  "AI questions (two columns)",
+  [
+    objList(
+      "items",
+      "aiQuestionItem",
+      [str("q", { required: true }), text("a", { description: PRICE_TOKEN_NOTE, required: true })],
+      { required: true, preview: { select: { title: "q" } } },
+    ),
+    bool("structuredData", { description: "Emit FAQPage JSON-LD (one per page)." }),
+  ],
+  { requireTitle: true },
+);
+
+export const aiNext = defineSection("aiNext", "AI previous and next", [], {
+  description: "The sibling group's previous / next cards, from the navigation document.",
+});
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  aiJourneyHero,
+  aiJourney,
+  aiOutputs,
+  aiChecks,
+  aiAllowance,
+  aiConsent,
+  aiQuestions,
+  aiNext,
+];

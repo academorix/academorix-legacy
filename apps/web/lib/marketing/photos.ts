@@ -3,7 +3,7 @@
  * brand). Everyone shown is generated and fictional; the cast list lives with the design files.
  * Files sit in `public/photos`; add an entry here for every new file.
  */
-import type { Locale } from "@/lib/i18n/locale";
+import type { CopyLocale } from "@/lib/i18n/locale";
 
 export interface PhotoMeta {
   /** Public path under /photos. */
@@ -11,7 +11,7 @@ export interface PhotoMeta {
   width: number;
   height: number;
   /** What the photo shows, per language. No child's full name: first names at most, usually none. */
-  alt: Record<Locale, string>;
+  alt: Record<CopyLocale, string>;
   /**
    * Who is in it, by role key: "owner" | "coach" | "frontDesk" | "medical" | "admin" | "marketing"
    * | "finance" | "guardian" | "athlete" | "support" | "inspector" | "contractor".
@@ -1027,6 +1027,94 @@ export const PHOTOS = {
     roles: [],
     kind: "scene",
     focus: "50% 50%",
+  },
+  /*
+   * Scene pack (design lane, 16 Nov): invented children, daylight, the demo academy's kit, no
+   * maker's marks. Files keep the pack's id; the pack's img-004 collides with the stock img-004
+   * above, so it is stored as img-304 (pack id + 300).
+   */
+  "img-304": {
+    src: "/photos/img-304.webp",
+    width: 1280,
+    height: 853,
+    alt: {
+      en: "A boy dribbles a football through orange cones on a sunlit turf pitch while teammates and a coach look on",
+      ar: "صبي يراوغ بكرة قدم بين أقماع برتقالية على ملعب عشب صناعي مشمس بينما يتابعه زملاؤه ومدرّبه",
+      ru: "Мальчик ведёт мяч между оранжевыми конусами на залитом солнцем газоне, рядом стоят товарищи по команде и тренер",
+    },
+    roles: ["athlete", "coach"],
+    sport: "football",
+    kind: "action",
+    focus: "35% 45%",
+  },
+  "img-131": {
+    src: "/photos/img-131.webp",
+    width: 1280,
+    height: 853,
+    alt: {
+      en: "An evening football session under floodlights, with coaches watching from the side as boys in navy and lime bibs play",
+      ar: "حصّة تدريب مسائية لكرة القدم تحت الأضواء الكاشفة، والمدرّبون يراقبون من جانب الملعب بينما يلعب الأولاد",
+      ru: "Вечерняя тренировка по футболу под прожекторами: тренеры наблюдают с края поля, мальчики играют",
+    },
+    roles: ["athlete", "coach"],
+    sport: "football",
+    kind: "scene",
+    focus: "55% 55%",
+  },
+  "img-136": {
+    src: "/photos/img-136.webp",
+    width: 1280,
+    height: 853,
+    alt: {
+      en: "A squad of under-12 girls in navy kit poses in two rows beside their coach on a daylight pitch",
+      ar: "فريق من الفتيات دون الثانية عشرة بزيّ كحلي يتصوّرن في صفّين بجانب مدرّبهنّ على ملعب في وضح النهار",
+      ru: "Команда девочек до 12 лет в тёмно-синей форме позирует в два ряда рядом с тренером на поле при дневном свете",
+    },
+    roles: ["athlete", "coach"],
+    sport: "football",
+    kind: "scene",
+    focus: "50% 45%",
+  },
+  "img-175": {
+    src: "/photos/img-175.webp",
+    width: 1280,
+    height: 853,
+    alt: {
+      en: "A football pitch and padel courts under floodlights at dusk, with a city skyline in the distance",
+      ar: "ملعب كرة قدم وملاعب بادل تحت الأضواء الكاشفة عند الغروب، وفي البعيد أفق المدينة",
+      ru: "Футбольное поле и корты для падела с прожекторами на закате, вдали виден силуэт города",
+    },
+    roles: [],
+    kind: "scene",
+    focus: "50% 50%",
+  },
+  "img-012": {
+    src: "/photos/img-012.webp",
+    width: 1280,
+    height: 853,
+    alt: {
+      en: "A girl in a long-sleeved swim top and goggles finishes a freestyle length and touches the pool wall while a coach crouches on the deck",
+      ar: "فتاة بقميص سباحة طويل الكمّين ونظارة تنهي طول السباحة الحرة وتلمس حافة المسبح بينما يجثو مدرّب على حافة المسبح",
+      ru: "Девочка в плавательной рубашке с длинным рукавом и очках заканчивает дистанцию вольным стилем и касается бортика, рядом на бортике присел тренер",
+    },
+    roles: ["athlete", "coach"],
+    sport: "swimming",
+    kind: "action",
+    focus: "50% 62%",
+  },
+  "img-206": {
+    src: "/photos/img-206.webp",
+    width: 853,
+    height: 1280,
+    alt: {
+      en: "A smiling girl in a swim cap pushes her goggles up before a race beside a pool",
+      ar: "فتاة مبتسمة بقبعة سباحة ترفع نظارتها قبل السباق بجانب المسبح",
+      ru: "Улыбающаяся девочка в шапочке для плавания поднимает очки перед заплывом у бассейна",
+    },
+    roles: ["athlete"],
+    sport: "swimming",
+    kind: "portrait",
+    focus: "50% 28%",
   },
 } as const satisfies Record<string, PhotoMeta>;
 

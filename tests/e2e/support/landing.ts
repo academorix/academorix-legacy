@@ -35,13 +35,13 @@ export async function mockForms(
 }
 
 /**
- * Answer the consent card with the privacy-preserving choice ("Necessary only", EN or AR), if it
+ * Answer the consent card with the privacy-preserving choice ("Only what is needed", EN or AR), if it
  * is shown. Scoped to the card so a page button with similar text is never clicked.
  */
 export async function declineConsent(page: Page) {
   const btn = page
     .locator("[data-consent-banner]")
-    .getByRole("button", { name: /^(Necessary only|الضروري فقط)$/ });
+    .getByRole("button", { name: /^(Only what is needed|ما يلزم فقط)$/ });
   if (await btn.isVisible().catch(() => false)) await btn.click();
 }
 

@@ -18,6 +18,11 @@
 @import "./land.css";
 /* One file per area of the redesign, for what utilities and land.css do not cover. */
 @import "./land/home.css";
+@import "./land/player-card.css";
+@import "./land/integrations.css";
+@import "./land/oversight.css";
+@import "./land/modules.css";
+@import "./land/kanban.css";
 @import "./land/pricing.css";
 @import "./land/founding.css";
 @import "./land/platform.css";
@@ -36,6 +41,34 @@
 @import "./land/apps.css";
 @import "./land/library.css";
 @import "./land/flows.css";
+@import "./land/certificate-check.css";
+/* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
+@import "./land/states.css";
+/* The end of a product page: one row of related cards. */
+@import "./land/related.css";
+/* The sixteen add-on pages (/pricing/add-ons/<slug>): shared parts and one block per page. */
+@import "./land/addons.css";
+@import "./land/addons-showcase-studio.css";
+/* Own domain, White label, Own email sender, Own WhatsApp number: their own parts. */
+@import "./land/addons-brand.css";
+@import "./land/addons-sms-sender.css";
+/* Developer API, Live streaming, Ads connector, Background check: their own parts. */
+@import "./land/addons-developer-tools.css";
+/* Right to left and Arabic: the marker never cut, upright display type (PAGE-TYPES 22, 25). */
+@import "./land/rtl.css";
+/* Type per script for the fifteen languages: stacks, upright display, taller lines (hi bn ml ur fa zh-Hans). */
+@import "./land/scripts.css";
+/* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
+@import "./land/motion.css";
+/* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
+@import "./land/enter.css";
+@import "./land/help-chat.css";
+/* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
+@import "./land/kit-rules.css";
+/* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
+@import "./land/states-forms.css";
+/* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
+@import "./land/live-shots.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

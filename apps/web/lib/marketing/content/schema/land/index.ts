@@ -18,6 +18,10 @@ import type { LandDemoSection } from "./demo";
 import type { LandAppsSection } from "./apps";
 import type { LandLibrarySection } from "./library";
 import type { LandFlowsSection } from "./flows";
+import type { LandModulesSection } from "./modules";
+import type { LandOversightSection } from "./oversight";
+import type { LandIntegrationsSection } from "./integrations";
+import type { LandAddOnsSection } from "./addons";
 
 export type * from "./home";
 export type * from "./pricing";
@@ -38,6 +42,10 @@ export type * from "./demo";
 export type * from "./apps";
 export type * from "./library";
 export type * from "./flows";
+export type * from "./modules";
+export type * from "./oversight";
+export type * from "./integrations";
+export type * from "./addons";
 
 export type LandAreaSection =
   | LandHomeSection
@@ -58,4 +66,8 @@ export type LandAreaSection =
   | LandDemoSection
   | LandAppsSection
   | LandLibrarySection
-  | LandFlowsSection;
+  | LandFlowsSection
+  | LandModulesSection
+  | LandOversightSection
+  | LandIntegrationsSection
+  | LandAddOnsSection;

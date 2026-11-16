@@ -15,6 +15,8 @@
  * - a string with letters that has no entry is kept in English and reported in `missing`.
  */
 
+import { PRICE_TOKEN } from "../prices/tokens";
+
 export interface Dictionary {
   /** English text → translation. Map a brand name or code to itself to mark it as final. */
   strings: Readonly<Record<string, string>>;
@@ -92,7 +94,6 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "id",
   "planIds",
   "extraBranchAddOn",
-  "email",
   // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
   "src",
   "photo",
@@ -141,17 +142,28 @@ export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
 
 const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;
 const HAS_LETTERS = /[A-Za-z]/;
+const ISO_CODE = /^[A-Z]{2}$/;
 
 export function isTechnical(key: string | undefined, value: string): boolean {
   if (key === undefined) return false;
   // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
   if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
+  // `email` holds an address (never translated) or, in a form's words, the field's label ("Work
+  // email"), which is prose: only a value with an `@` or no space is an address.
+  if (key === "email" && (value.includes("@") || !/\s/.test(value))) return true;
+  // A flag's ISO code (`US`, `EU`, `AE`) is an option-list value, never text: `"US"` is also a map
+  // label the dictionary translates, so the code is told apart by the field, not by the value.
+  if ((key === "flag" || key === "country") && ISO_CODE.test(value)) return true;
   return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
 }
 
-/** Whether an untranslated string counts as missing (prose, not a code or identifier). */
+/**
+ * Whether an untranslated string counts as missing (prose, not a code or identifier). A price token
+ * is no prose: a string that is only tokens ("{{price:plan.pro.month}}") needs no translation.
+ */
 function isProse(text: string): boolean {
-  return HAS_LETTERS.test(text) && !IDENTIFIER.test(text);
+  const words = text.replace(PRICE_TOKEN, "");
+  return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
 }
 
 export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {

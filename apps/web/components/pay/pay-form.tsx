@@ -1,11 +1,15 @@
 "use client";
 
+import { Lock } from "@gravity-ui/icons";
 import { Button, Skeleton } from "@heroui/react";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
-import { FormAlert } from "@/components/marketing/honeypot";
+import { FieldNote } from "@/components/land/kit/form-states";
 import type { Locale } from "@/lib/i18n/locale";
+import { stripeLocale } from "@/lib/pay/state";
+
+import { PayNotice } from "./pay-notice";
 
 /**
  * The card step of `/pay/<token>`: Stripe's Payment Element on the academy's connected account
@@ -17,7 +21,10 @@ import type { Locale } from "@/lib/i18n/locale";
 export interface PayFormLabels {
   pay: string;
   loading: string;
-  notSetUp: string;
+  /** The card step's label for assistive tech (the Payment Element is a frame of Stripe's). */
+  cardLabel: string;
+  notSetUpTitle: string;
+  notSetUpBody: string;
   failed: string;
   secure: string;
 }
@@ -61,17 +68,20 @@ export function PayForm({
   locale,
   amountLabel,
   labels,
+  declined = false,
 }: {
   token: string;
   locale: Locale;
   amountLabel: string;
   labels: PayFormLabels;
+  /** Stripe sent the payer back with a failed payment: the decline line shows at once. */
+  declined?: boolean;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [ready, setReady] = useState<{ stripe: StripeJs; elements: StripeElements } | null>(null);
   const [unavailable, setUnavailable] = useState(!PUBLISHABLE_KEY);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(declined ? labels.failed : null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -96,12 +106,14 @@ export function PayForm({
       );
       const elements = stripe.elements({
         clientSecret: intent.clientSecret,
-        locale,
+        locale: stripeLocale(locale),
         appearance: {
           // Read once at mount: a re-mount on theme toggle would ask for a second intent.
           theme: document.documentElement.classList.contains("dark") ? "night" : "stripe",
           variables: {
             colorPrimary: tokenColor("--volt"),
+            colorText: tokenColor("--foreground"),
+            colorDanger: tokenColor("--danger"),
             borderRadius: getComputedStyle(document.documentElement)
               .getPropertyValue("--radius")
               .trim(),
@@ -133,25 +145,34 @@ export function PayForm({
     if (failure) setError(failure.message ?? labels.failed);
   }
 
-  if (unavailable) return <FormAlert message={labels.notSetUp} />;
+  if (unavailable)
+    return (
+      <PayNotice tone="notSetUp" title={labels.notSetUpTitle}>
+        {labels.notSetUpBody}
+      </PayNotice>
+    );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="pay-form">
       <Script
         src="https://js.stripe.com/v3/"
         strategy="afterInteractive"
         onReady={() => setScriptReady(true)}
       />
       {ready ? null : (
-        <div aria-busy="true" aria-label={labels.loading} className="flex flex-col gap-3">
+        <div aria-busy="true" aria-label={labels.loading} className="pay-load" role="status">
           <Skeleton className="h-11 rounded-(--radius)" />
           <Skeleton className="h-11 rounded-(--radius)" />
         </div>
       )}
-      <div ref={mountRef} />
-      <FormAlert message={error} />
+      <div ref={mountRef} aria-label={labels.cardLabel} role="group" />
+      {/* The live region exists before its words do, so a decline is announced when it arrives. */}
+      <div aria-live="assertive" className="pay-err" role="alert">
+        {error ? <FieldNote>{error}</FieldNote> : null}
+      </div>
       <Button
-        className="w-full rounded-(--radius)"
+        className="pay-go h-12 w-full rounded-(--radius) text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+        data-volt=""
         isDisabled={!ready}
         isPending={pending}
         size="lg"
@@ -159,7 +180,10 @@ export function PayForm({
       >
         {labels.pay.replace("{amount}", amountLabel)}
       </Button>
-      <p className="text-sm text-muted">{labels.secure}</p>
+      <p className="ld-fine pay-secure">
+        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        <span>{labels.secure}</span>
+      </p>
     </div>
   );
 }

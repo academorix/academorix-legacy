@@ -1,14 +1,17 @@
 /**
- * New section types of the "ai" area of the 2026-11 redesign (`/ai`, the Academorix AI journey).
- * Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored field for field in
- * `apps/studio/schemaTypes/sections/land/ai.ts` and drawn by `apps/web/components/land/sections/ai/`.
+ * New section types of the "ai" area of the 2026-11 redesign (`/ai`, Academorix AI, boards
+ * LandAIPageP1 to P3, canvas v43, with the AI journey session's hero carousel and scroll journey
+ * restored in place of the static hero and phases). Each is `{ _type, _key, ...fields }` extending `SectionBase`;
+ * mirrored field for field in `apps/studio/schemaTypes/sections/land/ai.ts` and drawn by
+ * `apps/web/components/land/sections/ai/`.
  *
- * Numbers are never typed: words may carry `{tokens}` the components fill from the price book in
- * `@academorix/domain` (`{credits.starter}`, `{credits.pro}`, `{credits.business}`,
- * `{credits.enterprise}`, `{credits.trial}`, `{video.starter}` … `{video.enterprise}` in footage hours).
+ * Numbers are never typed: the document builds every figure (credits, video hours, prices, packs,
+ * trial days) from the price book in `@academorix/domain`; the journey's words may carry
+ * `{credits.<plan>}` / `{credits.trial}` / `{video.<plan>}` tokens the page fills from the same book.
  */
-import type { Cta, SectionBase } from "../core";
-import type { PhotoRef, ShipStatus } from "../land";
+import type { Cta, LinkRef, SectionBase } from "../core";
+import type { IconKey } from "../icons";
+import type { PhotoRef, ProductShot, ShipStatus } from "../land";
 
 /**
  * One slide of the hero's sport carousel: a session photo of that sport and one thing Academorix AI
@@ -140,4 +143,93 @@ export interface AiJourneySection extends SectionBase {
   stage: { key: string; text: string }[];
 }
 
-export type LandAiSection = AiJourneyHeroSection | AiJourneySection;
+/** One kind of output for one group of people ("Coach brief"). */
+export interface AiOutput {
+  title: string;
+  body: string;
+}
+
+/**
+ * `aiOutputs` — data out: one answer as the Assistant gives it (a cropped screen in its tray) beside
+ * a card per group of people with what each of them gets.
+ */
+export interface AiOutputsSection extends SectionBase {
+  _type: "aiOutputs";
+  title: string;
+  shot: ProductShot;
+  groups: { icon?: IconKey; title: string; outputs: AiOutput[] }[];
+}
+
+/** `aiChecks` — words on the start side and a list of ticks on the end side (for coaches, the office). */
+export interface AiChecksSection extends SectionBase {
+  _type: "aiChecks";
+  title: string;
+  checks: string[];
+}
+
+/**
+ * `aiAllowance` — the allowance on every plan: the words and ticks beside a table of plans (credits,
+ * video hours, plan price), every figure built from the price book by the document.
+ */
+export interface AiAllowanceSection extends SectionBase {
+  _type: "aiAllowance";
+  title: string;
+  checks: string[];
+  link?: LinkRef;
+  /** Accessible name of the table's first column ("Allowance"). */
+  rowsLabel: string;
+  /** The plans, as columns ("Starter" …). */
+  columns: string[];
+  rows: { label: string; status?: ShipStatus; values: string[]; strong?: boolean }[];
+}
+
+/** Where one part of Academorix AI runs. */
+export interface AiRegion {
+  /** The country or region drawn as a flag. */
+  flag: "ae" | "us" | "eu";
+  name: string;
+  body: string;
+  /** `stored` (a tick) or `processed` (a bolt). */
+  kind: "stored" | "processed";
+  /** The chip's word ("Stored", "Processed"). */
+  chip: string;
+}
+
+/**
+ * `aiConsent` — consent and data use: three cards, then where each part runs (by country) beside
+ * what it never reads, and the trust centre link.
+ */
+export interface AiConsentSection extends SectionBase {
+  _type: "aiConsent";
+  title: string;
+  cards: { icon?: IconKey; title: string; body: string }[];
+  whereLabel: string;
+  regions: AiRegion[];
+  whereNote?: string;
+  neverLabel: string;
+  never: string[];
+  link?: LinkRef;
+}
+
+/** `aiQuestions` — the page's questions in two columns, with FAQPage JSON-LD when asked. */
+export interface AiQuestionsSection extends SectionBase {
+  _type: "aiQuestions";
+  title: string;
+  items: { q: string; a: string }[];
+  structuredData?: boolean;
+}
+
+/** `aiNext` — the previous / next cards of the page's sibling group, above the closing band. */
+export interface AiNextSection extends SectionBase {
+  _type: "aiNext";
+}
+
+export type LandAiSection =
+  | AiJourneyHeroSection
+  | AiJourneySection
+  | AiOutputsSection
+  | AiChecksSection
+  | AiAllowanceSection
+  | AiConsentSection
+  | AiQuestionsSection
+  | AiNextSection;

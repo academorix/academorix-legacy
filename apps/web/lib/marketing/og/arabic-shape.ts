@@ -68,7 +68,9 @@ const ARABIC = /[؀-ۿ]/;
 /** Punctuation that trails an Arabic word and has to move to its visual left. */
 const TRAILING = /^(.*?)([.,!?:;،؛؟۔…"'»)]+)$/u;
 
-const joins = (c: number | undefined) => c !== undefined && (c === TATWEEL || c in FORMS);
+/** A letter that connects to the letter before it: tatweel, or any letter with a final form (not the lone hamza). */
+const joins = (c: number | undefined) =>
+  c !== undefined && (c === TATWEEL || (FORMS[c]?.length ?? 0) >= 2);
 /** A letter that connects to the letter after it (dual-joining, or tatweel). */
 const joinsNext = (c: number | undefined) =>
   c !== undefined && (c === TATWEEL || (FORMS[c]?.length ?? 0) === 4);

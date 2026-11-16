@@ -13,7 +13,10 @@ const D = "../../../packages/academorix/domain/src";
 const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/academy-plans.ts`);
 const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
   await import(`${D}/price-books.ts`);
-const { PRICING_PAGES } = await import("../lib/marketing/content/docs/pricing.ts");
+const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
+// The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
+// earlier docs/pricing.ts, so the guardrail reads them.
+const { PRICING_PAGES } = await import("../lib/marketing/content/docs/land/pricing.ts");
 
 const section = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingPlans");
 const plans = section?.plans ?? [];
@@ -36,8 +39,8 @@ for (const plan of plans) {
     assert.equal(plan.staffLogins, def.limits.staffLogins);
     assert.equal(plan.storageGb, def.storageBytes === null ? null : def.storageBytes / 1024 ** 3);
     if (plan.paymentFeeBps !== null) assert.equal(plan.paymentFeeBps, def.payFeeBps);
-    // Extra athletes aren't billed yet (pricing review 2026-11-14): no extra-athlete price shown.
-    assert.equal(plan.overage, null);
+    // The extra-athlete price is the catalogue's own table (AED, SAR, USD), never typed.
+    assert.deepEqual(plan.overage, { ...PLAN_CATALOGUE[plan.id].athleteOverage });
   });
 
   test(`${plan.id}: USD comes from the price book where the version in force authors it`, () => {
@@ -87,13 +90,15 @@ const AED_PER = {
 };
 const EXP = { QAR: 2, KWD: 3, BHD: 3, OMR: 3 };
 
-/** Every price table in the plans section, labelled. */
+/**
+ * Every price table in the plans section that is authored in the Gulf currencies, labelled (the
+ * extra-athlete price comes from the catalogue in AED, SAR and USD only, checked above).
+ */
 const tables = plans.flatMap((plan) =>
   [
     ["monthly", plan.monthly],
     ["yearly", plan.yearly],
     ["from", plan.fromPrice],
-    ["overage", plan.overage],
   ]
     .filter(([, t]) => t)
     .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table, plan: plan.id })),
@@ -136,87 +141,84 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
   }
 });
 
-// Row 5.11 / owner decision 2026-11-12: AI ships as a beta with two allowances per plan, Sidekick
-// credits and Video Analytics videos; the page and the pricing table agree with the figures
-// `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
+// Row 5.11 / owner decision 2026-11-12: AI ships as a beta with two allowances per plan, AI
+// credits and Video Analytics footage; the pricing comparison and the /ai page agree with the
+// figures `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
 const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
   `${D}/academy-plans.ts`
 );
-const { AI_PLAN_CREDITS_ANSWER } = await import("../lib/marketing/content/docs/ai.ts");
-const plus = (id) => (id === "enterprise" ? "+" : "");
-const compareRow = (prefix) => {
+const AI_DOCS = (await import("../lib/marketing/content/docs/land/ai.ts")).DOCS;
+const { AI_PLANS_ANSWER } = await import("../lib/marketing/content/docs/land/ai.ts");
+const compareRow = (feature) => {
   const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
-  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature.startsWith(prefix));
-  assert.ok(row, `the comparison has a "${prefix}" row`);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === feature);
+  assert.ok(row, `the comparison has a "${feature}" row`);
   return { row, planIds: compare.planIds };
 };
 
-test("the Sidekick credits row in the comparison matches the catalogue", () => {
-  const { row, planIds } = compareRow("Sidekick AI credits");
+test("the AI credits row in the comparison matches the catalogue", () => {
+  const { row, planIds } = compareRow("AI credits");
   assert.deepEqual(
     row.values,
-    planIds.map((id) => ({
-      text: `${AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US")}${plus(id)}`,
-    })),
+    planIds.map((id) => ({ text: AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US") })),
   );
 });
 
 test("the Video Analytics row in the comparison shows footage hours from the catalogue (D5)", () => {
-  const { row, planIds } = compareRow("Video Analytics");
+  const { row, planIds } = compareRow("Video analysis, footage hours");
   assert.deepEqual(
     row.values,
-    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}${plus(id)}` })),
+    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}` })),
   );
 });
 
-test("the AI page's plan answer names every plan's credits and videos", () => {
+test("the AI page's credits table and plan answer name every plan's credits", () => {
+  const allowance = AI_DOCS.flatMap((d) => d.sections ?? []).find((s) => s._type === "aiAllowance");
+  assert.ok(allowance, "the /ai page has its credits section");
+  const creditsRow = allowance.rows.find((r) => r.label === "AI credits a month");
+  assert.deepEqual(
+    creditsRow?.values,
+    ACADEMY_PLAN_IDS.map((id) => AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US")),
+  );
   for (const id of ACADEMY_PLAN_IDS) {
     const name = ACADEMY_PLANS[id].name;
     const credits = AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US");
-    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${credits}`), `${id}: ${credits}`);
-    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${VIDEO_ANALYSES_PER_MONTH[id] * 2}`), id);
+    assert.ok(
+      AI_PLANS_ANSWER.includes(`${name} ${credits}`) ||
+        AI_PLANS_ANSWER.includes(`${name} has ${credits}`),
+      `${id}: ${credits}`,
+    );
   }
 });
 
 test("a Studio table without a Gulf amount shows USD, never a converted or zero price", async () => {
-  const { priceIn } = await import("../components/marketing/pricing/pricing-math.ts");
+  const { priceIn } = await import("../components/land/util/pricing-math.ts");
   const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
   assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
   assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);
 });
 
-// Pricing review 2026-11-14 (H2): the page offers only what an academy can get today. Anything
-// priced but not purchasable reads "Coming soon" and carries no price.
-test("add-ons not on sale yet read Coming soon and carry no price", () => {
-  const addOns = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingAddOns");
-  assert.ok(addOns && addOns.items.length > 0, "the page lists the coming add-ons");
-  for (const item of addOns.items) {
-    assert.equal(item.price, null, `${item.id} has no price`);
-    assert.equal(item.badge, "Coming soon", `${item.id} is marked Coming soon`);
-  }
+// Owner decisions of 15 Nov: add-on prices are read from the price book (never typed into a
+// document), the own domain is the same priced add-on on every plan, and no price says "before VAT".
+test("add-on cards carry no typed price: the components read the price book", () => {
+  const lists = PRICING_PAGES.flatMap((p) => p.sections).filter((s) => s._type === "pricingAddOns");
+  assert.ok(lists.length > 0 && lists.every((l) => l.items.length > 0), "the pages list add-ons");
+  for (const item of lists.flatMap((l) => l.items)) assert.equal(item.price, null, item.id);
 });
 
-test("the comparison promises no add-on or limit that isn't live", () => {
+test("the comparison prices the own domain the same on every plan and states no old claim", () => {
+  const { row, planIds } = compareRow("Your own domain");
+  assert.equal(row.values.length, planIds.length);
+  for (const v of row.values) assert.deepEqual(v, row.values[0], "one price on every plan");
+  assert.equal(typeof row.values[0], "object", "a price, never a tick");
   const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
-  const rows = compare.groups.flatMap((g) => g.rows);
-  const texts = rows
+  const texts = compare.groups
+    .flatMap((g) => g.rows)
     .flatMap((r) => r.values)
     .filter((v) => typeof v === "object")
     .map((v) => v.text);
-  assert.ok(!texts.includes("Add-on"), "no cell offers a purchasable add-on");
-  const cell = (feature, i) => rows.find((r) => r.feature === feature)?.values[i];
-  for (const feature of [
-    "White label (your brand only)",
-    "Live streaming",
-    "Your own email sender",
-  ])
-    for (const i of [2, 3]) assert.deepEqual(cell(feature, i), { text: "Coming soon" }, feature);
-  assert.equal(
-    rows.some((r) => r.feature === "Academies included"),
-    false,
-    "academies per organization aren't enforced yet",
-  );
+  assert.ok(!texts.includes("Add-on"), "every add-on cell names its price or what it needs");
   const all = JSON.stringify(PRICING_PAGES);
-  for (const claim of ["busiest day", "AED 79", "capped at the higher plan", "5 % over"])
+  for (const claim of ["capped at the higher plan", "5 % over", "before VAT", "zero retention"])
     assert.ok(!all.includes(claim), `no "${claim}" claim`);
 });

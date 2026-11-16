@@ -13,7 +13,6 @@ import {
   strList,
   text,
   typed,
-  typedList,
 } from "../helpers";
 import { BAND_BADGE_KINDS, ROLE_KEYS, SHIP_STATUSES } from "../lists";
 
@@ -74,27 +73,6 @@ export const moduleGrid = defineSection(
   { description: "Home: everything an academy runs, one card per part of the platform." },
 );
 
-export const moduleTour = defineSection(
-  "moduleTour",
-  "Platform part (band)",
-  [
-    str("number", { required: true, description: '"01" to "09".' }),
-    status(),
-    objList(
-      "features",
-      "moduleFeature",
-      [str("title", { required: true }), text("body", { required: true, rows: 2 }), status()],
-      { required: true, preview: { select: { title: "title" } } },
-    ),
-    who(true),
-    typedList("shots", "productShot", { required: true }),
-    photo(),
-    bool("flip"),
-    typed("tourLink", "linkRef"),
-  ],
-  { requireTitle: true, description: "The platform page: one band per part of the platform." },
-);
-
 export const productBand = defineSection(
   "productBand",
   "Product band",
@@ -128,4 +106,4 @@ export const productBand = defineSection(
   },
 );
 
-export const LAND_CORE_SECTIONS = [featureRow, moduleGrid, moduleTour, productBand];
+export const LAND_CORE_SECTIONS = [featureRow, moduleGrid, productBand];

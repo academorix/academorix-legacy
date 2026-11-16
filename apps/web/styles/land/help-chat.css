@@ -1,0 +1,380 @@
+/* The site assistant "Ask Academorix AI" (board LandHelpChat; components/land/help-chat): the
+   launcher at the bottom end corner of every page and its panel (a full-width sheet on phones).
+   Tokens only; logical properties. Motion is the Landing Motion Lab's, from the brand tokens:
+   arrive (--motion-snap, --ease-burst: the launcher once, the panel on open), press (down
+   --motion-quick + --ease-press, back --motion-snap + --ease-burst, sinks 2%), a row arrives
+   (--motion-sprint, --ease-burst, a clip wipe in the reading direction: each answer), and the
+   brand AI's thinking (ai.css: the mark's bars streak; the slanted bars run the track). Only
+   transform, opacity and clip-path move; reduced motion shows the settled state with a 120 ms
+   cross-fade. */
+@layer components {
+  .hc-dock {
+    position: fixed;
+    z-index: 45;
+    inset-block-end: 16px;
+    inset-inline-end: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .hc-dock > * {
+    pointer-events: auto;
+  }
+  @media (min-width: 768px) {
+    .hc-dock {
+      inset-block-end: 24px;
+      inset-inline-end: 24px;
+    }
+  }
+  /* phones: the launcher sits above the sticky action bar while that bar shows */
+  @media (max-width: 767px) {
+    body:has(.ld-sticky[data-show]) .hc-dock:not([data-open]) {
+      inset-block-end: calc(84px + env(safe-area-inset-bottom));
+    }
+  }
+  /* the cookie banner owns the bottom of a narrow screen: the assistant waits until it is answered */
+  @media (max-width: 1023px) {
+    body:has([data-consent-banner]) .hc-dock {
+      display: none;
+    }
+  }
+
+  /* ── the launcher: an ink pill with the AI mark ─────────────────────────────────────────────── */
+  .hc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding-block: 0;
+    padding-inline: 14px 18px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--foreground);
+    color: var(--background);
+    font: 600 15px/1 var(--font-sans);
+    white-space: nowrap;
+    box-shadow: var(--overlay-shadow);
+    transition:
+      background-color var(--motion-quick) ease,
+      box-shadow var(--motion-quick) ease,
+      transform var(--motion-snap) var(--ease-burst);
+    animation: hc-arrive var(--motion-snap) var(--ease-burst) backwards;
+  }
+  /* the entrance plays once: not again when the launcher comes back after a close */
+  .hc-btn[data-back] {
+    animation: none;
+  }
+  .hc-btn[hidden] {
+    display: none;
+  }
+  [lang="ar"] .hc-btn {
+    font-family: var(--font-arabic);
+  }
+  /* the mark is lime on the ink pill (light page) and grass on the light pill (dark page) */
+  .hc-btn-mark {
+    color: var(--volt);
+  }
+  .dark .hc-btn-mark {
+    color: var(--grass-volt);
+  }
+  @media (hover: hover) {
+    .hc-btn:hover {
+      background: color-mix(in oklch, var(--foreground) 84%, var(--background));
+    }
+  }
+  .hc-btn:active {
+    background: color-mix(in oklch, var(--foreground) 72%, var(--background));
+    transform: scale(0.98);
+    transition:
+      background-color var(--motion-quick) ease,
+      transform var(--motion-quick) var(--ease-press);
+  }
+  .hc-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* loading: the panel's code is on its way; the mark streaks (ai.css), the size stays */
+  .hc-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* ── the panel ──────────────────────────────────────────────────────────────────────────────── */
+  .hc-panel {
+    display: flex;
+    flex-direction: column;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    /* clear of the header and the product bar's sticky action */
+    max-height: min(640px, calc(100dvh - var(--ld-header-h) - 56px - 48px));
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    color: var(--overlay-foreground, var(--foreground));
+    box-shadow: var(--overlay-shadow);
+    /* rtl-physical: it grows from the launcher's corner, the bottom end (mirrored below) */
+    transform-origin: 100% 100%;
+    animation: hc-arrive var(--motion-snap) var(--ease-burst);
+  }
+  [dir="rtl"] .hc-panel {
+    transform-origin: 0 100%;
+  }
+  .hc-panel[hidden] {
+    display: none;
+  }
+  /* phones: a full-width sheet from the bottom edge */
+  @media (max-width: 639px) {
+    .hc-dock[data-open] {
+      inset-inline: 0;
+      inset-block-end: 0;
+    }
+    .hc-panel {
+      width: 100%;
+      max-width: none;
+      max-height: calc(100dvh - var(--ld-header-h) - 56px - 8px);
+      padding-block-end: env(safe-area-inset-bottom);
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      animation: hc-sheet var(--motion-sprint) var(--ease-burst);
+    }
+  }
+
+  .hc-h {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding-block: 10px;
+    padding-inline: 16px 10px;
+    border-block-end: 1px solid var(--separator);
+  }
+  .hc-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font: 600 15px/1.3 var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [lang="ar"] .hc-title {
+    font-family: var(--font-arabic);
+  }
+  .hc-mark {
+    color: var(--ai-ink);
+  }
+  .hc-b {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .hc-f {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding-block: 12px 16px;
+    padding-inline: 16px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .hc-fine {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  /* suggested questions: quiet chips that wrap when the words are long */
+  .hc-sugs {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hc-chip {
+    height: auto;
+    min-height: 32px;
+    padding-block: 5px;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .hc-turn,
+  .hc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* the visitor's question: a bubble on the end side */
+  .hc-q {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 8px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  /* an answer: who wrote it on top (its source), then the words */
+  .hc-ans {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: flex-start;
+    max-width: 92%;
+    padding: 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .hc-ans.is-ai {
+    background: color-mix(in oklab, var(--ai-ink) 8%, var(--overlay));
+  }
+  .hc-ans.is-local {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .hc-src {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font: 500 12px/1.4 var(--font-sans);
+  }
+  .hc-ans.is-local .hc-src {
+    color: inherit;
+  }
+  [lang="ar"] .hc-src {
+    font-family: var(--font-arabic);
+  }
+  .hc-st {
+    align-self: flex-start;
+    height: auto;
+    white-space: normal;
+  }
+
+  /* thinking: three slanted bars run along a thin track (the brand AI's motion) */
+  .hc-run {
+    position: relative;
+    display: block;
+    width: 96px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklch, var(--ai-ink) 14%, transparent);
+  }
+  .hc-run > i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 30px;
+    background: repeating-linear-gradient(102deg, var(--ai-ink) 0 6px, transparent 6px 11px);
+    /* rtl-physical: the bars travel in the reading direction (reversed below) */
+    animation: hc-run var(--ai-sweep-duration) var(--ease-sweep) infinite;
+  }
+  [dir="rtl"] .hc-run > i {
+    animation-direction: reverse;
+  }
+
+  /* a notice in the conversation: the limit or switched off (warning), a failure (danger) */
+  .hc-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .hc-note > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-block-start: 1px;
+  }
+  .hc-note.warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .hc-note.bad {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+
+  /* a row arrives: wiped in along the reading direction */
+  .hc-arrive {
+    animation: hc-wipe var(--motion-sprint) var(--ease-burst) backwards;
+  }
+  [dir="rtl"] .hc-arrive {
+    animation-name: hc-wipe-rtl;
+  }
+
+  @keyframes hc-arrive {
+    from {
+      transform: translateY(12px) scale(0.94);
+      opacity: 0;
+    }
+  }
+  @keyframes hc-sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  /* rtl-physical: the start-to-end wipe; hc-wipe-rtl mirrors it */
+  @keyframes hc-wipe {
+    from {
+      clip-path: inset(-40% 104% -40% -12%);
+    }
+    to {
+      clip-path: inset(-40% -12% -40% -12%);
+    }
+  }
+  @keyframes hc-wipe-rtl {
+    from {
+      clip-path: inset(-40% -12% -40% 104%);
+    }
+    to {
+      clip-path: inset(-40% -12% -40% -12%);
+    }
+  }
+  /* rtl-physical: across the track; reversed in right-to-left */
+  @keyframes hc-run {
+    from {
+      transform: translateX(-30px);
+    }
+    to {
+      transform: translateX(96px);
+    }
+  }
+  @keyframes hc-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hc-btn,
+    .hc-panel,
+    .hc-arrive,
+    [dir="rtl"] .hc-arrive {
+      animation: hc-fade 120ms linear backwards;
+    }
+    .hc-btn[data-back] {
+      animation: none;
+    }
+    .hc-btn:active {
+      transform: none;
+    }
+    .hc-run > i {
+      animation: none;
+    }
+  }
+}

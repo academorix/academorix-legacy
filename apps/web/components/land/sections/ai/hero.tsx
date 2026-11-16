@@ -7,7 +7,7 @@
 import { CircleCheck } from "@gravity-ui/icons";
 
 import type { AiJourneyHeroSection } from "@/lib/marketing/content/schema/land/ai";
-import { LOCALE_META } from "@/lib/i18n/locale";
+import { LOCALE_META, copyLocale } from "@/lib/i18n/locale";
 import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 
 import { Eyebrow, More, Title } from "../../kit/base";
@@ -27,7 +27,7 @@ export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSecti
         key: s.sport,
         name: site.sportNames[s.sport] ?? s.sport,
         src: meta.src,
-        alt: meta.alt[site.locale],
+        alt: meta.alt[copyLocale(site.locale)],
         focus: s.focus ?? meta.focus,
         subject: s.subject,
         moment: s.moment,

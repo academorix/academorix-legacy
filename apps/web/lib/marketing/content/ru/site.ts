@@ -421,8 +421,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, компании свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ), лицензия на услуги № 47034892. Зарегистрированный адрес: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.":
+    "Academorix — бренд компании Figentra Technologies FZ-LLC (лицензия RAKEZ № 47034892), Рас-эль-Хайма, ОАЭ.",
   "Your devices": "Ваши устройства",
   "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",

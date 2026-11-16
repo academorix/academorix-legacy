@@ -1,0 +1,184 @@
+/* ═══ Landing · type per script · scripts.css ═══════════════════════════════════════════════════════
+   Fifteen languages (16 Nov 2026), one rule per script group, keyed on `html[lang]`:
+
+     latin        en fil fr es pt-BR de tr   Barlow / Barlow Condensed (+ Latin Extended for Turkish)
+     arabic-ar    ar                         Tajawal + Changa (rules in land.css, rtl.css)
+     arabic-ur    ur                         Noto Sans Arabic
+     arabic-fa    fa                         Vazirmatn
+     cyrillic     ru                         Roboto / Roboto Condensed behind Barlow (fonts.css)
+     devanagari   hi                         Noto Sans Devanagari
+     bengali      bn                         Noto Sans Bengali
+     malayalam    ml                         Noto Sans Malayalam
+     han          zh-Hans                    Noto Sans SC
+
+   Brand names, numbers and Latin words in a line keep Barlow (the Latin family comes first in every
+   stack, and the browser falls through to the script's face only for glyphs Barlow lacks).
+
+   The script faces are NAMED FAMILIES, not bundled files: the device's own copy is used when it has
+   one (macOS and iOS ship Kohinoor Devanagari / Bangla, Malayalam Sangam MN, PingFang SC, Geeza Pro;
+   Windows ships Nirmala UI, Microsoft YaHei, Tahoma). Adding the @fontsource packages named in each
+   stack (`@fontsource/noto-sans-devanagari`, …) and importing their per-script CSS in fonts.css
+   makes the families self-hosted without touching this file: each package's @font-face carries a
+   unicode-range, so a script's face downloads only on pages that draw that script.
+
+   Display type outside the Latin script is upright, weight 800, never capitals and never slanted;
+   running text is taller (17px on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script
+   languages; 16px on 1.7 for Chinese). Latin numerals everywhere (the dictionaries use 0-9).
+
+   Outside any @layer on purpose, like rtl.css: these rules must win over land.css's components layer.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── font stacks ────────────────────────────────────────────────────────────────────────────────── */
+:root:lang(hi) {
+  --font-script:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Lohit Devanagari",
+    system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --font-script:
+    "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Vrinda", "Lohit Bengali", system-ui,
+    sans-serif;
+}
+:root:lang(ml) {
+  --font-script:
+    "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Kartika", "Lohit Malayalam",
+    system-ui, sans-serif;
+}
+:root:lang(zh-Hans) {
+  --font-script:
+    "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC",
+    "WenQuanYi Micro Hei", system-ui, sans-serif;
+}
+:root:lang(ur) {
+  /* A sans face with the Urdu letters (ٹ ڈ ڑ ں ے ہ ھ): without one, the device falls back to a
+     Nastaliq face for the whole line. Tajawal (bundled, no Urdu-specific letters) is the last resort. */
+  --font-script:
+    "Noto Sans Arabic", "Geeza Pro", "Segoe UI", "Tahoma", "Arial", var(--font-tajawal), system-ui,
+    sans-serif;
+}
+:root:lang(fa) {
+  --font-script:
+    "Vazirmatn", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", "Tahoma", "Arial",
+    var(--font-tajawal), system-ui, sans-serif;
+}
+:root:is(:lang(hi), :lang(bn), :lang(ml), :lang(zh-Hans), :lang(ur), :lang(fa)) {
+  --font-sans: var(--font-barlow), var(--font-script);
+  --font-display: var(--font-barlow-condensed), var(--font-script);
+  --font-endorse: var(--font-geist), var(--font-script);
+  /* the Arabic-script tokens land.css reads for `[lang="ar"]`, so shared rules keep working */
+  --font-arabic: var(--font-sans);
+  --font-arabic-display: var(--font-display);
+}
+
+/* ── running text: taller lines ─────────────────────────────────────────────────────────────────── */
+:root:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa)) {
+  --ld-body-size: 17px;
+}
+:root:lang(zh-Hans) {
+  --ld-body-size: 16px;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa)) :is(.ld-body, .ld-small, .ld-lead) {
+  line-height: 1.8;
+}
+:lang(zh-Hans) :is(.ld-body, .ld-small, .ld-lead) {
+  line-height: 1.7;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans)) :is(.ld-h3, .ld-h4) {
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+/* ── display type and labels: upright, 800, no capitals, no tracking ────────────────────────────── */
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans))
+  :is(.ld-hero-t, .ld-display, .ld-h1, .ld-h2, .type-display-xl, .type-display, .type-title) {
+  font-style: normal;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans))
+  :is(.ld-eyebrow, .ld-label, .type-label) {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Nothing in these languages is slanted, capitalised or tracked: the brand's italic and capitals
+   belong to the Latin display face, and a synthesised oblique of a script face is a defect. */
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans)) * {
+  font-style: normal;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans)) *::before {
+  font-style: normal;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans))
+  :is(.uppercase, [class*="tracking-"], .ld-st, .ld-chip) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* the lime marker sits lower behind a taller line */
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans)) .ld-hl::before {
+  inset-block: 0.22em 0.12em;
+}
+/* prices and figures in display type */
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans))
+  :is(.pr-big, .pr-total, .ld-price-fig, .ld-stat-n, .ld-stat-v, .ld-plan-n, .ld-compare thead th) {
+  font-style: normal;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa), :lang(zh-Hans)) :is(.pr-big, .pr-total) {
+  font-family: var(--font-display);
+}
+
+/* Wide glyphs in a condensed slot: the display sizes step down so a headline stays at three lines. */
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa)) .ld-hero-t {
+  font-size: calc(var(--ld-hero-size) * 0.72);
+}
+:is(:lang(hi), :lang(bn), :lang(ml), :lang(ur), :lang(fa)) .ld-display {
+  font-size: calc(var(--ld-display-size) * 0.8);
+}
+:lang(zh-Hans) .ld-hero-t {
+  font-size: calc(var(--ld-hero-size) * 0.8);
+}
+:lang(zh-Hans) .ld-display {
+  font-size: calc(var(--ld-display-size) * 0.88);
+}
+
+/* Chinese has no spaces: break at the usual places, keep punctuation off the line's start. */
+:lang(zh-Hans) {
+  line-break: strict;
+  word-break: normal;
+}
+
+/* ── Latin languages with longer words (German, Turkish, French, Spanish, Portuguese, Filipino) ──── */
+:is(:lang(de), :lang(tr), :lang(fr), :lang(es), :lang(pt-BR), :lang(fil))
+  :is(.ld-hero-t, .ld-display, .ld-h1, .ld-h2, .ld-h3) {
+  hyphens: auto;
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+}
+/* A German or Filipino hero line is longer than its English one: the display size gives a little. */
+:is(:lang(de), :lang(fil), :lang(pt-BR), :lang(fr), :lang(es), :lang(tr)) .ld-hero-t {
+  font-size: calc(var(--ld-hero-size) * 0.86);
+}
+:is(:lang(de), :lang(fil), :lang(pt-BR), :lang(fr), :lang(es), :lang(tr)) .ld-display {
+  font-size: calc(var(--ld-display-size) * 0.9);
+}
+/* Capitals with accents and dots (İ Ö Ü Ç É Ã Ñ) need room above the line: the English display
+   leading (0.86 to 0.96) would put one line's marks into the line above. */
+:is(:lang(de), :lang(tr), :lang(fr), :lang(es), :lang(pt-BR), :lang(fil)) .ld-hero-t {
+  line-height: 1.04;
+}
+:is(:lang(de), :lang(tr), :lang(fr), :lang(es), :lang(pt-BR), :lang(fil)) .ld-display {
+  line-height: 1.04;
+}
+:is(:lang(de), :lang(tr), :lang(fr), :lang(es), :lang(pt-BR), :lang(fil)) .ld-h1 {
+  line-height: 1.06;
+}
+:is(:lang(de), :lang(tr), :lang(fr), :lang(es), :lang(pt-BR), :lang(fil)) .ld-h2 {
+  line-height: 1.08;
+}

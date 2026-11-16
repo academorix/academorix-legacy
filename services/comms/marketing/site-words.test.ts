@@ -19,8 +19,10 @@ import { asOperator } from "../../platform/settings/test-fixtures";
 import { dropWordsExtras } from "./site-words-cache";
 import { effectiveOverrides, servedTerms, siteExtrasFor } from "./site-words";
 import {
+  RETIRED_WORD_KEYS,
   catalogueSeed,
   liveCatalogue,
+  planSeed,
   replayVersions,
   resetCatalogueMemory,
 } from "./site-words-store";
@@ -589,5 +591,33 @@ describe("the served site", () => {
     const next = await marketing.siteWords({ host });
     expect(next.words.words.en["content.bookTrial"]).toBe("Book now");
     expect(next.words.version).not.toBe(words.words.version);
+  });
+});
+
+describe("retired phrases", () => {
+  const meta = (key: string) => ({
+    key,
+    kind: "label" as const,
+    area: "labels" as const,
+    usedIn: [],
+    max: { en: 40, ar: 40, ru: 50 },
+  });
+
+  it("names only phrases the seed no longer has", () => {
+    const seeded = new Set(catalogueSeed().map((e) => e.key));
+    for (const key of RETIRED_WORD_KEYS) expect(seeded.has(key)).toBe(false);
+  });
+
+  it("plans the removal of a retired phrase the catalogue still holds, and nothing else", () => {
+    const held = new Map([
+      ...RETIRED_WORD_KEYS.map((k) => [k, meta(k)] as const),
+      ["content.somethingElse", meta("content.somethingElse")],
+    ]);
+    const plan = planSeed(catalogueSeed(), held, [], new Set());
+    expect(plan.retire.sort()).toEqual([...RETIRED_WORD_KEYS].sort());
+    // A phrase the seed merely lacks is never removed.
+    expect(plan.retire).not.toContain("content.somethingElse");
+    // Once removed the plan is empty (a second reseed changes nothing).
+    expect(planSeed(catalogueSeed(), new Map(), [], new Set()).retire).toEqual([]);
   });
 });

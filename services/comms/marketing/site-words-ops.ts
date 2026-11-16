@@ -694,7 +694,9 @@ export const opsApproveSiteWords = api(
                   "a phrase no longer passes its checks: send the draft back",
                 );
             }
-            for (const [key, change] of Object.entries(v.changes))
+            for (const [key, change] of Object.entries(v.changes)) {
+              // A phrase the seed has since retired is no longer in the catalogue: its change is dropped.
+              if (!catalogue.meta.has(key)) continue;
               for (const l of SITE_WORD_LOCALES) {
                 const t = change[l];
                 if (t === undefined) continue;
@@ -707,6 +709,7 @@ export const opsApproveSiteWords = api(
                     [key, l, t, v.version],
                   );
               }
+            }
             await em.execute(
               `UPDATE site_word_versions SET status = 'published', decided_by = ?, decided_name = ?,
                       decided_at = now(), published_at = now(), updated_at = now() WHERE version = ?`,

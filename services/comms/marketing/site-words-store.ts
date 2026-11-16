@@ -146,6 +146,33 @@ export function seedMovesLiveWords(): boolean {
 
 // --- the seed over the catalogue ----------------------------------------------------------------------
 
+/**
+ * Phrases the seed replaced by another form (a counted word that was one string and is now a group of
+ * plural forms). Nothing reads them any more; a reseed removes them from the live catalogue so Ops
+ * does not list a word that does nothing. Only a key named here is ever removed: a phrase the seed
+ * merely lacks is left alone. Version history keeps what they said (a restore skips a phrase the
+ * catalogue no longer has).
+ */
+export const RETIRED_WORD_KEYS: readonly string[] = [
+  "content.branchesCount",
+  "content.coachCount",
+  "content.coachCountOne",
+  "content.photos",
+  "content.programmes",
+  "content.sessions",
+  "content.sportsCount",
+  "news.posts",
+  "news.readMinutes",
+  "results.noRecent",
+  "results.playedCount.event",
+  "results.playedCount.events",
+  "results.playedCount.festival",
+  "results.playedCount.festivals",
+  "results.playedCount.match",
+  "results.playedCount.matches",
+  "results.teams",
+];
+
 /** What putting the seed over the catalogue does. Pure data: `plan` reads, `apply` writes. */
 export interface SeedPlan {
   /** Phrases the catalogue lacks. */
@@ -159,6 +186,8 @@ export interface SeedPlan {
   keep: string[];
   /** Phrases whose facts (kind, area, where used, limits) the seed changed. */
   facts: CatalogueEntry[];
+  /** Retired phrases the catalogue still holds: removed with their live words (their history stays). */
+  retire: string[];
 }
 
 interface LiveRow {
@@ -181,7 +210,9 @@ export function planSeed(
   opsTouched: ReadonlySet<string>,
 ): SeedPlan {
   const liveBy = new Map(live.map((r) => [`${r.key}|${r.locale}`, r]));
-  const plan: SeedPlan = { add: [], set: [], keep: [], facts: [] };
+  const plan: SeedPlan = { add: [], set: [], keep: [], facts: [], retire: [] };
+  const seeded = new Set(entries.map((e) => e.key));
+  for (const key of RETIRED_WORD_KEYS) if (keys.has(key) && !seeded.has(key)) plan.retire.push(key);
   for (const e of entries) {
     const have = keys.get(e.key);
     if (!have) {
@@ -270,6 +301,11 @@ async function applyPlan(
         WHERE key = ?`,
       [e.area, e.kind, pgArray(e.usedIn), e.max.en, e.max.ar, e.max.ru, e.key],
     );
+  // Retired phrases go with their words (site_words and the key's rows cascade).
+  if (update && plan.retire.length)
+    await em.execute(`DELETE FROM site_word_keys WHERE key = ANY(?::text[])`, [
+      pgArray(plan.retire),
+    ]);
   const sets = update ? plan.set : plan.set.filter((x) => !x.replaces);
   if (!plan.add.length && !sets.length) return null;
   const changes: Record<string, SiteWordText> = {};
@@ -316,19 +352,21 @@ async function seedCatalogue(): Promise<void> {
       seedMovesLiveWords(),
     );
   });
+  memory = null;
 }
 
 /** What the seed would add, change and leave (read only; the Ops Reseed preview). */
 export async function reseedPreview(): Promise<{ add: number; update: number; keep: number }> {
   const plan = await withGlobal(await getOrm(), (em) => readPlan(em));
-  const updated = new Set(plan.set.map((x) => x.key));
+  const updated = new Set([...plan.set.map((x) => x.key), ...plan.retire]);
   return { add: plan.add.length, update: updated.size, keep: plan.keep.length };
 }
 
 /**
  * Put the seed over the catalogue now: phrases it lacks are added, words no operator touched take
  * the seed's newest (one published version, "Seed update"); a phrase an operator reworded keeps its
- * words. Idempotent: a second run finds nothing to change and makes no version.
+ * words. Phrases the seed replaced (RETIRED_WORD_KEYS) are removed and counted in `update`.
+ * Idempotent: a second run finds nothing to change and makes no version.
  */
 export async function reseedCatalogue(): Promise<{
   version: number | null;
@@ -343,7 +381,7 @@ export async function reseedCatalogue(): Promise<{
     return {
       version,
       add: plan.add.length,
-      update: new Set(plan.set.map((x) => x.key)).size,
+      update: new Set([...plan.set.map((x) => x.key), ...plan.retire]).size,
       keep: plan.keep.length,
     };
   });

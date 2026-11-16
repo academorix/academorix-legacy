@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { PersonAvatar } from "@/components/kit";
+import { LanguageSection } from "@/components/language-picker";
 import { MenuButton } from "@/components/menu-button";
 import { OverlayConfirm } from "@/components/overlay";
 import { useI18n } from "@/lib/i18n";
@@ -132,6 +133,7 @@ export function DemoMenu() {
             </Dropdown.Item>
           ))}
         </Dropdown.Section>
+        <LanguageSection separated />
         <Separator />
         <Dropdown.Section
           selectedKeys={new Set(SHOWS.filter((show) => demo.shows?.[show]))}

@@ -1,27 +1,28 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { OVERSIGHT_TEXT_KEYS } from "../../../../packages/academorix/oversight-api/src/contracts/text-keys.ts";
+import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "./locales.ts";
 
 /*
  * The server sends keys, never wording (`OVERSIGHT_TEXT_KEYS`): every key it may send must have a
- * message in BOTH catalogues, under the prefix the screen that shows it reads. A key added to the
- * contract without its English and Arabic words fails here, not on a screen.
+ * message in English and Arabic, under the prefix the screen that shows it reads. A key added to
+ * the contract without its English and Arabic words fails here, not on a screen. The other thirteen
+ * languages are translated later and may hold any part of the catalogue: this test walks every
+ * catalogue file that exists, and for those it checks that every server-sent key resolves to words
+ * once the catalogue is laid over English (a language with a gap shows English there, never a raw key).
  */
 
-const load = (locale: "en" | "ar") =>
-  JSON.parse(
-    readFileSync(
-      new URL(
-        `../../../../packages/figentra/i18n/locales/${locale}/oversight.json`,
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  ) as Record<string, string>;
+const path = (locale: string) =>
+  new URL(`../../../../packages/figentra/i18n/locales/${locale}/oversight.json`, import.meta.url);
+const load = (locale: string) =>
+  JSON.parse(readFileSync(path(locale), "utf8")) as Record<string, string>;
 
-const catalogues = { en: load("en"), ar: load("ar") };
+const en = load("en");
+const catalogues = { en, ar: load("ar") };
+/** Every language whose catalogue file exists (the translation run adds them). */
+const present = APP_LOCALES.filter((c) => c !== "en" && existsSync(path(c)));
 
 /** The catalogue names a key of each group is read under (`{prefix}{key}{suffix}`). */
 const NAMES: Record<keyof typeof OVERSIGHT_TEXT_KEYS, readonly string[]> = {
@@ -99,19 +100,50 @@ test("every group of server-sent keys says where its words are", () => {
   assert.deepEqual(Object.keys(NAMES).sort(), Object.keys(OVERSIGHT_TEXT_KEYS).sort());
 });
 
+/** The catalogue names every server-sent key is read under. */
+function serverNames(): string[] {
+  const names: string[] = [];
+  for (const [group, keys] of Object.entries(OVERSIGHT_TEXT_KEYS)) {
+    for (const key of keys as readonly string[]) {
+      if (isBandWord(group, key)) continue;
+      for (const template of NAMES[group as keyof typeof NAMES]) names.push(nameOf(template, key));
+    }
+  }
+  return names;
+}
+
 for (const locale of ["en", "ar"] as const) {
   test(`every server-sent text key has its words in the ${locale} catalogue`, () => {
     const catalogue = catalogues[locale];
-    const missing: string[] = [];
-    for (const [group, keys] of Object.entries(OVERSIGHT_TEXT_KEYS)) {
-      for (const key of keys as readonly string[]) {
-        if (isBandWord(group, key)) continue;
-        for (const template of NAMES[group as keyof typeof NAMES]) {
-          const name = nameOf(template, key);
-          if (!(name in catalogue)) missing.push(name);
-        }
-      }
-    }
+    const missing = serverNames().filter((name) => !(name in catalogue));
     assert.deepEqual(missing, [], `missing in ${locale}: ${missing.join(", ")}`);
   });
 }
+
+for (const locale of present) {
+  test(`every server-sent text key resolves to words in the ${locale} catalogue laid over English, and the file holds no key English lacks`, () => {
+    const own = load(locale);
+    assert.deepEqual(
+      Object.keys(own).filter((k) => !(k in en)),
+      [],
+      `${locale} has keys English does not`,
+    );
+    const merged = catalogueOverEnglish(en, own);
+    const raw = serverNames().filter((name) => !merged[name]);
+    assert.deepEqual(raw, [], `a raw key would show in ${locale}: ${raw.join(", ")}`);
+  });
+}
+
+test("a partly translated language (a fixture) shows English for the server-sent keys it lacks", () => {
+  const locale: AppLocale = "hi";
+  // Half of the server-sent words are translated, the rest are missing; one stale key is left in.
+  const names = serverNames();
+  const fixture: Record<string, string> = { "oversight.stale.key": "x" };
+  names.forEach((name, i) => {
+    if (i % 2 === 0) fixture[name] = `[${locale}] ${en[name]}`;
+  });
+  const merged = catalogueOverEnglish(en, fixture);
+  for (const [i, name] of names.entries())
+    assert.equal(merged[name], i % 2 === 0 ? `[${locale}] ${en[name]}` : en[name], name);
+  assert.equal("oversight.stale.key" in merged, false);
+});

@@ -1,4 +1,10 @@
-import { defineLocales, type Formatters, type MessageValues } from "@academorix/i18n";
+import {
+  defineLocales,
+  type Formatters,
+  type LocaleDefinition,
+  type LocaleSet,
+  type MessageValues,
+} from "@academorix/i18n";
 import en from "@academorix/i18n/locales/en/oversight.json";
 import { I18nProvider, useI18n as useBaseI18n } from "@academorix/i18n/react";
 import { I18nProvider as AriaLocale } from "@heroui/react";
@@ -13,10 +19,30 @@ import {
   type ReactNode,
 } from "react";
 
+import { COVERAGE, hasCatalogue, loadCatalogue } from "./catalogues";
+import {
+  APP_LOCALES,
+  ariaTag,
+  catalogOf,
+  isPickerLocale,
+  LOCALE_INFO,
+  lowerInSentence,
+  offeredLocales,
+  pickText,
+  QA_INFO,
+  QA_LOCALES,
+  type AppLocale,
+  type PickerLocale,
+} from "./locales";
+
 /*
- * Oversight i18n: the product's own module catalogue (`oversight.*`, English and Arabic) from the
- * shared catalogue package, the shared provider and formatters. English ships in the entry chunk;
- * Arabic loads on demand. Russian is a known gap of the beta (AGENTS.md).
+ * Oversight i18n: the product's own module catalogue (`oversight.*`) from the shared catalogue
+ * package, the shared provider and formatters, in the fifteen languages of the landing page and the
+ * console (registry: `locales.ts`). English ships in the entry chunk; every other language loads on
+ * demand from its own file (`catalogues.ts`) and is laid over English, so a language may hold only
+ * part of the catalogue and the rest shows English. A language is offered once its catalogue
+ * covers 90% of English (English and Arabic always); `VITE_OVERSIGHT_ALL_LOCALES=1` offers all
+ * fifteen and the two QA pseudo-locales for testing.
  *
  * The authority's profile decides which languages are offered, the time zone and the words of
  * its law: `useT()` fills every message with the profile's terms, so a screen writes
@@ -24,31 +50,64 @@ import {
  */
 
 export type AppKey = keyof typeof en;
-export type AppLocale = "en" | "ar";
+export type { AppLocale, PickerLocale } from "./locales";
 
 const LOCALE_KEY = "academorix.oversight.locale";
 
-export const OVERSIGHT_LOCALES = defineLocales(
-  {
-    en: { label: "English", nativeLabel: "English" },
-    ar: { label: "Arabic", nativeLabel: "العربية" },
-  },
-  { defaultLocale: "en" },
-);
+/** The dev flag that offers every language and the QA pseudo-locales. */
+const ALL_LOCALES = import.meta.env.VITE_OVERSIGHT_ALL_LOCALES === "1";
 
-const LOADERS: Partial<Record<AppLocale, () => Promise<Record<string, string>>>> = {
-  ar: () => import("@academorix/i18n/locales/ar/oversight.json").then((m) => m.default),
-};
+const DEFINITIONS = Object.fromEntries([
+  ...APP_LOCALES.map((code) => {
+    const l = LOCALE_INFO[code];
+    return [
+      code,
+      {
+        label: l.label,
+        nativeLabel: l.nativeLabel,
+        dir: l.dir,
+        beta: l.beta,
+      } satisfies LocaleDefinition,
+    ] as const;
+  }),
+  ...QA_LOCALES.map(
+    (code) =>
+      [
+        code,
+        {
+          label: QA_INFO[code].label,
+          nativeLabel: QA_INFO[code].nativeLabel,
+          catalog: QA_INFO[code].catalog,
+          pseudo: code === "en-XA" ? "accent" : "bidi",
+          qa: true,
+        } satisfies LocaleDefinition,
+      ] as const,
+  ),
+]) as Record<PickerLocale, LocaleDefinition>;
 
-function saved(): AppLocale {
+export const OVERSIGHT_LOCALES: LocaleSet<PickerLocale> = defineLocales(DEFINITIONS, {
+  defaultLocale: "en",
+});
+
+function saved(): PickerLocale {
   try {
-    return window.localStorage.getItem(LOCALE_KEY) === "ar" ? "ar" : "en";
+    const value = window.localStorage.getItem(LOCALE_KEY);
+    return isPickerLocale(value) ? value : "en";
   } catch {
     return "en";
   }
 }
 
 const ProfileContext = createContext<JurisdictionProfile | null>(null);
+
+/** The languages of a profile that the picker offers (all fifteen with the dev flag). */
+function offeredFor(profile: JurisdictionProfile | null): readonly PickerLocale[] {
+  return offeredLocales({
+    profileLanguages: profile?.languages ?? null,
+    coverage: COVERAGE,
+    all: ALL_LOCALES,
+  });
+}
 
 export function OversightI18n({
   profile,
@@ -58,23 +117,29 @@ export function OversightI18n({
   profile: JurisdictionProfile | null;
   children: ReactNode;
 }) {
-  const [chosen, setChosen] = useState<AppLocale>(saved);
-  const [catalogs, setCatalogs] = useState<Record<string, Record<string, string>>>({ en });
+  const [chosen, setChosen] = useState<PickerLocale>(saved);
+  // A catalogue per language that has finished loading (`null`: no file, or it failed: English shows).
+  const [catalogs, setCatalogs] = useState<Record<string, Record<string, string> | null>>({
+    en,
+  });
 
-  // A language the authority does not work in is not offered: fall back to its first one we have.
-  const offered = useMemo(
-    () => OVERSIGHT_LOCALES.codes.filter((c) => !profile || profile.languages.includes(c)),
-    [profile],
-  );
-  const locale: AppLocale = offered.includes(chosen) ? chosen : (offered[0] ?? "en");
+  // A language the authority does not offer is not used: fall back to its first one we have.
+  const offered = useMemo(() => offeredFor(profile), [profile]);
+  const locale: PickerLocale = offered.includes(chosen) ? chosen : (offered[0] ?? "en");
+  const catalog = catalogOf(locale);
 
   useEffect(() => {
-    const load = LOADERS[locale];
-    if (!load || catalogs[locale]) return;
-    void load().then((c) => setCatalogs((prev) => ({ ...prev, [locale]: c })));
-  }, [locale, catalogs]);
+    if (catalog in catalogs || !hasCatalogue(catalog)) return;
+    let live = true;
+    void loadCatalogue(catalog).then((c) => {
+      if (live) setCatalogs((prev) => ({ ...prev, [catalog]: c }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [catalog, catalogs]);
 
-  const setLocale = useCallback((l: AppLocale) => {
+  const setLocale = useCallback((l: PickerLocale) => {
     setChosen(l);
     try {
       window.localStorage.setItem(LOCALE_KEY, l);
@@ -83,21 +148,30 @@ export function OversightI18n({
     }
   }, []);
 
+  // The page switches language (and direction) once the words are in; until then English shows.
+  const ready = catalog === "en" || !hasCatalogue(catalog) || catalog in catalogs;
+  const providerCatalogs = useMemo(
+    () => ({
+      en,
+      ...(catalog !== "en" && catalogs[catalog] ? { [catalog]: catalogs[catalog]! } : {}),
+    }),
+    [catalog, catalogs],
+  );
+
   return (
     <ProfileContext.Provider value={profile}>
       <I18nProvider
         syncDocument
-        catalogs={catalogs}
-        locale={catalogs[locale] ? locale : "en"}
+        catalogs={providerCatalogs}
+        locale={ready ? locale : "en"}
         locales={OVERSIGHT_LOCALES}
-        region={profile ? `${locale}-${profile.country}` : null}
+        // Latin digits in every language; the profile's region only when it gives one.
+        region={profile?.country ?? null}
         timeZone={profile?.timeZone ?? null}
         onLocaleChange={setLocale}
       >
         {/* React Aria's own words (Dismiss, the drop zone) follow the language; digits stay Latin. */}
-        <AriaLocale
-          locale={`${locale}-${profile?.country ?? (locale === "ar" ? "AE" : "US")}-u-nu-latn`}
-        >
+        <AriaLocale locale={ariaTag(ready ? locale : "en", profile?.country)}>
           {children}
         </AriaLocale>
       </I18nProvider>
@@ -110,13 +184,16 @@ export function useProfile(): JurisdictionProfile | null {
   return useContext(ProfileContext);
 }
 
-/** The languages this authority offers, of the ones the app has a catalogue for. */
-export function useOfferedLocales(): readonly AppLocale[] {
+/**
+ * The languages this authority offers whose catalogue is complete enough (English and Arabic
+ * always; all fifteen and the QA pseudo-locales with `VITE_OVERSIGHT_ALL_LOCALES=1`).
+ */
+export function useOfferedLocales(): readonly PickerLocale[] {
   const profile = useProfile();
-  return OVERSIGHT_LOCALES.codes.filter((c) => !profile || profile.languages.includes(c));
+  return useMemo(() => offeredFor(profile), [profile]);
 }
 
-const lower = (text: string, locale: string) => (locale === "en" ? text.toLowerCase() : text);
+const lower = lowerInSentence;
 
 /**
  * The words a message may use besides its own values. Each term has the forms `{licence}`,
@@ -129,7 +206,7 @@ const lower = (text: string, locale: string) => (locale === "en" ? text.toLowerC
  */
 function termValues(
   profile: JurisdictionProfile | null,
-  locale: AppLocale,
+  locale: PickerLocale,
   word: (key: string, fallback: string) => string,
 ): MessageValues {
   const terms = profile?.terms ?? {
@@ -143,7 +220,7 @@ function termValues(
     minCount: profile?.minCount ?? 6,
     rateBase: profile?.rateBase ?? 20,
   };
-  const text = (t: LocalizedText) => t[locale] ?? t.en;
+  const text = (t: LocalizedText) => pickText(t, locale);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   for (const name of ["licence", "inspection", "case", "warning"] as const) {
@@ -189,14 +266,17 @@ function termValues(
 }
 
 export interface OversightI18nValue {
+  /** The language the words are read in (a QA pseudo-locale reads English). */
   locale: AppLocale;
+  /** What is picked: a language or a QA pseudo-locale. */
+  picked: PickerLocale;
   dir: "ltr" | "rtl";
-  setLocale: (locale: AppLocale) => void;
+  setLocale: (locale: PickerLocale) => void;
   /** A message of the catalogue, with the authority's terms filled in. */
   t: (key: AppKey, values?: MessageValues) => string;
   /** For keys built at runtime (`oversight.role.${role}`): the message, or the fallback. */
   td: (key: string, fallback: string, values?: MessageValues) => string;
-  /** A name the authority keeps in both languages, in the active one. */
+  /** A name the authority keeps in its languages, in the active one (Urdu and Persian read the Arabic one; else English). */
   text: (value: LocalizedText) => string;
   /** A catalogue word put inside a sentence: lower case where the language has case. */
   inSentence: (word: string) => string;
@@ -206,23 +286,25 @@ export interface OversightI18nValue {
 }
 
 export function useI18n(): OversightI18nValue {
-  const base = useBaseI18n<AppLocale, AppKey>();
+  const base = useBaseI18n<PickerLocale, AppKey>();
   const profile = useProfile();
   return useMemo(() => {
-    const locale = base.locale;
+    const picked = base.locale;
+    const locale = catalogOf(picked);
     const terms = {
-      ...termValues(profile, locale, (key, fallback) => base.t.dynamic(key, fallback)),
+      ...termValues(profile, picked, (key, fallback) => base.t.dynamic(key, fallback)),
       // "per 1,000" is written with the authority's own digit grouping, like every other number.
       thousand: base.format.number(1000),
     };
     return {
       locale,
+      picked,
       dir: base.dir,
       setLocale: base.setLocale,
       t: (key, values) => base.t(key, { ...terms, ...values }),
       td: (key, fallback, values) => base.t.dynamic(key, fallback, { ...terms, ...values }),
-      text: (value) => value[locale] ?? value.en,
-      inSentence: (word) => lower(word, locale),
+      text: (value) => pickText(value, picked),
+      inSentence: (word) => lower(word, picked),
       format: base.format,
       band: (band) =>
         base.t.dynamic(`oversight.band.${profile?.terms.bands ?? "standards"}.${band}`, band),

@@ -1,13 +1,6 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import { useSignOut } from "@academorix/oversight-api/react";
-import {
-  ArrowRightFromSquare,
-  ChevronsExpandVertical,
-  Gear,
-  Globe,
-  Moon,
-  Sun,
-} from "@gravity-ui/icons";
+import { ArrowRightFromSquare, ChevronsExpandVertical, Gear, Moon, Sun } from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
@@ -15,7 +8,8 @@ import { PersonAvatar } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
-import { OVERSIGHT_LOCALES, useI18n, useOfferedLocales } from "@/lib/i18n";
+import { LanguageMenu, LanguageSection } from "@/components/language-picker";
+import { useI18n } from "@/lib/i18n";
 import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
 import { otherMode, type Mode } from "@/lib/theme";
 
@@ -30,9 +24,8 @@ const MODES: readonly Mode[] = ["light", "dark"];
 
 /** The account block at the foot of the rail: it opens the account menu, above it. */
 export function AccountMenu({ session, rail }: { session: OversightSession; rail: boolean }) {
-  const { t, td, text, locale, setLocale } = useI18n();
+  const { t, td, text } = useI18n();
   const { mode, setMode } = useMode();
-  const offered = useOfferedLocales();
   const navigate = useNavigate();
   const { signOut } = useSignOut();
   const { official } = session;
@@ -90,31 +83,7 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
           );
         })}
       </Dropdown.Section>
-      {offered.length > 1 ? (
-        <>
-          <Separator />
-          <Dropdown.Section
-            selectedKeys={new Set([locale])}
-            selectionMode="single"
-            onSelectionChange={(keys) => {
-              const next = keys === "all" ? null : [...keys][0];
-              const found = offered.find((l) => l === next);
-              if (found) setLocale(found);
-            }}
-          >
-            <Header>{t("oversight.prefs.language")}</Header>
-            {offered.map((l) => {
-              const native = OVERSIGHT_LOCALES.get(l).nativeLabel;
-              return (
-                <Dropdown.Item key={l} id={l} textValue={native}>
-                  <Dropdown.ItemIndicator />
-                  <Label lang={l}>{native}</Label>
-                </Dropdown.Item>
-              );
-            })}
-          </Dropdown.Section>
-        </>
-      ) : null}
+      <LanguageSection separated />
       {settingsSections.length > 0 ? (
         <>
           <Separator />
@@ -146,40 +115,6 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
   );
 }
 
-export function LanguageMenu() {
-  const { t, locale, setLocale } = useI18n();
-  const offered = useOfferedLocales();
-  // An authority that works in one language has nothing to switch.
-  if (offered.length < 2) return null;
-  return (
-    <MenuButton
-      label={t("oversight.prefs.language")}
-      selectedKeys={new Set([locale])}
-      selectionMode="single"
-      renderTrigger={(open) => (
-        <IconButton label={t("oversight.prefs.language")} onPress={open}>
-          <Globe aria-hidden className="size-4" />
-        </IconButton>
-      )}
-      onSelectionChange={(keys) => {
-        const next = keys === "all" ? null : [...keys][0];
-        const found = offered.find((l) => l === next);
-        if (found) setLocale(found);
-      }}
-    >
-      {offered.map((l) => {
-        const name = OVERSIGHT_LOCALES.get(l).nativeLabel;
-        return (
-          <Dropdown.Item key={l} id={l} textValue={name}>
-            <Dropdown.ItemIndicator />
-            <Label lang={l}>{name}</Label>
-          </Dropdown.Item>
-        );
-      })}
-    </MenuButton>
-  );
-}
-
 export function ThemeToggle() {
   const { t } = useI18n();
   const { mode, setMode } = useMode();
@@ -197,3 +132,5 @@ export function ThemeToggle() {
     </IconButton>
   );
 }
+
+export { LanguageMenu };

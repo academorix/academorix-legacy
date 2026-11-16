@@ -25,6 +25,7 @@ import { useStandardWords } from "@/components/standards-kit";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { isAppLocale, LOCALE_INFO } from "@/lib/locales";
 import { notify } from "@/lib/notify";
 import { useSessionContext } from "@/lib/session";
 import { useTextRef } from "@/lib/text-ref";
@@ -153,7 +154,7 @@ function PlanFacts({ view }: { view: PackPublishView }) {
 }
 
 function AcademyNotice({ view }: { view: PackPublishView }) {
-  const { t, text } = useI18n();
+  const { t, td, text } = useI18n();
   const { n, date, list } = useFmt();
   const session = useSessionContext();
   const words = useStandardWords();
@@ -208,7 +209,11 @@ function AcademyNotice({ view }: { view: PackPublishView }) {
           academies: n(view.notice.academies),
           languages: list(
             view.notice.languages.map((l) =>
-              t(`oversight.standards.language.${l === "ar" ? "ar" : "en"}`),
+              // Each language is named in its own script, as the notice is written.
+              td(
+                `oversight.standards.language.${l}`,
+                isAppLocale(l) ? LOCALE_INFO[l].nativeLabel : l,
+              ),
             ),
           ),
         })}

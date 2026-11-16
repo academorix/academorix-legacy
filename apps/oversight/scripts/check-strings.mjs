@@ -2,16 +2,24 @@
 /*
  * Oversight strings (AGENTS.md "Strings", the repo's i18n rules applied to the module catalogue):
  *
- *   1. English and Arabic hold the same keys, and each message keeps the same {values}.
+ *   1. English and Arabic hold the same keys, and each message keeps the same {values}. Every
+ *      other language's file that exists (the translation run adds them) holds a subset of
+ *      English's keys, with the same values, valid plural categories for the language and the
+ *      same select options (`packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs`).
  *   2. Every key the app names exists (literal keys, and the fixed prefix of a built key).
  *   3. No screen writes a word of one jurisdiction: such words come from the authority's profile
  *      (`useI18n()` fills them in). The catalogue itself may not hold them either.
  *   4. No user-facing text is written in a screen: JSX text and the text props
  *      (aria-label, title, placeholder, alt, label) are catalogue messages.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import {
+  LANGUAGES,
+  checkCatalogue,
+} from "../../../packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const locales = join(app, "../../packages/figentra/i18n/locales");
@@ -39,6 +47,15 @@ for (const key of Object.keys(en)) {
 }
 for (const key of Object.keys(ar)) if (!(key in en)) findings.push(`en is missing ${key}`);
 
+// The other thirteen languages: any part of the catalogue, and what is there is right.
+const others = {};
+for (const code of LANGUAGES) {
+  const file = join(locales, code, "oversight.json");
+  if (code === "en" || code === "ar" || !existsSync(file)) continue;
+  others[code] = JSON.parse(readFileSync(file, "utf8"));
+  findings.push(...checkCatalogue(en, others[code], code).errors);
+}
+
 // 3. jurisdiction words (also checked in the catalogue)
 const PLACE_WORDS =
   /\b(emirates?|UAE|Dubai|Abu Dhabi|Sharjah|Ajman|Fujairah|UAE PASS|Nafath|eIDAS|AED|dirhams?|999|911|112|Lisboa|Lisbon|Porto|Faro|Set[úu]bal|Leiria|Aveiro|Viana do Castelo|Algarve|Alc[áa]cer|Alcoutim|Aljezur|Melga[çc]o|Sobral|Gr[âa]ndola|Paredes de Coura|Monchique|Albufeira|Loul[ée]|Olh[ãa]o|Sintra)\b/i;
@@ -52,6 +69,10 @@ for (const [key, message] of Object.entries(en))
 for (const [key, message] of Object.entries(ar))
   if (PLACE_WORDS_AR.test(message) || PLACE_WORDS.test(message))
     findings.push(`ar ${key}: a jurisdiction's word belongs to the profile`);
+for (const [code, catalogue] of Object.entries(others))
+  for (const [key, message] of Object.entries(catalogue))
+    if (PLACE_WORDS.test(message))
+      findings.push(`${code} ${key}: a jurisdiction's word belongs to the profile`);
 
 function files(dir) {
   const out = [];
@@ -111,4 +132,6 @@ if (findings.length) {
   for (const f of findings) console.error(`  ${f}`);
   process.exit(1);
 }
-console.log(`check-strings: ok (${keys.length} keys, en + ar)`);
+console.log(
+  `check-strings: ok (${keys.length} keys, en + ar${Object.keys(others).length ? ` + ${Object.keys(others).join(", ")}` : ""})`,
+);

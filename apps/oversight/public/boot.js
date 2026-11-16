@@ -11,8 +11,13 @@ try {
   }
 } catch (e) {}
 try {
-  if (localStorage.getItem("academorix.oversight.locale") === "ar") {
-    document.documentElement.dir = "rtl";
-    document.documentElement.lang = "ar";
+  // The fifteen languages and the QA pseudo-locales (src/lib/locales.ts holds the same lists; a test
+  // keeps the two equal). A pseudo-locale is English text, so its lang is "en".
+  const LANGUAGES = "en ar hi ur bn ml fil fa ru zh-Hans fr es pt-BR de tr en-XA ar-XB".split(" ");
+  const RTL = "ar ur fa ar-XB".split(" ");
+  const saved = localStorage.getItem("academorix.oversight.locale");
+  if (saved && LANGUAGES.indexOf(saved) >= 0) {
+    document.documentElement.lang = saved === "en-XA" || saved === "ar-XB" ? "en" : saved;
+    document.documentElement.dir = RTL.indexOf(saved) >= 0 ? "rtl" : "ltr";
   }
 } catch (e) {}

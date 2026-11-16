@@ -1,16 +1,21 @@
 import type { RegisterContext } from "@academorix/oversight-api";
 import { usePortalHome, useRegisterContext } from "@academorix/oversight-api/react";
 import { clsx } from "clsx";
+import { Bars } from "@gravity-ui/icons";
+import { Dropdown, Label } from "@heroui/react";
 import { Suspense, useEffect, type ReactNode } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
 import { OrgTile, PersonAvatar, Loading, LoadError } from "@/components/kit";
+import { IconButton } from "@/components/kit-console/icon-button";
+import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
 import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
+import { isCode } from "@/lib/record-code";
 import { useI18n } from "@/lib/i18n";
 import { usePublicWords } from "@/lib/public";
 
@@ -48,12 +53,28 @@ export function PublicLink({
   );
 }
 
-/** A phone number, an address or a reference: Latin, never mirrored. */
+/**
+ * A phone number, an address or a reference: Latin, never mirrored. A code or reference (a
+ * licence number, a case, a request) is Geist Mono, as the cross-surface rules say.
+ */
 export function Ltr({ children, className }: { children: ReactNode; className?: string }) {
+  const code = isCode(children);
   return (
-    <span className={clsx("whitespace-nowrap", className)} dir="ltr">
+    <span
+      className={clsx("whitespace-nowrap", code && "font-mono text-[0.92em]", className)}
+      dir="ltr"
+    >
       {children}
     </span>
+  );
+}
+
+/** A code or reference in running text or a cell, whatever it looks like: Geist Mono, left to right. */
+export function Code({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <bdi className={clsx("font-mono text-[0.92em] whitespace-nowrap", className)} dir="ltr">
+      {children}
+    </bdi>
   );
 }
 
@@ -101,19 +122,58 @@ function Header({
           label={t("oversight.public.home", { authority: authority.shortName, page })}
         >
           <OrgTile initials={authority.brand.markInitials} tone="brand" />
+          {/* On a phone the name may take two lines; from 640 px it is one line and ends in an ellipsis. */}
           <span className="min-w-0 leading-tight">
-            <span className="block truncate font-semibold">{text(authority.name)}</span>
-            <span className="block truncate text-sm text-muted">{page}</span>
+            <span className="block text-sm font-semibold sm:truncate sm:text-base">
+              {text(authority.name)}
+            </span>
+            <span className="block truncate text-xs text-muted sm:text-sm">{page}</span>
           </span>
         </Pressable>
         {aside}
-        {betaChip ? <BetaChip /> : null}
+        {betaChip ? (
+          <div className="order-last basis-full sm:order-none sm:basis-auto">
+            <BetaChip />
+          </div>
+        ) : null}
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <LanguageMenu />
+          <PublicMenu />
         </div>
       </div>
     </header>
+  );
+}
+
+/** The phone's menu button (board PubPhoneArP1): the footer's links, which a phone has no row for. */
+function PublicMenu() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const items = [
+    { id: "/register", label: t("oversight.public.footer.check") },
+    { id: "/register#words", label: t("oversight.public.footer.words") },
+    { id: "/portal", label: t("oversight.public.footer.portal") },
+    { id: "/", label: t("oversight.public.footer.officials") },
+  ];
+  return (
+    <span className="sm:hidden">
+      <MenuButton
+        label={t("oversight.public.menu")}
+        renderTrigger={(open) => (
+          <IconButton label={t("oversight.public.menu")} onPress={open}>
+            <Bars aria-hidden className="size-4" />
+          </IconButton>
+        )}
+        onAction={(key) => void navigate(String(key))}
+      >
+        {items.map((item) => (
+          <Dropdown.Item key={item.id} id={item.id} textValue={item.label}>
+            <Label>{item.label}</Label>
+          </Dropdown.Item>
+        ))}
+      </MenuButton>
+    </span>
   );
 }
 

@@ -251,7 +251,10 @@ export function PublicRegisterScreen() {
           <Label>{t("oversight.public.search.label")}</Label>
           <SearchField.Group className="min-h-11">
             <SearchField.SearchIcon />
-            <SearchField.Input className="text-base" />
+            <SearchField.Input
+              className="text-base"
+              placeholder={t("oversight.public.search.placeholder")}
+            />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>

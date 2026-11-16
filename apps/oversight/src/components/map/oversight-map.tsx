@@ -704,6 +704,7 @@ function Cluster({
 }
 
 function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () => void }) {
+  const { t } = useI18n();
   const { n } = useFmt();
   const box = wall ? "size-10" : pin.kind === "venue" ? "size-3.5" : "size-6";
   const states = onPress ? MARK_STATES : undefined;
@@ -788,13 +789,36 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
         )}
       </span>
     );
+  // A tap (touch) shows the card first and the drawer opens from the card's own action; a mouse
+  // or the keyboard opens the drawer at once, the card having shown on hover and on focus.
+  const [pinned, setPinned] = useState(false);
+  const holder = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (e: PointerEvent) => {
+      if (!holder.current?.contains(e.target as Node)) setPinned(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPinned(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [pinned]);
   const body = onPress ? (
     <Button
+      aria-expanded={pin.card ? pinned : undefined}
       aria-haspopup="dialog"
       aria-label={pin.label}
       className={MARK_BUTTON}
       variant="ghost"
-      onPress={onPress}
+      onPress={(e) => {
+        if (pin.card && e.pointerType === "touch") setPinned((on) => !on);
+        else onPress();
+      }}
     >
       {mark}
     </Button>
@@ -804,17 +828,36 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     </span>
   );
   if (!pin.card) return body;
-  // The card shows while the mark is pointed at or focused (styles.css lifts its marker over the
-  // others). It is a picture of what the drawer holds: the mark's own name already says it aloud.
+  // The card shows while the mark is pointed at, focused or tapped (styles.css lifts its marker
+  // over the others). It is a picture of what the drawer holds: the mark's own name already says
+  // it aloud; once tapped it carries the action that opens the drawer.
   return (
-    <span className="group/pin relative block">
+    <span ref={holder} className="group/pin relative block">
       {body}
       <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-full z-10 hidden justify-center pb-2 group-focus-within/pin:flex group-hover/pin:flex"
+        aria-hidden={pinned ? undefined : true}
+        className={clsx(
+          "absolute inset-x-0 bottom-full z-10 justify-center pb-2",
+          pinned
+            ? "flex"
+            : "pointer-events-none hidden group-focus-within/pin:flex group-hover/pin:flex",
+        )}
       >
-        <span className="block w-64 shrink-0 rounded-surface bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
+        <span className="block w-64 shrink-0 space-y-2 rounded-surface bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
           {pin.card}
+          {pinned && onPress ? (
+            <Button
+              fullWidth
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setPinned(false);
+                onPress();
+              }}
+            >
+              {t("oversight.map.card.open")}
+            </Button>
+          ) : null}
         </span>
       </span>
     </span>

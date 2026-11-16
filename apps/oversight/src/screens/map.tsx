@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type {
   LngLat,
   MapAcademiesView,
@@ -627,6 +628,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
                       ? t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")
                       : undefined
                   }
+                  aria-describedby="coverage-draw-help"
                   aria-pressed={drawingNow}
                   isDisabled={!coverage}
                   isIconOnly={narrow}
@@ -657,8 +659,13 @@ export function MapScreen({ session }: { session: OversightSession }) {
             </div>
           </div>
           {drawingNow ? (
-            <p className="text-xs" role="status">
+            <p className="text-xs" id="coverage-draw-help" role="status">
               {t("oversight.coverage.draw.hint")}
+            </p>
+          ) : view.figures === "coverage" ? (
+            // Drawing is pointer only; the ticks in the list are the keyboard's way to the same choice.
+            <p className="text-xs text-muted" id="coverage-draw-help">
+              {t("oversight.coverage.draw.keyboard")}
             </p>
           ) : null}
           {narrow ? (
@@ -712,7 +719,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
                 {inView}
               </FloatPanel>
               <FloatPanel
-                className="max-h-[45%] min-h-11 shrink"
+                className={clsx("max-h-[45%] shrink", legendOpen ? "min-h-40" : "min-h-11")}
                 open={legendOpen}
                 title={t("oversight.map.legend.title")}
                 onToggle={() => setLegendOpen((v) => !v)}

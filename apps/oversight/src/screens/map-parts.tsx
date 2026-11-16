@@ -94,7 +94,7 @@ export function FloatPanel({
       </header>
       {open ? (
         <div
-          className="min-h-0 flex-1 overflow-y-auto border-t border-separator px-3 py-3"
+          className="scroll-fade-y min-h-0 flex-1 overflow-y-auto border-t border-separator px-3 pt-3 pb-4"
           id={body}
         >
           {children}

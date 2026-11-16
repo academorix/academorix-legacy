@@ -33,6 +33,13 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    (cursors are opaque: never read or build one).
 8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
 9. No import from `services/`, `apps/` or another package's `src/`.
+10. **A 401 means signed out, and only a 401.** A refused sign-in (locked, expired or used invitation,
+   not an official, SSO failed, unknown host) is an `AuthStep` answer, never `unauthenticated`. The
+   session says why it ended in the 401's reason (`session_expired`, `session_idle`, `session_revoked`).
+   The idle lifetime moves on a write and on `extendSession` (the app calls it only when the person
+   acts), never on a read. A call that needs a fresh step-up answers `reauth_required` (table
+   `OVERSIGHT_STEP_UP`); the demo's sign-ins count as fresh until a screen completes a step-up
+   (`docs/specs/oversight-api.md` 7.8).
 
 ## PII
 
@@ -62,4 +69,5 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 | Assistant questions | nowhere | a free question is matched and answered in memory; it is not stored and is sent to no service |
 | Children | nowhere | the fixture holds counts only; no child's name, date of birth or record exists in this package |
 | Reports as documents (`getReport`) and schedules of a report (recipient officials, cadence, format, editions, who scheduled) | `src/fixture/reports-docs.ts`, `reports.ts`; schedules in the app's `localStorage` | fake; every count of children is a `Count` / `Rate` suppressed by the server with the participation rules, safety is counts and times, adults only in the staff reports; no field can hold a child's name. A schedule is a write that replays on its key, sends nothing and is cleared by "Reset demo data" |
+| Sessions, half-done sign-ins, passkeys, invitations, locks and the portal's session (device kind, browser and system as the server read them; a passkey's id and name; times) | `src/fixture/auth-data.ts` (`FixtureState.auth`); the app's `localStorage` once signed in the demo | fake; never an address, a cookie value, a public key or a real device; the sample codes and invitation tokens are public and fixed (`getDemoAuthSamples`); audit lines carry no code and no device; cleared by "Reset demo data" |
 | Demo state (which sample official is signed in, which authority) | the app's `localStorage`, key `academorix.oversight.demo.v1` | fake ids only; cleared by "Reset demo data" |

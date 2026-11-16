@@ -152,9 +152,30 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   boundaries run on the fixture: no real directory, other system or file reader exists (a chosen
   GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The
   auditor's start page is `/audit`.
-- Sign-in is the sample official's button. Of board CcSignIn's states only "We couldn't sign you
-  in" exists; a passkey, an expired invitation, a locked account and a second factor need a
-  backend.
+- **Sign-in, session and step-up: the contract is built, the screens are not.** The package now has
+  the whole AUTH contract with a fixture that keeps its rules (`docs/specs/oversight-api.md` 7.8):
+  `session.auth` (method, absolute and idle ends, `serverNow`, step-up window, device), `extendSession`,
+  `signOutEverywhere`, `listMySessions` / `revokeSession`, `beginSignIn` / `completeSignIn` with the typed
+  `AuthStep` (redirect, passkey, code, second factor, locked, expired or used invitation, unknown host,
+  not an official, SSO failed), passkeys (`beginPasskeyAuthentication` and friends, registration, list,
+  remove), `getInvitation` / `acceptInvitation` / `requestNewInvitation`, `beginStepUp` / `completeStepUp`
+  with `reauth_required` on the writes that need it, `getPortalSession` and the portal's hand-off from the
+  academy's own sign-in, `getAuthorityByHost`; hooks `useSessionExpiry`, `useExtendSession`,
+  `useBeginSignIn` and the rest, and `isUnauthenticated` / `authStepFromError` / `isReauthRequired`.
+  **What the screens still lack** (a later wave builds them): `screens/sign-in.tsx` is still the sample
+  official's button on `startSignIn` and draws only "We couldn't sign you in"; there is no
+  `/auth/callback` route, no passkey or code or second-factor step, no locked, expired-invitation,
+  used-invitation or unknown-host page, no invitation page (`/invitation/:token`); no "Your session
+  ends in 2 minutes" notice and no keep-alive on activity (`useSessionExpiry`, `useExtendSession` exist,
+  nothing mounts them); the query client has **no default `onError`** that asks `isUnauthenticated(e)` and
+  refreshes the session, so a 401 mid-session still shows as a failed read; no sheet handles
+  `reauth_required` (`reauthPurpose(e)`, `useBeginStepUp`, `useCompleteStepUp`), so a real server's first
+  stale step-up would fail a write; no account page for devices (`useMySessions`, sign out everywhere)
+  or passkeys; the portal's screens (`/portal/*`) still open as the sample owner and never call
+  `beginPortalSignIn`; the demo menu has no control for `setDemoAuth` (age the step-up, shorten the
+  session, end it from another device) and the demo never shows `reauth_required` by itself (every
+  demo sign-in counts as just verified until a screen completes a step-up). `startSignIn`,
+  `startEmailSignIn` and `redeemBetaCode` still sign the sample official in without the steps.
 - The wall is drawn for 1920 × 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other (`spreadMarks` in `components/map/oversight-map.tsx`: rings and pins slide to the nearest free place, a name that would sit under a mark gives way and comes back on hover or focus); no mark is ever hidden.
 - The register's rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view do not count it.
 - Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`), Participation with its
@@ -163,7 +184,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   in for it), a passkey is a recorded choice, the federation's registration system is a link to an
   invented address, and the call centre has no telephony: its open call is always open. A committee
   member opens an appeal without the cases section; no inbox leads them there yet.
-- Sign-in has no digit code: the only code field is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what an SSO or sign-in code will use.
+- Sign-in has no digit code screen yet: the only code field in use is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what the e-mailed code and the second factor (`AuthStep` `code` and `second_factor_required`) will use.
 - Reports: every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`) drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing is ever sent, and the demo's reset clears every one.
 - Not built: Alert rules' editing (the Alert rules button opens a read-only sheet of the rules).
 - The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or

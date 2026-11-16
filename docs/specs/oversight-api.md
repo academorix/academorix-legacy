@@ -24,7 +24,7 @@ section 7, "Wire protocol".
 
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION | 4 | 2 |
+| SESSION (sign-in, passkeys, invitations, step-up and the official's devices are in this domain) | 23 | 8 |
 | OVERVIEW | 3 | 0 |
 | MAP | 6 | 1 |
 | ENTITIES | 1 | 0 |
@@ -37,7 +37,7 @@ section 7, "Wire protocol".
 | REPORTS (the national view and the compare page read the academies' figures too) | 5 | 2 |
 | REQUESTS | 8 | 4 |
 | REGISTER | 3 | 0 |
-| PORTAL (the import API guide) | 4 | 1 |
+| PORTAL (the import API guide and the portal's session) | 9 | 2 |
 | ASSISTANT | 3 | 2 |
 | SETUP | 2 | 1 |
 | STANDARDS | 12 | 5 |
@@ -169,9 +169,28 @@ real table is the authority's own.
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `getSignInContext()` | `GET /oversight/sign-in-context` | A | public | no | the host's authority (name, brand, hosts) and profile |
-| `getSession()` | `GET /oversight/session` | B | signed-in official | no | authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue) |
+| `getSession()` | `GET /oversight/session` | B | signed-in official | no | authority, profile, official, reach, `can`, environment, server clock, open counts for the rail (`null` where the official may not see the queue), and `auth`: the session's own id, how it was made (`method`), whether a second factor was used, `signedInAt`, `expiresAt` (absolute), `idleExpiresAt`, `serverNow`, the three lifetimes, `authLevel` / `stepUpUntil` and a `device` summary (7.8.1). `401` with reason `session_expired`, `session_idle` or `session_revoked` once it ended |
 | `startSignIn({ method })` | `POST /oversight/sign-in/start` | - | public | yes | `method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none |
 | `signOut()` | `POST /oversight/sign-out` | - | signed-in official | yes | |
+| `extendSession()` | `POST /oversight/session/extend` | - | signed-in official | no, no `Idempotency-Key` (repeating it is harmless) | the keep-alive: moves the idle end to now plus the idle lifetime, never past the absolute end; answers the new `SessionAuth`. The app calls it only when the person acts, at most once a minute. `401` with reason `session_idle` / `session_expired` when the session already ended |
+| `signOutEverywhere()` | `POST /oversight/session/sign-out-everywhere` | - | signed-in official | yes | ends every session of the caller, this one included; answers `{ revoked }`; one audit line (kind `sign_in`, `signed_out_everywhere`, count) |
+| `listMySessions()` | `GET /oversight/session/devices` | B | signed-in official | no | the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first |
+| `revokeSession({ sessionId })` | `DELETE /oversight/session/devices/:sessionId` | - | signed-in official | yes | ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`) |
+| `getAuthorityByHost({ host })` | `GET /oversight/hosts/:host` | A | public | no | what a host name stands for, before any session: `found` with `surface` (`officials`, `register` or `portal`), the authority's public profile (short name, name, brand with its crest), its languages and the environment; or `unknown_host` (a result, not a 404, so the page can draw its own state). Names no official, reach or capability |
+| `beginSignIn({ method, provider?, email?, invitation?, returnTo? })` | `POST /oversight/sign-in` | - | public | no, no `Idempotency-Key` (its `state` is the handle) | `method` is `sso`, `passkey`, `invitation` or `code`; answers an `AuthStep` (7.8.2). Rate limited |
+| `completeSignIn({ state, code?, error? })` | `POST /oversight/sign-in/complete` | - | public | no (state-bound) | the provider's return (`?state=&code=` or `?state=&error=`) or the typed e-mailed code; answers an `AuthStep`; sets the session cookie on `signed_in`. A reload of the callback answers the first outcome while the session stands. Rate limited |
+| `beginPasskeyAuthentication({ email? })` | `POST /oversight/sign-in/passkey` | - | public | no | answers a `passkey` step with WebAuthn request options (an unknown address answers the same, with no credential named), or `locked` / `unknown_host` |
+| `finishPasskeyAuthentication({ state, credential })` | `POST /oversight/sign-in/passkey/complete` | - | public | no (state-bound) | `signed_in` (the session counts a second factor), `passkey_failed`, `locked` or `session_expired`. Rate limited |
+| `submitSecondFactor({ state, code })` | `POST /oversight/sign-in/second-factor` | - | public | no (state-bound) | `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `409 failed_precondition` reason `state_expired` for a state that is unknown or ran out |
+| `getInvitation({ token })` | `GET /oversight/invitations/:token` | A | public | no | the authority, the role, the offices (or all), the invited address's **domain** only, how it signs in (`directory` or `email_code`) and when it expires; or the state `expired` / `used`; `404` for a token nobody made |
+| `acceptInvitation({ token })` | `POST /oversight/invitations/:token/accept` | - | public | yes | idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used` |
+| `requestNewInvitation({ token })` | `POST /oversight/invitations/:token/request-new` | - | public | yes | asks the inviter for a new link to an expired invitation; answers when; `409 failed_precondition` reasons `invitation_open`, `invitation_used`, `already_requested` |
+| `beginPasskeyRegistration()` | `POST /oversight/me/passkeys/begin` | - | signed-in official | no | WebAuthn creation options and a `state`; asks for a step-up (`security_setting`) |
+| `finishPasskeyRegistration({ state, credential, name? })` | `POST /oversight/me/passkeys` | - | signed-in official | yes | saves the passkey (`name` 1 to 40 characters); one audit line; reasons `state_expired`, `passkey_exists`, `passkey_limit` (10) |
+| `listMyPasskeys()` | `GET /oversight/me/passkeys` | B | signed-in official | no | id, name, created, last used; never the public key |
+| `removePasskey({ passkeyId })` | `DELETE /oversight/me/passkeys/:passkeyId` | - | signed-in official | yes | `404` for anyone else's; asks for a step-up (`security_setting`); removing the last one is an audit line |
+| `beginStepUp({ purpose })` | `POST /oversight/session/step-up` | - | signed-in official | no | answers the `StepUpChallenge` (what may be used: `code`, `passkey`; the passkey options; attempts left) |
+| `completeStepUp({ state, code? , passkey? })` | `POST /oversight/session/step-up/complete` | - | signed-in official | no (state-bound) | `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked`, or `failed` (a passkey that did not check out); wrong codes share the second factor's counter |
 
 Officials sign in on the authority's own directory (SAML or OIDC) or a national identity scheme,
 with a second factor, on Oversight's own host and session; never the academy console's session.
@@ -704,9 +723,11 @@ decides by. Contract tests refuse a `Count`, a `Rate`, a score or a person field
 
 ### PORTAL (`VITE_OVERSIGHT_DATA_PORTAL`)
 
-The free portal for an academy that does not run on Academorix. Its sign-in (the owner, verified
-with the authority's own scheme) is **not in this contract yet**: the portal's session names the
-academy, and no request carries an academy id.
+The free portal for an academy that does not run on Academorix. Its sign-in is **the academy's own
+Academorix sign-in**, not a login of its own: the portal receives a hand-off from the academy's
+identity carrying the **academy id and the role** (owner or admin), checks the academy reports to
+this authority and opens a portal session (7.8.6). The portal's session names the academy, and no
+request carries an academy id.
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -714,6 +735,11 @@ academy, and no request carries an academy id.
 | `getPortalHome()` | `GET /portal/home` | B | the academy's owner | no | the academy with its own band and score, the next quarterly report and whether it was sent, the last one, requirements with status and what each needs, findings to answer, the licence and its branches, documents sent, `academorixNote` |
 | `getPortalReportForm()` | `GET /portal/reports/current` | B | the academy's owner | no | the steps and the table to fill (athletes by sport, age band and gender; staff and credentials; incidents by kind), opened with the last report's numbers or the one already sent |
 | `submitPortalReport({ athletes { rows, total }, staff, incidents, declaration { confirmed, signedBy } })` | `POST /portal/reports/current` | B | the academy's owner | yes | answers a receipt: reference, time, `status: in_review`, and `authoritySees`, the athletes table as `Count` cells after suppression |
+| `getPortalSession()` | `GET /portal/session` | B | the academy's owner or admin | no | the portal's own session: authority, academy, role, the signed-in person, `via: "academy_identity"`, signed in, absolute and idle ends, `serverNow`; `401` (reasons as 7.8.1) when none |
+| `beginPortalSignIn({ returnTo? })` | `POST /portal/sign-in` | - | public | no (state-bound) | starts the hand-off: answers `handoff` with the address of the academy's own sign-in and a `state`, or `unknown_host`. Rate limited |
+| `completePortalSignIn({ state, code?, error? })` | `POST /portal/sign-in/complete` | - | public | no (state-bound) | the hand-off's return: `signed_in` (academy, role, `returnTo`), `not_an_academy_owner` (the account owns or administers no academy that reports here), `handoff_failed` (reference) |
+| `extendPortalSession()` | `POST /portal/session/extend` | - | the academy's owner or admin | no | the keep-alive of the portal's session, the rules of `extendSession` |
+| `signOutPortal()` | `POST /portal/sign-out` | - | the academy's owner or admin | yes | ends the portal session only; the academy's own sign-in is not touched |
 
 - **Names are refused whole.** A submission with any field that could hold a child as a person
   (a name, a date of birth, an identity number, a phone, an address, a guardian) answers
@@ -1362,6 +1388,37 @@ of the score.
   cells are invented figures written for the explanation. The links are samples with a
   `SAMPLE-KEY` placeholder: no key is created, copied from a server or revocable in the demo.
 
+### Session, sign-in and step-up (7.8)
+
+What the demo adapter plays and what the backend must add:
+
+- **The other parties are the demo's.** There is no identity provider, authenticator, mailbox or
+  academy sign-in: `api.demo` answers for them (`answerAsIdentityProvider({ state, outcome })` gives
+  the `code` or `error` a redirect would bring back; `simulateAuthenticator` and `simulateNewPasskey`
+  make the WebAuthn answers; `getDemoAuthSamples` gives the sample codes). The sample second-factor and
+  e-mailed codes are fixed and public; the sample invitations are `sample-invitation` (a colleague),
+  `-outside` (a reviewer, by code), `-expired` and `-used`, and one `invite-<id>` per official invited
+  in the demo. A real server verifies the provider's signature, `state` and `nonce`, the WebAuthn
+  signature and origin, and sends a real mail.
+- **Time is the adapter's clock** (`FixtureOptions.clock`; the device's by default): sessions expire,
+  locks end and rate limits reset by it, so a test moves time by moving the clock. `session.now` stays
+  the sample day; `auth.serverNow` is the clock the lifetimes run on.
+- **Every demo sign-in counts as just verified** (`stepUp: "demo_fresh"`): no write answers
+  `reauth_required` until a screen completes a step-up, or the demo's `setDemoAuth({ stepUp: "stale" })`
+  ages it. `setDemoAuth` also sets how long the session has left and ends it as if from another
+  device (`revokeCurrentSession`). "Reset demo data" clears sessions, locks, passkeys, invitations
+  and the portal's session.
+- **Each official has one sample passkey** (until removed) and, on first sign-in, two other devices in
+  their list. Any host the demo is opened on (`localhost`, `*.academorix.com`, `*.academorix.online`,
+  `*.pages.dev`, `*.workers.dev`) is the authority the demo menu shows; an authority's own hosts and any
+  other host behave as 7.8.7 says.
+- **Audit lines** the demo records: sign out everywhere, a session ended on another device, a passkey
+  added, the last passkey removed, a step-up, an account locked. It records none for events with no
+  signed-in actor (an invitation accepted or asked for again); the server records those too.
+- **Not faked at all**: the cookie (the fixture keeps the session in its state), CSRF, `Origin` checks,
+  per-address rate limiting (the fixture has one counter), the second factor's enrolment, an
+  administrator's lock (`reason: "admin"` exists in the contract and is never produced), custom domains.
+
 ## 6. Later milestones
 
 Domains still to be specified here as their screens are built: PARTICIPATION; and the entity kinds
@@ -1501,6 +1558,168 @@ screen that left is simply dropped.
 The client retries a **read** twice on `unavailable` and `aborted` (network failures included) and never
 on any other code; `Retry-After` on `429` is shown to the person, not slept. It never retries a
 **write** by itself: the person presses again, and the intent's key makes that safe (7.4).
+
+### 7.8 Session, sign-in and step-up
+
+The official's session, every way of starting one and the second proof some writes ask for. The
+contract is `src/contracts/auth.ts` (types, `SESSION_DEFAULTS`) and the calls added to the SESSION
+domain; the fixture is `src/fixture/auth.ts`, `auth-data.ts` and `runtime.ts`; the tests are
+`contract.session-auth.test.ts` and the `contract.signin-*.test.ts`, `contract.invitations.test.ts`,
+`contract.stepup.test.ts`, `contract.portal-session.test.ts` files beside it.
+
+#### 7.8.1 The session cookie and its lifetimes
+
+- The session is one **host-only** cookie (no `Domain` attribute), `Secure`, `HttpOnly`,
+  `SameSite=Lax`, `Path=/`, named `__Host-oversight` (a `__Host-` cookie cannot be set by a sibling
+  host). It holds an opaque id; the server keeps the session. No script reads it and no request
+  carries a token, an authority id or a role (section 1, rule 1).
+- **Idle lifetime** (default **30 minutes**) and **absolute lifetime** (default **12 hours**) are
+  the authority's settings (`SignInPolicy.sessionHours` is the absolute one, 4, 8 or 12; the idle
+  one is a server setting of the authority with the same default). The idle end moves on
+  `extendSession` and on every successful **write** (the person acted) and **never** on a read, so
+  a screen that polls cannot keep a session open. It never moves past the absolute end, which never
+  moves. A session that ends answers `401` on the next call (7.2): `unauthenticated` with reason
+  `session_expired` (absolute end), `session_idle` (idle end) or `session_revoked` (ended from
+  another device or by "sign out everywhere"). A person who signed out, or who never signed in, gets
+  `unauthenticated` with no reason. **A 401 on any call means signed out**: the app shows sign-in in
+  place and opens the page again after (`isUnauthenticated`, `sessionEndReason`).
+- `getSession().auth` carries the lifetimes as times of the **server's clock** (`serverNow` is that
+  clock when the answer was made), so a countdown is `expiresAt - (device clock + (serverNow -
+  device clock at receipt))` and a wrong device clock changes nothing (`useSessionExpiry`). The
+  contract has no timer: the keep-alive is a call the app makes **only when the person acts**
+  (throttled to once a minute), the warning is drawn from the countdown (2 minutes before the end).
+- **Step-up window** (default **10 minutes**): `authLevel` is `elevated` and `stepUpUntil` is the
+  time the last proof counts until while it counts; otherwise `standard` and `null`. A sign-in
+  counts as the first proof. 7.8.5 lists what asks for one.
+- **CSRF**: the `SameSite=Lax` cookie plus a required `X-Oversight-Request: 1` header on every
+  call that is not a `GET` (a cross-site form cannot set a custom header, and a cross-origin script
+  needs a CORS preflight the server refuses). A write without the header is `403
+  permission_denied` with reason `csrf`. The server also checks `Origin` against the host when the
+  browser sends it.
+- **Rate limits**: sign-in endpoints (`beginSignIn`, `completeSignIn`, `beginPasskeyAuthentication`,
+  `finishPasskeyAuthentication`, `beginPortalSignIn`, `completePortalSignIn`) **10 a minute per
+  address**: the 11th is `429 resource_exhausted` with reason `sign_in_rate_limit` and
+  `Retry-After`. Second factor and e-mailed codes: **5 wrong attempts, then the account locks for 15
+  minutes** (7.8.3).
+
+#### 7.8.2 Signing in: the steps
+
+A sign-in is a conversation between the page and the server, each call answering the next **step**
+(`AuthStep`, a union on `step`). The half-done sign-in is a `state` (opaque, single use, dropped
+after **10 minutes**); no cookie exists until a step says `signed_in`.
+
+| `step` | Carries | Means | The page |
+| --- | --- | --- | --- |
+| `redirect` | `state`, `url`, `provider`, `expiresAt` | go to the authority's sign-in provider; it returns to `/auth/callback?state=&code=` (or `&error=`) | navigates to `url` |
+| `passkey` | `state`, WebAuthn request `options` | ask the browser for a passkey | `navigator.credentials.get`, then `finishPasskeyAuthentication` |
+| `code` | `state`, masked `sentTo`, `codeLength`, `expiresAt`, `attemptsLeft`, `wrong?` | a code was sent to the address | the code field, then `completeSignIn({ state, code })` |
+| `second_factor_required` | `state`, `codeLength`, `attemptsLeft`, `wrong?` | the provider knows the person; a second factor is still needed | the code field, then `submitSecondFactor` |
+| `signed_in` | `returnTo?` | the cookie was set | opens `returnTo` (a path of this app; anything else is dropped by the server) |
+| `locked` | `until`, `reason` | `too_many_attempts` or `admin`; nothing works until `until` | the locked page with the time |
+| `invitation_expired` | `expiredOn`, authority | the link ran out | offers `requestNewInvitation` |
+| `invitation_used` | | the link was used | says so, offers sign-in |
+| `unknown_host` | `host` | no authority serves this host | the unknown-host page |
+| `not_an_official` | masked `account` | the provider signed the person in, but no official is that account | "this account has no access", who to ask |
+| `sso_failed` | `reference` | the provider's answer did not check out (wrong or used `state`, refused, `?error=`) | "We couldn't sign you in" with the reference |
+| `passkey_failed` | `reference` | the passkey was not recognised or answered another challenge | the same, for a passkey |
+| `session_expired` | `cause` | `sign_in_timed_out` (a `state` ran out), or the session ended (`idle`, `absolute`, `revoked`) | "Your session ended", sign in again |
+
+Refusals are **answers (200), never errors and never `unauthenticated`**: `401` means signed out
+(7.8.1) and a person who was refused was never signed in. A `401` reason maps to a `session_expired`
+step in the app (`session_idle` to `idle`, `session_expired` to `absolute`, `session_revoked` to
+`revoked`). An address nobody uses answers like one somebody does (`code` and `passkey` steps with no
+credential named); the mistake shows only at the end. `beginSignIn` on a host no authority serves is
+`unknown_host`.
+
+Methods: `sso` (the authority's provider: SAML, OIDC or its national identity scheme, picked by
+`provider` from `profile.signInMethods`), `passkey` (an official who registered one), `invitation`
+(an accepted invitation, 7.8.4) and `code` (a one-time code to the address, for outside reviewers).
+A second factor is asked when the provider or the authority's policy needs it. The `sso` callback
+checks `state`, `nonce` and the signature of the provider's answer; the fixture only checks that the
+code is the one its identity provider gave.
+
+#### 7.8.3 Second factor, locks and rate limits
+
+`attemptsLeft` starts at 5 and counts down on every wrong code, the e-mailed code and a step-up code
+alike (one counter per official). The 5th wrong code locks the account for **15 minutes** (`locked`
+with `until`; one audit line, `locked_after_attempts`, naming the locked official); while locked a
+right code is also refused and every new sign-in for the account answers `locked` with the same
+`until`. When the lock ends the counter starts again. A code typed for an address nobody uses counts
+on the sign-in itself and ends the same way, so the lock cannot be used to find out who exists.
+Sign-in calls are limited to 10 a minute per address (7.8.1); an answer that is a refusal still counts.
+
+#### 7.8.4 Invitations
+
+`getInvitation(token)` is public and names nobody: the authority, the role, the offices (or "all"),
+how the invitee signs in and when the link ends, plus the **domain** of the invited address. The
+token is 256 bits and single use. `expired` and `used` are states of the answer so the page can say
+so; a token nobody made is `404`. `acceptInvitation` (idempotent, keyed) records that the invitee
+accepted and answers the first `AuthStep` of signing in with it: `redirect` for a colleague (the
+authority's own sign-in, bound to the invitation) or `code` for an outside reviewer (a code to the
+invited address). The invitation is **used** by the sign-in that completes, not by accepting.
+`beginSignIn({ method: "invitation" })` continues the sign-in of an accepted invitation after a
+reload (`failed_precondition`, reason `invitation_not_accepted`, before it was accepted).
+`requestNewInvitation` tells the inviter an expired link was asked for again (once; reasons
+`invitation_open`, `invitation_used`, `already_requested`). An outside reviewer's access ends on the
+date the invitation set (Settings, "Sign-in and directory": at most `outside.maxDays`).
+
+#### 7.8.5 Step-up
+
+A person who proved who they are again within the window (**10 minutes**) is `elevated`. These calls
+need it and answer `409 failed_precondition`, reason `reauth_required`, with `details: [{ field:
+"purpose", message }]`, **after** the session and the section checks and **before** the call's own
+rules, while the session is `standard`. The table is `OVERSIGHT_STEP_UP`.
+
+| Purpose | Calls | Asked when |
+| --- | --- | --- |
+| `named_record` | `getRequestView`, `openEvidenceDocument`, `openAcademyDocument`, `createRequest` | the authority's `reauthForRecords` is on |
+| `approval` | `approveRequest`, `declineRequest`, `approvePackPublication`, `confirmAppealDecision` | `reauthForRecords` is on |
+| `export_sensitive` | `recordAuditExport` | `reauthForRecords` is on |
+| `security_setting` | `saveSignInPolicy`, `beginPasskeyRegistration`, `removePasskey` | always |
+
+(Exports of a report about safeguarding or a named record, and any reveal of a masked audit value, are
+asked for by the server the same way when they exist: `recordReportExport` answers `reauth_required`
+with purpose `export_sensitive` for those reports; the demo's fixture does not draw that line.) The
+app asks with `beginStepUp({ purpose })` (answers what may be used, `code` and `passkey`) and
+`completeStepUp({ state, code | passkey })`, which answers `elevated` with `stepUpUntil` (and the
+session says so from then on), then sends the original call again; a passkey must be the caller's own.
+
+#### 7.8.6 The academy portal's session
+
+The portal has **no login of its own**. The owner (or an admin) of an academy signs in to the
+**academy's own Academorix sign-in**; `beginPortalSignIn` answers `handoff` with that sign-in's
+address, which comes back to `/auth/callback?state=&code=` with a hand-off the academy's identity
+signed, carrying the **academy id and the role**. `completePortalSignIn` verifies it, checks the
+academy reports to this authority (else `not_an_academy_owner`) and sets the portal's own cookie
+(host-only on the portal host, the lifetimes of 7.8.1). `PortalSession.via` is always
+`academy_identity`. The portal session and the officials' session are separate: signing out of one
+does not touch the other, and neither host ever sees the other's cookie.
+
+#### 7.8.7 A host's authority
+
+`getAuthorityByHost(host)` is public and runs before any session: the page asks it first. An
+authority's three addresses (officials, register, portal) and its verified custom domains are
+`found`, with the authority's public profile; anything else is `unknown_host` (never says which hosts
+exist). Every other call on an unknown host answers `unknown_host` too where it has a step to say it.
+
+#### 7.8.8 Reasons of the session domain
+
+| Code | `reason` | On | Means |
+| --- | --- | --- | --- |
+| `unauthenticated` | (none) | any call | no session, or the person signed out |
+| `unauthenticated` | `session_expired` | any call | the absolute lifetime ended |
+| `unauthenticated` | `session_idle` | any call | the idle lifetime ended |
+| `unauthenticated` | `session_revoked` | any call | ended from another device, or by "sign out everywhere" |
+| `failed_precondition` | `reauth_required` | the calls of 7.8.5 | the last step-up is older than the window; `details[purpose]` says why |
+| `failed_precondition` | `state_expired` | `submitSecondFactor`, `finishPasskeyRegistration`, `completeStepUp` | the half-done step is unknown, used, for another person, or older than 10 minutes |
+| `failed_precondition` | `invitation_not_accepted` | `beginSignIn` (invitation) | accept it first |
+| `failed_precondition` | `invitation_open`, `invitation_used`, `already_requested` | `requestNewInvitation` | see 7.8.4 |
+| `failed_precondition` | `passkey_exists`, `passkey_limit` | `finishPasskeyRegistration` | the credential is already added; 10 at most |
+| `resource_exhausted` | `sign_in_rate_limit` | the sign-in endpoints | more than 10 a minute from one address; `Retry-After` says when |
+| `permission_denied` | `csrf` | any write | the `X-Oversight-Request` header is missing or `Origin` is another host |
+| `permission_denied` | `beta_code_required` | the sign-in calls | the beta's gate is closed (ONBOARDING) |
+| `not_found` | (none) | `getInvitation`, `acceptInvitation`, `requestNewInvitation`, `revokeSession`, `removePasskey` | no such token, session or passkey for the caller |
+| `invalid_argument` | (fields `method`, `provider`, `email`, `code`, `invitation`, `purpose`, `name`, `credential`) | the calls above | the field says what to fix |
 
 ## 8. Files and exports
 

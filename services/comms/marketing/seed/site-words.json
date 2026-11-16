@@ -410,6 +410,14 @@
     "limit": 40
   },
   {
+    "key": "content.checkedOn",
+    "en": "Checked {date}",
+    "ar": "تم التحقق في {date}",
+    "ru": "Проверено {date}",
+    "where": ["sections/coaches"],
+    "limit": 30
+  },
+  {
     "key": "content.chooseSport",
     "en": "Choose a sport",
     "ar": "اختاروا رياضة",
@@ -1256,6 +1264,62 @@
     "ru": "Ближайшие бесплатные пробные занятия здесь",
     "where": ["generated/branch"],
     "limit": 70
+  },
+  {
+    "key": "content.verifiedAcademy",
+    "en": "Verified academy",
+    "ar": "أكاديمية موثّقة",
+    "ru": "Проверенная академия",
+    "where": ["sections/coaches"],
+    "limit": 30
+  },
+  {
+    "key": "content.verifiedAcademyAria",
+    "en": "Verified academy. What this means",
+    "ar": "أكاديمية موثّقة. ما معنى ذلك",
+    "ru": "Проверенная академия. Что это значит",
+    "where": ["sections/coaches"],
+    "limit": 60
+  },
+  {
+    "key": "content.verifiedAcademyWhat",
+    "en": "Its business, safeguarding lead and deputy, and every person who works with children have been checked.",
+    "ar": "تم التحقق من نشاطها التجاري، ومن مسؤول الحماية ونائبه، ومن كل شخص يعمل مع الأطفال.",
+    "ru": "Проверены её деятельность, ответственный за защиту детей и его заместитель, а также каждый, кто работает с детьми.",
+    "where": ["sections/coaches"],
+    "limit": 200
+  },
+  {
+    "key": "content.verifiedCoach",
+    "en": "Verified coach",
+    "ar": "مدرب موثّق",
+    "ru": "Проверенный тренер",
+    "where": ["sections/coaches"],
+    "limit": 30
+  },
+  {
+    "key": "content.verifiedHow",
+    "en": "How academies are verified",
+    "ar": "كيف يتم التحقق من الأكاديميات",
+    "ru": "Как проверяют академии",
+    "where": ["sections/coaches"],
+    "limit": 60
+  },
+  {
+    "key": "content.verifiedLast",
+    "en": "Last checked {date}.",
+    "ar": "آخر تحقق في {date}.",
+    "ru": "Последняя проверка: {date}.",
+    "where": ["sections/coaches"],
+    "limit": 40
+  },
+  {
+    "key": "content.verifiedPanel",
+    "en": "What Verified academy means",
+    "ar": "معنى أكاديمية موثّقة",
+    "ru": "Что значит «Проверенная академия»",
+    "where": ["sections/coaches"],
+    "limit": 60
   },
   {
     "key": "content.verifiedPhoto",

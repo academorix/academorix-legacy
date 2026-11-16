@@ -120,17 +120,22 @@ const figure = objList(
   { required: true },
 );
 
+/** How a section's head is shaped; sections of one page should not repeat a shape (PAGE-TYPES 20). */
+const headLayoutField = () =>
+  str("headLayout", {
+    list: [
+      { title: "Title and lede side by side", value: "split" },
+      { title: "Stacked at the start", value: "stack" },
+      { title: "Centred", value: "center" },
+    ],
+    radio: true,
+  });
+
 export const moduleOverview = defineSection(
   "moduleOverview",
   "Capability overview (framed screens)",
   [
-    str("headLayout", {
-      list: [
-        { title: "Title and lede side by side", value: "split" },
-        { title: "Stacked", value: "stack" },
-      ],
-      radio: true,
-    }),
+    headLayoutField(),
     str("layout", {
       list: [
         { title: "Three", value: "three" },
@@ -155,6 +160,7 @@ export const moduleCards = defineSection(
   "moduleCards",
   "Capability cards (points)",
   [
+    headLayoutField(),
     objList("cards", "moduleCard3", [str("title", req), checks("items")], {
       required: true,
       max: 3,

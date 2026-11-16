@@ -21,6 +21,7 @@ import type { LandFlowsSection } from "./flows";
 import type { LandModulesSection } from "./modules";
 import type { LandOversightSection } from "./oversight";
 import type { LandIntegrationsSection } from "./integrations";
+import type { LandAddOnsSection } from "./addons";
 
 export type * from "./home";
 export type * from "./pricing";
@@ -44,6 +45,7 @@ export type * from "./flows";
 export type * from "./modules";
 export type * from "./oversight";
 export type * from "./integrations";
+export type * from "./addons";
 
 export type LandAreaSection =
   | LandHomeSection
@@ -67,4 +69,5 @@ export type LandAreaSection =
   | LandFlowsSection
   | LandModulesSection
   | LandOversightSection
-  | LandIntegrationsSection;
+  | LandIntegrationsSection
+  | LandAddOnsSection;

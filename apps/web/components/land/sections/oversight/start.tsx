@@ -16,7 +16,7 @@ export function OvsStart({ section, site }: SectionProps<OvsStartSection>) {
   const askedId = `${id}-asked`;
   return (
     <OvsSec id={id} labelledBy={headingId} wrapClassName="ov-stack-64">
-      <div className="ov-head ov-head-760">
+      <div className="ov-head ov-head-760 ov-head-centre">
         <OvsLabelLine label={section.label} />
         <h2 className="ld-h2" id={headingId}>
           {section.title}

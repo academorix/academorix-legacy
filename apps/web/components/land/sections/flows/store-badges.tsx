@@ -19,22 +19,28 @@ function Badge({
   line,
   name,
   track,
+  newTab,
 }: {
   href: string;
   label: string;
+  /** The screen-reader words for a link that opens a new tab. */
+  newTab: string;
   icon: ReactNode;
   line: string;
   name: string;
   track: string;
 }) {
   const external = href.startsWith("http");
+  // A badge is a picture of a button: no external mark, but it opens a new tab and says so
+  // (PAGE-TYPES 22). aria-label replaces the content, so the words go inside the label.
   return (
     <a
-      aria-label={label}
+      aria-label={external ? `${label} ${newTab}` : label}
       className="inline-flex h-12 min-w-[156px] items-center gap-2.5 rounded-(--radius) bg-night px-3.5 text-chalk ring-1 ring-chalk/15 transition-colors duration-(--motion-quick) hover:bg-graphite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-(--press-scale) active:bg-graphite motion-reduce:active:scale-100"
       data-cta={track}
       href={href}
-      rel={external ? "noopener" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      target={external ? "_blank" : undefined}
     >
       {icon}
       <span className="flex flex-col text-start leading-tight">
@@ -49,10 +55,13 @@ export function FlowStoreBadges({
   labels,
   locale,
   className,
+  newTabLabel = "(opens in a new tab)",
 }: {
   labels: UiLabels["store"];
   locale: Locale;
   className?: string;
+  /** `labels.library.opensInNewTab`, in the page's language. */
+  newTabLabel?: string;
 }) {
   const download = localePath(DOWNLOAD_HREF, locale);
   return (
@@ -63,6 +72,7 @@ export function FlowStoreBadges({
         label={STORE_URLS.appStore ? labels.appStoreLabel : labels.appStoreBetaLabel}
         line={labels.appStoreLine}
         name={labels.appStore}
+        newTab={newTabLabel}
         track="flow.store.app-store"
       />
       <Badge
@@ -71,6 +81,7 @@ export function FlowStoreBadges({
         label={STORE_URLS.googlePlay ? labels.playLabel : labels.playBetaLabel}
         line={labels.playLine}
         name={labels.googlePlay}
+        newTab={newTabLabel}
         track="flow.store.google-play"
       />
     </div>

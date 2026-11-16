@@ -9,14 +9,6 @@
     padding: var(--ld-sec) var(--ld-gutter);
     scroll-margin-top: calc(var(--ld-header-h) + 56px);
   }
-  .ig-sec + .ig-sec::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    inset-inline: var(--ld-gutter);
-    height: 1px;
-    background: var(--separator);
-  }
   .ig-hero {
     padding-block: 72px 64px;
     overflow: hidden;
@@ -150,7 +142,7 @@
     position: relative;
     padding: 28px 28px 24px;
     border-radius: 28px;
-    background: var(--surface-secondary);
+    background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
 
@@ -572,7 +564,6 @@
   }
   .ig-main {
     min-width: 0;
-    border-inline-start: 1px solid var(--separator);
   }
   .ig-note {
     margin: 0;
@@ -603,11 +594,7 @@
     text-underline-offset: 3px;
   }
   .ig-catsec {
-    border-bottom: 1px solid var(--separator);
     scroll-margin-top: calc(var(--ld-header-h) + 56px);
-  }
-  .ig-catsec:last-child {
-    border-bottom: 0;
   }
   .ig-cathead {
     display: flex;
@@ -822,9 +809,10 @@
     position: relative;
     overflow: hidden;
     padding: 88px var(--ld-gutter);
-    border-block: 1px solid var(--separator);
-    background: var(--surface-secondary);
-    color: var(--foreground);
+    /* the lime closing slab, a panel (PAGE-TYPES 18; its ink scope is the unlayered block at the end
+       of land.css, its panel layout is 0d there) */
+    background: var(--volt);
+    color: var(--ink);
   }
   .ig-close::before {
     content: "";
@@ -1371,9 +1359,6 @@
     }
     .ig-cats {
       display: none;
-    }
-    .ig-main {
-      border-inline-start: 0;
     }
     .ig-note {
       padding: 16px 0 0;

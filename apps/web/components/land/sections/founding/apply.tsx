@@ -19,7 +19,7 @@ import {
   foundingPlacesLeft,
   offerState,
   offerText,
-  offerValues,
+  offerValuesNow,
 } from "./offer";
 
 /**
@@ -30,7 +30,7 @@ const MARKER = `Founding academy application (${OFFER_KEY})`;
 
 export async function FoundingApply({ section, site, doc }: SectionProps<FoundingApplySection>) {
   const id = section.anchor ?? section._key;
-  const values = offerValues(site.locale);
+  const values = await offerValuesNow(site.locale);
   const left = await foundingPlacesLeft();
   const hero = doc.sections.find((s): s is FoundingHeroSection => s._type === "foundingHero");
   if (offerState(hero?.placesTaken, left) !== "open") return null;

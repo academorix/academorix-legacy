@@ -20,6 +20,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
+import { Amounts } from "./amounts";
 import { formatPrice } from "./format";
 import { CurrencyFlag } from "./flag";
 import { priceIn } from "./pricing-math";
@@ -109,21 +110,23 @@ export function PricingCurrencies({
                   <th className="px-5 py-3.5 text-start align-top font-normal" scope="row">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <CurrencyFlag currency={c} />
-                      <b className="font-semibold" lang="en">
+                      <b className="font-mono font-semibold" lang="en">
                         {c}
                       </b>
                       <span className={cn("ld-small", !on && "text-muted")}>{name(c)}</span>
-                      {on ? <CurrentMark label={section.current} /> : null}
+                      {on ? <CurrentMark label={section.currentLabel} /> : null}
                     </span>
                   </th>
                   {plans.map((p) => {
                     const v = cell(p, c, section);
                     return (
                       <td key={p.id} className="px-5 py-3.5 align-top">
-                        <b className="block font-semibold tabular-nums">{v.price}</b>
+                        <b className="block font-semibold tabular-nums">
+                          <Amounts text={v.price} />
+                        </b>
                         {v.under ? (
                           <span className={cn("ld-fine block tabular-nums", !on && "text-muted")}>
-                            {v.under}
+                            <Amounts text={v.under} />
                           </span>
                         ) : null}
                       </td>
@@ -150,13 +153,13 @@ export function PricingCurrencies({
             >
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <CurrencyFlag currency={c} />
-                <b className="font-semibold" lang="en">
+                <b className="font-mono font-semibold" lang="en">
                   {c}
                 </b>
                 <span className={cn("ld-small", !on && "text-muted")}>{name(c)}</span>
                 {on ? (
                   <span className="ms-auto">
-                    <CurrentMark label={section.current} />
+                    <CurrentMark label={section.currentLabel} />
                   </span>
                 ) : null}
               </p>
@@ -167,10 +170,12 @@ export function PricingCurrencies({
                     <div key={p.id} className="contents">
                       <dt className={cn(on && "text-accent-soft-foreground")}>{p.name}</dt>
                       <dd>
-                        <span className="block">{v.price}</span>
+                        <span className="block">
+                          <Amounts text={v.price} />
+                        </span>
                         {v.under ? (
                           <span className={cn("ld-fine block font-normal", !on && "text-muted")}>
-                            {v.under}
+                            <Amounts text={v.under} />
                           </span>
                         ) : null}
                       </dd>

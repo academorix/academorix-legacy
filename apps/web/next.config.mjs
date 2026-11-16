@@ -9,6 +9,9 @@ const nextConfig = {
   // "coming soon" hub redirects there in every locale.
   async redirects() {
     const status = "https://status.academorix.com";
+    const consoleOrigin =
+      process.env.NEXT_PUBLIC_CONSOLE_URL?.replace(/\/$/, "") ||
+      (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
     return [
       // www → apex (the Worker serves both hosts), production and staging (academorix.online).
       {
@@ -60,6 +63,23 @@ const nextConfig = {
           permanent: true,
         })),
       ),
+      // 2026-11-15 (owner): /start is not a page, it is the "Start 15-day free trial" entry (the
+      // address ads and emails use). It goes to the console's self-serve sign-up and keeps the
+      // query (plan, source, utm_*: Next passes the source query on to the destination). Same
+      // rule as `resolveHref` in lib/marketing/site.ts: the console's address is the build's
+      // NEXT_PUBLIC_CONSOLE_URL (the dev console under `next dev`), and a build without it sends
+      // the visitor to the demo request instead. Temporary: the target depends on the build.
+      ...["", "/ar", "/ru"].map((l) => ({
+        source: `${l}/start`,
+        destination: consoleOrigin ? `${consoleOrigin}/sign-up` : `${l}/demo`,
+        permanent: false,
+      })),
+      // /platform was never a page: the platform is /product.
+      ...["", "/ar", "/ru"].map((l) => ({
+        source: `${l}/platform`,
+        destination: `${l}/product`,
+        permanent: true,
+      })),
       // 2026-11-15 (PAGE-TYPES section 12): "Any other sport" is a section of /sports, not a page.
       ...["", "/ar", "/ru"].map((l) => ({
         source: `${l}/sports/other`,

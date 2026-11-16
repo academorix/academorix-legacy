@@ -139,7 +139,7 @@
     margin: 0;
     padding: 16px 18px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--surface);
     font: 400 15px/1.5 var(--font-sans);
   }
   .tg-pain > svg {

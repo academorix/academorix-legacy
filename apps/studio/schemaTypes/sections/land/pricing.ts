@@ -341,7 +341,7 @@ export const pricingCurrencies = defineSection(
     str("yearlyLine", { required: true, description: '"{price} yearly".' }),
     str("fromLine", { required: true, description: '"from {price}".' }),
     str("agreed", { required: true, description: 'Under an agreed price: "yearly price agreed".' }),
-    str("current", {
+    str("currentLabel", {
       required: true,
       description: 'Beside the visitor\'s currency: "Shown above".',
     }),

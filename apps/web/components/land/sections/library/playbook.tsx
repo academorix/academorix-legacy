@@ -5,7 +5,7 @@
  * article, and shows the screen that does it in Academorix ("Do this in Academorix", from the
  * kit). Then the related cards, the academy letter and the closing band. Print gives the PDF.
  */
-import { ArrowDownToLine, ArrowUpRightFromSquare } from "@gravity-ui/icons";
+import { ArrowDownToLine } from "@gravity-ui/icons";
 import Link from "next/link";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
@@ -24,6 +24,7 @@ import { fill } from "@/lib/marketing/copy";
 
 import { PhoneCrop } from "../../kit/frames";
 import { Picto } from "../../kit/base";
+import { ExternalMark, SiteLink } from "../../kit/link";
 import { Shot } from "../../kit/shot";
 import { Picture } from "./cover";
 import { helpHref, pagesLabel, playbookSteps } from "./data";
@@ -99,15 +100,19 @@ function Offer({
   }
   if (help) {
     return (
-      <a className="rs-offer" href={helpHref(locale, help.path)} rel="noopener" target="_blank">
+      <SiteLink
+        className="rs-offer"
+        href={helpHref(locale, help.path)}
+        mark={false}
+        newTabLabel={newTab}
+      >
         <Picto icon="book" />
         <span className="min-w-0">
           <b>{help.label}</b>
           <small>help.academorix.com</small>
         </span>
-        <ArrowUpRightFromSquare aria-hidden="true" className="rtl:-scale-x-100" />
-        <span className="sr-only">{newTab}</span>
-      </a>
+        <ExternalMark />
+      </SiteLink>
     );
   }
   return null;

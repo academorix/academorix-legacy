@@ -267,6 +267,7 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
       <GrowHead section={section} settings={settings} />
       {v === "shots" && section.rail ? (
         <Rail
+          bleed
           className="tg-rail"
           gap={16}
           itemClassName="tg-rail-item"

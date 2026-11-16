@@ -23,12 +23,14 @@ export function resolvePlaces(map: TrustResidencyMap): ResolvedPlace[] {
     let kind = p.kind;
     let where = p.where;
     let listWhere = p.listWhere;
+    let providerRegion = p.providerRegion;
     const code = region?.cloudRegion ?? undefined;
     if (region) {
       if (region.status === "planned") continue;
       kind = region.status === "live" ? "stored" : "future";
       where = where.replace("{cloudRegion}", code ?? "");
       listWhere = listWhere?.replace("{cloudRegion}", code ?? "");
+      providerRegion = providerRegion?.replace("{cloudRegion}", code ?? "");
     }
     const geo = GEO[p.key];
     out.push({
@@ -36,6 +38,7 @@ export function resolvePlaces(map: TrustResidencyMap): ResolvedPlace[] {
       kind,
       where,
       listWhere,
+      providerRegion,
       code,
       flag: (region?.country as FlagCode | undefined) ?? FLAG[p.key],
       geo,

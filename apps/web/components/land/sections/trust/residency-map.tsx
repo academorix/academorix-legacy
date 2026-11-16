@@ -7,18 +7,34 @@
  * a phone the map shows the Gulf and Europe (a chip at the edge points to the Americas), and a
  * press on a place opens it in the list under the map instead.
  *
+ * The popover (PAGE-TYPES 23): hover, focus or a press on a point opens it (place, what happens
+ * there, the provider's region, the link to the Trust page); the point's arc brightens and its ring
+ * pulses once. Leaving the point closes a hover; Escape, the close button, a press elsewhere or the
+ * point again closes a pinned one and gives focus back to the point. The stored point is open by
+ * default on a phone, where the popover sits under the map.
+ *
  * Motion: the arcs march and a comet runs along them; it stops under reduced motion and with the
  * pause button (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
  * legend and labels' words follow the page's language.
  */
-import { ArrowLeft, Check, CircleDashed, House, Keyboard, Pause, Play } from "@gravity-ui/icons";
+import {
+  ArrowLeft,
+  Check,
+  CircleDashed,
+  House,
+  Keyboard,
+  Pause,
+  Play,
+  Xmark,
+} from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { useId, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
 import type { TrustResidencyMap } from "@/lib/marketing/content";
 
 import { Flag } from "./flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
+import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";
 import { Where } from "./where";
 import { HOME, MAP_H, MAP_W, PHONE_VIEW, offPhone, type ResolvedPlace } from "./geo";
@@ -71,34 +87,94 @@ export function ResidencyMap({
   const hintId = `${uid}-hint`;
   const onMap = places.filter((p) => p.geo);
   const first = onMap.find((p) => p.kind === "stored")?.key ?? null;
-  const [pinned, setPinned] = useState<string | null>(first);
+  const [pinned, setPinned] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const opener = useRef<string | null>(null);
+  const focusPop = useRef(false);
+  const leaving = useRef(0);
+  const restoring = useRef(false);
+
+  // The stored point is open by default on a phone (the popover sits under the map there).
+  useEffect(() => {
+    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
+  }, [first]);
 
   const togglePause = () => setPaused((v) => !v);
-
   const shown = preview ?? pinned;
-  const press = (key: string) => {
-    if (window.matchMedia(PHONE).matches) {
-      openInList(listId, key);
-      return;
+
+  const keepOpen = useCallback(() => window.clearTimeout(leaving.current), []);
+  const hover = (key: string | null) => () => {
+    window.clearTimeout(leaving.current);
+    if (key) setPreview(key);
+    // a short grace, so the pointer can travel from the point to its popover
+    else leaving.current = window.setTimeout(() => setPreview(null), 160);
+  };
+  const close = useCallback(() => {
+    setPinned(null);
+    setPreview(null);
+    const key = opener.current;
+    opener.current = null;
+    if (key) {
+      // giving focus back must not open the popover again
+      restoring.current = true;
+      wrap.current?.querySelector<HTMLElement>(`[data-place="${key}"]`)?.focus();
+      restoring.current = false;
     }
+  }, []);
+  const press = (key: string, keyboard: boolean) => {
+    opener.current = key;
+    focusPop.current = keyboard;
+    setPreview(null);
     setPinned((k) => (k === key ? null : key));
   };
-  const hover = (key: string | null) => () => setPreview(key);
+
+  // After a keyboard press the popover takes focus (its close button), so its link can be reached.
+  useEffect(() => {
+    if (focusPop.current && pinned) {
+      focusPop.current = false;
+      closeBtn.current?.focus();
+    }
+  }, [pinned]);
+
+  // Escape closes; a press outside the map and its popover closes a pinned one.
+  useEffect(() => {
+    if (!shown) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    const onDown = (e: PointerEvent) => {
+      // on a phone the popover sits under the map and stays until it is closed
+      if (window.matchMedia(PHONE).matches) return;
+      if (wrap.current && e.target instanceof Node && !wrap.current.contains(e.target)) {
+        setPinned(null);
+        setPreview(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [shown, close]);
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
 
   // The places outside the phone's crop, one chip per name at the map's edge.
   const edges = new Map<string, ResolvedPlace>();
   for (const p of onMap) if (p.geo && offPhone(p.geo) && !edges.has(p.name)) edges.set(p.name, p);
 
   const place = shown && shown !== "home" ? places.find((p) => p.key === shown) : undefined;
+  const popId = `${uid}-pop`;
   const legend = (["stored", "ai", "sub", "future"] as const).filter(
     (k) => k === "stored" || k === "ai" || places.some((p) => p.kind === k && p.geo),
   );
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative">
+      <div ref={wrap} className="relative">
         <div
           aria-describedby={hintId}
           aria-label={map.label}
@@ -107,7 +183,7 @@ export function ResidencyMap({
           role="group"
         >
           <div className="tm-world">
-            <MapDrawing id={uid} places={onMap} />
+            <MapDrawing active={shown} id={uid} places={onMap} />
             {onMap.map((p) =>
               p.pill ? (
                 <span key={`${p.key}-pill`} className="ld-st tm-pill" style={at(p.pill)}>
@@ -124,11 +200,13 @@ export function ResidencyMap({
                   aria-controls={panelId}
                   aria-expanded={pinned === p.key}
                   className="tm-mk"
+                  data-on={shown === p.key ? "" : undefined}
+                  data-place={p.key}
                   style={at(p.geo)}
                   type="button"
                   onBlur={hover(null)}
-                  onClick={() => press(p.key)}
-                  onFocus={hover(p.key)}
+                  onClick={(e) => press(p.key, e.detail === 0)}
+                  onFocus={() => (restoring.current ? undefined : hover(p.key)())}
                   onPointerEnter={hover(p.key)}
                   onPointerLeave={hover(null)}
                 >
@@ -163,14 +241,11 @@ export function ResidencyMap({
               aria-expanded={pinned === "home"}
               className="tm-home"
               style={at(HOME)}
+              data-place="home"
               type="button"
               onBlur={hover(null)}
-              onClick={() =>
-                window.matchMedia(PHONE).matches
-                  ? openInList(listId, places[0]?.key ?? "")
-                  : setPinned((k) => (k === "home" ? null : "home"))
-              }
-              onFocus={hover("home")}
+              onClick={(e) => press("home", e.detail === 0)}
+              onFocus={() => (restoring.current ? undefined : hover("home")())}
               onPointerEnter={hover("home")}
               onPointerLeave={hover(null)}
             >
@@ -188,7 +263,7 @@ export function ResidencyMap({
               }}
               tabIndex={-1}
               type="button"
-              onClick={() => openInList(listId, p.key)}
+              onClick={() => press(p.key, false)}
             >
               {/* rtl-physical: the arrow points west, at the Americas, in every language */}
               <ArrowLeft aria-hidden="true" />
@@ -201,17 +276,33 @@ export function ResidencyMap({
           className="tm-card"
           hidden={!shown}
           id={panelId}
-          role="region"
-          aria-label={shown === "home" ? map.home.label : place?.name}
+          onPointerEnter={keepOpen}
+          onPointerLeave={hover(null)}
         >
           {shown === "home" ? (
-            <>
-              <p className="flex items-center gap-2 font-semibold">
-                <House aria-hidden="true" className="size-[18px]" />
-                {map.home.label}
-              </p>
-              <p className="ld-small text-muted">{map.home.body}</p>
-              <ul className="tm-rows">
+            <div aria-labelledby={`${popId}-home`} aria-modal="false" id={popId} role="dialog">
+              <div className="tm-pop-h">
+                <p
+                  className="flex min-w-0 flex-1 items-center gap-2 font-semibold"
+                  id={`${popId}-home`}
+                >
+                  <House aria-hidden="true" className="size-[18px]" />
+                  {map.home.label}
+                </p>
+                {map.card ? (
+                  <button
+                    ref={closeBtn}
+                    aria-label={map.card.close}
+                    className="tm-pop-x"
+                    type="button"
+                    onClick={close}
+                  >
+                    <Xmark aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+              <p className="ld-small mt-2 text-muted">{map.home.body}</p>
+              <ul className="tm-rows mt-3">
                 {map.home.points.map((t) => (
                   <li key={t}>
                     <Check aria-hidden="true" />
@@ -219,7 +310,20 @@ export function ResidencyMap({
                   </li>
                 ))}
               </ul>
-            </>
+            </div>
+          ) : place && map.card ? (
+            <PointPopover
+              card={map.card}
+              chip={place.chip}
+              closeRef={closeBtn}
+              flag={place.flag}
+              happens={place.happens}
+              id={popId}
+              kind={place.kind}
+              name={place.name}
+              provider={place.providerRegion ?? place.where}
+              onClose={close}
+            />
           ) : place ? (
             <PlaceCard place={place} storedLabel={map.storedLabel} stores={stores} />
           ) : null}

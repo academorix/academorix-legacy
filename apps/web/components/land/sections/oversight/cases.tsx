@@ -15,7 +15,7 @@ export function OvsCases({ section }: SectionProps<OvsCasesSection>) {
   const id = anchorOf(section);
   const headingId = `${id}-heading`;
   return (
-    <OvsSec id={id} labelledBy={headingId} wrapClassName="ov-cmp">
+    <OvsSec id={id} labelledBy={headingId} wrapClassName="ov-cmp ov-centre">
       <div className="ov-head">
         <Eyebrow>{section.eyebrow}</Eyebrow>
         <h2 className="ld-h2" id={headingId}>

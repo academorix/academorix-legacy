@@ -14,6 +14,8 @@ import type { ReactNode } from "react";
 import type { UiLabels } from "@/lib/marketing/content";
 import { BETA_PLATFORM_EVENT } from "@/lib/marketing/store-link";
 
+import { useNewTabLabel } from "../../kit/link";
+
 /** Where the beta form sits on the page. */
 export const BETA_ANCHOR = "#beta";
 
@@ -59,15 +61,19 @@ function Badge({
   size: keyof typeof BADGE_SIZE;
 }) {
   const external = href.startsWith("http");
+  const newTab = useNewTabLabel();
   const z = BADGE_SIZE[size];
   const badge = cn(BADGE, z.box);
+  // A store badge is a picture of a button, so it carries no external mark after its words; it
+  // still opens a new tab and says so to a screen reader (PAGE-TYPES 22).
   return (
     <a
-      aria-label={label}
+      aria-label={external ? `${label} ${newTab}` : label}
       className={badge}
       data-cta={`download.store.${name.toLowerCase().replace(/\s+/g, "-")}`}
       href={href}
-      rel={external ? "noopener" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      target={external ? "_blank" : undefined}
       onClick={onPress}
     >
       {icon}

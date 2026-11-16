@@ -37,7 +37,7 @@ export function PlayerCardHolo({ section }: SectionProps<PlayerCardHoloSection>)
   };
 
   return (
-    <Section head={false} id={id} tone={section.tone ?? "night"}>
+    <Section head={false} id={id} stage="picture" tone={section.tone ?? "night"}>
       <MotionRuntime />
       <div className="pch-sec">
         <div className="pch-text flex min-w-0 flex-col items-start gap-6">

@@ -4,6 +4,7 @@ import type { PricingPlan, PricingRegion } from "@/lib/marketing/content";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { formatPrice } from "./format";
+import { PriceLine } from "./price-line";
 import { priceIn } from "./pricing-math";
 import { usePricing } from "./state";
 
@@ -23,10 +24,10 @@ export function FromPrice({
   const t = useSiteCopy().settings.labels.pricing;
   const table = plan.monthly ?? plan.fromPrice;
   return (
-    <p className="ld-price">
-      {!plan.monthly ? <span>{from}</span> : null}
-      <b>{table ? formatPrice(priceIn(table, currency)) : t.custom}</b>
-      <span>{perMonth}</span>
-    </p>
+    <PriceLine
+      from={!plan.monthly ? from : undefined}
+      perMonth={perMonth}
+      price={table ? formatPrice(priceIn(table, currency)) : t.custom}
+    />
   );
 }

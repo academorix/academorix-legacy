@@ -19,15 +19,18 @@ export function HomeCta({ section }: SectionProps<HomeCtaSection>) {
   const id = section.anchor ?? section._key;
   const night = section.tone === "night";
   return (
-    <section aria-labelledby={`${id}-heading`} className={cn("lk-cta", night && "dark")} id={id}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className={cn("lk-cta", night && "dark")}
+      data-ld-lime-slab=""
+      id={id}
+    >
       <MotionRuntime />
       <Bars className="lk-cta-bars" size="sm" />
       <div className="ld-wrap lk-cta-grid">
         <div
           className="flex min-w-0 flex-col items-start gap-5"
-          style={
-            { "--wipe-bg": night ? "var(--night)" : "var(--surface-secondary)" } as CSSProperties
-          }
+          style={{ "--wipe-bg": "var(--volt)" } as CSSProperties}
           {...motion("wipe")}
         >
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}

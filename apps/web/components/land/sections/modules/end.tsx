@@ -89,15 +89,11 @@ function closingVariant(
 export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="mod-cta" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="mod-cta" data-ld-lime-slab="" id={id}>
       <Bars className="mod-cta-bars max-md:hidden" size="sm" />
       <div className="ld-wrap mod-cta-grid">
         {/* the speed bars sweep behind the headline, then the buttons rise */}
-        <Wipe
-          also={["mark"]}
-          bg="var(--surface-secondary)"
-          className="flex flex-col items-start gap-5"
-        >
+        <Wipe also={["mark"]} bg="var(--volt)" className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <h2 className="ld-h1" id={`${id}-heading`}>
             <MarkTitle mark={section.titleMark} style="slab" title={section.title} />

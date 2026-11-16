@@ -173,7 +173,10 @@ export const STRINGS: Record<string, string> = {
   "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency, never converted on the day. Everywhere else pays in US dollars.":
     "الخطط نفسها في الإمارات والسعودية وقطر والكويت والبحرين وسلطنة عمان، لكل بلد سعره بعملته، دون تحويل في يوم الدفع. وفي باقي الدول يكون الدفع بالدولار الأمريكي.",
   "{price} yearly": "{price} في السنة",
-  "from {price}": "من {price}",
+  "from {price}": "ابتداءً من {price}",
+  // The word before a price ("from AED 3,299.00 a month"): isolated from the price in the component.
+  from: "ابتداءً من",
+  "Shown above": "معروضة أعلاه",
   "yearly price agreed": "السعر السنوي بالاتفاق",
   "Monthly prices; yearly billing charges ten months for twelve":
     "الأسعار شهرية؛ والفوترة السنوية تحتسب عشرة أشهر عن اثني عشر",

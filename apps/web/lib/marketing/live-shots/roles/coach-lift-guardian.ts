@@ -7,7 +7,7 @@ const shot: LiveShotData = {
   theme: "dark",
   dir: "ltr",
   lang: "en",
-  rootClass: "lvs1 lvs56",
+  rootClass: "lvs1 lvs57",
   html: '<div style="display:contents!important"><div class="ld-page" style="display:contents!important"><section class="ld-band ld-sec tight" style="display:contents!important"><div class="ld-wrap" style="display:contents!important"><div class="grid" style="display:contents!important"><div class="col g20" style="display:contents!important"><figure class="ld-shot" style="display:contents!important"><div class="lk-crop" style="display:contents!important"><div class="lk-lift" style="display:contents!important"><div class="row g12" style="padding: 12px 16px; width: 300px !important; align-items: center; margin: 0px !important; height: 64px !important; max-width: none !important; max-height: none !important;"><img class="ld-face" src="/shots/_blob/9f353ba790553424e11aa957918724b7.svg" alt="" style="width: 40px; height: 40px" loading="lazy" decoding="async"><span class="col g2"><b class="small">Guardian copied</b><span class="cap muted">Ahmed Al-Mansoori sees this thread</span></span></div></div></div></figure></div></div></div></section></div></div>',
 };
 

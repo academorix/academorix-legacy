@@ -5,7 +5,7 @@
  * - `Section` is the frame of one page-builder section (anchor, tone, head).
  * - `Head` is eyebrow + title + lede; `Marked` paints the title's one highlighted word on a lime slab.
  * - `Bars`, `Slab`, `Rule` are the brand's lean: speed bars and slanted blocks behind a hero.
- * - `Checks`, `Picto`, `Status`, `More`, `Cap` are the small parts.
+ * - `Checks`, `Picto`, `Status`, `Chip`, `More`, `Cap` are the small parts.
  *
  * Buttons are `Cta` (./cta), shots `Shot` (./shot), photos `Photo` (./photo), questions `Faq` (./faq).
  */
@@ -18,7 +18,8 @@ import type { IconKey, SectionBase, Tone } from "@/lib/marketing/content";
 
 import { Icon } from "../brand/icon";
 import { Pictogram } from "../brand/pictogram";
-import { SmartLink } from "../util/smart-link";
+import { isExternal } from "./link-host";
+import { ExternalMark, SiteLink } from "./link";
 
 /* ------------------------------------------------------------------------------------- type */
 
@@ -134,6 +135,7 @@ export function Section({
   tight,
   flushTop,
   narrow,
+  stage,
   head = true,
   headSize,
   headCenter,
@@ -151,6 +153,8 @@ export function Section({
   flushTop?: boolean;
   /** 960 wide instead of 1200 (forms, questions). */
   narrow?: boolean;
+  /** Marks the section as the page's picture band (PAGE-TYPES 18): `data-ld-stage="picture"`. */
+  stage?: "picture";
   head?: boolean;
   headSize?: TitleSize;
   headCenter?: boolean;
@@ -184,6 +188,7 @@ export function Section({
         TONE_CLASS[tone ?? section?.tone ?? "default"],
         className,
       )}
+      data-ld-stage={stage}
       id={anchor}
     >
       <div className={cn(narrow ? "ld-narrow" : "ld-wrap", wrapClassName)}>
@@ -328,7 +333,12 @@ export function Status({
   );
 }
 
-/** A text link that moves on: words, then an arrow that mirrors in right-to-left. */
+/**
+ * An arrow link (PAGE-TYPES section 22): words, then an arrow centred on the words' x-height with
+ * an 8 px gap. On hover and focus only the arrow moves, 4 px in the reading direction (mirrored in
+ * right-to-left); the words never move and take no underline (`.ld-more`, styles/land/kit-rules.css).
+ * A link that leaves the site carries the external mark in the arrow's place and opens in a new tab.
+ */
 export function More({
   href,
   children,
@@ -341,22 +351,61 @@ export function More({
   /** Analytics id for the click (`data-cta`). */
   track?: string;
 }) {
+  const external = isExternal(href);
   return (
-    <SmartLink className={cn("ld-more", className)} data-cta={track} href={href} icon={false}>
+    <SiteLink
+      className={cn("ld-more", external && "is-ext", className)}
+      data-cta={track}
+      href={href}
+      mark={false}
+    >
       {children}
-      {/* rtl-physical: the arrow is mirrored in land.css ([dir="rtl"] .ld-more svg) */}
-      <ArrowRight aria-hidden="true" />
-    </SmartLink>
+      {/* rtl-physical: the arrow is mirrored in kit-rules.css ([dir="rtl"] .ld-more svg) */}
+      {external ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
+    </SiteLink>
   );
 }
 
-/** The look of `More` for words inside a card that is itself the link (no nested link). */
-export function MoreLabel({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * The look of `More` for words inside a card that is itself the link (no nested link). The arrow
+ * moves when the card is hovered or focused. `external`: the card's link leaves the site, so the
+ * external mark stands in the arrow's place (the card's own link carries the new-tab note).
+ */
+export function MoreLabel({
+  children,
+  className,
+  external,
+}: {
+  children: ReactNode;
+  className?: string;
+  external?: boolean;
+}) {
   return (
-    <span className={cn("ld-more", className)}>
+    <span className={cn("ld-more", external && "is-ext", className)}>
       {children}
-      {/* rtl-physical: the arrow is mirrored in land.css ([dir="rtl"] .ld-more svg) */}
-      <ArrowRight aria-hidden="true" />
+      {/* rtl-physical: the arrow is mirrored in kit-rules.css ([dir="rtl"] .ld-more svg) */}
+      {external ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
+    </span>
+  );
+}
+
+/**
+ * A fact chip: an optional 14 px icon and a few words, 28 px high, 13 px text (PAGE-TYPES section
+ * 22; the same box as `Status`, `.ld-chip` in styles/land/kit-rules.css). Chips in a row share it.
+ */
+export function Chip({
+  icon: I,
+  children,
+  className,
+}: {
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn("ld-chip", className)}>
+      {I ? <I aria-hidden="true" /> : null}
+      {children}
     </span>
   );
 }

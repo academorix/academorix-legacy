@@ -15,6 +15,7 @@ import { Cta } from "../kit/cta";
 import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
 import { useSiteCopy } from "../util/site-copy";
+import { useStageTone } from "./stage-tone";
 import { useOtherVolt } from "./volt";
 
 /** What the bar needs of the site copy (three languages). */
@@ -142,6 +143,7 @@ function Bar({
   const moreRef = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const [stuck, setStuck] = useState(false);
+  const tone = useStageTone(navRef, stuck);
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [folded, setFolded] = useState<string[]>([]);
@@ -310,7 +312,13 @@ function Bar({
       <nav
         ref={navRef}
         aria-label={fill(pbar.label, { name: bar.name })}
-        className={cn("lk-pbar", bar.dark && "dark", stuck && "is-stuck")}
+        className={cn(
+          "lk-pbar",
+          // stuck: the stage under the bar decides Paper or Night; at rest the page's own tone
+          (tone ? tone === "dark" : bar.dark) && "dark",
+          tone === "light" && "light",
+          stuck && "is-stuck",
+        )}
         data-pbar=""
       >
         <div className="lk-pbar-in">

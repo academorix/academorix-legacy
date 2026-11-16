@@ -14,6 +14,7 @@ import type { HomePricingSection, PricingTeaserSection } from "@/lib/marketing/c
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
 import { getPlanSummaries } from "../../util/pricing-data";
 import { formatPrice } from "../pricing/format";
+import { PriceLine } from "../pricing/price-line";
 import type { PlanSummary, SectionProps } from "../types";
 import { PlanPrice } from "./plan-price";
 
@@ -67,11 +68,12 @@ function PlanCards({
             {table ? (
               <PlanPrice from={from} locale={locale} perMonth={labels.perMonth} table={table} />
             ) : (
-              <span className="ld-price">
-                {from ? <span>{from}</span> : null}
-                <b dir="ltr">{formatPrice(money(plan.monthlyPriceMinor, "AED"))}</b>
-                <span>{labels.perMonth}</span>
-              </span>
+              <PriceLine
+                as="span"
+                from={from}
+                perMonth={labels.perMonth}
+                price={formatPrice(money(plan.monthlyPriceMinor, "AED"))}
+              />
             )}
             {compact ? null : (
               <dl className="ld-allow">

@@ -183,7 +183,11 @@ export function joinRoute(kind: OpenInAppKind = "join") {
               </span>
             </div>
           ) : null}
-          <FlowStoreBadges labels={settings.labels.store} locale={locale} />
+          <FlowStoreBadges
+            labels={settings.labels.store}
+            locale={locale}
+            newTabLabel={settings.labels.library.opensInNewTab}
+          />
           {token ? (
             <OpenInApp
               href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}${ref ? `?ref=${ref}` : ""}`}

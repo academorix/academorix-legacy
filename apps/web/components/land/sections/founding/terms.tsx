@@ -7,11 +7,11 @@ import type { FoundingTermsSection } from "@/lib/marketing/content";
 import { Icon } from "../../brand/icon";
 import { Head, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { offerText, offerValues } from "./offer";
+import { offerText, offerValuesNow } from "./offer";
 
-export function FoundingTerms({ section, site }: SectionProps<FoundingTermsSection>) {
+export async function FoundingTerms({ section, site }: SectionProps<FoundingTermsSection>) {
   const id = section.anchor ?? section._key;
-  const values = offerValues(site.locale);
+  const values = await offerValuesNow(site.locale);
   return (
     <Section head={false} id={id} tone={section.tone}>
       <div className="grid items-start gap-12 min-[1000px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">

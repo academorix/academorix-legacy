@@ -122,9 +122,12 @@ export interface ModuleHeroSection extends SectionBase {
   phoneShot?: ProductShot;
 }
 
+/** The shape of a section's head: title and lede side by side, stacked at the start, or centred. */
+export type ModuleHeadLayout = "split" | "stack" | "center";
+
 export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
   _type: "moduleOverview";
-  headLayout?: "split" | "stack";
+  headLayout?: ModuleHeadLayout;
   layout?: "three" | "two" | "wideTwo";
   link?: LinkRef;
   /** A chip after the lede, with `statusNote` beside it. */
@@ -138,6 +141,7 @@ export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
 
 export interface ModuleCardsSection extends SectionBase, ModulePhoneWords {
   _type: "moduleCards";
+  headLayout?: ModuleHeadLayout;
   cards: { title: string; items: ModuleCheck[] }[];
   guides?: boolean;
   look?: ModuleLook;

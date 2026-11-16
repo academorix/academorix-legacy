@@ -21,8 +21,9 @@
       padding-block: clamp(80px, 7.8vw, 112px);
     }
   }
+  /* the raised band is the page ground now (PAGE-TYPES 18): one token, --ld-band */
   .en-band.raised {
-    background: var(--en-raised);
+    background: var(--ld-band, var(--background));
   }
   .en-band.flush-b {
     padding-block-end: 0;
@@ -733,19 +734,17 @@
       gap: 20px;
     }
   }
+  /* three statements set straight on the ground: a lime tick, the words, a sentence; no box
+     (PAGE-TYPES 20: a card is the only thing with an edge, and the facts above are the cards) */
   .en-say {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 20px;
-    border-radius: var(--radius-lg);
-    background: var(--background);
-    box-shadow: inset 0 0 0 1px var(--en-edge);
+    padding-block: 8px;
   }
   @media (min-width: 768px) {
     .en-say {
       gap: 12px;
-      padding: 28px;
     }
   }
   .en-say i {
@@ -841,14 +840,7 @@
     display: flex;
     flex-direction: column;
   }
-  @media (min-width: 1024px) {
-    .en-panel {
-      padding: 48px;
-      border-radius: var(--radius-lg);
-      background: var(--en-raised);
-      box-shadow: inset 0 0 0 1px var(--en-edge);
-    }
-  }
+  /* the chart stands on the page's ground, not in a box of its own (PAGE-TYPES 20) */
   .en-chart-h {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1286,6 +1278,27 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* "What groups get": the head on the start side (sticky), the six cards in two columns on the end
+     side, 5 to 7 (PAGE-TYPES 20, the shape after the centred chart) */
+  .en-level {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  @media (min-width: 1024px) {
+    .en-level {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 64px;
+      align-items: start;
+    }
+    .en-level-head {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 56px + 24px);
+    }
+    .en-level .en-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   @media (min-width: 640px) {
     .en-cards {

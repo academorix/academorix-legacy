@@ -6,7 +6,7 @@
 import type { Locale } from "@/lib/i18n/locale";
 import { getPage, type FoundingHeroSection } from "@/lib/marketing/content";
 
-import { foundingPlacesLeft, offerState, offerValues, type OfferState } from "./offer";
+import { foundingPlacesLeft, offerState, offerValuesNow, type OfferState } from "./offer";
 
 export interface FoundingNow {
   hero: FoundingHeroSection;
@@ -18,9 +18,10 @@ export interface FoundingNow {
 
 /** The founding hero section and the offer's state now, or null when the page has no offer. */
 export async function foundingNow(locale: Locale): Promise<FoundingNow | null> {
-  const [doc, left] = await Promise.all([
+  const [doc, left, values] = await Promise.all([
     getPage("page", "founding", locale),
     foundingPlacesLeft(),
+    offerValuesNow(locale),
   ]);
   const hero = doc?.sections.find((s): s is FoundingHeroSection => s._type === "foundingHero");
   if (!hero) return null;
@@ -28,6 +29,6 @@ export async function foundingNow(locale: Locale): Promise<FoundingNow | null> {
     hero,
     left,
     state: offerState(hero.placesTaken, left),
-    values: offerValues(locale),
+    values,
   };
 }

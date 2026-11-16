@@ -6,7 +6,7 @@ import type { AppShowcaseSection, HomeAppsSection, ProductShot } from "@/lib/mar
 import { More, Picto, Section } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { Lift, PhoneCrop } from "../../kit/frames";
-import { MotionRuntime, Stagger } from "../../kit/motion";
+import { MotionRuntime, Stagger, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
@@ -49,7 +49,7 @@ export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
       <MotionRuntime />
       <Stagger as="ul" className="ha-roles">
         {section.roles.map((r, i) => (
-          <li key={r.title} className="ha-role">
+          <li key={r.title} className="ha-role" {...motion("moment")}>
             <div className="ha-rt">
               <h3 className="ld-h3 flex items-center gap-3">
                 {r.icon ? <Picto icon={r.icon} size="sm" /> : null}

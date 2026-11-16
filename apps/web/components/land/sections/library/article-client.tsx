@@ -10,6 +10,7 @@ import { Check, Envelope, Link as LinkIcon, LogoLinkedin } from "@gravity-ui/ico
 import { buttonVariants, cn } from "@heroui/styles";
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { SiteLink } from "../../kit/link";
 import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";
 
 /** How far through `#rs-article` the reader is, 0 to 1. */
@@ -198,17 +199,16 @@ export function Share({
         {copied ? words.copied : ""}
       </span>
       {links.map((l) => (
-        <a
+        <SiteLink
           key={l.key}
           aria-label={l.label}
           className={btn}
           data-cta={`library.share.${l.key}`}
           href={l.href}
-          rel="noopener noreferrer"
-          target="_blank"
+          mark={false}
         >
           {l.icon}
-        </a>
+        </SiteLink>
       ))}
       <a
         aria-label={words.email}

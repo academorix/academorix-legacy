@@ -55,8 +55,10 @@
   /* rhythm and containers */
   --ld-sec: clamp(56px, 6.67vw, 96px); /* space above and below a section */
   --ld-sec-tight: clamp(40px, 4.45vw, 64px); /* a section that follows a related one */
-  --ld-gutter: clamp(20px, 5vw, 120px); /* side space; content is at most 1200 wide */
-  --ld-wrap: 1200px;
+  --ld-gutter: clamp(20px, 5vw, 80px); /* side space (PAGE-TYPES 20) */
+  /* The column is fluid: min(100% - 2 x gutter, var(--ld-wrap)) wide, 1320 px; from a 1680 px window
+     it is 1440 px and the display sizes step up once (the @media block below). One place, here. */
+  --ld-wrap: 1320px;
   --ld-narrow: 960px;
   --ld-prose: 680px; /* about 70 characters of body text */
   --ld-col-gap: clamp(32px, 4.45vw, 64px); /* text beside a shot */
@@ -67,6 +69,142 @@
   :root {
     --ld-header-h: 60px;
   }
+}
+/* From a 1680 px window: the column grows to 1440 px and the display sizes step up once, so a wide
+   screen is never a strip in the middle (PAGE-TYPES 20). */
+@media (min-width: 1680px) {
+  :root {
+    --ld-wrap: 1440px;
+    --ld-hero-size: 128px;
+    --ld-display-size: 100px;
+    --ld-h1-size: 72px;
+    --ld-h2-size: 50px;
+    --ld-stat-size: 72px;
+  }
+}
+
+/* ── 0b · grounds (PAGE-TYPES 18; unlayered, so they win over the brand tokens) ─────────────────────
+   One ground per page: Paper in light, Night in dark. --ld-band is the one token the old grey
+   alternate band (.ld-sec.alt, a raised band) now reads: it resolves to the page's ground, so flipping
+   the band back on is one change here. Declared per theme so a .dark stage on a light page resolves
+   its own ground.
+   Cards sit on the ground as surface + a border hairline (in dark also a faint top edge). In dark the
+   brand's lifted surfaces (brand 1.1, approved) are one step lighter than Night for the card and its
+   edge, so a card reads without a band behind it. */
+:root,
+.light,
+[data-theme="light"] {
+  --ld-band: var(--background);
+  --ld-lift-edge: 0 0 0 0 transparent;
+  --surface-shadow:
+    0 0 0 1px var(--border), var(--ld-lift-edge),
+    0 1px 2px 0 color-mix(in oklch, var(--ink) 5%, transparent);
+}
+.dark,
+[data-theme="dark"] {
+  --ld-band: var(--background);
+  --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
+  --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
+}
+
+/* ── 0c · dark, lifted surfaces: ONE block (PAGE-TYPES 18) ──────────────────────────────────────────
+   The `dark-lifted` set of the brand, approved for 1.1: cards, nested surfaces, edges and soft fills
+   one step lighter than Night on the same Night ground, so a card reads without a band behind it.
+   SOURCE: /Users/akouta/Projects/figentra/academorix-brand-system/tokens.json, every token whose
+   value has a "dark-lifted" key that differs from "dark". @academorix/brand (tokens.css) does not
+   carry that set yet (the build lane owns the package): when it does, delete this block and the
+   values come from there. Unlayered, because the brand's .dark tokens are unlayered too. */
+.dark,
+[data-theme="dark"] {
+  --surface: oklch(0.215 0.008 125);
+  --surface-secondary: oklch(0.255 0.008 125);
+  --surface-tertiary: oklch(0.295 0.008 125);
+  --overlay: oklch(0.235 0.008 125);
+  --muted: oklch(0.76 0.005 125);
+  --default: oklch(0.32 0.008 125);
+  --field-background: oklch(0.215 0.008 125);
+  --field-border: oklch(0.58 0.006 125);
+  --border: oklch(0.39 0.008 125);
+  --separator: oklch(0.3 0.008 125);
+  --field-placeholder: oklch(0.67 0.005 125);
+  --accent-soft: oklch(0.32 0.07 130);
+  --success-soft: oklch(0.32 0.05 178);
+  --warning-soft: oklch(0.32 0.05 70);
+  --danger-soft: oklch(0.32 0.05 25);
+}
+
+/* ── 0d · stages are panels (PAGE-TYPES 18 and 20) ──────────────────────────────────────────────────
+   A stage (an inverse or Night band, the lime closing slab, the picture band) is not a full-width
+   stripe: it is a panel that nearly fills the window with --ld-panel-gap of the page's ground around
+   it and --ld-panel-radius corners. Its inner content keeps the column (the section's own gutter and
+   .ld-wrap); a sideways shelf (`<Rail bleed>`) runs to the panel's inner edge and is cut by its
+   corners. One set of tokens, used by every stage and the slab.
+   Which sections are panels (PAGE-TYPES 18): the inverse stage (`data-ld-stage="inverse"`, Night on a
+   light page and Paper on a dark one), the lime slab, and one picture band (`data-ld-stage="picture"`).
+   In LIGHT a plain Night band (`.ld-band.dark`) is a panel as built. In DARK it is Night on the Night
+   ground, so it is not a panel at all: no margin, no radius, no edge, it is the ground. The picture
+   band is the exception in dark: it is drawn as a lifted `surface` panel with a `border` hairline (the
+   card studio's gradient stays inside it).
+   Not panels: a hero (the header and the hero are one surface, PAGE-TYPES 11), the first section
+   of a page, and the Oversight / Enterprise bands: those are dark pages by rule, every band is
+   the ground itself, so there is nothing to float on.
+   The header (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
+   context (overflow: clip does not make one), so panels scroll under them. The stuck header reads
+   the tone of the panel under it (shell/stage-tone.ts); between two panels it reads the page ground.
+   `--ld-in-panel` is the gap a panel holds around itself: a bleeding shelf inside it stops at the
+   panel's edge instead of the window's (styles/land/motion.css); it is 0 on the ground. */
+:root {
+  --ld-panel-gap: 24px;
+  --ld-panel-radius: 24px;
+  --ld-in-panel: 0px;
+}
+@media (max-width: 767px) {
+  :root {
+    --ld-panel-gap: 12px;
+    --ld-panel-radius: 16px;
+  }
+}
+/* the page is light: a plain Night band is a panel too (`:where` keeps the specificity of the rest) */
+#main
+  > :is(
+    [data-ld-stage],
+    .lk-cta,
+    .mod-cta,
+    .ig-close,
+    [data-ld-lime-slab],
+    .ld-band.dark:where(:root:not(.dark, [data-theme="dark"]) *)
+  ):not(:first-child, .ld-hero, .ov-sec, .en-band, .ov-next, .en-next) {
+  --ld-in-panel: var(--ld-panel-gap);
+  margin: var(--ld-panel-gap);
+  border-radius: var(--ld-panel-radius);
+  /* clip, not hidden: no scroll container, no stacking context; content the radius would cut (a
+     frame standing on the panel's floor) is cut straight, which is what a stage wants */
+  overflow: clip;
+}
+/* two panels in a row: one gap between them, not two */
+#main
+  > :is(
+    [data-ld-stage],
+    .lk-cta,
+    .mod-cta,
+    [data-ld-lime-slab],
+    .ld-band.dark:where(:root:not(.dark, [data-theme="dark"]) *)
+  ):not(:first-child, .ld-hero, .ov-sec, .en-band, .ov-next, .en-next)
+  + :is(
+    [data-ld-stage],
+    .lk-cta,
+    .mod-cta,
+    .ig-close,
+    [data-ld-lime-slab],
+    .ld-band.dark:where(:root:not(.dark, [data-theme="dark"]) *)
+  ):not(.ld-hero, .ov-sec, .en-band, .ov-next, .en-next) {
+  margin-block-start: 0;
+}
+/* the picture band in dark: a lifted surface panel with a hairline, so it reads on the Night ground */
+:root:is(.dark, [data-theme="dark"]) #main > [data-ld-stage="picture"]:not(:first-child) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--ld-lift-edge);
 }
 
 @layer components {
@@ -93,8 +231,9 @@
   .ld-sec.flush-top {
     padding-block-start: 0;
   }
+  /* the old alternate band: no fill any more, it resolves to the page ground (PAGE-TYPES 18) */
   .ld-sec.alt {
-    background: var(--surface-secondary);
+    background: var(--ld-band, var(--background));
   }
   /* a band: its own background; add the class dark for a dark band on a light page */
   .ld-band {
@@ -311,9 +450,13 @@
     top: 0;
     z-index: 40;
     border-block-end: 1px solid var(--separator);
-    background: color-mix(in oklch, var(--background) 88%, transparent);
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    /* stuck: the page's own ground at about 85% with the blur and a hairline, never a grey film
+       (PAGE-TYPES 11). The header carries .dark / .light from the stage under it (header.tsx), so
+       --background is Paper over a light stage and Night over a dark one. Mixed in oklab (an oklch
+       mix with transparent shifts the hue) and the blur is written unprefixed only: with both
+       spellings the CSS minifier kept only the -webkit- one and Chromium drew no blur. */
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
     transition:
       background-color 140ms ease-out,
       border-color 140ms ease-out;
@@ -325,7 +468,6 @@
     background: var(--ld-ground, var(--background));
     border-block-end-color: transparent;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   /* a page with a product bar keeps the hairline between the two bars */
   .ld-page:has([data-pbar]) > .ld-header.ld-header-flush {
@@ -1716,8 +1858,8 @@
   dialog::backdrop,
   .ld-scrim {
     background: color-mix(in oklch, var(--background) 55%, transparent);
+    /* unprefixed only: the minifier drops one of a prefixed pair (see .ld-header) */
     backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
   }
   .ld-scrim {
     position: fixed;
@@ -2577,15 +2719,14 @@
     inset-inline: 0;
     height: var(--lk-pbar-h);
     border-block-end: 1px solid var(--separator);
-    background: color-mix(in oklch, var(--background) 92%, transparent);
-    backdrop-filter: blur(16px) saturate(1.2);
-    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
     color: var(--foreground);
   }
   .lk-pbar.is-stuck {
     position: fixed;
     z-index: 39;
-    background: color-mix(in oklch, var(--background) 96%, transparent);
+    background: color-mix(in oklab, var(--background) 85%, transparent);
     box-shadow: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
   }
   .dark .lk-pbar.is-stuck,
@@ -3008,19 +3149,15 @@
     }
   }
 
-  /* lk-cta: the closing band, the last section before the footer (LandCtaBand). Light by default
-     (surface-secondary with a hairline texture on the lean); .dark on night. */
+  /* lk-cta: the closing band, the last section before the footer (LandCtaBand): the lime slab with
+     ink type and an ink button, a panel with the page's ground around it (0d, PAGE-TYPES 18). The ink scope is the unlayered block at
+     the end of this file; the same slab closes the capability pages (.mod-cta). */
   .lk-cta {
     position: relative;
     overflow: hidden;
     padding: 88px var(--ld-gutter);
-    background: var(--surface-secondary);
-    color: var(--foreground);
-    border-block-start: 1px solid var(--separator);
-  }
-  .lk-cta.dark {
-    background: var(--night);
-    border-color: transparent;
+    background: var(--volt);
+    color: var(--ink);
   }
   .lk-cta::before {
     content: "";
@@ -3346,7 +3483,6 @@
   /* lk-next: the previous / next sibling cards at the end of a page, with See all */
   .lk-next {
     padding: 56px var(--ld-gutter);
-    border-block-start: 1px solid var(--separator);
     background: var(--background);
     color: var(--foreground);
   }
@@ -3470,4 +3606,31 @@
       transition: none;
     }
   }
+}
+
+/* ── the lime closing slab (PAGE-TYPES 11 and 18) ───────────────────────────────────────────────────
+   Unlayered, because it re-scopes theme tokens and the brand's .dark tokens are unlayered too. Inside
+   the slab the page is ink on lime in both themes: the primary Cta (a lime button everywhere else)
+   becomes the ink button, the outline button an ink ring, the marked word an ink bar with chalk
+   letters, the eyebrow slash ink. The header's action is outline while a slab is on screen
+   (shell/volt.ts). A `.dark` tone on the band changes nothing: the slab is lime in both themes. */
+.lk-cta,
+.lk-cta.dark,
+.mod-cta,
+.mod-cta.dark,
+.ig-close,
+.ig-close.dark {
+  --foreground: var(--ink);
+  --muted: color-mix(in oklch, var(--ink) 84%, var(--volt));
+  --mark: var(--ink);
+  --accent: var(--ink);
+  --accent-foreground: var(--chalk);
+  --keyline: var(--ink);
+  --border: var(--ink);
+  --field-border: var(--ink);
+  --separator: color-mix(in oklch, var(--ink) 22%, transparent);
+  --default: color-mix(in oklch, var(--ink) 12%, transparent);
+  --focus: var(--ink);
+  background: var(--volt);
+  color: var(--ink);
 }

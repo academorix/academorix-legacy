@@ -3,10 +3,13 @@
    hairline column guides, in the Enterprise page's language. Tokens only; logical properties;
    everything inside @layer components. Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
 @layer components {
-  /* ── the page frame: dark sections, column guides, a hairline between sections ──────────────── */
+  /* ── the page frame: dark sections, no guides, no rule between sections ──────────────── */
   .ov-sec {
-    --ov-edge: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
+    /* the space between the column's edge and the window's edge: what a stage, a shelf or a picture
+       that bleeds off the column adds to its margin (PAGE-TYPES 20) */
+    --ov-edge: max(var(--ld-gutter), calc((100vw - var(--ld-wrap)) / 2));
     position: relative;
+    overflow-x: clip;
     padding: 48px var(--ld-gutter);
     /* the header and the product bar (56 px) sit above an anchored section */
     scroll-margin-top: calc(var(--ld-header-h) + 56px);
@@ -15,24 +18,6 @@
     .ov-sec {
       padding-block: var(--ld-sec);
     }
-  }
-  .ov-sec::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset-block: 0;
-    inset-inline: calc(var(--ov-edge) - 1px);
-    border-inline: 1px solid var(--separator);
-    pointer-events: none;
-  }
-  .ov-sec + .ov-sec::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    top: 0;
-    inset-inline: var(--ov-edge);
-    height: 1px;
-    background: var(--separator);
   }
   .ov-in {
     position: relative;
@@ -133,6 +118,11 @@
   }
   .ov-head-760 {
     max-width: 760px;
+  }
+  .ov-head-centre {
+    align-self: center;
+    align-items: center;
+    text-align: center;
   }
   .ov-stack {
     display: flex;
@@ -282,6 +272,12 @@
     position: relative;
     z-index: 1;
   }
+  /* the command centre bleeds off the column to the window's end edge and is cut straight there */
+  @media (min-width: 768px) {
+    .ov-hero-shot {
+      margin-inline-end: calc(var(--ov-edge) * -1);
+    }
+  }
   /* the phone board cuts the screen at the inline end too */
   @media (max-width: 767px) {
     .ov-hero-shot {
@@ -323,6 +319,17 @@
   .ov-pain-h {
     margin: 0;
     max-width: 820px;
+  }
+  /* a centred section: the words on the middle, the rest under them */
+  .ov-centre {
+    align-items: center;
+    text-align: center;
+  }
+  .ov-centre > .ld-cap {
+    justify-content: center;
+  }
+  .ov-centre .ov-pain {
+    text-align: start;
   }
   .ov-pains {
     display: grid;
@@ -389,10 +396,101 @@
       margin-bottom: 32px;
     }
   }
+  /* the centred head of the `row` shape */
+  .ov-ovh-centre {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  @media (min-width: 1024px) {
+    .ov-ovh-centre {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+  .ov-ovh-centre .ov-head {
+    align-items: center;
+  }
+  .ov-ovh-centre .ov-lead {
+    max-width: 62ch;
+  }
   .ov-cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  /* the `shelf` shape: a full-bleed shelf, starting at the column and running to the window's end
+     edge; it fades there while there is more to see (PAGE-TYPES 14) and scrolls sideways */
+  .ov-shelf {
+    display: flex;
+    gap: 16px;
+    margin-inline-end: calc(var(--ov-edge) * -1);
+    padding-inline-end: var(--ov-edge);
+    padding-block: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .ov-shelf::-webkit-scrollbar {
+    display: none;
+  }
+  .ov-shelf:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
+    border-radius: var(--radius-lg);
+  }
+  .ov-shelf > .ov-card {
+    flex: 0 0 min(460px, 82vw);
+    scroll-snap-align: start;
+  }
+  @media (max-width: 1919px) {
+    .ov-shelf {
+      mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
+    }
+    [dir="rtl"] .ov-shelf {
+      mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent);
+    }
+  }
+  /* the `stack` shape: the head on the start side (sticky), the cards stacked on the end side */
+  .ov-act {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .ov-act-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  @media (min-width: 768px) {
+    .ov-act-list .ov-card {
+      flex-direction: row;
+      align-items: stretch;
+    }
+    .ov-act-list .ov-mini {
+      flex: 0 0 46%;
+      height: auto;
+      min-height: 240px;
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--separator);
+    }
+    .ov-act-list .ov-card-b {
+      justify-content: center;
+      min-width: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .ov-act {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 64px;
+      align-items: start;
+    }
+    .ov-act-head {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 56px + 24px);
+    }
   }
   @media (min-width: 768px) {
     .ov-cards {
@@ -459,20 +557,26 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
-  @media (min-width: 1024px) {
-    .ov-cmp {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      gap: 64px;
-      align-items: center;
-    }
+  .ov-cmp.ov-centre {
+    justify-items: center;
+  }
+  .ov-cmp.ov-centre .ov-head {
+    align-items: center;
   }
   .ov-cmp-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     margin: 0;
     padding: 0;
     list-style: none;
+    text-align: start;
+  }
+  @media (min-width: 768px) {
+    .ov-cmp-list {
+      grid-template-columns: repeat(2, minmax(0, auto));
+      gap: 14px 64px;
+    }
   }
   .ov-cmp-list li {
     display: flex;
@@ -493,11 +597,10 @@
     font-family: var(--font-arabic);
   }
 
-  /* ── privacy by levels: words beside the screen, hairlines around, then the never list ────────── */
+  /* ── privacy by levels: words beside the screen, then the never list ────────── */
   .ov-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border-block: 1px solid var(--separator);
   }
   @media (min-width: 1024px) {
     .ov-split {
@@ -516,23 +619,24 @@
   }
   @media (min-width: 1024px) {
     .ov-split-words {
-      padding: 56px 48px;
+      padding: 0;
+      padding-inline-end: 48px;
     }
   }
   .ov-split-pic {
     position: relative;
     min-height: 600px;
     margin-inline: calc(var(--ld-gutter) * -1);
-    border-top: 1px solid var(--separator);
     background: var(--surface-secondary);
     overflow: hidden;
   }
   @media (min-width: 1024px) {
+    /* the picture runs to the window's end edge; its corners are round on the start side only */
     .ov-split-pic {
       min-height: 560px;
-      margin-inline: 0;
-      border-top: 0;
-      border-inline-start: 1px solid var(--separator);
+      margin-inline: 0 calc(var(--ov-edge) * -1);
+      border-start-start-radius: var(--radius-lg);
+      border-end-start-radius: var(--radius-lg);
     }
   }
   .ov-never-block {
@@ -700,28 +804,29 @@
   .ov-case {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
-    overflow: hidden;
+    gap: 24px;
   }
   @media (min-width: 1024px) {
     .ov-case {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 0;
+      align-items: stretch;
     }
   }
   .ov-case-pic {
     position: relative;
     min-height: 380px;
-    border-bottom: 1px solid var(--separator);
+    margin-inline: calc(var(--ld-gutter) * -1);
     background: var(--surface-secondary);
     overflow: hidden;
   }
   @media (min-width: 1024px) {
+    /* the screens run to the window's start edge; round on the end side only */
     .ov-case-pic {
-      min-height: 460px;
-      border-bottom: 0;
-      border-inline-end: 1px solid var(--separator);
+      min-height: 520px;
+      margin-inline: calc(var(--ov-edge) * -1) 0;
+      border-start-end-radius: var(--radius-lg);
+      border-end-end-radius: var(--radius-lg);
     }
   }
   .ov-case-chip {
@@ -734,11 +839,12 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 24px;
+    padding: 8px 0;
   }
   @media (min-width: 768px) {
     .ov-case-b {
-      padding: 40px;
+      padding-block: 8px;
+      padding-inline: 40px 0;
     }
   }
   .ov-case-meta {

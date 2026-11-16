@@ -239,7 +239,7 @@
     gap: 12px;
     padding: 16px 20px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--surface);
   }
   .ai-never {
     display: grid;

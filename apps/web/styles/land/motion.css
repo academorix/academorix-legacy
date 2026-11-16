@@ -848,6 +848,24 @@
 .ld-rail[data-more-end="false"] .ld-rail-row {
   --rail-fe: 0px;
 }
+/* A shelf the width of its section (`<Rail bleed>`, PAGE-TYPES 18): it starts at the column and runs
+   to the end edge of what holds it, the fade sitting on that edge. `--rail-out` is the space from the
+   column's end to that edge: half the window less half the column, less the panel's gap when a panel
+   holds it (`--ld-in-panel` is set by the panel rules in land.css and is 0 on the page's ground).
+   On the ground the edge is the window's; in a panel it is the panel's inner edge and the panel's
+   corners cut the row (the panel clips). The section clips sideways so a classic scrollbar never
+   adds a horizontal scroll to the page. Percentages resolve against the rail's own width, which is
+   the column when the rail takes the whole column. */
+.ld-rail[data-bleed] {
+  --rail-out: max(0px, calc(50vw - 50% - var(--ld-in-panel, 0px)));
+}
+.ld-rail[data-bleed] .ld-rail-row {
+  margin-inline-end: calc(var(--rail-out) * -1);
+  padding-inline-end: calc(var(--rail-out) + 2px);
+}
+#main > :has(.ld-rail[data-bleed]) {
+  overflow-x: clip;
+}
 .ld-rail-item {
   flex: none;
   scroll-snap-align: start;
@@ -859,8 +877,7 @@
   inset-block: 0 12px;
   inline-size: calc(var(--rail-fade) + 20px);
   pointer-events: none;
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px); /* unprefixed only: a minifier drops one of a prefixed pair */
   opacity: 0;
   transition: opacity var(--motion-snap) var(--ease-press);
 }
@@ -893,5 +910,232 @@
   }
   .ld-rail-blur {
     transition: none;
+  }
+}
+
+/* ── 6 · Codes (PAGE-TYPES 23): kit/otp.tsx and every `.otp` of a generated screen ────────────────
+   The digits arrive one after another, 90 ms apart, each rising 10 px (--motion-sweep, --ease-burst);
+   a blinking caret marks the next empty cell; a right code turns its cells to the success edge in a
+   quick wave; a wrong code shakes once and takes the danger edge. The edge is an overlay whose
+   opacity moves, so only transform and opacity animate. Settled state (no script, reduced motion):
+   the whole code, in the colours of its state. ─────────────────────────────────────────────────── */
+.ld-otp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
+}
+.ld-otp-cells {
+  display: inline-flex;
+  gap: 8px;
+}
+.ld-otp-c {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 56px;
+  border-radius: var(--radius);
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 24px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ld-otp-sm .ld-otp-c {
+  inline-size: 36px;
+  block-size: 48px;
+  font-size: 20px;
+}
+.ld-otp-lg .ld-otp-c {
+  inline-size: 52px;
+  block-size: 64px;
+  font-size: 30px;
+}
+.ld-otp-c[data-empty] {
+  background: var(--surface-secondary);
+}
+.ld-otp-c::after,
+.axl .otp[data-otp="typed"] > span::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 0 2px var(--success);
+  background: color-mix(in oklch, var(--success) 12%, transparent);
+}
+.ld-otp[data-otp="right"] .ld-otp-c::after,
+.axl .otp[data-otp="typed"] > span::after {
+  opacity: 1;
+}
+.ld-otp[data-otp="wrong"] .ld-otp-c::after {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--danger);
+  background: color-mix(in oklch, var(--danger) 10%, transparent);
+}
+.ld-otp-c[data-caret]::before {
+  content: "";
+  position: absolute;
+  inset-block: 28% 28%;
+  inset-inline-start: 50%;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--foreground);
+}
+.axl .otp[data-otp="typed"] > span {
+  position: relative;
+}
+.ld-otp-exp {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* start state: every digit waits 10 px below; the caret and the edge wait for their turn */
+  :root[data-motion-ready]
+    :is(.ld-otp[data-otp], .axl .otp[data-otp]):not([data-in])
+    > .ld-otp-cells
+    > .ld-otp-c,
+  :root[data-motion-ready] .axl .otp[data-otp]:not([data-in]) > span {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  :root[data-motion-ready] .ld-otp[data-otp]:not([data-in]) .ld-otp-c::after,
+  :root[data-motion-ready] .axl .otp[data-otp="typed"]:not([data-in]) > span::after {
+    opacity: 0;
+  }
+  :is(.ld-otp[data-otp][data-in] .ld-otp-c, .axl .otp[data-otp][data-in] > span) {
+    animation: ld-mo-digit var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--i, 0) * 90ms);
+  }
+  .ld-otp[data-otp][data-in] .ld-otp-c[data-caret]::before {
+    animation: ld-mo-caret 1.06s steps(1, end) infinite;
+    animation-delay: calc(var(--i, 0) * 90ms + var(--motion-sweep));
+  }
+  /* a right code: the success edge washes over the cells, 50 ms apart, after the last digit */
+  .ld-otp[data-otp="right"][data-in] .ld-otp-c::after {
+    animation: ld-mo-edge var(--motion-snap) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms + var(--len, 6) * 90ms + 200ms);
+  }
+  .axl .otp[data-otp="typed"][data-in] > span::after {
+    animation: ld-mo-edge var(--motion-snap) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms + 6 * 90ms + 200ms);
+  }
+  /* a wrong code: one shake, then the danger edge */
+  .ld-otp[data-otp="wrong"][data-in] .ld-otp-cells {
+    animation: ld-mo-shake var(--motion-sprint) var(--ease-burst) calc(var(--len, 6) * 90ms + 200ms)
+      backwards;
+  }
+  .ld-otp[data-otp="wrong"][data-in] .ld-otp-c::after {
+    animation: ld-mo-edge var(--motion-snap) var(--ease-burst) calc(var(--len, 6) * 90ms + 200ms)
+      backwards;
+  }
+}
+/* digits take their place in the order of the cells, left to right in every language */
+.axl .otp > :nth-child(1) {
+  --i: 0;
+}
+.axl .otp > :nth-child(2) {
+  --i: 1;
+}
+.axl .otp > :nth-child(3) {
+  --i: 2;
+}
+.axl .otp > :nth-child(4) {
+  --i: 3;
+}
+.axl .otp > :nth-child(5) {
+  --i: 4;
+}
+.axl .otp > :nth-child(6) {
+  --i: 5;
+}
+.axl .otp > :nth-child(7) {
+  --i: 6;
+}
+.axl .otp > :nth-child(8) {
+  --i: 7;
+}
+
+@keyframes ld-mo-digit {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes ld-mo-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ld-mo-edge {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ld-mo-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+/* ── 7 · A moment (data-motion~="moment"): one small thing plays in a card, once, when the card is
+   the one nearest the middle (one card at a time), and again on hover or focus. The page's rules
+   key their parts on `[data-play]`; before it has played, `[data-motion~="moment"]:not([data-played])`
+   holds the start state. ────────────────────────────────────────────────────────────────────── */
+/* ── 8 · Card parts (PAGE-TYPES 23): icon, title, words and chips rise 40 to 60 ms apart, the frame
+   wipes in last. `--pd` is the part's turn in its card; `--cd` is the card's turn in its row. */
+@keyframes ld-mo-part {
+  from {
+    clip-path: polygon(
+      -10px 100%,
+      calc(100% + 10px) calc(100% + 6px),
+      calc(100% + 10px) calc(100% + 6px),
+      -10px 100%
+    );
+    translate: calc(var(--mo-dir) * -6px) 10px;
+  }
+  to {
+    clip-path: polygon(
+      -10px -12px,
+      calc(100% + 10px) -18px,
+      calc(100% + 10px) calc(100% + 14px),
+      -10px calc(100% + 14px)
+    );
+    translate: 0 0;
+  }
+}
+/* a frame wipes in along the row, with room for what hangs over its edge (a lifted element) */
+@keyframes ld-mo-frame {
+  from {
+    clip-path: inset(-80px 100% -80px -80px);
+  }
+  to {
+    clip-path: inset(-80px);
+  }
+}
+@keyframes ld-mo-frame-rtl {
+  from {
+    clip-path: inset(-80px -80px -80px 100%);
+  }
+  to {
+    clip-path: inset(-80px);
   }
 }

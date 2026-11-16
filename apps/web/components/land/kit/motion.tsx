@@ -23,7 +23,8 @@ export type MotionToken =
   | "runner"
   | "stagger"
   | "fan"
-  | "live";
+  | "live"
+  | "moment";
 
 /** `{ "data-motion": "wipe mark" }`, to spread on any element. */
 export function motion(...list: MotionToken[]): { "data-motion": string } {

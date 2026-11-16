@@ -199,6 +199,12 @@ const TRUST: PageDoc = {
           ],
         },
         storedLabel: "Stored here",
+        card: {
+          happensLabel: "What happens here",
+          providerLabel: "Provider and region",
+          link: { label: "Providers on the Trust page", href: "/trust#sub-processors" },
+          close: "Close",
+        },
         places: [
           {
             key: "uae",
@@ -207,6 +213,9 @@ const TRUST: PageDoc = {
             short: "UAE",
             role: "Stored here",
             chip: "Live",
+            happens:
+              "Stored here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
+            providerRegion: "Amazon Web Services, {cloudRegion}",
             where:
               "Data centre: AWS UAE region {cloudRegion}. Encore deploys into Figentra's own AWS accounts.",
             points: [
@@ -231,6 +240,9 @@ const TRUST: PageDoc = {
             role: "AI processing",
             chip: "Processed, not used to train models",
             where: "AI processing: Anthropic, through its API",
+            happens:
+              "Processed only, not kept: the question is answered and the records stay stored in the UAE.",
+            providerRegion: "Anthropic, through its API, United States",
             points: [
               "Only when an academy turns AI on. Off until an owner or admin switches it on",
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
@@ -254,6 +266,9 @@ const TRUST: PageDoc = {
             role: "AI processing",
             chip: "Processed, not used to train models",
             where: "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model",
+            happens:
+              "Processed only, not kept: the question is answered and the records stay stored in the UAE.",
+            providerRegion: "Amazon Bedrock, Stockholm",
             points: [
               "Processed, not used to train models",
               "Not used to train models by the provider",
@@ -269,6 +284,9 @@ const TRUST: PageDoc = {
             role: "Sub-processors",
             chip: "Sub-processors",
             where: "Resend and Twilio",
+            happens:
+              "Processed only for this one job: delivering the message. Records stay in the UAE.",
+            providerRegion: "Resend and Twilio, United States",
             points: [
               "Resend: email delivery. Recipient email address and message",
               "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
@@ -286,6 +304,9 @@ const TRUST: PageDoc = {
             role: "Sub-processors",
             chip: "Sub-processors",
             where: "PostHog",
+            happens:
+              "Processed only for this one job: product analytics, with consent and opaque ids.",
+            providerRegion: "PostHog, European Union",
             points: [
               "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data",
             ],
@@ -297,6 +318,8 @@ const TRUST: PageDoc = {
             name: "Saudi Arabia",
             short: "Saudi Arabia",
             chip: "Coming",
+            happens: "Nothing is stored here yet. It opens after its sign-off.",
+            providerRegion: "A region of its own",
             where:
               "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
             points: [],
@@ -312,6 +335,7 @@ const TRUST: PageDoc = {
             name: "European Union",
             short: "EU region",
             chip: "Coming",
+            happens: "Nothing is stored here yet. It opens after its sign-off.",
             where:
               "A region of its own: an academy there keeps its records, files and backups in that region.",
             points: [],
@@ -1068,26 +1092,42 @@ const DATA_RESIDENCY: PageDoc = {
             name: "United Arab Emirates",
             chip: "Live",
             body: "AWS me-central-1. Records, files, video and backups.",
+            happens: "Stored here: records, files, video, backups and activity logs.",
+            providerRegion: "Amazon Web Services, me-central-1",
           },
           {
             key: "ksa",
             name: "Saudi Arabia",
             chip: "Coming",
             body: "Its own cell. Target: December 2026.",
+            happens: "Nothing is stored here yet. It opens after its sign-off.",
+            providerRegion: "A region of its own",
           },
           {
             key: "se-ai",
             name: "EU, Stockholm",
             flag: "EU",
             body: "The Assistant only, when it is on.",
+            happens:
+              "Processed only, not kept: the answer comes back and the records stay in the UAE.",
+            providerRegion: "Amazon Bedrock, Stockholm",
           },
           {
             key: "us-ai",
             name: "United States",
             flag: "US",
             body: "The Assistant only, when it is on. Not used to train models.",
+            happens:
+              "Processed only, not kept: the answer comes back and the records stay in the UAE.",
+            providerRegion: "Anthropic, through its API, United States",
           },
         ],
+        card: {
+          happensLabel: "What happens here",
+          providerLabel: "Provider and region",
+          link: { label: "Read the Trust page", href: "/trust" },
+          close: "Close",
+        },
         lift: {
           label: "Your region",
           title: "United Arab Emirates",

@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import type { PriceTable } from "@/lib/marketing/content";
 
 import { formatPrice } from "../pricing/format";
+import { PriceLine } from "../pricing/price-line";
 import { useCurrency } from "./currency";
 
 /**
@@ -28,11 +29,5 @@ export function PlanPrice({
   const currency = useCurrency(locale);
   const amount = table[currency];
   const price = amount === undefined ? money(table.USD, "USD") : money(amount, currency);
-  return (
-    <span className="ld-price">
-      {from ? <span>{from}</span> : null}
-      <b dir="ltr">{formatPrice(price)}</b>
-      <span>{perMonth}</span>
-    </span>
-  );
+  return <PriceLine as="span" from={from} perMonth={perMonth} price={formatPrice(price)} />;
 }

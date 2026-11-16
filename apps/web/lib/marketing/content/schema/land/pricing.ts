@@ -253,7 +253,7 @@ export interface PricingCurrenciesSection extends SectionBase {
   /** Under an agreed price: "yearly price agreed". */
   agreed: string;
   /** Beside the visitor's own currency ("Shown above"). */
-  current: string;
+  currentLabel: string;
   /** Short lines under the table. */
   points?: string[];
 }

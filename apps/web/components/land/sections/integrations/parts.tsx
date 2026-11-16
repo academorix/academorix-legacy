@@ -182,7 +182,7 @@ export function IntegrationsClose({ section }: SectionProps<IntegrationsCloseSec
     Boolean(a),
   );
   return (
-    <section aria-labelledby={`${id}-heading`} className="ig-close" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="ig-close" data-ld-lime-slab="" id={id}>
       <Bars className="ig-close-bars" size="sm" />
       <div className="ld-wrap ig-close-grid">
         <div className="flex min-w-0 flex-col items-start gap-5">

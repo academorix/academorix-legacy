@@ -802,7 +802,7 @@ const SAFETY: HomeSafetySection = {
   _type: "homeSafety",
   _key: "safety-highlight",
   anchor: "safety",
-  tone: "night",
+  tone: "default",
   eyebrow: "Guardian safety",
   title: "Families know the moment training ends",
   titleMark: "the moment",

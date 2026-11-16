@@ -3,8 +3,15 @@
 import { useEffect, useState } from "react";
 
 /**
+ * A lime closing slab (the closing band, `.lk-cta` / `.mod-cta`, or anything marked
+ * `data-ld-lime-slab`): while one is on screen the header's action is outline again, because the
+ * slab is the lime and its own button is ink (PAGE-TYPES 11).
+ */
+const WATCHED = "[data-volt], [data-ld-lime-slab], .lk-cta, .mod-cta, .ig-close";
+
+/**
  * One lime action per view: true while one of the page's own lime actions (a `data-volt` call to
- * action inside `#main`) is on screen. The header's "Book a demo" and the stuck product bar's
+ * action inside `#main`, or a lime closing slab) is on screen. The header's "Book a demo" and the stuck product bar's
  * button step down to an outline button while it is. Starts true, so the first paint never shows
  * two limes; the step changes colour only, never size.
  *
@@ -27,7 +34,7 @@ export function useOtherVolt(pathname: string, topInset = 72) {
       },
       { rootMargin: `-${topInset}px 0px 0px 0px` },
     );
-    const observeAll = () => main.querySelectorAll("[data-volt]").forEach((el) => io.observe(el));
+    const observeAll = () => main.querySelectorAll(WATCHED).forEach((el) => io.observe(el));
     observeAll();
     const mo = new MutationObserver(observeAll);
     mo.observe(main, { childList: true, subtree: true });

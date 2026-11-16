@@ -28,6 +28,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { MoreLabel, More, Picto, Status } from "../../kit/base";
+import { InverseStage } from "../../kit/inverse-stage";
 import { Faq } from "../../kit/faq";
 import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
@@ -84,14 +85,16 @@ function Band({
   label?: string;
 }) {
   const id = section.anchor ?? section._key;
+  // the page's one night section is its product stage: the inverse of the page (PAGE-TYPES 18)
+  const Frame = section.tone === "night" ? InverseStage : "section";
   return (
-    <section
+    <Frame
       aria-label={section.title ? undefined : label}
       aria-labelledby={section.title ? `${id}-heading` : undefined}
       className={cn(
         "ld-sec mod-sec",
         ANCHOR_CLASS,
-        TONE[section.tone ?? "default"],
+        section.tone !== "night" && TONE[section.tone ?? "default"],
         section.look === "bold" && "is-bold",
         className,
       )}
@@ -99,7 +102,7 @@ function Band({
     >
       {guides ? <Guides /> : null}
       <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
-    </section>
+    </Frame>
   );
 }
 
@@ -145,14 +148,17 @@ function ModHead({
   after,
 }: {
   section: SectionBase & PhoneWords;
-  layout?: "split" | "stack";
+  layout?: "split" | "stack" | "center";
   /** Lines under the lede (a chip, a link). */
   after?: ReactNode;
 }) {
   const label = section.eyebrow ? <Label>{section.eyebrow}</Label> : null;
-  if (layout === "stack")
+  if (layout === "stack" || layout === "center")
     return (
-      <HeadWipe as="header" className="mod-head is-stack">
+      <HeadWipe
+        as="header"
+        className={cn("mod-head", layout === "center" ? "is-center" : "is-stack")}
+      >
         {label}
         <H2 section={section} />
         <Lede
@@ -230,7 +236,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
 export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>) {
   return (
     <Band guides={section.guides} section={section}>
-      <ModHead section={section} />
+      <ModHead layout={section.headLayout} section={section} />
       <div className="mod-cards" {...motion("stagger")}>
         {section.cards.map((c) => (
           <div key={c.title} className="mod-card">
@@ -564,6 +570,7 @@ export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
     <Band className="tight" section={section}>
       {sideways ? (
         <Rail
+          bleed
           className="mod-related-rail"
           gap={12}
           head={

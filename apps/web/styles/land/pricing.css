@@ -251,4 +251,34 @@
       display: none;
     }
   }
+
+  /* ── a plan's price on its card (PAGE-TYPES 22): the figure in the display face, 900 italic,
+     tabular, and it is what rolls; the words around it are Barlow. Arabic: upright, Latin digits. ── */
+  .ld-price .ld-price-fig {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground);
+  }
+  /* the roll's digit columns are spans: they take the figure's type, not the small words' */
+  .ld-price .ld-price-fig span {
+    font-size: inherit;
+    color: inherit;
+  }
+  .ld-price .ld-price-w {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .ld-price .ld-price-fig {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    text-transform: none;
+  }
+  [lang="ar"] .ld-price .ld-price-w {
+    font-family: var(--font-arabic);
+  }
 }

@@ -1,40 +1,41 @@
 /**
- * The announcement bar above the header (PAGE-TYPES section 11), mounted once by the shell. It
- * carries the founding offer while it is open (before the closing instant, and while places
- * remain); once the places are taken or the date has passed it is not rendered at all. Words: the
- * founding page document's `foundingHero.bar`; facts: the offer and the price book in code.
+ * The announcement bar above the header (PAGE-TYPES section 11), mounted once by the shell. Its
+ * words are the website endpoint's announcement bar for the page (`GET /website/public/promotions`:
+ * tag, sentence with the placeholders already filled, link, dismiss label, aria label and
+ * `dismissKey`); when the endpoint returns none, nothing is drawn. Only when it does not answer is
+ * the founding offer's wording of the page document drawn (while the offer is open), so the bar
+ * never disappears silently; that fallback is recorded (`lib/website/client.ts`).
+ *
+ * The shell renders once for every page and cannot know the path, so the server draws the two
+ * answers every page needs (the home page, and a page with no promotion of its own) and the client
+ * part picks by the visitor's path, asking for the page's own answer only on a page that is neither
+ * (one cached call, `announcement-action.ts`). The pages stay static with the 60 s revalidation.
  */
 import type { Locale } from "@/lib/i18n/locale";
 
-import { foundingNow } from "../sections/founding/load";
-import { CLOSES_AT, OFFER_KEY, offerText } from "../sections/founding/offer";
+import { announcementFor, SITEWIDE_PATH } from "../sections/founding/announcement";
 import { AnnouncementBarView } from "./announcement-bar-client";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
 
 export async function AnnouncementBar({ locale }: { locale: Locale }) {
-  const now = await foundingNow(locale);
-  if (!now || now.state !== "open") return null;
-  const { bar } = now.hero;
+  const [home, sitewide] = await Promise.all([
+    announcementFor("/", locale),
+    announcementFor(SITEWIDE_PATH, locale),
+  ]);
   // A visitor who closed it never sees it come back: this runs before the first paint (the bar is
   // above it in the document) and the stylesheet hides the bar, so nothing shifts when it goes.
-  const hideIfClosed = `try{if(window.localStorage.getItem(${JSON.stringify(
+  // It reads the key of the bar this page would show (home: the home one, elsewhere: the site-wide).
+  const hideIfClosed = `try{var p=location.pathname.replace(/^\\/(ar|ru|en)(?=\\/|$)/,"").replace(/\\/$/,"")||"/";var k=p==="/"?${JSON.stringify(
+    home?.dismissKey ?? null,
+  )}:${JSON.stringify(
+    sitewide?.dismissKey ?? null,
+  )};if(k&&window.localStorage.getItem(${JSON.stringify(
     ANNOUNCEMENT_STORAGE_KEY,
-  )})===${JSON.stringify(OFFER_KEY)})document.documentElement.setAttribute(${JSON.stringify(
-    ANNOUNCEMENT_OFF_ATTR,
-  )},"")}catch(e){}`;
+  )})===k)document.documentElement.setAttribute(${JSON.stringify(ANNOUNCEMENT_OFF_ATTR)},"")}catch(e){}`;
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: hideIfClosed }} />
-      <AnnouncementBarView
-        closesAt={CLOSES_AT}
-        dismiss={bar.dismiss}
-        label={bar.label}
-        link={bar.link}
-        offerKey={OFFER_KEY}
-        places={now.left == null ? null : offerText(bar.placesLeft, now.values, now.left)}
-        tag={bar.chip}
-        text={offerText(bar.text, now.values)}
-      />
+      <AnnouncementBarView home={home} locale={locale} sitewide={sitewide} />
     </>
   );
 }

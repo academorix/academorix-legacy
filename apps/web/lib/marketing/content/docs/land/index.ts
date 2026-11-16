@@ -26,6 +26,7 @@ import { DOCS as FLOWS } from "./flows";
 import { DOCS as MODULES } from "./modules";
 import { DOCS as OVERSIGHT } from "./oversight";
 import { DOCS as INTEGRATIONS } from "./integrations";
+import { DOCS as ADDONS } from "./addons";
 
 export const LAND_DOCS: AnyDoc[] = [
   ...HOME,
@@ -50,4 +51,5 @@ export const LAND_DOCS: AnyDoc[] = [
   ...MODULES,
   ...OVERSIGHT,
   ...INTEGRATIONS,
+  ...ADDONS,
 ];

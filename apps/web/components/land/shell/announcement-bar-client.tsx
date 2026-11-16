@@ -1,10 +1,15 @@
 "use client";
 
 import { Xmark } from "@gravity-ui/icons";
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+import type { Locale } from "@/lib/i18n/locale";
 
 import { More } from "../kit/base";
-import { ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
+import type { BarWords } from "../sections/founding/announcement";
+import { announcementForPath } from "./announcement-action";
+import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
 
 /** Fired in this tab when the bar is closed (the `storage` event covers other tabs). */
 const CHANGED = "ax:announcement";
@@ -26,13 +31,22 @@ function subscribe(notify: () => void) {
   };
 }
 
-/** Closed in this page view when storage is blocked. */
-let closedHere = false;
+/** Keys closed in this page view when storage is blocked. */
+const closedHere = new Set<string>();
+
+/** The page's path as the backend matches it: no language prefix, no trailing slash. */
+const pageOf = (pathname: string | null): string =>
+  (pathname ?? "/").replace(/^\/(ar|ru|en)(?=\/|$)/, "").replace(/\/$/, "") || "/";
 
 /**
  * The announcement bar (PAGE-TYPES section 11; `.ld-annc`): the first thing on a page, above the
  * header, on ink: a lime tag, one sentence, one link and a close button. It scrolls away with the
- * page and stays closed for the visitor once closed.
+ * page and stays closed for the visitor once closed (remembered by the promotion's `dismissKey`, so
+ * a revised promotion shows again).
+ *
+ * The server sends the home page's bar and the site-wide one; this picks by the visitor's path and,
+ * on any other page, asks for that page's own answer once (cached 60 s on the server). Until it
+ * answers, the site-wide bar stays, so nothing flickers; a backend that does not answer changes nothing.
  *
  * No layout shift: the server renders it, and a closed one is hidden before first paint by the
  * inline script that sets `data-annc-off` on `<html>` (CSS hides it); this component then leaves
@@ -40,59 +54,79 @@ let closedHere = false;
  * link carries the message.
  */
 export function AnnouncementBarView({
-  tag,
-  text,
-  places,
-  link,
-  label,
-  dismiss,
-  offerKey,
-  closesAt,
+  home,
+  sitewide,
+  locale,
 }: {
-  tag: string;
-  text: string;
-  /** "3 places left." or null when the count is unknown. */
-  places: string | null;
-  link: { label: string; href: string };
-  label: string;
-  dismiss: string;
-  /** Closing it is remembered for this key: a new offer shows the bar again. */
-  offerKey: string;
-  closesAt: string;
+  home: BarWords | null;
+  sitewide: BarWords | null;
+  locale: Locale;
 }) {
+  const path = pageOf(usePathname());
+  const [asked, setAsked] = useState<Record<string, BarWords | null>>({});
+  // A fallback bar is the same on every page: there is no endpoint to ask.
+  const fallback = home?.source === "fallback" || sitewide?.source === "fallback";
+  const ask = path !== "/" && !fallback && !(path in asked);
+
+  useEffect(() => {
+    if (!ask) return;
+    let live = true;
+    announcementForPath(path, locale)
+      .then((answer) => {
+        if (live && answer !== "unavailable") setAsked((a) => ({ ...a, [path]: answer }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [ask, path, locale]);
+
+  const bar = path === "/" ? home : path in asked ? asked[path]! : sitewide;
+  const key = bar?.dismissKey ?? null;
   const hidden = useSyncExternalStore(
     subscribe,
-    () => closedHere || read() === offerKey || Date.now() > new Date(closesAt).getTime(),
-    () => false,
+    () =>
+      !bar ||
+      closedHere.has(bar.dismissKey) ||
+      read() === bar.dismissKey ||
+      (bar.endsAt !== null && Date.now() > new Date(bar.endsAt).getTime()),
+    () => !bar,
   );
-  if (hidden) return null;
+
+  // The inline script hid the page's bar for a key it knew; a different bar (another page's own
+  // promotion, a revision) is not closed, so the stylesheet's hiding must go.
+  useEffect(() => {
+    if (!hidden) document.documentElement.removeAttribute(ANNOUNCEMENT_OFF_ATTR);
+  }, [hidden, key]);
+
+  if (!bar || hidden) return null;
 
   const close = () => {
     try {
-      window.localStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, offerKey);
+      window.localStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, bar.dismissKey);
     } catch {
       // Storage blocked: closed for this page view only.
-      closedHere = true;
+      closedHere.add(bar.dismissKey);
     }
     window.dispatchEvent(new Event(CHANGED));
   };
 
   return (
-    <div aria-label={label} className="ld-annc dark" role="region">
+    <div aria-label={bar.label} className="ld-annc dark" role="region">
       <p className="ld-annc-in">
-        <span className="ld-annc-tag">{tag}</span>
+        <span className="ld-annc-tag">{bar.tag}</span>
         <span className="ld-annc-text">
-          {text}
-          {places ? <b> {places}</b> : null}
+          {bar.text}
+          {bar.places ? <b> {bar.places}</b> : null}
         </span>
-        <More className="ld-annc-more" href={link.href} track="announcement.link">
-          {link.label}
+        <More className="ld-annc-more" href={bar.link.href} track="announcement.link">
+          {bar.link.label}
         </More>
       </p>
       <button
-        aria-label={dismiss}
+        aria-label={bar.dismiss}
         className="ld-annc-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={dismiss}
+        title={bar.dismiss}
         type="button"
         onClick={close}
       >

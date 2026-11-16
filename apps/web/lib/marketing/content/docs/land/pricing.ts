@@ -1137,7 +1137,7 @@ const PRICING: PageDoc = {
       yearlyLine: "{price} yearly",
       fromLine: "from {price}",
       agreed: "yearly price agreed",
-      current: "Shown above",
+      currentLabel: "Shown above",
       points: [
         `Monthly prices; yearly billing charges ${word(ANNUAL_MONTHS_CHARGED)} months for twelve`,
         "No VAT charged on Academorix plans",

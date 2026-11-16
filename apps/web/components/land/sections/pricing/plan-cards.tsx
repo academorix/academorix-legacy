@@ -17,7 +17,9 @@ import { Status } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { CurrencyPicker } from "../../util/preferences";
 import { useSiteCopy } from "../../util/site-copy";
+import { Amounts } from "./amounts";
 import { formatPrice } from "./format";
+import { PriceLine } from "./price-line";
 import { BillingSwitch } from "./controls";
 import { PricingCurrencyPicker } from "./currency-picker";
 import { billed, formatFee, priceIn, type Billing } from "./pricing-math";
@@ -119,25 +121,30 @@ function PlanCard({
       <div className="flex min-h-[64px] flex-col gap-1.5">
         {p ? (
           <>
-            <p className="ld-price">
-              <b>{formatPrice(p.perMonth)}</b>
-              <span>{land.perMonth}</span>
-            </p>
+            <PriceLine perMonth={land.perMonth} price={formatPrice(p.perMonth)} />
             <p className="ld-fine text-muted tabular-nums">
-              {billing === "annual" && plan.monthly
-                ? fill(land.monthlyLine, { price: formatPrice(priceIn(plan.monthly, currency)) })
-                : plan.yearly
-                  ? fill(land.yearlyLine, { price: formatPrice(priceIn(plan.yearly, currency)) })
-                  : null}
+              <Amounts
+                text={
+                  billing === "annual" && plan.monthly
+                    ? fill(land.monthlyLine, {
+                        price: formatPrice(priceIn(plan.monthly, currency)),
+                      })
+                    : plan.yearly
+                      ? fill(land.yearlyLine, {
+                          price: formatPrice(priceIn(plan.yearly, currency)),
+                        })
+                      : ""
+                }
+              />
             </p>
           </>
         ) : (
           <>
-            <p className="ld-price">
-              <span>{land.from}</span>
-              <b>{plan.fromPrice ? formatPrice(priceIn(plan.fromPrice, currency)) : t.custom}</b>
-              <span>{land.perMonth}</span>
-            </p>
+            <PriceLine
+              from={land.from}
+              perMonth={land.perMonth}
+              price={plan.fromPrice ? formatPrice(priceIn(plan.fromPrice, currency)) : t.custom}
+            />
             <p className="ld-fine text-muted">{land.contractLine}</p>
           </>
         )}

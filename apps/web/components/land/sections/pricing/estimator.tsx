@@ -25,7 +25,9 @@ import { fill } from "@/lib/marketing/copy";
 import { More } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { useSiteCopy } from "../../util/site-copy";
+import { Amounts } from "./amounts";
 import { formatAmount, formatPrice } from "./format";
+import { PriceLine } from "./price-line";
 import { BillingSwitch, Stepper } from "./controls";
 import { billed, formatFee, priceIn, quote, type Billing, type Quote } from "./pricing-math";
 import { usePricing } from "./state";
@@ -248,15 +250,16 @@ export function PricingEstimator({
                   {best.q.plan.name}
                 </span>
               </p>
-              <p className="ld-price">
-                <span className="sr-only">{labels.pricing.estimateSr}</span>
-                <b>{formatPrice(best.total)}</b>
-                <span>
-                  {s.billing === "annual"
+              <span className="sr-only">{labels.pricing.estimateSr}</span>
+              <PriceLine
+                perMonth={
+                  s.billing === "annual"
                     ? labels.pricing.perMonthBilledYearly
-                    : (land?.perMonth ?? labels.pricing.perMonthBilledMonthly)}
-                </span>
-              </p>
+                    : (land?.perMonth ?? labels.pricing.perMonthBilledMonthly)
+                }
+                price={formatPrice(best.total)}
+                roll={false}
+              />
               <dl className="pr-bill-rows rounded-(--radius) border border-separator">
                 <div>
                   <dt>
@@ -306,13 +309,17 @@ export function PricingEstimator({
                 ) : null}
               </dl>
               <p className="ld-small text-muted">
-                {land ? fill(land.perAthlete, { price: formatPrice(perAthlete) }) : null}{" "}
+                {land ? (
+                  <Amounts text={fill(land.perAthlete, { price: formatPrice(perAthlete) })} />
+                ) : null}{" "}
                 {land && best.q.plan.paymentFeeBps !== null
                   ? fill(land.cardFee, { fee: formatFee(best.q.plan.paymentFeeBps) })
                   : null}{" "}
-                {land && next && nextPrice
-                  ? fill(land.nextPlan, { plan: next.name, price: formatPrice(nextPrice) })
-                  : null}
+                {land && next && nextPrice ? (
+                  <Amounts
+                    text={fill(land.nextPlan, { plan: next.name, price: formatPrice(nextPrice) })}
+                  />
+                ) : null}
               </p>
               <Actions>
                 {section.cta ? (
@@ -334,9 +341,11 @@ export function PricingEstimator({
               {custom?.fromPrice ? (
                 <p className="font-semibold tabular-nums">
                   {custom.name}:{" "}
-                  {fill(labels.pricing.fromPerMonth, {
-                    price: formatPrice(priceIn(custom.fromPrice, s.currency)),
-                  })}
+                  <Amounts
+                    text={fill(labels.pricing.fromPerMonth, {
+                      price: formatPrice(priceIn(custom.fromPrice, s.currency)),
+                    })}
+                  />
                 </p>
               ) : null}
               <Actions>

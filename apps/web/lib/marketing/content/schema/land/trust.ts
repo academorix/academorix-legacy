@@ -104,6 +104,25 @@ export interface ResidencyPin {
   chip?: string;
   /** ISO code of the flag (`AE`, `SA`, `US`, `EU`); a registry region gives its own. */
   flag?: string;
+  /** What happens there, for the point's popover: stored, or processed only and not kept. */
+  happens?: string;
+  /** The provider and its region, for the popover ("Amazon Web Services, me-central-1"). */
+  providerRegion?: string;
+}
+
+/**
+ * The words of a map point's popover (PAGE-TYPES 23, "the data map"): the labels over what happens
+ * at the point and over its provider's region, the link to the Trust page, the close button.
+ */
+export interface TrustMapCard {
+  /** "What happens here". */
+  happensLabel: string;
+  /** "Provider and region". */
+  providerLabel: string;
+  /** The link to the Trust page (a link that stays on the site). */
+  link: { label: string; href: string };
+  /** The popover's close button, e.g. "Close". */
+  close: string;
 }
 
 /**
@@ -122,6 +141,8 @@ export interface ResidencyHeroSection extends SectionBase {
     label: string;
     pins: ResidencyPin[];
     lift: { label: string; title: string; body: string };
+    /** The popover that opens on a point (hover, focus or tap). */
+    card?: TrustMapCard;
     /** The phone's legend: one line per place group. */
     legend: { name: string; flag?: string; chip?: string; body?: string; key?: string }[];
   };
@@ -208,6 +229,10 @@ export interface TrustPlace {
   listWhere?: string;
   /** The list's points, where they differ from the map card's `points` (shorter lines). */
   listPoints?: string[];
+  /** What happens there, for the point's popover: stored, or processed only and not kept. */
+  happens?: string;
+  /** The provider and its region ("Amazon Web Services, {cloudRegion}"); `{cloudRegion}` is filled from the registry. */
+  providerRegion?: string;
 }
 
 /** The words of the residency map: places, legend, controls and the list under it. */
@@ -220,6 +245,8 @@ export interface TrustResidencyMap {
   home: { label: string; body: string; points: string[] };
   /** Over the list of what is stored, in the stored region's card ("Stored here"). */
   storedLabel: string;
+  /** The popover of a point (hover, focus or tap): its labels, the link to the Trust page, close. */
+  card?: TrustMapCard;
   places: TrustPlace[];
   legend: { stored: string; ai: string; sub: string; future: string };
   /** "Use Tab to move between places". */

@@ -5,7 +5,7 @@ import { fill } from "@/lib/marketing/copy";
 import { prevNextOf } from "@/lib/marketing/product-bar";
 
 import { PrevNext } from "../kit/prev-next";
-import { offerValues } from "../sections/founding/offer";
+import { offerValuesNow } from "../sections/founding/offer";
 import { ProductBarClient } from "./product-bar-client";
 
 /**
@@ -50,7 +50,7 @@ export async function PrevNextFor({
   const copy = settings.land.next;
   // The founding offer's line carries tokens (plan, price, months, places): filled from the price
   // book, never typed.
-  const values = offerValues(locale);
+  const values = await offerValuesNow(locale);
   const line = <T extends { brief?: string }>(card: T): T =>
     card.brief?.includes("{") ? { ...card, brief: fill(card.brief, values) } : card;
   return (

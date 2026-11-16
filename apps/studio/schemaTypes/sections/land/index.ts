@@ -21,6 +21,10 @@ import { SECTIONS as FLOWS } from "./flows";
 import { SECTIONS as MODULES } from "./modules";
 import { SECTIONS as OVERSIGHT } from "./oversight";
 import { SECTIONS as INTEGRATIONS } from "./integrations";
+import { SECTIONS as ADDONS } from "./addons";
+import { SECTIONS as ADDONS_B } from "./addons-b";
+import { SECTIONS as ADDONS_BRAND } from "./addons-brand";
+import { SECTIONS as ADDONS_STUDIO } from "./addons-studio";
 
 export const LAND_AREA_SECTIONS = [
   ...HOME,
@@ -45,4 +49,8 @@ export const LAND_AREA_SECTIONS = [
   ...MODULES,
   ...OVERSIGHT,
   ...INTEGRATIONS,
+  ...ADDONS,
+  ...ADDONS_B,
+  ...ADDONS_BRAND,
+  ...ADDONS_STUDIO,
 ];

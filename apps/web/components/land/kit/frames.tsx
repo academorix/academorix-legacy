@@ -42,6 +42,23 @@ const flushed = (flush?: FrameFlush) =>
     (e) => `lk-flush-${e}`,
   );
 
+/**
+ * Card-row anchoring (PAGE-TYPES section 21.1). A frame in a card's picture area stands on the
+ * card body: `body` runs down to the body's top edge and is cut straight there (no radius, no
+ * shadow, no fade on that edge); `end` / `start` bleed off that side of the card instead, for every
+ * card of the row. Put the frame in a `PicArea` (24 px from the picture area's top and sides).
+ * Never anchor one card's frame and float the next one's.
+ */
+export type FrameAnchor = "body" | "end" | "start";
+const anchored = (anchor?: FrameAnchor) =>
+  anchor === "body"
+    ? ["lk-anchor-body", "lk-flush-b"]
+    : anchor === "end"
+      ? ["lk-anchor-end", "lk-flush-b", "lk-flush-r"]
+      : anchor === "start"
+        ? ["lk-anchor-start", "lk-flush-b", "lk-flush-l"]
+        : [];
+
 /** The console's own hosts: their address does not matter, so their screens go bare. */
 const CONSOLE_HOSTS = /^(app|ops|console|oversight)\.academorix\.(com|online)(\/|$)/;
 
@@ -53,6 +70,7 @@ export function BrowserFrame({
   bar,
   tray,
   flush,
+  anchor,
 }: {
   /** The real host in the address pill: `app.academorix.com`, `<slug>.academorix.com`. */
   url?: string;
@@ -68,21 +86,30 @@ export function BrowserFrame({
   tray?: boolean;
   /** Edges the section cuts (straight, no shadow). */
   flush?: FrameFlush;
+  /** Stand on a card's body (see `FrameAnchor`). */
+  anchor?: FrameAnchor;
 }) {
   const showBar = bar ? bar === "address" : Boolean(url && !CONSOLE_HOSTS.test(url));
   return (
     <div
       className={cn(
         "ld-browser",
-        !showBar && "fr-bare",
+        showBar ? "fr-address" : "fr-bare",
         tray && "fr-tray",
         ...flushed(flush),
+        ...anchored(anchor),
         themed(theme),
         className,
       )}
     >
       {showBar ? (
+        // 36 px toolbar: three neutral dots, the address pill (a lock and the real host), nothing else
         <div aria-hidden="true" className="ld-bbar" dir="ltr">
+          <span className="ld-windots lk-dots">
+            <i />
+            <i />
+            <i />
+          </span>
           {url ? (
             <span className="ld-url">
               <Lock />
@@ -103,6 +130,7 @@ export function WindowFrame({
   className,
   tray,
   flush,
+  anchor,
 }: {
   /** The window's real title, e.g. "Academorix". */
   title?: string;
@@ -113,6 +141,8 @@ export function WindowFrame({
   tray?: boolean;
   /** Edges the section cuts (straight, no shadow). */
   flush?: FrameFlush;
+  /** Stand on a card's body (see `FrameAnchor`). */
+  anchor?: FrameAnchor;
 }) {
   return (
     <div
@@ -120,6 +150,7 @@ export function WindowFrame({
         "ld-browser ld-window",
         tray && "fr-tray",
         ...flushed(flush),
+        ...anchored(anchor),
         themed(theme),
         className,
       )}
@@ -229,21 +260,62 @@ export function PhoneCrop({
   );
 }
 
-/** One element lifted out in front of a frame at full size (`lk-lift`); place it with `style`. */
+/** Which edge of its frame a lifted element hangs over. */
+export type LiftEdge = "start" | "end" | "top" | "bottom";
+
+/**
+ * One element lifted out in front of a frame at full size (`lk-lift`; PAGE-TYPES section 21.3).
+ * One per frame. Never a device (no bezel: a phone or tablet inside a lift is drawn bare), radius
+ * 12, a hairline and the soft stacked shadow. It hangs over the frame's edge by 24 to 40 px
+ * (`hang`, clamped) and the caller keeps it 24 px or more inside the card or section, never under
+ * the page header and never over the frame's first line. `edge` places it with logical insets;
+ * without `edge` the caller places it with `style` or a class, as before.
+ */
 export function Lift({
   children,
   style,
   className,
+  edge,
+  hang = 32,
 }: {
   children: ReactNode;
   style?: CSSProperties;
   className?: string;
+  edge?: LiftEdge;
+  /** px the element hangs over the frame's edge, 24 to 40. */
+  hang?: number;
 }) {
+  const h = Math.min(Math.max(hang, 24), 40);
+  const at: CSSProperties | undefined = edge
+    ? {
+        ...(edge === "end" ? { insetInlineEnd: -h } : null),
+        ...(edge === "start" ? { insetInlineStart: -h } : null),
+        ...(edge === "top" ? { insetBlockStart: -h } : null),
+        ...(edge === "bottom" ? { insetBlockEnd: -h } : null),
+      }
+    : undefined;
   return (
-    <div className={cn("lk-lift", className)} style={style}>
+    <div className={cn("lk-lift", className)} style={{ ...at, ...style }}>
       {children}
     </div>
   );
+}
+
+/**
+ * The picture area of a card whose frame is anchored (`FrameAnchor`): the frame stands on the card
+ * body, 24 px from this area's top and sides. Use it in every card of the row, with the same
+ * `anchor`; the card's body follows it.
+ */
+export function PicArea({
+  anchor = "body",
+  children,
+  className,
+}: {
+  anchor?: FrameAnchor;
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={cn("lk-anchor-pic", `is-${anchor}`, className)}>{children}</div>;
 }
 
 export function TabletFrame({

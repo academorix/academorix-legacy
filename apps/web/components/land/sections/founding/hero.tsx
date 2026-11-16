@@ -22,7 +22,7 @@ import {
   offerPriceParts,
   offerState,
   offerText,
-  offerValues,
+  offerValuesNow,
   type OfferState,
 } from "./offer";
 
@@ -51,7 +51,7 @@ function OfferCard({
   id: string;
 }) {
   const { card } = section;
-  const parts = offerPriceParts();
+  const parts = offerPriceParts(values);
   const places = Number(values.places?.replace(/\D/g, "") || 0);
   return (
     <aside aria-labelledby={`${id}-card`} className="fd-offer">
@@ -211,7 +211,7 @@ function ClosedHero({
 
 export async function FoundingHero({ section, site }: SectionProps<FoundingHeroSection>) {
   const id = section.anchor ?? section._key;
-  const values = offerValues(site.locale);
+  const values = await offerValuesNow(site.locale);
   const left = await foundingPlacesLeft();
   const state = offerState(section.placesTaken, left);
   const ended = <ClosedHero id={id} kind="ended" section={section} values={values} />;

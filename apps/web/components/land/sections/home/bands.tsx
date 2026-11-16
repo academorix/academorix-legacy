@@ -25,6 +25,7 @@ import { AiMark } from "../../brand/ai-mark";
 import { Icon } from "../../brand/icon";
 import { Cap, Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "../../kit/base";
 import { Lift, PhoneCrop } from "../../kit/frames";
+import { SiteLink } from "../../kit/link";
 import { MotionRuntime, Roll, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
@@ -250,14 +251,13 @@ export function TrustLogos({ section }: SectionProps<TrustLogosSection>) {
           return (
             <li key={l.name} className="ld-logo bg-surface">
               {l.href ? (
-                <a
+                <SiteLink
                   className="rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   href={l.href}
-                  rel="noopener noreferrer"
-                  target="_blank"
+                  mark={false}
                 >
                   {img}
-                </a>
+                </SiteLink>
               ) : (
                 img
               )}
@@ -283,7 +283,7 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
   const id = section.anchor ?? section._key;
   const shot = section.shot;
   return (
-    <Section head={false} id={id} tone={section.tone ?? "night"}>
+    <Section head={false} id={id} tone={section.tone ?? "default"}>
       <div className="ld-frow">
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}

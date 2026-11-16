@@ -758,7 +758,12 @@ export function TrustClosing({ section }: SectionProps<TrustClosingSection>) {
     c ? [{ ...c, v: CLOSING_VARIANT[c.variant ?? (i ? "secondary" : "primary")] }] : [],
   );
   return (
-    <section aria-labelledby={`${id}-heading`} className="lk-cta tr-anchor" id={id}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="lk-cta tr-anchor"
+      data-ld-lime-slab=""
+      id={id}
+    >
       <Bars className="lk-cta-bars" size="sm" />
       <div className="ld-wrap lk-cta-grid">
         <div className="flex min-w-0 flex-col items-start gap-5">

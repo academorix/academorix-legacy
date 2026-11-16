@@ -329,7 +329,12 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
   const fine = section.fine;
   const night = section.tone === "night";
   return (
-    <section aria-labelledby={`${id}-heading`} className={cn("lk-cta", night && "dark")} id={id}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className={cn("lk-cta", night && "dark")}
+      data-ld-lime-slab=""
+      id={id}
+    >
       <Bars className="lk-cta-bars" size="sm" />
       <div className="ld-wrap lk-cta-grid">
         <div className="flex min-w-0 flex-col items-start gap-5">

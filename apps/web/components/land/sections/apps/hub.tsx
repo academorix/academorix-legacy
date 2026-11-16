@@ -8,7 +8,6 @@
  */
 import {
   ArrowDownToLine,
-  ArrowUpRightFromSquare,
   Globe,
   LogoLinux,
   LogoMacos,
@@ -25,6 +24,7 @@ import { getDownloadLinks } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
 
 import { Eyebrow, Head, Picto, Status, Title } from "../../kit/base";
+import { ExternalMark, SiteLink } from "../../kit/link";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { LeadPanel, type LeadAction } from "./lead";
@@ -313,17 +313,16 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
                 ))}
               </ul>
               {section.web.note ? <p className="ld-fine text-muted">{section.web.note}</p> : null}
-              <a
+              <SiteLink
                 className={outline}
                 data-cta="download.console"
                 href={section.web.cta.href}
-                rel="noopener noreferrer"
-                target="_blank"
+                mark={false}
+                newTabLabel={newTab}
               >
                 {section.web.cta.label}
-                <ArrowUpRightFromSquare aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-                <span className="sr-only"> {newTab}</span>
-              </a>
+                <ExternalMark />
+              </SiteLink>
             </article>
           </div>
         </div>

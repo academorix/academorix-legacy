@@ -8,7 +8,7 @@
     --mod-ground: var(--background);
   }
   .mod-sec.alt {
-    --mod-ground: var(--surface-secondary);
+    --mod-ground: var(--ld-band, var(--background));
   }
   .mod-hero {
     --mod-hero-ground-end: color-mix(in oklch, var(--mark) 9%, var(--surface-secondary));
@@ -150,43 +150,6 @@
     line-height: 1.25;
   }
 
-  /* ── hairline column guides (the wrap's edges and its thirds, or a 5 to 7 split) ─────────────── */
-  .mod-guides {
-    position: absolute;
-    z-index: 0;
-    inset-block: 0;
-    inset-inline: calc(max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2) - 24px);
-    pointer-events: none;
-  }
-  .mod-guides i {
-    position: absolute;
-    inset-block: 0;
-    width: 1px;
-    background: var(--separator);
-  }
-  .mod-guides i:nth-child(1) {
-    inset-inline-start: 0;
-  }
-  .mod-guides i:nth-child(2) {
-    inset-inline-start: 33.333%;
-  }
-  .mod-guides i:nth-child(3) {
-    inset-inline-start: 66.667%;
-  }
-  .mod-guides i:nth-child(4) {
-    inset-inline-end: 0;
-  }
-  .mod-guides.is-split {
-    inset-inline: max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2);
-  }
-  .mod-guides.is-split i:nth-child(2) {
-    inset-inline-start: 41.667%;
-  }
-  .mod-guides.is-split i:nth-child(3) {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-
   /* ── hero ────────────────────────────────────────────────────────────────────────────────────── */
   .mod-hero {
     position: relative;
@@ -258,6 +221,19 @@
   }
   .mod-head .ld-more {
     align-self: flex-start;
+  }
+  /* a centred head: label, title and lede on the middle (PAGE-TYPES 20: sections change shape) */
+  .mod-head.is-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-width: 760px;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .mod-head.is-center .ld-more {
+    align-self: center;
   }
 
   /* ── overview figures ────────────────────────────────────────────────────────────────────────── */
@@ -603,7 +579,7 @@
     flex: 1;
     gap: 6px;
     padding: 16px;
-    background: var(--surface-secondary);
+    background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
 
@@ -660,12 +636,12 @@
     height: 12px;
   }
 
-  /* ── closing band (light) ────────────────────────────────────────────────────────────────────── */
+  /* ── closing band (the lime slab; its ink scope is at the end of land.css) ────────────────────────────────────────────────────────────────────── */
   .mod-cta {
     position: relative;
     overflow: hidden;
     padding: var(--ld-sec) var(--ld-gutter);
-    background-color: var(--surface-secondary);
+    background-color: var(--volt);
     background-image: radial-gradient(
       color-mix(in oklch, var(--foreground) 7%, transparent) 1px,
       transparent 1px
@@ -693,15 +669,6 @@
   /* ── the bold look (Enrolment, Staff boards) ─────────────────────────────────────────────────── */
   .mod-sec.is-bold {
     position: relative;
-  }
-  .mod-sec.is-bold + .mod-sec.is-bold::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    inset-inline: max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2);
-    height: 1px;
-    background: var(--separator);
   }
   .mod-sec.is-bold .ld-h2 {
     font: italic 900 clamp(38px, 3.61vw, 52px) / 0.95 var(--font-display);
@@ -771,9 +738,6 @@
     }
   }
   @media (max-width: 767px) {
-    .mod-guides {
-      display: none;
-    }
     .mod-hero {
       padding-top: calc(56px + 32px);
     }
@@ -1573,4 +1537,82 @@
   100% {
     scale: 1;
   }
+}
+
+/* ── the hero scenes' lifted parts (PAGE-TYPES 21.3) ─────────────────────────────────────────────
+   The scene is 1200 wide and its frame 1120 (40 px each side). A lifted part hangs 32 px over the
+   frame's side edge and stays 8 px inside the scene, which is 24 px or more inside the section
+   (the page gutter is 20 px or more and the scene never reaches it). The captured parts hung
+   46 px over the start edge (outside the scene) and 10 px over the end edge. `!important` is the
+   only way past the inline offsets written when the board was captured. */
+.axl .lm-bleed > .hx-fl[style*="inset-inline-start:-6px"] {
+  inset-inline-start: 8px !important;
+}
+.axl .lm-bleed > .hx-fl[style*="inset-inline-start:852px"][style*="width:290px"] {
+  inset-inline-start: 902px !important;
+}
+.axl .lm-bleed > .hx-fl[style*="inset-inline-start:852px"][style*="width:318px"] {
+  inset-inline-start: 874px !important;
+}
+.axl .lm-bleed > .hx-fl[style*="inset-inline-start:884px"] {
+  inset-inline-start: 924px !important;
+}
+/* the check-in station: a lifted card with a thin neutral edge, never a thick black bezel
+   (PAGE-TYPES 21.3: when the tablet is the subject, the kit's tablet edge) */
+.axl .hx-fl.hx-tab {
+  padding: 4px;
+  background: var(--surface-secondary);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent),
+    0 2px 4px -1px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 14px 28px -12px color-mix(in oklch, var(--ink) 20%, transparent),
+    0 40px 64px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+}
+.axl .hx-fl.hx-tab .hx-tab-s {
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+/* ── frames that start at their own first line (PAGE-TYPES 21.2) ─────────────────────────────────
+   Two captured screens were placed with a negative offset, so their frame began mid-way (half
+   KPI tiles, half a row of facts). Each now starts at the screen's own heading, is cut at the
+   bottom only, and drops the lines that sit between the heading and the moment the sentence is
+   about, so that moment still shows inside the same box. The board still draws the cut
+   (canvas-v21-4 LandModuleScheduleP3), so the crop lives here. */
+.mm-schedule-case .axl .lm-case-s .lm-sc {
+  top: 28px !important;
+}
+.mm-schedule-case .axl .lm-sc .grid:has(> .sheet.kpi),
+.mm-schedule-case .axl .lm-sc .sch-box > li:nth-child(3),
+.mm-schedule-case .axl .lm-sc .sch-box > li:nth-child(4) {
+  display: none;
+}
+.mm-schedule-timetable-2 .axl .lm-fr .lm-sc {
+  top: 28px !important;
+}
+.mm-schedule-timetable-2 .axl .lm-sc dl.dl > :nth-child(n + 3) {
+  display: none;
+}
+
+/* ── the staff hero's lifted parts (PAGE-TYPES 21.3) ──────────────────────────────────────────────
+   The capture put the credential card and the chip above the scene's top edge (-28 and -22 px), so
+   the live box cut them, and the card sat flush with the scene's end. Now every part is whole:
+   the frame is 1120 wide, each card hangs 32 px over its end edge, nothing covers the frame's
+   first line (the breadcrumb row), and the chip rests by the list it speaks about. */
+.mm-staff-hero .axl .hx-card[style*="top:-28px"] {
+  top: 56px !important;
+  right: 48px !important;
+}
+.mm-staff-hero .axl .hx-card[style*="top:-28px"] .hx-row:last-child {
+  display: none;
+}
+.mm-staff-hero .axl .hx-card[style*="top:372px"] {
+  top: 388px !important;
+  right: 48px !important;
+  height: 312px !important;
+}
+.mm-staff-hero .axl .hx-chip {
+  top: 648px !important;
+  left: 240px !important;
 }

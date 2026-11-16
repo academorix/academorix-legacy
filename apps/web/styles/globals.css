@@ -40,9 +40,21 @@
 @import "./land/apps.css";
 @import "./land/library.css";
 @import "./land/flows.css";
+/* The sixteen add-on pages (/pricing/add-ons/<slug>): shared parts and one block per page. */
+@import "./land/addons.css";
+@import "./land/addons-showcase-studio.css";
+/* Own domain, White label, Own email sender, Own WhatsApp number: their own parts. */
+@import "./land/addons-brand.css";
+@import "./land/addons-sms-sender.css";
+/* Developer API, Live streaming, Ads connector, Background check: their own parts. */
+@import "./land/addons-developer-tools.css";
+/* Right to left and Arabic: the marker never cut, upright display type (PAGE-TYPES 22, 25). */
+@import "./land/rtl.css";
 /* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
 @import "./land/motion.css";
 @import "./land/help-chat.css";
+/* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
+@import "./land/kit-rules.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 

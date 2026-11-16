@@ -263,13 +263,6 @@
       padding-block: calc(48px + 24px) 64px;
     }
   }
-  .csl-guides {
-    position: absolute;
-    inset-block: 0;
-    inset-inline: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
-    pointer-events: none;
-    border-inline: 1px solid var(--separator);
-  }
   .csl-hero-wrap {
     position: relative;
     display: flex;
@@ -373,7 +366,6 @@
     color: var(--muted);
   }
   @media (max-width: 899px) {
-    .csl-guides,
     .csl-hero-desk {
       display: none;
     }

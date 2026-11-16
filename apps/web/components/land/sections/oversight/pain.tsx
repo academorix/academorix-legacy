@@ -11,7 +11,12 @@ export function OvsPain({ section }: SectionProps<OvsPainSection>) {
   const id = anchorOf(section);
   const headingId = `${id}-heading`;
   return (
-    <OvsSec className="ov-sec-pain" id={id} labelledBy={headingId} wrapClassName="ov-stack">
+    <OvsSec
+      className="ov-sec-pain"
+      id={id}
+      labelledBy={headingId}
+      wrapClassName="ov-stack ov-centre"
+    >
       {section.note ? <p className="ld-cap">{section.note}</p> : null}
       <h2 className="ld-h2 ov-pain-h" id={headingId}>
         {section.title}

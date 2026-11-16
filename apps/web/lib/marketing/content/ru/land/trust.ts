@@ -603,6 +603,30 @@ export const STRINGS: Record<string, string> = {
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "Да, по запросу при подключении. Мы также отвечаем на опросники о размещении данных, а если у вашего регулятора свои правила, показываем, как мы их соблюдаем.",
   "Ask us for the details": "Запросите у нас подробности",
+  "What happens here": "Что происходит здесь",
+  "Provider and region": "Поставщик и регион",
+  "Providers on the Trust page": "Поставщики на странице доверия",
+  "Read the Trust page": "Читать страницу доверия",
+  "Stored here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
+    "Хранится здесь: записи, файлы, фото, видео, резервные копии и журналы действий. Больше нигде копий нет.",
+  "Stored here: records, files, video, backups and activity logs.":
+    "Хранится здесь: записи, файлы, видео, резервные копии и журналы действий.",
+  "Amazon Web Services, {cloudRegion}": "Amazon Web Services, {cloudRegion}",
+  "Amazon Web Services, me-central-1": "Amazon Web Services, me-central-1",
+  "Processed only, not kept: the question is answered and the records stay stored in the UAE.":
+    "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в ОАЭ.",
+  "Processed only, not kept: the answer comes back and the records stay in the UAE.":
+    "Только обработка, без хранения: ответ возвращается, а записи остаются в ОАЭ.",
+  "Anthropic, through its API, United States": "Anthropic, через её API, США",
+  "Amazon Bedrock, Stockholm": "Amazon Bedrock, Стокгольм",
+  "Processed only for this one job: delivering the message. Records stay in the UAE.":
+    "Обработка только для одной задачи: доставки сообщения. Записи остаются в ОАЭ.",
+  "Resend and Twilio, United States": "Resend и Twilio, США",
+  "Processed only for this one job: product analytics, with consent and opaque ids.":
+    "Обработка только для одной задачи: аналитика продукта, с согласия и по обезличенным идентификаторам.",
+  "PostHog, European Union": "PostHog, Европейский союз",
+  "Nothing is stored here yet. It opens after its sign-off.":
+    "Здесь пока ничего не хранится. Регион откроется после утверждения.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

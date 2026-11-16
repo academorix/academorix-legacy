@@ -91,7 +91,11 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
 
             <div className="flex flex-col items-start gap-4">
               <h2 className="ld-h3">{labels.getTheApp}</h2>
-              <FlowStoreBadges labels={settings.labels.store} locale={locale} />
+              <FlowStoreBadges
+                labels={settings.labels.store}
+                locale={locale}
+                newTabLabel={settings.labels.library.opensInNewTab}
+              />
               <Actions>
                 <Cta href={home} size="lg" track="share-learn-more" variant="outline">
                   {labels.learnMore}

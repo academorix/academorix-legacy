@@ -4,17 +4,17 @@
  * Help Centre is the separate docs app (help.academorix.com); every link opens it in the
  * visitor's language unless they pick another.
  */
-import { ArrowUpRightFromSquare, Magnifier } from "@gravity-ui/icons";
+import { Magnifier } from "@gravity-ui/icons";
 
 import type { LibraryHelpSection } from "@/lib/marketing/content";
 
 import { Title } from "../../kit/base";
+import { ExternalMark, SiteLink } from "../../kit/link";
 import type { SectionProps } from "../types";
 import { helpHref } from "./data";
 
 export function LibraryHelp({ section, site }: SectionProps<LibraryHelpSection>) {
   const { locale } = site;
-  const newTab = site.settings.labels.library.opensInNewTab;
   const id = section.anchor ?? section._key;
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec tight pt-0!" id={id}>
@@ -26,34 +26,25 @@ export function LibraryHelp({ section, site }: SectionProps<LibraryHelpSection>)
               {section.title ?? ""}
             </Title>
             <p className="ld-body max-w-[46ch] text-muted">{section.body}</p>
-            <a
-              className="rs-hsearch"
-              href={helpHref(locale, "/search")}
-              rel="noopener"
-              target="_blank"
-            >
+            <SiteLink className="rs-hsearch" href={helpHref(locale, "/search")} mark={false}>
               <Magnifier aria-hidden="true" />
               {section.search}
               <span className="rs-host">
                 help.academorix.com
-                <ArrowUpRightFromSquare aria-hidden="true" className="rtl:-scale-x-100" />
+                <ExternalMark />
               </span>
-              <span className="sr-only">{newTab}</span>
-            </a>
+            </SiteLink>
             <span className="rs-langs">
               {section.languages.map((l) => (
-                <a
+                <SiteLink
                   key={l._key}
                   className="ld-chip"
                   href={helpHref(l.locale)}
                   hrefLang={l.locale}
                   lang={l.locale}
-                  rel="noopener"
-                  target="_blank"
                 >
                   {l.label}
-                  <span className="sr-only">{newTab}</span>
-                </a>
+                </SiteLink>
               ))}
             </span>
           </div>
@@ -61,20 +52,14 @@ export function LibraryHelp({ section, site }: SectionProps<LibraryHelpSection>)
             <p className="ld-label text-muted">{section.listTitle}</p>
             <nav aria-label={section.listLabel} className="rs-top5">
               {section.items.map((item, i) => (
-                <a
-                  key={item._key}
-                  href={helpHref(locale, item.path)}
-                  rel="noopener"
-                  target="_blank"
-                >
+                <SiteLink key={item._key} href={helpHref(locale, item.path)} mark={false}>
                   <i aria-hidden="true">{i + 1}</i>
                   <span>
                     <b>{item.title}</b>
                     <small>{item.area}</small>
                   </span>
-                  <ArrowUpRightFromSquare aria-hidden="true" className="rtl:-scale-x-100" />
-                  <span className="sr-only">{newTab}</span>
-                </a>
+                  <ExternalMark />
+                </SiteLink>
               ))}
             </nav>
           </div>

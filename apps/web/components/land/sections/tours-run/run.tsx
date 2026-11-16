@@ -483,9 +483,10 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
     <section
       aria-labelledby={`${id}-heading`}
       className="mod-cta"
+      data-ld-lime-slab=""
       id={id}
       {...motion("wipe", "mark")}
-      style={{ "--wipe-bg": "var(--surface-secondary)" } as CSSProperties}
+      style={{ "--wipe-bg": "var(--volt)" } as CSSProperties}
     >
       <Bars className="mod-cta-bars max-md:hidden" size="sm" />
       <div className="ld-wrap mod-cta-grid">

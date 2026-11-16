@@ -1,35 +1,32 @@
 /**
- * The founding announcement bar for the home page, above the header. Mount it once:
+ * The founding announcement bar for the home page. Mount it once:
  *
  *   <FoundingHomeBar locale={locale} />
  *
- * Shown while the offer is open (before the closing instant, end of 31 December 2026 UAE time,
- * and while places remain); not rendered at all once the places are taken or the date has passed
- * (no "sold out" banner replaces it). The close button hides it in that browser until the offer
- * changes. The places clause appears only when the server returns a number; the site never counts
- * down or guesses. Words: the founding page document's `foundingHero.bar`; facts: the offer and
- * the price book in code (`./offer.ts`).
+ * Words: the website endpoint's announcement bar for `/` (tag, sentence with the placeholders
+ * already filled, link, dismiss label, aria label and `dismissKey`); none returned, nothing is
+ * drawn. Only when the endpoint does not answer: the founding page document's `foundingHero.bar`
+ * while the offer is open, so the bar never disappears silently (`./announcement.ts`). The close
+ * button hides it in that browser until the promotion is revised (its `dismissKey` changes).
  */
 import type { Locale } from "@/lib/i18n/locale";
 
+import { announcementFor } from "./announcement";
 import { FoundingBarView } from "./bar";
-import { foundingNow } from "./load";
-import { CLOSES_AT, OFFER_KEY, offerText } from "./offer";
 
 export async function FoundingHomeBar({ locale }: { locale: Locale }) {
-  const now = await foundingNow(locale);
-  if (!now || now.state !== "open") return null;
-  const { bar } = now.hero;
+  const bar = await announcementFor("/", locale);
+  if (!bar) return null;
   return (
     <FoundingBarView
-      chip={bar.chip}
-      closesAt={CLOSES_AT}
+      chip={bar.tag}
+      closesAt={bar.endsAt}
       dismiss={bar.dismiss}
       label={bar.label}
       link={bar.link}
-      offerKey={OFFER_KEY}
-      places={now.left == null ? null : offerText(bar.placesLeft, now.values, now.left)}
-      text={offerText(bar.text, now.values)}
+      offerKey={bar.dismissKey}
+      places={bar.places}
+      text={bar.text}
     />
   );
 }

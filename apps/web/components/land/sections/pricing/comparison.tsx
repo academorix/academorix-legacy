@@ -23,6 +23,7 @@ import { Head, Status } from "../../kit/base";
 import type { StatusWords } from "../../kit/shot";
 import { Cta } from "../../kit/cta";
 import { useSiteCopy } from "../../util/site-copy";
+import { Amounts } from "./amounts";
 import { formatPrice } from "./format";
 import { BillingSwitch } from "./controls";
 import { billed, priceIn } from "./pricing-math";
@@ -59,7 +60,11 @@ function Cell({ cell, marks }: { cell: PricingCell | undefined; marks?: Marks })
         </span>
       );
     }
-    return <span className="tabular-nums">{cell.text}</span>;
+    return (
+      <span className="tabular-nums">
+        <Amounts text={cell.text} />
+      </span>
+    );
   }
   if (cell === "yes") {
     return (

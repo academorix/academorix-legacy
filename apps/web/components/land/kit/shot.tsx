@@ -15,6 +15,7 @@ import {
   Stage,
   TabletFrame,
   WindowFrame,
+  type FrameAnchor,
   type FrameFlush,
 } from "./frames";
 
@@ -27,7 +28,8 @@ export interface StatusWords {
 function StatusCorner({ status, words }: { status?: ShipStatus; words?: StatusWords }) {
   if (!status || status === "shipped" || !words) return null;
   return (
-    <span className="ld-corner">
+    // Above the frame's top corner, in the flow: never inside frame chrome (PAGE-TYPES 21.4).
+    <span className="lk-shot-chip">
       <Status kind={status}>{words[status]}</Status>
     </span>
   );
@@ -48,6 +50,7 @@ export function Shot({
   tray,
   flush,
   crop,
+  anchor,
 }: {
   shot: ProductShot;
   /** Status words; without them no status chip is drawn. */
@@ -68,6 +71,8 @@ export function Shot({
    * `true` shows the top 58% of the phone, a number sets that share.
    */
   crop?: boolean | number;
+  /** Browser and window frames in a card's picture area: stand on the card body (`PicArea`). */
+  anchor?: FrameAnchor;
 }) {
   const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
   const alt = shot.image?.alt || shot.alt;
@@ -98,20 +103,28 @@ export function Shot({
     <figure className={cn("ld-shot", className)}>
       {shot.frame === "browser" ? (
         <div className="relative">
-          <BrowserFrame bar={bar} flush={cut} theme={theme} tray={inTray} url={shot.url}>
+          {corner}
+          <BrowserFrame
+            anchor={anchor}
+            bar={bar}
+            flush={cut}
+            theme={theme}
+            tray={inTray}
+            url={shot.url}
+          >
             {img}
           </BrowserFrame>
-          {corner}
         </div>
       ) : shot.frame === "window" ? (
         <div className="relative">
-          <WindowFrame flush={cut} theme={theme} title={shot.url} tray={inTray}>
+          {corner}
+          <WindowFrame anchor={anchor} flush={cut} theme={theme} title={shot.url} tray={inTray}>
             {img}
           </WindowFrame>
-          {corner}
         </div>
       ) : (shot.frame === "phone" || shot.frame === "android") && zoom ? (
         <div className="relative">
+          {corner}
           <PhoneCrop
             platform={shot.frame === "android" ? "android" : "ios"}
             show={typeof zoom === "number" ? zoom : undefined}
@@ -119,24 +132,24 @@ export function Shot({
           >
             {img}
           </PhoneCrop>
-          {corner}
         </div>
       ) : shot.frame === "phone" || shot.frame === "android" ? (
         <div className="relative mx-auto w-full max-w-[320px]">
+          {corner}
           <PhoneFrame platform={shot.frame === "android" ? "android" : "ios"} theme={theme}>
             {img}
           </PhoneFrame>
-          {corner}
         </div>
       ) : shot.frame === "tablet" ? (
         <div className="relative">
-          <TabletFrame theme={theme}>{img}</TabletFrame>
           {corner}
+          <TabletFrame theme={theme}>{img}</TabletFrame>
         </div>
       ) : (
         // No device. "detail": a fragment captured bare, set on the stage here. "stage": a
         // composition captured with its own stage panel, shown as it is.
         <div className="relative">
+          {corner}
           {shot.frame === "stage" ? (
             <div className="overflow-hidden rounded-[16px] [&>img]:block [&>img]:h-auto [&>img]:w-full">
               {img}
@@ -144,7 +157,6 @@ export function Shot({
           ) : (
             <Stage>{img}</Stage>
           )}
-          {corner}
         </div>
       )}
       {caption && shot.caption ? <Cap>{shot.caption}</Cap> : null}

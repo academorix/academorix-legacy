@@ -1,9 +1,8 @@
-import { cn } from "@heroui/styles";
-
 import type { HomePlatformSection } from "@/lib/marketing/content";
 
 import { Eyebrow, More, Picto, Title } from "../../kit/base";
 import { BrowserFrame, Lift } from "../../kit/frames";
+import { InverseStage } from "../../kit/inverse-stage";
 import { LiveMoment, MotionRuntime } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import { SmartLink } from "../../util/smart-link";
@@ -26,11 +25,7 @@ export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
   const id = section.anchor ?? section._key;
   const headingId = `${id}-heading`;
   return (
-    <section
-      aria-labelledby={headingId}
-      className={cn("ld-sec tight hm-sec", section.tone === "muted" && "alt")}
-      id={id}
-    >
+    <InverseStage aria-labelledby={headingId} className="ld-sec tight hm-sec" id={id}>
       <MotionRuntime />
       <div className="ld-wrap">
         <div className="hm-head">
@@ -46,6 +41,7 @@ export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
           </div>
         </div>
         <Rail
+          bleed
           className="hm-rail"
           gap={24}
           labels={{
@@ -59,7 +55,7 @@ export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
             <LiveMoment key={c.href + c.title} as="article" className="hm-card" duration={5000}>
               <div className="hm-pic">
                 <div className="hm-fr" data-lift={c.lift ? "" : undefined}>
-                  <BrowserFrame flush="b" theme={c.shot.theme} url={c.shot.url}>
+                  <BrowserFrame anchor="body" theme={c.shot.theme} url={c.shot.url}>
                     <ShotScreen shot={c.shot} sizes="336px" />
                   </BrowserFrame>
                 </div>
@@ -91,6 +87,6 @@ export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
           ))}
         </Rail>
       </div>
-    </section>
+    </InverseStage>
   );
 }

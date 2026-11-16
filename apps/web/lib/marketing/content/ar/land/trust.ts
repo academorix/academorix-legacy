@@ -583,6 +583,30 @@ export const STRINGS: Record<string, string> = {
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "نعم، عند الطلب أثناء الانضمام. ونجيب أيضا عن استبيانات الإقامة، وإن كانت لدى جهتك قواعدها الخاصة فنبين كيف نلتزم بها.",
   "Ask us for the details": "اطلب منا التفاصيل",
+  "What happens here": "ما الذي يحدث هنا",
+  "Provider and region": "المزوّد والمنطقة",
+  "Providers on the Trust page": "المزوّدون في صفحة الثقة",
+  "Read the Trust page": "اقرأ صفحة الثقة",
+  "Stored here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
+    "تُخزَّن هنا: السجلات والملفات والصور والفيديو والنسخ الاحتياطية وسجلات النشاط. ولا يحتفظ أي مكان آخر بنسخة.",
+  "Stored here: records, files, video, backups and activity logs.":
+    "تُخزَّن هنا: السجلات والملفات والفيديو والنسخ الاحتياطية وسجلات النشاط.",
+  "Amazon Web Services, {cloudRegion}": "Amazon Web Services، {cloudRegion}",
+  "Amazon Web Services, me-central-1": "Amazon Web Services، me-central-1",
+  "Processed only, not kept: the question is answered and the records stay stored in the UAE.":
+    "تُعالَج فقط ولا يُحتفظ بها: يُجاب عن السؤال وتبقى السجلات مخزنة في الإمارات.",
+  "Processed only, not kept: the answer comes back and the records stay in the UAE.":
+    "تُعالَج فقط ولا يُحتفظ بها: تعود الإجابة وتبقى السجلات في الإمارات.",
+  "Anthropic, through its API, United States": "Anthropic، عبر واجهتها البرمجية، الولايات المتحدة",
+  "Amazon Bedrock, Stockholm": "Amazon Bedrock، ستوكهولم",
+  "Processed only for this one job: delivering the message. Records stay in the UAE.":
+    "تُعالَج لمهمة واحدة فقط: إيصال الرسالة. وتبقى السجلات في الإمارات.",
+  "Resend and Twilio, United States": "Resend وTwilio، الولايات المتحدة",
+  "Processed only for this one job: product analytics, with consent and opaque ids.":
+    "تُعالَج لمهمة واحدة فقط: تحليلات المنتج، بموافقة ومعرّفات مبهمة.",
+  "PostHog, European Union": "PostHog، الاتحاد الأوروبي",
+  "Nothing is stored here yet. It opens after its sign-off.":
+    "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

@@ -174,6 +174,9 @@ export const STRINGS: Record<string, string> = {
     "Те же тарифы в ОАЭ, Саудовской Аравии, Катаре, Кувейте, Бахрейне и Омане, с ценой в своей валюте, без пересчёта в день платежа. В остальных странах платят в долларах США.",
   "{price} yearly": "{price} в год",
   "from {price}": "от {price}",
+  // The word before a price ("from AED 3,299.00 a month"): isolated from the price in the component.
+  from: "от",
+  "Shown above": "Показана выше",
   "yearly price agreed": "годовая цена по договорённости",
   "Monthly prices; yearly billing charges ten months for twelve":
     "Цены за месяц; при оплате за год вы платите за десять месяцев из двенадцати",

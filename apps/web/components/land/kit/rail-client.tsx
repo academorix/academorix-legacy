@@ -29,6 +29,7 @@ export function RailClient({
   autoplay,
   className,
   gap,
+  bleed,
 }: {
   children: ReactNode;
   count: number;
@@ -39,6 +40,7 @@ export function RailClient({
   autoplay: boolean;
   className?: string;
   gap?: number;
+  bleed?: boolean;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLUListElement>(null);
@@ -178,6 +180,7 @@ export function RailClient({
   return (
     <div
       className={cn("ld-rail", className)}
+      data-bleed={bleed ? "" : undefined}
       data-kind={kind}
       data-more-end="true"
       data-more-start="false"

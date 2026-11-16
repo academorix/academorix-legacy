@@ -21,6 +21,10 @@ export interface LiveShotData {
 }
 
 export const LIVE_SHOTS: Readonly<Record<string, () => Promise<{ default: LiveShotData }>>> = {
+  "addons/video-matches": () => import("./addons/video-matches"),
+  "addons/video-matches-phone": () => import("./addons/video-matches-phone"),
+  "addons/video-review": () => import("./addons/video-review"),
+  "addons/video-review-phone": () => import("./addons/video-review-phone"),
   "ai/answer-draft": () => import("./ai/answer-draft"),
   "ai/assistant-answer": () => import("./ai/assistant-answer"),
   "ai/assistant-sources": () => import("./ai/assistant-sources"),

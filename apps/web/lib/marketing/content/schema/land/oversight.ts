@@ -68,12 +68,18 @@ export interface OvsCard {
   shot: ProductShot;
 }
 
-/** `ovsCards` — label and title beside a sentence, then three framed crops with words. */
+/**
+ * `ovsCards` — label and title beside a sentence, then three framed crops with words. `shape`
+ * (PAGE-TYPES 20, sections change shape): `row` (the default) a centred head over three cards;
+ * `shelf` the head beside its sentence over a full-bleed shelf that runs to the window's end edge;
+ * `stack` the head on the start side (sticky) and the cards stacked on the end side, 5 to 7.
+ */
 export interface OvsCardsSection extends SectionBase {
   _type: "ovsCards";
   label: OvsLabel;
   title: string;
   cards: OvsCard[];
+  shape?: "row" | "shelf" | "stack";
 }
 
 /**

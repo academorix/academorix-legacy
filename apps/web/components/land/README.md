@@ -387,3 +387,39 @@ Primitives
 
 Rules: one moving thing per viewport; no generic fade-up; text a visitor must read never depends on
 motion; loops are paused off screen and in a hidden tab.
+
+## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)
+
+Rules live in `styles/land/kit-rules.css`; the parts are in `components/land/kit`.
+
+- **Chips** in a row share one box: 28 px high, 13 px text, a 14 px icon, 10 px side padding (`Status`,
+  `Chip`, `.ld-st`, `.ld-chip`). An area's own smaller or larger chip (a 20 px chip on a map, a filter
+  chip's touch size) is a deliberate exception: do not add new ones.
+- **Buttons** in a row share one size: small 32, medium 40, large 48 px at every width, same radius and
+  text size for a primary and its secondary (`Cta size="sm" | "md" | "lg"`; a form's submit is `lg`).
+- **One link.** `kit/link.tsx` `SiteLink` (old name `SmartLink`, same thing) decides with the pure
+  `isExternal(href)` (`kit/link-url.ts`, test `kit/link-url.test.mjs`; the server-side copy that knows
+  this deployment's host is `kit/link-host.ts`). A link that leaves the site opens in a new tab with
+  `rel="noopener noreferrer"`, carries the external mark (`ExternalMark`, 14 px, mirrored in Arabic) and
+  an sr-only "(opens in a new tab)" in the page's language (`labels.library.opensInNewTab`). Never write
+  `<a href="https://…">` in a component; use `SiteLink`, `More`, `Cta`. `mailto:`, `tel:` and `sms:` stay plain
+  anchors. A server component calls `isExternal` from `kit/link-host`, never from `kit/link` (a client file).
+- **Arrow links:** `More` / `MoreLabel`: arrow on the words' x-height, 8 px gap; on hover and focus only
+  the arrow moves 4 px in the reading direction. A link inside a sentence is `InlineLink`: underlined, no
+  arrow.
+- **Frames.** The browser frame draws its bar (12 px corners, 36 px toolbar, three neutral dots, centred
+  address pill) only where the address matters; everywhere else it is bare. A status chip never goes in
+  frame chrome: `Shot` draws it in its own row above the frame's top corner (`.lk-shot-chip`).
+- **Lifted element:** `<Lift edge="end" hang={32}>`: one per frame, never a device (a phone or tablet
+  inside it is drawn bare), radius 12, hairline, stacked shadow; hang 24 to 40 px over the frame's edge,
+  24 px or more inside the card, never under the header, never over the frame's first line.
+- **Card-row anchoring (21.1).** In every card of a row use the same anchor:
+  ```tsx
+  <PicArea anchor="body">                       {/* 24 px from the picture area's top and sides */}
+    <BrowserFrame anchor="body" url={…}>…</BrowserFrame>   {/* or <Shot anchor="body" shot={…} /> */}
+  </PicArea>
+  <div className="card-body">…</div>
+  ```
+  `anchor="body"`: the frame runs to the body's top edge and is cut straight (no radius, no shadow, no
+  fade). `anchor="end"` / `"start"` bleed off that side instead (for every card of the row). A frame starts
+  at its screen's own first line (21.2): crop the picture at the bottom or a side, never the top.

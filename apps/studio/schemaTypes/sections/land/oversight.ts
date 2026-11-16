@@ -105,6 +105,14 @@ export const ovsCards = defineSection(
   "Oversight (three framed crops)",
   [
     label(),
+    str("shape", {
+      list: [
+        { title: "Row: a centred head over three cards", value: "row" },
+        { title: "Shelf: a full-bleed shelf to the window's end edge", value: "shelf" },
+        { title: "Stack: head on the start side, cards stacked on the end side", value: "stack" },
+      ],
+      description: "How the section is shaped. Sections of one page should not repeat a shape.",
+    }),
     objList(
       "cards",
       "ovsCard",

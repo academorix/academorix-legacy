@@ -2,26 +2,9 @@
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
   /* ── the /product overview (LandProductOverview) ─────────────────────────────────────────────── */
-  /* the content column's edge: where the guide lines and hairlines sit */
+  /* the content column's edge (no guide lines and no rule over a band: PAGE-TYPES 17 and 20) */
   .pf-sec {
     --pf-edge: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
-    background-image:
-      linear-gradient(var(--separator), var(--separator)),
-      linear-gradient(var(--separator), var(--separator));
-    background-size: 1px 100%;
-    background-repeat: no-repeat;
-    background-position:
-      calc(var(--pf-edge) - 1px) 0,
-      calc(100% - var(--pf-edge) + 1px) 0;
-  }
-  /* a hairline over every band, from guide to guide */
-  .pf-sec::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: calc(var(--pf-edge) - 1px);
-    height: 1px;
-    background: var(--separator);
   }
   /* label over a title: the lime slash, then the words */
   .pf-label {

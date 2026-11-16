@@ -157,6 +157,18 @@ export const securityHero = defineSection(
   { requireTitle: true },
 );
 
+/** The words of a map point's popover (PAGE-TYPES 23): shared by both maps. */
+const mapCardField = obj(
+  "card",
+  [
+    str("happensLabel", { required: true, description: '"What happens here".' }),
+    str("providerLabel", { required: true, description: '"Provider and region".' }),
+    typed("link", "linkRef", { required: true }),
+    str("close", { required: true, description: 'The close button, e.g. "Close".' }),
+  ],
+  { description: "The popover that opens on a point: hover, focus or tap." },
+);
+
 export const residencyHero = defineSection(
   "residencyHero",
   "Data residency (hero with map)",
@@ -182,9 +194,16 @@ export const residencyHero = defineSection(
             str("body", { required: true }),
             str("chip", { description: '"Live", "Coming".' }),
             str("flag", { list: FLAGS }),
+            str("happens", {
+              description: "What happens there: stored, or processed only and not kept.",
+            }),
+            str("providerRegion", {
+              description: 'The provider and its region, e.g. "Amazon Web Services, me-central-1".',
+            }),
           ],
           { required: true, preview: { select: { title: "name", subtitle: "key" } } },
         ),
+        mapCardField,
         obj(
           "lift",
           [
@@ -293,6 +312,7 @@ export const residencyMapField = obj(
       { required: true },
     ),
     str("storedLabel", { required: true, description: '"Stored here".' }),
+    mapCardField,
     objList(
       "places",
       "trustPlace",
@@ -320,6 +340,13 @@ export const residencyMapField = obj(
         }),
         strList("listPoints", {
           description: "The list's points, where they differ from the map card's.",
+        }),
+        str("happens", {
+          description:
+            "The popover's line: what happens there, stored or processed only and not kept.",
+        }),
+        str("providerRegion", {
+          description: "The provider and its region. {cloudRegion} is filled from the registry.",
         }),
       ],
       { required: true, preview: { select: { title: "name", subtitle: "kind" } } },

@@ -30,7 +30,8 @@ const HERO_SHOT: ProductShot = {
   url: "oversight.academorix.com",
   bar: "none",
   tray: true,
-  flush: ["b"],
+  // the frame bleeds off the column to the window's end edge and is cut straight there (PAGE-TYPES 20)
+  flush: ["b", "r"],
   status: "beta",
   alt: "The national picture in the Oversight command centre of an invented authority: twelve anonymous region tiles with academies, band bars and open alerts, Region 05 open with counts held back under 6, national figures, alerts and an Assistant brief. Sample data. Beta",
 };
@@ -142,6 +143,7 @@ const OVERSIGHT_PAGE: PageDoc = {
       _type: "ovsCards",
       _key: "know",
       anchor: "the-wall",
+      shape: "shelf",
       label: { lead: "Know" },
       title: "The whole sector, worked out each night",
       lede: "Licences, bands, staff checks and participation for every office, from figures academies already keep. Officials read the same numbers the academy reads.",
@@ -176,6 +178,7 @@ const OVERSIGHT_PAGE: PageDoc = {
       _type: "ovsCards",
       _key: "act",
       anchor: "inspections",
+      shape: "stack",
       label: { lead: "Act" },
       title: "Inspect, follow up, decide",
       lede: "Findings and corrective actions carry dates the academy answers to. Cases move one step at a time, each with its reason.",

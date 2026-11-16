@@ -26,6 +26,7 @@ import { isActiveHref } from "../util/nav-utils";
 import { useSiteCopy } from "../util/site-copy";
 import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
+import { useStageTone } from "./stage-tone";
 import { useOtherVolt } from "./volt";
 
 const OPEN_DELAY = 80;
@@ -120,7 +121,9 @@ export function LandHeader({
   const volt = useHeaderVolt(pathname);
   const href = (path: string) => localePath(path, locale);
   const page = pageAt(pages, pathname);
+  const headRef = useRef<HTMLElement>(null);
   const scrolled = useScrolled();
+  const tone = useStageTone(headRef, scrolled);
   const demo = page?.cta ?? nav.ctas.demo;
 
   const clear = () => {
@@ -212,7 +215,14 @@ export function LandHeader({
   return (
     // No translate or transition on .ld-header: a page hides the header through this class.
     <header
-      className={cn("ld-header lk-head", !scrolled && "ld-header-flush", page?.dark && "dark")}
+      ref={headRef}
+      className={cn(
+        "ld-header lk-head",
+        !scrolled && "ld-header-flush",
+        // stuck: the stage under the bar decides (Paper or Night); at the top the page's own tone
+        (tone ? tone === "dark" : page?.dark) && "dark",
+        scrolled && tone === "light" && "light",
+      )}
     >
       {openMenu ? <div aria-hidden="true" className="ld-mega-dim max-[1099px]:hidden" /> : null}
       <div className="ld-header-in">

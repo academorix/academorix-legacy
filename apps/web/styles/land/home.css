@@ -686,20 +686,42 @@
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--separator);
   }
+  /* One anchor for the whole row (PAGE-TYPES 21.1): every frame stands on the card body, 24 px from
+     the picture area's top and sides, and runs down to the body's top edge where it is cut straight
+     (the frame stretches to the floor, so a short screen never floats with its bottom showing). */
   .hm-pic {
     position: relative;
+    display: flex;
+    flex-direction: column;
     height: 272px;
     padding: 24px 32px 0;
     overflow: hidden;
     background: color-mix(in oklch, var(--surface-secondary) 70%, var(--surface));
   }
+  .hm-fr {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .hm-fr > .ld-browser {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .hm-fr > .ld-browser > .ld-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* the console's own ground carries on below a short screen */
+    background: var(--background);
+  }
   .hm-fr[data-lift] {
     width: 232px;
   }
+  /* the lifted part hangs 24 to 40 px over the frame's end edge and keeps 24 px inside the card */
   .hm-lift {
     top: 34px;
-    inset-inline-end: 22px;
-    width: 160px;
+    inset-inline-end: 24px;
+    width: 144px;
     overflow: hidden;
   }
   .hm-body {
@@ -1157,6 +1179,12 @@
     }
     .hm-pic {
       padding-inline: 16px;
+    }
+    .hm-fr[data-lift] {
+      width: 184px;
+    }
+    .hm-lift {
+      width: 128px;
     }
     .hd-scene {
       height: auto;
@@ -1718,17 +1746,20 @@
     animation: ld-mo-live-arrive var(--live-dur, 6s) var(--ease-burst) var(--at, 0s) infinite
       backwards;
   }
-  [data-motion~="live"][data-live] .axl .hhc-p > .hhc-big > b {
-    animation: home-roll var(--live-dur, 6s) var(--ease-burst) var(--at, 0s) infinite;
+  /* the three figures roll once, after the screen has wiped in, and hold (PAGE-TYPES 13 "numbers
+     roll once and then hold"); the loop is only the callouts */
+  :root[data-motion-ready] .hh-stage:not([data-in]) .axl .hhc-p > .hhc-big > b {
+    transform: translateY(100%);
   }
-  [data-motion~="live"][data-live] .axl .hhc-p:nth-child(1) > .hhc-big > b {
-    --at: 0.2s;
+  .hh-stage[data-in] .axl .hhc-p > .hhc-big > b {
+    animation: home-roll calc(var(--motion-sweep) * 2) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + 700ms);
   }
-  [data-motion~="live"][data-live] .axl .hhc-p:nth-child(2) > .hhc-big > b {
-    --at: 1.6s;
+  .hh-stage[data-in] .axl .hhc-p:nth-child(2) > .hhc-big > b {
+    animation-delay: calc(var(--mo-delay, 0ms) + 840ms);
   }
-  [data-motion~="live"][data-live] .axl .hhc-p:nth-child(3) > .hhc-big > b {
-    --at: 3s;
+  .hh-stage[data-in] .axl .hhc-p:nth-child(3) > .hhc-big > b {
+    animation-delay: calc(var(--mo-delay, 0ms) + 980ms);
   }
 }
 /* a figure rolls up from under its baseline, settles with a 1 px overshoot (the kit's roll, as one
@@ -1737,10 +1768,9 @@
   0% {
     transform: translateY(100%);
   }
-  11% {
+  84% {
     transform: translateY(-1px);
   }
-  14%,
   100% {
     transform: none;
   }
@@ -1960,5 +1990,175 @@
 @media (min-width: 900px) {
   .hd-sr .ld-rail-bar {
     display: none;
+  }
+}
+
+/* ═══ Home motion, second pass (PAGE-TYPES 23): the day's tags, card parts and role moments ═════════ */
+
+/* a day at the academy: the tag of the lifted step grows, its lime bar widens */
+@media (prefers-reduced-motion: no-preference) {
+  .hd-time {
+    transition: scale var(--motion-snap) var(--ease-burst);
+  }
+  .hd-time > i {
+    transition: transform var(--motion-snap) var(--ease-burst);
+  }
+  .hd-live[data-step="kiosk"] .hd-time-kiosk,
+  .hd-live[data-step="console"] .hd-time-con,
+  .hd-live[data-step="phone"] .hd-time-phone {
+    scale: 1.08;
+  }
+  .hd-live[data-step="kiosk"] .hd-time-kiosk > i,
+  .hd-live[data-step="console"] .hd-time-con > i,
+  .hd-live[data-step="phone"] .hd-time-phone > i {
+    transform: skewX(var(--lean)) scaleX(2.4);
+  }
+}
+
+/* ── every part of a card arrives: icon, title, words and chips rise 40 to 60 ms apart, the frame
+   wipes in last (the row's own stagger gives each card its turn through --mo-i, start side first) ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* the cards of these rows no longer rise as one block: their parts do */
+  :root[data-motion-ready]
+    :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"]):not([data-in])
+    > * {
+    clip-path: none;
+    translate: none;
+  }
+  :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"])[data-in] > * {
+    animation: none;
+  }
+  :root[data-motion-ready]
+    :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"]):not([data-in])
+    :is(.hm-body .ld-picto, .hm-body h3, .hm-body p, .hm-body li, .hm-pic, .ha-rt > *, .ha-pic) {
+    opacity: 0;
+  }
+  :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"])[data-in]
+    :is(.hm-body .ld-picto, .hm-body h3, .hm-body p, .hm-body li, .ha-rt > *) {
+    animation: ld-mo-part var(--motion-sprint) var(--ease-burst) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms + var(--pd, 0) * 50ms);
+  }
+  .hm-body .ld-picto {
+    --pd: 0;
+  }
+  .hm-body h3 {
+    --pd: 1;
+  }
+  .hm-body p {
+    --pd: 2;
+  }
+  .hm-body li:nth-child(1) {
+    --pd: 3;
+  }
+  .hm-body li:nth-child(2) {
+    --pd: 4;
+  }
+  .hm-body li:nth-child(n + 3) {
+    --pd: 5;
+  }
+  .ha-rt > :nth-child(1) {
+    --pd: 0;
+  }
+  .ha-rt > :nth-child(2) {
+    --pd: 1;
+  }
+  .ha-rt > :nth-child(3) {
+    --pd: 2;
+  }
+  /* the frame, last */
+  :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"])[data-in]
+    :is(.hm-pic, .ha-pic) {
+    animation: ld-mo-frame var(--motion-sweep) var(--ease-sweep) backwards;
+    animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms + 300ms);
+  }
+  [dir="rtl"]
+    :is(.hm-rail [data-motion~="stagger"], .ha-roles[data-motion~="stagger"])[data-in]
+    :is(.hm-pic, .ha-pic) {
+    animation-name: ld-mo-frame-rtl;
+  }
+}
+
+/* ── the academy in their pocket: one moment per card (data-motion~="moment"), once, then again on
+   hover: Coaches press Present and the chip turns Present; Families see the code's digits arrive;
+   Athletes see the best time roll and "New best" take the marker. ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* start states, held until the card has played (data-played) */
+  :root[data-motion-ready] .ha-role:not([data-played]) .axl .h2-mk .on {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  :root[data-motion-ready][dir="rtl"] .ha-role:not([data-played]) .axl .h2-mk .on {
+    clip-path: inset(-4px 0 -4px 100%);
+  }
+  :root[data-motion-ready] .ha-role:not([data-played]) .axl :is(.h2-lcode .otp > span, .h2-pc-o b) {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  :root[data-motion-ready] .ha-role .axl .h2-pc-o > span {
+    position: relative;
+  }
+  :root[data-motion-ready] .ha-role .axl .h2-pc-o > span::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -4px;
+    block-size: 4px;
+    background: var(--accent);
+    transform: skewX(var(--mo-lean));
+    transform-origin: 0 50%;
+  }
+  :root[data-motion-ready][dir="rtl"] .ha-role .axl .h2-pc-o > span::after {
+    transform-origin: 100% 50%;
+  }
+  :root[data-motion-ready] .ha-role:not([data-played]) .axl .h2-pc-o > span::after {
+    transform: skewX(var(--mo-lean)) scaleX(0);
+  }
+  /* the moments */
+  .ha-role[data-play] .axl .h2-mk .on {
+    animation: home-present 900ms var(--ease-burst) backwards;
+  }
+  .ha-role[data-play] .axl .h2-row .h2-sub {
+    animation: ld-mo-digit var(--motion-sweep) var(--ease-burst) 520ms backwards;
+  }
+  .ha-role[data-play] .axl .h2-lcode .otp > span {
+    animation: ld-mo-digit var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .ha-role[data-play] .axl .h2-pc-o b {
+    animation: home-best calc(var(--motion-sweep) * 2) var(--ease-burst) backwards;
+  }
+  .ha-role[data-play] .axl .h2-pc-o > span::after {
+    animation: ld-mo-marker var(--motion-sprint) var(--ease-burst) 700ms backwards;
+  }
+}
+@keyframes home-present {
+  0% {
+    clip-path: inset(-4px 100% -4px 0);
+    scale: 1;
+  }
+  20% {
+    clip-path: inset(-4px 100% -4px 0);
+    scale: 0.94;
+  }
+  45% {
+    clip-path: inset(-4px);
+    scale: 1.04;
+  }
+  60%,
+  100% {
+    clip-path: inset(-4px);
+    scale: 1;
+  }
+}
+@keyframes home-best {
+  from {
+    opacity: 0;
+    translate: 0 0.9em;
+  }
+  84% {
+    opacity: 1;
+    translate: 0 -1px;
+  }
+  to {
+    translate: 0 0;
   }
 }

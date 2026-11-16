@@ -9,7 +9,16 @@ import { MAP_H, MAP_W, arcPath, type ResolvedPlace } from "./geo";
 import { DR_H, DR_LAND, DR_W } from "./dr-world";
 import { WORLD_LAND } from "./world";
 
-export function MapDrawing({ places, id }: { places: readonly ResolvedPlace[]; id: string }) {
+export function MapDrawing({
+  places,
+  id,
+  active,
+}: {
+  places: readonly ResolvedPlace[];
+  id: string;
+  /** The point whose popover is open: its arc brightens (an overlay that fades in). */
+  active?: string | null;
+}) {
   const arcs = places.flatMap((p) => {
     const d = p.geo ? arcPath(p.geo) : null;
     return d && (p.kind === "stored" || p.kind === "ai")
@@ -33,8 +42,9 @@ export function MapDrawing({ places, id }: { places: readonly ResolvedPlace[]; i
       <path className="tm-landbg" d={WORLD_LAND} />
       <path d={WORLD_LAND} fill={`url(#${pattern})`} />
       {arcs.map((a) => (
-        <g key={a.key}>
+        <g key={a.key} className="tm-arcg" data-on={active === a.key ? "" : undefined}>
           <path className={a.ai ? "tm-arc ai" : "tm-arc st"} d={a.d} />
+          <path className="tm-arc-hi" d={a.d} />
           <path className={a.ai ? "tm-comet ai" : "tm-comet"} d={a.d} pathLength={100} />
         </g>
       ))}
@@ -74,13 +84,16 @@ export function ResidencyDots({
   home,
   ring,
   pins,
+  active,
 }: {
   /** The live region (the UAE). */
   home: { x: number; y: number };
   /** A coming region (Saudi Arabia), drawn as a dashed ring. */
   ring?: { x: number; y: number };
   /** Processing-only places, joined to `home` by a dashed arc. */
-  pins: { x: number; y: number; c: readonly [number, number] }[];
+  pins: { key?: string; x: number; y: number; c: readonly [number, number] }[];
+  /** The point whose popover is open: its arc brightens. */
+  active?: string | null;
 }) {
   return (
     <svg
@@ -92,11 +105,17 @@ export function ResidencyDots({
     >
       <path className="dr-land" d={DR_LAND} />
       {pins.map((p) => (
-        <path
+        <g
           key={`${p.x}-${p.y}`}
-          className="dr-arc"
-          d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
-        />
+          className="dr-arcg"
+          data-on={active && active === p.key ? "" : undefined}
+        >
+          <path className="dr-arc" d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`} />
+          <path
+            className="dr-arc-hi"
+            d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
+          />
+        </g>
       ))}
       {ring ? <circle className="dr-ring" cx={ring.x} cy={ring.y} r="2.6" /> : null}
       <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />

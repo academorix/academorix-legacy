@@ -53,11 +53,15 @@ export function FoundingBarView({
   label: string;
   dismiss: string;
   offerKey: string;
-  closesAt: string;
+  /** Past this instant the bar is gone; null = no end date. */
+  closesAt: string | null;
 }) {
   const hidden = useSyncExternalStore(
     subscribe,
-    () => dismissedHere || read() === offerKey || Date.now() > new Date(closesAt).getTime(),
+    () =>
+      dismissedHere ||
+      read() === offerKey ||
+      (closesAt !== null && Date.now() > new Date(closesAt).getTime()),
     () => false,
   );
 

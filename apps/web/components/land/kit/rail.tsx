@@ -33,6 +33,7 @@ export function Rail({
   className,
   itemClassName,
   gap,
+  bleed = false,
 }: {
   /** One card per child; each is wrapped in an `li` that snaps to the start. */
   children: ReactNode;
@@ -50,12 +51,20 @@ export function Rail({
   itemClassName?: string;
   /** The gap between cards in px (default 16). */
   gap?: number;
+  /**
+   * A shelf as wide as its section (PAGE-TYPES 18): it starts at the column and runs to the end edge
+   * of what holds it, with the edge fade there. On the page's ground that is the window's edge;
+   * inside a panel it is the panel's inner edge, cut by the panel's corners (styles/land/motion.css,
+   * `--ld-in-panel`). Only for a rail that takes the whole column, never one in a grid cell or a menu.
+   */
+  bleed?: boolean;
 }) {
   const items = Children.toArray(children);
   return (
     <RailClient
       count={items.length}
       autoplay={kind === "picture" && autoplay}
+      bleed={bleed}
       className={className}
       gap={gap}
       head={head}

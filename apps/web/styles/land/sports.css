@@ -110,22 +110,10 @@
     }
   }
 
-  /* ── sections: hairline guides between them (the board's mc-sec) ── */
+  /* ── sections: no rule between them (PAGE-TYPES 17) ── */
   .sp-sec {
     position: relative;
     padding: var(--ld-sec) var(--ld-gutter);
-  }
-  .sp-sec + .sp-sec::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    inset-inline: max(var(--ld-gutter), calc((100% - 1200px) / 2));
-    height: 1px;
-    background: var(--separator);
-  }
-  .sp-sec.dark + .sp-sec::before,
-  .sp-sec + .sp-sec.dark::before {
-    display: none;
   }
 
   /* the slashed label over a title, with an optional status chip */

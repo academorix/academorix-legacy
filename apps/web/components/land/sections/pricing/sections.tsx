@@ -53,6 +53,7 @@ import { PricingEstimator } from "./estimator";
 import { PricingHero } from "./hero";
 import { PlanCards, PlanSwitches } from "./plan-cards";
 import { FromPrice } from "./price";
+import { PriceLine } from "./price-line";
 import { plansSectionOf } from "./pricing-math";
 import { plansFor } from "./plans-source";
 
@@ -460,10 +461,7 @@ async function Founding({ section, site }: SectionProps<PricingFoundingSection>)
                 <p className="ld-plan-n">{card.plan}</p>
                 <Status kind="new">{card.chip}</Status>
               </div>
-              <p className="ld-price">
-                <b>{card.price}</b>
-                <span>{card.perMonth}</span>
-              </p>
+              <PriceLine perMonth={card.perMonth} price={card.price} />
               <p className="ld-fine text-muted">{card.note}</p>
               <dl className="ld-allow">
                 {card.rows.map((r) => (

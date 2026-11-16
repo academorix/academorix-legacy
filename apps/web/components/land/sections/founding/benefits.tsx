@@ -9,10 +9,10 @@ import type { FoundingBenefitsSection } from "@/lib/marketing/content";
 import { Picto, Section } from "../../kit/base";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
-import { offerText, offerValues } from "./offer";
+import { offerText, offerValuesNow } from "./offer";
 
-export function FoundingBenefits({ section, site }: SectionProps<FoundingBenefitsSection>) {
-  const values = offerValues(site.locale);
+export async function FoundingBenefits({ section, site }: SectionProps<FoundingBenefitsSection>) {
+  const values = await offerValuesNow(site.locale);
   return (
     <Section section={section} tone={section.tone ?? "muted"}>
       <div className="grid items-start gap-12 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">

@@ -13,6 +13,16 @@
  *   is visible (one moving loop at a time; loops stop off screen and in a hidden tab).
  * - `data-t` on each `.ld-hl` under `data-motion~="mark"` (the word, for the marker sweep's copy).
  * - `data-pulse` on a runner line once its dot has drawn the line.
+ * - Replay rule: `data-in` and `data-played` are set once and never removed, so an entrance never
+ *   plays again when the visitor scrolls away and back; a reload starts everything again.
+ * - `data-live` follows the pointer on a mouse (the frame under it plays) and otherwise the frame
+ *   nearest the middle of the window, re-ranked while the page scrolls.
+ * - `data-motion~="moment"`: one small moment per card, played once when the card is the one nearest
+ *   the middle (`data-play`, one card at a time) and again on hover or focus.
+ * - Codes (PAGE-TYPES 23): every `.otp` of a generated screen and every `[data-otp]` (kit/otp.tsx)
+ *   is an entrance (digits arrive 90 ms apart) and its "Expires in" chip counts down by the minute.
+ * - Every `.ld-hl` of a page body gets the marker sweep (the runtime adds the `mark` token to its
+ *   heading), so no section needs to ask for it.
  *
  * One IntersectionObserver, one visibilitychange listener, one MutationObserver (pages swapped by
  * client navigation); no library, no scroll handler, no layout read except the runner's path
@@ -20,7 +30,17 @@
  */
 import { useEffect } from "react";
 
-const ENTRANCES = new Set(["wipe", "land", "mark", "roll", "rise", "runner", "stagger", "fan"]);
+const ENTRANCES = new Set([
+  "wipe",
+  "land",
+  "mark",
+  "roll",
+  "rise",
+  "runner",
+  "stagger",
+  "fan",
+  "otp",
+]);
 /** Part of a frame counted as "in view" (the lab's rule): 35 % of it, or 45 % of the window. */
 const IN_VIEW = 0.35;
 
@@ -43,7 +63,38 @@ export function MotionRuntime() {
 }
 
 function tokens(el: Element): string[] {
-  return (el.getAttribute("data-motion") ?? "").split(/\s+/).filter(Boolean);
+  const list = (el.getAttribute("data-motion") ?? "").split(/\s+/).filter(Boolean);
+  if (el.hasAttribute("data-otp")) list.push("otp");
+  return list;
+}
+
+/** How long a moment holds the stage before the next card may play (PAGE-TYPES 23, one at a time). */
+const MOMENT_MS = 1700;
+
+/** A code's "Expires in 3 h 12 min": the same words with the numbers one minute lower. */
+function tickExpiry(el: Element) {
+  const nodes: Text[] = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (/\d/.test(n.nodeValue ?? "")) nodes.push(n as Text);
+  }
+  const text = nodes.map((n) => n.nodeValue ?? "").join("\u0000");
+  const nums = [...text.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  if (nums.length === 0 || nums.length > 2) return;
+  const total = nums.length === 2 ? nums[0] * 60 + nums[1] : nums[0];
+  if (total <= 1) return;
+  const next = total - 1;
+  const out = nums.length === 2 ? [Math.floor(next / 60), next % 60] : [next];
+  let k = 0;
+  for (const n of nodes) {
+    n.nodeValue = (n.nodeValue ?? "").replace(/\d+/g, () => String(out[k++] ?? ""));
+  }
+}
+
+/** The element's distance from the middle of the window (smaller is nearer). */
+function fromMiddle(el: Element): number {
+  const r = el.getBoundingClientRect();
+  return Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
 }
 
 /** cubic-bezier(.83, 0, .17, 1), the brand's --ease-sweep, for the runner tween. */
@@ -100,17 +151,30 @@ function start(): () => void {
   if (reduce.matches || !("IntersectionObserver" in window)) return () => {};
 
   const observed = new Set<Element>();
+  /** Live frames: how much of each is in view (0 when it is not "in view" by the lab's rule). */
   const ratios = new Map<Element, number>();
+  /** Moment cards that are in view and have not played yet. */
+  const waiting = new Set<Element>();
   let live: Element | null = null;
+  let hovered: Element | null = null;
+  let busyUntil = 0;
+  let momentTimer = 0;
 
+  /* One live frame at a time: the one under a mouse pointer, else the one nearest the middle of
+     the window among those in view (a tie in ratio is common: a row of whole cards). */
   const pickLive = () => {
     let best: Element | null = null;
-    let bestRatio = 0;
     if (!document.hidden) {
-      for (const [el, r] of ratios) {
-        if (el.isConnected && r > bestRatio) {
-          best = el;
-          bestRatio = r;
+      if (hovered && hovered.isConnected && (ratios.get(hovered) ?? 0) > 0) best = hovered;
+      else {
+        let bestDist = Infinity;
+        for (const [el, r] of ratios) {
+          if (!el.isConnected || r <= 0) continue;
+          const d = fromMiddle(el);
+          if (d < bestDist) {
+            best = el;
+            bestDist = d;
+          }
         }
       }
     }
@@ -118,6 +182,47 @@ function start(): () => void {
     live?.removeAttribute("data-live");
     best?.setAttribute("data-live", "");
     live = best;
+  };
+
+  /* A moment plays once, the card nearest the middle first, one card at a time; it plays again
+     when the pointer or focus comes to it. `data-played` is never removed. */
+  const play = (el: Element) => {
+    el.removeAttribute("data-play");
+    void (el as HTMLElement).offsetWidth;
+    el.setAttribute("data-play", "");
+    el.setAttribute("data-played", "");
+    busyUntil = performance.now() + MOMENT_MS;
+    window.clearTimeout(momentTimer);
+    momentTimer = window.setTimeout(nextMoment, MOMENT_MS + 20);
+  };
+  function nextMoment() {
+    if (document.hidden || performance.now() < busyUntil) return;
+    let best: Element | null = null;
+    let bestDist = Infinity;
+    for (const el of waiting) {
+      if (!el.isConnected || el.hasAttribute("data-played")) {
+        waiting.delete(el);
+        continue;
+      }
+      const d = fromMiddle(el);
+      if (d < bestDist) {
+        best = el;
+        bestDist = d;
+      }
+    }
+    if (best) {
+      waiting.delete(best);
+      play(best);
+    }
+  }
+  const replay = (e: Event) => {
+    if (e instanceof PointerEvent && e.pointerType !== "mouse") return;
+    const el = (e.target as Element | null)?.closest?.('[data-motion~="moment"]');
+    if (!el || !el.hasAttribute("data-played") || performance.now() < busyUntil) return;
+    // only when the pointer or focus comes into the card, not while it moves inside it
+    const from = (e as PointerEvent | FocusEvent).relatedTarget;
+    if (from instanceof Node && el.contains(from)) return;
+    play(el);
   };
 
   const io = new IntersectionObserver(
@@ -130,19 +235,27 @@ function start(): () => void {
           entry.isIntersecting &&
           (entry.intersectionRatio >= IN_VIEW ||
             entry.intersectionRect.height >= window.innerHeight * 0.45);
+        const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
         if (!el.hasAttribute("data-in") && list.some((t) => ENTRANCES.has(t))) {
-          const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
           if (visible || passed) {
             el.setAttribute("data-in", "");
             if (list.includes("runner") && visible) runLine(el);
           }
         }
+        if (list.includes("moment") && !el.hasAttribute("data-played")) {
+          if (visible) waiting.add(el);
+          else waiting.delete(el);
+          if (passed) el.setAttribute("data-played", "");
+          nextMoment();
+        }
         if (list.includes("live")) {
-          ratios.set(el, visible ? entry.intersectionRatio : 0);
+          ratios.set(el, visible ? Math.max(entry.intersectionRatio, 0.01) : 0);
           liveChanged = true;
-        } else if (el.hasAttribute("data-in")) {
-          io.unobserve(el);
-          observed.delete(el);
+        } else if (el.hasAttribute("data-in") || el.hasAttribute("data-played")) {
+          if (!list.includes("moment") || el.hasAttribute("data-played")) {
+            io.unobserve(el);
+            observed.delete(el);
+          }
         }
       }
       if (liveChanged) pickLive();
@@ -150,15 +263,39 @@ function start(): () => void {
     { threshold: [0, 0.2, IN_VIEW, 0.5, 0.65, 0.8, 1] },
   );
 
+  /* The marker sweep for every highlighted word: the runtime gives its heading the `mark` token. */
+  const markHeadings = () => {
+    for (const hl of document.querySelectorAll(".ld-hl:not([data-t])")) {
+      if (hl.closest('header:not(.ld-head), nav, [role="dialog"], [data-motion~="mark"]')) continue;
+      const host = hl.closest("h1, h2, h3, h4, .ld-display, .ld-h1, .ld-h2") ?? hl.parentElement;
+      if (!host || host.hasAttribute("data-in")) continue;
+      const list = tokens(host).filter((t) => t !== "otp");
+      if (!list.includes("mark")) host.setAttribute("data-motion", [...list, "mark"].join(" "));
+    }
+  };
+
+  /* Codes of a generated screen: a shown code (its "Expires in" chip follows) or one being typed
+     (a hint with the check follows). A code inside a role card's moment plays with the card. */
+  const markCodes = () => {
+    for (const code of document.querySelectorAll(".axl .otp:not([data-otp])")) {
+      if (code.closest('[data-motion~="moment"]')) continue;
+      const typed = [...code.parentElement!.children].some((c) => c.classList.contains("hint"));
+      code.setAttribute("data-otp", typed ? "typed" : "shown");
+    }
+  };
+
   const scan = () => {
     for (const el of observed) {
       if (!el.isConnected) {
         io.unobserve(el);
         observed.delete(el);
         ratios.delete(el);
+        waiting.delete(el);
       }
     }
-    for (const el of document.querySelectorAll("[data-motion]")) {
+    markHeadings();
+    markCodes();
+    for (const el of document.querySelectorAll("[data-motion], [data-otp]")) {
       if (observed.has(el) || el.hasAttribute("data-in")) continue;
       const list = tokens(el);
       if (list.includes("mark")) {
@@ -182,7 +319,43 @@ function start(): () => void {
     });
   });
 
-  const onVisibility = () => pickLive();
+  let scrollQueued = 0;
+  const onScroll = () => {
+    if (scrollQueued || ratios.size < 2) return;
+    scrollQueued = requestAnimationFrame(() => {
+      scrollQueued = 0;
+      pickLive();
+    });
+  };
+  const onOver = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const el = (e.target as Element | null)?.closest?.('[data-motion~="live"]') ?? null;
+    if (el === hovered) return;
+    hovered = el;
+    pickLive();
+  };
+  const onLeave = () => {
+    if (!hovered) return;
+    hovered = null;
+    pickLive();
+  };
+
+  /* A shown code counts down by the minute while it is on screen and the tab is visible. */
+  const minute = window.setInterval(() => {
+    if (document.hidden) return;
+    for (const chip of document.querySelectorAll(
+      ".axl .otp[data-otp][data-in] ~ .st, [data-otp][data-in] .ld-otp-exp, " +
+        '[data-motion~="moment"][data-played] .axl .otp ~ .st',
+    )) {
+      const r = chip.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) tickExpiry(chip);
+    }
+  }, 60_000);
+
+  const onVisibility = () => {
+    pickLive();
+    nextMoment();
+  };
   const onReduce = () => {
     if (reduce.matches) teardown();
   };
@@ -191,7 +364,15 @@ function start(): () => void {
     io.disconnect();
     mo.disconnect();
     if (queued) cancelAnimationFrame(queued);
+    if (scrollQueued) cancelAnimationFrame(scrollQueued);
+    window.clearTimeout(momentTimer);
+    window.clearInterval(minute);
     document.removeEventListener("visibilitychange", onVisibility);
+    document.removeEventListener("pointerover", onOver);
+    document.removeEventListener("pointerover", replay);
+    document.removeEventListener("focusin", replay);
+    document.documentElement.removeEventListener("pointerleave", onLeave);
+    window.removeEventListener("scroll", onScroll);
     reduce.removeEventListener("change", onReduce);
     live?.removeAttribute("data-live");
     html.removeAttribute("data-motion-ready");
@@ -201,6 +382,11 @@ function start(): () => void {
   scan();
   mo.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("visibilitychange", onVisibility);
+  document.addEventListener("pointerover", onOver, { passive: true });
+  document.addEventListener("pointerover", replay, { passive: true });
+  document.addEventListener("focusin", replay);
+  document.documentElement.addEventListener("pointerleave", onLeave);
+  window.addEventListener("scroll", onScroll, { passive: true });
   reduce.addEventListener("change", onReduce);
   return teardown;
 }

@@ -4,9 +4,9 @@
  *
  *   <FoundingPricingCallout locale={locale} className="…" />
  *
- * Rendered only while the offer is open; gone once the places are taken or the date has passed.
- * The places clause appears only when the server returns a number. Words: the founding page
- * document's `foundingHero.callout`; facts: the offer and the price book (`./offer.ts`). The card
+ * Words: the website endpoint's `pricing_callout` promotion for `/pricing` (`./announcement.ts`);
+ * none returned, nothing drawn. Only when the endpoint does not answer: the founding page
+ * document's `foundingHero.callout` while the offer is open (the fallback is recorded). The card
  * under it may square its top corners (`rounded-t-none`) so the two read as one.
  */
 import { cn } from "@heroui/styles";
@@ -15,8 +15,11 @@ import type { Locale } from "@/lib/i18n/locale";
 
 import { More } from "../../kit/base";
 import { OfferGate } from "./gate";
-import { foundingNow } from "./load";
-import { CLOSES_AT, OFFER, offerText } from "./offer";
+import { calloutFor } from "./announcement";
+import { OFFER } from "./offer";
+
+/** A promotion with no end date never closes: an instant no clock reaches. */
+const NO_END = "9999-12-31T00:00:00.000Z";
 
 /** The plan the callout belongs above (`pro`): the offer's plan, from code. */
 export const FOUNDING_PLAN = OFFER.plan;
@@ -28,24 +31,23 @@ export async function FoundingPricingCallout({
   locale: Locale;
   className?: string;
 }) {
-  const now = await foundingNow(locale);
-  if (!now || now.state !== "open") return null;
-  const { callout } = now.hero;
+  const callout = await calloutFor(locale);
+  if (!callout) return null;
   return (
     <OfferGate
-      closesAt={CLOSES_AT}
+      closesAt={callout.endsAt ?? NO_END}
       open={
-        <aside aria-label={callout.chip} className={cn("dark fd-callout", className)}>
+        <aside aria-label={callout.label} className={cn("dark fd-callout", className)}>
           <p className="flex flex-wrap items-center gap-2">
-            <span className="ld-st new">{callout.chip}</span>
-            <b>{offerText(callout.title, now.values)}</b>
+            <span className="ld-st new">{callout.tag}</span>
+            <b>{callout.title}</b>
           </p>
-          <p className="ld-small">
-            {offerText(callout.body, now.values)}
-            {now.left != null ? (
-              <b> {offerText(callout.placesLeft, now.values, now.left)}</b>
-            ) : null}
-          </p>
+          {callout.body || callout.places ? (
+            <p className="ld-small">
+              {callout.body}
+              {callout.places ? <b> {callout.places}</b> : null}
+            </p>
+          ) : null}
           <More
             className="fd-bar-more self-start"
             href={callout.link.href}

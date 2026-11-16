@@ -131,6 +131,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "timetable",
+      headLayout: "center",
       anchor: "timetable",
       eyebrow: "Timetable",
       title: "Build a term once, and see every date before you save it",
@@ -172,6 +173,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleCards",
       _key: "terms",
+      headLayout: "split",
       anchor: "terms-and-calendar",
       eyebrow: "Terms and calendar",
       title: "One season calendar, every break built in",
@@ -201,6 +203,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "attendance",
+      headLayout: "stack",
       anchor: "attendance",
       tone: "muted",
       eyebrow: "Attendance",
@@ -233,6 +236,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "spaces",
+      headLayout: "center",
       eyebrow: "Spaces, ratios and matches",
       title: "Pitches, cover and match days on one calendar",
       titleMark: "on one calendar",
@@ -273,6 +277,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleCards",
       _key: "bookings",
+      headLayout: "stack",
       anchor: "bookings-and-waitlists",
       eyebrow: "Bookings and waitlists",
       title: "A full session offers the place to the next family",
@@ -336,6 +341,7 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleCards",
       _key: "calendar-sync",
+      headLayout: "center",
       anchor: "calendar-sync",
       eyebrow: "Calendar sync",
       title: "The timetable in the calendars families already use",
@@ -506,6 +512,7 @@ const FRONT_DESK: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "door",
+      headLayout: "center",
       anchor: "check-in",
       eyebrow: "At the door",
       title: "Check in, sign in and hand over, without a paper list",
@@ -542,6 +549,7 @@ const FRONT_DESK: PageDoc = {
     {
       _type: "moduleCards",
       _key: "kiosk",
+      headLayout: "split",
       anchor: "kiosk",
       eyebrow: "Kiosk",
       title: "A check-in station that locks itself",
@@ -574,6 +582,7 @@ const FRONT_DESK: PageDoc = {
     {
       _type: "moduleCards",
       _key: "visitors",
+      headLayout: "stack",
       anchor: "visitors",
       eyebrow: "Visitors",
       title: "Everyone on site has a badge and an escort",
@@ -597,6 +606,7 @@ const FRONT_DESK: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "till",
+      headLayout: "center",
       anchor: "till",
       tone: "muted",
       eyebrow: "At the till",
@@ -630,6 +640,7 @@ const FRONT_DESK: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "approvals",
+      headLayout: "split",
       eyebrow: "Approvals and guests",
       title: "Decisions and walk-in families, in one inbox and one flow",
       titleMark: "in one inbox and one flow",
@@ -838,6 +849,7 @@ const ENROLMENT: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "leads",
+      headLayout: "center",
       anchor: "leads-and-trials",
       guides: true,
       eyebrow: "Overview",
@@ -885,6 +897,7 @@ const ENROLMENT: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "registration",
+      headLayout: "split",
       anchor: "registration-forms",
       guides: true,
       eyebrow: "Registration",
@@ -960,6 +973,7 @@ const ENROLMENT: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "families",
+      headLayout: "center",
       anchor: "documents-and-e-signatures",
       guides: true,
       eyebrow: "People and paperwork",
@@ -1159,6 +1173,7 @@ const STAFF: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "roles",
+      headLayout: "center",
       anchor: "staff-and-roles",
       guides: true,
       eyebrow: "Overview",
@@ -1202,6 +1217,7 @@ const STAFF: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "credentials",
+      headLayout: "split",
       anchor: "credentials-and-verification",
       guides: true,
       eyebrow: "Credentials and photos",
@@ -1276,6 +1292,7 @@ const STAFF: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "photos",
+      headLayout: "stack",
       anchor: "official-photos",
       guides: true,
       eyebrow: "Official photos",
@@ -1319,6 +1336,7 @@ const STAFF: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "workforce",
+      headLayout: "center",
       anchor: "tasks-and-checklists",
       guides: true,
       eyebrow: "Workforce",

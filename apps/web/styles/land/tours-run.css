@@ -101,7 +101,7 @@
     padding: 28px;
     list-style: none;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
   .run-row {

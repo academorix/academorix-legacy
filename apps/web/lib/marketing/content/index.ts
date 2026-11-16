@@ -51,6 +51,8 @@ import type {
 
 import { localizeHrefs } from "@/lib/i18n/content";
 import { DEFAULT_LOCALE, stripLocale, type Locale } from "@/lib/i18n/locale";
+import { withCatalogue } from "@/lib/website/catalogue";
+import { applyStatuses, getStatusMap } from "@/lib/website/status";
 
 import { AR } from "./ar";
 import { draftDoc, translate, type Dictionary } from "./translate";
@@ -144,7 +146,8 @@ export async function getAll<T extends DocType>(
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<DocTypeMap[T][]> {
   const en = await getAllEn(type);
-  if (locale === DEFAULT_LOCALE) return en.map((doc) => localizeHrefs(doc, locale));
+  if (locale === DEFAULT_LOCALE)
+    return Promise.all(en.map((doc) => withCatalogue(localizeHrefs(doc, locale))));
   const translated = new Map<string, DocTypeMap[T]>();
   if (!sanityDisabled) {
     const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
@@ -154,8 +157,10 @@ export async function getAll<T extends DocType>(
     });
     for (const d of res.docs) translated.set(d.slug, toDoc(d) as DocTypeMap[T]);
   }
-  return en.map((doc) =>
-    localizeHrefs(translated.get(doc.slug) ?? untranslated(doc, locale), locale),
+  return Promise.all(
+    en.map((doc) =>
+      withCatalogue(localizeHrefs(translated.get(doc.slug) ?? untranslated(doc, locale), locale)),
+    ),
   );
 }
 
@@ -166,15 +171,15 @@ export async function getPage<T extends DocType>(
 ): Promise<DocTypeMap[T] | null> {
   if (locale === DEFAULT_LOCALE) {
     const doc = await getPageEn(type, slug);
-    return doc ? localizeHrefs(doc, locale) : null;
+    return doc ? withCatalogue(localizeHrefs(doc, locale)) : null;
   }
   const [res, en] = await Promise.all([
     sanityDisabled ? undefined : fetchDoc(type, slug, locale),
     getPageEn(type, slug),
   ]);
-  if (res?.doc) return localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale);
+  if (res?.doc) return withCatalogue(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale));
   if (!en) return null;
-  return localizeHrefs(untranslated(en, locale), locale);
+  return withCatalogue(localizeHrefs(untranslated(en, locale), locale));
 }
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
@@ -194,8 +199,14 @@ async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
 }
 
 export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
-  const [nav, settings] = await Promise.all([fetchNavigation(locale), getSiteSettings(locale)]);
-  return withoutPaths(localizeHrefs(nav, locale), hiddenPaths(settings));
+  const [nav, settings, chips] = await Promise.all([
+    fetchNavigation(locale),
+    getSiteSettings(locale),
+    getStatusMap(),
+  ]);
+  // The product bars' Live / Beta / Coming chips follow the website endpoint when it answers.
+  const chipped = applyStatuses(nav, chips, settings.land?.status.invitation);
+  return withoutPaths(localizeHrefs(chipped, locale), hiddenPaths(settings));
 }
 
 /**

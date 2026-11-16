@@ -23,7 +23,8 @@ import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
-import { ResidencyDots, SceneLines } from "./map-drawing";
+import { ResidencyHeroMap } from "./hero-map";
+import { SceneLines } from "./map-drawing";
 import { ProviderName } from "./provider-name";
 
 /** A document action's variant as a button: the page's lime one, an outline, or a quiet one. */
@@ -238,9 +239,27 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
           mark={section.titleMark}
           title={section.title}
         />
-        {/* geography: the map and its labels keep their places in every language */}
-        <div aria-label={section.map.label} className="dr-map" dir="ltr" role="img">
-          <ResidencyDots home={home} pins={arcs} ring={ring} />
+        {/* geography: the map and its labels keep their places in every language; each point is a
+            button with a popover (hero-map.tsx) */}
+        <ResidencyHeroMap
+          card={section.map.card}
+          dir={dir}
+          home={home}
+          label={section.map.label}
+          points={pins.map((p) => ({
+            key: p.key,
+            name: p.name,
+            kind: p.status === "live" ? "stored" : p.status === "coming" ? "future" : "ai",
+            chip: p.chip,
+            flag: p.flag,
+            happens: p.happens,
+            providerRegion: p.providerRegion,
+            x: p.geo.x,
+            y: p.geo.y,
+            c: p.geo.c,
+          }))}
+          ring={ring}
+        >
           {pins.map((p) => (
             <div
               key={p.key}
@@ -274,7 +293,7 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
               {section.map.lift.body}
             </span>
           </Lift>
-        </div>
+        </ResidencyHeroMap>
         <ul aria-hidden="true" className="dr-legend">
           {section.map.legend.map((l) => {
             const status = regionStatus(l.key);

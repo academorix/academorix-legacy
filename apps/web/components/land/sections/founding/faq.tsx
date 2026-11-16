@@ -10,11 +10,11 @@ import { Faq } from "../../kit/faq";
 import { JsonLd } from "../../util/json-ld";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import { offerText, offerValues } from "./offer";
+import { offerText, offerValuesNow } from "./offer";
 
-export function FoundingFaq({ section, site }: SectionProps<FoundingFaqSection>) {
+export async function FoundingFaq({ section, site }: SectionProps<FoundingFaqSection>) {
   const id = section.anchor ?? section._key;
-  const values = offerValues(site.locale);
+  const values = await offerValuesNow(site.locale);
   const items = section.items.map((i) => ({
     q: offerText(i.q, values),
     a: offerText(i.a, values),

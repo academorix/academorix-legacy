@@ -29,6 +29,8 @@ import { systemActor, tenantRoot, writeOp, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
+import { reversePackCredits } from "./entitlements/pack-reversal";
+import { endHoldOnCanceledPayment } from "./entitlements/payg";
 import {
   accountState,
   connectWebhookSecret,
@@ -442,6 +444,15 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           });
           return "applied";
         }
+        case "payment_intent.canceled": {
+          // Billing day 1 (D4 / S1): the intent is dead, so an online pay-as-you-go booking waiting
+          // for it gives its seat back now (a declined card does NOT: the family may retry until
+          // the hold's end).
+          const pi = await intentForEvent(tx, obj, event.account);
+          if (!pi || (pi.accountRef ?? undefined) !== event.account || !pi.invoiceId)
+            return "ignored";
+          return (await endHoldOnCanceledPayment(tx, pi.invoiceId)) ? "applied" : "ignored";
+        }
         case "charge.dispute.created": {
           const pi = obj.payment_intent
             ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent })
@@ -661,6 +672,12 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!d) return "ignored";
           d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
           d.closedAt = tx.now;
+          // Billing day 1 (R3): a pack paid by a charge lost in a dispute takes back its credits.
+          if (d.status === "lost" && d.invoiceId) {
+            await em.flush();
+            const inv = await em.findOne(InvoiceRow, { id: d.invoiceId as never });
+            if (inv) await reversePackCredits(tx, inv);
+          }
           return "applied";
         }
         default:

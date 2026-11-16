@@ -53,7 +53,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -445,7 +445,14 @@ async function attachmentsFor(
   if (!fileIds?.length) return [];
   if (fileIds.length > 5)
     throw coded.invalidArgument("messaging_attach_up_to_5_files", "Attach up to 5 files");
-  const r = await files.attachFiles({ fileIds: [...fileIds], ownerId, readers });
+  // Only message uploads: a file uploaded for another purpose (a safety record, a document) is
+  // never laundered into a thread (files' `purposes` check).
+  const r = await files.attachFiles({
+    fileIds: [...fileIds],
+    ownerId,
+    readers,
+    purposes: ["message"],
+  });
   return r.files.map((f) => ({
     id: f.id,
     name: f.name,
@@ -1227,51 +1234,54 @@ async function runThreadWrite(
   const intents: NotificationIntent[] = [];
   let threadId = "";
   let members: Member[] = [];
-  const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
-    withTenant(await getOrm(), a, async (em) => {
-      await rememberTenant(em, a.tenantID);
-      const { t, body, fileIds, mentions } = await make(em);
-      await em.flush();
-      threadId = t.id;
-      const mems = await em.find(MemberRow, { threadId: t.id as never });
-      members = mems;
-      const files_ = await attachmentsFor(
-        a,
-        fileIds,
-        t.id,
-        mems.map((m) => m.userId as string),
-      );
-      const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
-      intents.push(...r.intents);
-      await recordAudit(a, a.tenantID, {
-        action: "message_thread.created",
-        scopePath: a.grantedPaths[0] ?? "",
-        target: {
-          type: "message_thread",
-          id: t.id,
-          label:
-            t.kind === "broadcast"
-              ? (t.audience?.label ?? "Broadcast")
-              : t.kind === "team"
-                ? (t.audience?.label ?? "Team conversation")
-                : null,
-          athleteId: t.athleteIds.length === 1 ? t.athleteIds[0]! : null,
-        },
-        changes: [
-          { field: "kind", after: t.kind, class: "internal" },
-          { field: "members", after: mems.length, class: "internal" },
-          {
-            field: "copiedGuardians",
-            after: mems.filter((m) => m.addedBy === "system").length,
-            class: "internal",
+  const out = await idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
+    async () =>
+      withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        const { t, body, fileIds, mentions } = await make(em);
+        await em.flush();
+        threadId = t.id;
+        const mems = await em.find(MemberRow, { threadId: t.id as never });
+        members = mems;
+        const files_ = await attachmentsFor(
+          a,
+          fileIds,
+          t.id,
+          mems.map((m) => m.userId as string),
+        );
+        const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
+        intents.push(...r.intents);
+        await recordAudit(a, a.tenantID, {
+          action: "message_thread.created",
+          scopePath: a.grantedPaths[0] ?? "",
+          target: {
+            type: "message_thread",
+            id: t.id,
+            label:
+              t.kind === "broadcast"
+                ? (t.audience?.label ?? "Broadcast")
+                : t.kind === "team"
+                  ? (t.audience?.label ?? "Team conversation")
+                  : null,
+            athleteId: t.athleteIds.length === 1 ? t.athleteIds[0]! : null,
           },
-          { field: "involvesMinor", after: t.involvesMinor, class: "internal" },
-        ],
-        idempotencyKey: key ?? null,
-      });
-      await em.flush();
-      return detail(em, v, t, false, true);
-    }),
+          changes: [
+            { field: "kind", after: t.kind, class: "internal" },
+            { field: "members", after: mems.length, class: "internal" },
+            {
+              field: "copiedGuardians",
+              after: mems.filter((m) => m.addedBy === "system").length,
+              class: "internal",
+            },
+            { field: "involvesMinor", after: t.involvesMinor, class: "internal" },
+          ],
+          idempotencyKey: key ?? null,
+        });
+        await em.flush();
+        return detail(em, v, t, false, true);
+      }),
   );
   await notify(intents);
   // The sender's other devices must update too, so all members are recipients.
@@ -1477,7 +1487,12 @@ export const sendMessage = api(
       let members: Member[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendMessage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendMessage",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const { t, oversight } = await readable(em, v, req.threadId);
@@ -1649,7 +1664,12 @@ export const muteThread = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "muteThread", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "muteThread",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const me = await em.findOne(MemberRow, {
@@ -1683,7 +1703,12 @@ export const hideMessage = api(
       fromPublicId("message", req.messageId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "hideMessage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "hideMessage",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const m = await em.findOne(MessageRow, { id: req.messageId as never });
@@ -1729,7 +1754,13 @@ export const hideMessage = api(
 
 /** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */
 export const reportMessage = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/:messageId/report" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/:messageId/report",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -1784,7 +1815,12 @@ export const reportMessage = api(
       let reports = 0;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reportMessage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reportMessage",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             if (
@@ -1817,7 +1853,10 @@ export const reportMessage = api(
             });
             return {
               concernRef: receipt.reference,
-              message: `Thanks — the safeguarding lead (${receipt.routedTo}) has it. Reference ${receipt.reference}.`,
+              // Truthful when the academy has no safeguarding lead: nobody can read it yet.
+              message: receipt.noLead
+                ? `Thanks. Your academy has no safeguarding lead yet, so nobody can read this report${receipt.ownerTold ? ", and the academy's owner has been told" : ". Please tell the academy's owner"}. Reference ${receipt.reference}. If a child is in danger now, call the emergency services.`
+                : `Thanks — the safeguarding lead (${receipt.routedTo}) has it. Reference ${receipt.reference}.`,
             };
           }),
       );
@@ -1890,7 +1929,12 @@ export const reactToMessage = api(
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reactToMessage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reactToMessage",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const { m, members } = await memberMessage(em, a, req.messageId);
@@ -1949,7 +1993,12 @@ export const editMessage = api(
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "editMessage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "editMessage",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const { m, members } = await memberMessage(em, a, req.messageId);
@@ -2014,7 +2063,7 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
       fromPublicId("thread", req.threadId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op, key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const me = await em.findOne(MemberRow, {

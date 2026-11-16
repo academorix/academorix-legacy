@@ -361,6 +361,56 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  // staff official photos (2026-11-14) — services/platform/tenancy/staff-photos.ts
+  myStaffPhoto: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/me/photo",
+    impl: (c) => () => wire(c.enc.tenancy.myStaffPhoto()),
+  },
+  submitMyStaffPhoto: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/staff/me/photo",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.submitMyStaffPhoto({ idempotencyKey: i.idempotencyKey, fileId: i.fileId }),
+      ),
+  },
+  staffPhotoQueue: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/photos",
+    impl: (c) => (i) => wire(c.enc.tenancy.staffPhotoQueue(i?.status ? { status: i.status } : {})),
+  },
+  reviewStaffPhoto: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/:staffId/photo/review",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.reviewStaffPhoto(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          pendingFileId: i.pendingFileId,
+          ...(i.reason !== undefined ? { reason: i.reason } : {}),
+        }),
+      ),
+  },
+  staffPhotoLinks: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/photos/links",
+    // A GET (it writes nothing, so a read-only academy keeps it): 100 ids per request keeps the
+    // query string short; the answers are joined.
+    impl: (c) => async (i) => {
+      const ids = [...i.userIds];
+      const pages = await Promise.all(
+        Array.from({ length: Math.ceil(ids.length / 100) }, (_, n) =>
+          c.enc.tenancy.staffPhotoLinks({
+            userIds: ids.slice(n * 100, n * 100 + 100),
+            ...(i.size ? { size: i.size } : {}),
+          }),
+        ),
+      );
+      return wire({ links: pages.flatMap((p) => p.links) });
+    },
+  },
   updateStaff: {
     service: "tenancy",
     endpoint: "PUT /tenancy/staff/:staffId",

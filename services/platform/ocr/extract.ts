@@ -34,9 +34,11 @@ export type OcrFailureReason = "not_configured" | "file_unavailable" | "engine_e
 
 export async function runExtraction(
   msg: OcrJobQueuedV1,
-  provider: DocumentExtractionProvider | null = ocrProvider(),
+  /** Tests pass a fake (or null); left out, the gated engine from `ocrProvider()`. */
+  providerArg?: DocumentExtractionProvider | null,
   now: Date = new Date(),
 ): Promise<void> {
+  const provider = providerArg === undefined ? await ocrProvider() : providerArg;
   const orm = await getOrm();
   const t = { tenantID: msg.tenantId };
 

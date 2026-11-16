@@ -428,28 +428,28 @@ API notes, which matter because the current models changed:
 - Silent invalidators to avoid: timestamps, request ids, or unsorted JSON in the system prompt.
   Put dates in the user turn.
 
-**Built (2026-11-12, plan 2026-11-11 items 7 and 8; every flag off by default):**
+**Built (2026-11-12, plan 2026-11-11 items 7 and 8; routing and caching on from launch (2026-11-14); help answers and the workflows on in staging, production waits for the signature):**
 
-- **Model routing** (`ai.routing.smallModel`, global, off): a product marks a short task
+- **Model routing** (`ai.routing.smallModel`, global, on from launch): a product marks a short task
   `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
   runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) or `ai.bedrock.smallModel` (empty =
   main model) only while the flag is on; otherwise the main model, exactly as before. Haiku-class
   models get no `fallbacks` (C8). First use: a new saved conversation's title, one more step of
   the same question (`assistant.title`, no tools, no extra credit).
-- **Prompt caching** (`ai.promptCaching`, global, off): on each agent step the engine marks the
+- **Prompt caching** (`ai.promptCaching`, global, on from launch): on each agent step the engine marks the
   stable prefix with `cache_control` (ephemeral): the last tool definition (tools sorted by name),
   each system block (instructions, the help block) and the last message, at most four
   breakpoints (`step-call.ts` `assembleStep`). A question's token budget counts cache reads at a
   tenth. One-shot capabilities are not marked (their system text is below the minimum cacheable
   size).
-- **Help answers** (`ai.helpDocs`, tenant-overridable, off): a how-to question (local EN / AR / RU
+- **Help answers** (`ai.helpDocs`, tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum): a how-to question (local EN / AR / RU
   guess, no model call) carries the public in-product help of the person's language
   (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
   `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/docs/content/docs`, the
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
-**Built (2026-11-12, plan item 11; off by default):**
+**Built (2026-11-12, plan item 11; on in staging, production waits for the signature; with no domains named web search stays off):**
 
 - **Web search** (`ai.webSearch`, tenant-overridable, off; `ai.webSearch.allowedDomains`, global,
   empty): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
@@ -459,7 +459,7 @@ API notes, which matter because the current models changed:
   history), never stores the answer in a saved conversation, and drops a web answer from any later
   question's history. The answer shows its sources; server tool uses are metered. Claude API only.
 
-**Built (2026-11-12, plan items 12 and 13; off by default):**
+**Built (2026-11-12, plan items 12 and 13; Studio proposals on in staging, production waits for the signature; brand import off):**
 
 - **Brand import** (`branding.import.contextDev`, global, off): `POST
   /tenancy/branding/import-preview` asks context.dev for the public brand of the academy's own
@@ -537,7 +537,7 @@ Whatever the choice:
   kept 15 minutes. See docs/plans/ai-assistant-phases-2026-11-11.md §2.3.
 
 - **Scheduled workflows (2026-11-12, plan item 9; `ai.workflows.coachBrief` /
-  `ai.workflows.familyWeekly`, off everywhere, tenant-overridable)**: the coach morning brief
+  `ai.workflows.familyWeekly`, on in staging; production waits for the owner's signature on the AI addendum, tenant-overridable)**: the coach morning brief
   (cron 04:00 UTC) and the family weekly summary (Sundays 15:00 UTC) for members who opted in
   (`GET` / `PUT /assistant/workflows`). One engine call per recipient and period, as the member
   (internal `identity.memberAuthData`, system jobs only, audited), metered as `workflow.*`,
@@ -580,16 +580,16 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 
 | Level    | Control                                                           | Effect                                                                             |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. Off by default in staging and production (`staging-aws`, `prod-aws` and previews too); on only in development. On only by an operator's global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
+| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. On by default in development and staging (`staging-aws` and previews too), off in production until the owner signs the AI addendum (section 7); trusted only when read from the flag store. An operator turns it off with a global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
 | Platform | monthly spend cap (USD), alert at 50/80/100%                      | at 100% only paid-allowance traffic continues; free trials pause                   |
 | Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
 | Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth |
-| Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, off)          | small model for short tasks; cache markers on agent steps                          |
-| Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, off) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
-| Academy  | `ai.webSearch` (tenant-overridable, off) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
-| Academy  | `ai.studio.agent` (tenant-overridable, off)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
+| Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, on from launch)          | small model for short tasks; cache markers on agent steps                          |
+| Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
+| Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
+| Academy  | `ai.studio.agent` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---
@@ -1094,7 +1094,7 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed)
 | LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
 | Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
 
-Flags for the work that builds on these (all off in development, staging and production; registered
+Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except `ai.engine` and the flags the AI addendum section 3 covers (staging only until the owner signs), `ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the billing packs, and the video family in production; registered
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
 

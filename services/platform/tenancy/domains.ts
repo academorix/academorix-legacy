@@ -10,7 +10,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -404,7 +404,12 @@ export const addCustomDomain = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addCustomDomain",
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = uuidv7();
           const tenantUuid = fromPublicId("tenant", a.tenantID);

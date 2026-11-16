@@ -80,7 +80,7 @@ interface ResendEvent {
   };
 }
 
-type Kind = "delivered" | "opened" | "clicked" | "bounced" | "complained";
+export type Kind = "delivered" | "opened" | "clicked" | "bounced" | "complained";
 
 function kindOf(ev: ResendEvent): Kind | null {
   switch (ev.type) {
@@ -128,21 +128,73 @@ export async function handleResendWebhook(
   }
   const at =
     ev.created_at && !Number.isNaN(Date.parse(ev.created_at)) ? new Date(ev.created_at) : now;
-  const address = ev.data?.to?.[0] ?? null;
+  await applyEmailEvent({
+    source: "resend",
+    kind,
+    tenantId,
+    providerRef: emailId,
+    deliveryId: ev.data?.tags?.delivery,
+    addresses: ev.data?.to ?? [],
+    at,
+    now,
+  });
+  return json(200, { ok: true });
+}
+
+/**
+ * One verified email event, whichever provider reported it (Resend here, Amazon SES in
+ * `ses-webhook.ts`). The tags only name where to look, so the event is cross-checked against the
+ * row before anything changes: in the tagged academy's own context (RLS) the delivery must exist
+ * with that id, that provider reference and the email channel, else the event is ignored (a foreign
+ * tag or a stolen message id changes nothing and suppresses nothing).
+ *
+ * Which address an event is about: the row keeps only the SHA-256 of its recipient (`toHash`).
+ * An event names every recipient of the message, Bcc included, so only an address whose hash
+ * matches the row moves its status or is suppressed; an event naming only other addresses (the
+ * accounts Bcc on finance mail) is ignored. With no address at all the status is applied once.
+ * Rows sent before the hash existed keep the earlier behaviour (the first address) but still need
+ * the delivery row. Then: move the status, suppress (SHA-256 only), publish the update, and record
+ * a marketing opt-out on a complaint. A repeated event is harmless (suppression is ON CONFLICT DO
+ * NOTHING, a status never regresses, the opt-out carries a dedupe key). Never logs an address.
+ */
+export async function applyEmailEvent(e: {
+  source: "resend" | "ses";
+  kind: Kind;
+  tenantId: string;
+  providerRef: string;
+  /** The `delivery` tag: the delivery row's id. */
+  deliveryId: string | null | undefined;
+  addresses: readonly string[];
+  at: Date;
+  now: Date;
+}): Promise<void> {
+  const { source, kind, tenantId, providerRef: emailId, deliveryId, addresses, at, now } = e;
+  if (!deliveryId) return;
   const orm = await getOrm();
   const complainer = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    if (address && (kind === "bounced" || kind === "complained"))
-      await em.execute(
-        `INSERT INTO email_suppressions (tenant_id, to_hash, reason, at)
-         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?)
-         ON CONFLICT DO NOTHING`,
-        [emailHash(address), kind === "bounced" ? "hard_bounce" : "complaint", at.toISOString()],
-      );
-    const dl = await em.findOne(DeliveryRow, { providerRef: emailId, channel: "email" });
+    const dl = await em.findOne(DeliveryRow, {
+      id: deliveryId as never,
+      providerRef: emailId,
+      channel: "email",
+    });
     if (!dl) return null;
+    let mine: string[];
+    if (!addresses.length) mine = [];
+    else if (dl.toHash) {
+      mine = addresses.filter((a) => emailHash(a) === dl.toHash);
+      if (!mine.length) return null; // someone else on the message (a Bcc): not this row's event
+    } else mine = addresses.slice(0, 1);
+    if (kind === "bounced" || kind === "complained")
+      for (const a of mine)
+        await em.execute(
+          `INSERT INTO email_suppressions (tenant_id, to_hash, reason, at)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?)
+           ON CONFLICT DO NOTHING`,
+          [emailHash(a), kind === "bounced" ? "hard_bounce" : "complaint", at.toISOString()],
+        );
     const changed =
       (kind === "delivered" || kind === "opened" || kind === "bounced") &&
-      applyProviderStatus(dl, kind === "opened" ? "read" : kind, "resend:hard_bounce", at, now);
+      applyProviderStatus(dl, kind === "opened" ? "read" : kind, `${source}:hard_bounce`, at, now);
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note) return null;
@@ -153,7 +205,7 @@ export async function handleResendWebhook(
       dl,
       note,
       kind,
-      kind === "bounced" ? "resend:hard_bounce" : null,
+      kind === "bounced" ? `${source}:hard_bounce` : null,
       at,
     );
     return null;
@@ -161,14 +213,13 @@ export async function handleResendWebhook(
   if (complainer)
     await inboundKeyword.publish({
       version: 1,
-      dedupeKey: `resend:${emailId}:complaint`,
+      dedupeKey: `${source}:${emailId}:complaint`,
       tenantId,
       recipientUserId: complainer,
       channel: "email",
       keyword: "complaint",
       occurredAt: at.toISOString(),
     });
-  return json(200, { ok: true });
 }
 
 /** `POST /notifications/webhooks/resend` — PUBLIC (Resend → us): Svix-signed; 401 otherwise. */

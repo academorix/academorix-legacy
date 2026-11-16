@@ -15,7 +15,7 @@ import type { MaxLen, MinLen } from "encore.dev/validate";
 import { requirePermission } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -178,7 +178,12 @@ export const createShortLink = api(
       const label = req.label.trim();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createShortLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createShortLink",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const t = tid(em);
@@ -233,7 +238,12 @@ export const revokeShortLink = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeShortLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeShortLink",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await linkRow(em, req.linkId);

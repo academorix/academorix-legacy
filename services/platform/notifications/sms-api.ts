@@ -14,7 +14,7 @@ import { identity } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
@@ -164,7 +164,12 @@ export const updateSmsProviderConfig = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateSmsProvider", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSmsProvider",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -267,7 +272,12 @@ export const setSmsProviderCredentials = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSmsCredentials", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSmsCredentials",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             await writeSecret(em, req.provider as SmsProviderId, values, req.idempotencyKey);
@@ -317,7 +327,12 @@ export const verifySmsProviderConfig = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "verifySms", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "verifySms",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cfg = await loadSmsConfig(em);

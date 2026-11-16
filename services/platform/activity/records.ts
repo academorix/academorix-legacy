@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { RecordQrRow, RecordRefRow, type RecordQr } from "./entities";
@@ -220,7 +220,12 @@ export const issueRecordQr = api(
       const type = recordOf(req.publicId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "issueRecordQr", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "issueRecordQr",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const ref = (await ensureRefs(em, a.tenantID, [req.publicId])).get(req.publicId)!;
@@ -259,7 +264,12 @@ export const revokeRecordQr = api(
       fromPublicId("recordQr", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeRecordQr", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeRecordQr",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { wire, changed } = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(RecordQrRow, { id: req.id as never });

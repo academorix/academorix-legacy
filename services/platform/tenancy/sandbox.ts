@@ -8,7 +8,7 @@ import type { AuditFieldChangeV1 } from "../audit/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -167,7 +167,12 @@ export const createSandbox = api(
       requirePermission(a, "settings.tenant.edit", rootOf(a));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSandbox", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSandbox",
+          key: req.idempotencyKey,
+        },
         async () => {
           const live = await liveAcademy(a);
           const existing = await sandboxOf(live.id);
@@ -270,7 +275,12 @@ export const copySandboxToLive = api(
       requirePermission(a, "settings.tenant.edit", rootOf(a));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "copySandboxToLive", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "copySandboxToLive",
+          key: req.idempotencyKey,
+        },
         () => copyToLive(a, req.idempotencyKey),
       );
     }),

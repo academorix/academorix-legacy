@@ -396,6 +396,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // A member's account erased: their contact details cleared from the academy's people records
+  // (services/academy/people/member-erasure.ts); ids and counts only.
+  "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
+  // Same account erasure in the other services: ids and counts only, never a value.
+  "messaging_member.erased": a(
+    "Member's name on message threads erased",
+    "communication",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "safety_member.erased": a(
+    "Member's safety directory details erased",
+    "safety",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "notifications_member.erased": a(
+    "Member's devices and delivery hashes erased",
+    "communication",
+    "user",
+    "delete",
+  ),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
@@ -686,6 +710,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  // family billing day 1: a free trial's units, a pay-as-you-go session left for staff, a refunded
+  // pack's unused units taken back
+  "entitlement.trial_granted": a(
+    "Trial session units granted",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
+  "extra_session.sent_to_review": a(
+    "Extra session sent for review",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "session_pack.credits_reversed": a(
+    "Session pack units reversed",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -701,6 +748,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.added": a("Card saved", "billing", "payment_method", "create", "financial"),
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
+  // A member's account erased: saved-card details and the provider customer reference cleared
+  // (services/money/commerce/member-erasure.ts); ids and counts only. Financial records stay.
+  "commerce_member.erased": a(
+    "Member's saved payment details erased",
+    "billing",
+    "user",
+    "delete",
+    "financial",
+  ),
   "membership.created": a("Membership created", "billing", "membership", "create", "financial"),
   "membership.paused": a("Membership paused", "billing", "membership", "transition", "financial"),
   "membership.resumed": a("Membership resumed", "billing", "membership", "transition", "financial"),
@@ -815,6 +871,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff.updated": a("Staff member updated", "structure", "staff", "update"),
   "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
   "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
+  // Staff official photos (2026-11-14): status words and booleans only, never a file id.
+  "staff_photo.submitted": a(
+    "Staff official photo sent for approval",
+    "structure",
+    "staff",
+    "update",
+  ),
+  "staff_photo.withdrawn": a("Staff official photo withdrawn", "structure", "staff", "update"),
+  "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
+  "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
+  "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
   "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
   "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
   "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),
@@ -1525,6 +1592,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "emergency.closed": a(
     "Emergency broadcast closed",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
+  // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
+  // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
+  "emergency.send_failed": a(
+    "Emergency broadcast not sent",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
+  "emergency.discarded": a(
+    "Unsent emergency broadcast discarded",
     "safety",
     "emergency",
     "transition",

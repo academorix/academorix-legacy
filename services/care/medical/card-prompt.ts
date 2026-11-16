@@ -6,7 +6,7 @@ import { safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { CardPromptRow, CardRow } from "./entities";
 import { getOrm } from "./orm";
@@ -22,7 +22,7 @@ import { getOrm } from "./orm";
  *          never answered, or was put off ("later") and its reminder date has passed.
  *   Saving the card (`updateMedicalCard`) answers it as "confirmed"; "later" waits a week.
  *
- * The module flag (`medicalRecords`, off in production by owner decision P-2) is applied by the
+ * The module flag (`medicalRecords`, on from launch since 2026-11-14; it was off in production by owner decision P-2) is applied by the
  * clients, which never ask while it is off.
  */
 
@@ -115,7 +115,12 @@ export const postponeMedicalCardPrompt = api(
         throw coded.notFound("medical_card_athlete_not_found", "athlete not found");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "postponeMedicalCardPrompt", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "postponeMedicalCardPrompt",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             if (await em.findOne(CardRow, { athleteId: req.athleteId as never }))

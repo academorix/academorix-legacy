@@ -1,0 +1,112 @@
+import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { Subscription } from "encore.dev/pubsub";
+import { error as logError } from "encore.dev/log";
+
+import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordSystemAudit } from "./audit-publish";
+import { knownTenants } from "./internal";
+import { getOrm } from "./orm";
+import { files } from "~encore/clients";
+
+/*
+ * One member's account erased (`identity.account-erased`, DPIA C8), in every academy:
+ *   CLEARED  `directory.name` → identity's "Deleted user"; `athletes.athlete_user_id` (the
+ *            athlete's own login mirror: people's sync keeps a stored login on a null, so the
+ *            unlink needs this handler); on the pickup rows that ARE the erased guardian
+ *            (`is_guardian` + `guardian_user_id`): their name, phone and photo (`photo_ref` →
+ *            NULL, the `pickup_photo` file removed through `files.removeOwnedFiles`; a failure
+ *            throws, the whole academy's change rolls back and the redelivery retries). The row's
+ *            `revoked_at` is not touched (owner decision pending).
+ *   KEPT     everything the academy's safety record holds: pickup people and emergency contacts
+ *            a guardian entered about OTHER people, the gate log, timeline, consents, access log,
+ *            incidents, safeguarding cases (ids only: who raised / read is the anonymised user),
+ *            credentials, and the DSL rota / staff names (see the report: a decision).
+ * Idempotent: a redelivery changes nothing. Where something changed, one `safety_member.erased`
+ * audit event (ids and counts only) is published inside the academy's transaction, before it
+ * commits, with a stable dedupeKey: a failed publish rolls the change back for the redelivery.
+ */
+export const ERASED_NAME = "Deleted user";
+
+export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: number }> {
+  if (msg.version !== 1) return { rows: 0 };
+  const u = fromPublicId("user", msg.userId);
+  const orm = await getOrm();
+  let rows = 0;
+  for (const tenantID of await knownTenants()) {
+    try {
+      rows += await withTenant(orm, { tenantID }, async (em) => {
+        const t = fromPublicId("tenant", tenantID);
+        const n = async (sql: string, params: unknown[]): Promise<number> =>
+          (
+            await em.execute<{ n: number }[]>(
+              `WITH d AS (${sql} RETURNING 1) SELECT count(*)::int AS n FROM d`,
+              params,
+            )
+          )[0]?.n ?? 0;
+        const directory = await n(
+          `UPDATE directory SET name = ?, updated_at = now()
+            WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND name <> ?`,
+          [ERASED_NAME, t, u, ERASED_NAME],
+        );
+        const logins = await n(
+          `UPDATE athletes SET athlete_user_id = NULL, updated_at = now()
+            WHERE tenant_id = ?::uuid AND athlete_user_id = ?::uuid`,
+          [t, u],
+        );
+        // The erased person's own pickup row: the photo file goes first, then the reference.
+        const photos = await em.execute<{ id: string; photo_ref: string }[]>(
+          `SELECT id::text AS id, photo_ref FROM pickup_authorisations
+            WHERE tenant_id = ?::uuid AND guardian_user_id = ?::uuid AND is_guardian
+              AND photo_ref IS NOT NULL`,
+          [t, u],
+        );
+        const as = { authData: authAs({ tenantID, name: "Account erasure" }) };
+        for (const p of photos)
+          if (tryFromPublicId("file", p.photo_ref))
+            await files.removeOwnedFiles(
+              {
+                ownerId: toPublicId("pickupAuthorisation", p.id),
+                purpose: "pickup_photo",
+                fileIds: [p.photo_ref],
+              },
+              as,
+            );
+        const pickup = await n(
+          `UPDATE pickup_authorisations SET name = ?, phone = NULL, photo_ref = NULL
+            WHERE tenant_id = ?::uuid AND guardian_user_id = ?::uuid AND is_guardian
+              AND (name <> ? OR phone IS NOT NULL OR photo_ref IS NOT NULL)`,
+          [ERASED_NAME, t, u, ERASED_NAME],
+        );
+        const total = directory + logins + pickup;
+        if (total > 0)
+          await recordSystemAudit(tenantID, "Account erasure", {
+            action: "safety_member.erased",
+            scopePath: "",
+            target: { type: "user", id: msg.userId, label: null },
+            changes: [
+              { field: "directoryNamesCleared", after: directory, class: "internal" },
+              { field: "athleteLoginsUnlinked", after: logins, class: "internal" },
+              { field: "pickupRowsCleared", after: pickup, class: "internal" },
+              { field: "pickupPhotosRemoved", after: photos.length, class: "internal" },
+            ],
+            dedupeKey: `safety.erased:${tenantID}:${msg.userId}`,
+          });
+        return total;
+      });
+    } catch (e) {
+      logError("safety member erasure failed for a tenant", {
+        tenant: tenantID,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+      throw e;
+    }
+  }
+  return { rows };
+}
+
+export const _accountErased = new Subscription(accountErased, "safety-account-erased", {
+  handler: async (msg) => {
+    await onAccountErased(msg);
+  },
+});

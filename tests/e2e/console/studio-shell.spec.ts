@@ -74,10 +74,10 @@ test.describe("studio shell modes", () => {
       name: "Console navigation",
     });
     await expect(sidebar).toBeVisible();
-    const box = await sidebar.boundingBox();
-    expect(box).toBeTruthy();
-    // Collapsed sidebar is narrow (icon rail)
-    expect(box!.width).toBeLessThan(100);
+    // Collapsed sidebar is narrow (icon rail); its width animates, so poll until it settles.
+    await expect
+      .poll(async () => (await sidebar.boundingBox())?.width ?? Infinity)
+      .toBeLessThan(100);
   });
 
   test("keyboard: f toggles Focus, p enters Presentation", async ({ page }) => {

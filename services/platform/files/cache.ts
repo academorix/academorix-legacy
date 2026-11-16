@@ -14,6 +14,13 @@ export interface UploadSlot {
   objectKey: string;
   mime: string;
   sizeBytes: number;
+  /**
+   * The file row the bytes belong to (public ids). `storeUpload` writes only while that row is
+   * still `pending`, so a link (or a replayed `requestUpload`) can never overwrite a completed,
+   * scanned object. Parts of a multipart video carry none (their row ends `stored` after complete).
+   */
+  fileId?: string;
+  tenantId?: string;
 }
 
 // shortcut: best-effort under eviction (allkeys-lru); an evicted slot fails the PUT and the client

@@ -17,6 +17,7 @@ import {
   paymentAttemptRecorded,
   planChanged,
   refundChanged,
+  sessionBookingRelease,
   sessionUnitsExpiring,
   walletCredited,
   type CommerceNoticeV1,
@@ -27,6 +28,7 @@ import {
   type PaymentAttemptRecordedV1,
   type PlanChangedV1,
   type RefundChangedV1,
+  type SessionBookingReleaseV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
 } from "./events";
@@ -51,7 +53,8 @@ export type OutboxMessage =
   | { topic: "commerce-notice"; message: CommerceNoticeV1 }
   | { topic: "entitlement-notice"; message: EntitlementNoticeV1 }
   | { topic: "extra-session-changed"; message: ExtraSessionChangedV1 }
-  | { topic: "plan-changed"; message: PlanChangedV1 };
+  | { topic: "plan-changed"; message: PlanChangedV1 }
+  | { topic: "session-booking-release"; message: SessionBookingReleaseV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await outbox.emit(em, tenantId, m.topic, m.message);
@@ -112,6 +115,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "plan-changed":
       await planChanged.publish(m.message);
+      return;
+    case "session-booking-release":
+      await sessionBookingRelease.publish(m.message);
       return;
   }
 }

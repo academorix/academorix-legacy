@@ -18,7 +18,7 @@ import { identity, notifications } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -221,7 +221,12 @@ export const createOrganization = api(
       const name = cleanName(req.name, "organization");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createOrganization:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `createOrganization:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const account = await identity.accountStatus();
           if (!account.emailVerified)
@@ -262,7 +267,12 @@ export const renameOrganization = api(
       const name = cleanName(req.name, "organization");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `renameOrganization:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `renameOrganization:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { me } = await membership(a, req.id, "rename");
           const orm = await getOrm();
@@ -326,7 +336,12 @@ export const createOrganizationAcademy = api(
       validated(req);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `createAcademy:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           await membership(a, req.id, "create_academy");
           return foundAcademy(a, req, {
@@ -351,7 +366,12 @@ export const createStandaloneAcademy = api(
       validated(req);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `createAcademy:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser }),
       );
     }),
@@ -376,7 +396,12 @@ export const moveAcademyToOrganization = api(
       const a = caller();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `moveAcademy:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `moveAcademy:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const target = await membership(a, req.id, "move_academy");
           const orm = await getOrm();
@@ -564,7 +589,12 @@ export const addOrganizationMember = api(
       const name = cleanName(req.name, "member");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `addOrgMember:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `addOrgMember:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { me } = await membership(a, req.id, "manage_members");
           const members = await organizationMembers(req.id);
@@ -650,7 +680,12 @@ export const updateOrganizationMember = api(
       const nextRole = req.role === undefined ? undefined : parseRole(req.role);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `updateOrgMember:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `updateOrgMember:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { me } = await membership(a, req.id, "manage_members");
           const members = await organizationMembers(req.id);

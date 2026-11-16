@@ -328,7 +328,7 @@ test("N5 + N9: the station check-in is limited to today's board sessions, marked
     /boardSessions\(a, undefined, undefined, true\)[\s\S]*mine\.some\(\(s\) => s\.event\.id === req\.eventId\)/,
   );
   assert.match(server, /source: "station"/);
-  assert.match(server, /method: "POST", path: "\/front-desk\/station\/lookup"/);
+  assert.match(server, /method: "POST",\s*path: "\/front-desk\/station\/lookup"/);
   assert.match(server, /hit\(stationLookups, rule, who/);
   assert.match(server, /max: 30,\s*windowMs: 60_000/);
   assert.match(

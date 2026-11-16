@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANY_ELIGIBILITY, eligibilityOf, offerTerms } from "./price-book";
+import { ANY_ELIGIBILITY, eligibilityOf, offerFitsChild, offerTerms } from "./price-book";
 
 describe("offerTerms (spec 058 §3)", () => {
   it("fills plan defaults and keeps the mode's count only", () => {
@@ -67,5 +67,25 @@ describe("eligibilityOf", () => {
     expect(() => eligibilityOf({ kinds: "training" })).toThrow(/kinds/);
     expect(() => eligibilityOf({ minAge: 12, maxAge: 8 })).toThrow(/minAge/);
     expect(() => eligibilityOf({ maxAge: -1 })).toThrow(/maxAge/);
+  });
+});
+
+describe("billing day 1: offers that fit a child (item 8)", () => {
+  const any = eligibilityOf({});
+  it("programme and age decide; session-level limits don't", () => {
+    const child = {
+      programmePaths: ["acad.dubai.u10"],
+      dateOfBirth: "2017-03-01",
+      today: "2026-11-14",
+    };
+    expect(offerFitsChild(any, child)).toBe(true);
+    expect(offerFitsChild(eligibilityOf({ scopePaths: ["acad.dubai"] }), child)).toBe(true);
+    expect(offerFitsChild(eligibilityOf({ scopePaths: ["acad.riyadh"] }), child)).toBe(false);
+    expect(offerFitsChild(eligibilityOf({ minAge: 10 }), child)).toBe(false);
+    expect(offerFitsChild(eligibilityOf({ minAge: 8, maxAge: 10 }), child)).toBe(true);
+    expect(offerFitsChild(eligibilityOf({ minAge: 8 }), { ...child, dateOfBirth: null })).toBe(
+      false,
+    );
+    expect(offerFitsChild(eligibilityOf({ weekdays: [1] }), child)).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
@@ -65,7 +65,12 @@ export async function onWearableCost(msg: WearableCostIncurredV1): Promise<void>
     });
     return;
   }
-  const a = authAs({ tenantID: msg.tenantId, name: "Wearables billing" }) as Caller;
+  // A FIXED user id: the durable idempotency row is per caller, and a redelivery must be the same one.
+  const a = authAs({
+    tenantID: msg.tenantId,
+    userID: toPublicId("user", "00000000-0000-0000-0000-000000000000"),
+    name: "Wearables billing",
+  }) as Caller;
   await writeOp(
     a,
     {

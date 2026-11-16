@@ -229,9 +229,14 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         m.dayOffset > 0 || m.kind === "overdue"
           ? `${m.number} is overdue`
           : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
-      body: `${money(m.amountDue)} due on ${m.dueOn}.`,
+      // Billing day 1 (item 10): an overdue reminder names the "Pay by" day (due + grace).
+      body:
+        m.payBy && (m.dayOffset > 0 || m.kind === "overdue")
+          ? `${money(m.amountDue)} was due on ${m.dueOn}. Pay by ${m.payBy} to keep the membership active.`
+          : `${money(m.amountDue)} due on ${m.dueOn}.`,
       data: {
         ...data,
+        ...(m.payBy ? { payBy: m.payBy } : {}),
         ...more({
           number: m.number,
           phase:

@@ -12,7 +12,7 @@ import { config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../../lib/authz";
 import { guard, coded, withCode } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -93,7 +93,12 @@ export const recordTrialVideoConsent = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTrialVideoConsent", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTrialVideoConsent",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

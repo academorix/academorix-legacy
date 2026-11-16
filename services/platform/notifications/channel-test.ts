@@ -4,7 +4,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { academyOf, phoneOf } from "./core";
 import { testOne, type TestSendResultWire } from "./marketing-bridge";
@@ -35,7 +35,12 @@ export const testNotificationChannel = api(
         throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${channel}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "testChannel", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "testChannel",
+          key: req.idempotencyKey,
+        },
         async () => {
           const academy = await academyOf(a.tenantID);
           if (channel !== "whatsapp")

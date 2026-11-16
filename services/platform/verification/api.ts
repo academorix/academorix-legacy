@@ -6,7 +6,7 @@ import { warn } from "encore.dev/log";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { iam, identity } from "~encore/clients";
@@ -165,7 +165,12 @@ export const openCase = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `openCase:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `openCase:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () =>
           openOrReuse(a, {
             subjectUserId: a.userID,
@@ -296,7 +301,12 @@ export const requestCheck = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `requestCheck:${req.subjectUserId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `requestCheck:${req.subjectUserId}`,
+          key: req.idempotencyKey,
+        },
         () =>
           openOrReuse(a, {
             subjectUserId: req.subjectUserId,
@@ -428,7 +438,12 @@ export const recordConsent = api(
         throw coded.invalidArgument("verification_unsupported_locale", "unsupported locale");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `consent:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `consent:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);
@@ -506,7 +521,12 @@ export const createSession = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `session:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `session:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const c = await withTenant(orm, a, async (em) => {
@@ -608,7 +628,12 @@ export const appealCase = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `appeal:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `appeal:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);

@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
@@ -39,7 +39,12 @@ export const requestDeletion = api(
       const a = caller();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `requestDeletion:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `requestDeletion:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const userUuid = fromPublicId("user", a.userID);
 

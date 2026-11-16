@@ -256,6 +256,7 @@ export const seedDemo = api(
       idempotencyStore,
       {
         tenant: null,
+        actor: "-", // public, guarded by X-Seed-Key: nobody is signed in
         op: mode === "review" ? "ops-seed-review" : "ops-seed-demo",
         key: req.idempotencyKey,
       },
@@ -276,7 +277,12 @@ export const resetDemo = api(
       );
     return idempotent(
       idempotencyStore,
-      { tenant: null, op: "ops-reset-demo", key: req.idempotencyKey },
+      {
+        tenant: null,
+        actor: "-", // public, guarded by X-Seed-Key: nobody is signed in
+        op: "ops-reset-demo",
+        key: req.idempotencyKey,
+      },
       () => enqueue("reset"),
     );
   },

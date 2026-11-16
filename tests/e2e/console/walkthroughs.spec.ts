@@ -24,13 +24,18 @@ async function replayAllTours(page: Page) {
   if (await storyDialog(page).isVisible())
     await storyDialog(page).getByRole("button", { name: "Skip tour" }).click();
   await page.getByRole("button", { name: /^Account: / }).click();
-  await page.getByRole("menuitem", { name: "Preferences" }).click();
-  const prefs = page.getByTestId("preferences-dialog");
+  // Preferences is a view inside the account drawer (the drawer's root is a list of rows).
+  const drawer = page.getByRole("dialog", { name: /^(Account|الحساب)$/ });
+  await drawer.getByTestId("account-row-preferences").click();
+  const prefs = drawer.getByTestId("preferences-view");
   await prefs.getByRole("button", { name: "Replay all tours" }).click();
   await page.getByRole("button", { name: "Replay tours" }).click();
   await expect(page.getByText("Tours will show again on your next visit")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(prefs).toBeHidden();
+  await drawer
+    .getByRole("button", { name: /^(Close|إغلاق)$/ })
+    .first()
+    .click();
+  await expect(drawer).toBeHidden();
   // Replaying clears "What's new" too; keep it from opening over the story under test.
   await markWhatsNewSeen(page.request);
 }
@@ -90,7 +95,9 @@ test.describe("walkthrough stories (owner)", () => {
   test("the info button beside the title replays the section's story", async ({ page }) => {
     await openConsole(page, PEOPLE);
     await expectNoStory(page);
+    // The info button opens the page's help card; its "Learn more" replays the section's story.
     await page.getByTestId("story-info-button").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Learn more" }).click();
     const dialog = storyDialog(page);
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("1 of 4")).toBeVisible();

@@ -18,7 +18,7 @@ import { safety, settings, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
@@ -423,7 +423,12 @@ export const moveSession = api(
       const scope = parseScope(req.scope);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "moveSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "moveSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const previous = new Map<string, { start: string; end: string }>();
@@ -547,7 +552,12 @@ export const cancelSession = api(
         throw coded.invalidArgument("scheduling_give_families_reason", "give families a reason");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const res = await withTenant(orm, a, async (em) => {
@@ -638,7 +648,12 @@ export const createSessions = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSessions", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSessions",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { created, seriesId, skipped } = await withTenant(orm, a, async (em) => {
@@ -967,7 +982,12 @@ export const respondRsvp = api(
       const status = req.status as RsvpStatus;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "respondRsvp", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "respondRsvp",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { r, e, changed } = await withTenant(orm, a, async (em) => {
@@ -1074,7 +1094,12 @@ export const chaseRsvps = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "chaseRsvps", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "chaseRsvps",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { e, pending } = await withTenant(orm, a, async (em) => {
@@ -1158,7 +1183,12 @@ export const saveResource = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveResource", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveResource",
+          key: req.idempotencyKey,
+        },
         async () => {
           const branch = await tenancy.resolveScope({ scopeId: req.branchScopeId });
           if (!can(a, "facilities.manage", branch.path) && !can(a, "events.manage", branch.path))
@@ -1276,7 +1306,12 @@ export const setScheduleCalendar = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setScheduleCalendar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setScheduleCalendar",
+          key: req.idempotencyKey,
+        },
         async () => {
           // The academy's former row moves first, so it can never be imported over this save.
           await moveLegacyCalendar(a.tenantID);

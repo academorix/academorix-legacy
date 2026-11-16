@@ -2,16 +2,24 @@ import {
   ACADEMORIX_PERMISSIONS,
   academorixIam,
   consoleRolesWith,
+  grantStatus,
+  resolvePermissions,
   type AcademorixPermission,
 } from "@academorix/iam";
-import { assertLtreePath, withTenant } from "@academorix/db";
+import { assertLtreePath, tryFromPublicId, withTenant } from "@academorix/db";
 import { raw } from "@mikro-orm/core";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
+import type { GrantData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { COACH_ROLES } from "../../lib/coach-scope";
 import { coded, guard } from "../../lib/errors";
-import { GrantRow } from "./entities";
+import { toIamGrants } from "../../lib/grants";
+import { isFamilyRole } from "../../lib/staff-role";
+import { CUSTOM_ROLE_PREFIX, customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { CustomRoleRow, GrantRow } from "./entities";
+import { expandCustom, grantData } from "./grants";
 import { getOrm } from "./orm";
 
 /*
@@ -112,6 +120,130 @@ export const permissionHolders = api(
       return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
     }),
 );
+
+/**
+ * Internal (staff official photos, 2026-11-14, review H1): every user who holds `permission` in
+ * the caller's tenant right now, resolved the way a request's AuthData is (`resolveGrants`):
+ * built-in roles, custom roles (ADR 0032, expanded to their permissions) and direct permission
+ * grants; started, not expired, not revoked; unconditional only, anywhere in the academy — the
+ * test `requirePermission(a, permission, null)` applies. Ids only.
+ */
+export const effectiveHolders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/effective-holders" },
+  async (req: { permission: string }): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!ACADEMORIX_PERMISSIONS.has(req.permission))
+        throw coded.invalidArgument(
+          "iam_unknown_permission",
+          `unknown permission "${req.permission}"`,
+        );
+      const permission = req.permission as AcademorixPermission;
+      const builtIn = academorixIam.rolesWith(permission);
+      const byUser = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          GrantRow,
+          {
+            revokedAt: null,
+            $or: [
+              ...(builtIn.length ? [{ role: { $in: [...builtIn] } }] : []),
+              { role: { $like: `${CUSTOM_ROLE_PREFIX}%` } },
+              { permission },
+            ],
+          },
+          { filters: { scope: false } },
+        );
+        const roles = await customRolePermissions(em, rows);
+        const out = new Map<string, GrantData[]>();
+        for (const r of rows)
+          out.set(r.subjectUserId, [
+            ...(out.get(r.subjectUserId) ?? []),
+            ...expandCustom(grantData(r), roles),
+          ]);
+        return out;
+      });
+      const now = new Date();
+      const userIds = [...byUser]
+        .filter(([userID, grants]) =>
+          resolvePermissions(
+            toIamGrants({
+              userID,
+              grants: grants.filter((g) => grantStatus(g, now) === "active"),
+            }),
+            null,
+          ).has(permission),
+        )
+        .map(([userID]) => userID);
+      return { userIds };
+    }),
+);
+
+/** Users per `activeStaff` request. */
+export const MAX_STAFF_USER_IDS = 1000;
+
+/**
+ * Whether one grant row makes its holder staff: a built-in role that isn't a family role, or a
+ * custom role (ADR 0032) that still resolves to at least one permission. Pure.
+ */
+export function isStaffGrant(role: string | null | undefined, custom: Map<string, string[]>) {
+  if (!role) return false;
+  if (isCustomRole(role)) return (custom.get(customRoleIdOf(role))?.length ?? 0) > 0;
+  return !isFamilyRole(role);
+}
+
+/**
+ * Internal (staff official photos, 2026-11-14, review M1): which of `userIds` hold a staff role in
+ * the caller's tenant right now — a built-in role other than guardian / parent_guardian / athlete,
+ * or a custom role that still exists; started, not expired, not revoked. AuthData can't answer it:
+ * a custom role reaches it expanded into plain permissions, and its grants carry their dates
+ * unapplied. Ids only; at most 1000 users (more are cut).
+ */
+export const activeStaff = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/active-staff" },
+  async (req: { userIds: string[] }): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [
+        ...new Set(
+          (req.userIds ?? []).filter(
+            (u) => typeof u === "string" && tryFromPublicId("user", u) !== null,
+          ),
+        ),
+      ].slice(0, MAX_STAFF_USER_IDS);
+      if (!ids.length) return { userIds: [] };
+      const now = new Date();
+      const staff = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          GrantRow,
+          { subjectUserId: { $in: ids as never[] }, revokedAt: null, role: { $ne: null } },
+          { filters: { scope: false } },
+        );
+        const custom = await customRolePermissions(em, rows);
+        return new Set(
+          rows
+            .filter((r) => grantStatus(grantData(r), now) === "active")
+            .filter((r) => isStaffGrant(r.role, custom))
+            .map((r) => r.subjectUserId as string),
+        );
+      });
+      return { userIds: ids.filter((u) => staff.has(u)) };
+    }),
+);
+
+/** Custom role id → the permissions it still resolves to, for the custom roles these rows name. */
+async function customRolePermissions(
+  em: EntityManager,
+  rows: readonly { role?: string | null }[],
+): Promise<Map<string, string[]>> {
+  const ids = [
+    ...new Set(rows.filter((r) => isCustomRole(r.role)).map((r) => customRoleIdOf(r.role!))),
+  ];
+  const out = new Map<string, string[]>();
+  if (ids.length)
+    for (const cr of await em.find(CustomRoleRow, { id: { $in: ids as never[] } }))
+      out.set(cr.id, resolvable(cr.permissions));
+  return out;
+}
 
 /** A role's seniority: its place in the role catalogue (owner first); unknown roles last. */
 export function roleSeniority(role: string): number {

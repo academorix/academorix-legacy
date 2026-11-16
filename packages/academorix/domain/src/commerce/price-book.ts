@@ -284,3 +284,27 @@ export function eligibilityOf(
     bad("minAge", "must not be above maxAge");
   return e;
 }
+
+/**
+ * Billing day 1 (item 8): does a plan or pack fit this child, before any session is picked? Only
+ * the child-level limits count here — the programme (one of the child's team paths inside the
+ * offer's scope) and the age on `today`. Session-level limits (kind, venue, coach, weekday) are
+ * checked when a booking is funded.
+ */
+export function offerFitsChild(
+  e: Eligibility,
+  child: { programmePaths: readonly string[]; dateOfBirth: string | null; today: string },
+): boolean {
+  if (
+    e.scopePaths.length &&
+    !child.programmePaths.some((p) => e.scopePaths.some((s) => inScope(p, s)))
+  )
+    return false;
+  if (e.minAge !== null || e.maxAge !== null) {
+    if (!child.dateOfBirth) return false;
+    const age = ageOn(child.dateOfBirth, new Date(`${child.today}T00:00:00Z`));
+    if ((e.minAge !== null && age < e.minAge) || (e.maxAge !== null && age > e.maxAge))
+      return false;
+  }
+  return true;
+}

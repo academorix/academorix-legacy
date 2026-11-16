@@ -69,7 +69,7 @@ import {
   type PostWire,
 } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
-import { gatedCaller } from "./gate";
+import { externalPublishingAvailable, gatedCaller } from "./gate";
 import { reviewOf, underReview } from "./review";
 
 /*
@@ -118,8 +118,9 @@ export const communityHome = api(
   async (): Promise<CommunityHomeWire> =>
     guard(async () => {
       const a = await gatedCaller();
+      const external = await externalPublishingAvailable();
       return run(a, async (_em, c) => {
-        const video = videoProvider() !== null;
+        const video = (await videoProvider()) !== null;
         const moderatesSomewhere = c.viewer.staffPaths.some((g) => canModerate(a, g));
         return {
           actorKind: c.actor.kind,
@@ -133,7 +134,7 @@ export const communityHome = api(
             c.readiness.ready && c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
           paused: [...c.readiness.missing],
           externalPublishing:
-            c.settings.externalPublishing && can(a, "community.publish_external", null),
+            external && c.settings.externalPublishing && can(a, "community.publish_external", null),
           canModerate: moderatesSomewhere,
           canOversee: c.canOversee,
           video,
@@ -413,7 +414,7 @@ async function mediaFor(
     }
   }
   if (clipAssetRef) {
-    const provider = videoProvider();
+    const provider = await videoProvider();
     if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
     // Only an unused upload issued to the caller in this academy (finding 2). Another academy's
     // video, someone else's, a used one, a live input or a replay are all "not found".
@@ -944,7 +945,7 @@ export const requestClipUpload = api(
   }): Promise<{ assetRef: string; uploadUrl: string; expiresAt: string; maxSeconds: number }> =>
     guard(async () => {
       const a = await gatedCaller();
-      const provider = videoProvider();
+      const provider = await videoProvider();
       await countWrite("post", a.tenantID, a.userID);
       return run(a, async (em, c) => {
         requireReady(c);

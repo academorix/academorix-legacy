@@ -20,7 +20,7 @@ import {
 import { caller } from "../../lib/authz";
 import { currentRegion } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { accountDataExportRequested, type AccountDataExportRequestedV1 } from "./events";
@@ -137,7 +137,12 @@ export const requestDataExport = api(
       const a = caller();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `requestDataExport:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `requestDataExport:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const userUuid = fromPublicId("user", a.userID);
           const { cooldownHours, linkHours } = await policy();

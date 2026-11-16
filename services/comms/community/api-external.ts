@@ -44,7 +44,7 @@ import {
   externalToken,
   externalTokenStatus,
 } from "./external/registry";
-import { gatedCaller, MODULE_OFF } from "./gate";
+import { EXTERNAL_UNAVAILABLE, externalPublishingAvailable, gatedCaller, MODULE_OFF } from "./gate";
 import { getOrm } from "./orm";
 import { countWrite } from "./rate";
 import { reviewOf, underReview } from "./review";
@@ -235,8 +235,9 @@ export const communityExternalStatus = api(
   async (): Promise<ExternalStatusWire> =>
     guard(async () => {
       const a = await gatedCaller();
-      const canPublish = requireInsight(a);
-      const enabled = await run(a, async (_em, c) => c.settings.externalPublishing);
+      const available = await externalPublishingAvailable();
+      const canPublish = requireInsight(a) && available;
+      const enabled = available && (await run(a, async (_em, c) => c.settings.externalPublishing));
       const status = await externalTokenStatus(a.tenantID);
       const out: ExternalStatusWire = {
         enabled,
@@ -319,6 +320,9 @@ export const publishPostExternal = api(
       // in `postFor`.
       if (!can(a, PERMISSION, null))
         throw APIError.permissionDenied(`missing permission ${PERMISSION}`);
+      // Platform switch (CD-22), before anything is counted, stored or sent.
+      if (!(await externalPublishingAvailable()))
+        throw APIError.failedPrecondition(EXTERNAL_UNAVAILABLE);
       const mode = (req.mode ?? "draft") as CommunityExternalMode;
       if (!COMMUNITY_EXTERNAL_MODES.includes(mode))
         throw APIError.invalidArgument("Choose draft or queue");

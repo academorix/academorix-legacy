@@ -159,6 +159,11 @@ export interface OperatorTenant {
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits; null = unlimited (or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
+  /**
+   * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+   * null when the care service could not say. Drives the "No safeguarding lead" attention item.
+   */
+  noSafeguardingLead: boolean | null;
 }
 
 /** An academy owner on the ops console: a name and a masked address only. */

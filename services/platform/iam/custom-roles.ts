@@ -7,7 +7,7 @@ import { tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -91,7 +91,12 @@ export const createCustomRole = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCustomRole", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCustomRole",
+          key: req.idempotencyKey,
+        },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
@@ -160,7 +165,12 @@ export const updateCustomRole = api(
       fromPublicId("customRole", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateCustomRole", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateCustomRole",
+          key: req.idempotencyKey,
+        },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);

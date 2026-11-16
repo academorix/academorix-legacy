@@ -1,10 +1,5 @@
 import type { IncidentView } from "@academorix/api";
-import {
-  useAthlete,
-  useFileUpload,
-  useReportIncident,
-  useSessionSafety,
-} from "@academorix/api/react";
+import { useFileUpload, useReportIncident, useSessionSafety } from "@academorix/api/react";
 import {
   INCIDENT_KIND_LABELS,
   validateIncidentDraft,
@@ -30,6 +25,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 import { useToast } from "@/lib/toast";
 import { Illustration } from "@/components/brand/illustration";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { KnownAthlete } from "@/components/safety/known-athlete";
 import { errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { RtpProgress } from "@/components/safety/rtp-progress";
@@ -368,13 +364,4 @@ function AthleteName({ athleteId }: { athleteId: Id<"athlete"> | null }) {
       <Text className="px-1 font-body text-muted">{t("mobile.safety.report.openFromSession")}</Text>
     );
   return <KnownAthlete athleteId={athleteId} />;
-}
-
-function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const q = useAthlete(athleteId);
-  return (
-    <Text className="px-1 font-body-semibold text-base text-foreground">
-      {q.data ? `${q.data.athlete.firstName} ${q.data.athlete.lastName}` : "…"}
-    </Text>
-  );
 }

@@ -5,7 +5,7 @@ import { identity, notifications } from "~encore/clients";
 
 import { caller, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
@@ -106,7 +106,12 @@ export const createTicket = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `createTicket:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `createTicket:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = newPublicId("supportTicket");
           const now = new Date();

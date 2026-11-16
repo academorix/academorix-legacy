@@ -39,7 +39,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   documentChanged,
   transferChanged,
@@ -385,7 +385,12 @@ export const raiseApprovalRequest = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "raiseApprovalRequest", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "raiseApprovalRequest",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const sourceId = newPublicId("approvalRequest");
@@ -662,7 +667,12 @@ export const decideApprovals = api(
         throw coded.invalidArgument("front_desk_most_50_at_time", "at most 50 at a time");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideApprovals", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideApprovals",
+          key: req.idempotencyKey,
+        },
         async () => {
           const ok: string[] = [];
           const failed: { id: string; message: string }[] = [];

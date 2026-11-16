@@ -4,7 +4,7 @@ import { commerce, iam, people } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
@@ -170,7 +170,7 @@ export const goLive = api(
       requirePermission(a, "settings.tenant.edit", rootOf(a));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "goLive", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "goLive", key: req.idempotencyKey },
         async () => {
           const before = await readiness(a);
           if (before.live) return before;

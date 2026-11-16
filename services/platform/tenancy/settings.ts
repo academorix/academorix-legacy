@@ -140,6 +140,33 @@ export default defineSettings("tenancy", {
     },
     surfaces: ["console"],
   },
+  // Staff official photos (owner decision 2026-11-14, staff-photos.ts): what happens to a staff
+  // member without an approved photo. `warn` (default): lists show "Photo needed". `block`: the
+  // vetting gate (safety `staffClearance`) also refuses NEW team / session / private-session
+  // assignments; nobody already assigned is removed. Read with `staffPhotoMode` (unknown = warn).
+  "staff.officialPhoto.missing": {
+    type: "enum",
+    default: "warn",
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.staff.officialPhoto.missing",
+      description: "setting.staff.officialPhoto.missing.description",
+    },
+    keywords: ["staff", "photo", "official photo", "approval", "coach", "vetting"],
+    page: "general",
+    group: "staffPhotos",
+    order: 1,
+    ui: {
+      customPage: "users-access",
+      options: [
+        { id: "warn", i18n: "setting.option.staffPhoto.warn" },
+        { id: "block", i18n: "setting.option.staffPhoto.block" },
+      ],
+    },
+    surfaces: ["console"],
+  },
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
   // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
   // E15: DNS providers (the host in their `_domainconnect` TXT record) that accepted our Domain

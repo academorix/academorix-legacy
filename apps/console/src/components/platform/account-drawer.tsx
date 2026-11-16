@@ -32,7 +32,7 @@ import { useLocation, useNavigate } from "react-router";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { MyNotificationsPanel } from "@/components/dashboard/my-notifications-view";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { RoleAvatar } from "@/components/dashboard/role-avatar";
+import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { APP_VERSION } from "@/lib/config";
@@ -283,12 +283,13 @@ export function AccountDrawer({
         <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
           <div className="flex flex-col gap-3" data-testid="account-root">
             <div className="flex items-center gap-3" data-testid="account-identity">
-              <RoleAvatar
+              <StaffAvatar
                 className="size-12"
                 name={name}
                 role={avatarRoleFor(me.consoleRole ?? "viewer")}
                 seed={me.user.id}
                 avatar={me.user.avatar}
+                userId={me.user.id}
               />
               <div className="min-w-0">
                 <p className="type-body-lg truncate font-semibold">{name}</p>

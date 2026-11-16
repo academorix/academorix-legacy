@@ -17,7 +17,9 @@ import {
   validateSeason,
   validateActiveAttributeKeys,
   validateTerminologyOverrides,
+  staffPhotoStatus,
   type SeasonStatus,
+  type StaffPhotoStatus,
   type SportKey,
   type TenantSport,
   type Terminology,
@@ -25,13 +27,13 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { files, iam, identity, people, safety, tenancy } from "~encore/clients";
+import { iam, identity, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -154,7 +156,10 @@ export interface StaffWire {
   displayName: string;
   title: string;
   avatarUrl: string | null;
-  /** The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`). */
+  /**
+   * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+   * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
+   */
   photoFileId: string | null;
   sports: string[];
 }
@@ -192,7 +197,10 @@ interface StaffProfile {
   email: string | null;
   office: boolean;
   status: "active" | "left";
-  /** Set by `setStaffPhoto`; upserts merge the profile so a save never drops it. */
+  /**
+   * The retired admin-set photo (a `profile_photo` file), kept for history and never shown since
+   * staff official photos (2026-11-14, `staff_official_photos`).
+   */
   photoFileId?: string | null;
 }
 
@@ -249,7 +257,8 @@ const TITLE_KEY: Record<string, string> = {
   "Front desk": "front_desk",
   Admin: "admin",
 };
-const staffTitle = (t: string) => TITLE_KEY[t] ?? (t in TITLE_LABEL ? t : "coach");
+/** A stored staff title as its key (`head_coach`, `coach` …); unknown labels read as `coach`. */
+export const staffTitle = (t: string) => TITLE_KEY[t] ?? (t in TITLE_LABEL ? t : "coach");
 const TITLE_LABEL: Record<string, string> = Object.fromEntries(
   Object.entries(TITLE_KEY).map(([label, key]) => [key, label]),
 );
@@ -793,7 +802,12 @@ export const createSeason = api(
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSeason", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSeason",
+          key: req.idempotencyKey,
+        },
         () => createSeasonAs(a, req, req.idempotencyKey),
       );
     }),
@@ -809,7 +823,12 @@ export const updateSeasonStatus = api(
       fromPublicId("season", req.seasonId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateSeasonStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSeasonStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
@@ -944,7 +963,12 @@ export const setSportEnabled = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportEnabled", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportEnabled",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
@@ -1003,7 +1027,12 @@ export const setSportTerminology = api(
       if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportTerminology", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportTerminology",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
@@ -1059,7 +1088,12 @@ export const setSportAttributes = api(
       if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportAttributes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === key);
@@ -1237,7 +1271,12 @@ export const upsertBranch = api(
       if (req.scopeId) fromPublicId("scope", req.scopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertBranch", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertBranch",
+          key: req.idempotencyKey,
+        },
         () => saveBranchAs(a, req, req.idempotencyKey),
       );
     }),
@@ -1406,7 +1445,12 @@ export const moveBranchToRegion = api(
       if (req.regionId) fromPublicId("scope", req.regionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "moveBranchToRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "moveBranchToRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const moved = await withTenant(await getOrm(), a, async (em) => {
             const nodes = await em.find(ScopeRow, {});
@@ -1498,7 +1542,12 @@ export const updateRegion = api(
         throw coded.invalidArgument("tenancy_nothing_to_change", "Nothing to change");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
@@ -1570,7 +1619,12 @@ export const archiveRegion = api(
       fromPublicId("scope", req.regionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const node = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
@@ -1644,7 +1698,12 @@ export const saveBillingRegion = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveBillingRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveBillingRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -1776,7 +1835,12 @@ export const upsertTeam = api(
       checkTeamInput(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertTeam", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertTeam",
+          key: req.idempotencyKey,
+        },
         () => saveTeamAs(a, req, req.idempotencyKey),
       );
     }),
@@ -1986,7 +2050,12 @@ export const applyOnboardingStructure = api(
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "applyOnboardingStructure", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "applyOnboardingStructure",
+          key: req.idempotencyKey,
+        },
         async () => {
           const key = req.idempotencyKey;
           if (req.branches.length === 0)
@@ -2101,7 +2170,9 @@ const staffWire = (s: StaffProfile, x: Academy): StaffWire => ({
   displayName: s.name,
   title: staffTitle(s.title),
   avatarUrl: null,
-  photoFileId: s.photoFileId ?? null,
+  // Deprecated (2026-11-14): the admin-set `profile_photo` is no longer shown; official photos
+  // are signed per read through `GET /tenancy/staff/photos/links` (staff-photos.ts).
+  photoFileId: null,
   sports: [
     ...new Set(
       x.teams
@@ -2111,6 +2182,16 @@ const staffWire = (s: StaffProfile, x: Academy): StaffWire => ({
   ],
 });
 
+/** A staff row's official photo state from presence flags (the ids never leave the query). */
+const officialPhotoOf = (p?: { approved: boolean; pending: boolean; rejected: boolean }) =>
+  staffPhotoStatus(
+    p && {
+      approvedFileId: p.approved ? "approved" : null,
+      pendingFileId: p.pending ? "pending" : null,
+      rejectedAt: p.rejected ? "rejected" : null,
+    },
+  );
+
 /** `GET /tenancy/staff` — the staff directory with their teams (console roles). */
 export const adminStaff = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/staff" },
@@ -2119,6 +2200,11 @@ export const adminStaff = api(
       staff: StaffWire;
       /** The member's character avatar (preset ids); absent / null = their default. */
       avatar?: MemberAvatar | null;
+      /**
+       * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+       * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+       */
+      officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
       email: string;
       phone: string | null;
       teams: {
@@ -2134,7 +2220,24 @@ export const adminStaff = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const x = await read(a, (_em, x) => x);
+      const { x, photos } = await read(a, async (em, x) => ({
+        x,
+        // One extra query: each staff record's official photo state (RLS keeps it to the tenant).
+        photos: new Map(
+          (
+            await em.execute<
+              { staff_id: string; approved: boolean; pending: boolean; rejected: boolean }[]
+            >(
+              `SELECT staff_id::text AS staff_id,
+                      (approved_file_id IS NOT NULL AND left_at IS NULL) AS approved,
+                      (pending_file_id IS NOT NULL) AS pending,
+                      (rejected_at IS NOT NULL) AS rejected
+                 FROM staff_official_photos WHERE tenant_id = ?::uuid`,
+              [fromPublicId("tenant", a.tenantID)],
+            )
+          ).map((r) => [toPublicId("staff", r.staff_id), r]),
+        ),
+      }));
       const active = x.staff.filter((s) => s.status === "active");
       const avatars = await memberAvatarMap(
         active.map((s) => s.userId),
@@ -2146,6 +2249,7 @@ export const adminStaff = api(
           .map((s) => ({
             staff: staffWire(s, x),
             avatar: (s.userId && avatars.get(s.userId)) || null,
+            officialPhoto: officialPhotoOf(photos.get(s.staffId)),
             email: s.email ?? "",
             phone: null,
             teams: x.teams
@@ -2299,7 +2403,12 @@ export const saveBranchNotes = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveBranchNotes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -2333,74 +2442,6 @@ export const saveBranchNotes = api(
 );
 
 /**
- * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
- * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
- * files attaches it to the staff record, which makes it readable across the academy (rosters, the
- * family app's coach card, the front desk). A second call with the same value is a no-op. The
- * audit records that the photo changed, never the file id.
- */
-export const setStaffPhoto = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId/photo" },
-  async (
-    req: Idem & { staffId: string; fileId: string | null },
-  ): Promise<{ staffId: string; photoFileId: string | null }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "structure.edit", null);
-      fromPublicId("staff", req.staffId);
-      if (req.fileId !== null) fromPublicId("file", req.fileId);
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, op: "setStaffPhoto", key: req.idempotencyKey },
-        async () => {
-          const x = await read(a, (_em, x) => x);
-          const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
-          if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");
-          const before = s.photoFileId ?? null;
-          if (before === req.fileId) return { staffId: s.staffId, photoFileId: before };
-          if (req.fileId !== null) {
-            // Check the purpose before attaching: attaching is what makes it academy-readable.
-            const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
-            if (!f || f.uploadedBy !== a.userID)
-              throw coded.notFound("tenancy_file_not_found", "file not found");
-            if (f.purpose !== "profile_photo" || !f.mime.startsWith("image/"))
-              throw coded.invalidArgument(
-                "tenancy_choose_photo_uploaded_as_profile_photo",
-                "Choose a photo uploaded as a profile photo",
-              );
-            await files.attachFiles({ fileIds: [req.fileId], ownerId: s.staffId, readers: [] });
-          }
-          await withTenant(await getOrm(), a, async (em) => {
-            await em.execute(
-              `UPDATE structure_staff
-                  SET profile = profile || jsonb_build_object('photoFileId', ?::text),
-                      revision = revision + 1, updated_at = now()
-                WHERE tenant_id = ?::uuid AND staff_id = ?`,
-              [req.fileId, fromPublicId("tenant", a.tenantID), fromPublicId("staff", s.staffId)],
-            );
-            await publishStaff(a.tenantID, em, s.staffId);
-          });
-          await announce(
-            recordChanged.publish(
-              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
-            ),
-          );
-          await recordAudit(a, a.tenantID, {
-            action: req.fileId ? "staff.photo_set" : "staff.photo_removed",
-            scopePath: x.root.path,
-            target: { type: "staff", id: s.staffId, label: s.name },
-            changes: [
-              { field: "photo", before: before !== null, after: req.fileId !== null, class: "pii" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return { staffId: s.staffId, photoFileId: req.fileId };
-        },
-      );
-    }),
-);
-
-/**
  * `PUT /tenancy/staff/:staffId` — edit a staff member's name and title (owners / admins,
  * `structure.edit`). The sign-in email stays the account's. Same values twice is a no-op;
  * teams they coach get a fresh snapshot (`publishStaff`). Audited `staff.updated`.
@@ -2426,7 +2467,12 @@ export const updateStaff = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateStaff", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateStaff",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
@@ -2570,6 +2616,51 @@ export const teamDetail = api(
 export { TITLE_LABEL as STAFF_TITLE_LABELS };
 
 /**
+ * The caller's own staff record in the active academy — created, or refreshed if they already
+ * have one (the profile is merged, so a refresh never drops a field). The caller must hold a
+ * staff role grant here; nobody can create a record for someone else. Used by `joinStaff` (an
+ * accepted invite) and by a first official-photo submit (staff-photos.ts: the founding owner of a
+ * self-serve academy has no record until then). Runs in the caller's tenant transaction.
+ */
+export async function ensureOwnStaffRecord(
+  em: EntityManager,
+  a: Caller,
+  req: { name: string; title: string; email: string | null; office: boolean },
+  /** The caller asked iam (`activeStaff`) already: custom-role staff pass too (staff photos). */
+  opts: { staffVerified?: boolean } = {},
+): Promise<{ staffId: string }> {
+  if (!opts.staffVerified && !holdsStaffRole(a.grants))
+    throw coded.permissionDenied(
+      "tenancy_no_staff_role_in_this_academy",
+      "no staff role in this academy",
+    );
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const rows = await em.execute<{ staff_id: string }[]>(
+    `SELECT staff_id::text AS staff_id FROM structure_staff WHERE tenant_id = ?::uuid AND profile->>'userId' = ? LIMIT 1`,
+    [tenantUuid, a.userID],
+  );
+  const staffId = rows[0] ? toPublicId("staff", rows[0].staff_id) : newPublicId("staff");
+  const profile: StaffProfile = {
+    staffId,
+    userId: a.userID,
+    name: req.name.trim() || a.displayName,
+    title: TITLE_LABEL[req.title] ?? req.title,
+    email: req.email,
+    office: req.office,
+    status: "active",
+  };
+  await em.execute(
+    `INSERT INTO structure_staff (tenant_id, staff_id, profile, revision, updated_at)
+     VALUES (${TENANT}, ?, ?::jsonb, 1, now())
+     ON CONFLICT (tenant_id, staff_id) DO UPDATE
+       SET profile = structure_staff.profile || EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
+    [fromPublicId("staff", staffId), JSON.stringify(profile)],
+  );
+  await publishStaff(a.tenantID, em, staffId);
+  return { staffId };
+}
+
+/**
  * Internal (iam, when a staff invite is accepted): the caller's own staff record in the active
  * academy — created, or refreshed if they already have one. The caller must already hold a
  * staff role grant here (the invite gave it); nobody can create a record for someone else.
@@ -2590,39 +2681,6 @@ export const joinStaff = api(
   }): Promise<{ staffId: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      const staffRole = a.grants.some(
-        (g) => g.role && !["guardian", "parent_guardian", "athlete"].includes(g.role),
-      );
-      if (!staffRole)
-        throw coded.permissionDenied(
-          "tenancy_no_staff_role_in_this_academy",
-          "no staff role in this academy",
-        );
-      return withTenant(await getOrm(), a, async (em) => {
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
-        const rows = await em.execute<{ staff_id: string }[]>(
-          `SELECT staff_id::text AS staff_id FROM structure_staff WHERE tenant_id = ?::uuid AND profile->>'userId' = ? LIMIT 1`,
-          [tenantUuid, a.userID],
-        );
-        const staffId = rows[0] ? toPublicId("staff", rows[0].staff_id) : newPublicId("staff");
-        const profile: StaffProfile = {
-          staffId,
-          userId: a.userID,
-          name: req.name.trim() || a.displayName,
-          title: TITLE_LABEL[req.title] ?? req.title,
-          email: req.email,
-          office: req.office,
-          status: "active",
-        };
-        await em.execute(
-          `INSERT INTO structure_staff (tenant_id, staff_id, profile, revision, updated_at)
-           VALUES (${TENANT}, ?, ?::jsonb, 1, now())
-           ON CONFLICT (tenant_id, staff_id) DO UPDATE
-             SET profile = structure_staff.profile || EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
-          [fromPublicId("staff", staffId), JSON.stringify(profile)],
-        );
-        await publishStaff(a.tenantID, em, staffId);
-        return { staffId };
-      });
+      return withTenant(await getOrm(), a, (em) => ensureOwnStaffRecord(em, a, req));
     }),
 );

@@ -12,7 +12,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { JourneyRunRow } from "./entities";
 import { getOrm } from "./orm";
@@ -67,7 +67,12 @@ export const startOnboardingRun = api(
         throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `startOnboardingRun:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `startOnboardingRun:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => startRun(a, req.journey),
       );
     }),
@@ -104,7 +109,12 @@ export const saveOnboardingDraft = api(
       const updatedAt = new Date(Math.min(at, Date.now() + 60_000)).toISOString();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveOnboardingDraft:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveOnboardingDraft:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -139,7 +149,12 @@ export const completeOnboardingStep = api(
       assertSafeAnswers(req.answers);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `completeOnboardingStep:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `completeOnboardingStep:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -166,7 +181,12 @@ export const skipOnboardingStep = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `skipOnboardingStep:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `skipOnboardingStep:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -191,7 +211,12 @@ export const finishOnboardingLater = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `finishOnboardingLater:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `finishOnboardingLater:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (await mutateRun(a, req.runId, (row) => applyAction(row, { kind: "finish_later" }))).wire,
       );
@@ -215,7 +240,12 @@ export const saveOnboardingPosition = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveOnboardingPosition:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveOnboardingPosition:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         () => savePosition(a, req.runId, req.step),
       );
     }),

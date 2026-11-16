@@ -6,7 +6,7 @@ import { api, type Header } from "encore.dev/api";
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { PROVIDERS, providerConfig } from "./config";
@@ -146,7 +146,12 @@ export const setCalendarSyncPrefs = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCalendarSyncPrefs", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCalendarSyncPrefs",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();

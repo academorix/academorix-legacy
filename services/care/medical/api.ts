@@ -31,7 +31,7 @@ import { files, notifications, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -133,8 +133,14 @@ async function decide(
   if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
     const from = new Date(Date.now() - 3 * 3_600_000);
     const to = new Date(Date.now() + 7 * 86_400_000);
-    const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
     const teamIds = new Set(coached.map((t) => t.teamId));
+    // Only the coached teams' sessions: narrowed to avoid loading unrelated sessions (the internal
+    // read pages every match; the window itself stays as it is).
+    const r = await scheduling.sessionsBetween({
+      from: from.toISOString(),
+      to: to.toISOString(),
+      teamIds: [...teamIds],
+    });
     sessions = r.sessions
       .filter(
         (s) =>
@@ -401,7 +407,13 @@ const accessWire = (d: MedicalProfileAccess) => ({
 // --- the medical card (safety's contract) -------------------------------------------------------
 
 export const medicalCard = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/cards/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/cards/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -533,7 +545,13 @@ async function writeCard(
  * replaces the card, so it names the version the form loaded: a stale one is `aborted`.
  */
 export const updateMedicalCard = api(
-  { expose: true, auth: true, method: "PUT", path: "/medical/cards/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/medical/cards/:athleteId",
+    tags: ["safety-always"],
+  },
   async (
     req: CardInput & {
       idempotencyKey: Header<"Idempotency-Key">;
@@ -550,7 +568,12 @@ export const updateMedicalCard = api(
       const c = cleanCard(req);
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateMedicalCard", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateMedicalCard",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             await lockRecord(em, a, x.id);
@@ -654,7 +677,13 @@ async function profileView(
 
 /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
 export const medicalProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/profiles/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/profiles/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -672,7 +701,13 @@ export const medicalProfile = api(
 );
 
 export const updateMedicalProfile = api(
-  { expose: true, auth: true, method: "PUT", path: "/medical/profiles/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/medical/profiles/:athleteId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -709,7 +744,12 @@ export const updateMedicalProfile = api(
         );
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateMedicalProfile", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateMedicalProfile",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             await lockRecord(em, a, x.id);
@@ -782,7 +822,13 @@ export const updateMedicalProfile = api(
 );
 
 export const recordClearance = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/clearances" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/clearances",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -806,7 +852,12 @@ export const recordClearance = api(
       let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordClearance", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordClearance",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             const open = await em.find(InjuryRow, { athleteId: x.id as never, status: "open" });
@@ -862,7 +913,7 @@ export const recordClearance = api(
 );
 
 export const recordInjury = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries" },
+  { expose: true, auth: true, method: "POST", path: "/medical/injuries", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -884,7 +935,12 @@ export const recordInjury = api(
       let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordInjury", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordInjury",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             const i = em.create(InjuryRow, {
@@ -924,7 +980,13 @@ export const recordInjury = api(
  * and recovery updates are coach-safe and need `medical.clearance.manage`. Append-only.
  */
 export const addInjuryEntry = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries/:injuryId/entries" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/injuries/:injuryId/entries",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     injuryId: string;
@@ -950,7 +1012,12 @@ export const addInjuryEntry = api(
         throw coded.permissionDenied("medical_missing_permission", `missing permission ${perm}`);
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addInjuryEntry", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addInjuryEntry",
+          key: req.idempotencyKey,
+        },
         async () => {
           const entryId = newPublicId("injuryEntry");
           if (req.fileId) {
@@ -1000,7 +1067,7 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/roster" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1090,7 +1157,13 @@ export const medicalRoster = api(
 
 /** Coach roster / Studio: status words for a team the caller coaches (or console staff). */
 export const teamMedicalStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/teams/:teamId/status" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/teams/:teamId/status",
+  },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -7,7 +7,7 @@ import { notifications, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
@@ -118,7 +118,12 @@ export const loadOnboardingSample = api(
       const size = req.size;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "loadOnboardingSample", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "loadOnboardingSample",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (size === "none") return sampleState(a);
           const now = new Date();
@@ -256,7 +261,12 @@ export const removeOnboardingSample = api(
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeOnboardingSample", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeOnboardingSample",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const current = await latest(a);

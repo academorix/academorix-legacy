@@ -82,7 +82,8 @@ import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { rememberRoute } from "./settings/last-route";
-import { AvatarDefs, RoleAvatar } from "./role-avatar";
+import { AvatarDefs } from "./role-avatar";
+import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -249,12 +250,13 @@ function UserMenu({ onOpen }: { onOpen: () => void }) {
       variant="ghost"
       onPress={onOpen}
     >
-      <RoleAvatar
+      <StaffAvatar
         className="size-7"
         name={name}
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
         seed={me.user.id}
         avatar={me.user.avatar}
+        userId={me.user.id}
       />
       <span className="hidden text-start lg:block">
         <span className="block type-small leading-tight font-semibold">{name}</span>

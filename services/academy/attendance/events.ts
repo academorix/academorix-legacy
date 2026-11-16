@@ -130,6 +130,14 @@ export interface AttendanceRecordedV1 {
   chargeable: boolean;
   revision: number;
   occurredAt: string;
+  /**
+   * Additive (owner decision D6, 2026-11-14): was the academy's billing paused (read-only,
+   * suspended, unpaid past the threshold) when the mark was taken? Commerce bills by this, not by
+   * the state when it handles the message. Absent = unknown (commerce reads the state itself).
+   */
+  billingPaused?: boolean;
+  /** Additive (D7): the session's start, so an extra knows when parents can no longer approve it. */
+  sessionStartsAt?: string;
 }
 
 export const attendanceRecorded = new Topic<AttendanceRecordedV1>("attendance-recorded", {
@@ -159,6 +167,10 @@ export interface AttendanceCorrectedV1 {
   revision: number;
   source: "correction" | "register_edit";
   occurredAt: string;
+  /** Additive (D6): billing paused when the correction was made; see `AttendanceRecordedV1`. */
+  billingPaused?: boolean;
+  /** Additive (D7): the session's start. */
+  sessionStartsAt?: string;
 }
 
 export const attendanceCorrected = new Topic<AttendanceCorrectedV1>("attendance-corrected", {

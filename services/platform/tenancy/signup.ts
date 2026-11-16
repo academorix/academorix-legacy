@@ -20,7 +20,7 @@ import { config, iam, identity, notifications } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
@@ -191,7 +191,12 @@ export const createAcademy = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `createAcademy:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => founderFlow(a, req),
       );
     }),

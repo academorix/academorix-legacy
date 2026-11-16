@@ -30,7 +30,8 @@ import { api, type Header } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -45,6 +46,7 @@ import {
   fullName,
   guardiansOf,
   hashCode,
+  holdsDsl,
   isConsole,
   isGuardianOf,
   loadSettings,
@@ -61,7 +63,12 @@ import {
   selfAthleteOf,
   sessionOr404,
   sessionRef,
+  sessionsByIds,
+  SESSIONS_PER_CALL,
+  alertInReach,
+  sessionPaths,
   staffOfUser,
+  teamsOf,
   today,
   type Caller,
   type Em,
@@ -112,11 +119,14 @@ import type {
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
-    withTenant(await getOrm(), a, async (em) => {
-      await rememberTenant(em, a.tenantID);
-      return fn(em);
-    }),
+  idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
+    async () =>
+      withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        return fn(em);
+      }),
   );
 
 function sessionAccess(a: AuthData, s: Session) {
@@ -132,6 +142,77 @@ export async function coachSession(a: AuthData, eventId: string) {
   return { s, acc };
 }
 
+type SessionRosterWire = SessionSafetyWire["roster"];
+
+/**
+ * Safety's roster for each session (stage, pickup list, medical flag, consent, declined), as
+ * the session view shows it. Batched: one read each of athletes, marks, consents and pickup
+ * people for every session given, whatever their number.
+ */
+async function rosterViews(
+  em: Em,
+  sessions: readonly Session[],
+): Promise<Map<string, SessionRosterWire>> {
+  const allIds = [...new Set(sessions.flatMap((s) => s.roster.map((r) => r.athleteId)))];
+  const kids = await athletesById(em, allIds);
+  const marks = await marksFor(
+    em,
+    sessions.map((s) => s.event.id),
+  );
+  const consents = await consentEntries(em, allIds);
+  const auths = allIds.length
+    ? await em.find(AuthorisationRow, { athleteId: { $in: allIds as never[] }, revokedAt: null })
+    : [];
+  const now = new Date();
+  // Grouped once per athlete (a busy day lists the same children in many sessions).
+  const authsOf = new Map<string, typeof auths>();
+  for (const p of auths) authsOf.set(p.athleteId, [...(authsOf.get(p.athleteId) ?? []), p]);
+  const photoConsent = new Map<string, boolean>();
+  const mediaConsent = (athleteId: string) => {
+    let v = photoConsent.get(athleteId);
+    if (v === undefined) {
+      v = consentSet(consents, athleteId).photo.granted;
+      photoConsent.set(athleteId, v);
+    }
+    return v;
+  };
+  const out = new Map<string, SessionRosterWire>();
+  for (const s of sessions)
+    out.set(
+      s.event.id,
+      s.roster
+        .map((r) => {
+          const k = kids.get(r.athleteId);
+          const m = marks.get(`${s.event.id}:${r.athleteId}`) ?? [];
+          const picked = m.find((x) => x.stage === "picked_up");
+          return {
+            athleteId: r.athleteId,
+            name: `${r.firstName} ${r.lastName}`,
+            photoUrl: k?.photoUrl ?? null,
+            stage: currentStage({ marks: m }),
+            pickedUpBy: picked
+              ? `${picked.note ?? "Guardian"} · ${localTime(picked.at, s.timeZone)}`
+              : null,
+            hasMedicalAlert: k?.medicalAlert ?? false,
+            notSeenByStaff: heldArrival(m),
+            mediaConsent: mediaConsent(r.athleteId),
+            declined: s.declined.includes(r.athleteId),
+            // Names and state only — never phone numbers or codes.
+            pickupList: (authsOf.get(r.athleteId) ?? []).map((p) => ({
+              authorisationId: p.id as string,
+              name: p.name,
+              relationship: p.relationship,
+              isGuardian: p.isGuardian,
+              photoRef: p.photoRef ?? null,
+              state: authorisationState(toDomainAuth(p), now),
+            })),
+          };
+        })
+        .sort((x, y) => x.name.localeCompare(y.name)),
+    );
+  return out;
+}
+
 async function sessionView(
   em: Em,
   a: Caller,
@@ -141,16 +222,12 @@ async function sessionView(
   const settings = await loadSettings(em, a.tenantID);
   const { ratio, staff, creds } = await ratioFor(em, s, settings);
   const ids = s.roster.map((r) => r.athleteId);
-  const kids = await athletesById(em, ids);
-  const marks = await marksFor(em, [s.event.id]);
-  const consents = await consentEntries(em, ids);
-  const auths = ids.length
-    ? await em.find(AuthorisationRow, { athleteId: { $in: ids as never[] }, revokedAt: null })
-    : [];
+  const roster = (await rosterViews(em, [s])).get(s.event.id)!;
   const now = new Date();
   const day = today();
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
-  const alerts = await em.find(BroadcastRow, { closedAt: null });
+  // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
+  const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
     active.push(await alertView(em, b, a.userID));
@@ -168,37 +245,7 @@ async function sessionView(
         blockedReason: assignmentBlockedMessage(name, check),
       };
     }),
-    roster: s.roster
-      .map((r) => {
-        const k = kids.get(r.athleteId);
-        const m = marks.get(`${s.event.id}:${r.athleteId}`) ?? [];
-        const picked = m.find((x) => x.stage === "picked_up");
-        return {
-          athleteId: r.athleteId,
-          name: `${r.firstName} ${r.lastName}`,
-          photoUrl: k?.photoUrl ?? null,
-          stage: currentStage({ marks: m }),
-          pickedUpBy: picked
-            ? `${picked.note ?? "Guardian"} · ${localTime(picked.at, s.timeZone)}`
-            : null,
-          hasMedicalAlert: k?.medicalAlert ?? false,
-          notSeenByStaff: heldArrival(m),
-          mediaConsent: consentSet(consents, r.athleteId).photo.granted,
-          declined: s.declined.includes(r.athleteId),
-          // Names and state only — never phone numbers or codes.
-          pickupList: auths
-            .filter((p) => p.athleteId === r.athleteId)
-            .map((p) => ({
-              authorisationId: p.id as string,
-              name: p.name,
-              relationship: p.relationship,
-              isGuardian: p.isGuardian,
-              photoRef: p.photoRef ?? null,
-              state: authorisationState(toDomainAuth(p), now),
-            })),
-        };
-      })
-      .sort((x, y) => x.name.localeCompare(y.name)),
+    roster,
     medical: medicalAccess({
       viewerUserId: a.userID,
       viewerRoles: rolesOf(a) as never,
@@ -222,12 +269,102 @@ async function sessionView(
 }
 
 export const sessionSafety = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/sessions/:eventId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/sessions/:eventId",
+  },
   async ({ eventId }: { eventId: string }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
       return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+    }),
+);
+
+/**
+ * Safety's rosters for up to 300 sessions at once (the desk board and the check-in station): the
+ * `roster` part of `sessionSafety` for each session the caller may open there (a coach of its
+ * team, or `reception.checkin` on its node). A session the caller may not open, an unknown id or
+ * another academy's is left out, as `sessionSafety` answers not_found for it. One scheduling read
+ * and one batched read per table, whatever the number of sessions. More than 300 is refused.
+ */
+export const sessionRosters = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/session-rosters" },
+  async (req: {
+    eventIds: string[];
+  }): Promise<{ rosters: { eventId: string; roster: SessionSafetyWire["roster"] }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.eventIds)];
+      if (ids.length > SESSIONS_PER_CALL)
+        throw coded.invalidArgument(
+          "safety_300_sessions_per_call_at_most",
+          "300 sessions per call at most",
+        );
+      const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s).any);
+      if (!sessions.length) return { rosters: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const rosters = await rosterViews(em, sessions);
+        return {
+          rosters: sessions.map((s) => ({ eventId: s.event.id, roster: rosters.get(s.event.id)! })),
+        };
+      });
+    }),
+);
+
+/**
+ * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+ * incident) when it was opened for one child and not from a session: first name, last initial,
+ * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+ * and an incident report are open to them whenever), owners, admins and any other role with
+ * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+ * Anyone else, another academy and an unknown id get the same not_found. The team is the
+ * caller's own team with the child where there is one, else the child's first team by name.
+ * Safety read (it works while an academy is suspended, where people's profile does not).
+ */
+export const safetyAthleteName = api(
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/athletes/:athleteId/name",
+  },
+  async ({
+    athleteId,
+  }: {
+    athleteId: string;
+  }): Promise<{
+    athleteId: string;
+    firstName: string;
+    lastInitial: string;
+    teamName: string | null;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", athleteId);
+      const notFound = () => coded.notFound("safety_athlete_not_found", "athlete not found");
+      return withTenant(await getOrm(), a, async (em) => {
+        const teams = (await teamsOf(em, athleteId)).sort(
+          (p, q) => p.teamName.localeCompare(q.teamName) || p.teamId.localeCompare(q.teamId),
+        );
+        const coached = teams.filter((t) => coachesTeam(a, t.teamId, t.teamPath));
+        const allowed =
+          coached.length > 0 || holdsDsl(a) || (await isGuardianOf(em, a.userID, athleteId));
+        if (!allowed) throw notFound();
+        const x = await em.findOne(AthleteRow, { id: athleteId as never });
+        if (!x) throw notFound();
+        const team = coached[0] ?? teams[0] ?? null;
+        return {
+          athleteId,
+          firstName: x.firstName,
+          lastInitial: x.lastName ? x.lastName.charAt(0) : "",
+          teamName: team?.teamName ?? null,
+        };
+      });
     }),
 );
 
@@ -240,6 +377,7 @@ export const sessionSafety = api(
 export const pickupPersonPhoto = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
@@ -332,7 +470,13 @@ async function markStage(
 }
 
 export const advanceSession = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/sessions/:eventId/stage" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/sessions/:eventId/stage",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
@@ -465,7 +609,13 @@ interface VerifyPickupRequest {
 }
 
 export const verifyPickup = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-verify" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-verify",
+    tags: ["safety-always"],
+  },
   async (req: VerifyPickupRequest): Promise<VerifyPickupResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -700,7 +850,7 @@ interface ReportIncidentRequest {
 }
 
 export const reportIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/incidents" },
+  { expose: true, auth: true, method: "POST", path: "/safety/incidents", tags: ["safety-always"] },
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -851,7 +1001,13 @@ async function incidentStaffIntents(
 }
 
 export const advanceRtp = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/rtp" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/rtp",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -907,7 +1063,7 @@ export const advanceRtp = api(
  * the athlete's guardians and the athlete themself may raise one.
  */
 export const raiseConcern = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/concerns" },
+  { expose: true, auth: true, method: "POST", path: "/safety/concerns", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1010,15 +1166,19 @@ export const raiseConcern = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+        // With nobody on the rota the concern reaches no reader: the receipt says so (`noLead`),
+        // and the academy's owners and admins are told below, without any detail (no-lead.ts).
         return {
           reference: c.reference,
-          routedTo: rota.length
-            ? rota.map((r) => r.name).join(", ")
-            : "The Designated Safeguarding Lead",
+          routedTo: rota.length ? rota.map((r) => r.name).join(", ") : NO_LEAD_ROUTED_TO,
+          noLead: rota.length === 0,
+          ownerTold: false,
         };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // After the case committed: nothing about the notice can undo or delay it.
+      if (out.noLead) return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID)) > 0 };
       return out;
     }),
 );
@@ -1045,6 +1205,7 @@ export const raiseCommunityConcern = api(
       fromPublicId("user", req.raisedBy);
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let noLead = false;
       const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
         // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
         // the concern: the case is opened without one.
@@ -1083,6 +1244,7 @@ export const raiseCommunityConcern = api(
         });
         await em.flush();
         const rota = await dslRota(em);
+        noLead = rota.length === 0;
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
@@ -1121,6 +1283,9 @@ export const raiseCommunityConcern = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // Same as an ordinary concern: with nobody on the rota the owners and admins are told, after
+      // the case committed (nothing about the notice can undo or delay it; no detail goes).
+      if (noLead) await tellOwnersNoLead(a.tenantID);
       return out;
     }),
 );
@@ -1128,7 +1293,13 @@ export const raiseCommunityConcern = api(
 // --- emergency roll-call (coach view) -------------------------------------------------------------
 
 export const emergencyBroadcast = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/emergency-broadcasts/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/emergency-broadcasts/:id",
+  },
   async ({ id }: { id: string }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1142,8 +1313,14 @@ export const emergencyBroadcast = api(
               role: "staff",
             })
           : null;
-        if (!b || !(isConsole(a) || staffRecipient))
-          throw coded.notFound("safety_alert_not_found", "alert not found");
+        // A coach reads an alert only once it was sent; console staff see "Not sent" ones too, but
+        // (unless they are a staff recipient) only alerts in their reach, like the console list.
+        // Anything else answers like an unknown id.
+        const allowed =
+          !!b &&
+          ((!!staffRecipient && (!!b.notifiedAt || isConsole(a))) ||
+            (isConsole(a) && alertInReach(a, b, await sessionPaths(b.eventIds))));
+        if (!b || !allowed) throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);
       });
     }),

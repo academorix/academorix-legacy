@@ -21,7 +21,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -85,7 +85,7 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
 
 /** On site, today's and recent entries (within retention), escorts and the next badge. */
 export const visitorLog = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/visitors" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/visitors" },
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -136,7 +136,13 @@ interface CheckInVisitorRequest {
 
 /** Sign a visitor in with the next free badge. `visitors.manage`. */
 export const checkInVisitor = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/visitors" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/visitors",
+    tags: ["safety-always"],
+  },
   async (req: CheckInVisitorRequest): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -146,7 +152,12 @@ export const checkInVisitor = api(
       if (first) throw coded.invalidArgument("front_desk_invalid_argument", first);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkInVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkInVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const escort = req.escortUserId ?? null;
           const escortN = escort ? await escortName(a, escort) : null;
@@ -223,7 +234,13 @@ async function visitorWrite(
 
 /** Sign a visitor out (once). `visitors.manage`. */
 export const checkOutVisitor = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/check-out" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/check-out",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;
@@ -233,7 +250,12 @@ export const checkOutVisitor = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkOutVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkOutVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const v = await visitorWrite(a, req.visitorId, (v) => {
@@ -261,7 +283,13 @@ export const checkOutVisitor = api(
 
 /** Assign (or clear) the staff escort of a visitor on site. `visitors.manage`. */
 export const assignVisitorEscort = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/escort" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/escort",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;
@@ -272,7 +300,12 @@ export const assignVisitorEscort = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assignVisitorEscort", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignVisitorEscort",
+          key: req.idempotencyKey,
+        },
         async () => {
           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
           let before: string | null = null;

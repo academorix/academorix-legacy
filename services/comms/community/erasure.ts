@@ -15,7 +15,7 @@ import { withTenant } from "@academorix/db";
 
 import { LiveRow, PostRow, ClipUploadRow } from "./entities";
 import { getOrm } from "./orm";
-import { videoProvider } from "./video/registry";
+import { videoCleanupProvider } from "./video/registry";
 
 /*
  * community's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
@@ -45,7 +45,7 @@ export async function eraseCommunityTenant(
   // Video lives at the provider, outside any database: delete it before the rows that name it
   // go. A redelivery finds no rows and deletes nothing.
   if (msg.version === 1 && msg.kind === "due") {
-    const provider = videoProvider();
+    const provider = videoCleanupProvider();
     const orm = await getOrm();
     const refs = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
       posts: await em.find(PostRow, { mediaPurgedAt: null }),

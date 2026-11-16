@@ -4,7 +4,7 @@ import { safety, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { blockedAudit, blockedStaff } from "../../lib/staff-clearance";
 import { recordChanged } from "../live/events";
@@ -150,7 +150,12 @@ export const bulkEditTeams = api(
       const value = readValue(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "bulkEditTeams", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "bulkEditTeams",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));

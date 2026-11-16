@@ -139,6 +139,31 @@ describe("emailFor", () => {
     expect(credit.text).toContain("Goodwill");
   });
 
+  it("a due-soon reminder shows the due date; an overdue one shows the Pay by day (review L3)", async () => {
+    const base = {
+      number: "INV-9",
+      invoiceId: newPublicId("invoice"),
+      amountMinor: 45_000,
+      currency: "AED",
+      dueOn: "2026-12-01",
+      payBy: "2026-12-08",
+    };
+    const soon = await emailFor(
+      note("payments.payment_due", { ...base, phase: "soon" }),
+      academy,
+      en,
+    );
+    const late = await emailFor(
+      note("payments.payment_due", { ...base, phase: "overdue" }),
+      academy,
+      en,
+    );
+    const shown = (t: string) => (t.match(/(\d{1,2}) Dec/) ?? [])[1];
+    expect(shown(soon.text)).toBe("1");
+    expect(soon.text).not.toMatch(/8 Dec/);
+    expect(shown(late.text)).toBe("8");
+  });
+
   it("renders document requests, the pickup notice and the trial reminder in Arabic", async () => {
     const doc = await emailFor(
       note("documents.signature_requested", {

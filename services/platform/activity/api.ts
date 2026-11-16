@@ -15,7 +15,7 @@ import { files, studio } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -363,7 +363,12 @@ export const addComment = api(
       if (req.parentId) fromPublicId("activityComment", req.parentId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addComment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addComment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const mentions = await resolveMentions(body, a.userID, { type, id: req.entityId });
           const id = newPublicId("activityComment");
@@ -480,7 +485,12 @@ export const editComment = api(
       const body = cleanBody(req.body);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "editComment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "editComment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { wire, saved, added } = await inComment(a, req.id, async (em, row) => {
             if (row.authorUserId !== a.userID)
@@ -553,7 +563,12 @@ export const setCommentState = api(
       const action = req.action as StateAction;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCommentState", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCommentState",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { wire, saved, changed, hadFiles } = await inComment(a, req.id, async (em, row) => {
             if (row.deletedAt)

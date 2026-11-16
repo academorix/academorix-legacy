@@ -122,6 +122,18 @@ export function SafeguardingSettingsPage() {
             helper={t("console.care.safety.settings.rotaHelper")}
             title={t("console.care.safety.settings.rotaTitle")}
           >
+            {q.data.dslNames.length === 0 ? (
+              // The attention item (owner review 2026-11-15, B1): a concern raised now reaches
+              // nobody. The server's list is the answer; nothing is recomputed here.
+              <Notice
+                data-testid="no-safeguarding-lead"
+                kind="warning"
+                role="alert"
+                title={t("console.care.safety.settings.noLeadTitle")}
+              >
+                {t("console.care.safety.settings.noLeadBody")}
+              </Notice>
+            ) : null}
             <p className="type-small">
               {q.data.dslNames.join(", ") || t("console.care.safety.settings.nobodyYet")}
             </p>

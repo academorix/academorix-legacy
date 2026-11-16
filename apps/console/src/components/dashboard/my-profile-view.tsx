@@ -12,7 +12,8 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { AvatarPicker } from "./avatar-picker";
 import { PageShell } from "./layout";
-import { RoleAvatar } from "./role-avatar";
+import { StaffAvatar } from "./staff-avatar";
+import { OfficialPhotoPanel } from "./staff/official-photo-panel";
 import { Panel, RowsSkeleton } from "./ui";
 
 /*
@@ -129,16 +130,18 @@ export function MyProfilePanel() {
   const coach = useIsTeamScoped();
   if (!me) return null;
   const role = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
+  const avatarRole = avatarRoleFor(me.consoleRole ?? "viewer");
   return (
     <div className="space-y-6">
       <Panel title={t("mobile.cases.detail.you")}>
         <div className="flex items-center gap-4">
-          <RoleAvatar
+          <StaffAvatar
             className="size-14"
             name={fullName(me.user)}
-            role={avatarRoleFor(me.consoleRole ?? "viewer")}
+            role={avatarRole}
             seed={me.user.id}
             avatar={me.user.avatar}
+            userId={me.user.id}
           />
           <dl className="grid min-w-0 gap-1 type-small">
             <dt className="sr-only">{t("console.onb.staff.name")}</dt>
@@ -153,6 +156,13 @@ export function MyProfilePanel() {
           </dl>
         </div>
       </Panel>
+      {/* The official photo is its own slot; the character builder below never changes it. */}
+      <OfficialPhotoPanel
+        avatar={me.user.avatar}
+        name={fullName(me.user)}
+        role={avatarRole}
+        seed={me.user.id}
+      />
       <AvatarPicker />
       {coach || me.personas.includes("coach") ? (
         <Panel

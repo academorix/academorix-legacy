@@ -7,7 +7,7 @@ import { identity, notifications } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../live/events";
@@ -229,7 +229,12 @@ export const postTicketMessage = api(
       const msg = validMessage(req.body, req.fileRefs);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `ticketMessage:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `ticketMessage:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = newPublicId("supportTicketMessage");
           const now = new Date();
@@ -391,7 +396,12 @@ export const operatorReply = api(
       const msg = validMessage(req.body, req.fileRefs);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `operatorReply:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `operatorReply:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = await privilegedTicket(req.id);
           const status = statusAfterMessage(t.status, "operator");

@@ -4,6 +4,7 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
+import { linkFamily } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import type { FundingQuoteRequest } from "./funding";
 
@@ -34,6 +35,7 @@ const session = (kind: string): FundingQuoteRequest["session"] => {
 
 beforeAll(async () => {
   W = await makeWorld("rpt");
+  await linkFamily(W.tenantId, W.family.userID, [W.athleteId, W.athlete2Id]);
   other = await makeWorld("rpt2");
   await settings.putValue(
     { idempotencyKey: idem(), scope: "tenant", key: "payg.unpaid", value: "permit" },

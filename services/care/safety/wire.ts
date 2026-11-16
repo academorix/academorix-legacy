@@ -339,6 +339,10 @@ export interface VerifyPickupResultWire {
 export interface ConcernReceiptWire {
   reference: string;
   routedTo: string;
+  /** The academy has nobody on the safeguarding lead rota: no one can read this case yet. */
+  noLead: boolean;
+  /** With `noLead`: the academy's owners and admins were told (no detail). */
+  ownerTold: boolean;
 }
 
 export interface SafeguardingNoteWire {
@@ -473,9 +477,53 @@ export interface EmergencyBroadcastWire {
   sentAt: string;
   recipients: EmergencyRecipientWire[];
   closedAt: string | null;
+  /**
+   * When the first recipients were handed off: from then on the alert is live for coaches and
+   * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
+   */
+  notifiedAt: string | null;
+  /** Recipients handed off so far, of `recipients.length` ("Sending: n of N"). */
+  handedOff: number;
+  /** Every recipient was handed off ("Sent"); null while sending or not sent. */
+  handoffCompletedAt: string | null;
+  /** Staff discarded the alert before anyone was told (it is closed and never went out). */
+  discardedAt: string | null;
+  /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
+  sessionsCancelled: number;
+  /** Sessions it was asked to cancel but left as they were, with the reason. */
+  notCancelled: SessionNotCancelledWire[];
+  /**
+   * The sender asked to cancel the sessions, the alert went out, and the step has no result yet.
+   * The console offers "Cancel the sessions" (it runs on Send again), disabled while cancelRunning.
+   */
+  cancelPending: boolean;
+  /** The cancel step has no result yet and another run still holds its five-minute lease. */
+  cancelRunning: boolean;
+  /**
+   * On a send / Send again answer only: false when recipients are left and the job that hands
+   * them off couldn't be staged (staff: "Send to the rest").
+   */
+  restQueued?: boolean;
   rollCall: RollCallWire;
   sessions: SessionRefWire[];
 }
+
+/**
+ * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
+ * regardless; the console says "Alert sent. N sessions could not be cancelled".
+ *   academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
+ *                      schedule, outside the safety acts, so nothing is cancelled
+ *   academy_suspended  the same, while the academy is suspended
+ *   cancel_failed      scheduling refused or failed; `message` is its answer
+ */
+export interface SessionNotCancelledWire {
+  eventId: string;
+  reason: "academy_read_only" | "academy_suspended" | "cancel_failed";
+  message: string;
+}
+
+/** What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now. */
+export type SentEmergencyBroadcastWire = EmergencyBroadcastWire;
 
 export interface EmergencyCandidateWire {
   session: SessionRefWire;

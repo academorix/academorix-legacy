@@ -14,6 +14,9 @@ import {
   type FundingGrant,
   type GrantSource,
   type UnitEntry,
+  firstCycleWorking,
+  prorateFirstCycle,
+  weeklyAllowanceUnits,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -371,12 +374,80 @@ export async function grantAllowanceForCycle(
   m: { id: string; planId?: string | null; athleteId: string; payerUserId: string },
   start: string,
   end: string,
+  /** D1: a first, partial cycle — fixed-cycle sessions prorated by days, rounded up. */
+  firstCycle?: { days: number; ofDays: number } | null,
+  /** Review M3: the membership's first cycle (a week cut at its start is still counted). */
+  opening = false,
 ): Promise<boolean> {
-  if (!m.planId) return false;
-  const version = await priceInEffect(tx.em, "plan", fromPublicId("plan", m.planId), start);
-  if (!version || version.terms.allowanceMode !== "fixed_cycle") return false;
-  const units = int(version.terms.sessionsPerCycle, 1);
-  if (!units) return false;
+  return (await allowanceForCycle(tx, m, start, end, firstCycle, opening)).granted;
+}
+
+/**
+ * The units a plan's cycle `[start, end]` grants: fixed cycle → `sessionsPerCycle` (a first partial
+ * cycle prorated, rounded up); weekly frequency → the weeks whose Monday it holds
+ * (`weeklyAllowanceUnits`, review M3; the opening cycle also counts a week cut at its start). With
+ * the full cycle's number, for showing the working.
+ */
+export async function allowanceUnitsFor(
+  em: EntityManager,
+  planUuid: string,
+  start: string,
+  end: string,
+  firstCycle?: { days: number; ofDays: number } | null,
+  opening = false,
+): Promise<{ units: number; ofUnits: number; version: PriceVersionRow } | null> {
+  const version = await priceInEffect(em, "plan", planUuid, start);
+  if (!version) return null;
+  const t = version.terms;
+  if (t.allowanceMode === "weekly_frequency") {
+    const perWeek = int(t.sessionsPerWeek, 1);
+    if (!perWeek) return null;
+    const allowedDays = Array.isArray(t.allowedDays) ? (t.allowedDays as number[]) : [];
+    const units = weeklyAllowanceUnits({ perWeek, start, end, allowedDays, opening }).units;
+    // A full cycle for comparison: the same length from the cycle start of a whole month.
+    const ofUnits = firstCycle
+      ? weeklyAllowanceUnits({
+          perWeek,
+          start: addDaysIso(end, -(firstCycle.ofDays - 1)),
+          end,
+          allowedDays,
+        }).units
+      : units;
+    return { units, ofUnits, version };
+  }
+  if (t.allowanceMode !== "fixed_cycle") return null;
+  const full = int(t.sessionsPerCycle, 1);
+  if (!full) return null;
+  const units = firstCycle
+    ? (prorateFirstCycle({
+        priceMinor: 0,
+        sessionsPerCycle: full,
+        days: firstCycle.days,
+        ofDays: firstCycle.ofDays,
+      }).sessions ?? full)
+    : full;
+  return { units, ofUnits: full, version };
+}
+
+async function allowanceForCycle(
+  tx: Tx,
+  m: { id: string; planId?: string | null; athleteId: string; payerUserId: string },
+  start: string,
+  end: string,
+  firstCycle?: { days: number; ofDays: number } | null,
+  opening = false,
+): Promise<{ granted: boolean; units: number }> {
+  if (!m.planId) return { granted: false, units: 0 };
+  const a = await allowanceUnitsFor(
+    tx.em,
+    fromPublicId("plan", m.planId),
+    start,
+    end,
+    firstCycle,
+    opening,
+  );
+  if (!a || a.units <= 0) return { granted: false, units: 0 };
+  const { units, version } = a;
   const membershipUuid = fromPublicId("membership", m.id);
   const r = await grantUnits(tx, {
     key: entitlementKeys.allowance(membershipUuid, start),
@@ -390,6 +461,17 @@ export async function grantAllowanceForCycle(
     priceVersionId: version.id,
     cycle: { start, end },
     eligibility: version.eligibility,
+    // D1: the working of a first partial cycle stays on the lot.
+    ...(firstCycle && firstCycle.days < firstCycle.ofDays
+      ? {
+          reason: firstCycleWorking({
+            days: firstCycle.days,
+            ofDays: firstCycle.ofDays,
+            sessions: units,
+            ofSessions: a.ofUnits,
+          }),
+        }
+      : {}),
   });
   // E.29: the payer hears that the new cycle's sessions are there (once per membership × cycle).
   if (r.created && r.grantUuid)
@@ -405,5 +487,5 @@ export async function grantAllowanceForCycle(
         cycleEnd: end,
       },
     );
-  return r.created;
+  return { granted: r.created, units };
 }

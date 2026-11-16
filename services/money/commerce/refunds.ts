@@ -61,6 +61,7 @@ import { loadSettings, nextNumber, type Settings } from "./settings";
 import { refundWindowBlocker } from "./refund-cancel-rules";
 import { paymentProviderFor } from "./stripe";
 import { refundCancelPolicyAt } from "./tax-policy";
+import { reversePackCredits } from "./entitlements/pack-reversal";
 import { grantCredit } from "./wallet";
 import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
 
@@ -769,6 +770,8 @@ export async function processRefund(
     });
   }
   await em.flush();
+  // Billing day 1 (R3): a refunded session pack takes back its unused credits (the rest is flagged).
+  await reversePackCredits(tx, inv);
   if (o) {
     const done = (await em.find(RefundRow, { orderId: o.id as never, status: "processed" })).reduce(
       (x, y) => x + y.amountMinor,

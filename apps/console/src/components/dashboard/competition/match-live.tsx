@@ -4,6 +4,7 @@ import { Card, Chip } from "@heroui/react";
 import { Link, useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
+import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatTime } from "../format";
@@ -151,42 +152,46 @@ function OneMatch({ fixtureId }: { fixtureId: string }) {
             </Card.Description>
           </Card.Header>
           <Card.Content>
-            <table className="w-full type-small">
-              <thead>
-                <tr className="text-start text-muted">
-                  <th className="py-1 text-start font-medium">
-                    {t("console.match.fair.col.player")}
-                  </th>
-                  <th className="py-1 text-end font-medium">
-                    {t("console.match.fair.col.minutes")}
-                  </th>
-                  <th className="py-1 text-end font-medium">{t("console.match.fair.col.short")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.fairMinutes.rows.map((r) => (
-                  <tr key={r.athleteId} className="border-t border-border">
-                    <td className="py-1">
+            <SummaryTable
+              caption={t("console.match.fair.title")}
+              minWidth={320}
+              rows={m.fairMinutes.rows}
+              getRowId={(r) => r.athleteId}
+              columns={[
+                {
+                  id: "player",
+                  header: t("console.match.fair.col.player"),
+                  cell: (r) => (
+                    <>
                       {r.name ?? "—"}
                       {r.onPitch ? (
                         <span className="ms-2 text-muted">({t("console.match.fair.onPitch")})</span>
                       ) : null}
-                    </td>
-                    <td className="py-1 text-end tabular-nums">{r.minutes}</td>
-                    <td className="py-1 text-end tabular-nums">
-                      {r.short > 0 ? (
-                        <span className={r.atRisk ? "text-danger" : "text-warning"}>
-                          {r.short}
-                          {r.atRisk ? ` · ${t("console.match.fair.atRisk")}` : ""}
-                        </span>
-                      ) : (
-                        t("console.match.fair.met")
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </>
+                  ),
+                },
+                {
+                  id: "minutes",
+                  header: t("console.match.fair.col.minutes"),
+                  align: "end",
+                  cell: (r) => r.minutes,
+                },
+                {
+                  id: "short",
+                  header: t("console.match.fair.col.short"),
+                  align: "end",
+                  cell: (r) =>
+                    r.short > 0 ? (
+                      <span className={r.atRisk ? "text-danger" : "text-warning"}>
+                        {r.short}
+                        {r.atRisk ? ` · ${t("console.match.fair.atRisk")}` : ""}
+                      </span>
+                    ) : (
+                      t("console.match.fair.met")
+                    ),
+                },
+              ]}
+            />
           </Card.Content>
         </Card>
       ) : null}

@@ -248,6 +248,20 @@ export namespace attendance {
          * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
          */
         canCorrect: boolean
+
+        /**
+         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+         */
+        session?: RegisterSessionWire
+
+        /**
+         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
+         */
+        settings?: {
+            defaultStatus: "rsvp" | "present" | "absent"
+            closeAfterHours: number
+        }
     }
 
     export interface CheckInResultWire {
@@ -354,6 +368,19 @@ export namespace attendance {
         lastName: string
     }
 
+    export interface RegisterSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
     export interface RegisterSummaryWire {
         eventId: string
         /**
@@ -382,6 +409,30 @@ export namespace attendance {
         version: number
 
         submit: boolean
+    }
+
+    /**
+     * One of the caller's registers today (`GET /attendance/today`).
+     */
+    export interface TodayRegisterWire {
+        /**
+         * The register's id (a register is keyed by its session).
+         */
+        registerId: string
+
+        state: string
+        marked: number
+        canTake: boolean
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
     }
 
     export interface TransitionRequest {
@@ -413,6 +464,7 @@ export namespace attendance {
             this.listGates = this.listGates.bind(this)
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
+            this.myRegistersToday = this.myRegistersToday.bind(this)
             this.registerSummaries = this.registerSummaries.bind(this)
             this.rejectAttendance = this.rejectAttendance.bind(this)
             this.replaceCredential = this.replaceCredential.bind(this)
@@ -676,6 +728,22 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}/marks`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        /**
+         * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+         * session's own time zone) whose register they may take, with the register's state. What the
+         * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+         * academy is suspended). Safety read.
+         */
+        public async myRegistersToday(): Promise<{
+    registers: TodayRegisterWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/today`)
+            return await resp.json() as {
+    registers: TodayRegisterWire[]
+}
         }
 
         /**
@@ -7881,7 +7949,56 @@ export namespace scheduling {
          */
         promoCode?: string | null
 
+        /**
+         * What this app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for the
+         * answer's `paymentDue`. Without it, an academy taking pay as you go online refuses PAYG with
+         * `commerce_update_app_to_pay` ("Update the app to pay for this session").
+         */
+        clientCaps?: string[]
+
+        /**
+         * Staff only (billing day 1, item 7): book pay as you go FOR a family — `desk` collects now
+         * (the answer's `invoiceToCollect`: cash, card terminal or a card link), `arrival` when the child
+         * is marked present. With `payerUserId` (a guardian of the child); `desk` without one is a
+         * visitor paying on the spot.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        /**
+         * Staff only: the paying guardian (usr_…) of a desk pay-as-you-go booking.
+         */
+        payerUserId?: string
+
         idempotencyKey: string
+    }
+
+    /**
+     * `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any.
+     */
+    export interface BookedSessionWire {
+        paymentDue: BookingPaymentDueWire | null
+        /**
+         * Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now.
+         */
+        invoiceToCollect: {
+            invoiceId: string
+            amountMinor: number
+            currency: string
+        } | null
+
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "booked" | "cancelled"
+        bookedAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        /**
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
     }
 
     export interface BookingFundingDrawWire {
@@ -7946,6 +8063,59 @@ export namespace scheduling {
          * The eligible sources, in the funding order; empty unless `parentOverride`.
          */
         options: BookingFundingOptionWire[]
+
+        /**
+         * The family may choose "Pay for this session": the academy's policy allows pay as you go
+         * (online at booking, or unpaid bookings permitted), a rate prices this session and, for online
+         * payment, the academy can take payments now. False: show no pay-as-you-go switch.
+         */
+        paygAvailable: boolean
+
+        /**
+         * When pay as you go is paid: `online` before the booking is confirmed, else later.
+         */
+        paygMode: "online" | "on_arrival" | "invoice_after"
+
+        /**
+         * Item 9: the pay-as-you-go price as the family sees it (VAT included and its part), or null.
+         */
+        familyPrice: {
+            vatIncluded: boolean
+            rateBps: number
+            amountMinor: number
+            netMinor: number
+            vatMinor: number
+            totalMinor: number
+            currency: string
+        } | null
+    }
+
+    /**
+     * Owner decision D4: a pay-as-you-go booking the academy takes "online at booking" is paid before
+     * it is confirmed. The seat is held while the family pays this invoice in the app's payment sheet;
+     * paid → commerce confirms it, not paid by `payBy` (or the payment failed) → the seat is released.
+     */
+    export interface BookingPaymentDueWire {
+        /**
+         * inv_… — pay it with the ordinary invoice payment flow.
+         */
+        invoiceId: string
+
+        /**
+         * The invoice total (VAT included), integer minor units.
+         */
+        amountMinor: number
+
+        currency: string
+        /**
+         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
+         */
+        payBy: string
+
+        /**
+         * Staff kept an attended session whose invoice is still owed; absent for a held place.
+         */
+        attended?: boolean
     }
 
     export interface BookingSettingsRequest {
@@ -8406,6 +8576,17 @@ export namespace scheduling {
         paygAuthorized?: boolean
         prefer?: string
         promoCode?: string
+        /**
+         * What this app can do (B2): `pay_sheet` lets online pay as you go show as available.
+         */
+        clientCaps?: string[]
+
+        /**
+         * Staff only (item 7): quote a desk pay-as-you-go booking — how it is collected, and who pays.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        payerUserId?: string
     }
 
     export interface RecurrenceDraftWire {
@@ -8585,6 +8766,11 @@ export namespace scheduling {
         bookedAt: string
         cancelledAt: string | null
         cancelReason: string | null
+        /**
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
     }
 
     export interface SessionBookingsWire {
@@ -8875,7 +9061,7 @@ export namespace scheduling {
          * session row, checks bookable / scheduled / not started / not already booked / a seat left,
          * then inserts. Refusals are `failed_precondition` with a stable message.
          */
-        public async bookSession(id: string, params: BookSessionRequest): Promise<SessionBookingWire> {
+        public async bookSession(id: string, params: BookSessionRequest): Promise<BookedSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -8884,14 +9070,17 @@ export namespace scheduling {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId:      params.athleteId,
+                clientCaps:     params.clientCaps,
+                payerUserId:    params.payerUserId,
                 paygAuthorized: params.paygAuthorized,
+                paygCollect:    params.paygCollect,
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/events/${encodeURIComponent(id)}/bookings`, JSON.stringify(body), {headers})
-            return await resp.json() as SessionBookingWire
+            return await resp.json() as BookedSessionWire
         }
 
         /**
@@ -8969,6 +9158,12 @@ export namespace scheduling {
          * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
          * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
          * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
+         * 
+         * Owner decision D5 (2026-11-14): a family may cancel its own booking while the academy is
+         * read-only. The `family-release` tag lifts the read-only refusal for this endpoint only
+         * (`lib/read-only.ts`); here a manager's cancel is refused again while read-only, so the tag opens
+         * nothing but a family's own release. Commerce then only releases or credits: a late cancel while
+         * the academy's billing is paused raises no new charge (a pay-as-you-go session is held for staff).
          */
         public async cancelSessionBooking(id: string, params: {
     idempotencyKey: string
@@ -9533,7 +9728,10 @@ export namespace scheduling {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 athleteId:      params.athleteId,
+                clientCaps:     params.clientCaps?.map((v) => v),
+                payerUserId:    params.payerUserId,
                 paygAuthorized: params.paygAuthorized === undefined ? undefined : String(params.paygAuthorized),
+                paygCollect:    params.paygCollect === undefined ? undefined : String(params.paygCollect),
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
             })
@@ -10922,6 +11120,15 @@ export namespace safety {
     export interface ConcernReceiptWire {
         reference: string
         routedTo: string
+        /**
+         * The academy has nobody on the safeguarding lead rota: no one can read this case yet.
+         */
+        noLead: boolean
+
+        /**
+         * With `noLead`: the academy's owners and admins were told (no detail).
+         */
+        ownerTold: boolean
     }
 
     export interface ConsentCenterWire {
@@ -11082,6 +11289,54 @@ export namespace safety {
         sentAt: string
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
+        /**
+         * When the first recipients were handed off: from then on the alert is live for coaches and
+         * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
+         */
+        notifiedAt: string | null
+
+        /**
+         * Recipients handed off so far, of `recipients.length` ("Sending: n of N").
+         */
+        handedOff: number
+
+        /**
+         * Every recipient was handed off ("Sent"); null while sending or not sent.
+         */
+        handoffCompletedAt: string | null
+
+        /**
+         * Staff discarded the alert before anyone was told (it is closed and never went out).
+         */
+        discardedAt: string | null
+
+        /**
+         * Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be).
+         */
+        sessionsCancelled: number
+
+        /**
+         * Sessions it was asked to cancel but left as they were, with the reason.
+         */
+        notCancelled: SessionNotCancelledWire[]
+
+        /**
+         * The sender asked to cancel the sessions, the alert went out, and the step has no result yet.
+         * The console offers "Cancel the sessions" (it runs on Send again), disabled while cancelRunning.
+         */
+        cancelPending: boolean
+
+        /**
+         * The cancel step has no result yet and another run still holds its five-minute lease.
+         */
+        cancelRunning: boolean
+
+        /**
+         * On a send / Send again answer only: false when recipients are left and the job that hands
+         * them off couldn't be staged (staff: "Send to the rest").
+         */
+        restQueued?: boolean
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }
@@ -11435,6 +11690,25 @@ export namespace safety {
         days: number[] | null
     }
 
+    /**
+     * What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now.
+     */
+    export type SentEmergencyBroadcastWire = EmergencyBroadcastWire
+
+    /**
+     * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
+     * regardless; the console says "Alert sent. N sessions could not be cancelled".
+     * academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
+     * schedule, outside the safety acts, so nothing is cancelled
+     * academy_suspended  the same, while the academy is suspended
+     * cancel_failed      scheduling refused or failed; `message` is its answer
+     */
+    export interface SessionNotCancelledWire {
+        eventId: string
+        reason: "academy_read_only" | "academy_suspended" | "cancel_failed"
+        message: string
+    }
+
     export interface SessionRefWire {
         id: string
         title: string
@@ -11530,6 +11804,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
@@ -11544,9 +11819,11 @@ export namespace safety {
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
+            this.resendEmergencyBroadcast = this.resendEmergencyBroadcast.bind(this)
             this.revokePickupPerson = this.revokePickupPerson.bind(this)
             this.safeguardingCase = this.safeguardingCase.bind(this)
             this.safeguardingCases = this.safeguardingCases.bind(this)
+            this.safetyAthleteName = this.safetyAthleteName.bind(this)
             this.safetySettings = this.safetySettings.bind(this)
             this.saveAutonomyPolicy = this.saveAutonomyPolicy.bind(this)
             this.saveCredential = this.saveCredential.bind(this)
@@ -11772,6 +12049,26 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        /**
+         * "Discard" an alert nobody was told about: it is closed and kept for the record
+         * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
+         * while a hand-off attempt is running; the hand-off takes the same row lock, so neither can slip
+         * past the other. Tagged `safety-always`: it sends nothing, and in a read-only academy it is the
+         * only way out of an unsent alert.
+         */
+        public async discardEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
         public async emergencyBroadcast(id: string): Promise<EmergencyBroadcastWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts/${encodeURIComponent(id)}`)
@@ -11985,6 +12282,24 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * "Send again" an alert that is not yet sent to everyone ("Not sent", or "Sending: n of N"):
+         * hands the remaining recipients off (keyed per recipient, so nobody hears it twice). If this
+         * call makes the alert live, it runs the "cancel sessions" step the first send asked for, once.
+         */
+        public async resendEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<SentEmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/resend`, undefined, {headers})
+            return await resp.json() as SentEmergencyBroadcastWire
+        }
+
         public async revokePickupPerson(id: string, params: {
     idempotencyKey: string
 }): Promise<PickupPersonWire> {
@@ -12008,6 +12323,32 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases`)
             return await resp.json() as SafeguardingQueueWire
+        }
+
+        /**
+         * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+         * incident) when it was opened for one child and not from a session: first name, last initial,
+         * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+         * and an incident report are open to them whenever), owners, admins and any other role with
+         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * Anyone else, another academy and an unknown id get the same not_found. The team is the
+         * caller's own team with the child where there is one, else the child's first team by name.
+         * Safety read (it works while an academy is suspended, where people's profile does not).
+         */
+        public async safetyAthleteName(athleteId: string): Promise<{
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/athletes/${encodeURIComponent(athleteId)}/name`)
+            return await resp.json() as {
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}
         }
 
         public async safetySettings(): Promise<SafetySettingsWire> {
@@ -12133,10 +12474,10 @@ export namespace safety {
     message: string
     eventIds: string[]
     /**
-     * Also cancel the sessions with the title as the reason.
+     * Also cancel the sessions with the title as the reason (never while read-only).
      */
     cancelSessions: boolean
-}): Promise<EmergencyBroadcastWire> {
+}): Promise<SentEmergencyBroadcastWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -12153,7 +12494,7 @@ export namespace safety {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/safety/emergency-broadcasts`, JSON.stringify(body), {headers})
-            return await resp.json() as EmergencyBroadcastWire
+            return await resp.json() as SentEmergencyBroadcastWire
         }
 
         public async sessionSafety(eventId: string): Promise<SessionSafetyWire> {
@@ -25535,6 +25876,11 @@ export namespace commerce {
         orderId: string | null
         issuerEntityId: string | null
         rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
     }
 
     export interface AdminOrderRowOutWire {
@@ -25703,6 +26049,42 @@ export namespace commerce {
         subtitle: string | null
     }
 
+    /**
+     * `PATCH /commerce/admin/settings` (review M4): every field but `can`; the dunning policy without
+     * `suspendAfterDays` — the suspension day is `graceDays`.
+     */
+    export interface CommerceSettingsPatch {
+        currency?: string
+        refundApprovalThreshold?: Money
+        sibling?: {
+            secondChildBps: number
+            thirdPlusBps: number
+        }
+        freeze?: {
+            minDays: number
+            maxDays: number
+            maxDaysPerYear: number
+            noticeDays: number
+        }
+        graceDays?: number
+        prorateFirstPeriod?: boolean
+        maxInstalments?: number
+        makeUpCreditExpiryDays?: number | null
+        invoiceDueDays?: number
+        numbering?: {
+            invoicePrefix: string
+            creditNotePrefix: string
+            orderPrefix: string
+        }
+        planRecommendations?: boolean
+        reportingCurrency?: string | null
+        dunning?: {
+            reminderDays: number[]
+            retryDays: number[]
+            autopayNoticeDays?: number
+        }
+    }
+
     export interface CommerceSettingsWire {
         currency: string
         refundApprovalThreshold: Money
@@ -25719,12 +26101,23 @@ export namespace commerce {
         dunning: {
             reminderDays: number[]
             retryDays: number[]
+            /**
+             * Read-only (review M4): the suspension day is `graceDays`, the one renewal grace setting.
+             * Shown here for the dunning schedule; a patch never writes it.
+             */
             suspendAfterDays: number
+
             /**
              * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
              */
             autopayNoticeDays?: number
         }
+        /**
+         * Billing day 1 (item 10, review M4): `commerce.dunning.graceDays` — days after the due date
+         * that reminders give as "Pay by" and on which an unpaid membership is suspended (0–60).
+         */
+        graceDays: number
+
         prorateFirstPeriod: boolean
         maxInstalments: number
         makeUpCreditExpiryDays: number | null
@@ -25834,6 +26227,8 @@ export namespace commerce {
         total: Money
         issuerEntityId: string | null
     }
+
+    export type CycleAnchor = "calendar_month" | "subscription_start"
 
     export interface DebitNoteWire {
         id: string
@@ -25979,18 +26374,24 @@ export namespace commerce {
         on: string
     }
 
-    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation"
+    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation" | "payg_held" | "pack_reversed" | "payment_pending"
 
-    export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit"
+    /**
+     * `withdrawn` is the system's own: the fact went away (a correction released a held session), so
+     * no staff member decided it. Staff never choose it.
+     */
+    export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit" | "invoice" | "waive" | "withdrawn"
 
     export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
 
     export type ExtraDecision = "approve" | "waive" | "void"
 
     /**
-     * Why an extra needs a second look beyond its status.
+     * Why an extra needs a second look beyond its status. `academy_paused` (owner decision D6): it
+     * would have been invoiced at once, but the academy was paused when the register was marked, so
+     * it waits for staff.
      */
-    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected"
+    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected" | "academy_paused"
 
     export type ExtraStatus = "pending_authorization" | "pending_review" | "invoiced" | "charged" | "waived" | "blocked" | "voided"
 
@@ -26018,6 +26419,12 @@ export namespace commerce {
             currentPeriodEnd: string
             nextBillOn: string | null
             siblingDiscountBps: number
+            /**
+             * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+             * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+             */
+            firstCycle?: FirstCycleWire
+
             plan: MembershipPlanWire
             youPay: boolean
         }[]
@@ -26026,7 +26433,28 @@ export namespace commerce {
         paymentMethods: SavedPaymentMethodWire[]
     }
 
-    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked"
+    /**
+     * Billing day 1 (item 9): a price as the family sees it — VAT included or not, and the VAT part.
+     */
+    export interface FamilyPriceWire {
+        vatIncluded: boolean
+        rateBps: number
+        /**
+         * The headline: VAT included when `vatIncluded`, else before VAT.
+         */
+        amountMinor: number
+
+        netMinor: number
+        vatMinor: number
+        /**
+         * What the family pays.
+         */
+        totalMinor: number
+
+        currency: string
+    }
+
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open" | "walk_in_refund_due"
 
     export interface FinanceAlertWire {
         id: string
@@ -26040,6 +26468,34 @@ export namespace commerce {
         createdAt: string
         resolvedAt: string | null
         resolution: string | null
+    }
+
+    /**
+     * D1: a first, partial cycle — days paid of the cycle, price and sessions, and the working.
+     */
+    export interface FirstCycleWire {
+        periodStart: string
+        periodEnd: string
+        nextBillOn: string
+        days: number
+        ofDays: number
+        prorated: boolean
+        /**
+         * The plan's price for the period (before discounts), and the full cycle's.
+         */
+        priceMinor: number
+
+        ofPriceMinor: number
+        /**
+         * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+         */
+        sessions: number | null
+
+        ofSessions: number | null
+        /**
+         * "18 of 30 days: 5 of 8 sessions".
+         */
+        working: string
     }
 
     export interface FreezeRequest {
@@ -26107,6 +26563,10 @@ export namespace commerce {
         quantity: number
         unit: Money
         total: Money
+        /**
+         * Item 9: the VAT part of the line's total.
+         */
+        tax: Money
     }
 
     export interface InvoicePaymentWire {
@@ -26151,6 +26611,11 @@ export namespace commerce {
         orderId: string | null
         issuerEntityId: string | null
         rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
     }
 
     export interface InvoicingEntityViewWire {
@@ -26327,6 +26792,11 @@ export namespace commerce {
         currentPeriodEnd: string
         nextBillOn: string | null
         siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
     }
 
     export interface MembershipPlanWire {
@@ -26360,6 +26830,11 @@ export namespace commerce {
         currentPeriodEnd: string
         nextBillOn: string | null
         siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
     }
 
     export interface MembershipsBoardWire {
@@ -27337,6 +27812,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
@@ -27366,6 +27842,7 @@ export namespace commerce {
             this.fxRates = this.fxRates.bind(this)
             this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
             this.grantException = this.grantException.bind(this)
+            this.grantTrial = this.grantTrial.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePaymentsList = this.invoicePaymentsList.bind(this)
@@ -28091,6 +28568,19 @@ export namespace commerce {
             return await resp.json() as BulkResultWire
         }
 
+        public async childOffers(params: {
+    athleteId: string
+}): Promise<entitlements.ChildOffersWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/offers`, undefined, {query})
+            return await resp.json() as entitlements.ChildOffersWire
+        }
+
         /**
          * `GET /commerce/admin/settings`
          */
@@ -28639,7 +29129,9 @@ export namespace commerce {
         /**
          * `POST /commerce/extras/authorizations` — a guardian agrees to pay for extra sessions of their
          * child (channel `app`), or desk staff with `extras.decide` records it for the family (`desk`).
-         * Recorded before the attendance, never after: it only covers sessions marked later.
+         * Recorded before the attendance, never after: it only covers sessions marked later. Answering
+         * an extra (`extraId`) is accepted only before its session starts (D7): after it the answer is
+         * refused (`failed_precondition`) and the extra goes to staff review.
          */
         public async giveExtraAuthorization(params: entitlements.GiveAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
             // Convert our params into the objects we need for the request
@@ -28686,6 +29178,24 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/exception`, JSON.stringify(body), {headers})
             return await resp.json() as entitlements.EntitlementChangeWire
+        }
+
+        public async grantTrial(params: entitlements.GrantTrialRequest): Promise<entitlements.TrialGrantWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:     params.athleteId,
+                payerUserId:   params.payerUserId,
+                programmePath: params.programmePath,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/trial`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.TrialGrantWire
         }
 
         /**
@@ -30117,40 +30627,7 @@ export namespace commerce {
          */
         public async updateCommerceSettings(params: {
     idempotencyKey: string
-    patch: {
-        currency?: string
-        refundApprovalThreshold?: Money
-        sibling?: {
-            secondChildBps: number
-            thirdPlusBps: number
-        }
-        freeze?: {
-            minDays: number
-            maxDays: number
-            maxDaysPerYear: number
-            noticeDays: number
-        }
-        dunning?: {
-            reminderDays: number[]
-            retryDays: number[]
-            suspendAfterDays: number
-            /**
-             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
-             */
-            autopayNoticeDays?: number
-        }
-        prorateFirstPeriod?: boolean
-        maxInstalments?: number
-        makeUpCreditExpiryDays?: number | null
-        invoiceDueDays?: number
-        numbering?: {
-            invoicePrefix: string
-            creditNotePrefix: string
-            orderPrefix: string
-        }
-        planRecommendations?: boolean
-        reportingCurrency?: string | null
-    }
+    patch: CommerceSettingsPatch
 }): Promise<CommerceSettingsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -35775,6 +36252,7 @@ export namespace notifications {
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
             this.sendEmailBrandingTest = this.sendEmailBrandingTest.bind(this)
+            this.sesWebhook = this.sesWebhook.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -35971,6 +36449,9 @@ export namespace notifications {
 
         /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+         * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+         * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+         * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
          */
         public async markNotifications(params: {
     idempotencyKey: string
@@ -36270,6 +36751,13 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/email-branding/test-send`, JSON.stringify(body), {headers})
             return await resp.json() as TestSendResultWire
+        }
+
+        /**
+         * `POST /notifications/webhooks/ses` — PUBLIC (SNS → us): SNS-signed and topic-checked; 401 / 403 otherwise.
+         */
+        public async sesWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/ses`, body, options)
         }
 
         /**
@@ -38852,6 +39340,12 @@ export namespace support {
             athletes: number | null
             staffLogins: number | null
         }
+
+        /**
+         * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+         * null when the care service could not say.
+         */
+        noSafeguardingLead: boolean | null
     }
 
     /**
@@ -41438,6 +41932,43 @@ export namespace tenancy {
         amountMinor: number
     }
 
+    export interface MyStaffPhotoWire {
+        /**
+         * The caller holds a staff role in this academy (only then may they add a photo).
+         */
+        eligible: boolean
+
+        /**
+         * Their staff record here; null until their first photo creates it (a founding owner).
+         */
+        staffId: string | null
+
+        status: src.StaffPhotoStatus
+        /**
+         * The approved photo (1024 px copy), while they hold a staff role here.
+         */
+        approved: {
+            url: string
+            expiresAt: string
+            approvedAt: string
+        } | null
+
+        /**
+         * The waiting photo: `url` once it is checked and its copy made (1024 px).
+         */
+        pending: {
+            url: string | null
+            state: "checking" | "ready" | "failed"
+            submittedAt: string
+        } | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        mode: src.StaffPhotoMode
+    }
+
     export interface OnboardingStructureResult {
         branchScopeIds: string[]
         seasonId: string
@@ -42008,6 +42539,62 @@ export namespace tenancy {
         }
     }
 
+    export interface StaffPhotoLinkWire {
+        userId: string
+        staffId: string
+        url: string
+        expiresAt: string
+    }
+
+    export interface StaffPhotoQueueWire {
+        mode: src.StaffPhotoMode
+        counts: {
+            staff: number
+            approved: number
+            needed: number
+            pending: number
+        }
+        rows: StaffPhotoRowWire[]
+    }
+
+    export interface StaffPhotoRowWire {
+        staffId: string
+        userId: string
+        name: string
+        title: string
+        /**
+         * Their drawn character (preset ids): the picture to show while there is no photo.
+         */
+        avatar: lib.MemberAvatar | null
+
+        status: src.StaffPhotoStatus
+        hasApproved: boolean
+        submittedAt: string | null
+        /**
+         * The waiting file the reviewer saw; send it back with the decision (optimistic check).
+         */
+        pendingFileId: string | null
+
+        /**
+         * The waiting photo, 1024 px (null while it is checked).
+         */
+        pendingUrl: string | null
+
+        /**
+         * The approved photo, 256 px.
+         */
+        approvedUrl: string | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        /**
+         * Active teams they coach.
+         */
+        onTeams: number
+    }
+
     export interface StaffSearchHitWire {
         kind: "staff"
         /**
@@ -42049,7 +42636,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -42396,6 +42984,7 @@ export namespace tenancy {
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
@@ -42411,6 +43000,7 @@ export namespace tenancy {
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
+            this.reviewStaffPhoto = this.reviewStaffPhoto.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
@@ -42436,9 +43026,12 @@ export namespace tenancy {
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
+            this.staffPhotoQueue = this.staffPhotoQueue.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
+            this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
@@ -42750,6 +43343,15 @@ export namespace tenancy {
          */
         avatar?: lib.MemberAvatar | null
 
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
+
         email: string
         phone: string | null
         teams: {
@@ -42771,6 +43373,15 @@ export namespace tenancy {
          * The member's character avatar (preset ids); absent / null = their default.
          */
         avatar?: lib.MemberAvatar | null
+
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
 
         email: string
         phone: string | null
@@ -43731,6 +44342,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy.
+         */
+        public async myStaffPhoto(): Promise<MyStaffPhotoWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/me/photo`)
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments).
          */
         public async myTeams(): Promise<{
@@ -43967,6 +44587,37 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ops/reset-demo`, JSON.stringify(body), {headers})
             return await resp.json() as DemoRunQueued
+        }
+
+        /**
+         * `POST /tenancy/staff/:staffId/photo/review` — approve or reject the waiting photo
+         * (`staff.photos.review`). `pendingFileId` is the waiting file the reviewer saw: a newer one is
+         * `failed_precondition` (`tenancy_staff_photo_changed`). Approving one's own photo is refused
+         * unless the caller is the academy's only reviewer (then audited `selfApproved`). A photo still
+         * being checked can't be approved yet. Rejecting needs a reason and deletes the waiting file.
+         * The answer is the row as it is now (a retry included).
+         */
+        public async reviewStaffPhoto(staffId: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "reject"
+    pendingFileId: string
+    reason?: string | null
+}): Promise<StaffPhotoRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision:      params.decision,
+                pendingFileId: params.pendingFileId,
+                reason:        params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/${encodeURIComponent(staffId)}/photo/review`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffPhotoRowWire
         }
 
         /**
@@ -44377,11 +45028,15 @@ export namespace tenancy {
         }
 
         /**
-         * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
-         * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
-         * files attaches it to the staff record, which makes it readable across the academy (rosters, the
-         * family app's coach card, the front desk). A second call with the same value is a no-op. The
-         * audit records that the photo changed, never the file id.
+         * `PUT /tenancy/staff/:staffId/photo` (`staff.photos.review`) — `null` removes the staff member's
+         * official photo (approved and waiting files deleted, audited `staff_photo.removed`). A `fileId`
+         * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready, not
+         * already another staff member's) adds a photo on their behalf: it becomes the approved photo at
+         * once, replacing any approved or waiting one, audited `staff_photo.approved` with
+         * `addedByReviewer`. Only for someone who holds a staff role here now
+         * (`tenancy_staff_photo_not_staff` otherwise: a leaver, a guardian-only login). One's own photo
+         * this way follows the self-approval rule. The answer keeps its old shape; `photoFileId` is always
+         * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
          */
         public async setStaffPhoto(staffId: string, params: {
     idempotencyKey: string
@@ -44446,6 +45101,60 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/photos/links?userIds=…&size=` — 5-minute links to the approved official
+         * photos of these users in the caller's academy (any member: staff, guardian, athlete). Only
+         * active staff records
+         * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
+         * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
+         * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
+         * no-store`: the links are signed for one viewer for 5 minutes.
+         */
+        public async staffPhotoLinks(params: {
+    userIds: string[]
+    size?: string
+}): Promise<{
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                size:    params.size,
+                userIds: params.userIds.map((v) => v),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos/links`, undefined, {query})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        /**
+         * `GET /tenancy/staff/photos?status=needed|pending|approved|all` (default `needed`) — the review
+         * queue with counts (`staff.photos.review`). Waiting photos first, then by name; active staff
+         * records with a login only; each row carries the person's drawn avatar for the fallback. Photos
+         * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
+         */
+        public async staffPhotoQueue(params: {
+    status?: string
+}): Promise<StaffPhotoQueueWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos`, undefined, {query})
+            return await resp.json() as StaffPhotoQueueWire
+        }
+
+        /**
          * `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish.
          */
         public async stageThemeDraft(params: StageThemeRequest): Promise<ThemeDraftWire> {
@@ -44491,6 +45200,33 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: an image the caller
+         * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
+         * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
+         * dates apply); the staff record is made on the first photo if there is none (a founding owner).
+         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
+         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+         */
+        public async submitMyStaffPhoto(params: {
+    idempotencyKey: string
+    fileId: string | null
+}): Promise<MyStaffPhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/me/photo`, JSON.stringify(body), {headers})
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `POST /tenancy/billing/subscribe` — start the subscription, or move it to another plan.
          */
         public async subscribeAcademyPlan(params: SubscribeRequest): Promise<SubscribeResponse> {
@@ -44527,7 +45263,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -44549,7 +45286,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -49355,6 +50093,17 @@ export namespace entitlements {
         history: EntitlementHistoryWire[]
     }
 
+    export interface ChildOffersWire {
+        athleteId: string
+        plans: PlanOfferWire[]
+        packs: PackOfferForChildWire[]
+        policy: {
+            cancelWindowHours: number
+            lateCancel: "release" | "forfeit"
+            noShow: "release" | "forfeit"
+        }
+    }
+
     export interface CreditForecastWire {
         /**
          * Credit units available now.
@@ -49434,8 +50183,31 @@ export namespace entitlements {
         kind: commerce.EntitlementExceptionKind
         athleteId: string
         athleteName: string
-        sessionId: string
+        /**
+         * null for `pack_reversed` (it is about a lot, not a session).
+         */
+        sessionId: string | null
+
         bookingId: string | null
+        /**
+         * pack_reversed: the lot (egr_…) and the pack's invoice (inv_…).
+         */
+        grantId: string | null
+
+        invoiceId: string | null
+        /**
+         * pack_reversed: credits that could not be taken back; payg_held: 1.
+         */
+        units: number | null
+
+        /**
+         * payg_held: the session's locked price (before VAT).
+         */
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+
         keptStatus: Mark | null
         incomingStatus: Mark | null
         occurrences: number
@@ -49645,6 +50417,25 @@ export namespace entitlements {
         idempotencyKey: string
     }
 
+    export interface GrantTrialRequest {
+        /**
+         * ath_…
+         */
+        athleteId: string
+
+        /**
+         * The programme (the team's scope path) the trial is for.
+         */
+        programmePath: string
+
+        /**
+         * The paying guardian (usr_…) the lot belongs to; defaults to the athlete's known payer.
+         */
+        payerUserId?: string | null
+
+        idempotencyKey: string
+    }
+
     export interface ListAuthorizationsRequest {
         athleteId: string
     }
@@ -49697,6 +50488,19 @@ export namespace entitlements {
         limitedCoaches: boolean
     }
 
+    export interface PackOfferForChildWire {
+        /**
+         * prd_…
+         */
+        id: string
+
+        name: string
+        description: string
+        price: commerce.FamilyPriceWire
+        credits: number
+        validityDays: number
+    }
+
     export interface PackOfferWire {
         /**
          * prd_…
@@ -49720,6 +50524,51 @@ export namespace entitlements {
         priceVersionId: string | null
     }
 
+    export interface PlanOfferWire {
+        /**
+         * pln_…
+         */
+        id: string
+
+        name: string
+        description: string
+        cadence: string
+        price: commerce.FamilyPriceWire
+        allowanceMode: "fixed_cycle" | "weekly_frequency" | null
+        sessionsPerCycle: number | null
+        sessionsPerWeek: number | null
+        cycleAnchor: commerce.CycleAnchor
+        /**
+         * Joining today: the first cycle's price and sessions, and how they were worked out (D1).
+         */
+        joiningToday: {
+            periodStart: string
+            periodEnd: string
+            nextBillOn: string
+            days: number
+            ofDays: number
+            prorated: boolean
+            /**
+             * The plan's price for the period (before discounts), and the full cycle's.
+             */
+            priceMinor: number
+
+            ofPriceMinor: number
+            /**
+             * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+             */
+            sessions: number | null
+
+            ofSessions: number | null
+            /**
+             * "18 of 30 days: 5 of 8 sessions".
+             */
+            working: string
+
+            familyPrice: commerce.FamilyPriceWire
+        }
+    }
+
     export interface PlayerEntitlementsWire {
         child: ChildEntitlementsWire
         openExtras: number
@@ -49738,7 +50587,8 @@ export namespace entitlements {
 
     export interface ResolveExceptionRequest {
         /**
-         * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit.
+         * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit;
+         * payg_held: invoice | waive (invoice only while billing is not paused); pack_reversed: keep.
          */
         resolution: string
 
@@ -49811,6 +50661,14 @@ export namespace entitlements {
         open: number
         unitsUsed: number
         earned: SessionMoneyWire[]
+    }
+
+    export interface TrialGrantWire {
+        grantId: string
+        athleteId: string
+        units: number
+        programmePath: string
+        expiresOn: string
     }
 
     export interface UnitRollForwardWire {
@@ -51762,6 +52620,13 @@ export namespace src {
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "volleyball" | "handball" | "padel" | "athletics" | "gymnastics" | "generic"
 
     export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     */
+    export type StaffPhotoMode = "warn" | "block"
+
+    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
 
     /**
      * What a step asks of the member — the renderer picks the screen shape from it.

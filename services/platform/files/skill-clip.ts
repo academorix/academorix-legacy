@@ -108,6 +108,8 @@ export const requestSkillClipUpload = api(
         objectKey,
         mime: req.mime,
         sizeBytes: req.sizeBytes,
+        fileId: f.id as string,
+        tenantId: a.tenantID,
       });
       return {
         file: fileWire(f),

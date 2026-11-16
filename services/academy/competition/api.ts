@@ -21,7 +21,7 @@ import { development } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
@@ -237,15 +237,20 @@ export const createCompetition = api(
   async (req: CreateCompetitionRequest): Promise<CompetitionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "competition_only_owners_admins_and_branch_managers",
+          "Only owners, admins and branch managers can create competitions",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCompetition", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCompetition",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw coded.permissionDenied(
-              "competition_only_owners_admins_and_branch_managers",
-              "Only owners, admins and branch managers can create competitions",
-            );
           const cfg = sport(req.sportKey).competition;
           const format = req.format as CompetitionFormat;
           const orm = await getOrm();
@@ -482,7 +487,12 @@ export const enterFixtureResult = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "enterFixtureResult", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "enterFixtureResult",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           // 1. validate, and hand gala times to development first (it answers the PBs).
@@ -713,7 +723,12 @@ export const rescheduleFixture = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rescheduleFixture", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rescheduleFixture",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -786,15 +801,15 @@ async function manageCompetition(
   apply: (ctx: Ctx, b: Bundle, out: Pending[]) => Change[] | null,
 ): Promise<CompetitionDetailWire> {
   const a = tenantCaller();
+  if (!canManage(a))
+    throw coded.permissionDenied(
+      "competition_only_competition_managers_can_change_competitions",
+      "Only competition managers can change competitions",
+    );
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op, key: req.idempotencyKey },
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey },
     async () => {
-      if (!canManage(a))
-        throw coded.permissionDenied(
-          "competition_only_competition_managers_can_change_competitions",
-          "Only competition managers can change competitions",
-        );
       const orm = await getOrm();
       const res = await withTenant(orm, a, async (em) => {
         const ctx = await context(em, a);
@@ -1020,15 +1035,20 @@ export const cancelFixture = api(
   }): Promise<FixtureDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "competition_only_competition_managers_can_cancel_fixtures",
+          "Only competition managers can cancel fixtures",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelFixture", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelFixture",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw coded.permissionDenied(
-              "competition_only_competition_managers_can_cancel_fixtures",
-              "Only competition managers can cancel fixtures",
-            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);

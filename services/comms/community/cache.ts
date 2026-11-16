@@ -5,8 +5,13 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
+import type { AuthData } from "../../lib/auth-data";
 import { cluster } from "../../lib/cache-cluster";
-import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+import {
+  idempotencyActor,
+  type IdempotencyKey,
+  type IdempotencyRecord,
+} from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import type { RelayEntry, RelayKey, RelayLogKey } from "../../lib/realtime/relay";
 
@@ -20,10 +25,10 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
  * key another member used never answers with their cached response or skips your write.
  */
 export const idemScope = (
-  a: { tenantID: string; userID: string },
+  a: { tenantID: string; userID: string } & Partial<Pick<AuthData, "method" | "actingFor">>,
   op: string,
   key: string | undefined,
-) => ({ tenant: a.tenantID, op: `${op}:${a.userID}`, key });
+) => ({ tenant: a.tenantID, actor: idempotencyActor(a), op: `${op}:${a.userID}`, key });
 
 /**
  * Per-member write counters (posts, comments, reactions, reports), see `rate.ts`. The key is a

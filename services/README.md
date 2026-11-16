@@ -181,6 +181,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
 | `SanityOpsToken` | website | optional (content bridge) | Sanity **Editor** token (project `8h1qe8ww`, dataset `production`) the Ops > Website Pages / Structure / Redirects screens read and publish with; unset = those screens answer `website_content_unavailable` (503), the public site is unaffected; local work and tests use no token |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
+| `SesAccessKeyId`, `SesSecretAccessKey` | notifications | only with `email.provider = ses` | Amazon SES sending (default provider stays Resend); empty or `off` = SES off |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
@@ -219,8 +220,20 @@ GiST index there; `$1::ltree[] @> scope_path` seq-scans.
 3. Migration: plain SQL; end each tenant-owned table with the `tenantTableSql({ table,
 ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
 4. Handlers: `const a = tenantCaller()` → `requirePermission(a, "<perm>", path)` →
-   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, op, key }, …)`
-   (writes) → `recordAudit(a, a.tenantID, …)`. Wire types field-for-field with the
-   `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, actor:
+   idempotencyActor(a), op, key }, …)` (writes) → `recordAudit(a, a.tenantID, …)`. Wire types
+   field-for-field with the `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
+   code and wherever the stored body is sensitive (a replay answers from the store without running
+   the callback, so a check inside it is skipped; with per-caller keys the replay is only the
+   caller's own earlier answer, so the ~180 older callbacks that still authorise inside are a
+   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs` lists them, heuristically, and the
+   list must only shrink); the key is per caller (`actor` is required, so two members reusing one key never share an
+   answer); never store a signed or expiring link in the result — return a stable outcome and sign
+   the link after the helper returns, and only while the file is still `pending`
+   (`tenancy/staff-photos.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
+   durable money tables (`commerce` / `finance` `writeOp`) mix the caller into the request hash
+   too, and a system or job caller needs a STABLE identity (fixed user id / label) or its own
+   retry is refused.
 5. Rules stay in `@academorix/domain`; the service maps them onto rows.
 6. Subscribe to `scope-changed` if the service stores `scope_path`.

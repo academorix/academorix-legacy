@@ -20,7 +20,7 @@ import { commerce, people, safety, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -691,7 +691,12 @@ export const createPrivateBooking = api(
         throw coded.invalidArgument("scheduling_pick_time_in_future", "Pick a time in the future");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createPrivateBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createPrivateBooking",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const names = await athleteNames(ids);
@@ -800,7 +805,12 @@ export const cancelPrivateBooking = api(
       if (!reason) throw coded.invalidArgument("scheduling_give_reason", "Give a reason");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelPrivateBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelPrivateBooking",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const found = await withTenant(orm, a, (em) =>
@@ -939,7 +949,12 @@ export const requestPrivateSession = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestPrivateSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestPrivateSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const names = await athleteNames(ids);
@@ -1055,7 +1070,12 @@ export const proposePrivateSession = api(
         throw coded.invalidArgument("scheduling_pick_time_in_future", "Pick a time in the future");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "proposePrivateSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "proposePrivateSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -1130,7 +1150,12 @@ export const acceptPrivateSession = api(
       fromPublicId("privateBooking", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "acceptPrivateSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "acceptPrivateSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const found = await withTenant(orm, a, (em) =>
@@ -1226,7 +1251,12 @@ export const markPrivateNoShow = api(
       fromPublicId("privateBooking", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "markPrivateNoShow", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "markPrivateNoShow",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const pol = await policy(a.tenantID);
@@ -1321,7 +1351,12 @@ export const savePrivateCoach = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "savePrivateCoach", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "savePrivateCoach",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -1420,7 +1455,12 @@ export const savePrivateAvailability = api(
       const currency = await reportingCurrency();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "savePrivateAvailability", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "savePrivateAvailability",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -1587,7 +1627,12 @@ export const addAvailabilityException = api(
       fromPublicId("staff", req.staffId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addAvailabilityException", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addAvailabilityException",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const coach = await ownCoach(em, a, req.staffId);

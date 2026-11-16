@@ -544,6 +544,18 @@ export const SERVICE_ERROR_CODES = [
   "marketing_widget_site_limit",
   "marketing_widget_site_path",
   "marketing_widget_site_wildcard",
+  // connecting a WordPress plugin or a Shopify app (sites revamp wave 10)
+  "marketing_connect_key_not_connected",
+  "marketing_connect_platform",
+  "marketing_connect_request_closed",
+  "marketing_connect_request_not_found",
+  "marketing_connect_return_path",
+  "marketing_connect_shop_address",
+  "marketing_connect_shop_empty",
+  "marketing_connect_shop_host",
+  "marketing_connect_shop_https",
+  "marketing_connect_shop_path",
+  "marketing_connect_shop_wildcard",
   // website Assistant drafts and scheduled publishing (sites revamp)
   "marketing_assistant_draft_not_found",
   "marketing_assistant_locale",

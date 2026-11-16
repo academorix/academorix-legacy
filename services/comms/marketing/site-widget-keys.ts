@@ -20,6 +20,8 @@ import {
   WIDGET_LOADER_VERSION,
   type WidgetAccessWire,
   type WidgetCheckWire,
+  type WidgetConnectionWire,
+  type WidgetConnectPlatform,
   type WidgetEvent,
   type WidgetKeyKind,
   type WidgetKeysWire,
@@ -76,7 +78,7 @@ import { tid } from "./tenant-sql";
 
 // --- limits ---------------------------------------------------------------------------------------
 
-const KEY_WRITE = { bucket: "widget-key-write", max: 200, windowMs: 600_000 };
+export const KEY_WRITE = { bucket: "widget-key-write", max: 200, windowMs: 600_000 };
 const CHECK_TENANT = { bucket: "widget-check-tenant", max: 30, windowMs: 3_600_000 };
 const ACCESS_IP = { bucket: "widget-access-ip", max: 600, windowMs: 60_000 };
 const ACCESS_KEY = { bucket: "widget-access-key", max: 600, windowMs: 60_000 };
@@ -88,7 +90,7 @@ const COUNTS_KEEP_DAYS = 400;
 
 // --- rows -----------------------------------------------------------------------------------------
 
-interface KeyRow {
+export interface KeyRow {
   id: string;
   name: string;
   kind: WidgetKeyKind;
@@ -104,14 +106,21 @@ interface KeyRow {
   last_used_at: Date | null;
   created_by: string;
   created_at: Date;
+  /** The plugin or app that made this key through a connect (null: made by hand). */
+  connect_platform?: WidgetConnectPlatform | null;
+  connect_shop?: string | null;
+  connect_by?: string | null;
+  connect_at?: Date | null;
+  connect_left_at?: Date | null;
 }
 
-const COLUMNS = `id, name, kind, key, sites, dismissed, grace_until, rotated_at, rotated_to,
+export const COLUMNS = `id, name, kind, key, sites, dismissed, grace_until, rotated_at, rotated_to,
   rotated_by::text AS rotated_by, revoked_at, revoked_by::text AS revoked_by, last_used_at,
-  created_by::text AS created_by, created_at`;
+  created_by::text AS created_by, created_at, connect_platform, connect_shop,
+  connect_by::text AS connect_by, connect_at, connect_left_at`;
 
 /** Works now: not revoked, and either never rotated or still inside its grace. */
-const WORKING_SQL = `revoked_at IS NULL AND (rotated_at IS NULL OR grace_until > now())`;
+export const WORKING_SQL = `revoked_at IS NULL AND (rotated_at IS NULL OR grace_until > now())`;
 
 export const isWorking = (
   r: Pick<KeyRow, "revoked_at" | "rotated_at" | "grace_until">,
@@ -121,24 +130,24 @@ export const isWorking = (
 
 const iso = (d: Date | null | undefined): string | null => (d ? new Date(d).toISOString() : null);
 
-const newId = () => `wk_${randomBytes(9).toString("base64url")}`;
+export const newId = () => `wk_${randomBytes(9).toString("base64url")}`;
 
 /** A fresh key: `pk_<kind>_ae1_` + 24 random bytes (32 base64url characters). */
 export const newWidgetKey = (kind: WidgetKeyKind) =>
   `pk_${kind}_${WIDGET_KEY_REGION}_${randomBytes(24).toString("base64url")}`;
 
-const userId = (a: Caller) => fromPublicId("user", a.userID);
-const userRef = (uuid: string | null) => (uuid ? toPublicId("user", uuid) : null);
+export const userId = (a: Caller) => fromPublicId("user", a.userID);
+export const userRef = (uuid: string | null) => (uuid ? toPublicId("user", uuid) : null);
 
 // --- who may -------------------------------------------------------------------------------------
 
-function editor(): Caller {
+export function editor(): Caller {
   const a = me();
   requirePermission(a, "site.content.edit", null);
   return a;
 }
 
-function mayEdit(a: Caller): boolean {
+export function mayEdit(a: Caller): boolean {
   try {
     requirePermission(a, "site.content.edit", null);
     return true;
@@ -147,7 +156,7 @@ function mayEdit(a: Caller): boolean {
   }
 }
 
-async function requireWidgets(): Promise<void> {
+export async function requireWidgets(): Promise<void> {
   const [widgets, builder] = await Promise.all([
     config.capabilityFlag({ key: "sites.widgets" }),
     config.capabilityFlag({ key: "sites.builder" }),
@@ -188,9 +197,9 @@ function nameOrThrow(raw: string): string {
   return name;
 }
 
-const notFound = () => coded.notFound("marketing_widget_key_not_found", "key not found");
+export const notFound = () => coded.notFound("marketing_widget_key_not_found", "key not found");
 
-async function readKey(em: EntityManager, id: string, lock = false): Promise<KeyRow> {
+export async function readKey(em: EntityManager, id: string, lock = false): Promise<KeyRow> {
   if (!/^wk_[A-Za-z0-9_-]{12}$/.test(id)) throw notFound();
   const [r] = await em.execute<KeyRow[]>(
     `SELECT ${COLUMNS} FROM site_widget_keys WHERE tenant_id = ?::uuid AND id = ?${lock ? " FOR UPDATE" : ""}`,
@@ -200,7 +209,7 @@ async function readKey(em: EntityManager, id: string, lock = false): Promise<Key
   return r;
 }
 
-async function audit(
+export async function audit(
   a: Caller,
   action: string,
   r: Pick<KeyRow, "id" | "name" | "key">,
@@ -307,7 +316,28 @@ export function keysView(
         replacedBy: r.rotated_to,
       };
     });
-  return { keys, old, limit: WIDGET_KEY_LIMIT, siteLimit: WIDGET_KEY_SITE_LIMIT, canManage };
+  const connections: WidgetConnectionWire[] = rows
+    .filter((r) => r.connect_platform && r.connect_shop && r.connect_at && isWorking(r, now))
+    .map((r) => ({
+      keyId: r.id,
+      keyName: r.name,
+      keyPrefix: widgetKeyPrefix(r.key),
+      platform: r.connect_platform!,
+      shop: r.connect_shop!,
+      approvedByName: name(r.connect_by ?? r.created_by),
+      approvedById: userRef(r.connect_by ?? r.created_by),
+      approvedAt: iso(r.connect_at)!,
+      shopLeftAt: iso(r.connect_left_at),
+      ending: !!r.rotated_at,
+    }));
+  return {
+    keys,
+    old,
+    connections,
+    limit: WIDGET_KEY_LIMIT,
+    siteLimit: WIDGET_KEY_SITE_LIMIT,
+    canManage,
+  };
 }
 
 async function readAll(em: EntityManager): Promise<{ rows: KeyRow[]; seen: SeenRow[] }> {
@@ -330,10 +360,15 @@ async function readAll(em: EntityManager): Promise<{ rows: KeyRow[]; seen: SeenR
   return { rows, seen };
 }
 
-async function listView(a: Caller): Promise<WidgetKeysWire> {
+export async function listView(a: Caller): Promise<WidgetKeysWire> {
   const { rows, seen } = await inTenant(a, readAll);
   const names = await namesOf(
-    rows.flatMap((r) => [userRef(r.created_by), userRef(r.rotated_by), userRef(r.revoked_by)]),
+    rows.flatMap((r) => [
+      userRef(r.created_by),
+      userRef(r.rotated_by),
+      userRef(r.revoked_by),
+      userRef(r.connect_by ?? null),
+    ]),
   );
   return keysView(rows, seen, names, mayEdit(a));
 }
@@ -406,7 +441,7 @@ export const createWidgetKey = api(
     }),
 );
 
-const tooManySites = () =>
+export const tooManySites = () =>
   coded.failedPrecondition(
     "marketing_widget_site_limit",
     `One key can hold up to ${WIDGET_KEY_SITE_LIMIT} sites`,
@@ -914,7 +949,7 @@ export const checkWidgetPage = api(
 // --- the sites Worker --------------------------------------------------------------------------------
 
 /** The academy of a site host and a working key of it, or null (the same for every miss). */
-async function keyFor(
+export async function keyFor(
   host: string,
   key: string,
   working: boolean,
@@ -1075,6 +1110,6 @@ export const _widgetKeySweep = new CronJob("marketing-widget-keys-sweep", {
 });
 
 /** A Postgres text[] literal of plain values (sites, hosts and ids have no quote or comma). */
-function pgArray(values: readonly string[]): string {
+export function pgArray(values: readonly string[]): string {
   return `{${values.map((v) => `"${v.replace(/["\\]/g, "")}"`).join(",")}}`;
 }

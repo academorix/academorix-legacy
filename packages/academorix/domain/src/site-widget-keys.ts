@@ -206,10 +206,111 @@ export interface WidgetOldKeyWire {
 export interface WidgetKeysWire {
   keys: WidgetKeyWire[];
   old: WidgetOldKeyWire[];
+  /** Shops a WordPress plugin or Shopify app is connected from, on keys that still work. */
+  connections: WidgetConnectionWire[];
   limit: number;
   siteLimit: number;
   /** The server's answer: may this person create, rotate and revoke keys. */
   canManage: boolean;
+}
+
+// --- connect: the plugin and the app (boards EmbedWordPress, EmbedShopify; integrations/CONNECT-CONTRACT.md) ---
+
+export type WidgetConnectPlatform = "wordpress" | "shopify";
+export const WIDGET_CONNECT_PLATFORMS: readonly WidgetConnectPlatform[] = ["wordpress", "shopify"];
+export const isWidgetConnectPlatform = (v: unknown): v is WidgetConnectPlatform =>
+  typeof v === "string" && (WIDGET_CONNECT_PLATFORMS as readonly string[]).includes(v);
+
+/** How long a connect request can be answered (the code, the poll value and the page all end then). */
+export const WIDGET_CONNECT_MINUTES = 10;
+/** The name of the key a connection makes (the boards' "WordPress site" and "Shop"). */
+export const WIDGET_CONNECT_KEY_NAME: Record<WidgetConnectPlatform, string> = {
+  wordpress: "WordPress site",
+  shopify: "Shop",
+};
+
+/** A request code or poll value: 32 random bytes as base64url (43 characters). */
+export const WIDGET_CONNECT_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export type WidgetConnectProblem = WidgetSiteProblem;
+
+/**
+ * The shop address a plugin asks to connect, as an allowed site would be written: a public https
+ * origin, never a wildcard (one shop, one address). The same words as an allowed site's problems.
+ */
+export function normaliseConnectShop(
+  raw: string,
+): { shop: string } | { problem: WidgetConnectProblem } {
+  const r = normaliseWidgetSite(raw, "live");
+  if ("problem" in r) return r;
+  return r.site.includes("*") ? { problem: "wildcard" } : { shop: r.site };
+}
+
+/** A path on the shop to go back to (`/wp-admin/options-general.php?page=academorix`), or null. */
+export function connectReturnPath(raw: string | null | undefined): string | null {
+  const v = String(raw ?? "");
+  return /^\/(?![/\\])[\x21-\x7e]{0,199}$/.test(v) ? v : null;
+}
+
+/** What starting a connect answers (`POST /sites/connect/requests`). */
+export interface WidgetConnectStartWire {
+  /** In the address the admin opens; single use. */
+  code: string;
+  /** Only the plugin holds it: it reads the answer. */
+  poll: string;
+  /** Where the admin says yes: the console's approval page. */
+  approveUrl: string;
+  expiresAt: string;
+}
+
+/** What polling answers (`POST /sites/connect/poll`). */
+export interface WidgetConnectPollWire {
+  state: "pending" | "approved" | "declined" | "expired";
+  /** Present when approved. */
+  key?: string;
+  kind?: WidgetKeyKind;
+  shop?: string;
+  academyName?: string;
+  /** The academy's website address, for `GET /sites/widget-access?host=&key=`. */
+  siteHost?: string | null;
+  approvedByName?: string;
+  approvedAt?: string;
+}
+
+/** What the approval page reads before Allow (`GET /marketing/site/widget-connect`). */
+export interface WidgetConnectPreviewWire {
+  platform: WidgetConnectPlatform;
+  /** The shop's address (an https origin). */
+  shop: string;
+  /** pending: waiting for a yes; approved: already answered yes; declined; expired. */
+  state: "pending" | "approved" | "declined" | "expired";
+  expiresAt: string;
+  /** The academy the person is signed in to: where the key would be made. */
+  academyName: string;
+  /** The key's name ("WordPress site"). */
+  keyName: string;
+  /** True when this shop is already connected on a working key (Allow makes no second key). */
+  alreadyConnected: boolean;
+  /** "Back to your site": the shop's address and the path the plugin asked for, or null. */
+  backTo: string | null;
+  /** The server's answer: may this person say yes. */
+  canManage: boolean;
+}
+
+/** A shop connected from a plugin or app (Usage and Keys cards). */
+export interface WidgetConnectionWire {
+  keyId: string;
+  keyName: string;
+  keyPrefix: string;
+  platform: WidgetConnectPlatform;
+  shop: string;
+  approvedByName: string;
+  approvedById: string | null;
+  approvedAt: string;
+  /** When the shop said it disconnected itself (the admin then removes its address); else null. */
+  shopLeftAt: string | null;
+  /** The key was rotated and is running out its grace. */
+  ending: boolean;
 }
 
 /** What "Check my site" found on one page. */

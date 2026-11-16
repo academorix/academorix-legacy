@@ -2129,6 +2129,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.widget_key_rotated": a("Widget key rotated", "settings", "site", "transition"),
   "site.widget_key_revoked": a("Widget key revoked", "settings", "site", "transition"),
   "site.widget_host_dismissed": a("Widget site marked not ours", "settings", "site", "update"),
+  "site.widget_connection_approved": a(
+    "Plugin or app connected to the website widgets",
+    "settings",
+    "site",
+    "create",
+  ),
+  "site.widget_connection_removed": a(
+    "Plugin or app disconnected from the website widgets",
+    "settings",
+    "site",
+    "transition",
+  ),
   "site.widget_saved": a("Website widget saved", "settings", "site", "update"),
   "site.widget_deleted": a("Website widget deleted", "settings", "site", "delete"),
   // the website asks (sites revamp, boards CoachConsent and QuotePermission): ids and switches only

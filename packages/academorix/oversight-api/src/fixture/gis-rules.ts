@@ -8,6 +8,7 @@ import type {
   GisWorkedCell,
 } from "../contracts/gis-rules";
 import type { Capabilities } from "../contracts/session";
+import { exchangeKeyOf } from "./api-keys";
 import type { FixtureRuntime } from "./runtime";
 
 /*
@@ -159,6 +160,11 @@ export function gisRulesFixture(rt: FixtureRuntime): GisRulesApi {
         const hidden = cells.find((c) => c.shows.kind === "hidden_secondary");
         const under = cells.find((c) => c.shows.kind === "under_floor");
         const host = world.authority.hosts.officials;
+        const exchangeKey = exchangeKeyOf(rt);
+        const keyed = {
+          keyId: exchangeKey?.id ?? null,
+          keyState: exchangeKey?.state ?? ("none" as const),
+        };
         const carried = LAYERS.filter(
           (l) => l.exchange === "yes" || l.exchange === "aggregate_only",
         );
@@ -191,14 +197,16 @@ export function gisRulesFixture(rt: FixtureRuntime): GisRulesApi {
                 id: "lnk_wms",
                 format: "wms",
                 layers: carried.map((l) => l.id),
-                url: `https://${host}/ogc/wms?service=WMS&request=GetCapabilities&key=SAMPLE-KEY`,
+                url: `https://${host}/ogc/wms?service=WMS&request=GetCapabilities`,
+                ...keyed,
                 createdOn: "2026-10-21",
               },
               {
                 id: "lnk_wfs",
                 format: "wfs",
                 layers: carried.map((l) => l.id),
-                url: `https://${host}/ogc/wfs?service=WFS&request=GetCapabilities&key=SAMPLE-KEY`,
+                url: `https://${host}/ogc/wfs?service=WFS&request=GetCapabilities`,
+                ...keyed,
                 createdOn: "2026-10-21",
               },
             ],

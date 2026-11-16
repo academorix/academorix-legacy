@@ -188,6 +188,8 @@ export type ImportErrorCode =
   | "totals_mismatch"
   | "wrong_academy"
   | "key_revoked"
+  /** The key's end passed (or a rotation's overlap ended): make a new one (`createApiKey`). */
+  | "key_expired"
   | "already_reviewed"
   | "late"
   | "duplicate";

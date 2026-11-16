@@ -391,6 +391,7 @@ function apiGuide(world: World): PortalApiGuide {
       { code: "totals_mismatch", http: 422, params: { rows: 240, total: 242 } },
       { code: "wrong_academy", http: 403, params: {} },
       { code: "key_revoked", http: 401, params: { date: "2026-11-02" } },
+      { code: "key_expired", http: 401, params: { date: "2026-11-09" } },
       { code: "already_reviewed", http: 409, params: {} },
       { code: "late", http: 202, params: {} },
       { code: "duplicate", http: 200, params: { date: LOCAL_TODAY, time: "02:04" } },

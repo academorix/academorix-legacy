@@ -1,3 +1,4 @@
+import type { ApiKeyState } from "./api-keys";
 import type { IsoDate, LocalizedText } from "./common";
 
 /*
@@ -115,10 +116,16 @@ export interface GisExchangeLink {
   /** The layers the link carries: only layers whose `exchange` allows it, never a level C one with a count. */
   layers: readonly GisLayerId[];
   /**
-   * A sample address on the authority's officials host. The key in it is a placeholder: a real
-   * link is made per official, read only, with its own key, and every request is audited.
+   * The address on the authority's officials host. It carries **no key**: the GIS sends its key in
+   * the `Authorization: Bearer` header, and every request is audited. The key is one of the
+   * authority's `map_exchange` API keys (`listApiKeys`): `keyId` is the one this link is for
+   * (the newest active one), `null` with `keyState: "none"` when no such key exists yet, in which
+   * case the screen offers "Create a key".
    */
   url: string;
+  keyId: string | null;
+  /** The state of that key; `none` when there is no key. A link whose key is not `active` does not answer. */
+  keyState: ApiKeyState | "none";
   createdOn: IsoDate;
 }
 

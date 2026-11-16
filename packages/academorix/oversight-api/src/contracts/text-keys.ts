@@ -805,6 +805,10 @@ export const OVERSIGHT_TEXT_KEYS = {
     "retried_delivery",
     "added_approval_chain",
     "added_connection",
+    // API keys, the directory, connection tests, boundary imports and registrations (second wave).
+    "created_api_key",
+    "revoked_api_key",
+    "rotated_api_key",
     "changed_alert_rule",
     "alert_rule_from_next_run",
     "alert_rule_threshold",

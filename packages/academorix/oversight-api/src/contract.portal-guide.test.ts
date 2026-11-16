@@ -46,6 +46,7 @@ describe.each(AUTHORITIES)("the import API's guide (%s)", (authorityId) => {
       ["totals_mismatch", 422],
       ["wrong_academy", 403],
       ["key_revoked", 401],
+      ["key_expired", 401],
       ["already_reviewed", 409],
       ["late", 202],
       ["duplicate", 200],

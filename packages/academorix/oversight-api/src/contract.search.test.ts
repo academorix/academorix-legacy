@@ -358,8 +358,10 @@ describe.each(AUTHORITIES)("GIS rules (%s)", (authorityId) => {
       suppressed: true,
     });
     for (const link of rules.exchange.links) {
-      expect(link.url).toContain("key=SAMPLE-KEY");
-      expect(link.url).not.toMatch(/token|secret|password/i);
+      // A link carries no key in its address: the key is one of the authority's API keys.
+      expect(link.url).not.toMatch(/key=|token|secret|password/i);
+      expect(link.keyState).toBe("active");
+      expect(link.keyId).toMatch(/^key_/);
     }
   });
 

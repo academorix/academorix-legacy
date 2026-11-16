@@ -31,6 +31,7 @@ import {
   coreOnly,
   declarationOf,
   downloadSlots,
+  dubaiDate,
   dubaiTime,
   isSeedPicture,
   nextWeekday,
@@ -48,6 +49,7 @@ import {
   siteAcademy,
   type SiteAcademySpec,
   type SiteTeamSpec,
+  type SiteTrialSpec,
 } from "../../lib/seed/site-world";
 
 /*
@@ -871,6 +873,72 @@ class WebsiteRun {
     return n ? `${n} weekly series` : null;
   }
 
+  /**
+   * Every trial has this many open dates ahead of today, a week apart, so the booking picker
+   * shows a choice for each sport and one date passing never empties it.
+   */
+  private static readonly TRIAL_DATES = 2;
+
+  /** Whole days from today (Dubai) to a date (`YYYY-MM-DD`). */
+  private daysTo(date: string): number {
+    return Math.round(
+      (Date.parse(`${date}T12:00:00Z`) - Date.parse(`${dubaiDate(this.now, 0)}T12:00:00Z`)) / DAY,
+    );
+  }
+
+  /**
+   * One bookable trial date for `tr` on its weekday, from `ahead` days on. The coach may already
+   * run a match or a session then (the demo world's calendar moves with today): the same weekday
+   * a week later, up to three weeks on.
+   */
+  private async trialDate(
+    tr: SiteTrialSpec,
+    team: SiteTeamSpec,
+    teamId: string,
+    ahead: number,
+  ): Promise<{ id: string; date: string } | null> {
+    const title = tr.label.en ?? tr.key;
+    let made: { id: string; date: string } | null = null;
+    for (let week = 0; week < 4 && !made; week++) {
+      const date = nextWeekday(this.now, ahead + 7 * week, [tr.weekday]);
+      try {
+        const r = await scheduling.createSessions(
+          {
+            idempotencyKey: this.key("trial", tr.key, date),
+            teamId,
+            kind: "trial",
+            title,
+            startLocal: `${date}T${tr.start}`,
+            durationMinutes: tr.minutes,
+            resourceIds: [],
+            coachStaffIds: this.coachesOf(team)
+              .slice(0, 1)
+              .map((c) => c.staffId),
+            recurrence: null,
+            skipBreaks: true,
+            rsvp: RSVP,
+            acknowledgeWarnings: true,
+          },
+          this.seeder,
+        );
+        if (r.eventIds[0]) made = { id: r.eventIds[0], date };
+      } catch (e) {
+        if (week === 3 || !CLASH.test(message(e))) throw e;
+      }
+    }
+    if (!made) return null;
+    await scheduling.setSessionBooking(
+      {
+        idempotencyKey: this.key("trial-booking", tr.key, made.date),
+        id: made.id,
+        bookable: true,
+        capacity: tr.capacity,
+      },
+      this.seeder,
+    );
+    return made;
+  }
+
   private async trials(): Promise<string | null> {
     const have = await this.events(this.now, 60, "trial");
     let n = 0;
@@ -879,7 +947,8 @@ class WebsiteRun {
       const teamId = team ? this.teamIds.get(team.key) : undefined;
       if (!team || !teamId) continue;
       const title = tr.label.en ?? tr.key;
-      const found = have
+      // The dates still ahead (a past one never counts: a re-seed on a later day makes new ones).
+      const upcoming = have
         .filter(
           (e) =>
             e.teamId === teamId &&
@@ -887,54 +956,19 @@ class WebsiteRun {
             e.status === "scheduled" &&
             Date.parse(e.startsAt) > this.now.getTime(),
         )
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-      if (found) {
-        this.trialIds.set(tr.key, found.id);
-        continue;
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      if (upcoming[0]) this.trialIds.set(tr.key, upcoming[0].id);
+      const last = upcoming.at(-1);
+      let ahead = last
+        ? this.daysTo(dubaiDate(new Date(Date.parse(last.startsAt)), 0)) + 7
+        : tr.daysAhead;
+      for (let k = upcoming.length; k < WebsiteRun.TRIAL_DATES; k++) {
+        const made = await this.trialDate(tr, team, teamId, ahead);
+        if (!made) break;
+        if (!this.trialIds.has(tr.key)) this.trialIds.set(tr.key, made.id);
+        ahead = this.daysTo(made.date) + 7;
+        n++;
       }
-      // The coach may already run a match or a session then (the demo world's calendar moves
-      // with today): the same weekday a week later, up to three weeks on.
-      let made: { id: string; date: string } | null = null;
-      for (let week = 0; week < 4 && !made; week++) {
-        const date = nextWeekday(this.now, tr.daysAhead + 7 * week, [tr.weekday]);
-        try {
-          const r = await scheduling.createSessions(
-            {
-              idempotencyKey: this.key("trial", tr.key, date),
-              teamId,
-              kind: "trial",
-              title,
-              startLocal: `${date}T${tr.start}`,
-              durationMinutes: tr.minutes,
-              resourceIds: [],
-              coachStaffIds: this.coachesOf(team)
-                .slice(0, 1)
-                .map((c) => c.staffId),
-              recurrence: null,
-              skipBreaks: true,
-              rsvp: RSVP,
-              acknowledgeWarnings: true,
-            },
-            this.seeder,
-          );
-          if (r.eventIds[0]) made = { id: r.eventIds[0], date };
-        } catch (e) {
-          if (week === 3 || !CLASH.test(message(e))) throw e;
-        }
-      }
-      if (!made) continue;
-      const { id, date } = made;
-      await scheduling.setSessionBooking(
-        {
-          idempotencyKey: this.key("trial-booking", tr.key, date),
-          id,
-          bookable: true,
-          capacity: tr.capacity,
-        },
-        this.seeder,
-      );
-      this.trialIds.set(tr.key, id);
-      n++;
     }
     return n ? `${n} trial dates` : null;
   }
@@ -1114,7 +1148,19 @@ class WebsiteRun {
       this.pictureKeys.set(asset, r.key);
       n++;
     }
-    return n ? `${n} pictures registered` : null;
+    // Pictures made before a width existed (750, 192) get the missing widths, through the files
+    // service's own derive code (a few at a time: ask again while some are waiting).
+    let widths = 0;
+    for (let i = 0; i < 10; i++) {
+      const r = await files.rederiveSiteImages(this.owner);
+      widths += r.made;
+      if (!r.pending) break;
+    }
+    const parts = [
+      n ? `${n} pictures registered` : null,
+      widths ? `${widths} pictures given their missing widths` : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(", ") : null;
   }
 
   /** A post as the editor saves it: pictures as registered keys. */

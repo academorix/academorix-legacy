@@ -332,7 +332,8 @@ export const RULE_DRAFT = {
   approver: "chair" as OfficialKey,
   appliesFrom: "2027-02-01",
   noticeDays: 30,
-  under8: { before: 8, after: 6 },
+  /** The age band's edge, and the athletes for each adult before and after the change. */
+  under8: { age: 8, before: 8, after: 6 },
   wouldFall: { a: 21, b: 26, c: 17 } satisfies PerOffice,
   sessions: { a: 212, b: 301, c: 188 } satisfies PerOffice,
   ofSessions: { a: 3940, b: 5610, c: 3020 } satisfies PerOffice,

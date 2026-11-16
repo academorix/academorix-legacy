@@ -1,4 +1,5 @@
 import type { AcademyActivity } from "../contracts/academies";
+import { ApiError } from "../core/errors";
 import { LOCAL_NOW, type OfficialKey } from "./base";
 import type { FixtureState } from "./runtime";
 import type { World } from "./world";
@@ -48,14 +49,36 @@ export function noteActivity(world: World, n: StoredAcademyNote): AcademyActivit
 
 /**
  * What the server recognises as a person in a note: a reference to a child, an email address, a
- * number that could identify someone (six digits or more, a phone or an identity number) or a
- * date of birth. A name cannot be recognised: the field's hint and the official's duty stay.
+ * number that could identify someone (six digits or more, in any script: Latin, Arabic-Indic or
+ * Persian digits, a phone or an identity number) or a date of birth. A name cannot be recognised:
+ * the field's hint and the official's duty stay.
  */
 const PERSON = [
   /\bATH-/i,
   /[^\s@]+@[^\s@]+\.[^\s@]+/,
-  /\d(?:[\s-]?\d){5,}/,
+  /\p{Nd}(?:[\s-]?\p{Nd}){5,}/u,
   /\b(?:date of birth|born on|dob)\b/i,
 ];
 
 export const holdsAPerson = (text: string) => PERSON.some((re) => re.test(text));
+
+/**
+ * The answer to free text that holds a person, for EVERY field an official or an academy writes in
+ * its own words (a note, a ground, a reason, a question, a description): `invalid_argument` on that
+ * field with the reason `person_in_text`. Nothing is kept. Call it after the length is checked.
+ */
+export function refuseAPerson(field: string, text: string | undefined | null): void {
+  if (!text || !holdsAPerson(text)) return;
+  throw new ApiError(
+    "invalid_argument",
+    "Words never hold a person.",
+    [
+      {
+        field,
+        message:
+          "Never write a child's name, a reference to a child or a number that identifies someone.",
+      },
+    ],
+    "person_in_text",
+  );
+}

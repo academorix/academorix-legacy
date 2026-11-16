@@ -6,6 +6,7 @@ import type {
   CustomConnectionsView,
 } from "../contracts/customconnections";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomConnection } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import type { Caller, FixtureRuntime } from "./runtime";
@@ -65,6 +66,8 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
           .trim()
           .replace(/\s+/g, " ");
         const details: { field: string; message: string }[] = [];
+        refuseAPerson("name", name);
+        refuseAPerson("purpose", purpose);
         if (name.length < 3) details.push({ field: "name", message: "Name the other system." });
         if (name.length > OPTIONS.nameMax)
           details.push({ field: "name", message: "Use 60 characters at most." });

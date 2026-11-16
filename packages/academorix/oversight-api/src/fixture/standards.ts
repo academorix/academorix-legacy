@@ -17,6 +17,7 @@ import type {
   StandardView,
 } from "../contracts/standards";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, requirementId, STANDARDS, type PackStandard } from "./academies-data";
 import {
   LEAF_OFFICE,
@@ -728,7 +729,10 @@ function ruleView(caller: Caller, state: FixtureState, id: string): RuleView {
         ? [
             {
               version: RULE_DRAFT.version,
-              title: text(`version.${RULE_DRAFT.title}`),
+              title: text(`version.${RULE_DRAFT.title}`, {
+                age: RULE_DRAFT.under8.age,
+                count: RULE_DRAFT.under8.after,
+              }),
               status: "draft" as const,
               from: RULE_DRAFT.draftedOn,
             },
@@ -798,6 +802,7 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
         const std = standardById(standardId);
         draftOpen();
         const reason = typeof why === "string" ? why.trim() : "";
+        refuseAPerson("why", reason);
         if (grace !== "keep" && grace !== "none")
           throw new ApiError("invalid_argument", "Choose a grace.", [
             { field: "grace", message: "Choose a grace." },

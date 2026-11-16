@@ -11,6 +11,7 @@ import type {
 } from "../contracts/audit";
 import type { Page, TextRef } from "../contracts/common";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredAuditLine } from "./admin-state";
 import { BASE_ACADEMIES, LOCAL_NOW, LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
 import { notFound } from "./reach";
@@ -496,6 +497,7 @@ export function auditFixture(rt: FixtureRuntime): AuditApi {
         if (!DAY.test(input.to ?? "") || input.to < input.from)
           details.push({ field: "to", message: "Choose a day on or after the start." });
         const reason = String(input.reason ?? "").trim();
+        refuseAPerson("reason", reason);
         if (reason.length < 3) details.push({ field: "reason", message: "Say why." });
         if (details.length) throw invalid(details);
         const exports = adminOf(rt).auditLog.filter((l) => l.kind === "export").length;
@@ -545,6 +547,7 @@ export function auditFixture(rt: FixtureRuntime): AuditApi {
         const caller = auditor();
         const admin = adminOf(rt);
         const note = String(text ?? "").trim();
+        refuseAPerson("text", note);
         if (note.length < 3 || note.length > 500)
           throw invalid([{ field: "text", message: "Write between 3 and 500 characters." }]);
         const stored = {

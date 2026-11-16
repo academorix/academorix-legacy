@@ -14,6 +14,7 @@ import type {
   EvidenceValue,
 } from "../contracts/evidence";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { standardOf } from "./academies-data";
 import { LOCAL_NOW, LOCAL_TODAY, PILLARS, type OfficialKey } from "./base";
 import {
@@ -483,7 +484,9 @@ export function evidenceFixture(rt: FixtureRuntime): EvidenceApi {
             { field: "decision", message: "Choose a decision from the list." },
           ]);
         const why = typeof reason === "string" ? reason.trim() : "";
+        refuseAPerson("reason", why);
         const aside = typeof note === "string" ? note.trim() : "";
+        refuseAPerson("note", aside);
         const fields = [];
         if (
           (decision === "ask_again" || decision === "reject") &&

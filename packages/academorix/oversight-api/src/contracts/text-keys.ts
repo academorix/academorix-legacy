@@ -690,7 +690,7 @@ export const OVERSIGHT_TEXT_KEYS = {
   ],
   /** `RuleRow.titleKey` (`oversight.rulebook.title.<key>`). */
   ruleTitle: ["r01", "r07", "r12", "r14", "r18", "r21", "r25"],
-  /** Every `TextRef` of the rulebook (`oversight.rulebook.<key>`). */
+  /** Every `TextRef` of the rulebook (`oversight.rulebook.<key>`); `version.r12_v4` takes `{age, count}`. */
   rulebookText: [
     "applies.all_regions",
     "applies.every_sport",

@@ -16,6 +16,7 @@ import type {
 } from "../contracts/cases";
 import type { CaseEntity } from "../contracts/entities";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { REQUIREMENTS, standardOf, standardPoints, STANDARDS } from "./academies-data";
 import { recordAudit } from "./admin-state";
 import { appealPending, type AppealStanding } from "./appeals-data";
@@ -402,6 +403,7 @@ const BUCKET: Record<CaseLadderStep, "notice" | "warning" | "fineReference" | "m
 function validate(input: IssueCaseStepInput): ApiFieldError[] {
   const problems: ApiFieldError[] = [];
   const reason = (input.reason ?? "").trim();
+  refuseAPerson("reason", reason);
   if (!ISSUE_KINDS.includes(input.kind)) problems.push({ field: "kind", message: "Unknown step." });
   if (reason.length < 20 || reason.length > 500)
     problems.push({ field: "reason", message: "Write 20 to 500 characters." });
@@ -681,6 +683,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
         if (!ORIGINS.includes(input.origin))
           problems.push({ field: "origin", message: "Choose where it comes from." });
         const grounds = (input.grounds ?? "").trim();
+        refuseAPerson("grounds", grounds);
         if (grounds.length < GROUNDS.min || grounds.length > GROUNDS.max)
           problems.push({ field: "grounds", message: "Write 20 to 500 characters." });
         const owner =

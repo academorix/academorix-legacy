@@ -19,6 +19,7 @@ import type {
   VisitFinding,
 } from "../contracts/field";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import {
   ACADEMY_KEYS,
   LEAF_OFFICE,
@@ -662,6 +663,8 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
     check(value === undefined || typeof value === "string", field, "Text is expected.");
     const out = ((value as string | undefined) ?? "").trim();
     check(out.length <= max, field, `At most ${max} characters.`);
+    // Words an inspector writes never hold a person (a file name is checked by its own rule).
+    if (field !== "fileName") refuseAPerson(field, out);
     return out;
   };
   const photos = (value: unknown) => {

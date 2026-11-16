@@ -6,6 +6,7 @@ import type {
   CustomChainsApi,
 } from "../contracts/customchains";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomChain } from "./admin-state";
 import { LOCAL_NOW } from "./base";
 import type { Caller, FixtureRuntime } from "./runtime";
@@ -71,6 +72,7 @@ export function customChainsFixture(rt: FixtureRuntime): CustomChainsApi {
           .trim()
           .replace(/\s+/g, " ");
         const steps = [...(input.steps ?? [])];
+        refuseAPerson("name", name);
         const details: { field: string; message: string }[] = [];
         if (name.length < 3) details.push({ field: "name", message: "Say what the chain is for." });
         if (name.length > OPTIONS.nameMax)

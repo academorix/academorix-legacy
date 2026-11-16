@@ -9,6 +9,7 @@ import type {
 import type { AlertEntity } from "../contracts/entities";
 import type { AlertLevel, OfficialRef } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { PACK } from "./academies-data";
 import { recordAudit } from "./admin-state";
 import {
@@ -443,6 +444,7 @@ export function alertsFixture(rt: FixtureRuntime): AlertsApi {
       rt.write("dismissAlert", idempotencyKey, () => {
         const caller = manager(rt);
         const seed = openAlertFor(caller, alertId, rt.state);
+        refuseAPerson("note", note);
         const details = [];
         if (!REASONS.includes(reason))
           details.push({ field: "reason", message: "Choose a reason" });

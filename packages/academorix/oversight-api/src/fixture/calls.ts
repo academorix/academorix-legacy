@@ -8,6 +8,7 @@ import type {
 import { CALLER_RELATIONS, COMPLAINT_TOPICS } from "../contracts/calls";
 import type { PublicRegisterEntry } from "../contracts/register";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import {
   holdsContact,
@@ -174,6 +175,7 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
         if (!academy || academy.licence.status === "applicant") throw notFound();
         const problems: ApiFieldError[] = [];
         const text = (input.text ?? "").trim();
+        refuseAPerson("text", text);
         if (text.length < 20 || text.length > 1000)
           problems.push({ field: "text", message: "Write 20 to 1000 characters." });
         else if (holdsContact(text))
@@ -215,6 +217,7 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
         if (!official.can.logCalls)
           throw new ApiError("permission_denied", "Your role cannot log a call.");
         const text = (input.description ?? "").trim();
+        refuseAPerson("description", text);
         if (text.length < 20 || text.length > 500)
           throw fail("description", "Write 20 to 500 characters.");
         if (holdsContact(text))

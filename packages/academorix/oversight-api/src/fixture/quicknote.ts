@@ -1,5 +1,6 @@
 import type { QuickNote, QuickNoteApi, QuickNotes, QuickNoteTarget } from "../contracts/quicknote";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { PERSON_IN_PHOTO } from "./field-data";
 import { device } from "./field";
@@ -92,6 +93,7 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
         const text = input.text.trim();
         if (!text) invalid("text", "Write the note.");
         if (text.length > TEXT_MAX) invalid("text", `At most ${TEXT_MAX} characters.`);
+        refuseAPerson("text", text);
         let photo: string | undefined;
         if (input.photo !== undefined) {
           if (typeof input.photo !== "string") invalid("photo", "A file name is expected.");

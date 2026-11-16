@@ -16,6 +16,7 @@ import type {
   SharedRecord,
 } from "../contracts/requests";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { PACK, staffOf } from "./academies-data";
 import { recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
@@ -449,6 +450,7 @@ function validate(world: World, input: CreateRequestInput): ApiFieldError[] {
   if (!world.def.recordBases.some((b) => b.id === input.legalBasisId))
     problems.push({ field: "legalBasisId", message: "Choose a legal basis." });
   const reason = input.reason?.trim() ?? "";
+  refuseAPerson("reason", reason);
   if (reason.length < REASON.min || reason.length > REASON.max)
     problems.push({ field: "reason", message: `${REASON.min} to ${REASON.max} characters.` });
   if (!Number.isInteger(input.days) || input.days < 1 || input.days > MAX_DAYS)
@@ -484,6 +486,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         throw new ApiError("permission_denied", "Your role cannot approve a request.");
       const r = find(caller, input.requestId, rt.state);
       const note = input.reason?.trim() ?? "";
+      refuseAPerson("reason", note);
       const declining = method === "declineRequest";
       if (note.length > REASON.max || (declining && note.length < REASON.min))
         throw new ApiError("invalid_argument", "Some fields need another look.", [
@@ -541,6 +544,7 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         throw new ApiError("invalid_argument", "Some fields need another look.", [
           { field: "reference", message: "3 to 40 characters." },
         ]);
+      refuseAPerson("note", note);
       if ((note?.trim().length ?? 0) > REASON.max)
         throw new ApiError("invalid_argument", "Some fields need another look.", [
           { field: "note", message: `Up to ${REASON.max} characters.` },

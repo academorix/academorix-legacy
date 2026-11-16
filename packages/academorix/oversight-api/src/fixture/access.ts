@@ -17,6 +17,7 @@ import type {
 import type { OfficialRef } from "../contracts/common";
 import type { OfficialRole } from "../contracts/session";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredDelegation } from "./admin-state";
 import {
   BASE_ACADEMIES,
@@ -625,6 +626,7 @@ export function accessFixture(rt: FixtureRuntime): AccessApi {
         const admin = adminOf(rt);
         const details: ApiFieldError[] = [];
         const reason = String(input.reason ?? "").trim();
+        refuseAPerson("reason", reason);
         const scopes = [...new Set(input.scopes ?? [])];
         if (!input.toOfficialId)
           details.push({ field: "toOfficialId", message: "Choose who acts." });

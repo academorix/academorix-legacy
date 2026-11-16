@@ -29,6 +29,7 @@ import type {
 } from "../contracts/academy-side";
 import type { DemoAcademyViewer } from "../contracts/session";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, standardOf, STANDARDS } from "./academies-data";
 import {
   ACADEMY_SIDE_KEYS,
@@ -1604,6 +1605,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
         const ctx = c();
         visitOf(ctx, visitId);
         const words = String(text ?? "").trim();
+        refuseAPerson("text", words);
         if (words.length < 3 || words.length > 200)
           throw field("text", "Write the task in a few words.");
         const team = visitsOf(ctx).team;
@@ -1692,6 +1694,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
         if (a.status !== "waiting" && a.status !== "overdue")
           throw new ApiError("failed_precondition", "A reply was sent.", [], "already_replied");
         const text = String(input.text ?? "").trim();
+        refuseAPerson("text", text);
         const problems: ApiFieldError[] = [];
         if (!text || text.length > FINDING_REPLY_MAX)
           problems.push({ field: "text", message: "Say what you did, in up to 1000 characters." });
@@ -1773,6 +1776,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
             "not_waiting",
           );
         const text = String(reason ?? "").trim();
+        refuseAPerson("reason", text);
         if (text.length < REQUEST_ANSWER_MIN || text.length > REQUEST_ANSWER_MAX)
           throw field("reason", "Say why, in 20 to 500 characters.");
         rt.state.academySide.requestAnswers = {
@@ -1797,6 +1801,7 @@ export function academySideFixture(rt: FixtureRuntime): AcademySideApi {
             "not_waiting",
           );
         const text = String(question ?? "").trim();
+        refuseAPerson("question", text);
         if (text.length < 5 || text.length > REQUEST_ANSWER_MAX)
           throw field("question", "Write your question.");
         rt.state.academySide.requestAnswers = {

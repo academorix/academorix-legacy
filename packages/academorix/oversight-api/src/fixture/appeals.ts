@@ -12,6 +12,7 @@ import type {
 } from "../contracts/appeals";
 import type { CaseEntry, CaseLadderStep } from "../contracts/cases";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
 import { AGREEMENTS_NEEDED, appealPending, COMMITTEE_SIZE } from "./appeals-data";
 import { committeeOf } from "./appeals-parts";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
@@ -287,6 +288,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         if (!seed || !official.leaves.includes(caseLeaf(seed))) throw notFound();
         const c = caseStanding(rt.state, seed);
         const grounds = (input.grounds ?? "").trim();
+        refuseAPerson("grounds", grounds);
         if (grounds.length < 20 || grounds.length > 1000)
           throw fail("grounds", "Write 20 to 1000 characters.");
         const documents = input.documents ?? 0;
@@ -369,6 +371,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         if (input.outcome !== "accepted" && input.outcome !== "declined")
           throw fail("outcome", "Accept it or decline it.");
         const reason = (input.reason ?? "").trim();
+        refuseAPerson("reason", reason);
         if (reason.length < 20 || reason.length > 500)
           throw fail("reason", "Write 20 to 500 characters.");
         return save(caller, c, (s) => {
@@ -404,6 +407,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
             "not_in_progress",
           );
         const reasons = (input.reasons ?? "").trim();
+        refuseAPerson("reasons", reasons);
         const problems: ApiFieldError[] = [];
         if (
           !["uphold", "vary", "set_aside"].includes(input.outcome) ||

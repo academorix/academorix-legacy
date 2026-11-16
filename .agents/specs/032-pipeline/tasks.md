@@ -13,7 +13,7 @@ execution runner (Run Tracker, `dispatch`, `settleWithCleanup`, `runPipeline`), 
 - **Scaffold first, alone (resolution rule).** Task 1.1 creates the member and declares every
   dependency it will ever need (`@stackra/contracts`, the optional peer and dev dependency on
   `@stackra/container`, `fast-check` via `catalog:quality`, which already exists). No catalog
-  entry is added. The `.oxlintrc.json` override (1.2) comes one wave later, once the path it
+  entry is added. The `.oxlintrc.jsonc` override (1.2) comes one wave later, once the path it
   scopes exists.
 - **Leaves before composers.** Errors and types come before the declaration internals. The
   declaration internals come before the runner, because `RunState` holds a `CompiledPipeline`.
@@ -45,7 +45,7 @@ Correctness Properties has an optional test task.
 
 - [ ] 1. Member scaffold and root configuration
   - [ ] 1.1 Scaffold `packages/os/pipeline` with `pnpm scaffold packages/ts-platform pipeline --root=packages/os`, then remove the template's `src/core/create-registry.ts` and `src/core/__tests__/create-registry.test.ts`. In `package.json`, set exports `.` and `./core` only (`./container` is added in 10.2), `dependencies` `{ "@stackra/contracts": "workspace:*" }`, `peerDependencies` `{ "@stackra/container": "workspace:*" }` with `peerDependenciesMeta` marking it optional, and `devDependencies` adding `"@stackra/container": "workspace:*"` and `"fast-check": "catalog:quality"`; keep the seven task scripts. Leave `tsdown.config.ts` at `library({ index, core })`. Set `turbo.jsonc` tags to `["tier:lib"]` and the `manifest.json` archetype to `platform`. Write `README.md` (usage of `createPipeline`/`run`, Stage Tokens via `./container`, the synchronous-window foreign-next fallback outside Node, and the rule that a Pipeline Provider injecting a request-scoped Stage Token must be `Scope.REQUEST`), `AGENTS.md` (PII: none; Secrets: none), `CHANGELOG.md` and `LICENSE`. Give `src/index.ts` and `src/core/index.ts` an ADR-0011 header only _Requirements: 11.2, 11.3, 11.4, 11.5, 11.6, 11.9_
-  - [ ] 1.2 Add an `.oxlintrc.json` `no-restricted-imports` override scoped to `packages/os/pipeline/src/core/**` that forbids `@stackra/container`, `@stackra/container/*` and `../container/**` (design Dependency direction, Open Question 8) _Requirements: 8.7_
+  - [ ] 1.2 Add an `.oxlintrc.jsonc` `no-restricted-imports` override scoped to `packages/os/pipeline/src/core/**` that forbids `@stackra/container`, `@stackra/container/*` and `../container/**` (design Dependency direction, Open Question 8) _Requirements: 8.7_
 
 - [ ] 2. Error hierarchy
   - [ ] 2.1 Create in `packages/os/pipeline/src/core/errors/`: `pipeline-error-code.type.ts` (the closed six-code `STACKRA_PIPELINE_*` union), `stage-ref.interface.ts`, `pipeline.error.ts` (abstract, `code` field, `name = new.target.name`), `pipeline-declaration.error.ts` and `next-misuse.error.ts` (both abstract) _Requirements: 4.7_
@@ -205,7 +205,7 @@ tasks:
 | Task ID | Criteria Verified | Command | Exit | Evidence |
 |---------|------------------|---------|------|----------|
 | 1.1 | 11.2, 11.3, 11.4, 11.5, 11.6, 11.9 | `pnpm build && pnpm typecheck` | 0 | Package created, scripts defined, tier tag set, archetype set |
-| 1.2 | 8.7 | `pnpm lint` | 0 | .oxlintrc.json restricts container imports in core |
+| 1.2 | 8.7 | `pnpm lint` | 0 | .oxlintrc.jsonc restricts container imports in core |
 | 2.1 | 4.7 | `pnpm test` | 0 | Error hierarchy created with abstract base classes |
 | 2.2 | 1.6, 1.7, 1.8, 1.9, 4.7, 5.1, 5.3, 8.4, 9.4 | `pnpm test` | 0 | Six concrete error classes with stable codes and fields |
 | 2.3 | 1.8, 1.9, 4.7 | `pnpm test` | 0 | 19 tests verifying error hierarchy, codes, and messages |
@@ -214,7 +214,7 @@ tasks:
 | Task ID | Criteria Verified | Command | Exit | Evidence |
 |---------|------------------|---------|------|----------|
 | 1.1 | 11.2, 11.3, 11.4, 11.5, 11.6, 11.9 | `cd packages/os/pipeline && pnpm build && pnpm typecheck` | 0 | Package created. Verified by member-conformance.test.ts scripts-vocabulary, runtime-deps-workspace-only, tier-tag, archetype-manifest |
-| 1.2 | 8.7 | `cd packages/os/pipeline && pnpm lint` | 0 | .oxlintrc.json created. Verified by import-boundary.test.ts checking no container imports in core |
+| 1.2 | 8.7 | `cd packages/os/pipeline && pnpm lint` | 0 | .oxlintrc.jsonc created. Verified by import-boundary.test.ts checking no container imports in core |
 | 2.1 | 4.7 | `cd packages/os/pipeline && pnpm test` | 0 | Error classes created. Verified by errors.test.ts error hierarchy tests |
 | 2.2 | 1.6, 1.7, 1.8, 1.9, 4.7, 5.1, 5.3, 8.4, 9.4 | `cd packages/os/pipeline && pnpm test` | 0 | All error classes with stable codes. Verified by errors.test.ts codes stability checks |
 | 2.3 | 1.8, 1.9, 4.7 | `cd packages/os/pipeline && pnpm test -- errors.test` | 0 | 19 tests in errors.test.ts verify error hierarchy, labels, positions, codes |

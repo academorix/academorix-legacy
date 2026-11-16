@@ -45,7 +45,7 @@ What the worktree holds on 2026-11-15:
   path entries for Encore: a wildcard `@academorix/*` to `packages/figentra/*/src/index.ts` and
   `packages/academorix/*/src/index.ts`, plus one explicit entry per subpath a service uses
   (`@academorix/identity/server`, `@academorix/settings/codegen` and others).
-- **Checks that exist.** `turbo boundaries` with `app`, `lib` and `service` tags (`turbo.json`, root script
+- **Checks that exist.** `turbo boundaries` with `app`, `lib` and `service` tags (`turbo.jsonc`, root script
   `pnpm boundaries`), `tools/scripts/check-package-shape.mjs` (`pnpm structure:check`, report-only family
   rules), oxlint `import/no-cycle` as an error. No workflow under `.github/workflows`, `lefthook.yml` or
   `ci/scripts` calls the first two.

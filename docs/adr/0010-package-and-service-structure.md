@@ -60,7 +60,7 @@ Launch is Monday 2026-10-19; a structural move that touches the apps' imports mu
 5. **Package standard** (`docs/standards/package.md`), a lighter copy of Figentra OS's:
    `src/index.ts` (the public surface), `src/contracts/` (types and constants only), `src/core/` (logic),
    `src/testing/` (fakes and fixtures, exported as `./testing`), explicit `exports`, `#internal` imports,
-   and `README.md`, `AGENTS.md` (with a PII table), `package.json`, `tsconfig.json`, `turbo.json`, tests
+   and `README.md`, `AGENTS.md` (with a PII table), `package.json`, `tsconfig.json`, `turbo.jsonc`, tests
    beside the code. `tools/scripts/new-package.mjs` scaffolds it; `tools/scripts/check-package-shape.mjs`
    reports drift — warnings first, failing in CI once the existing packages comply.
 

@@ -52,7 +52,7 @@ turbo build --filter=web
 
 ## Running Tasks
 
-Tasks must be defined in `turbo.json` before running.
+Tasks must be defined in `turbo.jsonc` before running.
 
 ```bash
 # Single task

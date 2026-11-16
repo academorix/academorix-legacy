@@ -21,7 +21,7 @@ that rule — never a preference.
 - `apps/docs/src/adr/0016-ports-and-adapters.md` and
   `apps/docs/src/adr/0029-presentation-delivery-surfaces.md`.
 - `.agents/rules/workspace-layout.md` — placement, scopes, service/package pairing.
-- `turbo.jsonc` (`boundaries.tags`) and `.oxlintrc.json` (`no-restricted-imports`) —
+- `turbo.jsonc` (`boundaries.tags`) and `.oxlintrc.jsonc` (`no-restricted-imports`) —
   the mechanical enforcement. Where prose and config disagree, the config is the fact.
 - Any other ADR in `apps/docs/src/adr/` that names the package under review.
 

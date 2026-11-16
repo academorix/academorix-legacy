@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Audit trail core for Academorix: the typed action catalog, the AuditEvent schema, field classification + redaction, before/after diffs, a SHA-256 hash chain with verifyChain(), the query model, retention classes and the \"who viewed\" access-log projection. Pure TypeScript \u2014 runs in the backend, the console and the app.",
+  "description": "Audit trail core for Academorix: the typed action catalog, the AuditEvent schema, field classification + redaction, before/after diffs, a SHA-256 hash chain with verifyChain(), the query model, retention classes and the \"who viewed\" access-log projection. Pure TypeScript — runs in the backend, the console and the app.",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {
@@ -17,17 +17,17 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "dependencies": {
     "@academorix/domain": "workspace:^"
   },
   "devDependencies": {
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

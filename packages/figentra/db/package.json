@@ -22,20 +22,20 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "dependencies": {
     "@academorix/domain": "workspace:^",
-    "@mikro-orm/core": "6.6.16",
-    "@mikro-orm/postgresql": "6.6.16"
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/postgresql": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Root lint config for every workspace member. Members run `oxlint -c ../../.oxlintrc.json`.
+  // Root lint config for every workspace member. Members run `oxlint -c ../../.oxlintrc.jsonc`.
   // Errors fail `pnpm lint` / CI; warnings are reported but do not fail (tighten over time).
   "plugins": ["typescript", "react", "import", "unicorn", "oxc", "vitest"],
   "env": {

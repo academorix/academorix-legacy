@@ -30,6 +30,7 @@ export {
   type WireFailure,
   type WireHeaders,
 } from "./core/errors";
+export { toMinorUnits } from "./money";
 export { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "./sports";
 export { isPendingApproval } from "./core/approvals";
 export { createIntentKey, newIdempotencyKey, type IntentKey } from "./core/idempotency";

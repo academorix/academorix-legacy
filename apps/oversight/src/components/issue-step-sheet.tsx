@@ -4,7 +4,7 @@ import type {
   IssueCaseStepKind,
   OversightSession,
 } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
+import { isApiError, toMinorUnits } from "@academorix/oversight-api";
 import { useIssueCaseStep } from "@academorix/oversight-api/react";
 import { Button, FieldError, Input, Label, NumberField, TextField } from "@heroui/react";
 import { useState } from "react";
@@ -39,18 +39,6 @@ function addDays(day: string, days: number) {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
-}
-
-/** How many minor units make one unit of a currency (2 for most, 3 or 0 for some). */
-function minorDigits(currency: string) {
-  try {
-    return (
-      new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
-        .maximumFractionDigits ?? 2
-    );
-  } catch {
-    return 2;
-  }
 }
 
 export function IssueStepSheet({
@@ -125,9 +113,7 @@ export function IssueStepSheet({
           ? {
               fineReference: {
                 reference: fineReference,
-                amountMinor: Number.isNaN(fineAmount)
-                  ? 0
-                  : Math.round(fineAmount * 10 ** minorDigits(currency)),
+                amountMinor: toMinorUnits(fineAmount, currency),
               },
             }
           : {}),

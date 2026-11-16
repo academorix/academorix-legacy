@@ -48,12 +48,8 @@ import { isPersonRefusal } from "@/lib/person";
 
 function useMoney() {
   const { format } = useI18n();
-  return (amountMinor: number, currency: string) =>
-    format.number(amountMinor / 100, {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-    });
+  // Integer minor units, shown with the shared formatter (the currency's own digits).
+  return (amountMinor: number, currency: string) => format.money({ amountMinor, currency });
 }
 
 function DelegateSheet({

@@ -7,6 +7,13 @@
  * past its end (or superseded by a newer revision) `ended`.
  */
 
+import { LOCALE_PREFIX } from "./locales";
+
+/**
+ * The languages an editor writes WORDS in (promotion copy, status notes, provider wording): English,
+ * Arabic and Russian. The site has fifteen languages (`locales.ts`); each of the other twelve reads the
+ * English words, so `asLocale` answers `en` for them (and for anything unknown) and never throws.
+ */
 export type Locale = "en" | "ar" | "ru";
 export const LOCALES: readonly Locale[] = ["en", "ar", "ru"];
 export const asLocale = (v: unknown): Locale => (v === "ar" || v === "ru" ? v : "en");
@@ -86,7 +93,7 @@ export function normalizePath(raw: string): string | null {
   s = s.split(/[?#]/)[0]!.toLowerCase();
   if (!/^[a-z0-9/_\-.~%]*$/.test(s)) return null;
   s = s.replace(/\/{2,}/g, "/");
-  s = s.replace(/^\/(en|ar|ru)(?=\/|$)/, "") || "/";
+  s = s.replace(LOCALE_PREFIX, "") || "/";
   if (s.length > 1) s = s.replace(/\/$/, "");
   return s;
 }

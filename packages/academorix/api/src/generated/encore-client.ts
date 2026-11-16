@@ -46688,7 +46688,11 @@ export namespace website {
      */
     export type ContentDocType = "page" | "sport" | "solution" | "resource" | "legal"
 
-    export type ContentLocale = "en" | "ar" | "ru"
+    /**
+     * The site languages (fifteen, `locales.ts`; the id is the URL prefix and the content engine's `language`).
+     * Page-level status covers all of them; header button labels keep en / ar / ru (`HeaderLabels`).
+     */
+    export type ContentLocale = "en" | "ar" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "ru" | "zh-hans" | "fr" | "es" | "pt-br" | "de" | "tr"
 
     export interface Copy {
         en?: CopyLocale
@@ -46755,6 +46759,11 @@ export namespace website {
         after: any
     }
 
+    /**
+     * The languages an editor writes WORDS in (promotion copy, status notes, provider wording): English,
+     * Arabic and Russian. The site has fifteen languages (`locales.ts`); each of the other twelve reads the
+     * English words, so `asLocale` answers `en` for them (and for anything unknown) and never throws.
+     */
     export type Locale = "en" | "ar" | "ru"
 
     /**
@@ -46781,13 +46790,37 @@ export namespace website {
     export interface PageLanguages {
         en: LocaleStatus
         ar: LocaleStatus
+        hi: LocaleStatus
+        ur: LocaleStatus
+        bn: LocaleStatus
+        ml: LocaleStatus
+        fil: LocaleStatus
+        fa: LocaleStatus
         ru: LocaleStatus
+        "zh-hans": LocaleStatus
+        fr: LocaleStatus
+        es: LocaleStatus
+        "pt-br": LocaleStatus
+        de: LocaleStatus
+        tr: LocaleStatus
     }
 
     export interface PageLanguagesPaths {
         en: string
         ar: string
+        hi: string
+        ur: string
+        bn: string
+        ml: string
+        fil: string
+        fa: string
         ru: string
+        "zh-hans": string
+        fr: string
+        es: string
+        "pt-br": string
+        de: string
+        tr: string
     }
 
     /**
@@ -47172,7 +47205,7 @@ export namespace website {
         to: string
         status: 301 | 302
         /**
-         * Also applies under /ar and /ru.
+         * Also applies under every language prefix (/ar, /hi, /ru ...).
          */
         locales: boolean
     }
@@ -47581,8 +47614,21 @@ export namespace website {
             changes: number
             missingLanguage: number
             missingByLocale: {
+                en: number
                 ar: number
+                hi: number
+                ur: number
+                bn: number
+                ml: number
+                fil: number
+                fa: number
                 ru: number
+                "zh-hans": number
+                fr: number
+                es: number
+                "pt-br": number
+                de: number
+                tr: number
             }
         } | null
         structure: {
@@ -47826,7 +47872,7 @@ export namespace website {
         status: 301 | 302
         kind: "permanent" | "temporary"
         /**
-         * Also applies under /ar and /ru.
+         * Also applies under every language prefix (/ar, /hi, /ru ...).
          */
         locales: boolean
 
@@ -48369,9 +48415,14 @@ export namespace website {
             return await resp.json() as PublicFallbackCounted
         }
 
+        /**
+         * * Words per language: an editor writes promotion copy in en, ar and ru. The site has fifteen languages
+         * * (`locales.ts`): `locale` may be any of their ids (or anything else) and never fails; a language with no
+         * * words of its own for a promotion reads the English ones (`locale` in each promotion says which).
+         */
         public async publicWebsitePromotions(params: {
     /**
-     * The page path, e.g. /pricing (a leading /en /ar /ru, a query and a hash are ignored).
+     * The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored).
      */
     path: string
 

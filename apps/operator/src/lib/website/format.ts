@@ -25,7 +25,7 @@ import type { CommonKey } from "./i18n";
 /*
  * Ops > Website: which tone, icon and word each state gets (promotion, price version, status
  * chip, provider, a page's language), plus everything in `values.ts` (Dubai time, money as the
- * endpoint wrote it, the three site languages, the reason rule). No React and no strings of its
+ * endpoint wrote it, the three wording languages, the reason rule). No React and no strings of its
  * own: a word is a key of `commonStrings` (`lib/website/i18n.ts`), so the screens translate it
  * with `useWebsiteT(commonStrings)`.
  */

@@ -14,6 +14,7 @@ import type {
   WebsiteChangeSummary,
   LocaleStatus,
 } from "./content-wire";
+import { SITE_LOCALE_IDS } from "./locales";
 import { normalizePath } from "./promotion-rule";
 
 /*
@@ -23,7 +24,8 @@ import { normalizePath } from "./promotion-rule";
  * everything here takes plain documents, so it is tested directly (`content-rule.test.ts`).
  */
 
-export const LOCALES: readonly ContentLocale[] = ["en", "ar", "ru"];
+/** Every site language, in the landing's order (`locales.ts`): page-level status covers all fifteen. */
+export const LOCALES: readonly ContentLocale[] = SITE_LOCALE_IDS as readonly ContentLocale[];
 export const PAGE_TYPES: readonly ContentDocType[] = [
   "page",
   "sport",
@@ -32,7 +34,8 @@ export const PAGE_TYPES: readonly ContentDocType[] = [
   "legal",
 ];
 
-export const isLocale = (v: unknown): v is ContentLocale => v === "en" || v === "ar" || v === "ru";
+export const isLocale = (v: unknown): v is ContentLocale =>
+  typeof v === "string" && SITE_LOCALE_IDS.includes(v);
 export const isDocType = (v: unknown): v is ContentDocType =>
   typeof v === "string" && (PAGE_TYPES as readonly string[]).includes(v);
 
@@ -162,7 +165,7 @@ export function groupPages(docs: readonly DocLite[]): PageGroup[] {
         slug: d.slug,
         address: "",
         title: "",
-        docs: { en: {}, ar: {}, ru: {} },
+        docs: Object.fromEntries(LOCALES.map((l) => [l, {}])) as Record<ContentLocale, LocaleDocs>,
       };
       groups.set(k, g);
     }
@@ -170,7 +173,8 @@ export function groupPages(docs: readonly DocLite[]): PageGroup[] {
   }
   for (const g of groups.values()) {
     const anyDoc = (l: ContentLocale) => g.docs[l].draft ?? g.docs[l].published;
-    const base = anyDoc("en") ?? anyDoc("ar") ?? anyDoc("ru");
+    // The title and address come from English, else the first language that has a document.
+    const base = LOCALES.map(anyDoc).find(Boolean);
     g.address = addressOf({ type: g.type, slug: g.slug, path: base?.path ?? null });
     g.title = base?.title || g.slug;
   }
@@ -184,7 +188,7 @@ export function localeStatus(g: PageGroup, l: ContentLocale): LocaleStatus {
 }
 
 export function languagesOf(g: PageGroup): PageLanguages {
-  return { en: localeStatus(g, "en"), ar: localeStatus(g, "ar"), ru: localeStatus(g, "ru") };
+  return Object.fromEntries(LOCALES.map((l) => [l, localeStatus(g, l)])) as PageLanguages;
 }
 
 export interface PageFacts {

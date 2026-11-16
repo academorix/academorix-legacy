@@ -16,6 +16,11 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 5. Every string through `@academorix/i18n` (`ops.*`, en / ar / ru); logical `ms-`/`pe-` classes.
    Exception: the Website section keeps its own typed en + ar bundles (`lib/website/i18n.ts` and
    `lib/website/*-strings.ts`; the sidebar labels stay in the shared catalogue); Russian falls back to English.
+   Languages: page-level status (Pages board, page detail, activity, overview) covers the FIFTEEN site languages
+   (`lib/website/site-languages.ts`, from `WEBSITE_LOCALES` in `@academorix/api`): a row shows English, Arabic
+   and Russian as chips and the other twelve behind "12 more languages" (a popover, with Beta marks). The words
+   an operator writes for the site (promotions, status notes, providers, header labels) stay en / ar / ru
+   (`WORDING_LOCALES` in `values.ts`); every other language shows the English words.
    Why: about 3,600 lines of words written by several people at once, and the languages job is deferred by the
    owner. They move into the shared catalogues (and gain Russian) with that job; do not start a second pattern
    for any other Ops screen.

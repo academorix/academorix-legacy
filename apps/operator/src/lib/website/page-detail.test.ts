@@ -80,7 +80,22 @@ test("failed checks list blocking ones first and count them", () => {
 test("the summary counts sections touched and what stays as is", () => {
   const p = preview();
   assert.equal(sectionsTouched(p.changes), 2);
-  assert.deepEqual(staysAsIs(p), ["en", "ar"]);
+  assert.deepEqual(staysAsIs(p), [
+    "en",
+    "ar",
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "zh-hans",
+    "fr",
+    "es",
+    "pt-br",
+    "de",
+    "tr",
+  ]);
 });
 
 test("publish needs the server's yes, a language to publish and the capability", () => {

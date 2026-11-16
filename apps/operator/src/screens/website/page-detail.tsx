@@ -40,14 +40,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
+import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
-import {
-  fromDubaiInput,
-  LANGUAGE_STATE,
-  toDubaiInput,
-  WEBSITE_LOCALES,
-} from "@/lib/website/format";
+import { fromDubaiInput, LANGUAGE_STATE, toDubaiInput } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
 import {
   blockingFailures,
@@ -71,6 +67,13 @@ import {
 } from "@/lib/website/page-detail";
 import { pageDetailStrings } from "@/lib/website/page-detail-strings";
 import { parsePageParam } from "@/lib/website/pages";
+import {
+  isBetaLanguage,
+  LANGUAGE_ORDER,
+  MORE_LANGUAGES,
+  PRIMARY_LANGUAGES,
+  tallyLanguages,
+} from "@/lib/website/site-languages";
 import { dubaiDateTime } from "@/lib/website/values";
 import {
   Loading,
@@ -84,6 +87,7 @@ import {
 import {
   ContentError,
   ExternalButton,
+  LangPip,
   LangPips,
   NoAccess,
   PageStatusChip,
@@ -163,7 +167,7 @@ function PageBody({
 }) {
   const w = useWebsiteT(pageDetailStrings);
   const c = useWebsiteT(commonStrings);
-  const { p, langName, kindName, list, when } = useContentWords();
+  const { p, langName, kindName, list, listShort, when } = useContentWords();
   const { formatLocale } = useI18n();
   const location = useLocation();
   const { page, canEdit } = data;
@@ -240,7 +244,7 @@ function PageBody({
       <section aria-label={w("languages")} className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">{w("languages")}</h2>
-          {WEBSITE_LOCALES.map((l) => {
+          {PRIMARY_LANGUAGES.map((l) => {
             const look = LANGUAGE_STATE[page.languages[l]];
             return (
               <ToneChip
@@ -251,6 +255,19 @@ function PageBody({
               />
             );
           })}
+        </div>
+        <div
+          aria-label={p("betaLanguages")}
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+        >
+          <span className="text-xs font-medium text-muted">{p("betaLanguages")}</span>
+          {MORE_LANGUAGES.map((l) => (
+            <LangPip key={l} locale={l} state={page.languages[l]} />
+          ))}
+          <span className="text-xs text-muted">
+            {w("moreSummary", { ...tallyLanguages(page.languages, MORE_LANGUAGES) })}
+          </span>
         </div>
         {ahead.map((a) => (
           <p key={a.locale} className="text-sm text-muted">
@@ -268,7 +285,7 @@ function PageBody({
             }
             icon={<TriangleExclamation aria-hidden className="size-4" />}
             status="warning"
-            title={w("missingNote", { languages: list(data.visitorsSeeEnglish) })}
+            title={w("missingNote", { languages: listShort(data.visitorsSeeEnglish) })}
           />
         ) : null}
       </section>
@@ -680,7 +697,7 @@ function PreviewCard({
 }) {
   const w = useWebsiteT(pageDetailStrings);
   const c = useWebsiteT(commonStrings);
-  const { langName } = useContentWords();
+  const { p, langName } = useContentWords();
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [theme, setTheme] = useState<PreviewTheme>("light");
   const [attempt, setAttempt] = useState(0);
@@ -749,11 +766,19 @@ function PreviewCard({
           value={theme}
           onChange={setTheme}
         />
-        <Segments
+        <Picker
+          className="w-56"
           label={w("previewLang")}
-          options={WEBSITE_LOCALES.map((l) => ({ id: l, label: l.toUpperCase() }))}
+          options={LANGUAGE_ORDER.map((l) => ({
+            id: l,
+            textValue: l,
+            label: isBetaLanguage(l) ? `${langName(l)} · ${p("betaMark")}` : langName(l),
+          }))}
           value={language}
-          onChange={onLanguage}
+          onChange={(id) => {
+            const next = LANGUAGE_ORDER.find((l) => l === id);
+            if (next) onLanguage(next);
+          }}
         />
       </div>
       <div
@@ -972,7 +997,7 @@ function PublishCard({
   onSchedule: () => void;
 }) {
   const w = useWebsiteT(pageDetailStrings);
-  const { p, list } = useContentWords();
+  const { p, list, listShort } = useContentWords();
   const { publish, canEdit, page } = data;
   const nothing = publish.locales.length === 0 && publish.changes.length === 0;
   const failed = failedChecks(publish);
@@ -1003,7 +1028,9 @@ function PublishCard({
         <>
           <ChangeLines changes={publish.changes} />
           {stays.length > 0 && publish.locales.length > 0 ? (
-            <p className="text-xs text-muted">{w("lineStays", { languages: list(stays) })}</p>
+            <p className="text-xs text-muted">
+              {w("lineStays", { languages: listShort(stays, 4) })}
+            </p>
           ) : null}
           {failed.map((f) => (
             <FailedCheckBlock key={f.id} check={f} editUrl={page.editUrl} />
@@ -1053,7 +1080,7 @@ function PublishDialog({
   onDone: (text: string) => void;
 }) {
   const w = useWebsiteT(pageDetailStrings);
-  const { list } = useContentWords();
+  const { list, listShort } = useContentWords();
   const publish = usePublishWebsitePage();
   const { publish: preview, page } = data;
   const languages = list(preview.locales);
@@ -1064,7 +1091,9 @@ function PublishDialog({
         <div className="space-y-3">
           <ChangeLines changes={preview.changes} tight />
           {stays.length > 0 ? (
-            <p className="text-xs text-muted">{w("lineStays", { languages: list(stays) })}</p>
+            <p className="text-xs text-muted">
+              {w("lineStays", { languages: listShort(stays, 4) })}
+            </p>
           ) : null}
           <p className="text-xs text-muted">{w("publishDialogNote")}</p>
         </div>

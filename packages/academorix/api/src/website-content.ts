@@ -22,8 +22,8 @@
  * `WebsitePublicRedirects { version, generatedAt, rules: WebsiteRedirectRule[] }` where a rule is
  * `{ from: "/old", to: "/new" | "https://…", status: 301 | 302, locales: boolean }`. `from` is a site path
  * with no locale prefix, no query, no trailing slash, lower case; `to` is a site path (query and hash kept)
- * or an absolute https address; `locales: true` means the same rule applies under `/ar` and `/ru`
- * (`/ar/old` -> `/ar/new`, an https `to` is left alone). Loops are impossible by construction (they cannot
+ * or an absolute https address; `locales: true` means the same rule applies under every language
+ * prefix (`/ar/old` -> `/ar/new`, `/hi/old` -> `/hi/new`, an https `to` is left alone). Loops are impossible by construction (they cannot
  * be saved); chains may exist (a warning in Ops), so the edge follows at most 5 hops. `version` changes
  * whenever a rule changes. The edge counts a used rule with `POST /website/public/redirect-hit {from}` and
  * reports served-from-fallback with `POST /website/public/fallback-report {kind, path, locale?}` (kinds:
@@ -31,7 +31,8 @@
  * free, and NOT in the typed client (the landing calls them with `fetch`).
  */
 
-export type WebsiteContentLocale = "en" | "ar" | "ru";
+import type { WebsiteContentLocale } from "./website";
+
 /** One language of a page: live, a draft waiting (or never published), or not written. */
 export type WebsiteLocaleStatus = "published" | "draft" | "missing";
 /** Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes... */
@@ -63,11 +64,8 @@ export interface WebsiteContentAuthor {
   name: string | null;
 }
 
-export interface WebsitePageLanguages {
-  en: WebsiteLocaleStatus;
-  ar: WebsiteLocaleStatus;
-  ru: WebsiteLocaleStatus;
-}
+/** The status of every site language of a page (`WEBSITE_LOCALES`: fifteen). */
+export type WebsitePageLanguages = Record<WebsiteContentLocale, WebsiteLocaleStatus>;
 
 export interface WebsitePageRow {
   /** `<docType>:<slug>`. */
@@ -217,11 +215,8 @@ export interface WebsitePageDetail {
   source: "sanity" | "fake";
 }
 
-export interface WebsitePageLanguagesPaths {
-  en: string;
-  ar: string;
-  ru: string;
-}
+/** The public path of the page in every site language (English unprefixed). */
+export type WebsitePageLanguagesPaths = Record<WebsiteContentLocale, string>;
 
 export interface WebsitePublishResult {
   page: WebsitePageRow;
@@ -385,7 +380,7 @@ export interface WebsiteRedirect {
   to: string;
   status: 301 | 302;
   kind: "permanent" | "temporary";
-  /** Also applies under /ar and /ru. */
+  /** Also applies under every language prefix (/ar, /hi, /ru ...). */
   locales: boolean;
   hits30d: number;
   /** An Ops operator id; null = from the site's own configuration. */
@@ -472,7 +467,7 @@ export interface WebsiteRedirectRule {
   from: string;
   to: string;
   status: 301 | 302;
-  /** Also applies under /ar and /ru. */
+  /** Also applies under every language prefix (/ar, /hi, /ru ...). */
   locales: boolean;
 }
 
@@ -592,7 +587,8 @@ export interface WebsiteContentOverview {
     scheduled: number;
     changes: number;
     missingLanguage: number;
-    missingByLocale: { ar: number; ru: number };
+    /** Per language: pages with no document at all in it (English included). */
+    missingByLocale: Record<WebsiteContentLocale, number>;
   } | null;
   structure: {
     menuGroups: number;

@@ -8,6 +8,8 @@ import type {
   WebsiteSectionRow,
 } from "@academorix/api";
 
+import { LANGUAGE_ORDER } from "./site-languages.ts";
+
 /*
  * Ops > Website > Page detail (pure): what a publish says it will do, the checks that block it,
  * the preview address, and the shape of the history. No React and no words.
@@ -67,7 +69,7 @@ export function sectionsTouched(changes: readonly WebsiteChangeSummary[]): numbe
 
 /** The languages that keep their words: those not published now. */
 export function staysAsIs(preview: Pick<WebsitePublishPreview, "locales">): WebsiteContentLocale[] {
-  return (["en", "ar", "ru"] as const).filter((l) => !preview.locales.includes(l));
+  return LANGUAGE_ORDER.filter((l) => !preview.locales.includes(l));
 }
 
 export interface FailedCheck {
@@ -103,7 +105,7 @@ export function draftAhead(
   sections: readonly WebsiteSectionRow[],
 ): { locale: WebsiteContentLocale; sections: number }[] {
   const out: { locale: WebsiteContentLocale; sections: number }[] = [];
-  for (const l of ["en", "ar", "ru"] as const) {
+  for (const l of LANGUAGE_ORDER) {
     const n = sections.filter((s) => s.draftLocales.includes(l)).length;
     if (n > 0) out.push({ locale: l, sections: n });
   }

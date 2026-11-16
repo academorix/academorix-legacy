@@ -1,6 +1,6 @@
 import type { WebsiteLocale, WebsiteProvider, WebsiteProviderInput } from "@academorix/api";
 
-import { WEBSITE_LOCALES } from "./values.ts";
+import { WORDING_LOCALES } from "./values.ts";
 
 /*
  * Ops > Website > Providers, the plain logic (no React, so a test can load it): groups, search
@@ -51,7 +51,7 @@ export function filterProviders(
       (q === "" ||
         fold(p.name).includes(q) ||
         fold(p.key).includes(q) ||
-        WEBSITE_LOCALES.some((l) => fold(p.wording[l] ?? "").includes(q))),
+        WORDING_LOCALES.some((l) => fold(p.wording[l] ?? "").includes(q))),
   );
 }
 
@@ -148,13 +148,13 @@ export const formFromProvider = (p: WebsiteProvider): ProviderForm => ({
 /** Blank languages are dropped: the site then falls back to English (or the name). */
 const clean = (v: Record<WebsiteLocale, string>): Partial<Record<WebsiteLocale, string>> =>
   Object.fromEntries(
-    WEBSITE_LOCALES.flatMap((l) => (v[l].trim() ? [[l, v[l].trim()]] : [])),
+    WORDING_LOCALES.flatMap((l) => (v[l].trim() ? [[l, v[l].trim()]] : [])),
   ) as Partial<Record<WebsiteLocale, string>>;
 
 const sameText = (
   a: Partial<Record<WebsiteLocale, string>>,
   b: Partial<Record<WebsiteLocale, string>>,
-): boolean => WEBSITE_LOCALES.every((l) => (a[l] ?? "") === (b[l] ?? ""));
+): boolean => WORDING_LOCALES.every((l) => (a[l] ?? "") === (b[l] ?? ""));
 
 /**
  * Only what changed, as the write the server takes; null when nothing changed. A locked flag is
@@ -180,12 +180,12 @@ export function formProblems(f: ProviderForm): FormProblem[] {
   const out: FormProblem[] = [];
   if (f.subprocessor && !f.processingLocation.trim()) out.push("location");
   if (f.subprocessor && !f.purpose.en.trim()) out.push("purpose");
-  if (WEBSITE_LOCALES.some((l) => [...f.wording[l]].length > WORDING_MAX)) out.push("wordingLong");
-  if (WEBSITE_LOCALES.some((l) => [...f.purpose[l]].length > PURPOSE_MAX)) out.push("purposeLong");
+  if (WORDING_LOCALES.some((l) => [...f.wording[l]].length > WORDING_MAX)) out.push("wordingLong");
+  if (WORDING_LOCALES.some((l) => [...f.purpose[l]].length > PURPOSE_MAX)) out.push("purposeLong");
   if ([...f.processingLocation].length > LOCATION_MAX) out.push("locationLong");
   return out;
 }
 
 /** Languages with no site wording (the page warns; saving works). */
 export const missingWording = (f: ProviderForm): WebsiteLocale[] =>
-  WEBSITE_LOCALES.filter((l) => !f.wording[l].trim());
+  WORDING_LOCALES.filter((l) => !f.wording[l].trim());

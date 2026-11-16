@@ -13,9 +13,11 @@ import {
   collectLinks,
   factsOf,
   groupPages,
+  isLocale,
   judgeImport,
   kindOf,
   languagesOf,
+  LOCALES,
   normalizeFrom,
   normalizeTo,
   parseRedirectCsv,
@@ -61,16 +63,54 @@ const targets = {
 
 describe("pages: languages and status", () => {
   it("reads published, draft and missing per language", () => {
-    expect(languagesOf(g("pricing"))).toEqual({ en: "published", ar: "published", ru: "draft" });
-    expect(languagesOf(g("football"))).toEqual({ en: "published", ar: "missing", ru: "missing" });
-    expect(languagesOf(g("tennis"))).toEqual({ en: "published", ar: "published", ru: "published" });
+    const all = (over: Record<string, string> = {}) =>
+      Object.fromEntries(LOCALES.map((l) => [l, over[l] ?? "published"]));
+    expect(LOCALES).toHaveLength(15);
+    expect(languagesOf(g("pricing"))).toEqual(all({ ru: "draft" }));
+    expect(languagesOf(g("football"))).toEqual(
+      all(Object.fromEntries(LOCALES.filter((l) => l !== "en").map((l) => [l, "missing"]))),
+    );
+    // Tennis is written in en, ar, ru, hi, fr and es: the other nine are missing, none is a draft
+    const tennis = languagesOf(g("tennis"));
+    expect(Object.keys(tennis)).toEqual([...LOCALES]);
+    expect(LOCALES.filter((l) => tennis[l] === "published")).toEqual([
+      "en",
+      "ar",
+      "hi",
+      "ru",
+      "fr",
+      "es",
+    ]);
+    expect(LOCALES.filter((l) => tennis[l] === "missing")).toHaveLength(9);
+  });
+
+  it("a document in any of the fifteen languages is read; other languages are ignored", () => {
+    const base = lite(doc("sport-tennis"));
+    const one = (language: string, id: string) => ({ ...base, _id: id, language });
+    const gs = groupPages([
+      base,
+      one("zh-hans", "sport-tennis-zh-hans"),
+      one("pt-br", "drafts.sport-tennis-pt-br"),
+      one("xx", "sport-tennis-xx"),
+    ]);
+    expect(gs).toHaveLength(1);
+    expect(languagesOf(gs[0]!)).toMatchObject({
+      en: "published",
+      "zh-hans": "published",
+      "pt-br": "draft",
+      ar: "missing",
+    });
+    expect(Object.keys(languagesOf(gs[0]!))).toHaveLength(15);
+    expect(isLocale("fil")).toBe(true);
+    expect(isLocale("xx")).toBe(false);
+    expect(isLocale(undefined)).toBe(false);
   });
 
   it("the chip: scheduled first, then changes waiting, then a missing language", () => {
     expect(statusOf(g("pricing"), false)).toBe("changes");
     expect(statusOf(g("pricing"), true)).toBe("scheduled");
     expect(statusOf(g("football"), false)).toBe("missing_language");
-    expect(statusOf(g("tennis"), false)).toBe("published");
+    expect(statusOf(g("tennis"), false)).toBe("missing_language");
   });
 
   it("a page whose English has never been published is a draft", () => {
@@ -137,6 +177,8 @@ describe("publish: what changes and what is checked", () => {
       brokenLinks(collectLinks(bad), { ...targets, redirects: new Set(["/product/shop-old"]) }),
     ).toHaveLength(0);
     expect(classifyHref("/ar/pricing?x=1#y")).toEqual({ kind: "internal", path: "/pricing" });
+    expect(classifyHref("/zh-hans/pricing")).toEqual({ kind: "internal", path: "/pricing" });
+    expect(classifyHref("/pt-br")).toEqual({ kind: "internal", path: "/" });
     expect(classifyHref("mailto:a@b.c").kind).toBe("other");
   });
 
@@ -327,7 +369,7 @@ describe("redirects", () => {
 describe("structure", () => {
   const nav = (): NavDocs => {
     const d = (l: string) => docs.find((x) => x._id === `navigation-${l}`) as NavDoc;
-    return { en: d("en"), ar: d("ar"), ru: d("ru") };
+    return Object.fromEntries(LOCALES.map((l) => [l, d(l)])) as NavDocs;
   };
 
   it("reads groups, pages, bars, previous and next, and header button words per language", () => {
@@ -395,7 +437,7 @@ describe("structure", () => {
       { op: "copy_bar", href: "/product/payments", from: "/product/schedule" },
     ]);
     expect(r.errors).toEqual([]);
-    expect(r.touched.sort()).toEqual(["ar", "en", "ru"]);
+    expect(r.touched.sort()).toEqual([...LOCALES].sort());
     // inputs are never mutated
     expect(before.en!.menus![0]!.groups![0]!.items![1]!.href).toBe("/product/payments");
     const s = structureOf(r.docs, targets)[0]!.pages;

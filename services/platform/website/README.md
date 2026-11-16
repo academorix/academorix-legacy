@@ -70,7 +70,7 @@ site uses. See `AGENTS.md` for the rules (and the PII table) and `migrations/` f
 Public (no sign-in, rate limited): GET `/website/public/redirects` (the document the landing edge reads, cached
 60 s), POST `/website/public/redirect-hit {from}`, POST `/website/public/fallback-report {kind, path, locale?}`.
 The two POSTs are counted per path and day with no personal data. They accept only short, fixed shapes
-(`from`/`path` at most 200 characters of `[a-z0-9/_-.~%]`, `kind` from a closed list, `locale` en/ar/ru), keep at
+(`from`/`path` at most 200 characters of `[a-z0-9/_-.~%]`, `kind` from a closed list, `locale` one of the fifteen site language ids, anything else counted without one), keep at
 most 300 paths per kind and day (the rest count under `/other`), and the rows are purged after 90 days
 (cron `website-content-counts-retention`). Both POSTs need the landing's edge proof (header `x-academorix-edge-proof` = the secret `EdgeWorkerSharedSecret`,
 checked constant-time like marketing's website-leads; `BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, on): a call
@@ -79,12 +79,30 @@ without it answers `not_found` (`website_not_found`) and counts nothing, so only
 registry): every registry write must carry an idempotency key (`hooks-generator.mjs`), a counting beacon does
 not, and no screen calls them (the landing edge uses plain `fetch`).
 
+## Languages (fifteen)
+
+The site has fifteen languages (`locales.ts`; the id is the URL prefix and the content engine's `language`:
+en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar is Beta). Two lists, two jobs:
+
+- PAGE-LEVEL status covers all fifteen: the Pages list and filters, page detail (sections, preview paths
+  `/hi/pricing`), publish / schedule `locales`, structure (one `navigation-<language>` document each), activity,
+  fallback counters and the overview's `missingByLocale` (`LOCALES` in `content-rule.ts`). A page's documents in
+  Sanity are `<enId>-<language>` (the engine's `language` field; a document with none counts as English).
+- WORDING an editor writes in Ops stays English, Arabic and Russian (promotion copy, status notes, provider
+  wording, header button labels): `LOCALES` in `promotion-rule.ts`. EVERY OTHER language reads the English
+  words: `asLocale` answers `en` for any other id (or none) and never throws, `GET /website/public/promotions`
+  picks the visitor's language words when that language has text, else English (the response says which in
+  `locale`), and the landing (`apps/web/lib/website/promotions.ts`) sends `copyLocale(locale)` (en / ar / ru).
+  Page paths drop any of the fifteen language prefixes (`normalizePath`).
+- The list is mirrored in `packages/academorix/api/src/website.ts` (`WEBSITE_LOCALES`) and the landing
+  (`apps/web/lib/i18n/locale.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
+
 ## Rules
 
 - Publish is refused (`website_content_blocked`) while a link in the draft reaches nothing (an internal link
   must be a published page, a redirect source or an app route: `APP_ROUTE_PREFIXES`), a required field is empty
   (title, seo title and description, a hero's title) or a price is typed into the words (a currency next to
-  digits). "All three languages have the same sections" only informs. Nothing to publish = `website_content_state`.
+  digits). "Every language has the same sections" only informs. Nothing to publish = `website_content_state`.
 - Redirects: a loop cannot be saved; a repeated `from` is refused; a chain or an unpublished target only warns
   (the check returns `suggestedTo`, the end of the chain).
 - Structure: a link that reaches nothing blocks the publish; a page with no product bar, beside pages of its
@@ -131,11 +149,15 @@ counting POSTs described under the content bridge. The PII table (including the 
    (Live, a subprocessor); "connect your own Resend" is the separate `resend_byo` entry (Coming). WhatsApp is
    Coming, Google Calendar is Live, Intercom is a Coming support desk (never a provider or subprocessor of
    ours). Fill the locations from Ops.
-6. Add-ons that say Live (migration 5): chips `/pricing/add-ons/{own-domain,payroll-wps,shop,operations}` are
-   seeded Live (and `/product/shop`) by the owner's decision of 2026-11-16, and `OWNER_LIVE_OVERRIDES`
-   (`status-rule.ts`) lets the ceiling guard honour that while the price book still says `soon` (own domain,
-   payroll) or has no add-on (Shop, Operations). When the build lane sets `launchState: "live"` the entry is
-   redundant: `status-rule.test.ts` fails until it is deleted. The landing reads them over the price book. The founding bar never shows on the page its link
+6. Add-ons that say Live (migration 5): every add-on is day one (owner, 2026-11-16), so chips
+   `/pricing/add-ons/<slug>` for all sixteen pages (Workforce is the old Operations: `/pricing/add-ons/workforce`)
+   are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
+   `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
+   `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
+   next to it in the footer). `OWNER_LIVE_OVERRIDES` (`status-rule.ts`) lets the ceiling guard honour that while
+   the price book still says `soon` or has no add-on (video analysis, Showcase, Shop, Workforce). When the build
+   lane sets `launchState: "live"` an entry is redundant: `status-rule.test.ts` fails until it is deleted. The
+   landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
 ## Before the flag (billing is NOT rewired)

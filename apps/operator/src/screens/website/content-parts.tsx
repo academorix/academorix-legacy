@@ -18,15 +18,23 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button } from "@heroui/react";
+import { Button, Popover } from "@heroui/react";
 import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { contentPartsStrings, type ContentPartsKey } from "@/lib/website/content-parts-strings";
-import { LANGUAGE_STATE, WEBSITE_LOCALES } from "@/lib/website/format";
+import { LANGUAGE_STATE } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import {
+  isBetaLanguage,
+  languageCode,
+  MORE_LANGUAGES,
+  PRIMARY_LANGUAGES,
+  shortList,
+  tallyLanguages,
+} from "@/lib/website/site-languages";
 import { whenText } from "@/lib/website/when";
 
 /*
@@ -44,6 +52,18 @@ const LANG_KEY: Readonly<Record<WebsiteContentLocale, ContentPartsKey>> = {
   en: "langEn",
   ar: "langAr",
   ru: "langRu",
+  hi: "langHi",
+  ur: "langUr",
+  bn: "langBn",
+  ml: "langMl",
+  fil: "langFil",
+  fa: "langFa",
+  "zh-hans": "langZhHans",
+  fr: "langFr",
+  es: "langEs",
+  "pt-br": "langPtBr",
+  de: "langDe",
+  tr: "langTr",
 };
 
 const KIND_KEY: Readonly<Record<WebsitePageKind, ContentPartsKey>> = {
@@ -73,12 +93,26 @@ export function useContentWords() {
       ),
     [formatLocale, langName],
   );
+  /** A language list for one line: up to three names, then "and 11 more". */
+  const listShort = useCallback(
+    (locales: readonly WebsiteContentLocale[], max = 3) => {
+      const { shown, more } = shortList(locales, max);
+      const named = new Intl.ListFormat(formatLocale, {
+        style: "long",
+        type: "conjunction",
+      }).format(shown.map(langName));
+      return more > 0
+        ? p("andMore", { languages: shown.map(langName).join(", "), count: more })
+        : named;
+    },
+    [formatLocale, langName, p],
+  );
   const when = useCallback(
     (iso: string | null | undefined) =>
       whenText(iso, formatLocale, { today: p("today"), yesterday: p("yesterday") }),
     [formatLocale, p],
   );
-  return { p, formatLocale, langName, kindName, list, when };
+  return { p, formatLocale, langName, kindName, list, listShort, when };
 }
 
 /** A page's editor, as the server wrote it, when it is a safe address to open. */
@@ -99,6 +133,16 @@ export async function copyText(text: string): Promise<boolean> {
 /* Languages and states                                                                       */
 /* ------------------------------------------------------------------------------------------ */
 
+/** The "Beta" mark of a language a native reader has not read yet: a word, never colour alone. */
+export function BetaMark() {
+  const { p } = useContentWords();
+  return (
+    <span className="rounded-control border border-separator px-1 text-[10px] font-semibold uppercase leading-4 text-muted">
+      {p("betaMark")}
+    </span>
+  );
+}
+
 /** One language of a page: its code and, by icon and a spoken word, whether it is live, a draft or missing. */
 export function LangPip({
   locale,
@@ -110,21 +154,88 @@ export function LangPip({
   const c = useWebsiteT(commonStrings);
   const { p, langName } = useContentWords();
   const look = LANGUAGE_STATE[state];
-  const text = p("langPip", { language: langName(locale), state: c(look.label) });
+  const text = p(isBetaLanguage(locale) ? "langPipBeta" : "langPip", {
+    language: langName(locale),
+    state: c(look.label),
+  });
   return (
     <span aria-label={text} role="img" title={text}>
-      <ToneChip icon={look.icon} label={locale.toUpperCase()} tone={look.tone} />
+      <ToneChip icon={look.icon} label={languageCode(locale)} tone={look.tone} />
     </span>
   );
 }
 
-/** The three languages of a page (EN, AR, RU), each with its own state. */
+/**
+ * The twelve languages after English, Arabic and Russian, behind one small button: it says how many there
+ * are and how many are not live (with an icon, not only colour); it opens the list, each with its Beta
+ * mark and state.
+ */
+export function MoreLanguages({ languages }: { languages: WebsitePageLanguages }) {
+  const c = useWebsiteT(commonStrings);
+  const { p, langName } = useContentWords();
+  const tally = tallyLanguages(languages, MORE_LANGUAGES);
+  const notLive = tally.draft + tally.missing;
+  return (
+    <Popover>
+      <Button
+        aria-label={p("moreAria", {
+          published: tally.published,
+          draft: tally.draft,
+          missing: tally.missing,
+        })}
+        className="h-6 min-h-0 gap-1 px-1.5 text-xs"
+        size="sm"
+        variant="tertiary"
+      >
+        <span>{p("moreLanguages", { count: MORE_LANGUAGES.length })}</span>
+        {notLive > 0 ? (
+          <span className="ms-1 inline-flex items-center gap-0.5 text-warning">
+            <TriangleExclamation aria-hidden className="size-3" />
+            {p("moreNotLive", { count: notLive })}
+          </span>
+        ) : (
+          <span className="ms-1 inline-flex items-center gap-0.5 text-success">
+            <CircleCheck aria-hidden className="size-3" />
+            {p("moreAllLive")}
+          </span>
+        )}
+      </Button>
+      <Popover.Content className="w-72 max-w-[calc(100vw-2rem)]" placement="bottom start">
+        <Popover.Dialog aria-label={p("moreTitle")} className="space-y-2 p-3 outline-none">
+          <Popover.Heading className="text-sm font-semibold">{p("moreTitle")}</Popover.Heading>
+          <ul className="max-h-72 space-y-1 overflow-auto">
+            {MORE_LANGUAGES.map((l) => {
+              const look = LANGUAGE_STATE[languages[l] ?? "missing"];
+              return (
+                <li key={l} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{langName(l)}</span>
+                    {isBetaLanguage(l) ? <BetaMark /> : null}
+                  </span>
+                  <ToneChip icon={look.icon} label={c(look.label)} tone={look.tone} />
+                </li>
+              );
+            })}
+          </ul>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/**
+ * A page's languages as a compact row: English, Arabic and Russian each with its own state, then
+ * "12 more languages" (see `MoreLanguages`). Fifteen columns would not fit a table.
+ */
 export function LangPips({ languages }: { languages: WebsitePageLanguages }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      {WEBSITE_LOCALES.map((l) => (
-        <LangPip key={l} locale={l} state={languages[l]} />
-      ))}
+    <span className="inline-flex flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1.5">
+        {PRIMARY_LANGUAGES.map((l) => (
+          <LangPip key={l} locale={l} state={languages[l]} />
+        ))}
+      </span>
+      <MoreLanguages languages={languages} />
     </span>
   );
 }
@@ -151,7 +262,11 @@ export function PageStatusChip({
       return (
         <ToneChip
           icon={TriangleExclamation}
-          label={p("statusMissing", { languages: list(row.missingLocales) })}
+          label={
+            row.missingLocales.length > 3
+              ? p("statusMissingMany", { count: row.missingLocales.length })
+              : p("statusMissing", { languages: list(row.missingLocales) })
+          }
           size={size}
           tone="warning"
         />

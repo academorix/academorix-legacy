@@ -6,6 +6,8 @@ import type {
   WebsitePageRow,
 } from "@academorix/api";
 
+import { LANGUAGE_ORDER } from "./site-languages.ts";
+
 /*
  * Ops > Website > Pages (pure): the tabs and filters of the list, the query they make, a page's
  * address in Ops, and which rows offer Publish. No React and no words: the screen translates.
@@ -118,7 +120,7 @@ export function editorsOf(rows: readonly WebsitePageRow[]): { id: string; name: 
 export function missingAcross(rows: readonly WebsitePageRow[]): WebsiteContentLocale[] {
   const out = new Set<WebsiteContentLocale>();
   for (const r of rows) for (const l of r.missingLocales) out.add(l);
-  return (["en", "ar", "ru"] as const).filter((l) => out.has(l));
+  return LANGUAGE_ORDER.filter((l) => out.has(l));
 }
 
 /** The cursor is the offset as a string. */

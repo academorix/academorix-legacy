@@ -331,6 +331,31 @@ describe("website control", () => {
       await live(pg);
       const ar = await website.publicWebsitePromotions({ path: pg, locale: "ar" });
       expect(ar.promotions[0]!.locale).toBe("en");
+      // Every one of the fifteen site languages (and a path under its prefix) answers, in English words
+      for (const l of [
+        "hi",
+        "ur",
+        "bn",
+        "ml",
+        "fil",
+        "fa",
+        "zh-hans",
+        "fr",
+        "es",
+        "pt-br",
+        "de",
+        "tr",
+      ]) {
+        const r = await website.publicWebsitePromotions({ path: `/${l}${pg}`, locale: l });
+        expect(r.path).toBe(pg);
+        expect(r.locale).toBe("en");
+        expect(r.promotions).toHaveLength(1);
+        expect(r.promotions[0]!.locale).toBe("en");
+        expect(r.promotions[0]!.text).toBe(ar.promotions[0]!.text);
+      }
+      expect(
+        (await website.publicWebsitePromotions({ path: pg, locale: "xx" })).promotions[0]!.locale,
+      ).toBe("en");
       const usd = await website.publicWebsitePromotions({ path: pg, currency: "USD" });
       expect(usd.promotions[0]!.text).toContain("$");
     });

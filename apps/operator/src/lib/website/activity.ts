@@ -5,6 +5,8 @@ import type {
   WebsiteFallbackKind,
 } from "@academorix/api";
 
+import { SITE_LANGUAGE_IDS } from "./site-languages.ts";
+
 /*
  * Ops > Website > Activity (pure): the filters and their request, how an entry's action reads (a
  * tone and a word key), what the "What changed" cell says (a descriptor the screen translates),
@@ -187,7 +189,8 @@ export interface What {
   reason: string | null;
 }
 
-const LOCALES: readonly string[] = ["en", "ar", "ru"];
+/** The fifteen site languages: a page entry's `fields` name the languages it touched. */
+const LOCALES: readonly string[] = SITE_LANGUAGE_IDS;
 const onlyLocales = (fields: readonly string[]): string[] =>
   fields.filter((f) => LOCALES.includes(f));
 

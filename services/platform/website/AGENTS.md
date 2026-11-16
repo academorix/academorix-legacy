@@ -11,6 +11,11 @@ The owner signs in to Ops only. Rules the design rests on:
 - Writes need the roster capability `website`. Prices and promotions also need a SECOND operator's approval.
 - Sport facts, product screens in frames, form behaviour and legal approval stay in code on purpose.
 
+- Fifteen site languages (`locales.ts`, README "Languages"): page-level status covers all of them; the words an
+  editor writes in Ops (promotion copy, status notes, provider wording, header button labels) stay en / ar / ru
+  and every other language reads the English words (`asLocale`, never an error). Add a language in the api
+  package, `locales.ts`, the `ContentLocale` union in `content-wire.ts` and the landing together; the test
+  `locales.test.ts` says what is out of step.
 - Every table is GLOBAL by design (Academorix's own site, no tenant, no RLS), like `founding_offer_grants`
   and the support roster. Access is code-enforced: operator endpoints need the roster capability
   `website` to write (`authority.ts`); every operator may read (`canEdit` says whether they can write).

@@ -2,7 +2,7 @@ import { currencyExponent, formatMoney, money } from "@academorix/domain";
 import type { AmountsWire, AmountWire, WebsiteLocale } from "@academorix/api";
 
 /*
- * Ops > Website, the plain values (no React, no icons, so a test can load it): the three site
+ * Ops > Website, the plain values (no React, no icons, so a test can load it): the three wording
  * languages, money as the endpoint wrote it, Dubai time and the reason rule. `format.ts`
  * re-exports all of it next to the state chips.
  *
@@ -12,10 +12,16 @@ import type { AmountsWire, AmountWire, WebsiteLocale } from "@academorix/api";
  */
 
 /* ------------------------------------------------------------------------------------------ */
-/* The site's languages                                                                       */
+/* The wording languages (the words an editor writes in Ops)                                  */
 /* ------------------------------------------------------------------------------------------ */
 
-export const WEBSITE_LOCALES: readonly WebsiteLocale[] = ["en", "ar", "ru"];
+/**
+ * The languages an editor WRITES words in here (promotion copy, status notes, provider wording,
+ * header button labels): English, Arabic and Russian. The site has fifteen languages
+ * (`site-languages.ts`, used by every page-level status); each of the other twelve shows the English
+ * words, so there is no tab for them.
+ */
+export const WORDING_LOCALES: readonly WebsiteLocale[] = ["en", "ar", "ru"];
 
 /** A language in its own script (never a flag); the same whatever language Ops is in. */
 export const LOCALE_NATIVE_NAME: Readonly<Record<WebsiteLocale, string>> = {

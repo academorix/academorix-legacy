@@ -52,8 +52,11 @@ export const overviewStrings = defineStrings(
     rowScheduled: "Scheduled",
     rowChanges: "Changes waiting",
     missingLanguage: "{count, plural, one {# missing a language} other {# missing a language}}",
-    missingByLocale:
-      "Arabic is missing on {ar, plural, one {# page} other {# pages}}, Russian on {ru}.",
+    missingByLocale: "Pages missing a language",
+    missingMore:
+      "Beta languages: {withGaps, plural, one {# of 12 has} other {# of 12 have}} gaps, up to {max, plural, one {# page} other {# pages}} each.",
+    missingMoreNone: "No gaps in the other twelve languages.",
+    missingMoreOpen: "Show each of the twelve",
     notLive: "Not live",
     asOf: "as of {when}",
     promoLiveNow: "live now",
@@ -176,8 +179,11 @@ export const overviewStrings = defineStrings(
     rowChanges: "تغييرات بانتظار النشر",
     missingLanguage:
       "{count, plural, zero {لا شيء ناقص اللغة} one {# ناقصة اللغة} two {# ناقصتا اللغة} few {# ناقصة اللغة} many {# ناقصة اللغة} other {# ناقصة اللغة}}",
-    missingByLocale:
-      "العربية ناقصة في {ar, plural, zero {لا صفحات} one {صفحة واحدة} two {صفحتين} few {# صفحات} many {# صفحة} other {# صفحة}}، والروسية في {ru}.",
+    missingByLocale: "صفحات تنقصها لغة",
+    missingMore:
+      "اللغات التجريبية: {withGaps, plural, zero {لا لغة فيها فجوات} one {لغة واحدة من 12 فيها فجوات} two {لغتان من 12 فيهما فجوات} few {# لغات من 12 فيها فجوات} many {# لغة من 12 فيها فجوات} other {# لغة من 12 فيها فجوات}}، بحد أقصى {max, plural, zero {لا صفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}} لكل لغة.",
+    missingMoreNone: "لا فجوات في اللغات الاثنتي عشرة الأخرى.",
+    missingMoreOpen: "عرض كل لغة من الاثنتي عشرة",
     notLive: "غير مباشر",
     asOf: "حتى {when}",
     promoLiveNow: "مباشر الآن",

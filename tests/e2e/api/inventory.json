@@ -299175,7 +299175,7 @@
     ],
     "name": "DueResult"
    },
-   "source": "services/platform/website/content-pages.ts:860"
+   "source": "services/platform/website/content-pages.ts:859"
   },
   {
    "service": "website",
@@ -299203,7 +299203,7 @@
      "purged"
     ]
    },
-   "source": "services/platform/website/content-activity.ts:375"
+   "source": "services/platform/website/content-activity.ts:376"
   },
   {
    "service": "website",
@@ -299413,7 +299413,7 @@
     ],
     "name": "WebsiteActivityList"
    },
-   "source": "services/platform/website/content-activity.ts:155"
+   "source": "services/platform/website/content-activity.ts:156"
   },
   {
    "service": "website",
@@ -301370,13 +301370,65 @@
          "ar": {
           "type": "number"
          },
+         "bn": {
+          "type": "number"
+         },
+         "de": {
+          "type": "number"
+         },
+         "en": {
+          "type": "number"
+         },
+         "es": {
+          "type": "number"
+         },
+         "fa": {
+          "type": "number"
+         },
+         "fil": {
+          "type": "number"
+         },
+         "fr": {
+          "type": "number"
+         },
+         "hi": {
+          "type": "number"
+         },
+         "ml": {
+          "type": "number"
+         },
+         "pt-br": {
+          "type": "number"
+         },
          "ru": {
+          "type": "number"
+         },
+         "tr": {
+          "type": "number"
+         },
+         "ur": {
+          "type": "number"
+         },
+         "zh-hans": {
           "type": "number"
          }
         },
         "required": [
          "ar",
-         "ru"
+         "bn",
+         "de",
+         "en",
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
         ]
        }
       },
@@ -301581,7 +301633,7 @@
     ],
     "name": "WebsiteContentOverview"
    },
-   "source": "services/platform/website/content-activity.ts:389"
+   "source": "services/platform/website/content-activity.ts:390"
   },
   {
    "service": "website",
@@ -301639,8 +301691,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ],
          "nullable": true
         },
@@ -301691,7 +301755,7 @@
     ],
     "name": "WebsiteFallbackReport"
    },
-   "source": "services/platform/website/content-activity.ts:293"
+   "source": "services/platform/website/content-activity.ts:294"
   },
   {
    "service": "website",
@@ -301761,8 +301825,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -301775,8 +301851,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         },
         "sectionKey": {
@@ -301839,8 +301927,20 @@
             "type": "string",
             "enum": [
              "ar",
+             "bn",
+             "de",
              "en",
-             "ru"
+             "es",
+             "fa",
+             "fil",
+             "fr",
+             "hi",
+             "ml",
+             "pt-br",
+             "ru",
+             "tr",
+             "ur",
+             "zh-hans"
             ],
             "nullable": true
            },
@@ -301894,8 +301994,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      }
@@ -301911,7 +302023,7 @@
     ],
     "name": "WebsitePublishPreview"
    },
-   "source": "services/platform/website/content-pages.ts:330"
+   "source": "services/platform/website/content-pages.ts:329"
   },
   {
    "service": "website",
@@ -301969,8 +302081,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      }
@@ -302032,6 +302156,30 @@
        "languages": {
         "type": "object",
         "properties": {
+         "ar": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "bn": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "de": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
          "en": {
           "type": "string",
           "enum": [
@@ -302040,7 +302188,55 @@
            "published"
           ]
          },
-         "ar": {
+         "es": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fa": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fil": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "hi": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ml": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "pt-br": {
           "type": "string",
           "enum": [
            "draft",
@@ -302055,14 +302251,49 @@
            "missing",
            "published"
           ]
+         },
+         "tr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ur": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "zh-hans": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
          }
         },
         "required": [
-         "en",
          "ar",
-         "ru"
-        ],
-        "name": "PageLanguages"
+         "bn",
+         "de",
+         "en",
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
+        ]
        },
        "missingLocales": {
         "type": "array",
@@ -302070,8 +302301,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302081,8 +302324,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302154,8 +302409,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -302168,8 +302435,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         },
         "sectionKey": {
@@ -302211,7 +302490,7 @@
     ],
     "name": "WebsitePublishResult"
    },
-   "source": "services/platform/website/content-pages.ts:445"
+   "source": "services/platform/website/content-pages.ts:444"
   },
   {
    "service": "website",
@@ -302267,8 +302546,20 @@
       "type": "string",
       "enum": [
        "ar",
+       "bn",
+       "de",
        "en",
-       "ru"
+       "es",
+       "fa",
+       "fil",
+       "fr",
+       "hi",
+       "ml",
+       "pt-br",
+       "ru",
+       "tr",
+       "ur",
+       "zh-hans"
       ]
      }
     },
@@ -302335,6 +302626,30 @@
      "languages": {
       "type": "object",
       "properties": {
+       "ar": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "bn": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "de": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
        "en": {
         "type": "string",
         "enum": [
@@ -302343,7 +302658,55 @@
          "published"
         ]
        },
-       "ar": {
+       "es": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "fa": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "fil": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "fr": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "hi": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "ml": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "pt-br": {
         "type": "string",
         "enum": [
          "draft",
@@ -302358,14 +302721,49 @@
          "missing",
          "published"
         ]
+       },
+       "tr": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "ur": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
+       },
+       "zh-hans": {
+        "type": "string",
+        "enum": [
+         "draft",
+         "missing",
+         "published"
+        ]
        }
       },
       "required": [
-       "en",
        "ar",
-       "ru"
-      ],
-      "name": "PageLanguages"
+       "bn",
+       "de",
+       "en",
+       "es",
+       "fa",
+       "fil",
+       "fr",
+       "hi",
+       "ml",
+       "pt-br",
+       "ru",
+       "tr",
+       "ur",
+       "zh-hans"
+      ]
      },
      "missingLocales": {
       "type": "array",
@@ -302373,8 +302771,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -302384,8 +302794,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -302451,7 +302873,7 @@
     ],
     "name": "WebsitePageRow"
    },
-   "source": "services/platform/website/content-pages.ts:497"
+   "source": "services/platform/website/content-pages.ts:496"
   },
   {
    "service": "website",
@@ -302518,8 +302940,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      }
@@ -302581,6 +303015,30 @@
        "languages": {
         "type": "object",
         "properties": {
+         "ar": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "bn": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "de": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
          "en": {
           "type": "string",
           "enum": [
@@ -302589,7 +303047,55 @@
            "published"
           ]
          },
-         "ar": {
+         "es": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fa": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fil": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "hi": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ml": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "pt-br": {
           "type": "string",
           "enum": [
            "draft",
@@ -302604,14 +303110,49 @@
            "missing",
            "published"
           ]
+         },
+         "tr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ur": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "zh-hans": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
          }
         },
         "required": [
-         "en",
          "ar",
-         "ru"
-        ],
-        "name": "PageLanguages"
+         "bn",
+         "de",
+         "en",
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
+        ]
        },
        "missingLocales": {
         "type": "array",
@@ -302619,8 +303160,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302630,8 +303183,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302708,7 +303273,7 @@
     ],
     "name": "WebsiteScheduleResult"
    },
-   "source": "services/platform/website/content-pages.ts:577"
+   "source": "services/platform/website/content-pages.ts:576"
   },
   {
    "service": "website",
@@ -302812,6 +303377,30 @@
        "languages": {
         "type": "object",
         "properties": {
+         "ar": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "bn": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "de": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
          "en": {
           "type": "string",
           "enum": [
@@ -302820,7 +303409,55 @@
            "published"
           ]
          },
-         "ar": {
+         "es": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fa": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fil": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "hi": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ml": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "pt-br": {
           "type": "string",
           "enum": [
            "draft",
@@ -302835,14 +303472,49 @@
            "missing",
            "published"
           ]
+         },
+         "tr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ur": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "zh-hans": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
          }
         },
         "required": [
-         "en",
          "ar",
-         "ru"
-        ],
-        "name": "PageLanguages"
+         "bn",
+         "de",
+         "en",
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
+        ]
        },
        "missingLocales": {
         "type": "array",
@@ -302850,8 +303522,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302861,8 +303545,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -302939,7 +303635,7 @@
     ],
     "name": "WebsiteScheduleResult"
    },
-   "source": "services/platform/website/content-pages.ts:664"
+   "source": "services/platform/website/content-pages.ts:663"
   },
   {
    "service": "website",
@@ -303025,6 +303721,30 @@
        "languages": {
         "type": "object",
         "properties": {
+         "ar": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "bn": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "de": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
          "en": {
           "type": "string",
           "enum": [
@@ -303033,7 +303753,55 @@
            "published"
           ]
          },
-         "ar": {
+         "es": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fa": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fil": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "fr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "hi": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ml": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "pt-br": {
           "type": "string",
           "enum": [
            "draft",
@@ -303048,14 +303816,49 @@
            "missing",
            "published"
           ]
+         },
+         "tr": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "ur": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
+         },
+         "zh-hans": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "missing",
+           "published"
+          ]
          }
         },
         "required": [
-         "en",
          "ar",
-         "ru"
-        ],
-        "name": "PageLanguages"
+         "bn",
+         "de",
+         "en",
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
+        ]
        },
        "missingLocales": {
         "type": "array",
@@ -303063,8 +303866,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -303074,8 +303889,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -303161,6 +303988,30 @@
         "languages": {
          "type": "object",
          "properties": {
+          "ar": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "bn": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "de": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
           "en": {
            "type": "string",
            "enum": [
@@ -303169,7 +304020,55 @@
             "published"
            ]
           },
-          "ar": {
+          "es": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fa": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fil": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fr": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "hi": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "ml": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "pt-br": {
            "type": "string",
            "enum": [
             "draft",
@@ -303184,14 +304083,49 @@
             "missing",
             "published"
            ]
+          },
+          "tr": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "ur": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "zh-hans": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
           }
          },
          "required": [
-          "en",
           "ar",
-          "ru"
-         ],
-         "name": "PageLanguages"
+          "bn",
+          "de",
+          "en",
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
+         ]
         },
         "change": {
          "type": "string",
@@ -303208,8 +304142,20 @@
           "type": "string",
           "enum": [
            "ar",
+           "bn",
+           "de",
            "en",
-           "ru"
+           "es",
+           "fa",
+           "fil",
+           "fr",
+           "hi",
+           "ml",
+           "pt-br",
+           "ru",
+           "tr",
+           "ur",
+           "zh-hans"
           ]
          }
         },
@@ -303247,8 +304193,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         },
         "action": {
@@ -303331,8 +304289,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        },
@@ -303345,8 +304315,20 @@
            "type": "string",
            "enum": [
             "ar",
+            "bn",
+            "de",
             "en",
-            "ru"
+            "es",
+            "fa",
+            "fil",
+            "fr",
+            "hi",
+            "ml",
+            "pt-br",
+            "ru",
+            "tr",
+            "ur",
+            "zh-hans"
            ]
           },
           "sectionKey": {
@@ -303409,8 +304391,20 @@
               "type": "string",
               "enum": [
                "ar",
+               "bn",
+               "de",
                "en",
-               "ru"
+               "es",
+               "fa",
+               "fil",
+               "fr",
+               "hi",
+               "ml",
+               "pt-br",
+               "ru",
+               "tr",
+               "ur",
+               "zh-hans"
               ],
               "nullable": true
              },
@@ -303464,8 +304458,20 @@
          "type": "string",
          "enum": [
           "ar",
+          "bn",
+          "de",
           "en",
-          "ru"
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
          ]
         }
        }
@@ -303487,8 +304493,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -303498,22 +304516,69 @@
      "previewPaths": {
       "type": "object",
       "properties": {
+       "ar": {
+        "type": "string"
+       },
+       "bn": {
+        "type": "string"
+       },
+       "de": {
+        "type": "string"
+       },
        "en": {
         "type": "string"
        },
-       "ar": {
+       "es": {
+        "type": "string"
+       },
+       "fa": {
+        "type": "string"
+       },
+       "fil": {
+        "type": "string"
+       },
+       "fr": {
+        "type": "string"
+       },
+       "hi": {
+        "type": "string"
+       },
+       "ml": {
+        "type": "string"
+       },
+       "pt-br": {
         "type": "string"
        },
        "ru": {
         "type": "string"
+       },
+       "tr": {
+        "type": "string"
+       },
+       "ur": {
+        "type": "string"
+       },
+       "zh-hans": {
+        "type": "string"
        }
       },
       "required": [
-       "en",
        "ar",
-       "ru"
-      ],
-      "name": "PageLanguagesPaths"
+       "bn",
+       "de",
+       "en",
+       "es",
+       "fa",
+       "fil",
+       "fr",
+       "hi",
+       "ml",
+       "pt-br",
+       "ru",
+       "tr",
+       "ur",
+       "zh-hans"
+      ]
      },
      "canEdit": {
       "type": "boolean"
@@ -303539,7 +304604,7 @@
     ],
     "name": "WebsitePageDetail"
    },
-   "source": "services/platform/website/content-pages.ts:297"
+   "source": "services/platform/website/content-pages.ts:298"
   },
   {
    "service": "website",
@@ -303678,6 +304743,30 @@
         "languages": {
          "type": "object",
          "properties": {
+          "ar": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "bn": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "de": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
           "en": {
            "type": "string",
            "enum": [
@@ -303686,7 +304775,55 @@
             "published"
            ]
           },
-          "ar": {
+          "es": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fa": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fil": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "fr": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "hi": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "ml": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "pt-br": {
            "type": "string",
            "enum": [
             "draft",
@@ -303701,14 +304838,49 @@
             "missing",
             "published"
            ]
+          },
+          "tr": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "ur": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
+          },
+          "zh-hans": {
+           "type": "string",
+           "enum": [
+            "draft",
+            "missing",
+            "published"
+           ]
           }
          },
          "required": [
-          "en",
           "ar",
-          "ru"
-         ],
-         "name": "PageLanguages"
+          "bn",
+          "de",
+          "en",
+          "es",
+          "fa",
+          "fil",
+          "fr",
+          "hi",
+          "ml",
+          "pt-br",
+          "ru",
+          "tr",
+          "ur",
+          "zh-hans"
+         ]
         },
         "missingLocales": {
          "type": "array",
@@ -303716,8 +304888,20 @@
           "type": "string",
           "enum": [
            "ar",
+           "bn",
+           "de",
            "en",
-           "ru"
+           "es",
+           "fa",
+           "fil",
+           "fr",
+           "hi",
+           "ml",
+           "pt-br",
+           "ru",
+           "tr",
+           "ur",
+           "zh-hans"
           ]
          }
         },
@@ -303727,8 +304911,20 @@
           "type": "string",
           "enum": [
            "ar",
+           "bn",
+           "de",
            "en",
-           "ru"
+           "es",
+           "fa",
+           "fil",
+           "fr",
+           "hi",
+           "ml",
+           "pt-br",
+           "ru",
+           "tr",
+           "ur",
+           "zh-hans"
           ]
          }
         },
@@ -303875,7 +305071,7 @@
     ],
     "name": "WebsitePagesList"
    },
-   "source": "services/platform/website/content-pages.ts:97"
+   "source": "services/platform/website/content-pages.ts:98"
   },
   {
    "service": "website",
@@ -309570,8 +310766,20 @@
         "type": "string",
         "enum": [
          "ar",
+         "bn",
+         "de",
          "en",
-         "ru"
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
         ]
        },
        "groups": {
@@ -309870,8 +311078,20 @@
        "type": "string",
        "enum": [
         "ar",
+        "bn",
+        "de",
         "en",
-        "ru"
+        "es",
+        "fa",
+        "fil",
+        "fr",
+        "hi",
+        "ml",
+        "pt-br",
+        "ru",
+        "tr",
+        "ur",
+        "zh-hans"
        ]
       }
      },
@@ -309917,8 +311137,20 @@
         "type": "string",
         "enum": [
          "ar",
+         "bn",
+         "de",
          "en",
-         "ru"
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
         ]
        },
        "groups": {
@@ -310199,8 +311431,20 @@
       "type": "string",
       "enum": [
        "ar",
+       "bn",
+       "de",
        "en",
-       "ru"
+       "es",
+       "fa",
+       "fil",
+       "fr",
+       "hi",
+       "ml",
+       "pt-br",
+       "ru",
+       "tr",
+       "ur",
+       "zh-hans"
       ]
      },
      "groups": {
@@ -310597,8 +311841,20 @@
         "type": "string",
         "enum": [
          "ar",
+         "bn",
+         "de",
          "en",
-         "ru"
+         "es",
+         "fa",
+         "fil",
+         "fr",
+         "hi",
+         "ml",
+         "pt-br",
+         "ru",
+         "tr",
+         "ur",
+         "zh-hans"
         ]
        },
        "groups": {
@@ -311986,7 +313242,7 @@
     ],
     "name": "PublicCatalogue"
    },
-   "source": "services/platform/website/public.ts:173"
+   "source": "services/platform/website/public.ts:178"
   },
   {
    "service": "website",
@@ -312052,8 +313308,20 @@
       "type": "string",
       "enum": [
        "ar",
+       "bn",
+       "de",
        "en",
-       "ru"
+       "es",
+       "fa",
+       "fil",
+       "fr",
+       "hi",
+       "ml",
+       "pt-br",
+       "ru",
+       "tr",
+       "ur",
+       "zh-hans"
       ],
       "nullable": true
      },
@@ -312073,7 +313341,7 @@
     ],
     "name": "PublicFallbackCounted"
    },
-   "source": "services/platform/website/content-activity.ts:310"
+   "source": "services/platform/website/content-activity.ts:311"
   },
   {
    "service": "website",
@@ -312215,7 +313483,7 @@
     ],
     "name": "PublicPromotions"
    },
-   "source": "services/platform/website/public.ts:137"
+   "source": "services/platform/website/public.ts:142"
   },
   {
    "service": "website",
@@ -312334,7 +313602,7 @@
     ],
     "name": "PublicProviders"
    },
-   "source": "services/platform/website/public.ts:242"
+   "source": "services/platform/website/public.ts:247"
   },
   {
    "service": "website",
@@ -312516,7 +313784,7 @@
     ],
     "name": "PublicStatuses"
    },
-   "source": "services/platform/website/public.ts:202"
+   "source": "services/platform/website/public.ts:207"
   }
  ]
 }

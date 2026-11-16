@@ -4,7 +4,26 @@
  * no `ReturnType<...>`). The contract the clients use is `packages/academorix/api/src/website-content.ts`.
  */
 
-export type ContentLocale = "en" | "ar" | "ru";
+/**
+ * The site languages (fifteen, `locales.ts`; the id is the URL prefix and the content engine's `language`).
+ * Page-level status covers all of them; header button labels keep en / ar / ru (`HeaderLabels`).
+ */
+export type ContentLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-hans"
+  | "fr"
+  | "es"
+  | "pt-br"
+  | "de"
+  | "tr";
 /** One language of a page: live, a draft waiting (or never published), or not written. */
 export type LocaleStatus = "published" | "draft" | "missing";
 /** Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes... */
@@ -31,11 +50,7 @@ export interface ContentAuthor {
   name: string | null;
 }
 
-export interface PageLanguages {
-  en: LocaleStatus;
-  ar: LocaleStatus;
-  ru: LocaleStatus;
-}
+export type PageLanguages = Record<ContentLocale, LocaleStatus>;
 
 export interface WebsitePageRow {
   /** `<docType>:<slug>`. */
@@ -180,11 +195,7 @@ export interface WebsitePageDetail {
   source: "sanity" | "fake";
 }
 
-export interface PageLanguagesPaths {
-  en: string;
-  ar: string;
-  ru: string;
-}
+export type PageLanguagesPaths = Record<ContentLocale, string>;
 
 export interface WebsitePublishResult {
   page: WebsitePageRow;
@@ -348,7 +359,7 @@ export interface WebsiteRedirect {
   to: string;
   status: 301 | 302;
   kind: "permanent" | "temporary";
-  /** Also applies under /ar and /ru. */
+  /** Also applies under every language prefix (/ar, /hi, /ru ...). */
   locales: boolean;
   hits30d: number;
   /** An Ops operator id; null = from the site's own configuration. */
@@ -435,7 +446,7 @@ export interface RedirectRule {
   from: string;
   to: string;
   status: 301 | 302;
-  /** Also applies under /ar and /ru. */
+  /** Also applies under every language prefix (/ar, /hi, /ru ...). */
   locales: boolean;
 }
 
@@ -555,7 +566,7 @@ export interface WebsiteContentOverview {
     scheduled: number;
     changes: number;
     missingLanguage: number;
-    missingByLocale: { ar: number; ru: number };
+    missingByLocale: Record<ContentLocale, number>;
   } | null;
   structure: {
     menuGroups: number;

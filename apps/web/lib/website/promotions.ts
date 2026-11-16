@@ -19,7 +19,15 @@ export type PromotionsRead =
   | { status: "ok"; promotions: PublicPromotion[] }
   | { status: "unconfigured" | "unreachable" };
 
-/** Every promotion the backend says to show on `path` (a site path, no locale prefix). */
+/**
+ * Every promotion the backend says to show on `path` (a site path, no locale prefix).
+ *
+ * WORDS fall back to English. Editors write promotion words in en, ar and ru only; the site has fifteen
+ * languages. `copyLocale(locale)` sends one of those three (the visitor's own when it is one of them,
+ * else `en`), so Hindi, French, Chinese ... visitors never fail and read the English words. The backend
+ * applies the same rule to any locale it is sent, and for a promotion with no words in the asked language
+ * it answers the English ones.
+ */
 export async function promotionsFor(
   path: string,
   locale: Locale,

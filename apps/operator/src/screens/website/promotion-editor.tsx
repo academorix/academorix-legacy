@@ -58,7 +58,7 @@ import {
   LOCALE_NATIVE_NAME,
   PROMOTION_KIND_KEY,
   PROMOTION_PLACEHOLDERS,
-  WEBSITE_LOCALES,
+  WORDING_LOCALES,
   dubaiClock,
   dubaiDate,
   dubaiDay,
@@ -473,7 +473,7 @@ function EditorBody({
   }
 
   const onCopyWords = () => {
-    const text = WEBSITE_LOCALES.map((l) => {
+    const text = WORDING_LOCALES.map((l) => {
       const cp = draft.copy[l];
       return `${LOCALE_NATIVE_NAME[l]}\n${COPY_FIELDS.map((f) => `${f}: ${cp[f]}`).join("\n")}`;
     }).join("\n\n");
@@ -931,7 +931,7 @@ function WordsSection({
     });
   };
 
-  const missingTabs = WEBSITE_LOCALES.filter((l) => validation.locales[l] !== "complete");
+  const missingTabs = WORDING_LOCALES.filter((l) => validation.locales[l] !== "complete");
   const missingNamed = validation.missing.filter((l) => l !== "en");
 
   return (
@@ -1691,7 +1691,7 @@ function PreviewSection({
           />
           <Choice
             label={w("previewLanguage")}
-            options={WEBSITE_LOCALES.map((l) => ({ id: l, label: LOCALE_NATIVE_NAME[l] }))}
+            options={WORDING_LOCALES.map((l) => ({ id: l, label: LOCALE_NATIVE_NAME[l] }))}
             value={lang}
             onChange={setLang}
           />

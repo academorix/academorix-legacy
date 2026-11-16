@@ -98,6 +98,14 @@ const same = (a: string | undefined, b: string | undefined) => {
   return x !== null && x === pathOfHref(b);
 };
 
+/**
+ * The languages whose header button label an editor writes in Ops (en, ar, ru). The other twelve
+ * navigation documents (`navigation-<language>`) are read for their product bars and links but their
+ * labels are not edited here: they keep their own words.
+ */
+export type LabelLocale = "en" | "ar" | "ru";
+export const LABEL_LOCALES: readonly LabelLocale[] = ["en", "ar", "ru"];
+
 export const navDocId = (l: ContentLocale) => `navigation-${l}`;
 
 // --- reading -------------------------------------------------------------------------------------
@@ -151,9 +159,9 @@ export function structureOf(docs: NavDocs, targets: LinkTargets): StructureGroup
     const out: StructurePage[] = pages.map((p, i) => {
       const bar = barOf(en, p.href);
       const labels: HeaderLabels = { en: null, ar: null, ru: null };
-      for (const l of LOCALES) labels[l] = barOf(docs[l], p.href)?.headerCta?.label ?? null;
+      for (const l of LABEL_LOCALES) labels[l] = barOf(docs[l], p.href)?.headerCta?.label ?? null;
       const cta = bar?.headerCta;
-      const hasCta = !!cta || LOCALES.some((l) => labels[l] !== null);
+      const hasCta = !!cta || LABEL_LOCALES.some((l) => labels[l] !== null);
       const links = bar ? barLinks(bar) : [];
       const broken = links.filter((h) => {
         const c = classifyHref(h);
@@ -274,11 +282,9 @@ function topicDoc(t: StructureTopic): NavBarTopicDoc {
 
 /** Applies the edits to copies of the documents. A document stays untouched when no edit reaches it. */
 export function applyEdits(input: NavDocs, edits: readonly StructureEdit[]): EditResult {
-  const docs: NavDocs = {
-    en: input.en ? clone(input.en) : null,
-    ar: input.ar ? clone(input.ar) : null,
-    ru: input.ru ? clone(input.ru) : null,
-  };
+  const docs = Object.fromEntries(
+    LOCALES.map((l) => [l, input[l] ? clone(input[l]) : null]),
+  ) as NavDocs;
   const touched = new Set<ContentLocale>();
   const errors: EditResult["errors"] = [];
   edits.forEach((e, i) => {
@@ -292,7 +298,7 @@ export function applyEdits(input: NavDocs, edits: readonly StructureEdit[]): Edi
       touched.add("en");
     } else if (e.op === "set_header_cta") {
       let any = false;
-      for (const l of LOCALES) {
+      for (const l of LABEL_LOCALES) {
         const bar = barOf(docs[l], e.href);
         const label = e.labels?.[l];
         if (!bar || label === undefined) continue;
@@ -308,7 +314,10 @@ export function applyEdits(input: NavDocs, edits: readonly StructureEdit[]): Edi
       if (e.goesTo !== undefined)
         for (const l of LOCALES) {
           const bar = barOf(docs[l], e.href);
-          if (bar?.headerCta && e.labels?.[l] === undefined) {
+          const written = (LABEL_LOCALES as readonly string[]).includes(l)
+            ? e.labels?.[l as LabelLocale] !== undefined
+            : false;
+          if (bar?.headerCta && !written) {
             if (e.goesTo === null) delete bar.headerCta.href;
             else bar.headerCta.href = e.goesTo;
             touched.add(l);

@@ -27,7 +27,7 @@ import {
   dubaiDayTime,
   LOCALE_NATIVE_NAME,
   reasonOk,
-  WEBSITE_LOCALES,
+  WORDING_LOCALES,
   wireLanguage,
 } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
@@ -871,7 +871,7 @@ function ProviderEditor({
       </Switch>
 
       <div className="space-y-3">
-        {WEBSITE_LOCALES.map((l) => (
+        {WORDING_LOCALES.map((l) => (
           <TextField
             key={l}
             isDisabled={!canEdit}
@@ -962,7 +962,7 @@ function ProviderEditor({
               <Input maxLength={LOCATION_MAX + 20} />
               <Description>{w("locationHint")}</Description>
             </TextField>
-            {WEBSITE_LOCALES.map((l) => (
+            {WORDING_LOCALES.map((l) => (
               <TextField
                 key={l}
                 isDisabled={!canEdit}

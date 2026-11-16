@@ -24,7 +24,7 @@ import {
   Tag,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Skeleton } from "@heroui/react";
+import { Button, Popover, Skeleton } from "@heroui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
@@ -44,11 +44,19 @@ import {
 import { resultOf } from "@/lib/website/activity";
 import { overviewStrings } from "@/lib/website/overview-strings";
 import { previewUrl } from "@/lib/website/page-detail";
+import { missingSummary } from "@/lib/website/site-languages";
 import { dubaiDateTime } from "@/lib/website/values";
 import { PageHeader, RefreshAction, StatusNote } from "@/ui";
 
 import { RESULT_KEY, TYPE_KEY, useActivityWords } from "./activity";
-import { Address, ContentError, NoAccess, safeHref, useContentWords } from "./content-parts";
+import {
+  Address,
+  BetaMark,
+  ContentError,
+  NoAccess,
+  safeHref,
+  useContentWords,
+} from "./content-parts";
 import { FrameEmpty, isNoPermission, NewTabNote, ReadOnlyNote } from "./ui";
 import { SpotIllustration } from "@/components/spot-illustration";
 
@@ -356,12 +364,7 @@ function PagesCard({ query }: { query: OverviewQuery }) {
                 label={w("missingLanguage", { count: o.pages.missingLanguage })}
                 tone="warning"
               />
-              <p className="text-xs text-muted">
-                {w("missingByLocale", {
-                  ar: o.pages.missingByLocale.ar,
-                  ru: n(o.pages.missingByLocale.ru),
-                })}
-              </p>
+              <MissingByLanguage missing={o.pages.missingByLocale} />
             </div>
           ) : null}
           {o.engine.state === "unreachable" && o.engine.asOf ? (
@@ -375,6 +378,63 @@ function PagesCard({ query }: { query: OverviewQuery }) {
         </div>
       ) : null}
     </Card>
+  );
+}
+
+/** Pages missing each language: English, Arabic and Russian by count, the other twelve behind a button. */
+function MissingByLanguage({
+  missing,
+}: {
+  missing: NonNullable<NonNullable<OverviewQuery["data"]>["pages"]>["missingByLocale"];
+}) {
+  const w = useWebsiteT(overviewStrings);
+  const { formatLocale } = useI18n();
+  const { p, langName } = useContentWords();
+  const n = (v: number) => countText(v, formatLocale);
+  const s = missingSummary(missing);
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-medium text-muted">{w("missingByLocale")}</p>
+      <ul className="space-y-0.5 text-xs">
+        {s.primary.map((x) => (
+          <li key={x.locale} className="flex items-center justify-between gap-2">
+            <span>{langName(x.locale)}</span>
+            <span className="tabular-nums">{n(x.count)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">
+        {s.moreWithGaps > 0
+          ? w("missingMore", { withGaps: s.moreWithGaps, max: s.moreMax })
+          : w("missingMoreNone")}
+      </p>
+      {s.moreWithGaps > 0 ? (
+        <Popover>
+          <Button className="h-6 min-h-0 px-1.5 text-xs" size="sm" variant="tertiary">
+            {w("missingMoreOpen")}
+          </Button>
+          <Popover.Content className="w-64 max-w-[calc(100vw-2rem)]" placement="bottom start">
+            <Popover.Dialog
+              aria-label={w("missingMoreOpen")}
+              className="space-y-1 p-3 outline-none"
+            >
+              <ul className="max-h-72 space-y-1 overflow-auto text-sm">
+                {s.more.map((x) => (
+                  <li key={x.locale} className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5">
+                      {langName(x.locale)}
+                      <BetaMark />
+                    </span>
+                    <span className="tabular-nums">{n(x.count)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="sr-only">{p("betaNote")}</p>
+            </Popover.Dialog>
+          </Popover.Content>
+        </Popover>
+      ) : null}
+    </div>
   );
 }
 

@@ -7,7 +7,7 @@ import type {
 } from "@academorix/api";
 
 import { humanId } from "./names.ts";
-import { WEBSITE_LOCALES } from "./values.ts";
+import { WORDING_LOCALES } from "./values.ts";
 
 /*
  * Ops > Website > Approvals, the plain logic (no React, so a test can load it): which requests
@@ -216,7 +216,7 @@ export function promotionDiff(
   const b = before ? scalarFields(before) : null;
   const a = scalarFields(after);
   for (const f of Object.keys(a) as (keyof typeof a)[]) note(f, f, b?.[f], a[f]);
-  for (const l of WEBSITE_LOCALES) {
+  for (const l of WORDING_LOCALES) {
     for (const f of COPY_FIELDS) {
       const bv = before?.copy[l]?.[f as keyof PromotionCopyLocale];
       const av = after.copy[l]?.[f as keyof PromotionCopyLocale];
@@ -246,7 +246,7 @@ export const hasTypedPrice = (text: string): boolean => TYPED_PRICE.test(text);
 
 /** The three checks the board lists: all words there, no clash on the page, no price typed in. */
 export function promotionChecks(p: WebsitePromotion): { id: PromotionCheckId; ok: boolean }[] {
-  const typed = WEBSITE_LOCALES.some((l) => {
+  const typed = WORDING_LOCALES.some((l) => {
     const c = p.copy[l];
     return [c?.tag, c?.text, c?.linkLabel].some((s) => (s ? hasTypedPrice(s) : false));
   });

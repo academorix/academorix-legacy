@@ -1,9 +1,4 @@
-import type {
-  WebsiteContentLocale,
-  WebsiteLocaleStatus,
-  WebsitePageKind,
-  WebsitePageRow,
-} from "@academorix/api";
+import type { WebsiteLocaleStatus, WebsitePageKind, WebsitePageRow } from "@academorix/api";
 import { useUnscheduleWebsitePage, useWebsitePages } from "@academorix/api/react";
 import {
   Calendar,
@@ -21,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Picker } from "@/components/picker";
-import { LANGUAGE_STATE, WEBSITE_LOCALES } from "@/lib/website/format";
+import { LANGUAGE_STATE } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
 import {
   canPublishRow,
@@ -39,6 +34,7 @@ import {
   type PageTab,
 } from "@/lib/website/pages";
 import { pagesStrings } from "@/lib/website/pages-strings";
+import { asSiteLanguage, isBetaLanguage, LANGUAGE_ORDER } from "@/lib/website/site-languages";
 import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
 
 import {
@@ -171,7 +167,7 @@ function PagesBody({
 }) {
   const w = useWebsiteT(pagesStrings);
   const c = useWebsiteT(commonStrings);
-  const { p, formatLocale, langName, kindName, list, when } = useContentWords();
+  const { p, formatLocale, langName, kindName, listShort, when } = useContentWords();
   const navigate = useNavigate();
 
   const tabLabel: Record<PageTab, string> = {
@@ -221,7 +217,8 @@ function PagesBody({
     {
       id: "languages",
       header: w("colLanguages"),
-      width: 200,
+      width: 230,
+      minWidth: 200,
       cell: (r) => <LangPips languages={r.languages} />,
     },
     {
@@ -330,12 +327,14 @@ function PagesBody({
           label={w("filterLanguage")}
           options={[
             { id: ALL, label: w("anyLanguage") },
-            ...WEBSITE_LOCALES.map((l) => ({ id: l, label: langName(l) })),
+            ...LANGUAGE_ORDER.map((l) => ({
+              id: l,
+              textValue: l,
+              label: isBetaLanguage(l) ? `${langName(l)} · ${p("betaMark")}` : langName(l),
+            })),
           ]}
           value={filters.language ?? ALL}
-          onChange={(id) =>
-            onChange({ language: id && id !== ALL ? (id as WebsiteContentLocale) : null })
-          }
+          onChange={(id) => onChange({ language: id && id !== ALL ? asSiteLanguage(id) : null })}
         />
         <Picker
           className="w-44"
@@ -391,7 +390,7 @@ function PagesBody({
           <DataGrid<WebsitePageRow>
             aria-label={w("tableLabel")}
             columns={columns}
-            contentClassName="min-w-[960px]"
+            contentClassName="min-w-[1000px]"
             data={data.pages}
             getRowId={(r) => r.key}
             scrollContainerClassName="overflow-auto"
@@ -404,7 +403,7 @@ function PagesBody({
         <p className="text-sm text-muted">{w("noteChanges")}</p>
       ) : null}
       {filters.tab === "missing_language" && missing.length > 0 ? (
-        <StatusNote status="warning" title={w("noteMissing", { languages: list(missing) })} />
+        <StatusNote status="warning" title={w("noteMissing", { languages: listShort(missing) })} />
       ) : null}
       {filters.tab === "scheduled" && data.pages.length > 0 ? (
         <p className="text-sm text-muted">{w("noteScheduled")}</p>

@@ -34,7 +34,7 @@ import {
   reasonOk,
   SITE_STATUS,
   VERSION_STATE,
-  WEBSITE_LOCALES,
+  WORDING_LOCALES,
   type ChipLook,
   type LanguageState,
 } from "@/lib/website/format";
@@ -165,7 +165,7 @@ export function LocaleTabs({
   value,
   onChange,
   children,
-  locales = WEBSITE_LOCALES,
+  locales = WORDING_LOCALES,
   missing = [],
   label,
 }: {

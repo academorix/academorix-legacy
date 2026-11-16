@@ -134,10 +134,15 @@ export async function promotionsFor(
   return out;
 }
 
+/*
+ * Words per language: an editor writes promotion copy in en, ar and ru. The site has fifteen languages
+ * (`locales.ts`): `locale` may be any of their ids (or anything else) and never fails; a language with no
+ * words of its own for a promotion reads the English ones (`locale` in each promotion says which).
+ */
 export const publicWebsitePromotions = api(
   { expose: true, auth: false, method: "GET", path: "/website/public/promotions" },
   async (req: {
-    /** The page path, e.g. /pricing (a leading /en /ar /ru, a query and a hash are ignored). */
+    /** The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored). */
     path: Query<string>;
     locale?: Query<string>;
     /** AED (default), SAR or USD: the currency {price} is written in. */

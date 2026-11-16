@@ -49,6 +49,7 @@ import type {
   LocaleStatus,
   PageKind,
   PageLanguages,
+  PageLanguagesPaths,
   WebsitePageDetail,
   WebsitePageRow,
   WebsitePageVersion,
@@ -192,7 +193,7 @@ function counterpart(
 
 function sectionRows(full: Full): WebsiteSectionRow[] {
   const eff = (l: ContentLocale) => full[l].draft ?? full[l].published;
-  const base = eff("en") ?? eff("ar") ?? eff("ru");
+  const base = LOCALES.map(eff).find(Boolean);
   const secs = base?.sections ?? [];
   const enChanges = new Map(
     sectionChanges(full.en.published, full.en.draft).map((c) => [c.key, c.change]),
@@ -316,11 +317,9 @@ export const websitePage = api(
         publish: await publishPreview(store, g, full, []),
         visitorsSeeEnglish: row.missingLocales.filter((l) => l !== "en"),
         previewOrigin: previewOrigin(),
-        previewPaths: {
-          en: localizedPath(g.address, "en"),
-          ar: localizedPath(g.address, "ar"),
-          ru: localizedPath(g.address, "ru"),
-        },
+        previewPaths: Object.fromEntries(
+          LOCALES.map((l) => [l, localizedPath(g.address, l)]),
+        ) as PageLanguagesPaths,
         canEdit: o.canEdit,
         source: store.mode,
       };
@@ -513,7 +512,8 @@ export const restoreWebsitePageVersion = api(
     contentGuard(async () => {
       const o = await operatorToWrite({ stepUp: true });
       const reason = reasonOf(req.reason);
-      if (!isLocale(req.locale)) throw contentError.invalid("locale must be en, ar or ru");
+      if (!isLocale(req.locale))
+        throw contentError.invalid(`locale must be one of ${LOCALES.join(", ")}`);
       if (!req.revision || req.revision.length > 128)
         throw contentError.invalid("revision is required");
       const store = contentStore();

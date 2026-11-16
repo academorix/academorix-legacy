@@ -6,6 +6,7 @@ import { support, website } from "~encore/clients";
 import { authAs, idem } from "../../lib/testing";
 import { purgeCounts } from "./content-activity";
 import { publishPage, runDuePages } from "./content-pages";
+import { LOCALES } from "./content-rule";
 import { fakeContent, resetFakeContent, type ContentStore } from "./content-store";
 import type { NavDoc } from "./content-structure";
 import { getOrm } from "./orm";
@@ -41,6 +42,12 @@ const out = async (p: Promise<unknown>): Promise<string> => {
   }
 };
 
+/** Fifteen site languages; the fixture writes Football in English only and Tennis in en, ar, ru, hi, fr, es. */
+const NON_EN = LOCALES.filter((l) => l !== "en");
+const TENNIS = ["en", "ar", "ru", "hi", "fr", "es"];
+const published15 = (over: Record<string, string> = {}) =>
+  Object.fromEntries(LOCALES.map((l) => [l, over[l] ?? "published"]));
+
 const T0 = Date.now() - 1000;
 const mineOnly = <T extends { at: string }>(rows: T[]): T[] =>
   rows.filter((r) => Date.parse(r.at) >= T0);
@@ -64,7 +71,7 @@ describe("website content bridge", () => {
       expect(r.counts).toEqual({
         all: 13,
         changes: 1,
-        missingLanguage: 1,
+        missingLanguage: 2,
         scheduled: 0,
         drafts: 0,
       });
@@ -73,17 +80,23 @@ describe("website content bridge", () => {
         key: "page:pricing",
         kind: "pricing",
         status: "changes",
-        languages: { en: "published", ar: "published", ru: "draft" },
+        languages: published15({ ru: "draft" }),
         draftLocales: ["ru"],
         missingLocales: [],
       });
+      expect(Object.keys(p.languages)).toEqual([...LOCALES]);
       expect(p.editUrl).toContain("academorix.sanity.studio");
       const f = r.pages.find((x) => x.address === "/sports/football")!;
       expect(f).toMatchObject({
         status: "missing_language",
-        missingLocales: ["ar", "ru"],
+        missingLocales: NON_EN,
         kind: "sport",
       });
+      const t = r.pages.find((x) => x.address === "/sports/tennis")!;
+      expect(t.status).toBe("missing_language");
+      expect(t.missingLocales).toEqual(LOCALES.filter((l) => !TENNIS.includes(l)));
+      expect(t.languages.hi).toBe("published");
+      expect(t.languages.tr).toBe("missing");
       expect(r.pages.find((x) => x.address === "/legal/privacy")!.legal).toBe(true);
       expect(r.pages.find((x) => x.address === "/")!.kind).toBe("landing");
     });
@@ -100,8 +113,18 @@ describe("website content bridge", () => {
       expect(
         (await website.websitePages({ language: "ru" }, a)).pages.map((x) => x.address).sort(),
       ).toEqual(["/pricing", "/sports/football"]);
+      // any of the fifteen languages filters the same way
+      expect(
+        (await website.websitePages({ language: "fr" }, a)).pages.map((x) => x.address),
+      ).toEqual(["/sports/football"]);
+      expect(
+        (await website.websitePages({ language: "zh-hans" }, a)).pages.map((x) => x.address).sort(),
+      ).toEqual(["/sports/football", "/sports/tennis"]);
+      expect(
+        (await website.websitePages({ language: "pt-br", languageStatus: "published" }, a)).total,
+      ).toBe(11);
       expect((await website.websitePages({ status: "changes" }, a)).total).toBe(1);
-      expect((await website.websitePages({ status: "missing_language" }, a)).total).toBe(1);
+      expect((await website.websitePages({ status: "missing_language" }, a)).total).toBe(2);
       expect((await website.websitePages({ status: "scheduled" }, a)).total).toBe(0);
       const first = await website.websitePages({ limit: 5 }, a);
       expect(first.pages).toHaveLength(5);
@@ -128,7 +151,7 @@ describe("website content bridge", () => {
       const plans = d.sections.find((s) => s.key === "plans")!;
       expect(plans).toMatchObject({
         index: 2,
-        languages: { en: "published", ar: "published", ru: "draft" },
+        languages: published15({ ru: "draft" }),
         draftLocales: ["ru"],
         source: "price_book",
       });
@@ -139,14 +162,17 @@ describe("website content bridge", () => {
         "ru:plans:changed",
       ]);
       expect(d.publish.changes[0]!.words).toBeGreaterThan(0);
-      expect(d.publish.unchanged).toEqual(["en", "ar"]);
-      expect(d.previewPaths).toEqual({ en: "/pricing", ar: "/ar/pricing", ru: "/ru/pricing" });
+      expect(d.publish.unchanged).toEqual(LOCALES.filter((l) => l !== "ru"));
+      expect(d.previewPaths).toEqual(
+        Object.fromEntries(LOCALES.map((l) => [l, l === "en" ? "/pricing" : `/${l}/pricing`])),
+      );
+      expect(d.previewPaths["zh-hans"]).toBe("/zh-hans/pricing");
       expect(d.canEdit).toBe(false);
       const fb = await website.websitePage(
         { docType: "sport", slug: "football" },
         { authData: W.a },
       );
-      expect(fb.visitorsSeeEnglish).toEqual(["ar", "ru"]);
+      expect(fb.visitorsSeeEnglish).toEqual(NON_EN);
       expect(fb.publish.locales).toEqual([]);
       expect(fb.publish.canPublish).toBe(false);
       expect(
@@ -848,7 +874,7 @@ describe("website content bridge", () => {
         { idempotencyKey: idem(), reason: REASON },
         { authData: W.a },
       );
-      expect(pub.published).toEqual(["en", "ar", "ru"]);
+      expect(pub.published).toEqual([...LOCALES]);
       expect(pub.structure.hasDraft).toBe(false);
       expect(
         fakeContent()
@@ -1017,6 +1043,21 @@ describe("website content bridge", () => {
       });
       expect(one).toMatchObject({ kind: "prices", path: "/pricing", locale: null });
       expect(two).toMatchObject({ path: "/pricing", locale: "ar" });
+      // every site language is kept as itself; anything else is counted without one
+      expect(
+        await website.publicWebsiteFallbackReport({
+          kind: "words",
+          path: "/hi/pricing",
+          locale: "zh-hans",
+        }),
+      ).toMatchObject({ path: "/pricing", locale: "zh-hans" });
+      expect(
+        await website.publicWebsiteFallbackReport({
+          kind: "words",
+          path: "/pricing",
+          locale: "xx",
+        }),
+      ).toMatchObject({ locale: null });
       expect(
         (await website.publicWebsiteFallbackReport({ kind: "prices", path: "/pricing" })).count,
       ).toBe(one.count + 1);
@@ -1063,10 +1104,13 @@ describe("website content bridge", () => {
         total: 13,
         published: 13,
         changes: 1,
-        missingLanguage: 1,
+        missingLanguage: 2,
         scheduled: 0,
         drafts: 0,
-        missingByLocale: { ar: 1, ru: 1 },
+        // Football is written in English only, Tennis also in ar, ru, hi, fr and es.
+        missingByLocale: Object.fromEntries(
+          LOCALES.map((l) => [l, l === "en" ? 0 : TENNIS.includes(l) ? 1 : 2]),
+        ),
       });
       expect(o.structure).toMatchObject({
         menuGroups: 3,

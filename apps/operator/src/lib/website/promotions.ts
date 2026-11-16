@@ -9,7 +9,8 @@ import type {
   WebsitePromotionInput,
 } from "@academorix/api";
 
-import { dubaiDate, dubaiDay, fromDubaiInput, toDubaiInput, WEBSITE_LOCALES } from "./values.ts";
+import { LOCALE_PREFIX } from "./site-languages.ts";
+import { dubaiDate, dubaiDay, fromDubaiInput, toDubaiInput, WORDING_LOCALES } from "./values.ts";
 
 /*
  * Ops > Website > Promotions, the pure part (no React, no icons, so a test can load it): the
@@ -183,7 +184,7 @@ export function normalizePath(raw: string): string | null {
   s = s.split(/[?#]/)[0]!.toLowerCase();
   if (!/^[a-z0-9/_\-.~%]*$/.test(s)) return null;
   s = s.replace(/\/{2,}/g, "/");
-  s = s.replace(/^\/(en|ar|ru)(?=\/|$)/, "") || "/";
+  s = s.replace(LOCALE_PREFIX, "") || "/";
   if (s.length > 1) s = s.replace(/\/$/, "");
   return s;
 }
@@ -606,7 +607,7 @@ export function localeCompleteness(c: CopyForm): LocaleCompleteness {
 /** The wire input for a save: only languages that have words, trimmed; an empty link is left out (the server keeps its own). */
 export function draftToInput(d: PromotionDraft): WebsitePromotionInput {
   const copy: NonNullable<WebsitePromotionInput["copy"]> = {};
-  for (const l of WEBSITE_LOCALES) {
+  for (const l of WORDING_LOCALES) {
     const c = d.copy[l];
     if (!hasWords(c)) continue;
     copy[l] = Object.fromEntries(
@@ -742,7 +743,7 @@ export function saveIssues(d: PromotionDraft): Issue[] {
   else if (charCount(name) > NAME_MAX)
     out.push({ field: "name", code: "nameTooLong", limit: NAME_MAX, used: charCount(name) });
 
-  for (const l of WEBSITE_LOCALES) {
+  for (const l of WORDING_LOCALES) {
     const c = d.copy[l];
     for (const f of COPY_FIELDS) {
       const used = charCount(c[f].trim());
@@ -825,8 +826,8 @@ export function validateDraft(d: PromotionDraft): Validation {
   if (href) submit.push({ field: "linkHref", code: href });
   if (!d.startsAt) submit.push({ field: "startsAt", code: "startRequired" });
 
-  const missing = WEBSITE_LOCALES.filter((l) => locales[l] === "empty");
-  const partial = WEBSITE_LOCALES.filter((l) => locales[l] === "partial");
+  const missing = WORDING_LOCALES.filter((l) => locales[l] === "empty");
+  const partial = WORDING_LOCALES.filter((l) => locales[l] === "partial");
   return { save, submit, locales, missing, partial };
 }
 
@@ -1040,7 +1041,7 @@ export function submitChecklist(
   draft: PromotionDraft,
 ): SubmitChecklist {
   const b = base ? draftFromPromotion(base) : null;
-  const wordsChanged = WEBSITE_LOCALES.filter((l) => {
+  const wordsChanged = WORDING_LOCALES.filter((l) => {
     const now = copyKey(draft.copy[l]);
     if (!b) return localeCompleteness(draft.copy[l]) !== "empty";
     return copyKey(b.copy[l]) !== now;
@@ -1059,7 +1060,7 @@ export function submitChecklist(
   return {
     isNew: b === null,
     wordsChanged,
-    languagesComplete: WEBSITE_LOCALES.filter(
+    languagesComplete: WORDING_LOCALES.filter(
       (l) => localeCompleteness(draft.copy[l]) === "complete",
     ),
     changed,

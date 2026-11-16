@@ -87,6 +87,9 @@ const fullDraft = (): PromotionDraft => ({
 test("a page path is normalised the way the server matches it", () => {
   assert.equal(normalizePath("/EN/Pricing/?x=1"), "/pricing");
   assert.equal(normalizePath("/ar"), "/");
+  assert.equal(normalizePath("/zh-hans/pricing"), "/pricing");
+  assert.equal(normalizePath("/pt-br"), "/");
+  assert.equal(normalizePath("/deals"), "/deals");
   assert.equal(normalizePath("pricing"), null);
   assert.equal(normalizePath("/a b"), null);
 });

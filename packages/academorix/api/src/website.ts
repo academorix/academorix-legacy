@@ -15,7 +15,73 @@
  * Operators never come from the client; the public reads need no sign-in.
  */
 
+/**
+ * The languages whose WORDS an editor writes in Ops (promotion copy, status notes, provider wording,
+ * header button labels): English, Arabic and Russian. Every other site language shows the English
+ * words there (`asLocale` in the service, `copyLocale` on the landing); it never throws.
+ */
 export type WebsiteLocale = "en" | "ar" | "ru";
+
+/**
+ * The languages of the site, in the landing's order (`apps/web/lib/i18n/locale.ts` `LOCALES`). The
+ * language of a page document equals the URL prefix (`/hi/pricing` is `language: "hi"`; English is
+ * unprefixed). Page-level status in Ops (Pages, page detail, structure, activity, publish and schedule)
+ * covers all of them.
+ */
+export type WebsiteContentLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-hans"
+  | "fr"
+  | "es"
+  | "pt-br"
+  | "de"
+  | "tr";
+
+export interface WebsiteLocaleInfo {
+  id: WebsiteContentLocale;
+  /** A native reader has not read this language yet (the site shows a "Beta" chip). */
+  beta: boolean;
+}
+
+/**
+ * THE shared list of site languages. `services/platform/website/locales.ts` mirrors it (a test reads both
+ * files and fails on any difference), `apps/web/lib/i18n/locale.ts` `LOCALE_META` carries the same `beta`
+ * flags, and Ops reads it from here. Every language except English and Arabic is Beta.
+ */
+export const WEBSITE_LOCALES: readonly WebsiteLocaleInfo[] = [
+  { id: "en", beta: false },
+  { id: "ar", beta: false },
+  { id: "hi", beta: true },
+  { id: "ur", beta: true },
+  { id: "bn", beta: true },
+  { id: "ml", beta: true },
+  { id: "fil", beta: true },
+  { id: "fa", beta: true },
+  { id: "ru", beta: true },
+  { id: "zh-hans", beta: true },
+  { id: "fr", beta: true },
+  { id: "es", beta: true },
+  { id: "pt-br", beta: true },
+  { id: "de", beta: true },
+  { id: "tr", beta: true },
+];
+
+/** The page-level language ids, in order. */
+export const WEBSITE_LOCALE_IDS: readonly WebsiteContentLocale[] = WEBSITE_LOCALES.map((l) => l.id);
+
+export const isWebsiteContentLocale = (v: unknown): v is WebsiteContentLocale =>
+  typeof v === "string" && (WEBSITE_LOCALE_IDS as readonly string[]).includes(v);
+
+/** Which words a language reads where editors write only en, ar and ru: its own, else English. */
+export const wordingLocaleOf = (v: unknown): WebsiteLocale => (v === "ar" || v === "ru" ? v : "en");
 export type PromotionKind = "announcement_bar" | "pricing_callout" | "page_banner";
 export type PromotionLiveSource = "none" | "founding_places_left";
 /** Stored states. */

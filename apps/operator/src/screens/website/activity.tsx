@@ -1,5 +1,6 @@
 import type {
   WebsiteActivityEntry,
+  WebsiteContentLocale,
   WebsiteActivityType,
   WebsiteFallbackItem,
   WebsiteFallbackKind,
@@ -211,7 +212,7 @@ export function useActivityWords() {
   const names = useOperatorNames();
   const langList = (locales: readonly string[]) =>
     new Intl.ListFormat(formatLocale, { style: "long", type: "conjunction" }).format(
-      locales.map((l) => langName(l as "en" | "ar" | "ru")),
+      locales.map((l) => langName(l as WebsiteContentLocale)),
     );
   const fmtWhen = (iso: string) => dubaiDateTime(iso, formatLocale);
   const who = (e: WebsiteActivityEntry): string =>

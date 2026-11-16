@@ -1,15 +1,20 @@
 import type { ContentDoc, ContentSection } from "./content-rule";
 import type { NavDoc } from "./content-structure";
+import { SITE_LOCALE_IDS } from "./locales";
 
 /*
  * The local stand-in for the content engine's dataset: a hand-kept sample of the landing's repo
  * snapshot (apps/web/lib/marketing/content/docs/*): the same document types, ids (`<type>-<slug>`,
- * `-ar` / `-ru` suffixes, `navigation-<language>`), slugs, addresses and section kinds, with a few
+ * `-ar` / `-ru` / `-hi` ... suffixes, `navigation-<language>`), slugs, addresses and section kinds, with a few
  * words each. It is NOT generated from the snapshot and holds no real copy: it exists so tests,
  * local work and preview environments never call Sanity. Everything here is fake content.
  */
 
-type Lang = "en" | "ar" | "ru";
+type Lang = (typeof SITE_LOCALE_IDS)[number];
+
+const ALL: readonly Lang[] = SITE_LOCALE_IDS;
+/** A page written in the three launch languages and four Beta ones (the rest are missing). */
+const SOME: readonly Lang[] = ["en", "ar", "ru", "hi", "fr", "es"];
 
 const T0 = "2026-11-10T09:00:00.000Z";
 
@@ -33,8 +38,8 @@ interface PageSpec {
   path?: string;
   title: string;
   sections: ContentSection[];
-  /** Languages with a published document (default all three). */
-  langs?: Lang[];
+  /** Languages with a published document (default all fifteen). */
+  langs?: readonly Lang[];
 }
 
 const word = (l: Lang, en: string) => (l === "en" ? en : `${l}: ${en}`);
@@ -151,6 +156,7 @@ const PAGES: PageSpec[] = [
     type: "sport",
     slug: "tennis",
     title: "Tennis",
+    langs: SOME,
     sections: [heroOf("Tennis", "/pricing")],
   },
   {
@@ -248,14 +254,18 @@ function nav(lang: Lang): NavDoc {
   };
 }
 
-/** The whole fixture dataset: published documents (and one draft, pricing in Russian). */
+/**
+ * The whole fixture dataset: published documents in up to fifteen languages (Football only in English,
+ * Tennis in seven, the rest in all fifteen), a navigation document per language, and one draft (pricing
+ * in Russian).
+ */
 export function fixtureDocs(): ContentDoc[] {
   const docs: ContentDoc[] = [];
   PAGES.forEach((p, i) => {
     const at = `2026-11-${String(10 + (i % 5)).padStart(2, "0")}T1${i % 10}:00:00.000Z`;
-    for (const l of p.langs ?? (["en", "ar", "ru"] as Lang[])) docs.push(docOf(p, l, at));
+    for (const l of p.langs ?? ALL) docs.push(docOf(p, l, at));
   });
-  for (const l of ["en", "ar", "ru"] as Lang[]) docs.push(nav(l) as ContentDoc);
+  for (const l of ALL) docs.push(nav(l) as ContentDoc);
   // One page with changes waiting: Russian words for the plan picker.
   const pricing = PAGES.find((p) => p.slug === "pricing")!;
   const ru = docOf(pricing, "ru", "2026-11-15T14:05:00.000Z");

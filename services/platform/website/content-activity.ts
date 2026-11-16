@@ -23,6 +23,7 @@ import {
   idsOf,
   isLocale,
   latestUpdate,
+  LOCALES,
   pageKey,
   type PageGroup,
 } from "./content-rule";
@@ -103,8 +104,7 @@ export async function activityEntries(
     const docs = new Map<string, { type: ActivityType; subject: string }>();
     for (const g of groups)
       for (const id of idsOf(g)) docs.set(baseId(id), { type: "page", subject: g.address });
-    for (const l of ["en", "ar", "ru"] as const)
-      docs.set(navDocId(l), { type: "structure", subject: "navigation" });
+    for (const l of LOCALES) docs.set(navDocId(l), { type: "structure", subject: "navigation" });
     const ids = [...docs.keys()];
     const txs = [];
     for (let i = 0; i < ids.length; i += 40)
@@ -401,10 +401,11 @@ export const websiteContentOverview = api(
       let asOf: string | null = null;
       let state: "ok" | "unreachable" = "ok";
       try {
-        groups = await loadGroups(store);
+        const loaded = await loadGroups(store);
+        groups = loaded;
         const schedules = await loadSchedules();
-        const c = countsOf(groups, new Set(schedules.keys()));
-        const published = groups.filter((g) => !!g.docs.en.published).length;
+        const c = countsOf(loaded, new Set(schedules.keys()));
+        const published = loaded.filter((g) => !!g.docs.en.published).length;
         pages = {
           total: c.all,
           published,
@@ -412,10 +413,12 @@ export const websiteContentOverview = api(
           scheduled: c.scheduled,
           changes: c.changes,
           missingLanguage: c.missingLanguage,
-          missingByLocale: {
-            ar: groups.filter((g) => !g.docs.ar.published && !g.docs.ar.draft).length,
-            ru: groups.filter((g) => !g.docs.ru.published && !g.docs.ru.draft).length,
-          },
+          missingByLocale: Object.fromEntries(
+            LOCALES.map((l) => [
+              l,
+              loaded.filter((g) => !g.docs[l].published && !g.docs[l].draft).length,
+            ]),
+          ) as Record<ContentLocale, number>,
         };
         try {
           const nav = await loadNav(store);

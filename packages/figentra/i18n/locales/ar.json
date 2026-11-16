@@ -8518,6 +8518,8 @@
   "console.website.policies.kind.privacy": "سياسة الخصوصية",
   "console.website.policies.kind.refunds": "الاسترداد والإلغاء",
   "console.website.policies.kind.terms": "الشروط والأحكام",
+  "console.website.policies.languageOptional": "اختيارية. إلى أن تكتبها، يرى الزوار الذين يقرؤون بهذه اللغة السياسة باللغة {fallback}.",
+  "console.website.policies.languageRequired": "مطلوبة لنشر هذه السياسة.",
   "console.website.policies.limits": "حتى {sections} قسمًا. الفقرة حتى {paragraph} حرف. اكتب {academy} حيث يوضع اسم أكاديميتك.",
   "console.website.policies.liveNotice": "النسخة {version} منشورة الآن. عدّلها كمسودة جديدة لتغييرها؛ وتبقى النسخة المنشورة إلى أن تنشر غيرها.",
   "console.website.policies.needsPrivacy": "لا يمكن أن يُنشر موقعك دون سياسة خصوصية منشورة.",

@@ -91,10 +91,11 @@ export function inCatalogueOrder<T extends string>(codes: readonly T[]): T[] {
 
 /**
  * Does turning on `code` need the one honest confirmation? Only the first time an academy uses a
- * Beta language: once any Beta language is on, the academy has already said it knows.
+ * Beta language: `confirmed` is the draft's `betaConfirmed`, and once any Beta language is in it
+ * the academy has already said it knows (the same question is not asked for the next one).
  */
-export function needsBetaConfirm(on: readonly string[], code: string): boolean {
-  return isBetaLanguage(code) && !on.some(isBetaLanguage);
+export function needsBetaConfirm(confirmed: readonly string[], code: string): boolean {
+  return isBetaLanguage(code) && !confirmed.some(isBetaLanguage);
 }
 
 /** The languages a search matches: native name, English name or code, case and accent blind. */
@@ -110,3 +111,28 @@ export function filterLanguageCodes(codes: readonly string[], query: string): st
 
 /** Where a segmented control stops and a menu starts. */
 export const SEGMENT_MAX_LANGUAGES = 4;
+
+/**
+ * The languages a policy is checked in before it publishes: the ones the server says a publish
+ * needs (`required`: the site's default plus English, Arabic and Russian it uses) and any other
+ * language the academy has started writing. A language with no words is not checked: visitors
+ * reading it see the default language's policy.
+ */
+export function policyLanguagesToCheck(
+  content: {
+    title: Record<string, string | undefined>;
+    sections: readonly {
+      heading: Record<string, string | undefined>;
+      paragraphs: Record<string, readonly string[] | undefined>;
+    }[];
+  },
+  locales: readonly SiteLocale[],
+  required: readonly SiteLocale[],
+): SiteLocale[] {
+  const started = (l: SiteLocale) =>
+    !!content.title[l]?.trim() ||
+    content.sections.some(
+      (s) => !!s.heading[l]?.trim() || (s.paragraphs[l] ?? []).some((p) => p.trim()),
+    );
+  return locales.filter((l) => required.includes(l) || started(l));
+}

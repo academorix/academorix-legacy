@@ -8518,6 +8518,8 @@
   "console.website.policies.kind.privacy": "Privacy policy",
   "console.website.policies.kind.refunds": "Refund and cancellation",
   "console.website.policies.kind.terms": "Terms",
+  "console.website.policies.languageOptional": "Optional. Until you write it, visitors reading this language see the policy in {fallback}.",
+  "console.website.policies.languageRequired": "Needed to publish this policy.",
   "console.website.policies.limits": "Up to {sections} sections. A paragraph is at most {paragraph} characters. Write {academy} where your academy's name goes.",
   "console.website.policies.liveNotice": "Version {version} is live. Edit it as a new draft to change it; the live version stays until you publish.",
   "console.website.policies.needsPrivacy": "Your website cannot go live without a published privacy policy.",

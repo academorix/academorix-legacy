@@ -38,7 +38,8 @@ import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";
-import { LanguageSwitch } from "./language-switch";
+import { LanguageSwitch, useLanguageName } from "./language-switch";
+import { policyLanguagesToCheck } from "./languages.ts";
 import { policyProblemOf } from "./policy-markup";
 import { PolicyTextField } from "./policy-text-field";
 import { PolicyBlocks } from "./policy-blocks";
@@ -414,6 +415,7 @@ function Editor({
   onDone,
 }: LangProps & { kind: SitePolicyRecordKind; detail: Detail; onDone: () => void }) {
   const t = useT();
+  const languageName = useLanguageName();
   const save = useSaveSitePolicy();
   const publish = usePublishSitePolicy();
   const discard = useDiscardSitePolicyDraft();
@@ -422,8 +424,17 @@ function Editor({
   const [content, setContent] = useState<SitePolicyContent>(base);
   const [dirty, setDirty] = useState(false);
   const isDraft = !!d.draft;
-  const problems = policyProblems(content, d.locales).filter((p) => !p.locale || p.locale === lang);
-  const blocking = policyProblems(content, d.locales);
+  // A publish needs the languages the server names (`required`) and any other language the academy
+  // has started; a language with no words shows the default language's policy, so it never blocks.
+  const required = (d as { required?: readonly SiteLocale[] }).required ?? [defaultLocale];
+  const checked = policyLanguagesToCheck(content, d.locales, required);
+  const problems = policyProblems(content, checked).filter((p) => !p.locale || p.locale === lang);
+  const blocking = policyProblems(content, checked);
+  const langNote = required.includes(lang)
+    ? ("required" as const)
+    : checked.includes(lang)
+      ? null
+      : ("optional" as const);
   // The distinct things wrong in this language, each in words (the count above is how many).
   const problemList = [...new Set(problems.map((p) => p.problem))];
   /** A refusal that names a problem in the text says it in words; anything else is the usual toast. */
@@ -483,6 +494,15 @@ function Editor({
             date: formatDate(d.template.publishedAt),
           })}
         </Notice>
+      ) : null}
+      {langNote ? (
+        <p className="type-caption text-muted">
+          {langNote === "required"
+            ? t("console.website.policies.languageRequired")
+            : t("console.website.policies.languageOptional", {
+                fallback: languageName(defaultLocale),
+              })}
+        </p>
       ) : null}
       <TextField
         value={line(content.title[lang])}

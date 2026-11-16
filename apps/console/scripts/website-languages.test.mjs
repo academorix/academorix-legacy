@@ -22,6 +22,7 @@ import {
   languageInfo,
   nativeName,
   needsBetaConfirm,
+  policyLanguagesToCheck,
 } from "../src/components/website/languages.ts";
 import {
   languageReadiness,
@@ -69,6 +70,27 @@ test("the Beta question is asked once: the first Beta language an academy turns 
   assert.equal(needsBetaConfirm(["en", "ar", "hi"], "ur"), false, "already confirmed once");
   assert.equal(needsBetaConfirm(["en"], "ru"), false, "a shipped language never asks");
   assert.equal(needsBetaConfirm([], "de"), true);
+});
+
+test("a policy is checked in the required languages and any language the academy started", () => {
+  const sec = (o) => ({ id: "custom_1", heading: o.heading ?? {}, paragraphs: o.paragraphs ?? {} });
+  const content = {
+    title: { en: "Privacy", hi: "गोपनीयता" },
+    sections: [sec({ heading: { en: "Data" }, paragraphs: { en: ["x"], de: ["  "] } })],
+  };
+  const all = [...SITE_LOCALES];
+  assert.deepEqual(policyLanguagesToCheck(content, all, ["en"]), ["en", "hi"], "hi was started");
+  assert.deepEqual(
+    policyLanguagesToCheck({ title: { en: "P" }, sections: [] }, all, ["en", "ar"]),
+    ["en", "ar"],
+    "a language with no words never blocks",
+  );
+});
+
+test("turning on a Beta language writes the academy's confirmation on the draft", () => {
+  const src = read("settings-drawer.tsx");
+  assert.match(src, /betaConfirmed: inCatalogueOrder/, "betaConfirmed is sent with the language");
+  assert.match(src, /needsBetaConfirm\(doc\.betaConfirmed/, "asked from what is confirmed");
 });
 
 test("the chooser searches native name, English name and code without case or accents", () => {
@@ -156,6 +178,7 @@ test("the screens use the shared language pieces: switch, chooser, Beta chip, di
   assert.match(read("publish-dialog.tsx"), /PublishLanguages/, "readiness per language in Publish");
   assert.match(read("words-drawer.tsx"), /LanguageSwitch[\s\S]*SITE_LOCALES/, "Words: all fifteen");
   assert.match(read("policies-drawer.tsx"), /LanguageSwitch/, "Policies: a language switch");
+  assert.match(read("policies-drawer.tsx"), /policyLanguagesToCheck/, "Policies: required only");
   assert.match(read("start.tsx"), /starterReadiness/, "Start: languages ready per template");
   assert.match(read("fields.tsx"), /dir=\{dirOf\(lang\)\}/, "text fields carry dir per language");
   assert.match(read("assistant-panel.tsx"), /TranslateActions/, "the assistant's translate action");

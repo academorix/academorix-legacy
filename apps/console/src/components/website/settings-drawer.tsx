@@ -40,7 +40,7 @@ import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
 import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
-import { languageInfo, needsBetaConfirm } from "./languages.ts";
+import { inCatalogueOrder, isBetaLanguage, languageInfo, needsBetaConfirm } from "./languages.ts";
 import { PublishConfirm } from "./publish-confirm";
 import { missingFieldsLine } from "./publish-languages";
 import { useGoingBack } from "./going-back";
@@ -502,10 +502,19 @@ function Languages({
       ...d,
       // Kept in the catalogue's order, so the site's language list never reshuffles.
       locales: SITE_LOCALES.filter((x) => (x === l ? on : d.locales.includes(x))),
+      // The academy's one confirmation is written on the draft (`betaConfirmed`, never public): a
+      // Beta language turned on afterwards is covered by it, and turning one off keeps the record.
+      ...(on && isBetaLanguage(l)
+        ? {
+            betaConfirmed: inCatalogueOrder([
+              ...new Set<SiteLocale>([...(d.betaConfirmed ?? []), l]),
+            ]),
+          }
+        : {}),
     }));
   /** Turning a language on; a first Beta language waits for the confirmation. */
   const turnOn = (l: SiteLocale) => {
-    if (needsBetaConfirm(doc.locales, l)) setAsking(l);
+    if (needsBetaConfirm(doc.betaConfirmed ?? [], l)) setAsking(l);
     else setOn(l, true);
   };
   // The three that ship today first (the board's rows), then the Beta languages that are on.

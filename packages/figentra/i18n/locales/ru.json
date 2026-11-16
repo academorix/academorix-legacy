@@ -8518,6 +8518,8 @@
   "console.website.policies.kind.privacy": "Политика конфиденциальности",
   "console.website.policies.kind.refunds": "Возврат и отмена",
   "console.website.policies.kind.terms": "Условия",
+  "console.website.policies.languageOptional": "Необязательно. Пока вы его не напишете, посетители, читающие на этом языке, видят политику на языке «{fallback}».",
+  "console.website.policies.languageRequired": "Нужно для публикации этой политики.",
   "console.website.policies.limits": "Не больше {sections} разделов. Абзац: не больше {paragraph} символов. Напишите {academy} там, где должно стоять название академии.",
   "console.website.policies.liveNotice": "Версия {version} опубликована. Чтобы изменить её, откройте как новый черновик; опубликованная версия остаётся, пока вы не опубликуете новую.",
   "console.website.policies.needsPrivacy": "Сайт не может быть опубликован без опубликованной политики конфиденциальности.",

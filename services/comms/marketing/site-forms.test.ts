@@ -455,6 +455,29 @@ describe("site forms: the trial flow", () => {
     });
     expect(r.error).toBe("session_started");
   });
+
+  it("a form starts in a language of the fifteen and keeps it for the family's mail; an unknown one is English", async () => {
+    // Each start has its own visitor address and family, so the other tests' rate limits stay untouched.
+    const stored: string[] = [];
+    for (const [i, locale] of ["zh-Hans", "xx"].entries()) {
+      const cfg = await marketing.siteFormsConfig({ host: A.host, kind: "trial" });
+      const r: SiteFormStepResult = await start(A, {
+        locale,
+        stamp: cfg.stamp,
+        forwardedFor: `198.51.100.${40 + i}`,
+        details: { ...details, email: `lang.family${i}@family.example` },
+      });
+      expect(r.error ?? null, locale).toBeNull();
+      const [row] = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ locale: string }[]>(
+          `SELECT locale FROM site_form_requests WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 1`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      );
+      stored.push(row!.locale);
+    }
+    expect(stored).toEqual(["zh-Hans", "en"]);
+  });
 });
 
 describe("site forms: settings and isolation", () => {

@@ -26,7 +26,7 @@ files of `@academorix/api/react`. "No endpoint" or "no service" means the search
 something close exists and the wave that builds the board reads it before the brief is written. No endpoint was
 read line by line for this file.
 
-Counted by the generator: 670 boards in `BOARDS.md`; 502 rows with a pull request id, 30 light twins grouped with their board, 71 boards that are not this session's (the mobile app, the archive, family-app phones, the landing session's Ops website screens, the sites session's page), 54 held for the owner's word, 13 that are not screens or are already built parts.
+Counted by the generator: 670 boards in `BOARDS.md`; 501 rows with a pull request id, 30 light twins grouped with their board, 72 boards that are not this session's (the mobile app, the archive, family-app phones, the landing session's Ops website screens, the sites session's page), 55 held for the owner's word, 12 that are not screens or are already built parts.
 
 ### Status
 
@@ -165,7 +165,7 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `RailHead` | AcademyHeader in shell.tsx | p/shell/rail/ | R1-04 |  |
 | `KpiSystem` | p/resource-kpis.tsx, MetricKpi, KpiStrip | p/ (Kpi, KpiGroup on HeroUI Pro KPI) | R1-40 |  |
 | `RichTextSystem` | several editors (announcements, templates, notes) | new p/rich-text/ | R1-41 |  |
-| `FoundFrames` | not a console screen (frames for showing the product on marketing surfaces) | none | none |  |
+| `FoundFrames` | rule board: one frame component per kind wherever the console previews another surface (phone, browser, email, pass, card, the live preview pane) | p/frames/ (PhoneFrame, BrowserFrame, EmailFrame, Stage) | R1-39 |  |
 | `FoundStates` | every control | theming component layer; shared pressable | R1-38 |  |
 
 **Parts**
@@ -583,7 +583,7 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `SettingsSeasons` | /academy/seasons | d/seasons-view.tsx | R1-78 |  |
 | `CalendarSync` | /settings/calendar | d/settings/*; d/schedule/subscribe-drawer.tsx | R1-83 |  |
 | `NotificationCopy` | /communication/notifications/templates | d/notifications/* | R1-83 | wording per academy and language to check |
-| `ImportApiKeys` | new | d/settings/* | R1-80 | vendor keys for software that reports to the authority: no endpoint (an Oversight matter; see the questions) |
+| `ImportApiKeys` | new | none | hold | belongs to Oversight, not live before launch; held with the "Shared with authorities" tab (design lane, 16 Nov) |
 
 **Assistant**
 
@@ -753,7 +753,7 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `PayrollRuns` | /finance/payroll (runs, profiles) | d/finance-ops/payroll-view.tsx | R1-65 |  |
 | `PayrollPayslip` | /finance/payroll (runs/:id, payslip) | d/finance-ops/payroll-view.tsx | R1-65 | branch split on a payslip: to check |
 | `PayrollAddOn` | /finance/payroll | d/finance-ops/*; d/plan/upgrade-prompt.tsx | R1-65 | payroll as an add-on on Starter and Pro: no entitlement gate |
-| `PayLinkPage` | public invoice pay page (createInvoicePaymentLink) | to locate (console route or apps/sites) | R1-62 | where the public page is served today: to check |
+| `PayLinkPage` | apps/web (app/[locale]/pay/[token]) | not this session (apps/web) | not ours |  |
 | `EInvoicingInvoices` | /finance/invoices (ZATCA states) | d/finance-view.tsx | R1-68 |  |
 | `HomeFinance` (light: `LightHomeFinance`) | / (d/analytics/finance-dashboard.tsx) | d/analytics/finance-dashboard.tsx | R1-20 | "Next payout" reads M1; overdue age bands to confirm |
 | `RecordInvoice` | /finance/invoices (invoice drawer) | d/finance-view.tsx | R1-62, R1-30 |  |
@@ -978,53 +978,49 @@ plan).
   photos that are already built.
 - The pages "Mobile app" and "Archive" of canvas 1, and every phone board of the family app on canvas 2.
 - The Ops website screens (the landing session) and the website editor (the sites session).
-- Media day, Showcase and Ads, held until the owner says (section 6, question 3).
+- Media day, Showcase and Ads (after launch by the owner's word), `OrgSettings` (after the pilot) and
+  `ImportApiKeys` (Oversight): held, section 6.
 
 ## 5. Progress
 
 Nothing is built yet. This section lists finished ids with their commit, the boards checked and any
 difference from a board, as the work lands.
 
-## 6. Questions the sources do not answer
+## 6. Questions and answers
 
-For the design lane ("Academorix Launching") unless a line names the build lane. Each line says what this
-session does until an answer comes.
+Asked on 2026-11-16; answered the same day by the design lane ("Academorix Launching") and the build lane
+("academorix-legacy-8c"). Board corrections the design lane owes are listed in the design folder's
+`CHANGES.md` when they land; none changes what is built.
 
-1. **Workforce and Inventory on the rail.** `Main` draws them under Today, and they are canvas 3 (after
-   launch). Until told otherwise the rail leaves both out.
-2. **Reports on the rail.** `FoundMap` puts Reports under Analytics, `Main` draws it as its own row under
-   Business, and Start here says "Reports stays its own rail row for now". The rail follows `Main`.
-3. **Media day (6 boards), Showcase (7) and Ads (2).** Start here says everything on the canvas is day one.
-   The owner's notes of 13 and 14 Nov say all three are after launch. They are held: no code, no rail row.
-4. **`OrgSettings`.** The plan's decision 27 defers organization as a settings level until after the pilot.
-   The board was drawn later. Held; the other five organization boards are R1-107.
-5. **Back and Forward.** The plan's decision 5 says the desktop app only; `docs/standards/ui.md` 5g.3 says
-   every top bar, and `Main` draws them. The standard is followed.
-6. **Drawer depth.** The plan says two; the standard says three layers with two visible. The standard is
-   followed.
-7. **Passwords and UAE PASS on the console sign-in** (the plan's questions 2 and 3). `AuthSignIn` draws
-   passkey, Google and Apple and no password. Until told otherwise: the board's form, a quiet "Use a password
-   instead" link, and the UAE PASS button where it is switched on.
-8. **"Integrations" or "Apps".** Plan decision 3 names "Integrations"; the owner's later decision names one
-   "Apps" catalogue, and the boards say Apps. "Apps" is used.
-9. **The Requirements page** sits on canvas 3 and is named for wave B. It is built in R1-45; the rest of
-   canvas 3 is not.
-10. **Sign-in slides and What's new from Sanity.** No endpoint exists. Both ship with the built-in content and
-    read the API when the build lane provides it. (Build lane.)
-11. **The operator email code.** Finish `wip/ops-passwordless-2026-11-13` or start again on integrate? (Build
-    lane.)
-12. **Intercom's removal** touches four console files. It stays with the build lane; this session keeps out
-    of those lines. (Build lane.)
-13. **`PayLinkPage`.** Which app serves the public invoice pay page today, and who owns its redesign?
-14. **`ImportApiKeys`** (software that reports to the authority). Is this the console's page or Oversight's?
-15. **`FoundFrames`** is read as a rule for showing the product on marketing surfaces, with nothing to build
-    in the console. Say if a console screen needs a frame.
-16. **AI credits.** Start here prints 300, 500, 1,000, 3,000 and 10,000; the build lane's record says 500,
-    1,000, 2,000 and 6,000. No number is copied from a board: screens show what the server returns.
-17. **Arabic wording** on the boards is a draft. New strings are written in English, Arabic and Russian by
-    this session and need the native reader before the gate.
-18. **The brand kit file** (R1-38 part f): who regenerates `packages/academorix/brand/tokens.css` so it stops
-    declaring roles? Until answered, the theme file keeps winning by import order, as today. (Build lane.)
+| # | Question | Answer | From |
+| --- | --- | --- | --- |
+| 1 | `Main` draws Workforce and Inventory on the rail (canvas 3) | Leave them out. The rail is built from the nav config, so a section is one entry when it ships | design |
+| 2 | Reports: under Analytics (`FoundMap`) or its own row (`Main`, Start here) | Its own row under Business. Analytics has no Reports item; an analytics view that can be exported links to Reports. `AnalyticsOverview` wins over the older `Analytics` board where they differ | design |
+| 3 | Media day, Showcase, Ads | Held: no screens, no rail rows. Whether a "Coming" tile shows in Apps is the server catalogue's answer | design |
+| 4 | `OrgSettings` | Held (organization as a settings level is after the pilot). The other five organization boards are built | design |
+| 5 | Console sign-in: passwords and UAE PASS | The board's form, a quiet "Use a password instead" link for release 1, the UAE PASS button only where it is switched on. Ops: passkey or email only, no password | design |
+| 6 | `PayLinkPage` | It lives in `apps/web`; not this session | design |
+| 7 | `ImportApiKeys` | A console page that belongs to Oversight: held with the "Shared with authorities" tab. Data and privacy is built without the "What we share" entry, which appears when the server says the academy has an authority link | design |
+| 8 | `FoundFrames` | A rule board. It applies wherever the console previews another surface (the phone in branding, email and message previews, pass and card previews, the live preview pane): one frame component per kind, never a hand-made device | design |
+| 9 | The Requirements page | Built in wave B; nothing else from canvas 3 | design |
+| 10 | Back and Forward, drawer depth, toast place, "Apps" | `docs/standards/ui.md` wins over the plan on all four | design |
+| 11 | Operator email code | Cherry-pick the one commit `3d480f40e` as its own commit and finish it here, every line treated as a draft. Drop its `7_operator_capabilities_trail.up.sql` (integrate has support migrations 7 and 8 already) and check the columns exist. Identity migration 27 is free. Handed over alone, high risk, with an independent review | build |
+| 12 | Sign-in slides and What's new from Sanity | No endpoint and no owner yet; new server work is held until the owner says go. The console ships the built-in content behind one small reader function with the response shape of section 7, and never calls Sanity itself | build |
+| 13 | Intercom's removal | The build lane's own commit. The new shell keeps one mount point for support chat so the removal is one line there | build |
+| 14 | `packages/academorix/brand/tokens.css` (R1-38 part f) | The build lane regenerates it (brand 1.1, lifted dark, roles removed) as one high-risk change, after the owner's go. Until then the theme file wins by import order; nobody hand-edits `tokens.css` | build |
+
+Still open:
+
+- **Arabic wording.** New strings are written in English, Arabic and Russian by this session and need the native
+  reader (Qossai) before the gate.
+- **AI credits and every other number.** Never copied from a board; screens show what the server returns.
+
+Working rules from the build lane (16 Nov): one commit group per id; server work in commits apart from
+screens; generated files in the commit that needs them; each high-risk item on its own (R1-01 with R1-21 and
+R1-22, R1-06, R1-07, R1-09, R1-14, every server piece); one heavy job at a time through the repository's
+heavy-job lock script (`tools/scripts/heavy.sh`); `mise exec` before node, pnpm and git; the all-workspace
+verify is the build lane's and is on hold, so checks here are filtered to the console, Ops and the theme
+package.
 
 ## 7. Contract gaps, in one list for the build lane
 
@@ -1047,6 +1043,46 @@ Taken from the "Server gap" column. Wave A first.
 | R1-95 to R1-100, R1-102 | campaign A/B tests, contact import, reputation, a media library, in-app messages, search and social analytics |
 | R1-104 | an owner brief with prepared actions, the Today queue |
 | R1-108, R1-109 | platform incidents in Ops; routines |
+
+### Response shapes this session builds against
+
+Two reads that do not exist yet. The console ships built-in content behind one reader function each
+(`lib/sign-in-slides.ts`, `lib/whats-new-source.ts`) and switches to the endpoint when it exists. Neither
+carries personal data, a tenant id or markup; text is plain.
+
+```ts
+// GET /identity/public/sign-in-slides?locale=en|ar|ru   (public, cached; built-in slides on any failure)
+interface SignInSlides {
+  slides: {
+    id: string; // stable id
+    scene: string; // one of the console's built-in scene names; an unknown name is skipped
+    title: string;
+    body: string;
+    from?: string; // ISO date: a dated announcement slide shows from this day
+    until?: string; // ISO date
+  }[];
+}
+
+// GET /notifications/whats-new?locale=en|ar|ru   (signed in; newest first; kept 30 days)
+interface WhatsNew {
+  entries: {
+    id: string;
+    publishedAt: string; // ISO date
+    title: string;
+    summary: string; // one or two sentences, plain text
+    area?: string; // a nav section id, to open the page it is about
+    href?: string; // a help or changelog address; opens in a new tab with the external mark
+  }[];
+}
+```
+
+### Values the theme needs from Brand Definition 1.1 (for the build lane's `tokens.css` regeneration)
+
+Dark, lightness in oklch, chroma 0.008, hue 125: `--surface` 0.215, `--surface-secondary` 0.255,
+`--surface-tertiary` 0.295, `--overlay` 0.235, `--border` 0.39, `--separator` 0.30, `--default` 0.32;
+`--night` unchanged. Field: light fill `oklch(1 0 0)` and edge `oklch(0.58 0.008 120)`; the dark fill and edge
+are settled in R1-21 against the 3:1 test and written here then. Radius roles: mark 2px, control 4px,
+surface 6px, pill 9999px.
 
 ## 8. How the work runs
 

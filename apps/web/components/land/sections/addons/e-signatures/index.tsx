@@ -23,7 +23,7 @@ import { SignMark } from "./sign-mark";
 export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) {
   const d = s.doc;
   return (
-    <AddOnHeroShell className="ao-es-hero" section={s} site={site}>
+    <AddOnHeroShell className="ao-es-hero ao-panel" section={s} site={site}>
       <div aria-label={s.alt} className="ao-es-doc" role="img">
         <div aria-hidden="true" className="contents">
           <div className="ao-es-sheet">
@@ -73,7 +73,7 @@ export function SignRecord({ section: s }: SectionProps<AoSignRecordSection>) {
   const id = `${s._key}-h`;
   const f = s.form;
   return (
-    <section aria-labelledby={id} className="ld-band dark ao-es-night" id={s.anchor ?? "record"}>
+    <section aria-labelledby={id} className="ld-sec ao-es-night" id={s.anchor ?? "record"}>
       <div className="ld-wrap ao-es-split">
         <div>
           <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />

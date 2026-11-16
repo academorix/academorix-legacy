@@ -65,10 +65,21 @@
     --ld-ground: var(--background);
   }
   :root:not(.dark, [data-theme="dark"]) .ao-night {
+    margin-block-start: 8px;
     margin-inline: var(--ld-panel-gap);
     border-radius: var(--ld-panel-radius);
   }
   .ao-night .ao-hero-bg {
+    border-radius: inherit;
+  }
+  /* a coloured hero that is the page's own stage (canvas v4): a panel in both themes, the page's
+     ground around it, 24 px corners (12 and 16 on a phone: --ld-panel-gap / --ld-panel-radius) */
+  .ao-panel {
+    margin-block-start: 8px;
+    margin-inline: var(--ld-panel-gap);
+    border-radius: var(--ld-panel-radius);
+  }
+  .ao-panel .ao-hero-bg {
     border-radius: inherit;
   }
 
@@ -700,7 +711,7 @@
     color: var(--muted);
   }
 
-  /* requests: the Night stage */
+  /* requests: on the ground (canvas v4: the page's own stage is its hero) */
   .ao-dx-req {
     padding-block: 68px;
   }
@@ -1956,21 +1967,10 @@
     color: var(--muted);
   }
 
-  /* consent: the lime stage, ink type */
+  /* consent: on the ground since canvas v4 (the page's own stage is the "what leaves" panel) */
   .ao-ad-volt {
-    --background: var(--volt);
-    --foreground: var(--ink);
-    --muted: color-mix(in oklch, var(--ink) 74%, var(--volt));
-    --separator: color-mix(in oklch, var(--ink) 18%, transparent);
-    --border: color-mix(in oklch, var(--ink) 30%, transparent);
-    --mark: var(--ink);
-    --accent: var(--ink);
-    --accent-foreground: var(--volt);
-    --mo-hl-ink: var(--ink);
     position: relative;
     padding: 64px var(--ld-gutter);
-    background: var(--volt);
-    color: var(--ink);
     scroll-margin-top: var(--ld-header-h);
   }
   .ao-ad-cgrid {

@@ -267,11 +267,7 @@ export function LiveWatch({ section: s }: SectionProps<AoLiveWatchSection>) {
 export function LiveReplays({ section: s }: SectionProps<AoLiveReplaysSection>) {
   const id = `${s._key}-h`;
   return (
-    <section
-      aria-labelledby={id}
-      className="ld-sec ld-band dark ao-ls-replays"
-      id={s.anchor ?? "replays"}
-    >
+    <section aria-labelledby={id} className="ld-sec ao-ls-replays" id={s.anchor ?? "replays"}>
       <div className="ld-wrap">
         <Rail
           autoplay={false}

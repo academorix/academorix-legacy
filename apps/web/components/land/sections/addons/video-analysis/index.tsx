@@ -301,7 +301,7 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
           </div>
         </div>
       }
-      className="ao-va-hero dark"
+      className="ao-va-hero ao-night dark"
       section={s}
       site={site}
     >
@@ -474,7 +474,7 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
   const sel = c.lanes.flatMap((l) => l.marks).find((m) => m.selected);
   const name = `${s._key}-sport`;
   return (
-    <section aria-labelledby={id} className="ld-sec ld-band dark ao-va-tl" id={s.anchor ?? "check"}>
+    <section aria-labelledby={id} className="ld-sec ao-va-tl" id={s.anchor ?? "check"}>
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
         <div className="ao-va-card ao-va-sport">
@@ -598,15 +598,9 @@ export function VideoShare({ section: s }: SectionProps<AoVideoShareSection>) {
     <section
       aria-label={s.label}
       className="ao-va-volt"
-      data-ld-stage=""
       data-motion="mark"
       id={s.anchor ?? "share"}
     >
-      <span aria-hidden="true" className="ao-va-bars">
-        <i />
-        <i />
-        <i />
-      </span>
       <div className="ld-wrap ao-va-volt-g">
         {s.columns.map((col, k) => {
           const shot: ProductShot = { ...col.shot, frame: "detail", theme: "light" };

@@ -139,7 +139,7 @@ export function ShopOrders({ section: s }: SectionProps<AoShopOrdersSection>) {
   const h = s.handout;
   const last = s.steps.length - 1;
   return (
-    <section aria-labelledby={id} className="ao-sh-volt" data-ld-stage="" id={s.anchor ?? "orders"}>
+    <section aria-labelledby={id} className="ao-sh-volt" id={s.anchor ?? "orders"}>
       <div className="ld-wrap ao-sh-vgrid">
         <div>
           <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />

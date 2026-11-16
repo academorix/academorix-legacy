@@ -569,4 +569,37 @@ export const BRAND_CLOSING: Partial<
     emphasis: "at the top.",
     text: "Tell us you want it and we will write when it is ready. Until then, messages reach families from Academorix's number.",
   },
+  // Canvas v4 (16 Nov): every add-on page ends related add-ons, lime slab, footer. These pages had no
+  // closing words in their content file; the boards' slabs carry the hero's words (Background check)
+  // or the words below. Shop and Operations are Live (owner, 16 Nov), so no "when it is ready".
+  "ads-connector": {
+    headline: "Report trials, only with a yes.",
+    emphasis: "only with a yes.",
+    text: "Tell us you want it. We will email you when it is ready, and we will not charge anything before then.",
+  },
+  "background-check": {
+    headline: "Checked before the first session.",
+    emphasis: "the first session.",
+    text: "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.",
+  },
+  "store-app": {
+    headline: "Your name, in the stores.",
+    emphasis: "in the stores.",
+    text: "Tell us you want it and we will write when it is ready. Families keep using the Academorix app meanwhile.",
+  },
+  "showcase-studio": {
+    headline: "Your players, with a yes.",
+    emphasis: "with a yes.",
+    text: "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.",
+  },
+  shop: {
+    headline: "Kit orders, sorted.",
+    emphasis: "sorted.",
+    text: "Book a demo to see Shop on the practice academy today.",
+  },
+  operations: {
+    headline: "The week, staffed.",
+    emphasis: "staffed.",
+    text: "Staff tasks and checklists, the duty rota and inventory, in one place for your team.",
+  },
 };

@@ -89,7 +89,7 @@ export function ShowcaseHero({ section: s, site }: SectionProps<AoShowcaseHeroSe
           <span className="ao-ss-glow" />
         </>
       }
-      className="ao-ss-hero dark"
+      className="ao-ss-hero ao-night dark"
       section={s}
       site={site}
     >
@@ -139,7 +139,7 @@ const MINI: Record<string, string> = {
 export function ShowcaseFormats({ section: s }: SectionProps<AoShowcaseFormatsSection>) {
   const id = `${s._key}-h`;
   return (
-    <section aria-labelledby={id} className="ao-ss-shelf dark" id={s.anchor ?? "formats"}>
+    <section aria-labelledby={id} className="ao-ss-shelf ao-panel" id={s.anchor ?? "formats"}>
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
         <div aria-label={s.alt} className="ao-ss-grid" role="img">

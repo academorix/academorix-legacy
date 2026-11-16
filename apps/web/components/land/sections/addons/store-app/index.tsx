@@ -88,7 +88,7 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
   const before = h.apps.slice(0, 5);
   const after = h.apps.slice(5);
   return (
-    <AddOnHeroShell className="ao-sa-hero" section={s} site={site}>
+    <AddOnHeroShell className="ao-sa-hero ao-panel" section={s} site={site}>
       <div className="ao-sa-stage">
         <div aria-label={s.alt} className="ao-sa-pwrap" role="img">
           <div aria-hidden="true" className="ao-sa-phone">
@@ -247,7 +247,7 @@ export function StoreStands({ section: s }: SectionProps<AoStoreStandsSection>) 
 export function StoreListing({ section: s }: SectionProps<AoStoreListingSection>) {
   const id = `${s._key}-h`;
   return (
-    <section aria-labelledby={id} className="ld-band dark ao-sa-listing" id={s.anchor ?? "listing"}>
+    <section aria-labelledby={id} className="ao-sa-listing" id={s.anchor ?? "listing"}>
       <div className="ld-wrap">
         <div className="ao-sa-lh">
           <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title ?? ""} />

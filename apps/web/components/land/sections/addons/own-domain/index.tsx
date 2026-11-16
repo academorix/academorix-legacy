@@ -301,7 +301,7 @@ function Mini({ academy, children }: { academy: string; children: React.ReactNod
 export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) {
   const id = `${s._key}-h`;
   return (
-    <section aria-labelledby={id} className="ao-od-volt" data-ld-stage="" id={s.anchor ?? "shows"}>
+    <section aria-labelledby={id} className="ao-od-volt" id={s.anchor ?? "shows"}>
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.lead} mark={s.titleMark} title={s.title ?? ""} />
         <div className="ao-od-sfs">
@@ -310,7 +310,7 @@ export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) 
               <b>{s.console.title}</b>
               <span>{s.console.text}</span>
             </figcaption>
-            <div aria-label={s.console.alt} className="ao-od-sfr" role="img">
+            <div aria-label={s.console.alt} className="ao-od-sfr light" role="img">
               <div aria-hidden="true" className="contents">
                 <Pill address={s.console.address} verified={s.verified} />
                 <Mini academy={s.academy}>
@@ -331,7 +331,7 @@ export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) 
               <b>{s.signup.title}</b>
               <span>{s.signup.text}</span>
             </figcaption>
-            <div aria-label={s.signup.alt} className="ao-od-sfr" role="img">
+            <div aria-label={s.signup.alt} className="ao-od-sfr light" role="img">
               <div aria-hidden="true" className="contents">
                 <Pill address={s.signup.address} verified={s.verified} />
                 <Mini academy={s.academy}>
@@ -351,7 +351,7 @@ export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) 
               <b>{s.email.title}</b>
               <span>{s.email.text}</span>
             </figcaption>
-            <div aria-label={s.email.alt} className="ao-od-sfr" role="img">
+            <div aria-label={s.email.alt} className="ao-od-sfr light" role="img">
               <div aria-hidden="true" className="contents">
                 <span className="ao-od-mini">
                   <span className="ao-od-mh">

@@ -324,11 +324,7 @@ export function DevApiRequests({ section: s }: SectionProps<AoDevApiRequestsSect
   const l = s.log;
   const m = s.meter;
   return (
-    <section
-      aria-labelledby={id}
-      className="ld-sec ld-band dark ao-dx-req"
-      id={s.anchor ?? "requests"}
-    >
+    <section aria-labelledby={id} className="ld-sec ao-sec ao-dx-req" id={s.anchor ?? "requests"}>
       <div className="ld-wrap ao-dx-rgrid">
         <div className="ao-dx-rcol">
           <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />

@@ -109,7 +109,7 @@ export function WhiteHero({ section: s, site }: SectionProps<AoWhiteHeroSection>
           ))}
         </>
       }
-      className="ao-wl-hero ao-wl-k-e"
+      className="ao-wl-hero ao-wl-k-e ao-panel"
       section={s}
       site={site}
     >
@@ -411,12 +411,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
 export function WhiteWall({ section: s }: SectionProps<AoWhiteWallSection>) {
   const id = `${s._key}-h`;
   return (
-    <section
-      aria-labelledby={id}
-      className="ao-wl-night ld-band dark"
-      data-motion="mark"
-      id={s.anchor ?? "how"}
-    >
+    <section aria-labelledby={id} className="ao-wl-night" data-motion="mark" id={s.anchor ?? "how"}>
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.lead} mark={s.titleMark} title={s.title ?? ""} />
         <Wall poweredBy={s.poweredBy} w={s.surfaces} />

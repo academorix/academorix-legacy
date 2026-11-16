@@ -198,12 +198,7 @@ export function AdsLeaves({ section: s }: SectionProps<AoAdsLeavesSection>) {
 export function AdsConsent({ section: s }: SectionProps<AoAdsConsentSection>) {
   const id = `${s._key}-h`;
   return (
-    <section
-      aria-labelledby={id}
-      className="ao-ad-volt"
-      data-ld-stage=""
-      id={s.anchor ?? "consent"}
-    >
+    <section aria-labelledby={id} className="ao-ad-volt" id={s.anchor ?? "consent"}>
       <div className="ld-wrap ao-ad-cgrid">
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
         <figure className="ao-ad-quote">

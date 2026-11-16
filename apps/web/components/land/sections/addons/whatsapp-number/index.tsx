@@ -69,7 +69,7 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
           <Bars className="ao-wa-bars" size="sm" />
         </>
       }
-      className="ao-wa-hero dark"
+      className="ao-wa-hero ao-night dark"
       section={s}
       site={site}
     >

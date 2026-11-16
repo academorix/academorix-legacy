@@ -100,15 +100,11 @@ export function AddOnNeeds({ section: s }: SectionProps<AddOnNeedsSection>) {
 
 /* ─── Price by plan ─────────────────────────────────────────────────────────────────────── */
 
-/** The price book's value for each plan, plans as columns; on a night stage as the boards draw it. */
+/** The price book's value for each plan, plans as columns; on the page's ground, in a card (canvas v4: only a page's own stage is a panel). */
 export function AddOnPricing({ section: s }: SectionProps<AddOnPricingSection>) {
   const id = `${s._key}-h`;
   return (
-    <section
-      aria-labelledby={id}
-      className="ld-sec ao-sec ao-price dark ld-band"
-      id={s.anchor ?? "pricing"}
-    >
+    <section aria-labelledby={id} className="ld-sec ao-sec ao-price" id={s.anchor ?? "pricing"}>
       <div className="ld-wrap">
         <AoHead id={id} label={s.label} mark={s.titleMark} title={s.title ?? ""} />
         {/* a scrolling region on a phone: focusable so a keyboard can scroll it */}

@@ -498,7 +498,7 @@
     pointer-events: none;
   }
 
-  /* ── the wall ────────────────────────────────────────────────────────────────────────────────── */
+  /* ── the wall (on the ground since canvas v4) ────────────────────────────────────────────────────────────────────────────────── */
   .ao-wl-night {
     position: relative;
     padding: clamp(52px, 6vw, 80px) var(--ld-gutter);

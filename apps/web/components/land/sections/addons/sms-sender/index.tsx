@@ -49,7 +49,7 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
   return (
     <AddOnHeroShell
       bg={<span className="ao-sms-glow" data-motion="live" />}
-      className="ao-sms-hero dark"
+      className="ao-sms-hero ao-night dark"
       heading={heading}
       section={s}
       site={site}

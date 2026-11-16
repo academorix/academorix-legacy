@@ -1938,6 +1938,18 @@ export const STRINGS: Record<string, string> = {
     "Одно письмо на {email}, когда «White label» будет готово.",
   "One email to {email} when Your own domain is ready.":
     "Одно письмо на {email}, когда «Ваш домен» будет готово.",
+  "Your name, in the stores.": "Ваше имя в магазинах приложений.",
+  "Tell us you want it and we will write when it is ready. Families keep using the Academorix app meanwhile.":
+    "Скажите, что она нужна, и мы напишем, когда она будет готова. Семьи пока пользуются приложением Academorix.",
+  "Report trials, only with a yes.": "Отчёт о пробных занятиях, только с согласием.",
+  "Checked before the first session.": "Проверка до первого занятия.",
+  "Your players, with a yes.": "Ваши игроки, с согласием.",
+  "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.":
+    "Скажите, что вам нужна студия витрины, и мы сообщим, когда она будет готова. Запишитесь на демо и посмотрите учебную академию уже сегодня.",
+  "Kit orders, sorted.": "Заказы формы, без хлопот.",
+  "Book a demo to see Shop on the practice academy today.":
+    "Запишитесь на демо и посмотрите магазин на учебной академии уже сегодня.",
+  "The week, staffed.": "Неделя, смены закрыты.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -2001,4 +2013,10 @@ export const MARKS: Record<string, string> = {
   "A size that has run out says so": "так и написано",
   "The week, staffed": "смены закрыты",
   "Tick the list. Count the kit.": "Считайте инвентарь",
+  "Your name, in the stores.": "в магазинах приложений",
+  "Report trials, only with a yes.": "только с согласием",
+  "Checked before the first session.": "до первого занятия",
+  "Your players, with a yes.": "с согласием",
+  "Kit orders, sorted.": "без хлопот",
+  "The week, staffed.": "смены закрыты",
 };

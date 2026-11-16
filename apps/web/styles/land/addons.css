@@ -238,7 +238,7 @@
     color: var(--muted);
   }
 
-  /* Price by plan: the night stage of the boards */
+  /* Price by plan: on the ground, the table in a card (canvas v4: a stage is only the page's own) */
   .ao-price {
     padding-block: clamp(40px, 5vw, 64px);
   }
@@ -247,6 +247,10 @@
     max-inline-size: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    padding: 8px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
   }
   .ao-table-wrap:focus-visible {
     outline: 2px solid var(--focus);
@@ -1302,7 +1306,7 @@
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    background: var(--background);
+    background: var(--surface);
   }
   .ao-table thead th {
     font-size: 15px;

@@ -843,7 +843,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  background: color-mix(in oklch, var(--amber) 9%, var(--background));
+  background: color-mix(in oklch, var(--volt) 11%, var(--background));
   padding: 20px var(--ao-x) 44px;
 }
 .ao-es-hero::before {
@@ -1114,7 +1114,7 @@
   opacity: 0;
 }
 
-/* the record: a Night stage */
+/* the record: on the ground (canvas v4: the hero is the page's stage) */
 .ao-es-night {
   padding: 52px var(--ld-gutter) 56px;
 }
@@ -2026,7 +2026,7 @@
   display: none;
 }
 
-/* the store texts, two languages (a Night stage) */
+/* the store texts, two languages (on the ground since canvas v4) */
 .ao-sa-listing {
   padding: 36px var(--ld-gutter) 32px;
 }
@@ -3286,44 +3286,10 @@
   font-weight: 700;
 }
 
-/* upload and share: the lime stage, ink type */
+/* upload and share: on the ground since canvas v4 (the page's own stage is the hero) */
 .ao-va-volt {
-  --background: var(--volt);
-  --foreground: var(--ink);
-  --muted: color-mix(in oklch, var(--ink) 74%, var(--volt));
-  --separator: color-mix(in oklch, var(--ink) 18%, transparent);
-  --border: color-mix(in oklch, var(--ink) 30%, transparent);
-  --mark: var(--ink);
-  --accent: var(--ink);
-  --accent-foreground: var(--volt);
-  --mo-hl-ink: var(--ink);
   position: relative;
   padding: clamp(48px, 6vw, 92px) var(--ld-gutter);
-  background: var(--volt);
-  color: var(--ink);
-}
-.ao-va-bars {
-  position: absolute;
-  inset-block-start: 28px;
-  inset-inline-end: var(--ld-gutter);
-  display: grid;
-  gap: 7px;
-  inline-size: 110px;
-  pointer-events: none;
-}
-.ao-va-bars i {
-  display: block;
-  block-size: 7px;
-  background: var(--ink);
-  transform: skewX(var(--lean));
-}
-.ao-va-bars i:nth-child(2) {
-  inline-size: 74%;
-  margin-inline-start: 14%;
-}
-.ao-va-bars i:nth-child(3) {
-  inline-size: 46%;
-  margin-inline-start: 4%;
 }
 .ao-va-volt-g {
   display: grid;
@@ -3339,13 +3305,8 @@
   min-inline-size: 0;
 }
 .ao-va-vcol .ld-lead {
-  color: var(--ink);
-  opacity: 0.82;
+  color: var(--muted);
   margin: 0;
-}
-.ao-va-vcol .ld-eyebrow,
-.ao-va-vcol .ld-eyebrow::before {
-  color: var(--ink);
 }
 .ao-va-pts {
   margin: 0 0 6px;
@@ -3357,12 +3318,6 @@
 /* the screen is drawn twice: narrow for a phone, wide from 900 px; the caption is under the visible one */
 .ao-va-shot.wide {
   display: none;
-}
-.ao-va-volt .ld-cap {
-  color: var(--ink);
-}
-.ao-va-volt .ld-cap::before {
-  background: var(--ink);
 }
 
 @media (min-width: 900px) {

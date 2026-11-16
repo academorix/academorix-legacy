@@ -386,13 +386,25 @@
     flex-wrap: nowrap;
   }
 
-  /* the shelf of five formats: the same night stage as the hero */
-  .ao-ss-shelf {
+  /* the shelf of five formats: the page's second stage (canvas v4), a lime-tinted panel under the
+     night hero; on a dark page the tint sits on Night */
+  .ao-ss-shelf,
+  .ao-panel.ao-ss-shelf {
     position: relative;
-    margin-block-start: -1px;
-    padding: 17px var(--ld-gutter) 52px;
-    background: var(--background);
+    margin-block-start: 16px;
+    padding: 40px var(--ld-gutter) 52px;
+    background: oklch(0.94 0.065 125);
     color: var(--foreground);
+  }
+  :root:is(.dark, [data-theme="dark"]) .ao-ss-shelf {
+    background: color-mix(in oklch, var(--volt) 14%, var(--background));
+  }
+  :root:not(.dark, [data-theme="dark"]) .ao-ss-plank {
+    background: linear-gradient(
+      to bottom,
+      var(--ink),
+      color-mix(in oklch, var(--ink) 78%, var(--chalk))
+    );
   }
   .ao-ss-shelf .ld-head {
     max-inline-size: 940px;
@@ -972,9 +984,12 @@
     grid-row: 3;
     position: relative;
     overflow: hidden;
+    /* the page's own stage (canvas v4): a panel with the ground (24 px, 12 on a phone) around it,
+       reaching past the hero's gutter; its content keeps the column */
     margin-block-start: 32px;
-    padding: 26px 40px 78px;
-    border-radius: 28px;
+    margin-inline: calc(var(--ld-panel-gap) - var(--ld-gutter));
+    padding: 26px calc(var(--ld-gutter) - var(--ld-panel-gap) + 32px) 78px;
+    border-radius: var(--ld-panel-radius);
     color: var(--ac);
     background: linear-gradient(158deg, oklch(0.466 0.109 155), var(--ag2) 70%);
     box-shadow: 0 30px 60px -30px color-mix(in oklch, var(--ag2) 60%, transparent);
@@ -1260,21 +1275,10 @@
     color: var(--muted);
   }
 
-  /* orders: the lime stage, ink type */
+  /* orders: on the ground since canvas v4 (the page's own stage is the hero's shop panel) */
   .ao-sh-volt {
-    --background: var(--volt);
-    --foreground: var(--ink);
-    --muted: color-mix(in oklch, var(--ink) 74%, var(--volt));
-    --separator: color-mix(in oklch, var(--ink) 18%, transparent);
-    --border: color-mix(in oklch, var(--ink) 30%, transparent);
-    --mark: var(--ink);
-    --accent: var(--ink);
-    --accent-foreground: var(--volt);
-    --mo-hl-ink: var(--ink);
     position: relative;
     padding: 72px var(--ld-gutter);
-    background: var(--volt);
-    color: var(--ink);
     scroll-margin-top: var(--ld-header-h);
   }
   .ao-sh-vgrid {
@@ -1298,7 +1302,7 @@
     inset-block-start: 27px;
     block-size: 6px;
     border-radius: 3px;
-    background: var(--ink);
+    background: var(--foreground);
   }
   .ao-sh-st {
     position: relative;
@@ -1313,9 +1317,9 @@
     inline-size: 60px;
     block-size: 60px;
     border-radius: 50%;
-    background: var(--ink);
-    color: var(--volt);
-    box-shadow: 0 0 0 6px var(--volt);
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: 0 0 0 6px var(--background);
   }
   .ao-sh-nd svg {
     inline-size: 26px;
@@ -1325,8 +1329,8 @@
     background: var(--white);
     color: var(--ink);
     box-shadow:
-      0 0 0 6px var(--volt),
-      0 0 0 9px var(--ink);
+      0 0 0 6px var(--background),
+      0 0 0 9px var(--foreground);
   }
   .ao-sh-slip {
     position: absolute;
@@ -2263,7 +2267,7 @@
     justify-content: center;
   }
   .ao-ss-shelf {
-    padding: 8px var(--ld-gutter) 40px;
+    padding: 28px var(--ld-gutter) 40px;
   }
   .ao-ss-shelf .ld-head {
     margin-block-end: 24px;
@@ -2435,9 +2439,7 @@
   }
   .ao-sh-acad {
     margin-block-start: 24px;
-    margin-inline: -6px;
     padding: 18px 16px 40px;
-    border-radius: 22px;
   }
   .ao-sh-bar .t {
     display: none;

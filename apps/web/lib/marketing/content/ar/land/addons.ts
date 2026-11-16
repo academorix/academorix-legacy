@@ -1906,6 +1906,18 @@ export const STRINGS: Record<string, string> = {
     "رسالة واحدة إلى {email} حين يصبح العلامة البيضاء جاهزاً.",
   "One email to {email} when Your own domain is ready.":
     "رسالة واحدة إلى {email} حين يصبح نطاقك الخاص جاهزاً.",
+  "Your name, in the stores.": "اسمك، في المتاجر.",
+  "Tell us you want it and we will write when it is ready. Families keep using the Academorix app meanwhile.":
+    "أخبرنا إن كنت تريدها وسنراسلك حين تصبح جاهزة. وتواصل العائلات استخدام تطبيق Academorix في الأثناء.",
+  "Report trials, only with a yes.": "أبلغ عن التجارب، بموافقة فقط.",
+  "Checked before the first session.": "يُفحص قبل أول حصة.",
+  "Your players, with a yes.": "لاعبوك، بموافقة.",
+  "Tell us you want Showcase studio and we will say when it is ready. Book a demo to see the practice academy today.":
+    "أخبرنا إن كنت تريد استوديو العرض وسنقول لك حين يصبح جاهزاً. احجز عرضاً توضيحياً لترى الأكاديمية التجريبية اليوم.",
+  "Kit orders, sorted.": "طلبات الطقم، منظَّمة.",
+  "Book a demo to see Shop on the practice academy today.":
+    "احجز عرضاً توضيحياً لترى المتجر على الأكاديمية التجريبية اليوم.",
+  "The week, staffed.": "الأسبوع، مكتمل الطاقم.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -1969,4 +1981,10 @@ export const MARKS: Record<string, string> = {
   "A size that has run out says so": "نفد",
   "The week, staffed": "مكتمل الطاقم",
   "Tick the list. Count the kit.": "وعُدّ الطقم",
+  "Your name, in the stores.": "في المتاجر",
+  "Report trials, only with a yes.": "بموافقة فقط",
+  "Checked before the first session.": "قبل أول حصة",
+  "Your players, with a yes.": "بموافقة",
+  "Kit orders, sorted.": "منظَّمة",
+  "The week, staffed.": "مكتمل الطاقم",
 };

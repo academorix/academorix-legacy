@@ -23,6 +23,7 @@ import {
   SITE_EVENT_KINDS,
   SITE_LIMITS,
   CLASSIC_SITE_LOCALES,
+  emptySite,
   SITE_LOCALES,
   isSiteEventTime,
   isSitePictogram,
@@ -34,6 +35,7 @@ import {
   type SiteSeo,
   type SiteText,
 } from "./site";
+import { siteLimitAtLeast } from "./site-locales";
 import type { PublicPolicies, SiteTerms, SiteWordsPayload } from "./site-words";
 import {
   SITE_IMAGE_PEOPLE,
@@ -874,6 +876,31 @@ function v1Locales(doc: SiteDocument): SiteLocale[] {
 }
 
 /**
+ * A new academy's v2 site in any of the fifteen languages: one home page titled with the academy's
+ * name, written in `locale` (a classic start is en, ar or ru only; this one is not).
+ */
+export function emptySiteV2(academyName: string, locale: SiteLocale = "en"): SiteDocumentV2 {
+  const doc = upgradeSite(emptySite(academyName, "en"));
+  if (locale === "en") return doc;
+  const name: SiteText = { [locale]: academyName };
+  const page = doc.pages[0]!;
+  return {
+    ...doc,
+    defaultLocale: locale,
+    locales: [locale],
+    pages: [
+      {
+        ...page,
+        title: name,
+        sections: page.sections.map((s) => (s.kind === "hero" ? { ...s, title: name } : s)),
+      },
+      ...doc.pages.slice(1),
+    ],
+    seo: { ...doc.seo, title: name },
+  };
+}
+
+/**
  * Any document as v2 (pure, total, deterministic). A v2 document is returned as is; a v1 one maps
  * one to one: menus become the header / footer links, pages and sections get positional ids, the
  * look is the "clean" preset following the visitor's light or dark setting, and nothing is
@@ -986,7 +1013,8 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       if (!(SITE_LOCALES as readonly string[]).includes(lang))
         out.push(`${where}: language ${lang} is not available`);
       else if (typeof v !== "string") out.push(`${where}: ${lang} must be text`);
-      else if (v.length > max) out.push(`${where}: longer than ${max} characters`);
+      else if (v.length > siteLimitAtLeast(max, lang as SiteLocale))
+        out.push(`${where}: longer than ${siteLimitAtLeast(max, lang as SiteLocale)} characters`);
     }
     if (required && full && !has(t, d)) out.push(`${where}: write it in ${d}`);
   };

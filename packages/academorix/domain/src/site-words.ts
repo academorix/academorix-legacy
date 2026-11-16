@@ -1,6 +1,11 @@
 import { SITE_LOCALES, type SiteLocale, type SitePolicyKind } from "./site";
 import { checkIcu } from "./site-icu";
-import { SITE_LOCALE_INFO, siteLimitsFor, type SitePluralCategory } from "./site-locales";
+import {
+  SITE_LOCALE_INFO,
+  siteLimitAtLeast,
+  siteLimitsFor,
+  type SitePluralCategory,
+} from "./site-locales";
 
 /*
  * The platform word catalogue (sites revamp wave 3g, CONTENT-CONTROL.md; boards OpsWordCatalogue,
@@ -669,6 +674,31 @@ export function policyRichProblems(
   return [...out];
 }
 
+/** The languages a policy has any words in (title, a heading or a paragraph), in table order. */
+export function policyWrittenLocales(c: SitePolicyContent): SiteWordLocale[] {
+  return SITE_WORD_LOCALES.filter(
+    (l) =>
+      !!c.title[l]?.trim() ||
+      c.sections.some(
+        (s) => !!s.heading[l]?.trim() || (s.paragraphs[l] ?? []).some((p) => p.trim()),
+      ),
+  );
+}
+
+/**
+ * The languages a policy is checked in: the ones that must be there (`required`: English, Arabic
+ * and Russian for a template; the site's default and its shipped languages for an academy) and any
+ * other the policy has started, so a language is never shown half written. A language with no words
+ * at all is optional: the site shows the default language's policy (pure).
+ */
+export function policyLocalesToCheck(
+  c: SitePolicyContent,
+  required: readonly SiteWordLocale[],
+): SiteWordLocale[] {
+  const started = new Set([...required, ...policyWrittenLocales(c)]);
+  return SITE_WORD_LOCALES.filter((l) => started.has(l));
+}
+
 /** What is wrong with a policy for the languages it is written in (pure). */
 export function policyProblems(
   c: SitePolicyContent,
@@ -686,18 +716,19 @@ export function policyProblems(
   for (const l of locales) {
     const title = c.title[l]?.trim() ?? "";
     if (!title) out.push({ problem: "title_missing", locale: l });
-    if (title.length > SITE_POLICY_TITLE_MAX) out.push({ problem: "title_long", locale: l });
+    if (title.length > siteLimitAtLeast(SITE_POLICY_TITLE_MAX, l))
+      out.push({ problem: "title_long", locale: l });
     if (MARKUP.test(title)) out.push({ problem: "has_markup", locale: l });
     for (const s of c.sections) {
       const h = s.heading[l]?.trim() ?? "";
       const ps = s.paragraphs[l] ?? [];
       if (!h || !ps.length || ps.some((p) => !p.trim()))
         out.push({ problem: "text_missing", locale: l, section: s.id });
-      if (h.length > SITE_POLICY_HEADING_MAX)
+      if (h.length > siteLimitAtLeast(SITE_POLICY_HEADING_MAX, l))
         out.push({ problem: "heading_long", locale: l, section: s.id });
       if (ps.length > SITE_POLICY_PARAGRAPHS_MAX)
         out.push({ problem: "paragraphs_many", locale: l, section: s.id });
-      if (ps.some((p) => p.length > SITE_POLICY_PARAGRAPH_MAX))
+      if (ps.some((p) => p.length > siteLimitAtLeast(SITE_POLICY_PARAGRAPH_MAX, l)))
         out.push({ problem: "paragraph_long", locale: l, section: s.id });
       if (MARKUP.test(h) || ps.some((p) => MARKUP.test(p)))
         out.push({ problem: "has_markup", locale: l, section: s.id });

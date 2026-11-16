@@ -1,5 +1,5 @@
 import { SITE_LOCALES, type SiteLocale, type SiteText } from "./site";
-import { SITE_CORE_LOCALES } from "./site-locales";
+import { SITE_CORE_LOCALES, siteLimitFor } from "./site-locales";
 import type { SiteImage } from "./site-image";
 import { siteSafetyProblems, type SiteDocumentV2 } from "./site-v2";
 import {
@@ -202,8 +202,9 @@ export type TemplateCheck =
 
 const isCore = (l: SiteLocale): boolean => (SITE_CORE_LOCALES as readonly string[]).includes(l);
 
+/** A text is over its limit in some language (the limit scales per language: Chinese half, Malayalam 1.4). */
 const over = (t: SiteText | undefined, max: number): boolean =>
-  SITE_LOCALES.some((l) => [...(t?.[l] ?? "")].length > max);
+  SITE_LOCALES.some((l) => [...(t?.[l] ?? "")].length > siteLimitFor(max, l));
 
 /** The starting site a version builds, as the editor would for an academy of two branches (pure). */
 export function templateStartingSite(v: TemplateVersionFacts): SiteDocumentV2 {
@@ -340,7 +341,7 @@ function textOf(v: unknown, max: number): SiteText | null {
     if (t === undefined) continue;
     if (typeof t !== "string") return null;
     out[l] = t.trim();
-    if ([...out[l]!].length > max) return null;
+    if ([...out[l]!].length > siteLimitFor(max, l)) return null;
   }
   return out;
 }

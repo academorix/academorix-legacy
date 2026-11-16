@@ -325,6 +325,14 @@ export function siteLimitFor(limit: number, locale: SiteLocale): number {
   return Math.max(1, Math.ceil((limit * milli) / 1000));
 }
 
+/**
+ * A limit that may grow with the language and never shrinks: the academy's own texts (a page title,
+ * a policy paragraph) keep the limit they always had and German or Malayalam get the room they
+ * need. A platform phrase uses `siteLimitFor` (Chinese is held to half).
+ */
+export const siteLimitAtLeast = (limit: number, locale: SiteLocale): number =>
+  Math.max(limit, siteLimitFor(limit, locale));
+
 /** A limit for every language of the fifteen. */
 export function siteLimitsFor(limit: number): Record<SiteLocale, number> {
   return Object.fromEntries(SITE_LOCALES.map((l) => [l, siteLimitFor(limit, l)])) as Record<

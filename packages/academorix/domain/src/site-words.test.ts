@@ -11,8 +11,10 @@ import {
   isSiteWordKey,
   missingLocales,
   overridablePhrase,
+  policyLocalesToCheck,
   policyNeedsReview,
   policyProblems,
+  policyWrittenLocales,
   policyRichProblems,
   policyReview,
   resolveWordsFor,
@@ -361,5 +363,41 @@ describe("the safe rich subset of a policy", () => {
     const kinds = policyProblems(content, ["en"]).map((p) => p.problem);
     expect(kinds).toContain("link_unsafe");
     expect(kinds).toContain("bold_unclosed");
+  });
+});
+
+describe("a policy in the fifteen languages", () => {
+  const content = (hi: boolean): SitePolicyContent => ({
+    title: {
+      en: "Privacy",
+      ar: "الخصوصية",
+      ru: "Конфиденциальность",
+      ...(hi ? { hi: "गोपनीयता" } : {}),
+    },
+    sections: [
+      {
+        id: "collect",
+        heading: { en: "What", ar: "ما", ru: "Что", ...(hi ? { hi: "क्या" } : {}) },
+        paragraphs: { en: ["a"], ar: ["ب"], ru: ["в"], ...(hi ? { hi: [] } : {}) },
+      },
+    ],
+  });
+
+  it("a language with no words at all is optional, one that was started is checked", () => {
+    expect(policyWrittenLocales(content(false))).toEqual(["en", "ar", "ru"]);
+    expect(policyWrittenLocales(content(true))).toEqual(["en", "ar", "hi", "ru"]);
+    const core = ["en", "ar", "ru"] as const;
+    expect(policyLocalesToCheck(content(false), core)).toEqual(["en", "ar", "ru"]);
+    expect(policyProblems(content(false), policyLocalesToCheck(content(false), core))).toEqual([]);
+    // Hindi has a title and a heading but no paragraph: unfinished, so not allowed to go live.
+    const problems = policyProblems(content(true), policyLocalesToCheck(content(true), core));
+    expect(problems).toEqual([{ problem: "text_missing", locale: "hi", section: "collect" }]);
+  });
+
+  it("a link that is not safe is found in every language", () => {
+    const c = content(false);
+    c.sections[0]!.paragraphs.tr = ["[bak](javascript:alert(1))"];
+    const found = policyProblems(c, SITE_WORD_LOCALES).filter((p) => p.problem === "link_unsafe");
+    expect(found).toEqual([{ problem: "link_unsafe", locale: "tr", section: "collect" }]);
   });
 });

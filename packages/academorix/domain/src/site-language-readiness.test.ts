@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emptySite } from "./site";
+import { emptySiteV2 } from "./site-v2";
 import { siteLanguageReadiness, siteDocumentTexts } from "./site-language-readiness";
 import { siteV2Problems, upgradeSite, type SiteDocumentV2 } from "./site-v2";
 
@@ -78,5 +79,17 @@ describe("publish readiness per language", () => {
     doc.pages[0]!.sections = [];
     doc.seo = {};
     expect(siteLanguageReadiness(doc)[1]).toMatchObject({ total: 0, percent: 100, ready: true });
+  });
+});
+
+describe("a new site in any of the fifteen languages", () => {
+  it("starts with one home page titled with the academy's name in that language", () => {
+    const doc = emptySiteV2("Dunes", "hi");
+    expect(doc.defaultLocale).toBe("hi");
+    expect(doc.locales).toEqual(["hi"]);
+    expect(doc.pages[0]!.title).toEqual({ hi: "Dunes" });
+    expect(doc.seo.title).toEqual({ hi: "Dunes" });
+    expect(siteV2Problems(doc, { complete: true })).toEqual([]);
+    expect(emptySiteV2("Dunes").defaultLocale).toBe("en");
   });
 });

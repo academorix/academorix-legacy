@@ -328,6 +328,8 @@ function Scheduled({
           columns={columns}
           getRowId={(r) => r.id}
           minWidth={1040}
+          // A schedule with no report page has no row target: no hand, no hover, no focus stop.
+          rowOpens={(r) => Boolean(reportTarget(r.reportId))}
           rowTitle={(r) => words.title(r.titleKey)}
           rows={rows}
           onRowAction={(r) => {

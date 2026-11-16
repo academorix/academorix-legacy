@@ -2619,6 +2619,16 @@ export namespace facilities {
         cancelHours: number
     }
 
+    export interface PublishVenueRequest {
+        idempotencyKey: string
+        /**
+         * The draft the person saw: publishing another draft is refused.
+         */
+        draftVersion: number
+
+        note?: string
+    }
+
     export interface QuoteWire {
         currency: string
         lines: {
@@ -2642,6 +2652,27 @@ export namespace facilities {
         staffId: string | null
         sportKeys: string[]
         order: number
+    }
+
+    export interface RestoreVenueVersionRequest {
+        idempotencyKey: string
+    }
+
+    export interface SaveVenueDraftRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the change was made on (0 for a venue not set up yet).
+         */
+        draftVersion: number
+
+        model: any
+    }
+
+    export interface ScheduleSpaceWire {
+        id: string
+        name: string
+        kind: string
+        parentId: string | null
     }
 
     export interface SeriesOccurrenceWire {
@@ -2680,6 +2711,72 @@ export namespace facilities {
         notes?: string | null
     }
 
+    export interface VenueModelWire {
+        venueId: string
+        name: string
+        status: "not_set_up" | "draft" | "published"
+        /**
+         * The model asked for (a `VenueModel` of @academorix/venue): the published one, or the draft for a manager
+         * who asked for it. Null = not set up. Typed `unknown` on the wire; the client package types it.
+         */
+        model: any
+
+        /**
+         * Which one it is.
+         */
+        source: "published" | "draft" | null
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * The schedule's spaces under this venue (the names to link shapes to); places only.
+         */
+        scheduleSpaces: ScheduleSpaceWire[]
+
+        /**
+         * Schedule spaces with no shape in the model returned (D8: "not placed yet").
+         */
+        unplaced: string[]
+
+        /**
+         * Fails of the model's own checks (sizes, overlaps, bounds); publishing is refused while any remains.
+         */
+        failing: string[]
+
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueSummaryWire {
+        venueId: string
+        name: string
+        /**
+         * not_set_up: no shape yet (D1); draft: drawn, never published; published: live.
+         */
+        status: "not_set_up" | "draft" | "published"
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * Schedule spaces under this venue, and how many of them have a shape (D8).
+         */
+        spaces: number
+
+        placed: number
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueVersionWire {
+        version: number
+        publishedAt: string
+        publishedByUserId: string
+        note: string | null
+        restoredFrom: number | null
+        spaces: number
+        live: boolean
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -2702,12 +2799,18 @@ export namespace facilities {
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
+            this.publishVenue = this.publishVenue.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
+            this.saveVenueDraft = this.saveVenueDraft.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
+            this.venueModel = this.venueModel.bind(this)
+            this.venueVersions = this.venueVersions.bind(this)
+            this.venues = this.venues.bind(this)
         }
 
         /**
@@ -3253,6 +3356,12 @@ export namespace facilities {
             return await resp.json() as HireSeriesPreviewWire
         }
 
+        public async publishVenue(venueId: string, params: PublishVenueRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/publish`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
+        }
+
         /**
          * Reopen a space (the block stays, marked removed). `facilities.manage`.
          */
@@ -3271,6 +3380,18 @@ export namespace facilities {
             return await resp.json() as {
     removed: string
 }
+        }
+
+        public async restoreVenueVersion(venueId: string, version: number, params: RestoreVenueVersionRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/versions/${encodeURIComponent(version)}/restore`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
+        }
+
+        public async saveVenueDraft(venueId: string, params: SaveVenueDraftRequest): Promise<VenueModelWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/draft`, JSON.stringify(params))
+            return await resp.json() as VenueModelWire
         }
 
         /**
@@ -3413,6 +3534,39 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/facilities/${encodeURIComponent(resourceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as FacilityViewWire
+        }
+
+        public async venueModel(venueId: string, params: {
+    draft?: boolean
+}): Promise<VenueModelWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                draft: params.draft === undefined ? undefined : String(params.draft),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/model`, undefined, {query})
+            return await resp.json() as VenueModelWire
+        }
+
+        public async venueVersions(venueId: string): Promise<{
+    items: VenueVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/versions`)
+            return await resp.json() as {
+    items: VenueVersionWire[]
+}
+        }
+
+        public async venues(): Promise<{
+    venues: VenueSummaryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues`)
+            return await resp.json() as {
+    venues: VenueSummaryWire[]
+}
         }
     }
 }

@@ -38,6 +38,7 @@
     "@academorix/pdf": "workspace:^",
     "@academorix/settings": "workspace:^",
     "@academorix/theming": "workspace:^",
+    "@academorix/venue": "workspace:^",
     "@academorix/workflows": "workspace:^",
     "@ai-sdk/amazon-bedrock": "5.0.97",
     "@ai-sdk/anthropic": "4.0.65",

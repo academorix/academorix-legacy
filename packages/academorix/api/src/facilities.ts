@@ -33,6 +33,8 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
+import type { VenueModel } from "@academorix/venue";
+
 import type { Idempotent } from "./idempotency";
 
 export interface FacilitySettings {
@@ -266,7 +268,74 @@ export interface FacilitySlot {
   quote: FacilityQuote;
 }
 
+// --- Venue in 3D: a venue's shape (ADR 0058) ---------------------------------------------------
+
+/** not_set_up: no shape yet; draft: drawn, never published; published: live. */
+export type VenueStatus = "not_set_up" | "draft" | "published";
+
+export interface VenueSummary {
+  venueId: Id<"resource">;
+  name: string;
+  status: VenueStatus;
+  publishedVersion: number | null;
+  draftVersion: number;
+  /** Schedule spaces under the venue, and how many have a shape. */
+  spaces: number;
+  placed: number;
+  /** The server's answer: may this person draw and publish it. */
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
+export interface VenueScheduleSpace {
+  id: Id<"resource">;
+  name: string;
+  kind: string;
+  parentId: Id<"resource"> | null;
+}
+
+export interface VenueShape {
+  venueId: Id<"resource">;
+  name: string;
+  status: VenueStatus;
+  /** The published model, or the draft when it was asked for; null = not set up. Places only. */
+  model: VenueModel | null;
+  source: "published" | "draft" | null;
+  publishedVersion: number | null;
+  draftVersion: number;
+  scheduleSpaces: VenueScheduleSpace[];
+  /** Schedule spaces with no shape yet ("not placed yet"). */
+  unplaced: Id<"resource">[];
+  /** The model's failing checks; publishing waits until there are none. */
+  failing: string[];
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
+export interface VenueVersionRow {
+  version: number;
+  publishedAt: Iso;
+  publishedByUserId: Id<"user">;
+  note: string | null;
+  restoredFrom: number | null;
+  spaces: number;
+  live: boolean;
+}
+
 export interface FacilitiesApi {
+  // venue shape (Venue in 3D)
+  venues(): Promise<{ venues: VenueSummary[] }>;
+  venueModel(query: { venueId: Id<"resource">; draft?: boolean }): Promise<VenueShape>;
+  venueVersions(query: { venueId: Id<"resource"> }): Promise<{ items: VenueVersionRow[] }>;
+  saveVenueDraft(
+    input: Idempotent & { venueId: Id<"resource">; draftVersion: number; model: VenueModel },
+  ): Promise<VenueShape>;
+  publishVenue(
+    input: Idempotent & { venueId: Id<"resource">; draftVersion: number; note?: string },
+  ): Promise<VenueShape>;
+  restoreVenueVersion(
+    input: Idempotent & { venueId: Id<"resource">; version: number },
+  ): Promise<VenueShape>;
   // console
   facilities(query?: { branchScopeId?: Id<"scope"> }): Promise<FacilitiesList>;
   updateFacility(

@@ -92,6 +92,13 @@ export const ROUTE_FITS = {
     fits<
       Fits<Out<"setEnrollmentCustomAttributes">, Wire<"people", "setEnrollmentCustomAttributes">>
     >(true),
+  venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
+  venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
+  venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
+  publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
+  restoreVenueVersion:
+    fits<Fits<Out<"restoreVenueVersion">, Wire<"facilities", "restoreVenueVersion">>>(true),
   facilityDay: fits<Fits<Out<"facilityDay">, Wire<"facilities", "facilityDay">>>(true),
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),

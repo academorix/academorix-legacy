@@ -26,6 +26,10 @@ export const facilityKeys = {
   mine: ["facilities", "mine"] as const,
   series: (status?: string) => ["facilities", "series", status ?? "all"] as const,
   seriesPreview: (d: HireSeriesDraft | null) => ["facilities", "seriesPreview", d] as const,
+  venues: ["facilities", "venues"] as const,
+  venueModel: (venueId: string, draft: boolean) =>
+    ["facilities", "venues", venueId, draft ? "draft" : "live"] as const,
+  venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -162,3 +166,32 @@ export const useCreateFacilityHireSeries = () => useFacilityWrite("createFacilit
 export const useSkipFacilityHireOccurrence = () => useFacilityWrite("skipFacilityHireOccurrence");
 export const useCancelFacilityHireSeries = () => useFacilityWrite("cancelFacilityHireSeries");
 export const useSettleFacilityDeposit = () => useFacilityWrite("settleFacilityDeposit");
+
+// --- Venue in 3D: a venue's shape (ADR 0058) ----------------------------------------------------
+
+/** The academy's venues the person can see, with whether each is set up, drafted or live. */
+export const useVenues = () => {
+  const api = useApi();
+  return useQuery({ queryKey: facilityKeys.venues, queryFn: () => api.venues() });
+};
+/** One venue's shape: the live (published) model, or the draft for a manager who asks for it. */
+export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: boolean } = {}) => {
+  const api = useApi();
+  const draft = Boolean(opts.draft);
+  return useQuery({
+    queryKey: facilityKeys.venueModel(venueId ?? "", draft),
+    queryFn: () => api.venueModel({ venueId: venueId!, draft }),
+    enabled: Boolean(venueId),
+  });
+};
+export const useVenueVersions = (venueId: Id<"resource"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueVersions(venueId ?? ""),
+    queryFn: () => api.venueVersions({ venueId: venueId! }),
+    enabled: Boolean(venueId),
+  });
+};
+export const useSaveVenueDraft = () => useFacilityWrite("saveVenueDraft");
+export const usePublishVenue = () => useFacilityWrite("publishVenue");
+export const useRestoreVenueVersion = () => useFacilityWrite("restoreVenueVersion");

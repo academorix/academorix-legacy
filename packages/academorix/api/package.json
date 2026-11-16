@@ -51,7 +51,8 @@
     "@academorix/audit": "workspace:^",
     "@academorix/collaboration": "workspace:^",
     "@academorix/domain": "workspace:^",
-    "@academorix/iam": "workspace:^"
+    "@academorix/iam": "workspace:^",
+    "@academorix/venue": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

@@ -1,10 +1,16 @@
 import type { Band, BandMix, LicenceStatus, LngLat } from "@academorix/oversight-api";
-import { ListCheck, MapPin as PlaceIcon, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  ListCheck,
+  MapPin as PlaceIcon,
+  Minus,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import type { GeoJSONSource, MapMouseEvent } from "maplibre-gl";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 // MapLibre v6 can't find its ESM worker once bundled: the build emits it as a chunk sharing the
 // map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
 import mapWorkerUrl from "virtual:maplibre-worker-url";
@@ -26,6 +32,31 @@ import { heatStrength } from "./heat-scale";
  * worked out. Every mark arrives ready from a response; nothing here counts, suppresses or
  * measures. Geography never mirrors in a right-to-left language; only the controls change side.
  */
+
+/** The zoom buttons of HeroUI Pro's ZoomControl with their names from the catalogue. */
+function ZoomControls() {
+  const { map } = useMap();
+  const { t } = useI18n();
+  return (
+    <Map.ControlGroup>
+      <Map.ControlButton
+        isDisabled={!map}
+        label={t("oversight.map.zoomIn")}
+        onPress={() => map?.zoomTo(map.getZoom() + 1, { duration: 300 })}
+      >
+        <Plus aria-hidden className="size-4" />
+      </Map.ControlButton>
+      <Map.ControlButton
+        isDisabled={!map}
+        label={t("oversight.map.zoomOut")}
+        onPress={() => map?.zoomTo(map.getZoom() - 1, { duration: 300 })}
+      >
+        <Map.ControlSeparator />
+        <Minus aria-hidden className="size-4" />
+      </Map.ControlButton>
+    </Map.ControlGroup>
+  );
+}
 
 export interface MapCluster {
   id: string;
@@ -1075,9 +1106,31 @@ export function OversightMap({
   className,
   children,
 }: OversightMapProps) {
-  const { dir } = useI18n();
+  const { dir, locale, t } = useI18n();
   const { mode } = useMode();
   const [zoom, setZoom] = useState(view.zoom);
+  // MapLibre writes its own labels (the canvas, its controls, the credit toggle) in English unless
+  // it is given the words: they come from the catalogue, in both languages.
+  const mapLocale = useMemo(
+    () => ({
+      "Map.Title": t("oversight.map.title"),
+      "Marker.Title": t("oversight.map.markerTitle"),
+      "Popup.Close": t("oversight.map.popupClose"),
+      "NavigationControl.ZoomIn": t("oversight.map.zoomIn"),
+      "NavigationControl.ZoomOut": t("oversight.map.zoomOut"),
+      "NavigationControl.ResetBearing": t("oversight.map.resetBearing"),
+      "AttributionControl.ToggleAttribution": t("oversight.map.attributionToggle"),
+      "FullscreenControl.Enter": t("oversight.map.fullscreenEnter"),
+      "FullscreenControl.Exit": t("oversight.map.fullscreenExit"),
+    }),
+    [t],
+  );
+  const frame = useRef<HTMLDivElement>(null);
+  // The loading veil's spinner is HeroUI's, named "Loading": name it in the page's language.
+  useEffect(() => {
+    const spinner = frame.current?.querySelector("[data-slot=map-loader-spinner]");
+    spinner?.setAttribute("aria-label", t("oversight.map.loading"));
+  }, [t]);
   // Too far out to tell an office's areas apart: one ring per office. The wall never zooms.
   const grouped = wide.length > 0 && (wall || zoom < AREA_ZOOM);
   const shown = grouped ? wide : clusters;
@@ -1116,6 +1169,7 @@ export function OversightMap({
 
   return (
     <div
+      ref={frame}
       className={clsx(
         "oversight-map relative h-full min-h-64 w-full overflow-hidden",
         !flush && "rounded-surface",
@@ -1123,9 +1177,12 @@ export function OversightMap({
       )}
     >
       <Map
+        // MapLibre reads its words once, when the map is made: a new language makes a new map.
+        key={locale}
         aria-label={ariaLabel}
         attributionControl={false}
         center={[view.centre[0], view.centre[1]]}
+        locale={mapLocale}
         styles={MAP_STYLES}
         theme={mode}
         workerUrl={mapWorkerUrl}
@@ -1200,7 +1257,7 @@ export function OversightMap({
                   : "top-right"
             }
           >
-            <Map.ZoomControl />
+            <ZoomControls />
           </Map.Controls>
         )}
         {children}

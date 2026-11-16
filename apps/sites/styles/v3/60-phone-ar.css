@@ -240,8 +240,7 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .ax .st-wbtn:hover,
-  .ax a.st-badge:hover {
+  .ax .st-wbtn:hover {
     filter: brightness(0.94);
   }
   .ax .w9-gal a:hover {

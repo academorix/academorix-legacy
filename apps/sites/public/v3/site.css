@@ -466,9 +466,6 @@
 .ax .st-group-h{display:flex;align-items:center;gap:12px;padding-block-end:16px;margin-block-end:20px;border-block-end:1px solid var(--st-line-soft)}
 .ax .st-group-h .st-sport-ic{width:44px;height:44px}
 .ax .st-group-h .st-sport-ic .ic{width:24px;height:24px}
-.ax .st-badges{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.ax a.st-badge{display:inline-flex;border-radius:var(--radius);text-decoration:none}
-.ax .st-badge img{display:block;height:44px;width:auto}
 .ax .st-appline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 32px;padding-block:24px;border-block-end:1px solid var(--separator)}
 .ax .st-appline-w{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ax .st-appline-w b{font:600 var(--st-fs-body)/1.3 var(--font-sans);color:var(--foreground)}
@@ -720,7 +717,7 @@ html.ax{scroll-padding-top:16px}
 .ax [lang="ar"] *,.ax[lang="ar"] *{hyphens:manual}
 .ax .st-btn-ghost:active,.ax .st-btn-quiet:active,.ax .st-nav a:active,.ax .st-lang:active,.ax .st-menu a:active,.ax .st-menubtn:active,.ax .st-q>summary:active,.ax .st-daypick>a:active,.ax a.chip:not(.on):active,.ax a.st-slot:active{background:color-mix(in oklab,var(--foreground) 10%,var(--st-ground))}
 .ax .st-foot-links a:active,.ax .st-langs a:active,.ax .st-crumbs a:active,.ax a.st-link:active{text-decoration:underline;text-underline-offset:3px}
-@media (hover: hover){.ax .st-menu .st-menu-langs>a:hover{background:var(--st-ground-2)}.ax .st-menu a[aria-current]:hover{background:var(--accent-soft)}.ax .st-phone .st-lweek a.st-slot:hover{background:var(--st-ground-2)}.ax .st-menu a:hover,.ax .st-menu .st-menu-i:hover{background:var(--st-ground-2)}.ax .st-foot-bottom a:hover,.ax .w9-lb a:hover{text-decoration:underline;text-underline-offset:3px}.ax a.st-badge:hover{filter:brightness(0.94)}.ax .w9-gal a:hover{box-shadow:0 0 0 2px var(--link)}.ax .st-logo:hover b{text-decoration:underline;text-underline-offset:3px}}
+@media (hover: hover){.ax .st-menu .st-menu-langs>a:hover{background:var(--st-ground-2)}.ax .st-menu a[aria-current]:hover{background:var(--accent-soft)}.ax .st-phone .st-lweek a.st-slot:hover{background:var(--st-ground-2)}.ax .st-menu a:hover,.ax .st-menu .st-menu-i:hover{background:var(--st-ground-2)}.ax .st-foot-bottom a:hover,.ax .w9-lb a:hover{text-decoration:underline;text-underline-offset:3px}.ax .w9-gal a:hover{box-shadow:0 0 0 2px var(--link)}.ax .st-logo:hover b{text-decoration:underline;text-underline-offset:3px}}
 .ax .st-nav a[aria-current="page"]{background:var(--accent-soft)}
 .ax .st-announce :focus-visible,.ax .st-foot :focus-visible{outline-color:var(--link)}
 .ax .st-hero-photo :focus-visible{outline-color:var(--white)}
@@ -873,7 +870,6 @@ html.ax{scroll-padding-top:16px}
 @media (hover: hover){.ax .st-seg>button:hover:not([aria-checked="true"]),.ax .st-seg-m>button:hover:not([aria-checked="true"]){background:color-mix(in oklab,var(--foreground) 12%,transparent);color:var(--foreground)}}
 @media (min-width: 768px){.ax .st-foot-sw .st-foot-top{grid-template-columns:minmax(0,2.6fr) repeat(3,minmax(0,1fr))}.ax .st-foot-sw .st-langs{gap:4px 14px}}
 .ax .ic.st-xm{width:14px;height:14px;flex:none}
-.ax a.st-badge{align-items:center;gap:6px}
 .ax .st-ilink .st-xm{margin-inline-start:4px;vertical-align:-2px}
 .ax a.st-link:has(.ic.dir){gap:8px}
 .ax a.st-link .ic.dir{margin-block-start:2px;transition:translate 140ms ease}

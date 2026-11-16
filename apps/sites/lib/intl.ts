@@ -26,7 +26,7 @@ export const intl = (locale: SiteLocale | string): string => {
   return v === viewOf("en") && locale !== "en" ? locale : v.intl;
 };
 
-/** Minor-unit exponent (as `currencyExponent` in @academorix/domain: BHD, KWD, OMR, JOD = 3). */
+/** Minor-unit exponent (as `currencyExponent` in @academorix/domain: BHD, KWD, OMR, JOD = 3; a test pins the two tables equal). */
 const exponent = (currency: string): number =>
   ["BHD", "KWD", "OMR", "JOD"].includes(currency) ? 3 : 2;
 

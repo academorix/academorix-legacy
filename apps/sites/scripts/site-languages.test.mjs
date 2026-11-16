@@ -548,6 +548,49 @@ test("a classic (schema 1) site keeps en, ar and ru and serves no other prefix",
     assert.equal(/locales\.ts|LOCALE_VIEW/.test(read(...f.split("/"))), false, f);
 });
 
+test("siteMoney's currency digits are the domain's: the same exponent table, integer minor units", () => {
+  // lib/intl.ts takes type-only imports (the tests load it directly), so its copy of the exponent
+  // table is pinned to `currencyExponent` in @academorix/domain here: they can not drift apart.
+  const domain = readFileSync(
+    join(SITES, "..", "..", "packages", "academorix", "domain", "src", "billing.ts"),
+    "utf8",
+  );
+  const body = /export function currencyExponent\(currency: string\): number \{([\s\S]*?)\n\}/.exec(
+    domain,
+  )?.[1];
+  const three = /\[([^\]]+)\]\.includes\(currency\) \? 3 : 2/
+    .exec(body ?? "")?.[1]
+    .split(",")
+    .map((c) => c.trim().replaceAll('"', ""));
+  assert.ok(three && three.length >= 4, "the domain's three-digit currencies are found");
+  const ours = /\[([^\]]+)\]\.includes\(currency\) \? 3 : 2/
+    .exec(read("lib", "intl.ts"))?.[1]
+    .split(",")
+    .map((c) => c.trim().replaceAll('"', ""));
+  assert.deepEqual(ours, three, "the site's table is the domain's");
+  for (const c of three)
+    assert.match(siteMoney({ amountMinor: 12345, currency: c }), /^[A-Z]{3}.12\.345$/, c);
+  for (const c of ["AED", "SAR", "USD", "EUR"])
+    assert.match(siteMoney({ amountMinor: 12345, currency: c }), /^[A-Z]{3}.123\.45$/, c);
+});
+
+test("the footer's store badges are the app page's: the catalogue's words in the visited language, no English picture", () => {
+  const banner = read("components", "site", "app", "banner.tsx");
+  assert.match(banner, /<StoreBadges app=\{app\} ctx=\{ctx\} \/>/);
+  assert.equal(
+    /<img|badges\//.test(banner.slice(banner.indexOf("export function FootAppLine"))),
+    false,
+  );
+  assert.equal(
+    existsSync(join(SITES, "public", "v3", "badges")),
+    false,
+    "the English badge pictures are gone",
+  );
+  const parts = read("components", "site", "app", "parts.tsx");
+  assert.match(parts, /w\.appStoreSmall/);
+  assert.match(parts, /w\.playSmall/);
+});
+
 // --- the language menu --------------------------------------------------------------------------------------
 
 test("more than four languages are a menu (header, footer, phone), four or fewer stay as links; never a flag", () => {

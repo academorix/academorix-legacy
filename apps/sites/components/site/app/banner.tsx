@@ -6,7 +6,7 @@ import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { AppBannerEnhance } from "./banner-enhance";
 import { APPBAR_SCRIPT } from "./banner-script";
-import { AppIcon, appHref, appOf, appWords, getAppTitle } from "./parts";
+import { AppIcon, StoreBadges, appHref, appOf, appWords, getAppTitle } from "./parts";
 
 /*
  * The app banner on phones (canvas SiteAppBanner, EditorApp "Show the app banner on phones"): a
@@ -73,46 +73,20 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
 
 /**
  * The footer's app line (canvas SiteSectionsText "Footer app line", SiteTimetable, SiteLegal):
- * "Get the Elite Sports app", one line, and the stores' official badges as pictures.
+ * "Get the Elite Sports app", one line, and the two store badges (the same ones as the app page: the
+ * store's mark and the catalogue's words in the visited language, so an Arabic page has an Arabic badge).
  */
 export function FootAppLine({ ctx }: { ctx: SiteCtx }) {
   const app = appOf(ctx);
   if (!app) return null;
   const w = appWords(ctx);
-  const apple = /^\d{6,12}$/.test(app.appStoreId)
-    ? `https://apps.apple.com/app/id${app.appStoreId}`
-    : null;
-  const play = playUrl(app.playPackage, app.academy);
   return (
     <div className="st-appline">
       <div className="st-appline-w">
         <b>{getAppTitle(ctx, app)}</b>
         <span>{w.footLine}</span>
       </div>
-      <span className="st-badges">
-        {apple ? (
-          <ExtLink
-            className="st-badge"
-            href={apple}
-            label={fill(w.appStoreLabel, { app: app.name }, ctx.locale)}
-            rel="noopener noreferrer"
-            v2={ctx.v2}
-          >
-            <img alt="" height={40} src="/v3/badges/app-store.svg" width={120} />
-          </ExtLink>
-        ) : null}
-        {play ? (
-          <ExtLink
-            className="st-badge"
-            href={play}
-            label={fill(w.playLabel, { app: app.name }, ctx.locale)}
-            rel="noopener noreferrer"
-            v2={ctx.v2}
-          >
-            <img alt="" height={40} src="/v3/badges/google-play.svg" width={135} />
-          </ExtLink>
-        ) : null}
-      </span>
+      <StoreBadges app={app} ctx={ctx} />
     </div>
   );
 }

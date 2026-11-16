@@ -39,22 +39,6 @@
   width: 24px;
   height: 24px;
 }
-.ax .st-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-.ax a.st-badge {
-  display: inline-flex;
-  border-radius: var(--radius);
-  text-decoration: none;
-}
-.ax .st-badge img {
-  display: block;
-  height: 44px;
-  width: auto;
-}
 .ax .st-appline {
   display: flex;
   align-items: center;

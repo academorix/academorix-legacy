@@ -7,7 +7,6 @@ import {
   type SiteDocumentV2,
   type SiteLanguageRead,
   type SiteLanguageReadProblem,
-  type SiteLanguageReadRow,
   type SiteLocale,
 } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
@@ -114,7 +113,7 @@ export async function betaUnconfirmedLocales(doc: SiteDocumentV2): Promise<SiteL
 
 // --- Ops ---------------------------------------------------------------------------------------
 
-async function rows(): Promise<OpsWordLanguageView[]> {
+async function allLanguages(): Promise<OpsWordLanguageView[]> {
   const found = await withGlobal(await getOrm(), (em) =>
     em.execute<ReadRow[]>(
       `SELECT locale, reader_name, to_char(read_on, 'YYYY-MM-DD') AS read_on, recorded_by, recorded_name, recorded_at
@@ -157,7 +156,7 @@ export const opsSiteWordLanguages = api(
   async (): Promise<{ languages: OpsWordLanguageView[] }> =>
     opsGuard(async () => {
       await websiteOperator();
-      return { languages: await rows() };
+      return { languages: await allLanguages() };
     }),
 );
 
@@ -194,7 +193,7 @@ export const opsRecordLanguageRead = api(
           );
           resetNativeReads();
           await trailWebsiteAction(op, "site_words.language_read", `language ${locale} read`);
-          return { language: (await rows()).find((l) => l.locale === locale)! };
+          return { language: (await allLanguages()).find((l) => l.locale === locale)! };
         },
       );
     }),
@@ -230,7 +229,7 @@ export const opsClearLanguageRead = api(
               "site_words.language_read_cleared",
               `language ${locale} read taken back`,
             );
-          return { language: (await rows()).find((l) => l.locale === locale)! };
+          return { language: (await allLanguages()).find((l) => l.locale === locale)! };
         },
       );
     }),

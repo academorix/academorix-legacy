@@ -338,7 +338,7 @@ function Trend({ view }: { view: ParticipationView }) {
             fill="transparent"
             isAnimationActive={false}
             name={t("oversight.participation.trend.all")}
-            stroke="var(--brand-mark)"
+            stroke="var(--mark)"
             strokeWidth={2}
             type="monotone"
           />

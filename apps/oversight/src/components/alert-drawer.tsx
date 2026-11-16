@@ -184,7 +184,7 @@ export function AlertDrawerBody({ e }: { e: AlertEntity }) {
               <BarChart.XAxis dataKey="week" tickMargin={6} />
               <BarChart.Bar
                 dataKey="value"
-                fill="var(--brand-mark)"
+                fill="var(--mark)"
                 isAnimationActive={false}
                 maxBarSize={28}
                 radius={[2, 2, 0, 0]}

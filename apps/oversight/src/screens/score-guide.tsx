@@ -301,7 +301,7 @@ export function ScoreGuideBody({
               <BarChart.XAxis dataKey="month" tickMargin={6} />
               <BarChart.Bar
                 dataKey="score"
-                fill="var(--brand-mark)"
+                fill="var(--mark)"
                 isAnimationActive={false}
                 maxBarSize={32}
                 radius={[2, 2, 0, 0]}

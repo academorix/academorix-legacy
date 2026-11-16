@@ -2199,8 +2199,9 @@ tokens and components. What is its own:
   child never appears by name or picture; a named record shows only inside an approved request view.
 - **An authority's brand is one colour and a heading face**, turned into tokens by the theming
   package. Status chips, the privacy marks ("Fewer than N", "Hidden", "Too few to show a rate"),
-  the focus ring, data bars, map data colours and the Assistant's mark keep the Academorix colours
-  in every brand.
+  the focus ring, map data colours and the Assistant's mark keep the Academorix colours in every brand.
+  A data mark (bar, ring, line, chart series, progress) inside a white-labelled authority takes the authority's
+  colour or its band's status colour, never the Academorix lime (design lane, 16 Nov).
 - **Wall mode** (the command centre on a large screen): the same KPI, notice and list parts at a
   larger size, nothing under 18px, no control that needs a pointer besides the way back.
 - **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office

@@ -217,7 +217,7 @@ function History({ card }: { card: ScorecardView }) {
             fill="transparent"
             isAnimationActive={false}
             name={t("oversight.scorecard.score")}
-            stroke="var(--brand-mark)"
+            stroke="var(--mark)"
             strokeWidth={2}
             type="monotone"
           />

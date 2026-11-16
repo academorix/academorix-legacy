@@ -421,7 +421,7 @@ function ScoresByOffice({ data }: { data: OverviewView }) {
                 <BarChart.XAxis dataKey="bin" tickMargin={6} />
                 <BarChart.Bar
                   dataKey="count"
-                  fill="var(--brand-mark)"
+                  fill="var(--mark)"
                   isAnimationActive={false}
                   maxBarSize={22}
                   radius={[2, 2, 0, 0]}
@@ -677,7 +677,7 @@ function Trend({ data }: { data: OverviewView }) {
             fill="transparent"
             isAnimationActive={false}
             name={t("oversight.overview.median")}
-            stroke="var(--brand-mark)"
+            stroke="var(--mark)"
             strokeWidth={2}
             type="monotone"
           />

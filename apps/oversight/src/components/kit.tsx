@@ -301,7 +301,7 @@ export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest:
         style={{ width: `${(p.weight / widest) * 100}%` }}
       >
         <span
-          className={clsx("block h-full", p.gateFailed ? "bg-danger" : "bg-(--brand-mark)")}
+          className={clsx("block h-full", p.gateFailed ? "bg-danger" : "bg-mark")}
           style={{ width: `${(p.points / p.weight) * 100}%` }}
         />
       </span>
@@ -458,7 +458,8 @@ export function BandsBar({
 
 /**
  * A single-series data bar (design canvas cc-track): a share of a whole, with its accessible name.
- * Data colours are not part of an authority's brand: the bar keeps the Academorix colour.
+ * Inside an authority's brand a data mark takes the authority's own colour (`--mark`, past the theme
+ * engine's contrast gate in both modes), never the Academorix lime; a status uses its status colour.
  */
 export function DataBar({ share, label }: { share: number; label: string }) {
   return (
@@ -468,7 +469,7 @@ export function DataBar({ share, label }: { share: number; label: string }) {
       role="img"
     >
       <span
-        className="block h-full bg-(--brand-mark)"
+        className="block h-full bg-mark"
         style={{ width: `${Math.max(0, Math.min(100, share))}%` }}
       />
     </span>

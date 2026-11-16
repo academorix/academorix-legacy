@@ -35,8 +35,9 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    reaches the band, the active page's mark, main buttons, links and page titles: after the
    theme engine runs, every token but `--accent*`, `--link`, `--mark`, `--keyline` and
    `--font-display` is taken off again. Surfaces, text, lines, status chips, privacy marks, the
-   focus ring, data bars, map data colours and the Assistant's mark keep the Academorix colours
-   in every brand. Words on the brand colour use `text-accent-foreground`; a tile on it uses
+   focus ring, map data colours and the Assistant's mark keep the Academorix colours in every
+   brand. A data mark (a bar, ring, line, chart series or progress) takes the authority's colour
+   (`--mark`, `bg-mark`) or its band's status colour, never the Academorix lime. Words on the brand colour use `text-accent-foreground`; a tile on it uses
    `OrgTile tone="brand-reversed"`. "Powered by Academorix Oversight" sits at the foot of
    the rail, the sign-in panel and public pages, never in the band.
 7. **The strip** "Beta preview · sample data" is on every screen while the session's environment is

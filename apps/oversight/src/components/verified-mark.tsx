@@ -5,8 +5,9 @@ import { clsx } from "clsx";
  * `sp-vm`), never a round tick. One small inline drawing from tokens: a ring in the colour of
  * the surface underneath keeps it off a face, the shield is the brand lime on dark and the
  * grass green on light (`--verified-mark`), the check is the ink that reads on it
- * (`--verified-mark-ink`). Right to left the shield leans the other way and the check stays a
- * check. Colour is not the only signal: the shape and the name say it.
+ * (`--verified-mark-ink`). It is a mark, not a direction: it is never mirrored right to left, so the
+ * shield and the check read the same in every language. Colour is not the only signal: the shape
+ * and the name say it.
  */
 
 const SIZES = {
@@ -36,7 +37,7 @@ export function VerifiedMark({
       aria-hidden={label ? undefined : true}
       aria-label={label}
       className={clsx(
-        "verified-mark shrink-0 rtl:-scale-x-100",
+        "verified-mark shrink-0",
         SIZES[size],
         ring === "background" && "text-background",
         ring === "surface" && "text-surface",
@@ -53,7 +54,6 @@ export function VerifiedMark({
         points="26.9,11.5 88.5,11.5 80,54.6 43.8,88.5 18.4,54.6"
       />
       <path
-        className="origin-center [transform-box:fill-box] rtl:-scale-x-100"
         d="M36 43 L47.5 55 L68.5 31"
         fill="none"
         stroke="var(--verified-mark-ink)"

@@ -6,7 +6,7 @@ import type {
 } from "@academorix/oversight-api";
 import { useAcademySide, useAcademyViewers } from "@academorix/oversight-api/react";
 import { Check, CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
-import { useCallback, useEffect, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
@@ -196,7 +196,11 @@ export function AcademySideLayout() {
             <Notice
               title={t("oversight.academySide.intro", { authority: data.authority.shortName })}
             />
-            <Outlet context={data} />
+            {/* Its own boundary: a page that is still loading must not hide the header, whose
+                "Signed in as" picker would then lose its label for a moment. */}
+            <Suspense fallback={<Loading rows={6} />}>
+              <Outlet context={data} />
+            </Suspense>
           </div>
         ) : side.isError ? (
           <LoadError onRetry={() => void side.refetch()} />

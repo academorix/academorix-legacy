@@ -554,3 +554,51 @@ describe("tenancy isolation — staff official photos", () => {
     expect(rows[0]?.n).toBe(0);
   });
 });
+
+describe("tenancy isolation — add-ons", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+
+  beforeAll(async () => {
+    A = await provision("aa");
+    B = await provision("ab");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", source: "purchase" });
+  });
+
+  it("add-ons: B's own list never shows A's add-on, and B can't read, end or write one for A", async () => {
+    const mine = (w: typeof A) => tenancy.academyAddOns({ authData: w.owner });
+    expect((await mine(A)).addOns.find((x) => x.id === "own_domain")?.active).toBe(true);
+    expect((await mine(B)).addOns.find((x) => x.id === "own_domain")?.active).toBe(false);
+    const orm = await getOrm();
+    const count = (tenant: string) =>
+      withTenant(orm, { tenantID: tenant }, async (em) => {
+        const [c] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM tenant_add_ons WHERE add_on = 'own_domain'`,
+        );
+        return c!.n;
+      });
+    expect(await count(A.tenantId)).toBe(1);
+    expect(await count(B.tenantId)).toBe(0);
+    // B's transaction changes none of A's rows ...
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+      const u = (await em.execute(`UPDATE tenant_add_ons SET source = 'operator'`)) as unknown as {
+        affectedRows?: number;
+      };
+      const d = (await em.execute(`DELETE FROM tenant_add_ons`)) as unknown as {
+        affectedRows?: number;
+      };
+      return (u.affectedRows ?? 0) + (d.affectedRows ?? 0);
+    });
+    expect(touched).toBe(0);
+    // ... and can't write a row naming A (the policy's WITH CHECK).
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since) VALUES (?::uuid, 'white_label', 'purchase', now())`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow();
+    expect(await count(A.tenantId)).toBe(1);
+  });
+});

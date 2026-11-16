@@ -33,17 +33,17 @@
     "maplibre-gl": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:legacy",
+    "react-router": "catalog:",
     "recharts": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
-    "@types/node": "catalog:legacy",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "catalog:legacy",
+    "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:legacy2",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "wrangler": "catalog:"
   }

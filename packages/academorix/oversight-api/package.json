@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@tanstack/react-query": "catalog:",
-    "@types/node": "catalog:legacy2",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "react": "catalog:",
     "tsdown": "catalog:",

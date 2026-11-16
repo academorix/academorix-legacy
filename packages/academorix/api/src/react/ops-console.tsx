@@ -39,6 +39,12 @@ const opsRosterWrite: EndpointSpec = {
   invalidates: ["opsRoster", "opsTrail", "support"],
 };
 
+/** Invite an operator by email (roster `roster`): the roster and the trail are refetched. */
+export const useInviteOperator = () =>
+  useEndpointMutation(opsRosterWrite, (api, i: Parameters<typeof api.inviteOperator>[0]) =>
+    api.inviteOperator(i),
+  );
+
 export const useResetOperatorFactor = () =>
   useEndpointMutation(opsRosterWrite, (api, i: Parameters<typeof api.resetOperatorFactor>[0]) =>
     api.resetOperatorFactor(i),

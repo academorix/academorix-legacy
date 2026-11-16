@@ -87,6 +87,7 @@ export const operatorRosterFixture: Res<support.ServiceClient, "operatorRoster">
       capabilities: ["capabilities"],
       addedAt: "addedAt",
       you: false,
+      invitedUntil: null,
     },
   ],
 };

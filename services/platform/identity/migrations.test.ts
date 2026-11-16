@@ -31,6 +31,7 @@ describe("identity migrations", () => {
         "desktop_sign_in_codes",
         "jwks",
         "known_devices",
+        "operator_sign_in_requests",
         "sign_in_events",
         "signup_claims",
         "passkey",

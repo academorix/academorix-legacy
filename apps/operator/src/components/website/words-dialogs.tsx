@@ -186,12 +186,11 @@ export function RestoreDialog({
   return (
     <AlertDialog.Backdrop isOpen={version !== null} onOpenChange={(o) => (o ? null : onClose())}>
       <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[480px]">
+        <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           {version ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Icon status="accent" />
-                <AlertDialog.Heading>
+                <AlertDialog.Heading className="text-sm font-semibold">
                   {t("ops.words.restoreTitle", { version: version.version })}
                 </AlertDialog.Heading>
               </AlertDialog.Header>
@@ -223,7 +222,7 @@ export function RestoreDialog({
                 </div>
                 <ActionError error={error} />
               </AlertDialog.Body>
-              <AlertDialog.Footer>
+              <AlertDialog.Footer className="justify-between">
                 <Button slot="close" variant="tertiary">
                   {t("ops.tenants.cancel")}
                 </Button>
@@ -344,10 +343,11 @@ export function ReseedDialog({
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : onClose())}>
       <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[480px]">
+        <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           <AlertDialog.Header>
-            <AlertDialog.Icon status="accent" />
-            <AlertDialog.Heading>{t("ops.words.reseedTitle")}</AlertDialog.Heading>
+            <AlertDialog.Heading className="text-sm font-semibold">
+              {t("ops.words.reseedTitle")}
+            </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             <p className="text-sm text-muted">{t("ops.words.reseedBody")}</p>
@@ -371,7 +371,7 @@ export function ReseedDialog({
             <p className="text-xs text-muted">{t("ops.words.reseedRecorded")}</p>
             <ActionError error={error} />
           </AlertDialog.Body>
-          <AlertDialog.Footer>
+          <AlertDialog.Footer className="justify-between">
             <Button slot="close" variant="tertiary">
               {t("ops.tenants.cancel")}
             </Button>

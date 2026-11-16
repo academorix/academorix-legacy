@@ -16,7 +16,7 @@ export function ArrowMark() {
       aria-hidden
       className="inline-flex motion-safe:transition-transform motion-safe:duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1 rtl:group-hover:-translate-x-1 rtl:group-focus-visible:-translate-x-1"
     >
-      <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+      <ArrowRight aria-hidden className="size-4 text-mark rtl:-scale-x-100" />
     </span>
   );
 }

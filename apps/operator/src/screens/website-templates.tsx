@@ -1,17 +1,10 @@
-import { ArrowUpFromLine, Check, ChevronDown, Plus, Xmark } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Plus, Xmark } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import {
-  Button,
-  Dropdown,
-  Label,
-  SearchField,
-  ToggleButton,
-  ToggleButtonGroup,
-  toast,
-} from "@heroui/react";
+import { Button, Dropdown, Label, toast } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { AddPill, ListSearch, onSlashFocus, PageInfo, Seg } from "@/components/website/controls";
 import {
   CopyDialog,
   PublishDrawer,
@@ -56,7 +49,11 @@ export function TemplatesScreen() {
   const load = useTemplatesLoad();
   const { t } = useI18n();
   const head = (
-    <PageHeader description={t("ops.templates.description")} title={t("ops.templates.title")} />
+    <PageHeader
+      description={t("ops.templates.description")}
+      info={<PageInfo label={t("ops.templates.title")} text={t("ops.templates.about")} />}
+      title={t("ops.templates.title")}
+    />
   );
   if (load.status === "loading")
     return (
@@ -119,14 +116,7 @@ function TemplatesReady({
 
   // "/" focuses the search, as on every list.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
-        return;
-      e.preventDefault();
-      searchRef.current?.focus();
-    };
+    const onKey = onSlashFocus(() => searchRef.current?.focus());
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
@@ -275,7 +265,11 @@ function TemplatesReady({
 
   return (
     <div className="space-y-4">
-      <PageHeader description={t("ops.templates.description")} title={t("ops.templates.title")}>
+      <PageHeader
+        description={t("ops.templates.description")}
+        info={<PageInfo label={t("ops.templates.title")} text={t("ops.templates.about")} />}
+        title={t("ops.templates.title")}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileInput}
@@ -303,7 +297,7 @@ function TemplatesReady({
                   );
             }}
           />
-          <Button size="sm" variant="secondary" onPress={() => fileInput.current?.click()}>
+          <Button size="sm" variant="outline" onPress={() => fileInput.current?.click()}>
             <ArrowUpFromLine aria-hidden className="size-4" />
             {t("ops.templates.import")}
           </Button>
@@ -314,38 +308,26 @@ function TemplatesReady({
         </div>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchField
-          aria-label={t("ops.templates.search")}
-          className="w-full sm:w-72"
-          name="search"
+      <div
+        aria-label={t("ops.templates.toolbarLabel")}
+        className="flex flex-wrap items-center gap-2"
+        role="toolbar"
+      >
+        <ListSearch
+          inputRef={searchRef}
+          label={t("ops.templates.search")}
           value={search}
           onChange={setSearch}
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input ref={searchRef} placeholder={t("ops.templates.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        <ToggleButtonGroup
-          disallowEmptySelection
-          aria-label={t("ops.templates.statusLabel")}
-          selectedKeys={[status]}
-          selectionMode="single"
-          size="sm"
-          onSelectionChange={(keys) => {
-            const next = [...keys][0] as TemplateFilter | undefined;
-            if (next) setParam({ status: next === "all" ? null : next });
-          }}
-        >
-          {STATUS_FILTERS.map((s, i) => (
-            <ToggleButton key={s} id={s}>
-              {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-              {t(`ops.templates.filter.${s}`, { count: format.number(counts[s]) })}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        />
+        <Seg
+          label={t("ops.templates.statusLabel")}
+          options={STATUS_FILTERS.map((s) => ({
+            id: s,
+            label: t(`ops.templates.filter.${s}`, { count: format.number(counts[s]) }),
+          }))}
+          value={status}
+          onChange={(next) => setParam({ status: next === "all" ? null : next })}
+        />
         <FilterMenu
           clearLabel={t("ops.templates.anySportOption")}
           label={t("ops.templates.filterSport")}
@@ -360,24 +342,16 @@ function TemplatesReady({
           value={language}
           onChange={(v) => setParam({ language: v })}
         />
-        <ToggleButtonGroup
-          disallowEmptySelection
-          aria-label={t("ops.templates.viewLabel")}
+        <Seg
           className="ms-auto"
-          selectedKeys={[list ? "list" : "cards"]}
-          selectionMode="single"
-          size="sm"
-          onSelectionChange={(keys) => {
-            const next = [...keys][0];
-            if (next) setParam({ view: next === "list" ? "list" : null });
-          }}
-        >
-          <ToggleButton id="cards">{t("ops.templates.viewCards")}</ToggleButton>
-          <ToggleButton id="list">
-            <ToggleButtonGroup.Separator />
-            {t("ops.templates.viewList")}
-          </ToggleButton>
-        </ToggleButtonGroup>
+          label={t("ops.templates.viewLabel")}
+          options={[
+            { id: "cards", label: t("ops.templates.viewCards") },
+            { id: "list", label: t("ops.templates.viewList") },
+          ]}
+          value={list ? "list" : "cards"}
+          onChange={(next) => setParam({ view: next === "list" ? "list" : null })}
+        />
       </div>
 
       {shown.length === 0 ? (
@@ -503,19 +477,7 @@ function FilterMenu({
   const chosen = options.find((o) => o.id === value);
   return (
     <Dropdown>
-      <Button
-        className="border border-dashed border-separator"
-        size="sm"
-        variant={chosen ? "secondary" : "ghost"}
-      >
-        {chosen ? (
-          <Check aria-hidden className="size-4" />
-        ) : (
-          <Plus aria-hidden className="size-4" />
-        )}
-        {chosen ? `${label}: ${chosen.label}` : label}
-        <ChevronDown aria-hidden className="size-4" />
-      </Button>
+      <AddPill chosen={chosen?.label} label={label} />
       <Dropdown.Popover placement="bottom start">
         <Dropdown.Menu
           aria-label={label}

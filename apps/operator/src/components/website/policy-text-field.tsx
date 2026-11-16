@@ -148,7 +148,13 @@ export function PolicyTextField({
             </Button>
           ))}
         </div>
-        <TextArea ref={ref} dir={locale === "ar" ? "rtl" : "ltr"} lang={locale} rows={5} />
+        <TextArea
+          ref={ref}
+          className="resize-y"
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          lang={locale}
+          rows={5}
+        />
         <p className="text-xs text-muted">{hint}</p>
         <FieldError>{error}</FieldError>
       </TextField>

@@ -38,12 +38,21 @@ export function DetailDrawer({
           className={`flex h-full max-w-[calc(100vw-2rem)] flex-col ${wide ? "w-[640px]" : "w-[440px]"}`}
         >
           <Drawer.CloseTrigger aria-label={t("ops.drawer.close")} />
-          <Drawer.Header>
+          <Drawer.Header className="border-b border-separator">
             {eyebrow ? <p className="text-xs text-muted">{eyebrow}</p> : null}
-            <Drawer.Heading id={headingId}>{title}</Drawer.Heading>
+            <Drawer.Heading
+              className="font-heading text-xl font-extrabold uppercase leading-tight"
+              id={headingId}
+            >
+              {title}
+            </Drawer.Heading>
           </Drawer.Header>
           <Drawer.Body className="min-h-0 flex-1 space-y-4 overflow-y-auto">{children}</Drawer.Body>
-          {footer ? <Drawer.Footer className="flex flex-wrap gap-2">{footer}</Drawer.Footer> : null}
+          {footer ? (
+            <Drawer.Footer className="flex flex-wrap justify-between gap-2 border-t border-separator">
+              {footer}
+            </Drawer.Footer>
+          ) : null}
         </Drawer.Dialog>
       </Drawer.Content>
     </Drawer.Backdrop>

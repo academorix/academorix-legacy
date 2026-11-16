@@ -15,6 +15,8 @@ import { cutOff, lengthOf, WORD_LOCALES, type WordLocale } from "@/lib/words-tex
 import { isChanged, sameLimit, type PerLocale, type WordRow } from "@/lib/words-view";
 
 import { ArrowMark } from "./arrow-link";
+import { Card } from "./card";
+import { Tag } from "./controls";
 import type { SiteWordCheck } from "@academorix/domain";
 
 /*
@@ -53,86 +55,82 @@ export function WordsEditor({
   const problem = blocking[0] ?? null;
   const current: WordRow = { ...row, text };
   const missing = missingOf(row.key, text);
-  return (
-    <section
-      aria-label={t("ops.words.editorLabel")}
-      className="space-y-4 rounded-surface border border-separator bg-surface p-4"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold" dir="auto">
-              {text.en || row.key}
-            </h2>
-            {isChanged(current) ? (
-              <Chip size="sm" variant="soft">
-                <Pencil aria-hidden className="size-3" />
-                <Chip.Label>{t("ops.words.draftChanged")}</Chip.Label>
-              </Chip>
-            ) : null}
-            {missing.length > 0 ? (
-              <Chip color="warning" size="sm" variant="soft">
-                <TriangleExclamation aria-hidden className="size-3" />
-                <Chip.Label>
-                  {missing.length === 1
-                    ? t("ops.words.languageMissing", {
-                        language: t(`ops.words.lang.${missing[0]!}`),
-                      })
-                    : t("ops.words.languagesMissing", { count: missing.length })}
-                </Chip.Label>
-              </Chip>
-            ) : null}
-          </div>
-          <code className="block text-xs text-muted" dir="ltr">
-            {row.key}
-          </code>
+  const header = (
+    <>
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold" dir="auto">
+            {text.en || row.key}
+          </h2>
+          {isChanged(current) ? (
+            <Chip size="sm" variant="soft">
+              <Pencil aria-hidden className="size-3" />
+              <Chip.Label>{t("ops.words.draftChanged")}</Chip.Label>
+            </Chip>
+          ) : null}
+          {missing.length > 0 ? (
+            <Chip color="warning" size="sm" variant="soft">
+              <TriangleExclamation aria-hidden className="size-3" />
+              <Chip.Label>
+                {missing.length === 1
+                  ? t("ops.words.languageMissing", {
+                      language: t(`ops.words.lang.${missing[0]!}`),
+                    })
+                  : t("ops.words.languagesMissing", { count: missing.length })}
+              </Chip.Label>
+            </Chip>
+          ) : null}
         </div>
-        <Dropdown>
-          <Button
-            isIconOnly
-            aria-label={t("ops.words.moreFor", { key: row.key })}
-            size="sm"
-            variant="ghost"
-          >
-            <Ellipsis aria-hidden className="size-4" />
-          </Button>
-          <Dropdown.Popover placement="bottom end">
-            <Dropdown.Menu aria-label={t("ops.words.moreFor", { key: row.key })}>
-              <Dropdown.Item
-                id="back"
-                isDisabled={locked || !isChanged(current)}
-                textValue={t("ops.words.backToLive")}
-                onAction={onBackToLive}
-              >
-                <Label>{t("ops.words.backToLive")}</Label>
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown.Popover>
-        </Dropdown>
+        <code className="block font-mono text-xs text-muted" dir="ltr">
+          {row.key}
+        </code>
       </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-        <span className="text-muted">{t("ops.words.usedIn")}</span>
+      <Dropdown>
+        <Button
+          isIconOnly
+          aria-label={t("ops.words.moreFor", { key: row.key })}
+          className="size-7 min-h-0 min-w-0"
+          size="sm"
+          variant="ghost"
+        >
+          <Ellipsis aria-hidden className="size-4" />
+        </Button>
+        <Dropdown.Popover placement="bottom end">
+          <Dropdown.Menu aria-label={t("ops.words.moreFor", { key: row.key })}>
+            <Dropdown.Item
+              id="back"
+              isDisabled={locked || !isChanged(current)}
+              textValue={t("ops.words.backToLive")}
+              onAction={onBackToLive}
+            >
+              <Label>{t("ops.words.backToLive")}</Label>
+            </Dropdown.Item>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    </>
+  );
+  return (
+    <Card bodyClassName="space-y-3 p-4" header={header} label={t("ops.words.editorLabel")}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px]">
+        <span className="text-xs text-muted">{t("ops.words.usedIn")}</span>
         {row.usedIn.map((u) => (
-          <Chip key={u} size="sm" variant="secondary">
-            <Chip.Label>{t.dynamic(`ops.words.place.${u}`, u)}</Chip.Label>
-          </Chip>
+          <Tag key={u}>{t.dynamic(`ops.words.place.${u}`, u)}</Tag>
         ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="inline-flex items-center gap-2 font-semibold">
-          <Person aria-hidden className="size-4" />
+        <span className="grow" />
+        <span className="inline-flex items-center gap-1.5 font-semibold">
+          <Person aria-hidden className="size-3.5" />
           {t("ops.words.overridden", { count: row.overrides })}
         </span>
         {row.overrides > 0 ? (
-          <Button className="group" size="sm" variant="ghost" onPress={onSeeWhich}>
+          <Button className="group -ms-1" size="sm" variant="ghost" onPress={onSeeWhich}>
             {t("ops.words.seeWhich")}
             <ArrowMark />
           </Button>
         ) : null}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         {WORD_LOCALES.map((l) => (
           <LocaleField
             key={l}
@@ -171,8 +169,8 @@ export function WordsEditor({
           <span>{t("ops.words.sendOff")}</span>
         </div>
       ) : (
-        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm text-muted">
-          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 text-xs text-muted">
+          <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <p>
             {sameLimit(limits)
               ? t("ops.words.limitSame", {
@@ -205,7 +203,7 @@ export function WordsEditor({
           </Button>
         </div>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -250,12 +248,12 @@ function LocaleField({
       onChange={onChange}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label className="inline-flex min-w-0 items-center gap-1">
+        <Label className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
           {t(rtl ? "ops.words.lang.ar.rtl" : `ops.words.lang.${locale}`)}
           {changed ? (
             <Pencil
               aria-label={t("ops.words.changedMark")}
-              className="size-3 text-muted"
+              className="size-3 text-mark"
               role="img"
             />
           ) : null}
@@ -272,8 +270,7 @@ function LocaleField({
       </div>
       <TextArea
         aria-describedby={`${id}-count`}
-        className="resize-none border border-border bg-surface"
-        variant="secondary"
+        className="min-h-[72px]"
         dir={rtl ? "rtl" : "ltr"}
         lang={locale}
         placeholder={

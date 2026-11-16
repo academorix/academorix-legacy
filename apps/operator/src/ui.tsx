@@ -35,6 +35,7 @@ import { useT } from "./lib/i18n";
 export function PageHeader({
   title,
   badge,
+  info,
   description,
   actions,
   children,
@@ -42,6 +43,8 @@ export function PageHeader({
   title: string;
   /** Shown next to the title, e.g. an academy's lifecycle. */
   badge?: ReactNode;
+  /** The info icon right after the title (boards: Website words, Starter templates). */
+  info?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
@@ -50,10 +53,13 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+          <span className="flex items-center gap-2">
+            <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+            {info}
+          </span>
           {badge}
         </div>
-        {description ? <p className="max-w-3xl text-sm text-muted">{description}</p> : null}
+        {description ? <p className="max-w-4xl text-sm text-muted">{description}</p> : null}
       </div>
       {children}
       {actions ? <PageActions>{actions}</PageActions> : null}

@@ -15,6 +15,8 @@ import type { SiteTemplateColour } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
 import { useI18n } from "@/lib/i18n";
+
+import { Tag } from "./controls";
 import { listJoin } from "@/lib/list-join";
 import { sportLabel } from "@/lib/sport-label";
 import { shortDay } from "@/lib/website-dates";
@@ -126,24 +128,33 @@ export function LanguageChips({ ready }: { ready: Card["ready"] }) {
         const name = t(`ops.words.lang.${l}`);
         return (
           <li key={l}>
-            <Chip
-              color={pct >= 100 ? "default" : pct > 0 ? "warning" : "danger"}
-              size="sm"
-              variant="secondary"
-            >
+            <Tag tone={pct >= 100 ? "plain" : pct > 0 ? "warning" : "danger"}>
               {pct >= 100 ? (
-                <Check aria-hidden className="size-3" />
+                <Check aria-hidden />
               ) : pct > 0 ? (
-                <TriangleExclamation aria-hidden className="size-3" />
+                <TriangleExclamation aria-hidden />
               ) : (
-                <Xmark aria-hidden className="size-3" />
+                <Xmark aria-hidden />
               )}
-              <Chip.Label>{pct >= 100 ? name : `${name} ${pct}%`}</Chip.Label>
-            </Chip>
+              {pct >= 100 ? name : `${name} ${pct}%`}
+            </Tag>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** The first number in a line in the foreground weight ("Used by **3** academies"); no number, no change. */
+function BoldNumber({ text }: { text: string }) {
+  const m = /[\d\u0660-\u0669]+/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, m.index)}
+      <b className="font-semibold tabular-nums text-foreground">{m[0]}</b>
+      {text.slice(m.index + m[0].length)}
+    </>
   );
 }
 
@@ -171,11 +182,9 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
           <StatusChip status={card.status} />
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">{t("ops.templates.suits")}</span>
+          <span className="text-xs text-muted">{t("ops.templates.suits")}</span>
           {suits.map((s) => (
-            <Chip key={s} size="sm" variant="secondary">
-              <Chip.Label>{s}</Chip.Label>
-            </Chip>
+            <Tag key={s}>{s}</Tag>
           ))}
         </div>
         <div className="text-sm">
@@ -192,7 +201,7 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">{t("ops.templates.languages")}</span>
+          <span className="text-xs text-muted">{t("ops.templates.languages")}</span>
           <LanguageChips ready={card.ready} />
         </div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-separator pt-3">
@@ -204,12 +213,14 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
                   ? t("ops.templates.draftEdited", { version: card.draft ?? "", at: stamp })
                   : t("ops.templates.retiredOn", { version: card.version ?? 0, at: stamp })}
             </p>
-            <p className="text-muted">{t("ops.templates.usedBy", { count: card.usedBy })}</p>
+            <p className="text-xs text-muted">
+              <BoldNumber text={t("ops.templates.usedBy", { count: card.usedBy })} />
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {retired ? (
               <>
-                <Button size="sm" variant="secondary" onPress={() => actions.onVersions(card)}>
+                <Button size="sm" variant="outline" onPress={() => actions.onVersions(card)}>
                   {t("ops.templates.versions")}
                 </Button>
                 <Button size="sm" variant="secondary" onPress={() => actions.onBringBack(card)}>
@@ -218,7 +229,7 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
               </>
             ) : (
               <>
-                <Button size="sm" variant="secondary" onPress={() => actions.onEdit(card)}>
+                <Button size="sm" variant="outline" onPress={() => actions.onEdit(card)}>
                   {t("ops.templates.edit")}
                 </Button>
                 {card.status === "draft" ? (
@@ -236,6 +247,7 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
               <Button
                 isIconOnly
                 aria-label={t("ops.templates.moreFor", { name: card.name })}
+                className="size-7 min-h-0 min-w-0"
                 size="sm"
                 variant="ghost"
               >

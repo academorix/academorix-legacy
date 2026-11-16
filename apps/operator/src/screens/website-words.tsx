@@ -3,11 +3,12 @@ import {
   ArrowRotateRight,
   CircleExclamation,
   Clock,
+  Ellipsis,
   Pencil,
   TriangleExclamation,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, Chip, SearchField, ToggleButton, ToggleButtonGroup, toast } from "@heroui/react";
+import { Button, Chip, Dropdown, Label, toast } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -17,6 +18,13 @@ import {
   ReseedDialog,
   RestoreDialog,
 } from "@/components/website/words-dialogs";
+import {
+  ListSearch,
+  onSlashFocus,
+  PageInfo,
+  PillGroup,
+  PillSwitch,
+} from "@/components/website/controls";
 import { WordsEditor } from "@/components/website/words-editor";
 import { WordsList } from "@/components/website/words-list";
 import {
@@ -97,7 +105,11 @@ function WordsPageShell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
   return (
     <div className="space-y-4">
-      <PageHeader description={t("ops.words.description")} title={t("ops.words.title")} />
+      <PageHeader
+        description={t("ops.words.description")}
+        info={<PageInfo label={t("ops.words.title")} text={t("ops.words.about")} />}
+        title={t("ops.words.title")}
+      />
       {children}
     </div>
   );
@@ -129,6 +141,13 @@ function WordsReady({
   );
   const [failure, setFailure] = useState<unknown>(null);
   const [exporting, setExporting] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  // "/" focuses the search, as on every list.
+  useEffect(() => {
+    const onKey = onSlashFocus(() => searchRef.current?.focus());
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const [seeWhich, setSeeWhich] = useState<{ key: string; text: string } | null>(null);
   const overriders = useOverriders(seeWhich?.key ?? null);
   const [reseeding, setReseeding] = useState(false);
@@ -245,17 +264,38 @@ function WordsReady({
     );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader
         description={t("ops.words.descriptionCount", { count: format.number(counts.all) })}
+        info={<PageInfo label={t("ops.words.title")} text={t("ops.words.about")} />}
         title={t("ops.words.title")}
       >
         <div className="flex flex-wrap items-center gap-2">
           {draft ? draftChip : null}
+          <Dropdown>
+            <Button isIconOnly aria-label={t("ops.words.moreWords")} size="sm" variant="ghost">
+              <Ellipsis aria-hidden className="size-4" />
+            </Button>
+            <Dropdown.Popover placement="bottom end">
+              <Dropdown.Menu aria-label={t("ops.words.moreWords")}>
+                <Dropdown.Item
+                  id="reseed"
+                  textValue={t("ops.words.reseed")}
+                  onAction={() => {
+                    setFailure(null);
+                    setReseeding(true);
+                  }}
+                >
+                  <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                  <Label>{t("ops.words.reseed")}</Label>
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
           <Button
             isPending={exporting}
             size="sm"
-            variant="secondary"
+            variant="outline"
             onPress={() => {
               setExporting(true);
               actions
@@ -266,17 +306,6 @@ function WordsReady({
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("ops.words.export")}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              setFailure(null);
-              setReseeding(true);
-            }}
-          >
-            <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            {t("ops.words.reseed")}
           </Button>
           {locked ? null : (
             <Button
@@ -298,55 +327,43 @@ function WordsReady({
         </div>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchField
-          aria-label={t("ops.words.search")}
-          className="w-full sm:w-72"
-          name="search"
+      <div
+        aria-label={t("ops.words.toolbarLabel")}
+        className="flex flex-wrap items-center gap-2"
+        role="toolbar"
+      >
+        <ListSearch
+          inputRef={searchRef}
+          label={t("ops.words.search")}
           value={search}
           onChange={(v) => {
             setSearch(v);
             setParam({ page: null });
           }}
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("ops.words.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        <ToggleButtonGroup
-          disallowEmptySelection
-          aria-label={t("ops.words.filterLabel")}
-          className="flex-wrap"
-          selectedKeys={[filter === "missing" ? "none" : filter]}
-          selectionMode="single"
-          size="sm"
-          onSelectionChange={(keys) => {
-            const next = [...keys][0] as WordFilter | undefined;
-            if (next) setParam({ group: next === "all" ? null : next, page: null });
-          }}
-        >
-          {(["all", ...WORD_GROUPS] as const)
+        />
+        <PillGroup
+          label={t("ops.words.filterLabel")}
+          options={(["all", ...WORD_GROUPS] as const)
             .filter((g) => g === "all" || counts.byGroup[g] > 0)
-            .map((g, i) => (
-              <ToggleButton key={g} id={g}>
-                {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-                {g === "all"
+            .map((g) => ({
+              id: g,
+              label:
+                g === "all"
                   ? t("ops.words.filter.all", { count: format.number(counts.all) })
-                  : t(`ops.words.group.${g}.many`, { count: format.number(counts.byGroup[g]) })}
-              </ToggleButton>
-            ))}
-        </ToggleButtonGroup>
-        <ToggleButton
-          className="ms-auto"
-          isSelected={filter === "missing"}
-          size="sm"
-          onChange={(on) => setParam({ group: on ? "missing" : null, page: null })}
-        >
-          <TriangleExclamation aria-hidden className="size-4" />
-          {t("ops.words.filter.missing", { count: format.number(counts.missing) })}
-        </ToggleButton>
+                  : t(`ops.words.group.${g}.many`, { count: format.number(counts.byGroup[g]) }),
+            }))}
+          value={filter === "missing" ? "none" : filter}
+          onChange={(next) => setParam({ group: next === "all" ? null : next, page: null })}
+        />
+        <span className="ms-auto">
+          <PillSwitch
+            isSelected={filter === "missing"}
+            onChange={(on) => setParam({ group: on ? "missing" : null, page: null })}
+          >
+            <TriangleExclamation aria-hidden className="size-3.5" />
+            {t("ops.words.filter.missing", { count: format.number(counts.missing) })}
+          </PillSwitch>
+        </span>
       </div>
 
       {rows.length === 0 ? (
@@ -376,7 +393,7 @@ function WordsReady({
           </Empty>
         </section>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(360px,5fr)_7fr]">
+        <div className="grid items-start gap-3 lg:grid-cols-[440px_minmax(0,1fr)]">
           <WordsList
             from={range.from}
             page={range.page}
@@ -392,7 +409,7 @@ function WordsReady({
             }}
           />
           {selected ? (
-            <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-3">
               <WordsEditor
                 key={selected.key}
                 locked={locked}
@@ -415,7 +432,7 @@ function WordsReady({
                 onSeeWhich={() => setSeeWhich({ key: selected.key, text: selected.live.en })}
                 onShowMissing={() => setParam({ group: "missing", page: null })}
               />
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                 <VersionsCard canRestore={!locked} versions={versions} onRestore={setRestoring} />
                 <DiffCard changedCount={current.changes} row={selected} text={textFor(selected)} />
               </div>
@@ -428,7 +445,14 @@ function WordsReady({
                 />
               ) : (
                 <>
-                  {current.status === "rejected" ? <RejectedCard draft={current} /> : null}
+                  {current.status === "rejected" ? (
+                    <RejectedCard
+                      draft={current}
+                      onEdit={() =>
+                        document.querySelector<HTMLElement>("textarea[name=phrase-en]")?.focus()
+                      }
+                    />
+                  ) : null}
                   <SendCard
                     approverId={approverId}
                     approvers={load.approvers}

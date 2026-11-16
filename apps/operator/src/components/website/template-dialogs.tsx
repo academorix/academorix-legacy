@@ -325,12 +325,11 @@ export function RetireDialog({
   return (
     <AlertDialog.Backdrop isOpen={template !== null} onOpenChange={(o) => (o ? null : close())}>
       <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[480px]">
+        <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           {template ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Icon status="danger" />
-                <AlertDialog.Heading>
+                <AlertDialog.Heading className="text-sm font-semibold">
                   {t("ops.templates.retireTitle", { name: template.name })}
                 </AlertDialog.Heading>
               </AlertDialog.Header>
@@ -368,7 +367,7 @@ export function RetireDialog({
                 </TextField>
                 <ActionError error={error} />
               </AlertDialog.Body>
-              <AlertDialog.Footer>
+              <AlertDialog.Footer className="justify-between">
                 <Button slot="close" variant="tertiary">
                   {t("ops.tenants.cancel")}
                 </Button>
@@ -496,12 +495,11 @@ export function CopyDialog({
   return (
     <AlertDialog.Backdrop isOpen={template !== null} onOpenChange={(o) => (o ? null : close())}>
       <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[480px]">
+        <AlertDialog.Dialog className="rounded-surface sm:max-w-[480px]">
           {template ? (
             <>
               <AlertDialog.Header>
-                <AlertDialog.Icon status="accent" />
-                <AlertDialog.Heading>
+                <AlertDialog.Heading className="text-sm font-semibold">
                   {t("ops.templates.copyTitle", {
                     name: template.name,
                     version: template.version ?? template.draft ?? "",
@@ -532,7 +530,7 @@ export function CopyDialog({
                 <p className="text-sm text-muted">{t("ops.templates.copyNote")}</p>
                 <ActionError error={error} />
               </AlertDialog.Body>
-              <AlertDialog.Footer>
+              <AlertDialog.Footer className="justify-between">
                 <Button slot="close" variant="tertiary">
                   {t("ops.tenants.cancel")}
                 </Button>

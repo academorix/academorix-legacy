@@ -11,9 +11,9 @@ type Format = {
   time(value: Date | number | string, options?: Intl.DateTimeFormatOptions): string;
 };
 
-/** "10 Nov". */
+/** "10 Nov": the day, then the short month, in every language (the formatter's own order may be month first). */
 export const shortDay = (format: Format, at: string): string =>
-  format.date(at, { day: "numeric", month: "short", timeZone: DUBAI });
+  `${format.date(at, { day: "numeric", timeZone: DUBAI })} ${format.date(at, { month: "short", timeZone: DUBAI })}`;
 
 const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: DUBAI });
 

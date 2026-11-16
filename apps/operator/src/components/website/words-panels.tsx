@@ -7,7 +7,7 @@ import {
   Shield,
   CircleCheck,
 } from "@gravity-ui/icons";
-import { Button, Chip, Description, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Chip, Description, Input, Label, TextField } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { Picker } from "@/components/picker";
@@ -17,6 +17,7 @@ import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/lib/w
 import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
 
 import { ArrowMark } from "./arrow-link";
+import { Card } from "./card";
 
 /*
  * The panels around the editor on Ops → Website → Words: versions (restore an older one as a new
@@ -24,39 +25,6 @@ import { ArrowMark } from "./arrow-link";
  * second operator. A request that waits, and one that was rejected, replace the send card with
  * their own words (board states).
  */
-
-function Card({
-  icon,
-  title,
-  aside,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-base font-semibold">
-          <span
-            aria-hidden
-            className="grid size-8 place-items-center rounded-control border border-separator text-accent-soft-foreground"
-          >
-            {icon}
-          </span>
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 export function VersionsCard({
   versions,
@@ -71,25 +39,29 @@ export function VersionsCard({
   const { t, format } = useI18n();
   const stamp = (at: string) => moment(format, at, (time) => t("ops.words.today", { time }));
   return (
-    <Card icon={<ClockArrowRotateLeft className="size-4" />} title={t("ops.words.versions")}>
-      <ul aria-label={t("ops.words.versions")} className="flex flex-col gap-1">
+    <Card
+      bodyClassName="p-0"
+      icon={<ClockArrowRotateLeft className="size-4" />}
+      title={t("ops.words.versions")}
+    >
+      <ul aria-label={t("ops.words.versions")}>
         {versions.map((v) => (
           <li
             key={v.version}
-            className="flex items-center justify-between gap-3 rounded-control px-2 py-1.5"
+            className={`flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0 ${
+              v.state === "draft"
+                ? "bg-accent-soft shadow-[inset_3px_0_0_var(--mark)] rtl:shadow-[inset_-3px_0_0_var(--mark)]"
+                : ""
+            }`}
           >
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="w-10 text-sm font-bold tabular-nums">
-                {t("ops.words.versionNo", { version: v.version })}
-              </span>
-              <div className="min-w-0 text-sm">
-                <p className="truncate">{v.author}</p>
-                <p className="truncate text-xs text-muted">
-                  {v.state === "live"
-                    ? t("ops.words.approvedAt", { at: stamp(v.at) })
-                    : stamp(v.at)}
-                </p>
-              </div>
+            <span className="min-w-9 text-sm font-semibold tabular-nums">
+              {t("ops.words.versionNo", { version: v.version })}
+            </span>
+            <div className="min-w-0 grow text-[13px]">
+              <p className="truncate">{v.author}</p>
+              <p className="truncate text-xs tabular-nums text-muted">
+                {v.state === "live" ? t("ops.words.approvedAt", { at: stamp(v.at) }) : stamp(v.at)}
+              </p>
             </div>
             {v.state === "draft" ? (
               <Chip size="sm" variant="soft">
@@ -162,7 +134,7 @@ export function DiffCard({
   return (
     <Card
       aside={
-        <span className="text-xs text-muted">
+        <span className="shrink-0 whitespace-nowrap text-xs text-muted">
           {t("ops.words.diffCount", { count: format.number(changedCount) })}
         </span>
       }
@@ -215,25 +187,45 @@ export function SendCard({
   const { t } = useI18n();
   return (
     <Card icon={<Shield className="size-4" />} title={t("ops.words.sendTitle")}>
-      <p className="text-sm text-muted">{t("ops.words.sendRule")}</p>
-      <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
-        <Picker
-          description={approvers.length === 0 ? t("ops.words.noApprovers") : undefined}
-          label={t("ops.words.askLabel")}
-          options={[
-            { id: ANY_OPERATOR, label: t("ops.words.anyOperator") },
-            ...approvers.map((a) => ({ id: a.id, label: a.name })),
-          ]}
-          value={approverId ?? ANY_OPERATOR}
-          onChange={(id) => onApprover(id === null || id === ANY_OPERATOR ? null : id)}
-        />
-        <TextField name="note" value={note} onChange={onNote}>
-          <Label>{t("ops.words.noteLabel")}</Label>
-          <TextArea maxLength={noteMax} rows={2} />
-          <Description>{t("ops.words.noteHint")}</Description>
-        </TextField>
+      <div className="space-y-3">
+        <p className="text-sm text-muted">{t("ops.words.sendRule")}</p>
+        <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
+          <Picker
+            description={approvers.length === 0 ? t("ops.words.noApprovers") : undefined}
+            label={t("ops.words.askLabel")}
+            options={[
+              { id: ANY_OPERATOR, label: t("ops.words.anyOperator") },
+              ...approvers.map((a) => ({ id: a.id, label: a.name })),
+            ]}
+            value={approverId ?? ANY_OPERATOR}
+            onChange={(id) => onApprover(id === null || id === ANY_OPERATOR ? null : id)}
+          />
+          <TextField name="note" value={note} onChange={onNote}>
+            <Label>{t("ops.words.noteLabel")}</Label>
+            <Input maxLength={noteMax} />
+            <Description className="sr-only">{t("ops.words.noteHint")}</Description>
+          </TextField>
+        </div>
       </div>
     </Card>
+  );
+}
+
+/** "Draft v15" with "3 changes" under it, and the state chip at the end: the header of a request's cards. */
+function DraftHeader({ draft, chip }: { draft: WordsDraft; chip: ReactNode }) {
+  const { t, format } = useI18n();
+  return (
+    <>
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold">
+          {t("ops.words.draftTitle", { version: draft.version })}
+        </h2>
+        <p className="text-xs text-muted">
+          {t("ops.words.changesCount", { count: format.number(draft.changes) })}
+        </p>
+      </div>
+      {chip}
+    </>
   );
 }
 
@@ -252,67 +244,95 @@ export function WaitingCard({
   const { t, format } = useI18n();
   const who = draft.approverName ?? t("ops.words.anotherOperator");
   return (
-    <section
-      aria-label={t("ops.words.waitingFor", { name: who })}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
+    <Card
+      header={
+        <DraftHeader
+          chip={
+            <Chip color="warning" size="sm" variant="soft">
+              <Clock aria-hidden className="size-3" />
+              <Chip.Label>{t("ops.words.waitingFor", { name: who })}</Chip.Label>
+            </Chip>
+          }
+          draft={draft}
+        />
+      }
+      label={t("ops.words.waitingFor", { name: who })}
     >
-      <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm">
-        <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <div className="space-y-1">
-          <p className="font-semibold">
-            {t("ops.words.sentTo", {
-              name: who,
-              at: draft.sentAt
-                ? format.time(draft.sentAt, { hourCycle: "h23", timeZone: DUBAI })
-                : "",
-            })}
-          </p>
-          <p className="text-muted">{t("ops.words.cannotApproveOwn")}</p>
+      <div className="space-y-3">
+        <div className="flex items-start gap-3 rounded-control bg-surface-secondary p-3 text-sm">
+          <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <div className="space-y-1">
+            <p className="font-semibold">
+              {t("ops.words.sentTo", {
+                name: who,
+                at: draft.sentAt
+                  ? format.time(draft.sentAt, { hourCycle: "h23", timeZone: DUBAI })
+                  : "",
+              })}
+            </p>
+            <p className="text-muted">{t("ops.words.cannotApproveOwn")}</p>
+          </div>
+        </div>
+        <p className="text-sm text-muted">{t("ops.words.draftLocked")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button isPending={isPending} size="sm" variant="outline" onPress={onWithdraw}>
+            {t("ops.words.withdraw")}
+          </Button>
+          <Button className="group" size="sm" variant="ghost" onPress={onOpen}>
+            {t("ops.words.openApproval")}
+            <ArrowMark />
+          </Button>
         </div>
       </div>
-      <p className="text-sm text-muted">{t("ops.words.draftLocked")}</p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button isPending={isPending} size="sm" variant="secondary" onPress={onWithdraw}>
-          {t("ops.words.withdraw")}
-        </Button>
-        <Button className="group" size="sm" variant="ghost" onPress={onOpen}>
-          {t("ops.words.openApproval")}
-          <ArrowMark />
-        </Button>
-      </div>
-    </section>
+    </Card>
   );
 }
 
 /** A rejection with its reason: the draft opens again for edits. */
-export function RejectedCard({ draft }: { draft: WordsDraft }) {
+export function RejectedCard({ draft, onEdit }: { draft: WordsDraft; onEdit: () => void }) {
   const { t, format } = useI18n();
   return (
-    <section
-      aria-label={t("ops.words.rejected")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
+    <Card
+      header={
+        <DraftHeader
+          chip={
+            <Chip color="danger" size="sm" variant="soft">
+              <CircleExclamation aria-hidden className="size-3" />
+              <Chip.Label>{t("ops.words.rejected")}</Chip.Label>
+            </Chip>
+          }
+          draft={draft}
+        />
+      }
+      label={t("ops.words.rejected")}
     >
-      <div
-        className="flex items-start gap-3 rounded-control bg-danger-soft p-3 text-sm"
-        role="status"
-      >
-        <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
-        <div className="space-y-1">
-          <p className="font-semibold">
-            {t("ops.words.rejectedBy", {
-              name: draft.decidedBy ?? "",
-              at: draft.decidedAt
-                ? format.time(draft.decidedAt, { hourCycle: "h23", timeZone: DUBAI })
-                : "",
-            })}
-          </p>
-          {draft.reason ? (
-            <p className="text-muted" dir="auto">
-              {`“${draft.reason}”`}
+      <div className="space-y-3">
+        <div
+          className="flex items-start gap-3 rounded-control bg-danger-soft p-3 text-sm"
+          role="status"
+        >
+          <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+          <div className="space-y-1">
+            <p className="font-semibold">
+              {t("ops.words.rejectedBy", {
+                name: draft.decidedBy ?? "",
+                at: draft.decidedAt
+                  ? format.time(draft.decidedAt, { hourCycle: "h23", timeZone: DUBAI })
+                  : "",
+              })}
             </p>
-          ) : null}
+            {draft.reason ? (
+              <p className="text-muted" dir="auto">
+                {`“${draft.reason}”`}
+              </p>
+            ) : null}
+          </div>
         </div>
+        <Button size="sm" variant="outline" onPress={onEdit}>
+          <Pencil aria-hidden className="size-4" />
+          {t("ops.words.editDraft")}
+        </Button>
       </div>
-    </section>
+    </Card>
   );
 }

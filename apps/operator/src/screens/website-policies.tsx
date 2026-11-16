@@ -4,6 +4,7 @@ import { SITE_POLICY_SHOWN_IN, type SitePolicyRecordKind } from "@academorix/dom
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { PageInfo, Tag } from "@/components/website/controls";
 import { PolicyEditorDrawer } from "@/components/website/policy-editor";
 import { LoadFailed, NoWebsiteAccess } from "@/components/website/states";
 import { useI18n } from "@/lib/i18n";
@@ -26,7 +27,11 @@ export function PoliciesScreen() {
   const load = usePoliciesLoad();
   const { t } = useI18n();
   const head = (
-    <PageHeader description={t("ops.policies.description")} title={t("ops.policies.title")} />
+    <PageHeader
+      description={t("ops.policies.description")}
+      info={<PageInfo label={t("ops.policies.title")} text={t("ops.policies.about")} />}
+      title={t("ops.policies.title")}
+    />
   );
   if (load.status === "loading")
     return (
@@ -72,7 +77,11 @@ function PoliciesReady({
   const card = load.cards.find((c) => c.kind === editing) ?? null;
   return (
     <div className="space-y-4">
-      <PageHeader description={t("ops.policies.description")} title={t("ops.policies.title")} />
+      <PageHeader
+        description={t("ops.policies.description")}
+        info={<PageInfo label={t("ops.policies.title")} text={t("ops.policies.about")} />}
+        title={t("ops.policies.title")}
+      />
       <ul aria-label={t("ops.policies.title")} className="grid gap-4 lg:grid-cols-3">
         {load.cards.map((c) => (
           <li key={c.kind} className="h-full">
@@ -122,10 +131,10 @@ function PolicyCardView({
       className="flex h-full flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-3 text-base font-semibold">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
           <span
             aria-hidden
-            className="grid size-8 place-items-center rounded-control border border-separator text-accent-soft-foreground"
+            className="grid size-7 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--mark)_55%,transparent)]"
           >
             <FileText className="size-4" />
           </span>
@@ -166,24 +175,22 @@ function PolicyCardView({
         <p className="text-sm text-muted">{t("ops.policies.noTemplateBody")}</p>
       )}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted">{t("ops.policies.shownIn")}</span>
+        <span className="text-xs text-muted">{t("ops.policies.shownIn")}</span>
         {SITE_POLICY_SHOWN_IN[card.kind].map((place) => (
-          <Chip key={place} size="sm" variant="secondary">
-            <Chip.Label>{t.dynamic(`ops.policies.place.${place}`, place)}</Chip.Label>
-          </Chip>
+          <Tag key={place}>{t.dynamic(`ops.policies.place.${place}`, place)}</Tag>
         ))}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-separator pt-3">
         <Button
           isDisabled={card.versions.length === 0}
           size="sm"
-          variant="ghost"
+          variant="outline"
           onPress={onVersions}
         >
           <ClockArrowRotateLeft aria-hidden className="size-4" />
           {t("ops.policies.versions")}
         </Button>
-        <Button size="sm" variant="primary" onPress={onEdit}>
+        <Button size="sm" variant="secondary" onPress={onEdit}>
           <Pencil aria-hidden className="size-4" />
           {t("ops.policies.newVersion")}
         </Button>

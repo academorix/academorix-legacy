@@ -3,6 +3,8 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Chip } from "@heroui/react";
 
 import { useI18n } from "@/lib/i18n";
+
+import { Tag } from "./controls";
 import { isChanged, type WordRow } from "@/lib/words-view";
 
 /*
@@ -11,6 +13,17 @@ import { isChanged, type WordRow } from "@/lib/words-view";
  * differs from live carries "Edited"; one with a language still empty carries "No <language>":
  * icon and word, never colour alone.
  */
+/*
+ * The board's table: uppercase muted headings, no fill under them, and the open row as one lime
+ * strip (the whole row tinted, a 3 px mark at its start edge, mirrored in Arabic).
+ */
+const LIST_CLASS =
+  "rounded-surface [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted rtl:[&_th]:tracking-normal " +
+  "[&_tr[aria-selected=true]_td]:bg-accent-soft [&_tr[aria-selected=true]_td:first-child]:relative " +
+  "[&_tr[aria-selected=true]_td:first-child]:before:absolute [&_tr[aria-selected=true]_td:first-child]:before:inset-y-0 " +
+  "[&_tr[aria-selected=true]_td:first-child]:before:start-0 [&_tr[aria-selected=true]_td:first-child]:before:w-[3px] " +
+  "[&_tr[aria-selected=true]_td:first-child]:before:bg-mark [&_tr[aria-selected=true]_td:first-child]:before:content-['']";
+
 export function WordsList({
   rows,
   total,
@@ -41,23 +54,19 @@ export function WordsList({
       cell: (r) => {
         const missing = r.missing;
         return (
-          <div
-            className={`-mx-3 -my-2 min-w-0 px-3 py-2 ${
-              r.key === selectedKey ? "border-s-4 border-accent ps-2" : ""
-            }`}
-          >
-            <p className="truncate text-sm font-semibold" dir="auto">
-              {r.text.en || r.key}
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold">
+              <bdi dir="auto">{r.text.en || r.key}</bdi>
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="truncate text-xs text-muted" dir="ltr">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <code className="truncate font-mono text-xs text-muted" dir="ltr">
                 {r.key}
               </code>
               {isChanged(r) ? (
-                <Chip size="sm" variant="soft">
-                  <Pencil aria-hidden className="size-3" />
-                  <Chip.Label>{t("ops.words.edited")}</Chip.Label>
-                </Chip>
+                <Tag tone="accent">
+                  <Pencil aria-hidden />
+                  {t("ops.words.edited")}
+                </Tag>
               ) : null}
               {missing.length > 0 ? (
                 <Chip color="warning" size="sm" variant="soft">
@@ -77,20 +86,18 @@ export function WordsList({
     {
       id: "usedIn",
       header: t("ops.words.col.usedIn"),
-      width: 130,
+      width: 150,
       cell: (r) => (
         <div className="flex items-center gap-1">
-          <Chip size="sm" variant="secondary">
-            <Chip.Label>
-              {r.usedIn[0]
-                ? t.dynamic(`ops.words.place.${r.usedIn[0]}`, r.usedIn[0])
-                : t(`ops.words.group.${r.group}.one`)}
-            </Chip.Label>
-          </Chip>
+          <Tag>
+            {r.usedIn[0]
+              ? t.dynamic(`ops.words.place.${r.usedIn[0]}`, r.usedIn[0])
+              : t(`ops.words.group.${r.group}.one`)}
+          </Tag>
           {r.usedIn.length > 1 ? (
-            <Chip size="sm" variant="secondary">
-              <Chip.Label>{`+${format.number(r.usedIn.length - 1)}`}</Chip.Label>
-            </Chip>
+            <Tag>
+              <bdi dir="ltr">{`+${format.number(r.usedIn.length - 1)}`}</bdi>
+            </Tag>
           ) : null}
         </div>
       ),
@@ -107,7 +114,7 @@ export function WordsList({
     <DataGrid<WordRow>
       aria-label={t("ops.words.listLabel")}
       columns={columns}
-      className="[&_tr[aria-selected=true]_td]:bg-accent-soft"
+      className={LIST_CLASS}
       contentClassName="w-full min-w-0 table-fixed"
       data={[...rows]}
       footer={
@@ -144,7 +151,7 @@ export function WordsList({
       selectedKeys={selectedKey ? new Set([selectedKey]) : new Set<string>()}
       selectionBehavior="replace"
       selectionMode="single"
-      variant="secondary"
+      variant="primary"
       onSelectionChange={(keys) => {
         const next = keys === "all" ? null : ([...keys][0] as string | undefined);
         if (next) onSelect(next);

@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   CircleExclamation,
   Clock,
   ClockArrowRotateLeft,
@@ -16,6 +15,8 @@ import { useI18n } from "@/lib/i18n";
 import { DUBAI, moment } from "@/lib/website-dates";
 import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/lib/words-text";
 import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
+
+import { ArrowMark } from "./arrow-link";
 
 /*
  * The panels around the editor on Ops → Website → Words: versions (restore an older one as a new
@@ -274,9 +275,9 @@ export function WaitingCard({
         <Button isPending={isPending} size="sm" variant="secondary" onPress={onWithdraw}>
           {t("ops.words.withdraw")}
         </Button>
-        <Button size="sm" variant="ghost" onPress={onOpen}>
+        <Button className="group" size="sm" variant="ghost" onPress={onOpen}>
           {t("ops.words.openApproval")}
-          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          <ArrowMark />
         </Button>
       </div>
     </section>

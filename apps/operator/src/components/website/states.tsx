@@ -1,13 +1,14 @@
-import { ArrowRight, ArrowRotateRight, CircleExclamation, Lock } from "@gravity-ui/icons";
+import { ArrowRotateRight, CircleExclamation, Lock } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, buttonVariants, Skeleton } from "@heroui/react";
-import { Link } from "react-router";
 
 import { requestIdOf } from "@academorix/api";
 import { useOpsRosterAdmins } from "@academorix/api/react";
 
 import { useI18n } from "@/lib/i18n";
 import { accessMailto } from "@/lib/website-access";
+
+import { ArrowLink } from "./arrow-link";
 
 /*
  * The states the Website pages share (boards: loading keeps the shape of the page, an error says
@@ -43,13 +44,7 @@ export function LoadFailed({
             <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("ops.state.retry")}
           </Button>
-          <Link
-            className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-            to="/health"
-          >
-            {t("ops.website.platformHealth")}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-          </Link>
+          <ArrowLink to="/health">{t("ops.website.platformHealth")}</ArrowLink>
         </div>
       </EmptyState.Content>
     </EmptyState>
@@ -101,13 +96,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
               {t("ops.website.askFor", { names: first.name })}
             </p>
           ) : null}
-          <Link
-            className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-            to="/health"
-          >
-            {t("ops.website.backToHealth")}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-          </Link>
+          <ArrowLink to="/health">{t("ops.website.backToHealth")}</ArrowLink>
         </div>
         {others.length > 0 ? (
           <p className="mt-3 text-xs text-muted">

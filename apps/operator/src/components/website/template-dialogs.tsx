@@ -19,7 +19,6 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
@@ -36,6 +35,8 @@ import {
 } from "@/lib/templates-view";
 import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { ActionError } from "@/ui";
+
+import { ArrowLink } from "./arrow-link";
 
 /*
  * The overlays of Ops → Website → Templates: publish a version (what changes, the checks, who
@@ -93,13 +94,9 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         </span>
       </span>
       {check.code === "language_gap" ? (
-        <Link
-          className="ms-auto inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-          to={`/website/words?group=missing&template=${template.id}`}
-        >
+        <ArrowLink className="ms-auto" to={`/website/words?group=missing&template=${template.id}`}>
           {t("ops.templates.check.openWords", { language: lang(check.locale) })}
-          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Link>
+        </ArrowLink>
       ) : null}
     </li>
   );

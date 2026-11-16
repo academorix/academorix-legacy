@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   CircleExclamation,
   CircleInfo,
   Ellipsis,
@@ -14,6 +13,8 @@ import { useI18n } from "@/lib/i18n";
 import { blockingOf, checksOf, missingOf, neededIn } from "@/lib/words-check";
 import { cutOff, lengthOf, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { isChanged, sameLimit, type PerLocale, type WordRow } from "@/lib/words-view";
+
+import { ArrowMark } from "./arrow-link";
 import type { SiteWordCheck } from "@academorix/domain";
 
 /*
@@ -124,9 +125,9 @@ export function WordsEditor({
           {t("ops.words.overridden", { count: row.overrides })}
         </span>
         {row.overrides > 0 ? (
-          <Button size="sm" variant="ghost" onPress={onSeeWhich}>
+          <Button className="group" size="sm" variant="ghost" onPress={onSeeWhich}>
             {t("ops.words.seeWhich")}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            <ArrowMark />
           </Button>
         ) : null}
       </div>
@@ -198,9 +199,9 @@ export function WordsEditor({
             <TriangleExclamation aria-hidden className="size-4 shrink-0 text-warning" />
             {t("ops.words.canStillSend", { count: missingTotal })}
           </span>
-          <Button size="sm" variant="ghost" onPress={onShowMissing}>
+          <Button className="group" size="sm" variant="ghost" onPress={onShowMissing}>
             {t("ops.words.showMissing", { count: missingTotal })}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            <ArrowMark />
           </Button>
         </div>
       ) : null}

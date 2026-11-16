@@ -453,9 +453,11 @@ export function ResourceTable<T>({
                             slot="selection"
                             variant="secondary"
                           >
-                            <Checkbox.Control>
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
+                            <Checkbox.Content>
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                            </Checkbox.Content>
                           </Checkbox>
                         )}
                       </Table.Cell>

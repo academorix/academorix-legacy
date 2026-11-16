@@ -238,15 +238,17 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
             <div className="space-y-2">
               {request.records.map((r) => (
                 <Checkbox key={r.id} isDisabled={!r.asked} value={r.id}>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Checkbox.Content>
-                    <Label className="block text-sm font-medium">{line(r.title)}</Label>
-                    <span className="block text-xs text-muted">
-                      {r.asked
-                        ? t("oversight.academySide.requests.share.askedFor")
-                        : `${t("oversight.academySide.requests.share.notAsked")} · ${line(r.notAsked)}`}
+                  <Checkbox.Content className="items-start">
+                    <Checkbox.Control className="mt-0.5">
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="flex min-w-0 flex-col items-start gap-0.5">
+                      <Label className="block text-sm font-medium">{line(r.title)}</Label>
+                      <span className="block text-xs text-muted">
+                        {r.asked
+                          ? t("oversight.academySide.requests.share.askedFor")
+                          : `${t("oversight.academySide.requests.share.notAsked")} · ${line(r.notAsked)}`}
+                      </span>
                     </span>
                   </Checkbox.Content>
                 </Checkbox>
@@ -894,10 +896,10 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
               <div className="space-y-1.5">
                 {PLACES.map((p) => (
                   <Checkbox key={p} value={p}>
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
                     <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
                       <Label className="text-sm">
                         {td(`oversight.academySide.badge.place.${p}`, "")}
                       </Label>

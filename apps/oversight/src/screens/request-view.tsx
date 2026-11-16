@@ -26,6 +26,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { useTextRef } from "@/lib/text-ref";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * Reading a shared record (design canvas, board CcRequestView): read only, watermarked with who
@@ -424,9 +425,7 @@ function Shared({ view }: { view: RequestView }) {
                   {t("oversight.requestView.side.notAllowed")}
                 </Fact>
               </Facts>
-              <p className="rounded-control bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
-                {words.reason(r)}
-              </p>
+              <TextBlock className="text-sm">{words.reason(r)}</TextBlock>
               <ul className="space-y-1.5 text-sm">
                 {(
                   [

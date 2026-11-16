@@ -133,25 +133,27 @@ function GapRow({
         isSelected={chosen}
         onChange={() => onToggle(gap.id)}
       >
-        <Checkbox.Control className="mt-1">
-          <Checkbox.Indicator />
-        </Checkbox.Control>
-        <Checkbox.Content className="flex min-w-0 flex-col items-start gap-0.5">
-          <span className="block text-sm font-medium">
-            {n(gap.rank)} · {text(gap.name)}
-          </span>
-          <span className="block text-xs text-muted">
-            {t("oversight.coverage.gapLine", {
-              children: n(gap.children),
-              minutes: gap.nearestMinutes,
-            })}
-          </span>
-          <span className="block text-xs text-muted">
-            {t("oversight.coverage.gapKnown", {
-              known: gap.knownFacilities,
-              applications: gap.applications,
-            })}
-            {gap.inPlan ? ` · ${t("oversight.coverage.inPlan")}` : ""}
+        <Checkbox.Content className="items-start">
+          <Checkbox.Control className="mt-1">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="flex min-w-0 flex-col items-start gap-0.5">
+            <span className="block text-sm font-medium">
+              {n(gap.rank)} · {text(gap.name)}
+            </span>
+            <span className="block text-xs text-muted">
+              {t("oversight.coverage.gapLine", {
+                children: n(gap.children),
+                minutes: gap.nearestMinutes,
+              })}
+            </span>
+            <span className="block text-xs text-muted">
+              {t("oversight.coverage.gapKnown", {
+                known: gap.knownFacilities,
+                applications: gap.applications,
+              })}
+              {gap.inPlan ? ` · ${t("oversight.coverage.inPlan")}` : ""}
+            </span>
           </span>
         </Checkbox.Content>
       </Checkbox>

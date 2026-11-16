@@ -40,6 +40,7 @@ import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
+import { Notice } from "@/components/notice";
 
 /*
  * The academy page's Licence and documents tab and its Facilities tab (design canvas, board
@@ -524,13 +525,13 @@ function Branch({ b }: { b: FacilityBranch }) {
         </Fact>
       </Facts>
       {b.approval ? (
-        <p className="rounded-control bg-surface-secondary p-3 text-sm">
-          {t("oversight.record.facilities.sentBy", {
+        <Notice
+          title={t("oversight.record.facilities.sentBy", {
             date: date(b.approval.sentOn),
             name: text(b.approval.by.name),
             official: text(b.approval.reviewer.name),
           })}
-        </p>
+        />
       ) : null}
     </section>
   );

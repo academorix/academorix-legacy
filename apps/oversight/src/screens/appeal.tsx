@@ -32,6 +32,7 @@ import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * One appeal (design canvas, board CcAppeal): the academy's grounds and documents, the step
@@ -735,9 +736,7 @@ function DecisionPanel({ view, decisionDays }: { view: AppealView; decisionDays:
             {words.measure({ kind: view.against.measure.kind, until: d.newEnd })}
           </p>
         ) : null}
-        <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
-          {d.reasons}
-        </p>
+        <TextBlock>{d.reasons}</TextBlock>
         <Confirmations view={view} />
         {d.decidedAt ? (
           <div className="space-y-1 text-xs text-muted">

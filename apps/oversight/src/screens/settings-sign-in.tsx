@@ -251,14 +251,12 @@ function PolicyBlock({ view }: { view: SignInSettings }) {
         </p>
       </div>
       {changes > 0 ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-secondary px-3 py-2"
-          role="status"
-        >
-          <span className="text-sm">
-            {t("oversight.settings.signIn.policy.unsaved", { count: changes })}
-          </span>
-          <span className="flex gap-2">
+        <div className="space-y-3">
+          <Notice
+            role="status"
+            title={t("oversight.settings.signIn.policy.unsaved", { count: changes })}
+          />
+          <span className="flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="tertiary" onPress={() => setDraft(null)}>
               {t("oversight.settings.signIn.policy.discard")}
             </Button>

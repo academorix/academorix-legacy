@@ -186,10 +186,10 @@ function Form({
         <div className="grid gap-2 sm:grid-cols-2">
           {options.sports.map((s) => (
             <Checkbox key={s} value={s}>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
               <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
                 <Label className="text-sm">{td(`oversight.sport.${s}`, s)}</Label>
               </Checkbox.Content>
             </Checkbox>

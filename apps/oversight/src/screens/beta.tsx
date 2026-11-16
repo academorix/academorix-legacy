@@ -290,10 +290,10 @@ function RequestForm({ access }: { access: BetaAccess }) {
           <div className="grid gap-2 sm:grid-cols-2">
             {BETA_INTERESTS.map((i) => (
               <Checkbox key={i} value={i}>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
                 <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Label>{t(`oversight.beta.request.interest.${i}`)}</Label>
                 </Checkbox.Content>
               </Checkbox>

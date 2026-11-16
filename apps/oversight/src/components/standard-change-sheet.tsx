@@ -145,13 +145,15 @@ export function StandardChangeSheet({
         </p>
 
         <Switch isSelected={gate} onChange={(next: boolean) => setGate(next)}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content>
-            <Label className="text-sm font-medium">{t("oversight.standard.gate")}</Label>
-            <span className="block text-xs text-muted">
-              {t("oversight.standards.gate.means", { band: lowest })}
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex min-w-0 flex-col items-start gap-0.5">
+              <Label className="text-sm font-medium">{t("oversight.standard.gate")}</Label>
+              <span className="block text-xs text-muted">
+                {t("oversight.standards.gate.means", { band: lowest })}
+              </span>
             </span>
           </Switch.Content>
         </Switch>

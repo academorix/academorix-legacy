@@ -33,6 +33,7 @@ import { isCode } from "@/lib/record-code";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * What the cases list, a case's page and its drawer share (design canvas, boards CcCases and
@@ -178,11 +179,7 @@ function EntryBody({ entry: e }: { entry: CaseEntry }) {
         ) : null}
       </p>
       {e.text ? <p className="font-medium">{sentence("oversight.caseText.", e.text)}</p> : null}
-      {e.reason ? (
-        <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
-          {e.reason}
-        </p>
-      ) : null}
+      {e.reason ? <TextBlock>{e.reason}</TextBlock> : null}
       {e.branch ? <p className="text-muted">{text(e.branch.name)}</p> : null}
       {e.measure ? <p>{words.measure(e.measure)}</p> : null}
       {e.correctiveBy ? (

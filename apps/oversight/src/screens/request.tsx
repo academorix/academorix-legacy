@@ -25,6 +25,7 @@ import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * One request (design canvas, board CcRequestNew, "Waiting for your approval"): what was asked,
@@ -142,9 +143,7 @@ export function RequestPeople({ r }: { r: Omit<RequestEntity, "kind" | "related"
               when: words.when(r.declined.at),
             })}
           </p>
-          <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
-            {r.declined.note}
-          </p>
+          <TextBlock>{r.declined.note}</TextBlock>
         </div>
       ) : null}
     </div>
@@ -337,9 +336,7 @@ export function RequestScreen({ session }: { session: OversightSession }) {
               <RequestFacts r={r} />
               <div className="space-y-1.5">
                 <h3 className="text-sm font-semibold">{t("oversight.request.reason")}</h3>
-                <p className="rounded-control bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
-                  {words.reason(r)}
-                </p>
+                <TextBlock className="text-sm">{words.reason(r)}</TextBlock>
               </div>
               <RequestPeople r={r} />
             </div>

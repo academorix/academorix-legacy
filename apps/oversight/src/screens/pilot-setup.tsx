@@ -461,10 +461,10 @@ function InviteSheet({
           <div className="space-y-1.5">
             {academies.invitable.map((a) => (
               <Checkbox key={a.id} value={a.id}>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
                 <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
                   <Label>{text(a.name)}</Label>
                 </Checkbox.Content>
               </Checkbox>

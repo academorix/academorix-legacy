@@ -176,10 +176,10 @@ function Comparison({ view }: { view: StandardPackComparison }) {
           })}
         </p>
         <Switch isSelected={changedOnly} size="sm" onChange={setChangedOnly}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
           <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
             <Label className="text-sm">{t("oversight.standards.compare.changedOnly")}</Label>
           </Switch.Content>
         </Switch>

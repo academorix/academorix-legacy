@@ -42,6 +42,7 @@ import { isBuilt } from "@/lib/nav";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock, House } from "@gravity-ui/icons";
 import { Code } from "@/components/public-layout";
+import { Notice } from "@/components/notice";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of
@@ -537,9 +538,9 @@ function Safety({ data }: { data: OverviewView }) {
   const s = data.safety;
   return (
     <Panel title={t("oversight.overview.safety")}>
-      <p className="mb-4 rounded-control bg-surface-secondary px-3 py-2 text-sm">
-        {t("oversight.safeguarding.notice")}
-      </p>
+      <div className="mb-4">
+        <Notice title={t("oversight.safeguarding.notice")} />
+      </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3">
         <Stat
           hint={t("oversight.overview.incidentsHint", {

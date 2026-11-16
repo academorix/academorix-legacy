@@ -577,14 +577,16 @@ function Report({ form }: { form: PortalReportForm }) {
                 isSelected={confirmed}
                 onChange={setConfirmed}
               >
-                <Checkbox.Control className="mt-1">
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Checkbox.Content>
-                  {t("oversight.portal.report.declaration.confirm", {
-                    authority,
-                    date: date(form.declaration.takenOn),
-                  })}
+                <Checkbox.Content className="items-start">
+                  <Checkbox.Control className="mt-1">
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <span className="min-w-0">
+                    {t("oversight.portal.report.declaration.confirm", {
+                      authority,
+                      date: date(form.declaration.takenOn),
+                    })}
+                  </span>
                 </Checkbox.Content>
               </Checkbox>
               {errors.get("declaration.confirmed") ? (

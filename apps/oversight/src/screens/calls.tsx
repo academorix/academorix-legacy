@@ -42,6 +42,7 @@ import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * The call centre's desk (design canvas, board CcCallCentre): look an academy up on what a family
@@ -68,9 +69,9 @@ function Script({ view, authority }: { view: CallAcademy; authority: string }) {
         {t("oversight.calls.say.from", { time: time(view.readAt) })}
       </p>
       <div className="space-y-4 text-sm">
-        <p className="rounded-control bg-surface-secondary px-3 py-2 font-medium">
+        <TextBlock className="font-medium">
           {sentence("oversight.callSay.", s.say, extra)}
-        </p>
+        </TextBlock>
         {s.ifAsked ? (
           <div className="space-y-1">
             <p className="text-xs font-semibold text-muted">{t("oversight.calls.say.ifAsked")}</p>
@@ -348,11 +349,11 @@ function ComplaintForm({
           </p>
         </div>
         <Checkbox className="flex-row items-start gap-2.5" isSelected={told} onChange={setTold}>
-          <Checkbox.Control className="mt-1">
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Checkbox.Content>
-            <span className="block text-sm">
+          <Checkbox.Content className="items-start">
+            <Checkbox.Control className="mt-1">
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <span className="block min-w-0 text-sm">
               {t("oversight.calls.complaint.consent", { authority })}
             </span>
           </Checkbox.Content>

@@ -476,10 +476,10 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
             size="sm"
             onChange={(next: boolean) => set({ gates: next ? "1" : null })}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
             <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
               <Label className="text-sm">{t("oversight.standards.gatesOnly")}</Label>
             </Switch.Content>
           </Switch>

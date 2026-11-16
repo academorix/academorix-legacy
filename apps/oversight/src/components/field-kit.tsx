@@ -309,13 +309,15 @@ export function PhotoStep({
         isSelected={noPerson}
         onChange={setNoPerson}
       >
-        <Checkbox.Control className="mt-1">
-          <Checkbox.Indicator />
-        </Checkbox.Control>
-        <Checkbox.Content>
-          <span className="block text-sm font-medium">{t("oversight.field.photo.noPerson")}</span>
-          <span className="block text-xs text-muted">
-            {t("oversight.field.photo.noPersonHint")}
+        <Checkbox.Content className="items-start">
+          <Checkbox.Control className="mt-1">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="flex min-w-0 flex-col items-start gap-0.5">
+            <span className="block text-sm font-medium">{t("oversight.field.photo.noPerson")}</span>
+            <span className="block text-xs text-muted">
+              {t("oversight.field.photo.noPersonHint")}
+            </span>
           </span>
         </Checkbox.Content>
       </Checkbox>

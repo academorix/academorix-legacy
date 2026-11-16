@@ -414,10 +414,10 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
                     )
                   }
                 >
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
                   <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
                     <Label className="block text-sm font-medium">
                       {task.line ? line(task.line) : task.text}
                     </Label>

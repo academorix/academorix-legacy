@@ -59,6 +59,7 @@ import { useTextRef } from "@/lib/text-ref";
 import { isBuilt } from "@/lib/nav";
 import { RequestFacts, RequestPeople } from "@/screens/request";
 import { Code } from "@/components/public-layout";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * Entity drawers (design direction: press anything, get its drawer). The stack is in the
@@ -490,9 +491,7 @@ function RequestBody({ e }: { e: RequestEntity }) {
         <RequestFacts r={e} />
       </Section>
       <Section title={t("oversight.request.reason")}>
-        <p className="rounded-control bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
-          {words.reason(e)}
-        </p>
+        <TextBlock className="text-sm">{words.reason(e)}</TextBlock>
         <RequestPeople r={e} />
         <p className="text-xs text-muted">{t("oversight.drawer.request.note")}</p>
       </Section>

@@ -26,6 +26,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
+import { TextBlock } from "@/components/text-block";
 
 /*
  * Ask for a record (design canvas, board CcRequestNew): one academy, one kind of record, the
@@ -454,13 +455,13 @@ function Form({
               {t("oversight.requestNew.previewReadableValue", { days })}
             </Fact>
           </Facts>
-          <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
+          <TextBlock>
             {reason.trim() ? (
               reason
             ) : (
               <span className="text-muted">{t("oversight.requestNew.previewReasonEmpty")}</span>
             )}
-          </p>
+          </TextBlock>
           <p className="text-xs text-muted">
             {t("oversight.requestNew.previewChoices")} {t("oversight.requestNew.previewNote")}
           </p>

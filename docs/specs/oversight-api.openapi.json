@@ -2111,7 +2111,7 @@
      "service:identity"
     ],
     "summary": "Proves who the caller is again with a second-factor code (`POST /identity/me/step-up { code }`).",
-    "description": "**Write:** no (the code is the proof). the second-factor code (`POST /identity/me/step-up { code }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up\n\nContract: Proves who the caller is again with a second-factor code (`POST /identity/me/step-up { code }`). `elevated` carries `stepUpUntil`; wrong codes share the second factor's counter and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.\n\nWho: signed-in official. Levels: -.",
+    "description": "**Write:** no (the code is the proof; the platform's endpoint wants an `Idempotency-Key` header, which the adapter sends as a fresh one per attempt on a real server). the second-factor code (`POST /identity/me/step-up { code }`, the platform answers `{ confirmedAt }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up\n\nContract: Proves who the caller is again with a second-factor code (`POST /identity/me/step-up { code }`). `elevated` carries `stepUpUntil`; wrong codes share the second factor's counter and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.\n\nWho: signed-in official. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -65263,12 +65263,21 @@
           "type": "string"
          },
          "role": {
-          "$ref": "#/components/schemas/OfficialRole"
+          "type": "string",
+          "enum": [
+           "chairman",
+           "head_of_licensing",
+           "inspector",
+           "safeguarding_lead",
+           "analyst",
+           "technical_director",
+           "call_centre",
+           "auditor"
+          ]
          }
         },
         "required": [
-         "id",
-         "role"
+         "id"
         ],
         "additionalProperties": false
        },
@@ -65276,7 +65285,7 @@
         "type": "null"
        }
       ],
-      "description": "The official who did it (an id and a role word), or `null` when the provider or the clock did."
+      "description": "The official who did it (an id, and a role word when the server has one: the real security log\nnames the actor's id only), or `null` when the provider or the clock did."
      },
      "reason": {
       "type": "string",

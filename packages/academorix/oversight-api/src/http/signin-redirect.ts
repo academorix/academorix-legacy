@@ -6,6 +6,11 @@
  * own host-only session cookie (`POST /identity/realm-host/exchange`). This file builds the first
  * hop: the `auth.` address with `return`, `state` and the PKCE `code_challenge` (RFC 7636, S256).
  *
+ * The Oversight app does not call this: its Worker owns the round trip (`apps/oversight/worker/auth.ts`:
+ * `/auth/start` keeps the verifier in a host-only cookie and builds the same address), so a verifier
+ * never reaches page script. It stays for a host with no Worker, and as the one description of the
+ * address's shape the Worker's tests are held to.
+ *
  * Pure and dependency-free: the random bytes come from an argument (a test passes fixed ones; the
  * default is `crypto.getRandomValues`), the hash is the package's own SHA-256. The code verifier is
  * returned to the caller and goes no further than the party that finishes the round trip (the
@@ -19,8 +24,13 @@ import { sha256Hex } from "../core/sha256";
 export const CODE_VERIFIER_BYTES = 32;
 export const STATE_BYTES = 24;
 
-/** The page of the sign-in host that takes `return`, `state` and `code_challenge`. */
-export const REALM_HOST_PATH = "/realm-host";
+/**
+ * The page of the sign-in host that takes `return`, `state` and `code_challenge`: the console's
+ * `/custom-host` (apps/console `CustomHostPage`, `AUTH_PATHS` in its Worker). The sign-in session's plan
+ * calls the flow "realm host", but no `/realm-host` page exists: only the API's `/identity/realm-host/*`
+ * endpoints carry that name.
+ */
+export const REALM_HOST_PATH = "/custom-host";
 
 export type RandomBytes = (length: number) => Uint8Array;
 

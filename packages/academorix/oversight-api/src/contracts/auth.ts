@@ -430,8 +430,11 @@ export interface SecurityEvent {
   id: string;
   at: IsoDateTime;
   action: SecurityAction;
-  /** The official who did it (an id and a role word), or `null` when the provider or the clock did. */
-  actor: { id: string; role: OfficialRole } | null;
+  /**
+   * The official who did it (an id, and a role word when the server has one: the real security log
+   * names the actor's id only), or `null` when the provider or the clock did.
+   */
+  actor: { id: string; role?: OfficialRole } | null;
   /** For `session.ended_by_policy` and a refused sign-in: which rule (a word, never a value). */
   reason?: "idle" | "absolute" | "method";
   /** Counts of what it did (`{ joiners: 1 }`), never a value. */

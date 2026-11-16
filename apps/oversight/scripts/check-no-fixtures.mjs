@@ -7,7 +7,7 @@
  *                                               XMLHttpRequest, WebSocket, EventSource or sendBeacon.
  *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, when a source
  *                                               map was published in it, and, for a real-server build
- *                                               (VITE_OVERSIGHT_DATA=http, no VITE_OVERSIGHT_MOCK), when
+ *                                               (VITE_OVERSIGHT_DATA=http, no VITE_OVERSIGHT_MOCK and no VITE_OVERSIGHT_MOCK_SERVICES), when
  *                                               any script holds a string only the fixture has (the
  *                                               sample authorities, officials, academies, the demo's
  *                                               storage key, the fake object store). For the other
@@ -70,7 +70,11 @@ if (process.argv.includes("--dist")) {
     process.exit(1);
   }
   const data = argAfter("--data") ?? process.env.VITE_OVERSIGHT_DATA ?? "fixture";
-  const mock = process.argv.includes("--mock") || process.env.VITE_OVERSIGHT_MOCK === "1";
+  const mock =
+    process.argv.includes("--mock") ||
+    process.env.VITE_OVERSIGHT_MOCK === "1" ||
+    // The hybrid (dev / e2e): the mock server answers the oversight service in the page.
+    Boolean(process.env.VITE_OVERSIGHT_MOCK_SERVICES);
   const scripts = files(dist, /\.(m?js)$/);
   const holding = (needle) =>
     scripts.filter((f) => readFileSync(f, "utf8").includes(needle)).map((f) => relative(dist, f));

@@ -13,10 +13,19 @@
 import { OVERSIGHT_METHOD_DOMAINS, type CallOptions, type OversightApi } from "../contracts/api";
 import type { SignInRedirectInput } from "../contracts/auth";
 import { isPendingApproval } from "../core/approvals";
-import { ApiError, NotAvailableError } from "../core/errors";
-import { OVERSIGHT_ROUTES, pathFor, type OversightMethod, type RouteSpec } from "./routes";
+import { SESSION_DEFAULTS } from "../contracts/auth";
+import { ApiError, NotAvailableError, isApiError } from "../core/errors";
+import { WIRE_RESPONSES } from "./identity-wire";
+import {
+  OVERSIGHT_ROUTES,
+  pathFor,
+  type OversightMethod,
+  type RouteService,
+  type RouteSpec,
+} from "./routes";
 import { buildSignInRedirect, type SignInRedirectOptions } from "./signin-redirect";
 import {
+  DEFAULT_UNAUTHENTICATED_BURST_MS,
   createTransport,
   type Transport,
   type TransportOptions,
@@ -34,6 +43,26 @@ export interface HttpOversightOptions extends Omit<TransportOptions, "baseUrl"> 
   strict?: boolean;
   /** Use this transport (and ignore the transport options above). For tests. */
   transport?: Transport;
+  /**
+   * A `fetch` per service (the route table's `service`): the routes of `oversight` go to one, those of
+   * `identity` and `tenancy` (the sign-in session's services) to another. The paths are the same (the
+   * page's host proxies `/api/*` to the one API); this is for a page that answers the first from the
+   * package's mock server and the second from a live backend (`VITE_OVERSIGHT_MOCK_SERVICES`). A
+   * service with no entry uses `fetch`; `tenancy` falls back to `identity`.
+   */
+  services?: Partial<Record<RouteService, typeof globalThis.fetch>>;
+  /**
+   * The routes of `identity` and `tenancy` answer in the platform's own shapes, not the contract's
+   * (`identity-wire.ts`): read them into the contract. Default `false`: the package's mock server
+   * answers in the contract's shapes. The app turns it on for a real backend.
+   */
+  platformIdentity?: boolean;
+  /**
+   * `getSession` asks `GET /identity/authority/me` first, so an ended or missing session is known from
+   * the one service that owns it (the same 401 reasons), before the Oversight service is asked for the
+   * composite. Default `false`.
+   */
+  principalFirst?: boolean;
   /** The sign-in host's origin and the random source of `buildSignInRedirect`. */
   signIn?: SignInRedirectOptions;
 }
@@ -125,10 +154,44 @@ export function createHttpOversightApi(options: HttpOversightOptions = {}): Over
     strict = false,
     transport: given,
     signIn: signInOptions,
+    services,
+    platformIdentity = false,
+    principalFirst = false,
     ...rest
   } = options;
-  const transport = given ?? createTransport({ baseUrl, ...rest });
+  // One 401 handler for every service's transport, so a burst of 401s from two of them is still one.
+  const burstMs = rest.unauthenticatedBurstMs ?? DEFAULT_UNAUTHENTICATED_BURST_MS;
+  const clock = rest.now ?? Date.now;
+  let lastUnauthenticatedAt = Number.NEGATIVE_INFINITY;
+  const onUnauthenticated = rest.onUnauthenticated
+    ? (reason: Parameters<NonNullable<typeof rest.onUnauthenticated>>[0], error: ApiError) => {
+        const at = clock();
+        const first = at - lastUnauthenticatedAt >= burstMs;
+        lastUnauthenticatedAt = at;
+        if (first) rest.onUnauthenticated?.(reason, error);
+      }
+    : undefined;
+  const transportFor = (service: RouteService): Transport =>
+    given ??
+    createTransport({
+      baseUrl,
+      ...rest,
+      ...(onUnauthenticated ? { onUnauthenticated, unauthenticatedBurstMs: 0 } : {}),
+      fetch:
+        services?.[service] ??
+        (service === "tenancy" ? services?.identity : undefined) ??
+        rest.fetch,
+    });
+  const transports: Partial<Record<RouteService, Transport>> = {};
+  const transport = (service: RouteService): Transport =>
+    (transports[service] ??= transportFor(service));
   const exportAnswers = new Map<string, { etag: string; job: unknown }>();
+  // The wrong codes of a step-up since the last right one: the API counts (5 in 15 minutes) and does not say.
+  const stepUpMisses: number[] = [];
+  const invokers: Record<
+    string,
+    (i?: unknown, c?: CallOptions, probe?: boolean) => Promise<unknown>
+  > = {};
 
   const out: Record<string, unknown> = {
     demo: null,
@@ -136,10 +199,21 @@ export function createHttpOversightApi(options: HttpOversightOptions = {}): Over
   };
   for (const method of Object.keys(OVERSIGHT_METHOD_DOMAINS) as OversightMethod[]) {
     const route = OVERSIGHT_ROUTES[method];
-    out[method] = async (input?: unknown, call?: CallOptions): Promise<unknown> => {
+    const mapBody =
+      platformIdentity && route.service !== "oversight" ? WIRE_RESPONSES[method] : undefined;
+    const invoke = async (input?: unknown, call?: CallOptions, probe = false): Promise<unknown> => {
       if (route.demoOnly) throw new NotAvailableError(`oversight.${method}`);
       if (route.providerSide) throw new NotAvailableError("provider-side");
-      const built = buildRequest(method, input, { strict });
+      // The probe's 401 is its own answer: the burst handler is for the call that follows.
+      const built: BuiltRequest = {
+        ...buildRequest(method, input, { strict }),
+        ...(probe ? { ignoreUnauthenticated: true } : {}),
+        // The platform's step-up endpoint requires the header (400 without it), the contract's call has no key:
+        // a fresh one per attempt, never a replay of a wrong code.
+        ...(platformIdentity && method === "completeStepUp"
+          ? { idempotencyKey: globalThis.crypto.randomUUID() }
+          : {}),
+      };
 
       let exportId: string | undefined;
       if (method === "getExport" && isObject(input) && typeof input["exportId"] === "string") {
@@ -148,7 +222,7 @@ export function createHttpOversightApi(options: HttpOversightOptions = {}): Over
         if (kept) built.ifNoneMatch = kept.etag;
       }
 
-      const res = await transport.send({ ...built, signal: call?.signal });
+      const res = await transport(route.service).send({ ...built, signal: call?.signal });
       // What a session held (the polled jobs it was answered) goes with it.
       if (method === "signOut" || method === "signOutEverywhere" || method === "signOutPortal")
         exportAnswers.clear();
@@ -187,8 +261,45 @@ export function createHttpOversightApi(options: HttpOversightOptions = {}): Over
             exportAnswers.delete(exportAnswers.keys().next().value!);
         }
       }
-      return res.body;
+      return mapBody ? mapBody(res.body) : res.body;
     };
+    invokers[method] = invoke;
+    out[method] =
+      method === "getSession" && principalFirst
+        ? async (input?: unknown, call?: CallOptions) => {
+            // Ended, revoked or never signed in: the identity service says so (and why) in one call.
+            await invokers["getAuthorityPrincipal"]!(undefined, call, true);
+            return invoke(input, call);
+          }
+        : method === "completeStepUp" && platformIdentity
+          ? async (input?: unknown, call?: CallOptions) => {
+              try {
+                const done = await invoke(input, call);
+                stepUpMisses.length = 0;
+                return done;
+              } catch (e) {
+                // The platform answers a wrong code as an error and a lock as a 429; the contract's
+                // result has them as outcomes, so a sheet shows words, not a failure.
+                if (isApiError(e, "resource_exhausted")) {
+                  const until = new Date(
+                    clock() + (e.retryAfterSeconds ?? 900) * 1000,
+                  ).toISOString();
+                  return { outcome: "locked", until, reason: "too_many_attempts" };
+                }
+                if (isApiError(e, "permission_denied") && e.reason === "wrong_code") {
+                  const now = clock();
+                  stepUpMisses.push(now);
+                  while (stepUpMisses.length && now - stepUpMisses[0]! > 15 * 60_000)
+                    stepUpMisses.shift();
+                  return {
+                    outcome: "wrong_code",
+                    attemptsLeft: Math.max(0, SESSION_DEFAULTS.codeAttempts - stepUpMisses.length),
+                  };
+                }
+                throw e;
+              }
+            }
+          : (input?: unknown, call?: CallOptions) => invoke(input, call);
   }
   return out as unknown as OversightApi;
 }

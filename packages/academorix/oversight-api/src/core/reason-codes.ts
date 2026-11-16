@@ -260,6 +260,25 @@ export const OVERSIGHT_PROPOSED_CODES: readonly string[] = OVERSIGHT_REASONS.map
   .filter((code) => code.startsWith(OVERSIGHT_CODE_PREFIX))
   .sort();
 
+/**
+ * What the sign-in session's identity service answers with (confirmed on its local instance, 16 Nov
+ * 2026: `GET /identity/authority/me`, `POST /identity/me/step-up`, the 401 of an ended session), read
+ * into the words Oversight's screens switch on. Inbound only: Oversight never sends these. The wire
+ * has no more than the code, so `identity_session_ended` (the realm's policy ended the session:
+ * the idle or absolute limit, or a method the realm no longer accepts) cannot say which limit:
+ * `session_expired`. An unknown or deleted session (`identity_invalid_or_missing_credentials`: signed
+ * out, ended from another device, past its last day) has no reason.
+ */
+export const IDENTITY_CODE_REASONS: Readonly<Record<string, string>> = {
+  identity_session_ended: "session_expired",
+  /** The code of a step-up was wrong (the API does not say how many attempts are left: 5 in 15 minutes). */
+  identity_step_up_bad_code: "wrong_code",
+  /** No authenticator app is set up for the account, so a code cannot be asked for. */
+  identity_step_up_no_factor: "no_second_factor",
+  /** An official who is not an administrator asked for an administrator's page. */
+  identity_authority_admin_only: "admin_only",
+};
+
 const REASON_OF_PLATFORM_CODE: Readonly<Record<string, string>> = Object.fromEntries(
   [...Object.entries(PLATFORM_REASON_CODES), ...Object.entries(SIGN_IN_SESSION_REASON_CODES)].map(
     ([reason, code]) => [code, reason],
@@ -277,7 +296,7 @@ export function reasonOfCode(code: string): string | undefined {
   if (PROPOSED_DEFAULT_CODES.has(code)) return undefined;
   if (code.startsWith(OVERSIGHT_CODE_PREFIX) && code.length > OVERSIGHT_CODE_PREFIX.length)
     return code.slice(OVERSIGHT_CODE_PREFIX.length);
-  return REASON_OF_PLATFORM_CODE[code];
+  return REASON_OF_PLATFORM_CODE[code] ?? IDENTITY_CODE_REASONS[code];
 }
 
 /**

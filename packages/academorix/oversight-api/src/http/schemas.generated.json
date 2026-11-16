@@ -45545,12 +45545,21 @@
          "type": "string"
         },
         "role": {
-         "$ref": "#/$defs/OfficialRole"
+         "type": "string",
+         "enum": [
+          "chairman",
+          "head_of_licensing",
+          "inspector",
+          "safeguarding_lead",
+          "analyst",
+          "technical_director",
+          "call_centre",
+          "auditor"
+         ]
         }
        },
        "required": [
-        "id",
-        "role"
+        "id"
        ],
        "additionalProperties": false
       },
@@ -45558,7 +45567,7 @@
        "type": "null"
       }
      ],
-     "description": "The official who did it (an id and a role word), or `null` when the provider or the clock did."
+     "description": "The official who did it (an id, and a role word when the server has one: the real security log\nnames the actor's id only), or `null` when the provider or the clock did."
     },
     "reason": {
      "type": "string",

@@ -104,7 +104,7 @@ describe("buildSignInRedirect", () => {
       { authOrigin: "https://auth.academorix.online/" },
     );
     const b = buildSignInRedirect({ host: "x.example" });
-    expect(a.url.startsWith("https://auth.academorix.online/realm-host?")).toBe(true);
+    expect(a.url.startsWith("https://auth.academorix.online/custom-host?")).toBe(true);
     expect(a.state).not.toBe(b.state);
     expect(a.codeVerifier).not.toBe(b.codeVerifier);
   });

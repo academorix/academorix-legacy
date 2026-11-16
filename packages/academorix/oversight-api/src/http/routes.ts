@@ -614,7 +614,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "identity",
     domain: "session",
-    note: "**Write:** no (the code is the proof). the second-factor code (`POST /identity/me/step-up { code }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up",
+    note: "**Write:** no (the code is the proof; the platform's endpoint wants an `Idempotency-Key` header, which the adapter sends as a fresh one per attempt on a real server). the second-factor code (`POST /identity/me/step-up { code }`, the platform answers `{ confirmedAt }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up",
   },
   getWall: {
     verb: "GET",

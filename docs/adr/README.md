@@ -52,3 +52,4 @@ Decision, Consequences, Revival trigger.
 | [0047](0047-apps-built-in-add-on-connection-pack.md) | Apps: built in, add-on, connection, pack; one catalogue, one entitlement gate (vocabulary and never-gated list decided; catalogue index and gate not built) | Proposed |
 | [0048](0048-modules-thin-services-logic-in-packages.md) | Modules: thin services, logic in packages; `@academorix/domain` split by folder behind re-exports (amends ADR 0010) | Proposed |
 | [0049](0049-add-on-boundary-and-manifest.md) | Add-on boundary and manifest: the core never imports an add-on; own service, RLS, entitlement, downgrade and erase declared | Proposed |
+| [0050](0050-website-revamp-exceptions.md) | The website revamp: flags on from day 1, Turnstile and widget-frame exceptions, own-domain add-on and re-check rules, one hub and workspace address namespace, website operator routes in marketing, account-owned hub rows, emailed step-up code | Accepted |

@@ -18,7 +18,7 @@ import { useApi } from "./api-context";
  * publish, a fresh second factor to go live); these hooks never decide any of it.
  *
  *   words       useOpsSiteWords, useOpsSiteWordsDraft, useOpsSiteWordVersions,
- *               useOpsEditSiteWord, useOpsRevertSiteWord, useOpsDiscardSiteWords,
+ *               useOpsEditSiteWord, useOpsImportSiteWords, useOpsRevertSiteWord, useOpsDiscardSiteWords,
  *               useOpsSubmitSiteWords, useOpsWithdrawSiteWords, useOpsApproveSiteWords,
  *               useOpsRejectSiteWords, useOpsRestoreSiteWords
  *   templates   useOpsSiteTemplates, useOpsSiteTemplate, useOpsCreateSiteTemplate,
@@ -91,6 +91,47 @@ export function useOpsEditSiteWord() {
     mutationFn: (i: { key: string; text: Partial<Record<"en" | "ar" | "ru", string>> }) =>
       api.opsEditSiteWord(withIdempotencyKey(i)),
     onSuccess: refresh,
+  });
+}
+
+/** What a bulk import of words did: phrases changed and the ones the server refused (its words). */
+export interface OpsImportSiteWordsResult {
+  changed: number;
+  failed: { key: string; message: string }[];
+}
+
+/**
+ * Bulk import of words from a file: each phrase is its own write with its own idempotency key
+ * (the server stores them one by one), a few at a time; one refused phrase does not stop the
+ * others. The lists refresh once, when the whole file is done.
+ */
+export function useOpsImportSiteWords() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (i: {
+      changes: readonly { key: string; text: Partial<Record<"en" | "ar" | "ru", string>> }[];
+      onProgress?: (done: number, total: number) => void;
+    }): Promise<OpsImportSiteWordsResult> => {
+      const failed: OpsImportSiteWordsResult["failed"] = [];
+      let done = 0;
+      let changed = 0;
+      const queue = [...i.changes];
+      const worker = async () => {
+        for (let c = queue.shift(); c; c = queue.shift()) {
+          try {
+            await api.opsEditSiteWord(withIdempotencyKey({ key: c.key, text: c.text }));
+            changed++;
+          } catch (e) {
+            failed.push({ key: c.key, message: e instanceof Error ? e.message : String(e) });
+          }
+          i.onProgress?.(++done, i.changes.length);
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      return { changed, failed };
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: opsWebsiteKeys.all }),
   });
 }
 

@@ -10,6 +10,7 @@ import type {
   SitePreviewView,
   SitePublishV2View,
   SiteReferenceKind,
+  SiteReferences,
   SiteRestoreView,
 } from "../marketing";
 import { useApi } from "./api-context";
@@ -29,6 +30,7 @@ import { marketingKeys } from "./marketing";
  *   useSiteVersions()      the kept published versions; useSiteVersion(id) one with its document
  *   useRestoreSiteVersion() a kept version becomes the draft (the save's version guard)
  *   useSiteReferences(k)   which records of a kind the published site names (the chips)
+ *   useSiteReference(k, id) one record's line in them (label and pages)
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
  *                          `endSitePreviewIfOpen`); a renewal sends the held token so the same
@@ -177,6 +179,25 @@ export const useSiteReferences = (kind: SiteReferenceKind) => {
     queryFn: () => api.siteReferences(kind),
     // A Set is derived per render, never cached: the query cache may be persisted as JSON.
     select: (r: { ids: string[] }) => new Set(r.ids),
+    enabled: on,
+    staleTime: 60_000,
+  });
+};
+
+/**
+ * One record's line in the published website's references (the "Shown on the website" chip): the
+ * public label and the pages that name it, or null when the site does not name it. It shares
+ * `useSiteReferences`' cache entry (same key); only the selection differs.
+ */
+export const useSiteReference = (kind: SiteReferenceKind, id: string) => {
+  const api = useApi();
+  const on = useFlag("sites.builder");
+  return useQuery({
+    queryKey: websiteKeys.references(kind),
+    queryFn: () => api.siteReferences(kind),
+    select: (r: SiteReferences): SiteReferences["refs"][number] | null =>
+      r.refs?.find((x) => x.id === id) ??
+      (r.ids.includes(id) ? { id, label: null, pages: [] } : null),
     enabled: on,
     staleTime: 60_000,
   });

@@ -115,9 +115,16 @@ can look at it.
 - Words: plain, sentence case, no em dashes, no exclamation marks, no emoji. Status ("Beta",
   "Coming") is a field and a chip, never typed into a title.
 - Numbers come from code: prices and allowances from the price book (`@academorix/domain`:
-  `academy-plans`, `price-books`, `pricing-catalogue`) formatted with the shared money formatter
-  from integer minor units; sport counts from the sport registry. Never type a price into a
-  component or a document.
+  `academy-plans`, `price-books`, `pricing-catalogue`) formatted with the landing's one money
+  function (`lib/marketing/prices/money.ts`: code first, every decimal, Latin digits) from integer
+  minor units; sport counts from the sport registry. Never type a price into a component or a
+  document. In a document a price is a TOKEN: `{{price:addon.own_domain.starter}}` ("AED 29.00"),
+  `{{amount:KEY}}` (the number alone), `{{currency}}` (the code); keys and grammar in
+  `lib/marketing/prices/tokens.ts`. The content loader fills them after translation, from the public
+  catalogue (the code price book as the fallback), in the currency a server render opens in (USD,
+  AED on `/ar`); dictionaries (`content/ar|ru`, `public/i18n/*.json`) carry the same token as their
+  English key. Only invented sample figures of a product frame may be typed: they are listed, with
+  their reason, in `scripts/prices-in-content.test.mjs`, which fails on any other literal amount.
 - People: only the fictional cast of the photo library; no child's full name in a caption or alt
   text; no real academy, club, school, authority or sportswear brand.
 - Personal data is stored in the UAE; AI processing in the EU or US is the one exception. Say it in
@@ -130,11 +137,13 @@ can look at it.
 
 ## The UI standard is mandatory (owner, 14 Nov 2026)
 
-`docs/standards/ui.md` is not advice: a breach is a review BLOCK. The current version is on a branch
-not merged here yet; read it with
-`git show docs/ui-stacked-spacing-2026-11-14:docs/standards/ui.md` (at least the top, section 4's
-spacing table and "Where a menu opens", and section 5f). For the website that means, beyond the
-rules above:
+`docs/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
+the file; the current version (rules index, 5e, 5f, 5g) is on `build/integrate-2026-11-15`: read it
+with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch is rebased (at least
+the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
+of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
+landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
+ADR 0050. For the website that means, beyond the rules above:
 
 - Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
@@ -216,8 +225,8 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
-Read `git show docs/ui-interaction-states-2026-11-14:docs/standards/ui.md`, section "Every
-interactive element has every state". For this app:
+Read `docs/standards/ui.md` (current copy: `git show build/integrate-2026-11-15:docs/standards/ui.md`),
+section 5e "Every interactive element has every state". For this app:
 
 - A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
   `button` / `summary`; never a clickable `div`, `span` or `li`.
@@ -289,8 +298,8 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
 2. No customer logo strip at launch (the trustLogos section stays in the document, empty and hidden).
 3. No VAT is charged on any Academorix price, plans and add-ons included: write "No VAT charged",
    never "before VAT". Family invoices follow each academy's own VAT status.
-4. Own domain is a priced add-on (AED 29 a month) on every plan; no plan includes it. Prices are
-   still read from the price book: if the code says otherwise, show what the code gives and report
+4. Own domain is a priced add-on on every plan (`{{price:addon.own_domain.starter}}`); no plan includes
+   it. Prices are still read from the price book: if the code says otherwise, show what the code gives and report
    it under openDecisions (the price book is changed by its own owners, not typed over here).
 5. Never claim "zero retention" for the AI provider; say "not used to train models".
 6. The Showcase add-on shows "price shown at checkout" until it is priced.

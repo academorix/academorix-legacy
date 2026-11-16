@@ -49,3 +49,7 @@ Decision, Consequences, Revival trigger.
 | [0043](0043-ai-model-routing-and-prompt-caching.md) | Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags | Proposed |
 | [0044](0044-platform-infrastructure-self-hosted-ops.md) | Platform infrastructure as code: self-hosted Chatwoot, Twenty and GlitchTip in the UAE, security baseline, upload scanning, status page, CI cache; zero manual deploys | Proposed |
 | [0045](0045-video-worker-deployment.md) | Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit, CDK in `infra/video-analysis` | Proposed |
+| [0050](0050-landing-architecture-and-delivery.md) | The landing: a limited marketing styling layer (tokens only, named artwork exceptions), content in Sanity with prices from the price book, Next.js on Cloudflare through OpenNext, the check scripts | Proposed |
+| [0051](0051-landing-languages.md) | Landing languages: fifteen, three prerendered (en, ar, ru), twelve served on demand from static dictionaries, all Beta except English and Arabic | Proposed |
+| [0052](0052-generated-live-shot-frames.md) | Landing product frames are generated live HTML: canvas markup captured into the repo, rendered inert, regenerated from the design canvas | Proposed |
+| [0053](0053-ops-website-control.md) | Ops website control: Ops is the one door, Sanity the engine behind it, global code-enforced tables, a versioned price catalogue behind `billing.catalogue.fromRecord` (amends ADR 0015 for the website service) | Proposed |

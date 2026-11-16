@@ -366,7 +366,6 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const signal = params.get("signal") ?? undefined;
   const scope = params.get("scope") ?? undefined;
   const assignee = params.get("assignee") ?? undefined;
-  const q = params.get("q") ?? "";
   const offices = useOffices(session);
   const words = useAlertsWords();
   const paging = useListPaging(ALERTS_TABLE);
@@ -394,13 +393,19 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
     );
   };
 
-  // Typing searches after a short pause; the address keeps the word.
-  const [typed, setTyped] = useState(q);
+  // Typing searches after a short pause. What is typed stays in this component: never in the
+  // address bar or the history (the other filters are in the address, a typed word is not).
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    if (typed === q) return;
-    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => {
+      paging.reset();
+      setQ(searched);
+    }, 250);
     return () => clearTimeout(timer);
-    // `set` is new each render; the pause depends only on what was typed.
+    // `paging` is new each render; the pause depends only on what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, q]);
 
@@ -466,7 +471,8 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   ];
   const clearAll = () => {
     setTyped("");
-    set({ level: null, signal: null, scope: null, assignee: null, q: null });
+    setQ("");
+    set({ level: null, signal: null, scope: null, assignee: null });
   };
 
   const columnsActions = {
@@ -511,10 +517,13 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
     setBulkPending(true);
     void Promise.allSettled(rows.map((row) => acknowledge.mutateAsync({ alertId: row.id }))).then(
       (results) => {
-        const done = results.filter((r) => r.status === "fulfilled").length;
+        const failedRows = rows.filter((_, i) => results[i]?.status === "rejected");
+        const done = rows.length - failedRows.length;
         if (done > 0) notify.success(t("oversight.alerts.bulk.done", { count: n(done) }));
-        if (done < rows.length) notify.error(t("oversight.alerts.error"));
-        setPicked(new Map());
+        if (failedRows.length > 0)
+          notify.error(t("oversight.alerts.bulk.failed", { count: n(failedRows.length) }));
+        // The rows that failed stay selected, so the next press tries those again.
+        setPicked(new Map(failedRows.map((row) => [row.id, row])));
         setBulkPending(false);
       },
     );

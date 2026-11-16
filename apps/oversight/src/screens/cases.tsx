@@ -164,7 +164,6 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const laddered = TAB_STEPS.find((x) => x === params.get("step"));
   const step: CaseStep | undefined = view === "open" ? laddered : VIEW_STEP[view];
   const scope = params.get("scope") ?? undefined;
-  const q = params.get("q") ?? "";
   // The board opens on "Open cases you own": the owner chip shows it and can be removed.
   const ownerParam = params.get("owner");
   const ownerId =
@@ -192,13 +191,19 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     );
   };
 
-  // Typing searches after a short pause; the address keeps the words.
-  const [typed, setTyped] = useState(q);
+  // Typing searches after a short pause. What is typed stays in this component: never in the
+  // address bar or the history (the other filters are in the address, a typed words is not).
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    if (typed === q) return;
-    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => {
+      paging.reset();
+      setQ(searched);
+    }, 250);
     return () => clearTimeout(timer);
-    // `set` is new each render; the pause depends only on what was typed.
+    // `paging` is new each render; the pause depends only on what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, q]);
 
@@ -405,7 +410,8 @@ export function CasesScreen({ session }: { session: OversightSession }) {
         tableId={CASES_TABLE}
         onClearAll={() => {
           setTyped("");
-          set({ q: null, step: null, scope: null, owner: ANY_OWNER });
+          setQ("");
+          set({ step: null, scope: null, owner: ANY_OWNER });
         }}
       />
       <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>

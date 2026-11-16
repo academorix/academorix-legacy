@@ -53,10 +53,10 @@ export function PictureChoices<T extends string>({
         <Radio key={o.id} className="mt-0! min-w-0" isDisabled={o.isDisabled} value={o.id}>
           <Radio.Content
             className={clsx(
-              "group flex h-full w-full cursor-(--cursor-interactive) flex-col gap-2.5 rounded-lg border border-separator bg-surface p-2.5",
+              "group flex h-full w-full cursor-(--cursor-interactive) flex-col gap-2 rounded-[4px] border border-field-border bg-field-background p-3",
               "transition-[background-color,border-color,transform] duration-[140ms]",
-              "data-[hovered=true]:bg-surface-secondary motion-safe:data-[pressed=true]:scale-[0.97]",
-              "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+              "data-[hovered=true]:bg-surface-secondary motion-safe:data-[pressed=true]:scale-[0.98]",
+              "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[0_0_0_1px_var(--mark)]",
               "data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus data-[focus-visible=true]:ring-offset-2 data-[focus-visible=true]:ring-offset-background",
               "data-[disabled=true]:cursor-(--cursor-disabled) data-[disabled=true]:opacity-50",
             )}

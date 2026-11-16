@@ -101,7 +101,10 @@ function GateInDrawer({ site }: { site: WidgetsSite }) {
   const layer = useOverlayLayer();
   return (
     <>
-      <Sheet.Header className="flex flex-row items-center gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Sheet.Header
+        className="flex flex-row items-center gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]"
+        data-editor-drawer=""
+      >
         <Sheet.Heading className="type-h3 grow">
           {w("console.website.widgets.drawer.title")}
         </Sheet.Heading>
@@ -286,7 +289,11 @@ function SetupFlow({
           sideBySide ? "w-[560px] shrink-0" : "w-full",
         )}
       >
-        <Sheet.Header className="flex flex-row items-start gap-2 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Sheet.Header
+          className="flex flex-row items-start gap-2 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]"
+          data-editor-drawer=""
+          data-drawer-width={sideBySide ? "with-preview" : undefined}
+        >
           <div className="flex min-w-0 grow flex-col gap-0.5">
             <Sheet.Heading className="type-title">
               {w("console.website.widgets.drawer.title")}
@@ -335,11 +342,11 @@ function SetupFlow({
 
         <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {step === 0 ? (
-            <Button variant="tertiary" onPress={() => layer.requestClose()}>
+            <Button variant="ghost" onPress={() => layer.requestClose()}>
               {w("console.website.widgets.drawer.cancel")}
             </Button>
           ) : (
-            <Button variant="ghost" onPress={() => go(step - 1)}>
+            <Button variant="outline" onPress={() => go(step - 1)}>
               <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               {w(`console.website.widgets.back.${STEPS[step - 1]}`)}
             </Button>

@@ -21,9 +21,14 @@ import {
 } from "@academorix/domain";
 import { CodeBlock } from "@heroui-pro/react/code-block";
 import {
+  ArrowRight,
+  Check,
   CircleCheck,
   CircleInfo,
   CircleXmark,
+  Copy,
+  CopyCheck,
+  Globe,
   Hourglass,
   Key,
   TriangleExclamation,
@@ -51,7 +56,7 @@ import { formatShortDate, formatTime } from "@/components/dashboard/format";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
 import { LookMini, ModeMini, WidgetMini } from "./minis";
@@ -84,7 +89,7 @@ import {
   type WidgetVersion,
   type WidgetTheme,
 } from "./widgets-model";
-import { EditorSegment } from "../editor-bits";
+import { EditorSegment, EditorTabs } from "../editor-bits";
 
 /*
  * The six steps' bodies of "Add a widget to your site" (canvas EmbedSetup steps 1 to 3,
@@ -243,6 +248,7 @@ export function StyleStep({
         <GroupLabel>{w("console.website.widgets.theme.label")}</GroupLabel>
         <EditorSegment<WidgetTheme>
           ariaLabel={w("console.website.widgets.theme.label")}
+          className="w-fit"
           options={[
             { id: "auto", label: w("console.website.widgets.theme.auto") },
             { id: "light", label: w("console.website.widgets.theme.light") },
@@ -251,10 +257,13 @@ export function StyleStep({
           value={draft.theme}
           onChange={(theme) => set({ theme })}
         />
-        <div aria-hidden className="grid grid-cols-2 overflow-hidden rounded-md">
+        <div
+          aria-hidden
+          className="grid grid-cols-2 overflow-hidden rounded-[4px] shadow-[inset_0_0_0_1px_var(--border)]"
+        >
           {(["light", "dark"] as const).map((mode) =>
             draft.theme === "auto" || draft.theme === mode ? (
-              <Frame key={mode} mode={mode} output={output}>
+              <Frame key={mode} className="rounded-none! border-0!" mode={mode} output={output}>
                 <span className="flex items-center gap-2 bg-surface p-3">
                   <Crest academyName={academyName} mode={mode} output={output} size={18} />
                   <i className="block h-1 flex-auto rounded-sm bg-surface-tertiary" />
@@ -289,8 +298,8 @@ interface ShowRow {
   onSite: boolean;
 }
 
-/** A trial window of 180 days, as the editor's trial picker uses (live-items.tsx). */
-const TRIAL_WINDOW_DAYS = 180;
+/** A trial window of 90 days, as the editor's trial picker uses (live-items.tsx); the list answers at most 93. */
+const TRIAL_WINDOW_DAYS = 90;
 
 export function ShowsStep({
   draft,
@@ -426,13 +435,13 @@ export function ShowsStep({
               <li
                 key={s.key}
                 className={clsx(
-                  "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 type-caption font-medium!",
+                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold!",
                   s.shown
                     ? "border-mark bg-accent-soft text-accent-soft-foreground"
-                    : "border-separator text-muted",
+                    : "border-field-border text-foreground opacity-50",
                 )}
               >
-                {s.shown ? <CircleCheck aria-hidden className="size-3.5" /> : null}
+                {s.shown ? <Check aria-hidden className="size-3.5" /> : null}
                 {shareSportName(sport(s.key).key, lang)}
                 <span className="sr-only">
                   {s.shown
@@ -474,16 +483,21 @@ export function ShowsStep({
         ) : (
           <ul
             aria-label={listLabel}
-            className="flex flex-col gap-1 rounded-lg border border-separator bg-surface p-1.5"
+            className="flex flex-col divide-y divide-separator overflow-hidden rounded-[6px] bg-surface-secondary"
           >
             {rows.map((r) => (
-              <li key={r.key} className="flex items-start gap-3 rounded-md px-2.5 py-2">
+              <li key={r.key} className="flex items-start gap-3 px-4 py-3">
                 {r.onSite ? (
-                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-mark" />
+                  <span
+                    aria-hidden
+                    className="mt-px grid size-[18px] shrink-0 place-items-center rounded-[2px] bg-accent text-accent-foreground"
+                  >
+                    <Check className="size-3.5" />
+                  </span>
                 ) : (
                   <span
                     aria-hidden
-                    className="mt-0.5 size-4 shrink-0 rounded-full border border-separator"
+                    className="mt-px size-[18px] shrink-0 rounded-[2px] border border-field-border opacity-50"
                   />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -690,11 +704,12 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
           </span>
         </div>
         {key?.sites.length ? (
-          <ul className="flex flex-col gap-1 rounded-lg bg-surface-secondary p-1.5">
+          <ul className="flex flex-col divide-y divide-separator overflow-hidden rounded-[6px] bg-surface-secondary">
             {key.sites.map((s) => {
               const name = s.site.replace(/^https?:\/\//, "");
               return (
-                <li key={s.site} className="flex items-center gap-3 rounded-md px-2.5 py-2">
+                <li key={s.site} className="flex items-center gap-3 px-4 py-3">
+                  <Globe aria-hidden className="size-4 shrink-0 text-muted" />
                   <span className="flex min-w-0 grow flex-col gap-0.5">
                     <bdi className="type-small truncate font-mono!" dir="ltr">
                       {s.site}
@@ -837,7 +852,7 @@ export function CodeStep({
           {key ? (
             <div
               aria-label={w("console.website.widgets.code.key")}
-              className="flex min-h-9 min-w-0 flex-1 items-center rounded-(--field-radius) border border-separator bg-surface-secondary px-3"
+              className="flex min-h-10 min-w-0 flex-1 items-center rounded-(--field-radius) border border-field-border bg-field-background px-3"
               role="group"
             >
               <bdi className="type-small truncate font-mono!" dir="ltr" translate="no">
@@ -876,26 +891,27 @@ export function CodeStep({
               : w("console.website.widgets.code.keyNone")}
           </Hint>
           <Link
-            className="type-caption shrink-0 font-semibold! text-link"
+            className="type-small inline-flex shrink-0 items-center gap-1.5 font-semibold! text-foreground hover:underline"
             to="/website/widgets?tab=keys"
           >
             {w("console.website.widgets.tab.keys")}
+            <ArrowRight aria-hidden className="size-3.5 text-mark rtl:-scale-x-100" />
           </Link>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k) as CodeTab)}>
-          <Tabs.ListContainer>
-            <Tabs.List aria-label={w("console.website.widgets.code.where")}>
-              {(["html", "wordpress", "shopify"] as const).map((id) => (
-                <Tabs.Tab key={id} id={id}>
-                  {w(`console.website.widgets.code.tab.${id}`)}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
+        <EditorTabs<CodeTab>
+          ariaLabel={w("console.website.widgets.code.where")}
+          className="flex-none"
+          inset="px-0"
+          tabs={(["html", "wordpress", "shopify"] as const).map((id) => ({
+            id,
+            label: w(`console.website.widgets.code.tab.${id}`),
+          }))}
+          value={tab}
+          onChange={setTab}
+        >
           <Tabs.Panel className="pt-3" id="html">
             {parts ? (
               <CodeBlock.Root className="flex flex-col gap-2">
@@ -903,19 +919,11 @@ export function CodeStep({
                   <span className="type-small text-muted">
                     {w(`console.website.widgets.code.paste.${draft.mode}`)}
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span aria-hidden className="type-caption font-medium!">
-                      {w("console.website.widgets.code.copy")}
-                    </span>
-                    <CodeBlock.CopyButton
-                      aria-label={w("console.website.widgets.code.copy")}
-                      code={codeText(parts)}
-                    />
-                  </span>
+                  <CopyCode code={codeText(parts)} label={w("console.website.widgets.code.copy")} />
                 </CodeBlock.Header>
                 <pre
                   aria-label={w("console.website.widgets.code.label")}
-                  className="m-0 overflow-x-auto rounded-md bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
+                  className="m-0 overflow-x-auto rounded-[6px] bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
                   dir="ltr"
                   tabIndex={0}
                   translate="no"
@@ -953,13 +961,14 @@ export function CodeStep({
               </NotYet>
             </Tabs.Panel>
           ))}
-        </Tabs>
+        </EditorTabs>
       </div>
 
       <div className="flex flex-col gap-2">
         <GroupLabel>{w("console.website.widgets.code.version")}</GroupLabel>
         <EditorSegment<WidgetVersion>
           ariaLabel={w("console.website.widgets.code.version")}
+          className="w-fit"
           options={[
             { id: "latest", label: w("console.website.widgets.code.latest") },
             {
@@ -973,6 +982,34 @@ export function CodeStep({
         <Hint>{w("console.website.widgets.code.versionHint")}</Hint>
       </div>
     </div>
+  );
+}
+
+/** The board's "Copy code": an outlined button with the copy mark that turns into a check. */
+function CopyCode({ code, label }: { code: string; label: string }) {
+  const t = useT();
+  const [done, setDone] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onPress={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setDone(true);
+          notify.success(t("console.website.hubDomain.copied"));
+        } catch {
+          notify.danger(t("console.settings.copy.failed"));
+        }
+      }}
+    >
+      {done ? (
+        <CopyCheck aria-hidden className="size-4" />
+      ) : (
+        <Copy aria-hidden className="size-4" />
+      )}
+      {label}
+    </Button>
   );
 }
 

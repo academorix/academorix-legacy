@@ -126,8 +126,8 @@ function TeamChoices(props: PanelLiveItemsProps) {
   return <ChoiceEditor {...props} options={options} query={q} reference="team" />;
 }
 
-/** How far ahead trial sessions are offered (the public list shows only those still to come). */
-const TRIAL_WINDOW_DAYS = 180;
+/** How far ahead trial sessions are offered: the sessions list answers at most 93 days at a time. */
+const TRIAL_WINDOW_DAYS = 90;
 
 function TrialChoices(props: PanelLiveItemsProps) {
   // One window per mount, so the query key stays put while the editor is open.

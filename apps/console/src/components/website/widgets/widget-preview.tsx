@@ -288,7 +288,9 @@ function LiveFrame({
       // oxlint-disable-next-line react/iframe-missing-sandbox
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       src={src}
-      style={{ height: showing ? height : 0 }}
+      // The frame's own page declares no colour scheme (it is light), so the element says light
+      // too: otherwise the browser paints an opaque white canvas behind a dark widget.
+      style={{ height: showing ? height : 0, colorScheme: "light" }}
       tabIndex={showing ? undefined : -1}
       title={title}
     />

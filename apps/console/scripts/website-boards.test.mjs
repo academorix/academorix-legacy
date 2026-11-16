@@ -81,3 +81,26 @@ test("the chosen row in the editor lists is the board's tint alone, 2 px apart",
   assert.match(list, /export function RowMark\(\) \{\s*return null;/);
   assert.match(read("pages-tab.tsx"), /gap-0\.5 p-1\.5/);
 });
+
+test("a drawer of the editor and the widget set-up is flush and square, and its footer buttons follow the board", () => {
+  const css = read("editor-theme.css");
+  assert.match(
+    css,
+    /\[data-overlay-floating\]:has\(\[data-editor-drawer\]\) \{[^}]*border-radius: 0/,
+  );
+  const setup = read("widgets/setup-drawer.tsx");
+  assert.match(setup, /data-editor-drawer/);
+  // Cancel is the board's quiet button, Back its outlined one.
+  assert.match(setup, /variant="outline" onPress=\{\(\) => go\(step - 1\)\}/);
+});
+
+test("the widget set-up's picture cards are the board's: field fill, 4 px corners, a 2 px mark edge", () => {
+  const cards = read("widgets/picture-choices.tsx");
+  assert.match(cards, /rounded-\[4px\] border border-field-border bg-field-background/);
+  assert.match(cards, /data-\[selected=true\]:shadow-\[0_0_0_1px_var\(--mark\)\]/);
+});
+
+test("the sessions list answers at most 93 days, so the trial pickers ask for 90", () => {
+  for (const f of ["live-items.tsx", "widgets/setup-steps.tsx"])
+    assert.match(read(f), /const TRIAL_WINDOW_DAYS = 90;/, `${f} asks for more than the API gives`);
+});

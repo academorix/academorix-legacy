@@ -2197,6 +2197,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.template_used": a("Website started from a template", "settings", "site", "create"),
   "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
   "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
+  // sites revamp (merge of 16 Nov): the emailed step-up code, the Teams page publish and a hub's main address
+  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
+  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  "site.teams_published": a("Website team switches published", "settings", "site", "update"),
+  "custom_domain.made_main": a(
+    "Main website address set",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
+  "custom_domain.main_cleared": a(
+    "Main website address cleared",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
   // services/lib/workflow-runs.ts: an operator cancels a background workflow run
   "workflow_run.cancelled": a(
     "Background workflow cancelled",

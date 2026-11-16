@@ -102,7 +102,7 @@ async function audit(
   await recordAudit(a, a.tenantID, {
     action,
     scopePath: rootOf(a),
-    target: { type: "member", id: a.userID, label: way },
+    target: { type: "user", id: a.userID, label: way },
     dedupeKey: `${action}:${dedupe}`,
   }).catch(() => undefined);
 }

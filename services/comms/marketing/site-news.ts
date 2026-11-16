@@ -36,7 +36,7 @@ import { config, tenancy } from "~encore/clients";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -414,7 +414,12 @@ export const createSiteNews = api(
       await checkInput(a, post, locale);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSiteNews", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSiteNews",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const [n] = await em.execute<{ n: number }[]>(
@@ -484,7 +489,12 @@ export const saveSiteNews = api(
       await checkInput(a, post, locale);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSiteNews", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSiteNews",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const prev = await readRow(em, req.id);
@@ -556,7 +566,12 @@ export const publishSiteNews = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishSiteNews", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "publishSiteNews",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { row, locale } = await inTenant(a, async (em) => {
             const siteLang = await siteLocale(em);
@@ -635,7 +650,12 @@ export const unpublishSiteNews = api(
       await hit(sendLimits, NEWS_WRITE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "unpublishSiteNews", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "unpublishSiteNews",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { row, locale } = await inTenant(a, async (em) => {
             const prev = await readRow(em, req.id);
@@ -675,7 +695,12 @@ export const deleteSiteNews = api(
       await hit(sendLimits, NEWS_WRITE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteSiteNews", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "deleteSiteNews",
+          key: req.idempotencyKey,
+        },
         async () => {
           const was = await inTenant(a, async (em) => {
             const prev = await readRow(em, req.id);

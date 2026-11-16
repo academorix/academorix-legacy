@@ -248,7 +248,12 @@ export const sendStepUpCode = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `stepUpCode:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `stepUpCode:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const uid = fromPublicId("user", a.userID);
           const user = await db.queryRow<{ email: string; locale: string | null }>`

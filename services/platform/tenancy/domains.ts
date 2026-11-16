@@ -777,7 +777,12 @@ export async function sendSteps(
     );
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: `emailDomainSteps:${uuid}`, key: idempotencyKey },
+    {
+      tenant: a.tenantID,
+      actor: idempotencyActor(a),
+      op: `emailDomainSteps:${uuid}`,
+      key: idempotencyKey,
+    },
     async () => {
       await hit(signupCounters, STEPS_LIMIT, a.tenantID);
       const [row] = await withTenant(await getOrm(), a, (em) =>

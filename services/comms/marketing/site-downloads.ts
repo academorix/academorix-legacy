@@ -22,7 +22,7 @@ import { config, files, tenancy } from "~encore/clients";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { consume, refusedRaw, writeRateLimited } from "../../lib/rate-limit";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
@@ -315,7 +315,12 @@ export const registerSiteDownload = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerSiteDownload", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerSiteDownload",
+          key: req.idempotencyKey,
+        },
         async () => {
           // Files checks the uploader, the purpose (a PDF uploaded as `site_download`) and the
           // scan; a file already on the site answers not_found (it belongs to its site for good).

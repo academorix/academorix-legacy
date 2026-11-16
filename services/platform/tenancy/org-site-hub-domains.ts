@@ -6,7 +6,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { academyAddOnList, hasAddOn } from "./add-ons";
 import { recordAudit } from "./audit-publish";
@@ -168,7 +168,12 @@ export const addOrgHubDomain = api(
       const hostname = addableHostname(req.hostname);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `addOrgHubDomain:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `addOrgHubDomain:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const tenantId = await hubTenant(a, req.id, academies);
           if (!tenantId)
@@ -291,7 +296,12 @@ export const setOrgHubDomainMain = api(
       const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `setOrgHubDomainMain:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `setOrgHubDomainMain:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const actor = { ...actingIn(a, tenantId), tenantID: tenantId };
           const main = req.main === true;

@@ -19,7 +19,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import {
   hubAccountByHost,
@@ -238,7 +238,12 @@ export const saveOrgSiteHub = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveOrgSiteHub:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `saveOrgSiteHub:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const all = await academiesOf(req.id);
           if (!all.length)

@@ -17,7 +17,7 @@ import { config } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -153,7 +153,12 @@ export const createSavedWidget = api(
       const settings = savedWidgetSettings(req.settings);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSavedWidget", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSavedWidget",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             // One writer at a time per academy, so two saves can't both pass the limit.
@@ -206,7 +211,12 @@ export const saveSavedWidget = api(
       const settings = savedWidgetSettings(req.settings);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSavedWidget", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSavedWidget",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const [r] = await em.execute<Row[]>(
@@ -248,7 +258,12 @@ export const deleteSavedWidget = api(
       if (!ID.test(req.id)) throw notFound();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteSavedWidget", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "deleteSavedWidget",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const [r] = await em.execute<Row[]>(

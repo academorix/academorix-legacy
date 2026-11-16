@@ -32,7 +32,7 @@ import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/even
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { consume, refusedRaw, writeRateLimited } from "../../lib/rate-limit";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
@@ -468,7 +468,12 @@ export const registerSiteImage = api(
       const d = await checkDeclaration(a.tenantID, req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerSiteImage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerSiteImage",
+          key: req.idempotencyKey,
+        },
         async () => {
           // Files checks the uploader, the purpose and the scan; a picture already on the site
           // answers not_found (it belongs to its site for good).
@@ -532,7 +537,12 @@ export const updateSiteImage = api(
       const d = await checkDeclaration(a.tenantID, req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateSiteImage", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSiteImage",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { before, after } = await inTenant(a, async (em) => {
             const [prev] = await rowsByKey(em, [req.key]);

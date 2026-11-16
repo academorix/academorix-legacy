@@ -27,7 +27,7 @@ import { ai, config } from "~encore/clients";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -471,7 +471,12 @@ export const draftSiteSection = api(
       const locale = req.locale;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "draftSiteSection", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "draftSiteSection",
+          key: req.idempotencyKey,
+        },
         async () => {
           const doc = await inTenant(a, readDraftDoc);
           const page = PAGE_ID.test(req.pageId)
@@ -563,7 +568,12 @@ export const draftSiteTranslation = api(
       const target = req.locale;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "draftSiteTranslation", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "draftSiteTranslation",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { doc, earlier } = await inTenant(a, async (em) => {
             const saved = await readDraftDoc(em);
@@ -684,12 +694,16 @@ async function move(
   op: string,
   step: (em: EntityManager, d: DraftRow) => Promise<DraftRow>,
 ): Promise<SiteAssistantDraftWire> {
-  return idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () => {
-    const row = await inTenant(a, async (em) => step(em, await readDraft(em, id)));
-    await audit(a, `site.assistant_${row.status}`, row, key);
-    const [w] = await toWire([row]);
-    return w!;
-  });
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
+    async () => {
+      const row = await inTenant(a, async (em) => step(em, await readDraft(em, id)));
+      await audit(a, `site.assistant_${row.status}`, row, key);
+      const [w] = await toWire([row]);
+      return w!;
+    },
+  );
 }
 
 const wrongState = () =>

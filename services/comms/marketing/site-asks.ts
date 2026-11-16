@@ -15,7 +15,7 @@ import { config, notifications, people, settings, tenancy } from "~encore/client
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -135,7 +135,12 @@ export const askSiteCoaches = api(
       ].slice(0, MAX_COACHES);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "askSiteCoaches", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "askSiteCoaches",
+          key: req.idempotencyKey,
+        },
         async () => {
           const staff = chosen.length
             ? (await tenancy.siteStaff({ tenantId: a.tenantID, refs: chosen })).staff
@@ -322,7 +327,12 @@ export const saveMyWebsiteProfile = api(
       await hit(sendLimits, ANSWER_RULE, `${a.tenantID}:${a.userID}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveMyWebsiteProfile:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveMyWebsiteProfile:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await profileOf(a);
           if (before.shows !== req.shows)
@@ -599,7 +609,12 @@ export const askSiteQuote = api(
       await hit(sendLimits, ASK_RULE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "askSiteQuote", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "askSiteQuote",
+          key: req.idempotencyKey,
+        },
         async () => {
           const guardianId = toPublicId("user", guardianUuid);
           const { links } = await people.guardianChildrenInternal({
@@ -782,7 +797,12 @@ export const answerQuoteAsk = api(
       await hit(sendLimits, ANSWER_RULE, `${a.tenantID}:${a.userID}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `answerQuoteAsk:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `answerQuoteAsk:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const at = new Date().toISOString();
           const { before, after } = await inTenant(a, async (em) => {
@@ -859,7 +879,12 @@ export const withdrawQuoteAsk = api(
       await hit(sendLimits, ANSWER_RULE, `${a.tenantID}:${a.userID}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `withdrawQuoteAsk:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `withdrawQuoteAsk:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const at = new Date().toISOString();
           const after = await inTenant(a, async (em) => {

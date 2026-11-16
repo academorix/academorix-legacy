@@ -14,7 +14,7 @@ import { tenancy } from "~encore/clients";
 import { toIamGrants, tenantCaller } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitKey } from "../../lib/rate-limit";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -410,18 +410,27 @@ export const saveTeamSite = api(
       const a = tenantCaller();
       if (typeof req.showResults !== "boolean" || typeof req.hideScores !== "boolean")
         throw coded.invalidArgument("competition_invalid_argument", "Choose on or off");
+      // Authorise before the idempotency helper (issue register C-37): a replay never skips it.
+      await withTenant(await getOrm(), a, async (em) => {
+        const t = await visibleTeam(em, a, req.teamId);
+        if (!mayChange(a, t))
+          throw coded.permissionDenied(
+            "competition_permission_denied",
+            "Only competition managers and website editors change this",
+          );
+      });
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveTeamSite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveTeamSite",
+          key: req.idempotencyKey,
+        },
         async () => {
           await hit(siteLimits, SITE_WRITE_LIMIT, a.userID);
           const out = await withTenant(await getOrm(), a, async (em) => {
             const t = await visibleTeam(em, a, req.teamId);
-            if (!mayChange(a, t))
-              throw coded.permissionDenied(
-                "competition_permission_denied",
-                "Only competition managers and website editors change this",
-              );
             if (underScoreAge(t.ageGroup) && !req.hideScores)
               throw coded.invalidArgument(
                 "competition_invalid_argument",

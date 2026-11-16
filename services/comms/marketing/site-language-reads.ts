@@ -13,7 +13,7 @@ import { withGlobal } from "@academorix/db";
 import { APIError, api, type Header } from "encore.dev/api";
 
 import { coded, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { opsGuard, trailWebsiteAction, websiteOperator } from "./site-ops-auth";
@@ -178,7 +178,12 @@ export const opsRecordLanguageRead = api(
       const locale = req.locale as SiteLocale;
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRecordLanguageRead", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRecordLanguageRead",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withGlobal(await getOrm(), (em) =>
             em.execute(
@@ -214,7 +219,12 @@ export const opsClearLanguageRead = api(
       const locale = req.locale as SiteLocale;
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsClearLanguageRead", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsClearLanguageRead",
+          key: req.idempotencyKey,
+        },
         async () => {
           const gone = await withGlobal(await getOrm(), (em) =>
             em.execute<{ locale: string }[]>(

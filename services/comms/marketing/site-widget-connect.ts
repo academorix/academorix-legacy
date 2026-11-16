@@ -26,7 +26,7 @@ import { tenancy } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { envConfig } from "../../lib/env-config";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
@@ -339,7 +339,12 @@ export const approveWidgetConnect = api(
       const hash = codeHash(req.code);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "approveWidgetConnect", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "approveWidgetConnect",
+          key: req.idempotencyKey,
+        },
         async () => {
           const done = await inTenant(a, async (em) => {
             const [row] = await em.execute<RequestRow[]>(
@@ -487,7 +492,12 @@ export const disconnectWidgetConnection = api(
       await hit(sendLimits, KEY_WRITE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "disconnectWidgetConnection", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "disconnectWidgetConnection",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await inTenant(a, async (em) => {
             const r = await readKey(em, req.id, true);

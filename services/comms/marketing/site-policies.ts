@@ -30,7 +30,7 @@ import { commerce } from "~encore/clients";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -626,7 +626,12 @@ export const startSitePolicy = api(
       const kind = kindOf(req.kind);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "startSitePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "startSitePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const templates = await templateVersions(kind);
           const latest = templates[0]!;
@@ -673,7 +678,12 @@ export const saveSitePolicy = api(
         throw coded.invalidArgument("marketing_policy_invalid", "this is not a policy text");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSitePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSitePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           // A draft may be unfinished; only structure that can never be shown is refused here (and a
           // link that is not https, mailto, tel or a page of the site: it is never stored).
@@ -723,7 +733,12 @@ export const publishSitePolicy = api(
       const kind = kindOf(req.kind);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishSitePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "publishSitePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await inTenant(a, async (em) => {
             const draft = await draftOf(em, kind);
@@ -770,7 +785,12 @@ export const discardSitePolicyDraft = api(
       const kind = kindOf(req.kind);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "discardSitePolicyDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardSitePolicyDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const gone = await inTenant(a, async (em) => {
             const draft = await draftOf(em, kind);
@@ -800,7 +820,12 @@ export const restoreSitePolicy = api(
       const kind = kindOf(req.kind);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "restoreSitePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "restoreSitePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await inTenant(a, async (em) => {
             const rows = await policyRows(em, kind);
@@ -841,7 +866,12 @@ export const reviewSitePolicy = api(
         throw coded.invalidArgument("marketing_policy_invalid", "choices are required");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reviewSitePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reviewSitePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const templates = await templateVersions(kind);
           const latest = templates[0]!;
@@ -917,7 +947,12 @@ export const saveSiteTerms = api(
         throw coded.invalidArgument("marketing_trial_terms_invalid", "choose a VAT note");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSiteTerms", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSiteTerms",
+          key: req.idempotencyKey,
+        },
         async () => {
           const finance = await financeFacts(a.tenantID);
           if (req.vatNote) {
@@ -1034,7 +1069,12 @@ export const opsPublishPolicyTemplate = api(
       const note = (req.note ?? "").trim().slice(0, 500) || null;
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsPublishPolicyTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsPublishPolicyTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const version = await withGlobal(await getOrm(), async (em) => {
             await ensureTemplates(em);

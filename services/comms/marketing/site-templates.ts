@@ -40,7 +40,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -659,7 +659,12 @@ export const opsCreateSiteTemplate = api(
         throw coded.invalidArgument("marketing_template_invalid", "unknown card colour");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsCreateSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsCreateSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const key = await withGlobal(await getOrm(), async (em) => {
             await ensureTemplates(em);
@@ -753,7 +758,12 @@ export const opsEditSiteTemplate = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsEditSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsEditSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const card = await withGlobal(await getOrm(), async (em) => {
             const { t, vs } = await templateAndVersions(em, req.key);
@@ -805,7 +815,12 @@ export const opsNewTemplateVersion = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsNewTemplateVersion", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsNewTemplateVersion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const version = await withGlobal(await getOrm(), async (em) => {
             const { vs } = await templateAndVersions(em, req.key);
@@ -833,7 +848,12 @@ export const opsRestoreTemplateVersion = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRestoreTemplateVersion", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRestoreTemplateVersion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const version = await withGlobal(await getOrm(), async (em) => {
             const { vs } = await templateAndVersions(em, req.key);
@@ -871,7 +891,12 @@ export const opsDiscardTemplateDraft = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsDiscardTemplateDraft", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsDiscardTemplateDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const gone = await withGlobal(await getOrm(), async (em) => {
             const { vs } = await templateAndVersions(em, req.key);
@@ -907,7 +932,12 @@ export const opsPublishSiteTemplate = api(
       const note = (req.note ?? "").trim().slice(0, 500) || null;
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsPublishSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsPublishSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const version = await withGlobal(await getOrm(), async (em) => {
             const { t, vs } = await templateAndVersions(em, req.key);
@@ -957,7 +987,12 @@ export const opsRetireSiteTemplate = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRetireSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRetireSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withGlobal(await getOrm(), async (em) => {
             const { t, vs } = await templateAndVersions(em, req.key);
@@ -987,7 +1022,12 @@ export const opsBringBackSiteTemplate = api(
       const op = await websiteOperator({ stepUp: true });
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsBringBackSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsBringBackSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withGlobal(await getOrm(), async (em) => {
             const { t } = await templateAndVersions(em, req.key);
@@ -1059,7 +1099,12 @@ export const opsImportSiteTemplate = api(
       const f = parsed.file;
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsImportSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsImportSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const key = await withGlobal(await getOrm(), async (em) => {
             await ensureTemplates(em);
@@ -1238,7 +1283,12 @@ export const useSiteTemplate = api(
       const input = cleanStarterInput(req.input);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "useSiteTemplate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "useSiteTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const v = await liveVersion(req.key);
           const document = buildStarterDocument(v.layout, wordsOf(v.words), input);

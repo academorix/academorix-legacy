@@ -27,7 +27,7 @@ import { config, iam, identity, notifications } from "~encore/clients";
 import { requirePermission } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -245,7 +245,12 @@ export const setSiteSchedule = api(
       if (problem) throw coded.invalidArgument("marketing_schedule_time", problem);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSiteSchedule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSiteSchedule",
+          key: req.idempotencyKey,
+        },
         async () => {
           const snap = await snapshot(a, req.version);
           const id = await inTenant(a, async (em) => {
@@ -296,7 +301,12 @@ export const includeInSiteSchedule = api(
       await requireBuilder();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "includeInSiteSchedule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "includeInSiteSchedule",
+          key: req.idempotencyKey,
+        },
         async () => {
           const snap = await snapshot(a, req.version);
           const id = await inTenant(a, async (em) => {
@@ -329,7 +339,12 @@ export const cancelSiteSchedule = api(
       await requireBuilder();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelSiteSchedule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelSiteSchedule",
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = await inTenant(a, async (em) => {
             const [r] = await em.execute<{ id: string }[]>(
@@ -362,7 +377,12 @@ export const restoreSiteSchedule = api(
         throw coded.notFound("marketing_schedule_not_found", "That schedule isn't there any more");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "restoreSiteSchedule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "restoreSiteSchedule",
+          key: req.idempotencyKey,
+        },
         async () => {
           await inTenant(a, async (em) => {
             const [waiting] = await em.execute<{ id: string }[]>(

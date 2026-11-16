@@ -27,7 +27,7 @@ import { commerce, tenancy } from "~encore/clients";
 import { cluster } from "../../lib/cache-cluster";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -393,7 +393,12 @@ export const saveSiteWord = api(
       const text = typeof req.text === "string" && req.text.trim() ? req.text : null;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSiteWord", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSiteWord",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (text !== null) {
             const catalogue = await liveCatalogue();

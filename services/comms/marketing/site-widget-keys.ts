@@ -39,7 +39,7 @@ import { config, tenancy } from "~encore/clients";
 
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
@@ -407,7 +407,12 @@ export const createWidgetKey = api(
       if (sites.length > WIDGET_KEY_SITE_LIMIT) throw tooManySites();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createWidgetKey", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createWidgetKey",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             // One writer at a time per academy, so two creates can't both pass the limit.
@@ -476,7 +481,12 @@ export const changeWidgetKeySites = api(
         throw coded.invalidArgument("marketing_widget_site_change", "Add or remove one site");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "changeWidgetKeySites", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "changeWidgetKeySites",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { row, before } = await inTenant(a, async (em) => {
             const r = await readKey(em, req.id, true);
@@ -527,7 +537,12 @@ export const rotateWidgetKey = api(
       await hit(sendLimits, KEY_WRITE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rotateWidgetKey", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rotateWidgetKey",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { old, fresh } = await inTenant(a, async (em) => {
             const r = await readKey(em, req.id, true);
@@ -602,7 +617,12 @@ export const revokeWidgetKey = api(
         .slice(0, 200);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeWidgetKey", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeWidgetKey",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const r = await readKey(em, req.id, true);
@@ -654,7 +674,12 @@ export const dismissWidgetHost = api(
         throw coded.invalidArgument("marketing_widget_host", "That isn't a site address");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "dismissWidgetHost", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "dismissWidgetHost",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await inTenant(a, async (em) => {
             const r = await readKey(em, req.id, true);

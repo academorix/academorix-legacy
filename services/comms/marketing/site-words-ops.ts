@@ -19,7 +19,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { purgeWordsCache } from "./site-purge";
 import { wordsMemo } from "./site-words-cache";
@@ -104,6 +104,22 @@ async function openDraft(em: EntityManager, lock = false): Promise<VersionRow | 
     `SELECT ${VERSION_COLUMNS} FROM site_word_versions WHERE ${OPEN} ${lock ? "FOR UPDATE" : ""}`,
   );
   return r ?? null;
+}
+
+/**
+ * The four-eyes rule read in front of the idempotency helper (issue register C-37: authorise
+ * before it, so a replay never skips the check). The same rule is applied again under the draft's
+ * lock where the decision is written, which is the one that settles a race.
+ */
+async function requireMayDecide(op: WebsiteOperator, own: string): Promise<void> {
+  const v = await withGlobal(await getOrm(), (em) => openDraft(em));
+  if (!v || v.status !== "waiting") return;
+  if (v.submitted_by === op.userId) throw coded.permissionDenied("marketing_words_own_change", own);
+  if (v.approver_id !== null && v.approver_id !== op.userId)
+    throw coded.permissionDenied(
+      "marketing_words_not_your_approval",
+      "this change was sent to another operator to approve",
+    );
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -481,7 +497,12 @@ export const opsEditSiteWord = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsEditSiteWord", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsEditSiteWord",
+          key: req.idempotencyKey,
+        },
         async () => {
           const catalogue = await liveCatalogue();
           const meta = catalogue.meta.get(req.key);
@@ -530,7 +551,12 @@ export const opsRevertSiteWord = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRevertSiteWord", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRevertSiteWord",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withGlobal(await getOrm(), async (em) => {
             const v = await openDraft(em, true);
@@ -554,7 +580,12 @@ export const opsDiscardSiteWords = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsDiscardSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsDiscardSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const gone = await withGlobal(await getOrm(), async (em) => {
             const v = await openDraft(em, true);
@@ -589,7 +620,12 @@ export const opsSubmitSiteWords = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsSubmitSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsSubmitSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const diff = await diffOf(op);
           if (!diff.draft)
@@ -641,7 +677,12 @@ export const opsWithdrawSiteWords = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsWithdrawSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsWithdrawSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withGlobal(await getOrm(), async (em) => {
             const v = await openDraft(em, true);
@@ -671,9 +712,15 @@ export const opsApproveSiteWords = api(
   async (req: Idem): Promise<{ version: number; phrases: number }> =>
     opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
+      await requireMayDecide(op, "you cannot approve your own change: ask another operator");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsApproveSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsApproveSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const catalogue = await liveCatalogue();
           const result = await withGlobal(await getOrm(), async (em) => {
@@ -758,9 +805,15 @@ export const opsRejectSiteWords = api(
           "marketing_words_reason_required",
           "say what to fix in 10 to 500 characters",
         );
+      await requireMayDecide(op, "you cannot decide your own change: withdraw it instead");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRejectSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRejectSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withGlobal(await getOrm(), async (em) => {
             const v = await openDraft(em, true);
@@ -801,7 +854,12 @@ export const opsRestoreSiteWords = api(
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsRestoreSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsRestoreSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           const catalogue = await liveCatalogue();
           const out = await withGlobal(await getOrm(), async (em) => {
@@ -940,7 +998,12 @@ export const opsReseedSiteWords = api(
       const op = await websiteOperator({ stepUp: true });
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: "opsReseedSiteWords", key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(op.auth),
+          op: "opsReseedSiteWords",
+          key: req.idempotencyKey,
+        },
         async () => {
           await ensureCatalogue();
           const out = await reseedCatalogue();

@@ -14,7 +14,7 @@ import { competition, config, settings, tenancy } from "~encore/clients";
 
 import { can } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
@@ -212,21 +212,32 @@ export const stageSiteTeams = api(
             "check the team and the switch",
           );
       await hit(sendLimits, WRITE, a.tenantID);
+      // Authorise before the idempotency helper (issue register C-37): a replay never skips it.
+      const seen = new Map((await view(a)).teams.map((t) => [t.teamId, t]));
+      for (const c of req.changes) {
+        const t = seen.get(c.teamId);
+        // Not an active team the member can see: the same answer as a team that is not there.
+        if (!t) throw coded.notFound("marketing_site_not_found", "That team isn't here");
+        if (!t.editable)
+          throw coded.permissionDenied(
+            "competition_permission_denied",
+            "Only competition managers and website editors change this",
+          );
+      }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "stageSiteTeams", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "stageSiteTeams",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = await view(a);
           const byTeam = new Map(now.teams.map((t) => [t.teamId, t]));
           for (const c of req.changes) {
             const t = byTeam.get(c.teamId);
-            // Not an active team the member can see: the same answer as a team that is not there.
             if (!t) throw coded.notFound("marketing_site_not_found", "That team isn't here");
-            if (!t.editable)
-              throw coded.permissionDenied(
-                "competition_permission_denied",
-                "Only competition managers and website editors change this",
-              );
             if (c.showResults === true && t.resultsLocked)
               throw coded.invalidArgument(
                 "marketing_site_invalid_input",
@@ -289,7 +300,12 @@ export const discardSiteTeams = api(
       await requireBuilder();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "discardSiteTeams", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardSiteTeams",
+          key: req.idempotencyKey,
+        },
         async () => {
           await inTenant(a, (em) =>
             em.execute(`DELETE FROM site_team_staged WHERE tenant_id = ?::uuid`, [tid(em)]),
@@ -315,7 +331,12 @@ export const publishSiteTeams = api(
       await hit(sendLimits, WRITE, a.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishSiteTeams", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "publishSiteTeams",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = await view(a);
           const changed = now.teams.filter((t) => t.changed);

@@ -142,7 +142,7 @@ export const createWebsiteLead = api(
         throw coded.invalidArgument("people_invalid_argument", "a name and a contact are needed");
       return idempotent(
         idempotencyStore,
-        { tenant: req.tenantId, op: "createWebsiteLead", key: req.requestId },
+        { tenant: req.tenantId, actor: "-", op: "createWebsiteLead", key: req.requestId },
         async () => {
           const root = await rootOf(req.tenantId);
           if (!root)

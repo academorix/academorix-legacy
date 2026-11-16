@@ -14,7 +14,7 @@ import { config, files } from "~encore/clients";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { guardedGet, GuardedFetchTooLarge, type Hop } from "../../lib/guarded-fetch";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { idempotencyStore, sendLimits } from "./cache";
 import { me, type Caller } from "./shared";
@@ -248,7 +248,12 @@ export const copyLinkPicture = api(
       const declaration = await checkDeclaration(a.tenantID, req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "copyLinkPicture", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "copyLinkPicture",
+          key: req.idempotencyKey,
+        },
         async (): Promise<LinkPictureWire> => {
           const service = req.kind === "video" ? parseVideoLink(url)!.service : socialService(url)!;
           if (await copiedImageOf(a, url)) {

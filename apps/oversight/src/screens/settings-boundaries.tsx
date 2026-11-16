@@ -157,7 +157,7 @@ function ImportSheet({ view }: { view: BoundariesView }) {
       title={t("oversight.settings.boundaries.importTitle")}
     >
       <DropZone.Root>
-        <DropZone.Area>
+        <DropZone.Area aria-label={t("oversight.settings.boundaries.drop")}>
           <DropZone.Icon>
             <ArrowUpFromLine aria-hidden className="size-5" />
           </DropZone.Icon>

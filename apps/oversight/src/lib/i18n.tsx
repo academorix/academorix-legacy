@@ -1,6 +1,7 @@
 import { defineLocales, type Formatters, type MessageValues } from "@academorix/i18n";
 import en from "@academorix/i18n/locales/en/oversight.json";
 import { I18nProvider, useI18n as useBaseI18n } from "@academorix/i18n/react";
+import { I18nProvider as AriaLocale } from "@heroui/react";
 import type { JurisdictionProfile, LocalizedText } from "@academorix/oversight-api";
 import {
   createContext,
@@ -93,7 +94,12 @@ export function OversightI18n({
         timeZone={profile?.timeZone ?? null}
         onLocaleChange={setLocale}
       >
-        {children}
+        {/* React Aria's own words (Dismiss, the drop zone) follow the language; digits stay Latin. */}
+        <AriaLocale
+          locale={`${locale}-${profile?.country ?? (locale === "ar" ? "AE" : "US")}-u-nu-latn`}
+        >
+          {children}
+        </AriaLocale>
       </I18nProvider>
     </ProfileContext.Provider>
   );

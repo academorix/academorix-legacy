@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useNavigate } from "react-router";
 
+import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
 import { EntityDrawers } from "./components/entity-drawer";
@@ -241,7 +242,10 @@ function Host({ children }: { children: ReactNode }) {
   const context = useSignInContext();
   return (
     <BrandProvider brand={context.data?.authority.brand ?? null}>
-      <OversightI18n profile={context.data?.profile ?? null}>{children}</OversightI18n>
+      <OversightI18n profile={context.data?.profile ?? null}>
+        <LocalizedAriaDefaults />
+        {children}
+      </OversightI18n>
     </BrandProvider>
   );
 }

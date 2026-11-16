@@ -290,7 +290,7 @@ function ReplyForm({ finding }: { finding: AcademyFinding }) {
           </ul>
         ) : null}
         <DropZone.Root>
-          <DropZone.Area>
+          <DropZone.Area aria-label={t("oversight.academySide.findings.add")}>
             <DropZone.Icon>
               <ArrowUpFromLine aria-hidden className="size-5" />
             </DropZone.Icon>

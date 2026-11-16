@@ -191,7 +191,7 @@ function FileChoice({ onPick, name }: { onPick: (name: string) => void; name: st
   return (
     <div className="space-y-2">
       <DropZone.Root>
-        <DropZone.Area>
+        <DropZone.Area aria-label={t("oversight.academySide.req.drop")}>
           <DropZone.Icon>
             <ArrowUpFromLine aria-hidden className="size-5" />
           </DropZone.Icon>

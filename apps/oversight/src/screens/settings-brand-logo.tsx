@@ -205,6 +205,7 @@ function Slot({
       {canEdit ? (
         <DropZone.Root>
           <DropZone.Area
+            aria-label={t("oversight.settings.brand.logo.drop", { version: label })}
             onDrop={async (event) => {
               const item = event.items.find((i) => i.kind === "file");
               if (item && "getFile" in item) await pick(await item.getFile());

@@ -530,6 +530,10 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       oversight: "Oversight by Academorix",
       shop: "Shop by Academorix",
       showcase: "Showcase by Academorix",
+      planner: "Planner by Academorix",
+      community: "Community by Academorix",
+      desk: "Desk by Academorix",
+      video: "Video by Academorix",
       signature: "by Academorix",
     },
     footer: {

@@ -873,7 +873,19 @@ export const siteSettings = defineType({
         group(
           "family",
           'The "by Academorix" lockups (accessible names)',
-          strings(["pay", "studio", "sites", "oversight", "shop", "showcase", "signature"]),
+          strings([
+            "pay",
+            "studio",
+            "sites",
+            "oversight",
+            "shop",
+            "showcase",
+            "planner",
+            "community",
+            "desk",
+            "video",
+            "signature",
+          ]),
         ),
         group("footer", "Mega footer", strings(["tagline", "short"], {}, ["tagline"])),
         str("opens", {

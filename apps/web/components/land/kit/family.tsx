@@ -1,8 +1,8 @@
 /**
  * The "by Academorix" product family (owner, 15 Nov 2026; boards LandProductFamilyP1..P3, files
  * and rules in the design canvas's brand-family/README.md). The A symbol stays the only logo: a
- * product carries its glyph, its word and the signature "by Academorix". Pay, Studio, Sites,
- * Oversight, Shop and Showcase.
+ * product carries its glyph, its word and the signature "by Academorix". Ten products (owner,
+ * 16 Nov 2026): Pay, Studio, Sites, Shop, Showcase, Oversight, Planner, Community, Desk and Video.
  *
  * - `FamilyLockup`  glyph · WORD · by Academorix: `horizontal` (one line, bars and bands),
  *                   `stacked` (a sign-in, the family strip), `compact` ("by" and the A, small
@@ -28,7 +28,19 @@ import type { Locale } from "@/lib/i18n/locale";
 
 import { FAMILY_FILES } from "./family-files";
 
-export type FamilyProduct = "pay" | "studio" | "sites" | "oversight" | "shop" | "showcase";
+export const FAMILY_PRODUCTS = [
+  "pay",
+  "studio",
+  "sites",
+  "shop",
+  "showcase",
+  "oversight",
+  "planner",
+  "community",
+  "desk",
+  "video",
+] as const;
+export type FamilyProduct = (typeof FAMILY_PRODUCTS)[number];
 export type FamilyForm = "horizontal" | "stacked" | "compact";
 /** `paper` the light file, `night` the dark file; `auto` follows the theme. */
 export type FamilyInk = "auto" | "paper" | "night";

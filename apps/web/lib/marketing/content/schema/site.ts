@@ -621,6 +621,10 @@ export interface LandCopy {
     oversight: string;
     shop: string;
     showcase: string;
+    planner: string;
+    community: string;
+    desk: string;
+    video: string;
     /** The signature alone: "by Academorix". */
     signature: string;
   };

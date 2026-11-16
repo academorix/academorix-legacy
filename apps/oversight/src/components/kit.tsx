@@ -7,8 +7,6 @@ import type {
   FindingSeverity,
   InspectionStatus,
   LicenceStatus,
-  LocalizedText,
-  PersonPicture,
   PillarScore,
   Rate,
 } from "@academorix/oversight-api";
@@ -30,12 +28,11 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Avatar, Button, Chip, Skeleton } from "@heroui/react";
+import { Button, Chip, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { KpiTile } from "@/components/kpi";
-import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { useI18n, useT } from "@/lib/i18n";
@@ -356,111 +353,8 @@ export function useFindingsText() {
   };
 }
 
-/**
- * The two letters shown for an adult who has no picture, from the name as it is written in
- * Latin letters (a title such as "Dr" is not a name).
- */
-function initialsOf(name: LocalizedText): string {
-  const words = name.en
-    .split(/\s+/)
-    .filter((word) => word.length > 0 && !/^(dr|mr|mrs|ms|prof)\.?$/i.test(word));
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
-}
-
-/**
- * An adult (an official, an academy's staff member or owner) as the server says they are drawn:
- * the approved official photo with the small verified mark, or their own drawn character. An
- * adult the server sent no picture for, or whose picture did not load, shows their initials:
- * never another person's picture and never an invented face. The image is named after the
- * person. Never used for a child: a child has no picture.
- */
-export function PersonAvatar({
-  person,
-  size = "md",
-}: {
-  person: { name: LocalizedText; picture?: PersonPicture };
-  size?: "sm" | "md" | "lg";
-}) {
-  const { t, text } = useI18n();
-  const wanted = person.picture?.src;
-  // The picture that did not load, so a new picture is tried again.
-  const [failed, setFailed] = useState<string | null>(null);
-  const src = wanted !== undefined && failed !== wanted ? wanted : undefined;
-  const name = text(person.name);
-  const verified =
-    person.picture?.kind === "photo" && person.picture.verified === true && src !== undefined;
-  return (
-    <span className="relative inline-flex shrink-0 align-middle">
-      <Avatar
-        className={clsx(
-          "rounded-full",
-          size === "sm" && "size-6",
-          size === "md" && "size-8",
-          size === "lg" && "size-14",
-        )}
-      >
-        {src !== undefined ? (
-          <Avatar.Image
-            alt={name}
-            className="object-cover"
-            src={src}
-            onLoadingStatusChange={(status) => {
-              if (status === "error") setFailed(src);
-            }}
-          />
-        ) : null}
-        {/* With a picture: the empty round surface while it loads. Without: the initials. */}
-        <Avatar.Fallback
-          aria-hidden={src !== undefined ? true : undefined}
-          aria-label={src === undefined ? name : undefined}
-          className={clsx(
-            "font-medium",
-            size === "sm" && "text-[10px]",
-            size === "md" && "text-xs",
-            size === "lg" && "text-base",
-          )}
-          role={src === undefined ? "img" : undefined}
-        >
-          {src === undefined ? <span dir="ltr">{initialsOf(person.name)}</span> : null}
-        </Avatar.Fallback>
-      </Avatar>
-      {verified ? (
-        <VerifiedMark
-          className={clsx(
-            "absolute",
-            size === "lg" ? "-end-px -bottom-px" : "-end-0.5 -bottom-0.5",
-          )}
-          label={t("oversight.people.photoVerified")}
-          size={size === "lg" ? "md" : "sm"}
-        />
-      ) : null}
-    </span>
-  );
-}
-
-/** An adult's avatar and name on one line, with an optional muted detail after the name. */
-export function PersonLine({
-  person,
-  detail,
-  size = "sm",
-}: {
-  person: { name: LocalizedText; picture?: PersonPicture };
-  detail?: ReactNode;
-  size?: "sm" | "md";
-}) {
-  const { text } = useI18n();
-  return (
-    <span className="inline-flex min-w-0 items-center gap-2">
-      <PersonAvatar person={person} size={size} />
-      <span className="min-w-0">
-        {text(person.name)}
-        {detail ? <span className="text-muted"> · {detail}</span> : null}
-      </span>
-    </span>
-  );
-}
+// A person is drawn by the one shared avatar (`components/person-avatar.tsx`).
+export { PersonAvatar, PersonLine } from "@/components/person-avatar";
 
 /**
  * The initials of an organisation (the authority, an academy). A person never gets this tile:

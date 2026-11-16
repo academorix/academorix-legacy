@@ -76,13 +76,19 @@ adapter in step.
    each academy's figures job in the same regional cell (study 03, section 11).
 9. **A named adult carries how they are drawn.** Every shape that names an adult (`OfficialRef`,
    the session's and the demo's official, `AcademyStaffMember` and the staff under `attention`,
-   `AcademyPerson`, `RecordAdult`, the portal's `owner`) has an optional
-   `picture: { kind: "photo" | "drawn", src, verified? }` (level B, as the name is). `photo` is
-   only ever the person's **approved official photo**, with `verified: true`; until one is
-   approved the server answers the person's drawn character (`drawn`). `src` is a short-lived
-   **signed URL from the files service** (the derived, EXIF-free variant), never a public URL and
-   never the original upload. When `picture` is absent the app draws its own drawn fallback,
-   never initials. No shape of this contract carries a picture of a child, and none may be added.
+   `AcademyPerson`, `RecordAdult`, the portal's `owner`) has a
+   `picture: { kind: "photo", seed, src, verified } | { kind: "drawn", seed }` (level B, as the
+   name is). `seed` is the person's **stable id**: one per person, the same on every answer, so
+   the same person is the same face on every screen. `photo` is only ever the person's
+   **approved official photo**, with `verified: true`; its `src` is a short-lived **signed URL
+   from the files service** (the derived, EXIF-free variant), never a public URL and never the
+   original upload. Until a photo is approved the answer is `drawn` and the app picks one of its
+   drawn characters from `seed` (`characterIndex(seed)`, exported by the package); a drawn
+   picture has no file of its own and never carries the verified mark. The server spreads the
+   seeds of one list (an academy's people, the officials) so two people of one list do not share
+   a character while the pool allows. `picture` is absent only for a person the server could not
+   place, and then the app shows initials. No shape of this contract carries a picture of a
+   child, and none may be added.
 
 ## 2. Privacy levels
 

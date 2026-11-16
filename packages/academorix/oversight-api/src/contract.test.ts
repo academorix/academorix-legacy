@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { AUTHORITY_DEFINITIONS } from "./fixture/authorities";
+import { worldOf } from "./fixture/world";
+import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "./people";
 import { createFixtureOversightApi } from "./fixture/index";
 import { createHttpOversightApi } from "./http/index";
 import {
@@ -3659,7 +3661,7 @@ for (const adapter of ADAPTERS) {
     });
 
     describe("real people, never stand-ins", () => {
-      it("draws every named adult in every answer with a picture from the app's own people files", async () => {
+      it("draws every named adult in every answer: an approved portrait, or a character from their stable id", async () => {
         const t = adapter.make();
         const { authority } = await t.api.getSignInContext();
         const def = AUTHORITY_DEFINITIONS.find((d) => d.authority.id === authority.id)!;
@@ -3670,11 +3672,15 @@ for (const adapter of ADAPTERS) {
             ...Object.values(def.staff).flatMap((names) => names.map((n) => n.en)),
           ].sort(),
         );
-        // No picture is listed for a name the world lacks, and no picture is shared by two people;
-        // whoever the boards draw no picture for is shown as their initials.
-        expect(Object.keys(def.pictures).filter((name) => !people.has(name))).toEqual([]);
-        const sources = Object.values(def.pictures).map((p) => p.src);
-        expect(new Set(sources).size).toBe(sources.length);
+        // The package marks who has a portrait: only names the world has, and no portrait file is
+        // shared by two people. Everybody else is drawn as a character, never as initials.
+        expect(Object.keys(def.portraits).filter((name) => !people.has(name))).toEqual([]);
+        expect(Object.keys(def.drawnAs).filter((name) => !people.has(name))).toEqual([]);
+        expect(
+          Object.keys(def.drawnAs).filter((name) => def.portraits[name] !== undefined),
+        ).toEqual([]);
+        const portraitIds = Object.values(def.portraits);
+        expect(new Set(portraitIds).size).toBe(portraitIds.length);
 
         const answers: unknown[] = [];
         /** A read the signed-in role may not make is not an answer. */
@@ -3749,42 +3755,97 @@ for (const adapter of ADAPTERS) {
           fileURLToPath(new URL("../../../../apps/oversight/public/people/", import.meta.url)),
         );
         const nodes = answers.flatMap((a) => walk(a));
-        // A picture is only ever a file of the app's own people folder that exists.
+        type Picture =
+          | { kind: "photo"; seed: string; src: string; verified: boolean }
+          | { kind: "drawn"; seed: string };
         const pictures = nodes
           .filter((n) => n.path.endsWith(".picture") && n.value != null)
-          .map((n) => n.value as { kind: string; src: string; verified?: boolean });
-        const outside = pictures.filter(
-          (p) =>
-            !/^\/people\/[a-z0-9-]+\.(webp|svg)$/.test(p.src) ||
-            !files.includes(p.src.slice("/people/".length)),
+          .map((n) => n.value as Picture);
+        expect(pictures.length).toBeGreaterThan(200);
+        // A photo is only ever a file of the app's own people folder that exists; a drawn picture
+        // has no file of its own, only a stable id.
+        expect(
+          pictures.filter(
+            (p) =>
+              p.kind === "photo" &&
+              (!/^\/people\/img-[0-9]+\.webp$/.test(p.src) ||
+                !files.includes(p.src.slice("/people/".length))),
+          ),
+        ).toEqual([]);
+        expect(pictures.filter((p) => p.kind === "drawn" && Object.keys(p).length !== 2)).toEqual(
+          [],
         );
-        expect(outside).toEqual([]);
         // The verified mark belongs to an approved photo and to nothing else.
         expect(
           pictures.filter((p) =>
-            p.kind === "photo" ? p.verified !== true : p.kind !== "drawn" || "verified" in p,
+            p.kind === "photo" ? p.verified !== true : "verified" in p || "src" in p,
           ),
         ).toEqual([]);
-        // Every adult named in an answer is drawn as the cast says.
+        // Every adult named in an answer has a stable id and is drawn as the world says: a portrait
+        // where they have one, otherwise the character their id gives; the same person is the same
+        // picture on every answer.
         const named = nodes.flatMap(({ path, value }) => {
           const name = (value as { name?: { en?: unknown } } | null)?.name?.en;
           return typeof name === "string" && people.has(name)
-            ? [{ path, name, picture: (value as { picture?: unknown }).picture }]
+            ? [{ path, name, picture: (value as { picture?: Picture }).picture }]
             : [];
         });
         expect(named.length).toBeGreaterThan(200);
-        expect(
-          named.filter((n) => JSON.stringify(n.picture) !== JSON.stringify(def.pictures[n.name])),
-        ).toEqual([]);
-        // Every file the demo ships is one a sample adult is drawn with: nothing extra is published.
-        const listed = AUTHORITY_DEFINITIONS.flatMap((d) =>
-          Object.values(d.pictures).map((p) => p.src.slice("/people/".length)),
+        expect(named.filter((n) => typeof n.picture?.seed !== "string" || !n.picture.seed)).toEqual(
+          [],
         );
+        expect(
+          named.filter(
+            (n) => (n.picture?.kind === "photo") !== (def.portraits[n.name] !== undefined),
+          ),
+        ).toEqual([]);
+        const pictureOfName = new Map<string, string>();
+        for (const n of named) {
+          const json = JSON.stringify(n.picture);
+          expect(pictureOfName.get(n.name) ?? json).toBe(json);
+          pictureOfName.set(n.name, json);
+        }
+        // Two people never share an id, and a board's own character is the one their id gives.
+        const seedOf = (name: string) => (JSON.parse(pictureOfName.get(name)!) as Picture).seed;
+        const seeds = [...pictureOfName.keys()].map(seedOf);
+        expect(new Set(seeds).size).toBe(seeds.length);
+        for (const [name, key] of Object.entries(def.drawnAs))
+          if (pictureOfName.has(name))
+            expect(DRAWN_CHARACTER_KEYS[characterIndex(seedOf(name))]).toBe(key);
+        // Two people of one list (the officials, an academy's owner and staff) do not share a
+        // character while the pool allows.
+        const lists = [
+          Object.values(def.officials).map((o) => o.name.en),
+          ...Object.keys(def.owners).map((k) => [
+            def.owners[k as keyof typeof def.owners].name.en,
+            ...def.staff[k as keyof typeof def.staff].map((n) => n.en),
+          ]),
+        ];
+        const world = worldOf(def.authority.id);
+        for (const list of lists) {
+          const drawnOnes = [...new Set(list)].filter((n) => def.portraits[n] === undefined);
+          const faces = drawnOnes.map((n) => characterIndex(seedOfWorld(world, n)));
+          expect(new Set(faces).size).toBe(Math.min(drawnOnes.length, DRAWN_CHARACTER_COUNT));
+        }
+        // Files: each character has its file, every portrait file is one a sample adult is
+        // drawn with, and nothing extra is published.
+        expect(DRAWN_CHARACTER_COUNT).toBe(DRAWN_CHARACTER_KEYS.length);
+        for (const key of DRAWN_CHARACTER_KEYS) expect(files).toContain(`drawn-${key}.svg`);
+        const listed = [
+          ...DRAWN_CHARACTER_KEYS.map((k) => `drawn-${k}.svg`),
+          ...AUTHORITY_DEFINITIONS.flatMap((d) =>
+            Object.values(d.portraits).map((id) => `img-${id}.webp`),
+          ),
+        ];
         expect(files.filter((f) => !listed.includes(f))).toEqual([]);
       });
     });
   });
 }
+
+/** The stable id the world gives a name (a drawn or a photo picture alike). */
+const seedOfWorld = (world: ReturnType<typeof worldOf>, name: string) =>
+  world.pictureOf({ en: name }).seed;
 
 describe("jurisdiction: the same product for any authority", () => {
   it("re-words and re-structures the same world for the second authority", async () => {

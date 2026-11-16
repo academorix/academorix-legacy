@@ -1,5 +1,12 @@
 export * from "./contracts/index";
 export {
+  DRAWN_CHARACTER_COUNT,
+  DRAWN_CHARACTER_KEYS,
+  characterIndex,
+  personSeed,
+  type DrawnCharacterKey,
+} from "./people";
+export {
   ApiError,
   isApiError,
   isNotAvailable,

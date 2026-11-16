@@ -12,9 +12,16 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    the role name.
 3. **Officials never see a child's name.** A named record appears only inside an approved request
    view. Safeguarding appears as counts and times. An adult (an official, an academy's staff) is
-   drawn with `PersonAvatar`: the `picture` the server sent (the approved official photo with the
-   verified mark, or their own drawn character). An adult the server sent no picture for shows
-   their initials: never another person's picture, an invented face, a grey circle or a glyph.
+   drawn with the ONE shared avatar (`components/person-avatar.tsx`: `PersonAvatar` / `PersonLine`,
+   a local copy of the console's RoleAvatar pattern, to be replaced by the shared UI kit; never
+   import from apps/console, and no screen draws a face of its own). The server sends every named
+   adult a `picture` with a stable id (`seed`): the approved official photo (`kind: "photo"`, the
+   only picture with the verified mark) or `kind: "drawn"`, and the app draws the character that
+   seed gives (`characterIndex(seed)` from the package, one of the twelve in `public/people`).
+   Same person, same face on every screen; the demo's world spreads the seeds of one list so two
+   neighbours differ while the pool allows. A portrait is never lent to another person and a face
+   is never invented for a named person who has one on a board. Initials show only when no
+   picture was sent or no image loads, never a grey circle or a glyph.
    An authority or an academy is an organisation and keeps its initials tile (`OrgTile`). A
    child never has a picture.
 4. **No jurisdiction's word in a screen or in the catalogue.** No country, kind of area, national
@@ -151,7 +158,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 | Data | Where | Notes |
 | --- | --- | --- |
 | Sample officials and academies | `@academorix/oversight-api/fixture` | invented; no real person, academy or authority |
-| Pictures of the sample adults | `public/people/` (eight cropped portraits of the fictional cast, twelve drawn characters taken from the design boards; each file is one person's) | generated or drawn; no real person, no child. Loaded from the app's own address only |
+| Pictures of the sample adults | `public/people/` (eight cropped portraits of the fictional cast, each one person's; twelve drawn characters of the brand set, given to people without a portrait from their stable id) | generated or drawn; no real person, no child. Loaded from the app's own address only |
 | Children | nowhere | counts only |
 | A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0`), never copied into other state, not printed; every opening is logged by the server |
 | Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `askAssistant`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |

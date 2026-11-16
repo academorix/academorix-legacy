@@ -1,5 +1,6 @@
 import type { IssueCaseStepKind } from "../contracts/cases";
-import type { LngLat, LocalizedText, PersonPicture, SportKey } from "../contracts/common";
+import type { LngLat, LocalizedText, SportKey } from "../contracts/common";
+import type { DrawnCharacterKey } from "../people";
 import type { Authority, JurisdictionProfile } from "../contracts/session";
 import type { PlanBandId } from "../contracts/onboarding";
 import type { ConnectionKind } from "../contracts/settings";
@@ -194,11 +195,17 @@ export interface AuthorityDefinition {
     };
   };
   /**
-   * How each named adult above is drawn, by their name in English: an approved official photo
-   * or their own drawn character. The files are the app's `public/people/`. A name that is not
-   * listed has no picture (the answer carries none); a file is never used for two people.
+   * The named adults who have an approved official photo, by their name in English: the id of
+   * their master image (the app's `public/people/img-<id>.webp`). A file is never used for two
+   * people. Everybody else is drawn as a character picked from their stable id.
    */
-  pictures: Readonly<Record<string, PersonPicture>>;
+  portraits: Readonly<Record<string, string>>;
+  /**
+   * The adults the design boards draw with one of the drawn characters, by name in English: the
+   * stable id of each is chosen so the character is the board's. Everybody else without a
+   * portrait gets whichever character their id gives, spread over their list.
+   */
+  drawnAs: Readonly<Record<string, DrawnCharacterKey>>;
   academies: Record<
     AcademyKey,
     {
@@ -209,16 +216,6 @@ export interface AuthorityDefinition {
     }
   >;
 }
-
-/** The cropped portrait of a cast member, by the id of their master image. */
-const photo = (id: string): PersonPicture => ({
-  kind: "photo",
-  src: `/people/img-${id}.webp`,
-  verified: true,
-});
-
-/** A person's own drawn character, by the key the design boards draw them with. */
-const drawn = (key: string): PersonPicture => ({ kind: "drawn", src: `/people/drawn-${key}.svg` });
 
 const NYSA: AuthorityDefinition = {
   authority: {
@@ -728,30 +725,33 @@ const NYSA: AuthorityDefinition = {
       vatPercent: 5,
     },
   },
-  // Each person exactly as the design boards draw them: the portrait of the cast where they have
-  // one, their own drawn character where a board draws one, and nothing for everybody else (the
-  // app then shows their initials). No picture is ever shared by two people.
-  pictures: {
-    "Khalid Al Mansoori": photo("033"),
-    "Mariam Saleh": photo("035"),
-    "Omar Haddad": photo("037"),
-    "Sara Nasser": photo("039"),
-    "Dr Leila Farouk": photo("041"),
-    "Noor Kareem": photo("047"),
-    "Tariq Al Hammadi": photo("057"),
-    "Yousef Amin": photo("063"),
-    "Rashid Karim": drawn("rashid"),
-    "Huda Nasser": drawn("huda"),
-    "Latifa Omar": drawn("latifa"),
-    "Dr Samira Qasim": drawn("samira"),
-    "Karim Saad": drawn("karims"),
-    "Tamer Aziz": drawn("tamer"),
-    "Faisal Rahman": drawn("faisal"),
-    "Hamad Saif": drawn("hamads"),
-    "Hamad Ali": drawn("hamada"),
-    "Lina Yousef": drawn("linay"),
-    "Bilal Hassan": drawn("bilal"),
-    "Yara Nabil": drawn("yaran"),
+  // Each person as the design boards draw them: the portrait of the cast where they have one,
+  // the board's drawn character where a board draws one. Everybody else is drawn as the
+  // character their stable id gives (`fixture/world.ts`), never initials and never a borrowed
+  // portrait. No portrait is ever shared by two people.
+  portraits: {
+    "Khalid Al Mansoori": "033",
+    "Mariam Saleh": "035",
+    "Omar Haddad": "037",
+    "Sara Nasser": "039",
+    "Dr Leila Farouk": "041",
+    "Noor Kareem": "047",
+    "Tariq Al Hammadi": "057",
+    "Yousef Amin": "063",
+  },
+  drawnAs: {
+    "Rashid Karim": "rashid",
+    "Huda Nasser": "huda",
+    "Latifa Omar": "latifa",
+    "Dr Samira Qasim": "samira",
+    "Karim Saad": "karims",
+    "Tamer Aziz": "tamer",
+    "Faisal Rahman": "faisal",
+    "Hamad Saif": "hamads",
+    "Hamad Ali": "hamada",
+    "Lina Yousef": "linay",
+    "Bilal Hassan": "bilal",
+    "Yara Nabil": "yaran",
   },
   academies: {
     elite: {
@@ -1283,9 +1283,10 @@ const CRYSO: AuthorityDefinition = {
       vatPercent: 23,
     },
   },
-  // The design boards draw no person of this authority: nobody has a picture, and nobody
-  // borrows another person's.
-  pictures: {},
+  // The design boards draw no person of this authority: nobody has a portrait, so everybody is
+  // drawn as the character their stable id gives.
+  portraits: {},
+  drawnAs: {},
   academies: {
     elite: {
       name: { en: "Elite Sports Academy" },

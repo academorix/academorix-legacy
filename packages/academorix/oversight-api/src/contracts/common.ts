@@ -173,19 +173,26 @@ export interface AcademyRef {
 }
 
 /**
- * How an adult is drawn: their approved official photo, or their drawn character while no photo
- * is approved. Never a child (a child has no picture and no name in this contract).
+ * How an adult is drawn: their approved official photo, or a drawn character picked from their
+ * stable id (`seed`, one per person: the same person is the same face on every screen). Never a
+ * child (a child has no picture and no name in this contract).
  *
- * `src` is a path the app can load as an image. The fixture answers a path under `/people/`; a
- * real backend answers a short-lived signed URL from the files service, never a public URL, and
- * `photo` only for a photo that was approved.
+ * A `photo`'s `src` is a path the app can load as an image. The fixture answers a path under
+ * `/people/`; a real backend answers a short-lived signed URL from the files service, never a
+ * public URL, and `photo` only for a photo that was approved. A `drawn` picture has no file of
+ * its own: the app picks the character from `seed` (`characterIndex`), so it never carries the
+ * verified mark.
  */
-export interface PersonPicture {
-  kind: "photo" | "drawn";
-  src: string;
-  /** On a photo: it is the approved official one, so the small verified mark is drawn. */
-  verified?: boolean;
-}
+export type PersonPicture =
+  | {
+      kind: "photo";
+      /** The person's stable id: the drawn character they get while no photo is approved. */
+      seed: string;
+      src: string;
+      /** It is the approved official photo, so the small verified mark is drawn. */
+      verified: boolean;
+    }
+  | { kind: "drawn"; seed: string };
 
 /** An official named on their own authority's screens (adults only). */
 export interface OfficialRef {
@@ -193,6 +200,6 @@ export interface OfficialRef {
   name: LocalizedText;
   /** Two letters, for text-only places (an export, a file name). */
   initials: string;
-  /** Absent when the person has no picture: the app then shows their initials. */
+  /** How the person is drawn. Absent only for a person the server could not place: initials. */
   picture?: PersonPicture;
 }

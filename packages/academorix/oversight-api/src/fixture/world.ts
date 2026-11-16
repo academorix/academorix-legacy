@@ -17,6 +17,7 @@ import type {
   JurisdictionProfile,
   OfficialRole,
 } from "../contracts/session";
+import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex, personSeed } from "../people";
 import { AUTHORITY_DEFINITIONS, type AuthorityDefinition } from "./authorities";
 import {
   ACADEMY_KEYS,
@@ -91,17 +92,79 @@ export interface World {
   academyRef(key: AcademyKey): AcademyRef;
   official(key: OfficialKey): WorldOfficial;
   officialRef(key: OfficialKey): OfficialRef;
-  /** How a named adult of this authority is drawn, or nothing when they have no picture. */
-  pictureOf(name: LocalizedText): PersonPicture | undefined;
+  /**
+   * How a named adult of this authority is drawn: their approved photo, or the drawn character
+   * their stable id gives. Every person has one; the same name always gets the same answer.
+   */
+  pictureOf(name: LocalizedText): PersonPicture;
   /**
    * The smallest areas an office id or an area id stands for, or `null` when the id is neither.
    */
   leavesOf(scope: string): readonly LeafSlot[] | null;
 }
 
+/**
+ * How every named adult of an authority is drawn. A person with an approved photo is a photo
+ * (their stable id is kept for the day it is withdrawn); everyone else is a drawn character
+ * picked from their stable id. The ids of one list (the officials, an academy's owner and staff)
+ * are spread so two people of a list do not share a character while the pool allows; a person
+ * the boards draw as one character gets the id that gives it. A name met in two lists keeps the
+ * id it got first, and a name outside every list gets its plain id.
+ */
+function personPictures(def: AuthorityDefinition): (name: LocalizedText) => PersonPicture {
+  const seeds = new Map<string, string>();
+  const groups: string[][] = [
+    Object.values(def.officials).map((o) => o.name.en),
+    ...ACADEMY_KEYS.map((k) => [def.owners[k].name.en, ...def.staff[k].map((n) => n.en)]),
+  ];
+  for (const group of groups) {
+    const names = [...new Set(group)];
+    const used = new Set<number>();
+    for (const n of names) {
+      const seed = seeds.get(n);
+      if (seed !== undefined && def.portraits[n] === undefined) used.add(characterIndex(seed));
+    }
+    const give = (n: string, accept: (index: number) => boolean) => {
+      for (let salt = 0; salt < 4000; salt++) {
+        const seed = personSeed(n, salt);
+        if (accept(characterIndex(seed))) {
+          seeds.set(n, seed);
+          return characterIndex(seed);
+        }
+      }
+      seeds.set(n, personSeed(n));
+      return characterIndex(personSeed(n));
+    };
+    const todo = names.filter((n) => !seeds.has(n));
+    // The boards' own characters first, so nobody else of the list takes them.
+    for (const n of todo) {
+      const wanted = def.drawnAs[n];
+      if (wanted !== undefined) {
+        const target = DRAWN_CHARACTER_KEYS.indexOf(wanted);
+        used.add(give(n, (i) => i === target));
+      }
+    }
+    for (const n of todo) {
+      if (seeds.has(n)) continue;
+      if (def.portraits[n] !== undefined) {
+        seeds.set(n, personSeed(n));
+        continue;
+      }
+      used.add(give(n, (i) => used.size >= DRAWN_CHARACTER_COUNT || !used.has(i)));
+    }
+  }
+  return (name) => {
+    const seed = seeds.get(name.en) ?? personSeed(name.en);
+    const portrait = def.portraits[name.en];
+    return portrait !== undefined
+      ? { kind: "photo", seed, src: `/people/img-${portrait}.webp`, verified: true }
+      : { kind: "drawn", seed };
+  };
+}
+
 function build(def: AuthorityDefinition): World {
   const at = (local: string) => `${local}${def.utcOffset}`;
-  const pictureOf = (name: LocalizedText): PersonPicture | undefined => def.pictures[name.en];
+  const pictureOf = personPictures(def);
   const leafLevel = def.profile.levels.length;
 
   const areas: AdminArea[] = [

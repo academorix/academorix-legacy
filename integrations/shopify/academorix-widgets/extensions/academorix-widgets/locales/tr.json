@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "Akademimizin web sitesinde takvimi görün",
+    "programmes": "Akademimizin web sitesinde programları görün",
+    "trial": "Akademimizin web sitesinde ücretsiz deneme dersi için randevu alın",
+    "branches": "Akademimizin web sitesinde bir şube bulun",
+    "open_day": "Akademimizin web sitesinde sonraki açık günü görün",
+    "results": "Akademimizin web sitesinde maçları ve sonuçları görün",
+    "enquiry": "Akademimize web sitesinden bir soru sorun",
+    "register": "Akademimizin web sitesinde kayıt olun"
+  },
+  "editor": {
+    "missing": "Widget'ı göstermek için bu bloğun ayarlarına akademinizin site adresini ve herkese açık anahtarı ekleyin.",
+    "bad_site": "Site adresi https:// ile başlamalı ve bir web adresi olmalıdır.",
+    "bad_key": "Bu herkese açık bir anahtar değil. Herkese açık anahtar pk_live_ veya pk_test_ ile başlar.",
+    "only_you": "Bu not tema düzenleyicide yalnızca size görünür. Ziyaretçiler widget'ı görür.",
+    "allow": "Academorix'te Web sitesi, Widget'lar, Anahtarlar bölümünü açın ve bu adresleri anahtarınıza izin verilen adresler olarak ekleyin."
+  }
+}

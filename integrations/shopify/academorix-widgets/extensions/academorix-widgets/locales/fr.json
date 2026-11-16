@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "Voir le planning sur le site de notre académie",
+    "programmes": "Voir les programmes sur le site de notre académie",
+    "trial": "Réserver une séance d'essai gratuite sur le site de notre académie",
+    "branches": "Trouver un lieu d'entraînement sur le site de notre académie",
+    "open_day": "Voir notre prochaine journée portes ouvertes sur le site de notre académie",
+    "results": "Voir les matchs et résultats sur le site de notre académie",
+    "enquiry": "Poser une question à notre académie sur son site",
+    "register": "S'inscrire sur le site de notre académie"
+  },
+  "editor": {
+    "missing": "Ajoutez l'adresse du site de votre académie et la clé publique dans les réglages de ce bloc pour afficher le widget.",
+    "bad_site": "L'adresse du site doit commencer par https:// et être une adresse web.",
+    "bad_key": "Ce n'est pas une clé publique. Une clé publique commence par pk_live_ ou pk_test_.",
+    "only_you": "Cette note n'est visible que par vous, dans l'éditeur de thème. Les visiteurs voient le widget.",
+    "allow": "Dans Academorix, ouvrez Site web, Widgets, Clés et autorisez ces adresses sur votre clé."
+  }
+}

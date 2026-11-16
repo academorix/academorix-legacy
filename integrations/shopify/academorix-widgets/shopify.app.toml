@@ -1,0 +1,34 @@
+# Shopify app configuration for "Academorix widgets".
+#
+# PLACEHOLDERS ONLY. Nothing in this file is a secret and nothing here was issued by Shopify:
+#   - client_id is filled in by the owner on their own machine with
+#       npx @shopify/cli@latest app config link
+#     (it asks which app in the Partner Dashboard this folder belongs to and writes the real client
+#     id into this file locally; do not commit that change, do not paste it anywhere).
+#   - application_url and redirect_urls are the app's public page. This app has no server and does
+#     no sign-in (it only ships a theme app extension), so they point at a page Academorix
+#     publishes; the owner sets the final address before the listing is submitted.
+#
+# See README.md ("Owner steps" and "What the app can and cannot do").
+
+client_id = "REPLACE_WITH_CLIENT_ID_FROM_app_config_link"
+name = "Academorix widgets"
+handle = "academorix-widgets"
+application_url = "https://www.academorix.com/shopify"
+embedded = false
+
+[build]
+include_config_on_deploy = true
+
+# The widgets are publishable-key embeds: they read nothing from the shop, so no scope is asked.
+[access_scopes]
+scopes = ""
+
+[auth]
+redirect_urls = ["https://www.academorix.com/shopify/callback"]
+
+[webhooks]
+api_version = "2025-10"
+
+[pos]
+embedded = false

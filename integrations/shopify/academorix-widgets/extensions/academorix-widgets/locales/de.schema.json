@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Zeitplan",
+    "programmes": "Programme",
+    "trial": "Probetraining buchen",
+    "branches": "Standortkarte",
+    "open_day": "Tag der offenen Tür",
+    "results": "Spiele und Ergebnisse",
+    "enquiry": "Fragenformular",
+    "register": "Anmeldung starten",
+    "open_day_banner": "Banner offene Tür"
+  },
+  "settings": {
+    "connect_header": "Ihre Akademie",
+    "look_header": "Darstellung"
+  },
+  "site": {
+    "label": "Adresse der Akademie-Website",
+    "info": "Die Adresse Ihrer Academorix-Website. Sie finden sie unter Website, Widgets, Code."
+  },
+  "key": {
+    "label": "Öffentlicher Schlüssel",
+    "info": "Beginnt mit pk_live_ oder pk_test_. Er ist öffentlich und kann hier unbedenklich eingefügt werden. Sie finden ihn unter Website, Widgets, Schlüssel. Fügen Sie hier niemals ein Geheimnis ein."
+  },
+  "look": {
+    "label": "Darstellung",
+    "card": "Karte",
+    "plain": "Schlicht",
+    "compact": "Kompakt"
+  },
+  "theme": {
+    "label": "Design",
+    "auto": "Wie beim Besucher",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "lang": {
+    "label": "Sprache",
+    "auto": "Wie die Seite",
+    "info": "Folgt der Sprache Ihres Shops, oder wählen Sie eine. Andere Sprachen als Englisch, Arabisch und Russisch sind Beta, bis sie von Muttersprachlern gelesen wurden."
+  },
+  "mode": {
+    "label": "So öffnet es sich",
+    "inline": "Auf der Seite",
+    "button": "Eine Schaltfläche, die es öffnet"
+  },
+  "height": {
+    "label": "Mindesthöhe (px)",
+    "info": "Bei 0 bestimmt das Widget seine Höhe selbst."
+  },
+  "branch": {
+    "label": "Nur ein Standort (optional)",
+    "info": "Fügen Sie den Wert des Standorts aus dem Code unter Website, Widgets, Code ein. Leer lassen für alle Standorte."
+  }
+}

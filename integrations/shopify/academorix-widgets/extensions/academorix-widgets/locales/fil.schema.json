@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Iskedyul",
+    "programmes": "Mga programa",
+    "trial": "Pag-book ng trial",
+    "branches": "Mapa ng mga sangay",
+    "open_day": "Susunod na open day",
+    "results": "Mga laro at resulta",
+    "enquiry": "Form ng tanong",
+    "register": "Simula ng pagpaparehistro",
+    "open_day_banner": "Banner ng open day"
+  },
+  "settings": {
+    "connect_header": "Ang iyong akademya",
+    "look_header": "Itsura"
+  },
+  "site": {
+    "label": "Address ng site ng akademya",
+    "info": "Ang address ng iyong Academorix site. Makikita ito sa Website, Widgets, Code."
+  },
+  "key": {
+    "label": "Publikong key",
+    "info": "Nagsisimula sa pk_live_ o pk_test_. Pampubliko ito at ligtas i-paste dito. Makikita ito sa Website, Widgets, Keys. Huwag kailanman mag-paste ng sikreto rito."
+  },
+  "look": {
+    "label": "Itsura",
+    "card": "Card",
+    "plain": "Simple",
+    "compact": "Compact"
+  },
+  "theme": {
+    "label": "Tema",
+    "auto": "Sundan ang bisita",
+    "light": "Maliwanag",
+    "dark": "Madilim"
+  },
+  "lang": {
+    "label": "Wika",
+    "auto": "Sundan ang pahina",
+    "info": "Sinusunod ang wika ng iyong shop, o pumili ng isa. Ang mga wikang bukod sa English, Arabic at Russian ay Beta hanggang mabasa ng katutubong nagsasalita."
+  },
+  "mode": {
+    "label": "Paano ito bubukas",
+    "inline": "Sa pahina",
+    "button": "Isang button na magbubukas nito"
+  },
+  "height": {
+    "label": "Pinakamababang taas (px)",
+    "info": "Kapag 0, ang widget na ang bahala sa sarili nitong taas."
+  },
+  "branch": {
+    "label": "Isang sangay lang (opsyonal)",
+    "info": "I-paste ang halaga ng sangay mula sa code sa Website, Widgets, Code. Iwanang walang laman para sa lahat ng sangay."
+  }
+}

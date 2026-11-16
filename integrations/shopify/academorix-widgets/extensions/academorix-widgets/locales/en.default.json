@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "See the timetable on our academy's website",
+    "programmes": "See the programmes on our academy's website",
+    "trial": "Book a free trial on our academy's website",
+    "branches": "Find a branch on our academy's website",
+    "open_day": "See our next open day on our academy's website",
+    "results": "See the fixtures and results on our academy's website",
+    "enquiry": "Ask our academy a question on its website",
+    "register": "Register on our academy's website"
+  },
+  "editor": {
+    "missing": "Add your academy's site address and publishable key in this block's settings to show the widget.",
+    "bad_site": "The site address must start with https:// and be a web address.",
+    "bad_key": "That is not a publishable key. It starts with pk_live_ or pk_test_.",
+    "only_you": "Only you see this note in the theme editor. Visitors see the widget.",
+    "allow": "Allow these addresses on your key in Academorix, under Website, Widgets, Keys."
+  }
+}

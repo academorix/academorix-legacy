@@ -13,6 +13,20 @@ import type {
   PendingApprovalAnswer,
 } from "../contracts/approvals";
 import type { CaseLadderStep } from "../contracts/cases";
+import {
+  approversOf,
+  buildSteps,
+  currentIndex,
+  decisionRefusal,
+  effectiveState,
+  EXPIRES_AFTER_DAYS,
+  expiresAtMsOf,
+  mayApply,
+  mayDecide,
+  transition,
+  withdrawRefusal,
+  type EngineActor,
+} from "../approvals";
 import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
 import { chainsOf, SAMPLE } from "./access";
@@ -32,7 +46,8 @@ import type { Caller, FixtureRuntime } from "./runtime";
 import type { World, WorldOfficial } from "./world";
 
 /*
- * THE APPROVALS ENGINE on sample data (`contracts/approvals.ts`). A governed write does not apply:
+ * THE APPROVALS ENGINE on sample data (the state machine itself, with its rules, is the pure module
+ * `src/approvals/`: this file keeps the approvals, applies the governed actions and writes the audit) (`contracts/approvals.ts`). A governed write does not apply:
  * `govern` stores it (the original call's input, never applied) with the chain's steps and answers
  * `pending_approval`. `decideApproval` moves the steps; when the last approves, the engine calls
  * the domain's registered applier **once** with the official who asked as the caller, and writes
@@ -48,8 +63,6 @@ import type { World, WorldOfficial } from "./world";
  * - An approval waits 7 days; after that it is `expired` and applies nothing.
  */
 
-const EXPIRES_AFTER_DAYS = 7;
-const DAY_MS = 86_400_000;
 const REASON = { min: 20, max: 500 } as const;
 
 export type GovernedMethod =
@@ -159,10 +172,6 @@ const CUSTOM_ACTION: Record<GovernedAction, Omit<ApprovalAction, "governs">> = {
 };
 
 export const GOVERNED_ACTIONS = Object.keys(CUSTOM_ACTION) as readonly GovernedAction[];
-
-/** The steps that decide: the chain's last `differentPeople - 1` (the first step proposes). */
-const approversOf = (steps: readonly ChainStep[], differentPeople: number): ChainStep[] =>
-  differentPeople > 1 ? steps.slice(Math.max(1, steps.length - (differentPeople - 1))) : [];
 
 function rulesOf(rt: FixtureRuntime, world: World): ApprovalRule[] {
   const governed = approvalsEnforced(rt);
@@ -314,24 +323,17 @@ function sweep(rt: FixtureRuntime): void {
   }
 }
 
-const expiredNow = (rt: FixtureRuntime, a: StoredApproval) =>
-  a.state === "pending" && rt.nowMs() >= a.expiresAtMs;
 const stateOf = (rt: FixtureRuntime, a: StoredApproval): ApprovalState =>
-  expiredNow(rt, a) ? "expired" : a.state;
+  effectiveState(a, rt.nowMs());
 
-/** The step that waits now, when the approval is pending. */
-const currentIndex = (a: StoredApproval) => a.steps.findIndex((s) => s.state === "waiting");
+const actorOf = (official: WorldOfficial): EngineActor => ({ id: official.id, key: official.key });
 
-/** Whether the caller may decide the approval's current step now. */
+/** Whether the caller may decide the approval's current step now (the rule is the pure engine's). */
 function canDecide(rt: FixtureRuntime, { official }: Caller, a: StoredApproval): boolean {
-  if (stateOf(rt, a) !== "pending") return false;
-  const step = a.steps[currentIndex(a)];
-  if (!step) return false;
-  if (official.id === a.byId) return false;
-  if (a.steps.some((s) => s.by === official.key)) return false;
-  if (step.approverId ? step.approverId !== official.id : !fillsStep(official, step.role))
-    return false;
-  return reaches(official, a);
+  return mayDecide(a, actorOf(official), rt.nowMs(), {
+    fills: (i) => fillsStep(official, a.steps[i]!.role),
+    reaches: reaches(official, a),
+  });
 }
 
 const involves = (official: WorldOfficial, a: StoredApproval) =>
@@ -453,13 +455,9 @@ export function govern(
     byId: official.id,
     at: LOCAL_NOW,
     expiresAt: `${addDays(LOCAL_TODAY, EXPIRES_AFTER_DAYS)}${LOCAL_NOW.slice(10)}`,
-    expiresAtMs: rt.nowMs() + EXPIRES_AFTER_DAYS * DAY_MS,
+    expiresAtMs: expiresAtMsOf(rt.nowMs()),
     ...(spec.note ? { note: spec.note } : {}),
-    steps: rule.approvers.map((role, i) => ({
-      role,
-      ...(i === 0 && spec.approverId ? { approverId: spec.approverId } : {}),
-      state: "waiting" as const,
-    })),
+    steps: buildSteps(rule.approvers, spec.approverId),
     state: "pending",
   };
   items.push(stored);
@@ -546,20 +544,22 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         sweep(rt);
         const a = find(rt, caller, approvalId);
         checkRevision(rt.state, recordOf(a.id), revision);
-        if (a.state !== "pending")
-          throw new ApiError(
-            "failed_precondition",
-            a.state === "expired" ? "This approval ran out of time." : "This approval is closed.",
-            [],
-            a.state === "expired" ? "approval_expired" : "approval_closed",
-          );
-        // Four eyes: not the official who asked, and never two steps by one official.
-        if (official.id === a.byId || a.steps.some((s) => s.by === official.key))
+        const refusal = decisionRefusal(a, actorOf(official), rt.nowMs());
+        if (refusal === "same_approver")
           throw new ApiError(
             "failed_precondition",
             "The same official cannot fill two steps.",
             [],
             "same_approver",
+          );
+        if (refusal)
+          throw new ApiError(
+            "failed_precondition",
+            refusal === "approval_expired"
+              ? "This approval ran out of time."
+              : "This approval is closed.",
+            [],
+            refusal,
           );
         const index = currentIndex(a);
         const step = a.steps[index]!;
@@ -577,20 +577,20 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         if (text.length > REASON.max || (decision === "decline" && text.length < REASON.min))
           throw invalid("reason", `${REASON.min} to ${REASON.max} characters.`);
 
+        const next = transition(a, decision);
         step.by = official.key;
         step.at = LOCAL_NOW;
         if (text) step.reason = text;
-        if (decision === "decline") {
-          step.state = "declined";
+        step.state = next.step;
+        if (next.approval === "declined") {
           a.state = "declined";
           a.closedAt = LOCAL_NOW;
           bumpRevision(rt.state, recordOf(a.id));
           audit(rt, caller, a, "approval_declined");
           return viewOf(rt, caller, a);
         }
-        step.state = "approved";
         audit(rt, caller, a, "approval_step_approved");
-        if (a.steps.some((s) => s.state === "waiting")) {
+        if (!next.apply) {
           bumpRevision(rt.state, recordOf(a.id));
           return viewOf(rt, caller, a);
         }
@@ -602,6 +602,8 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
           | ((c: Caller, p: unknown) => unknown)
           | undefined;
         try {
+          if (!mayApply({ state: a.state, application: a.application }))
+            throw new ApiError("failed_precondition", "Already applied.", [], "already_applied");
           if (!requester || !apply) throw new ApiError("not_found", "Nothing to apply.");
           apply({ world, official: requester }, a.payload);
           a.application = { state: "applied", at: LOCAL_NOW };
@@ -622,19 +624,22 @@ export function approvalsFixture(rt: FixtureRuntime): ApprovalsEngineApi {
         sweep(rt);
         const a = find(rt, caller, approvalId);
         checkRevision(rt.state, recordOf(a.id), revision);
-        if (a.byId !== caller.official.id)
+        const refusal = withdrawRefusal(a, actorOf(caller.official), rt.nowMs());
+        if (refusal === "not_requester")
           throw new ApiError(
             "permission_denied",
             "Only the official who asked can withdraw it.",
             [],
             "not_requester",
           );
-        if (a.state !== "pending")
+        if (refusal)
           throw new ApiError(
             "failed_precondition",
-            a.state === "expired" ? "This approval ran out of time." : "This approval is closed.",
+            refusal === "approval_expired"
+              ? "This approval ran out of time."
+              : "This approval is closed.",
             [],
-            a.state === "expired" ? "approval_expired" : "approval_closed",
+            refusal,
           );
         const text = reason?.trim() ?? "";
         refuseAPerson("reason", text);

@@ -23,6 +23,11 @@
       "types": "./dist/fixture/index.d.mts",
       "default": "./dist/fixture/index.mjs"
     },
+    "./approvals": {
+      "academorix-source": "./src/approvals/index.ts",
+      "types": "./dist/approvals/index.d.mts",
+      "default": "./dist/approvals/index.mjs"
+    },
     "./privacy": {
       "academorix-source": "./src/privacy/index.ts",
       "types": "./dist/privacy/index.d.mts",

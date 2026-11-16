@@ -195,7 +195,7 @@ catalog:
   tailwindcss: 4.3.5
   three: 0.187.0
   tsdown: 0.23.7
-  typescript: 7.0.2
+  typescript: 6.0.3
   uniwind: npm:uniwind-pro@1.9.2
   victory-native: 43.1.0
   vite: 8.3.8

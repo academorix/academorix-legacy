@@ -300,7 +300,7 @@ function Requests({ page, data }: { page: AcademyPage; data: AcademyShared }) {
   const { items, total } = data.requests;
   return (
     <Panel
-      aside={<span className="text-xl leading-none font-semibold">{n(total)}</span>}
+      aside={<span className="text-xl leading-none type-figure">{n(total)}</span>}
       title={t("oversight.record.shared.requests")}
     >
       {items.length ? (
@@ -415,7 +415,7 @@ function Automatic({ data }: { data: AcademyShared }) {
       aside={
         <span className="flex items-center gap-3">
           <AsOfLine at={data.automatic.workedOutAt} />
-          <span className="text-xl leading-none font-semibold">{n(data.automatic.total)}</span>
+          <span className="text-xl leading-none type-figure">{n(data.automatic.total)}</span>
         </span>
       }
       className="xl:col-span-2"
@@ -501,7 +501,7 @@ function Openings({ data }: { data: AcademyShared }) {
   ];
   return (
     <Panel
-      aside={<span className="text-xl leading-none font-semibold">{n(data.openings.total)}</span>}
+      aside={<span className="text-xl leading-none type-figure">{n(data.openings.total)}</span>}
       title={t("oversight.record.shared.openings", { authority })}
     >
       <p className="mb-3 text-xs text-muted">{t("oversight.record.shared.openingsNote")}</p>
@@ -534,7 +534,7 @@ function Documents({ page, data }: { page: AcademyPage; data: AcademyShared }) {
   const { n, date } = useFmt();
   return (
     <Panel
-      aside={<span className="text-xl leading-none font-semibold">{n(data.documents.total)}</span>}
+      aside={<span className="text-xl leading-none type-figure">{n(data.documents.total)}</span>}
       title={t("oversight.record.shared.documentsSent")}
     >
       <ul className="divide-y divide-separator">

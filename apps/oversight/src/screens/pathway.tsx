@@ -15,6 +15,7 @@ import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
+import { Code } from "@/components/public-layout";
 
 /*
  * The pathway of a sport for its federation (design canvas, board CcPathway): athletes at each
@@ -226,7 +227,7 @@ function Nominations({ view }: { view: PathwayView }) {
       header: t("oversight.pathway.nominations.col.nomination"),
       render: (r) => (
         <span className="block space-y-0.5">
-          <bdi dir="ltr">{r.id}</bdi>
+          <Code>{r.id}</Code>
           <span className="block text-xs font-normal text-muted">
             {t("oversight.pathway.nominations.athlete", { ref: r.athleteRef })}
           </span>

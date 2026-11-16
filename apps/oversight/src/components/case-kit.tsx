@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type {
   CaseDeadline,
   CaseEntry,
@@ -28,6 +29,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { EntityLink } from "@/components/entity-link";
 import { PersonAvatar, ToneChip } from "@/components/kit";
+import { isCode } from "@/lib/record-code";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
@@ -79,7 +81,10 @@ export function GateChip({ failed = false }: { failed?: boolean }) {
 /** A reference that is always Latin (a number, the end of a certificate): it never mirrors. */
 export function Ltr({ children }: { children: ReactNode }) {
   return (
-    <bdi className="whitespace-nowrap" dir="ltr">
+    <bdi
+      className={clsx("whitespace-nowrap", isCode(children) && "font-mono text-[0.92em]")}
+      dir="ltr"
+    >
       {children}
     </bdi>
   );

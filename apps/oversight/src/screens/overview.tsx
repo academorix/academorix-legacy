@@ -43,6 +43,7 @@ import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { ArrowDownToLine, CircleQuestion, Clock, House, ListUl } from "@gravity-ui/icons";
+import { Code } from "@/components/public-layout";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of
@@ -312,7 +313,7 @@ function Expiring({ data }: { data: OverviewView }) {
   const e = data.expiring;
   return (
     <Panel
-      aside={<span className="text-2xl leading-none font-semibold">{n(e.total)}</span>}
+      aside={<span className="text-2xl leading-none type-figure">{n(e.total)}</span>}
       title={t("oversight.overview.expiring")}
     >
       {e.featured ? (
@@ -326,7 +327,7 @@ function Expiring({ data }: { data: OverviewView }) {
             <p className="text-xs text-muted">
               {names.area(e.featured.areaId)} ·{" "}
               {td(`oversight.sport.${e.featured.sport}`, e.featured.sport)} ·{" "}
-              <span dir="ltr">{e.featured.licenceNumber}</span> ·{" "}
+              <Code>{e.featured.licenceNumber}</Code> ·{" "}
               {td(`oversight.through.${e.featured.reportsThrough}`, e.featured.reportsThrough)}
             </p>
           </div>
@@ -343,7 +344,7 @@ function Expiring({ data }: { data: OverviewView }) {
         </div>
       ) : null}
       <KpiTiles
-        className="grid-cols-2 sm:grid-cols-4"
+        className="grid-cols-2 @min-[560px]:grid-cols-4"
         label={t("oversight.overview.expiring")}
         layout="grid"
       >

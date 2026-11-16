@@ -52,6 +52,7 @@ import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { Code } from "@/components/public-layout";
 
 /*
  * The academy's side: requests and the badge (design canvas, boards AcRequest and AcBadge).
@@ -102,7 +103,7 @@ export function AcademySideRequestsScreen() {
           href={`/academy-side/requests/${r.id}`}
           look="text"
         >
-          <bdi dir="ltr">{r.id}</bdi>
+          <Code>{r.id}</Code>
           <span className="block text-xs font-normal text-muted">{words.kind(r.recordKind)}</span>
         </Pressable>
       ),

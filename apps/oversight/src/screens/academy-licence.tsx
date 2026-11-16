@@ -211,7 +211,7 @@ function Documents({ page }: { page: AcademyPage }) {
     <Panel
       aside={
         docs.data ? (
-          <span className="text-xl leading-none font-semibold">
+          <span className="text-xl leading-none type-figure">
             {n(docs.data.counts.current + docs.data.counts.replaced)}
           </span>
         ) : null

@@ -58,6 +58,7 @@ import { useNames } from "@/lib/names";
 import { useTextRef } from "@/lib/text-ref";
 import { isBuilt } from "@/lib/nav";
 import { RequestFacts, RequestPeople } from "@/screens/request";
+import { Code } from "@/components/public-layout";
 
 /*
  * Entity drawers (design direction: press anything, get its drawer). The stack is in the
@@ -126,7 +127,7 @@ function AcademyBody({ e }: { e: AcademyEntity }) {
         </div>
         <Facts>
           <Fact label={t("oversight.drawer.licenceNumber")}>
-            <span dir="ltr">{e.licence.number}</span>{" "}
+            <Code>{e.licence.number}</Code>{" "}
             <PublicRegisterLink
               className="ms-1"
               licenceNumber={e.licence.number}
@@ -663,7 +664,16 @@ function Layer({ depth }: { depth: number }) {
           ) : null}
         </>
       }
-      title={head?.title ?? t("oversight.drawer.loading")}
+      // The title follows what the read did: the record's own title, then (after a failed read)
+      // the error's, never "Loading" over an answer that is not coming.
+      title={
+        head?.title ??
+        (missing
+          ? t("oversight.drawer.notFound.title")
+          : entity.isError
+            ? t("oversight.state.error.title")
+            : t("oversight.drawer.loading"))
+      }
       width="standard"
       onBack={depth > 0 ? close : undefined}
       onClose={close}

@@ -49,6 +49,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { useTextRef } from "@/lib/text-ref";
+import { Code } from "@/components/public-layout";
 
 /*
  * The inspections calendar (design canvas, boards CcInspections and CcEntityDrawersP1): a month
@@ -255,7 +256,7 @@ function useVisitColumns(): ResourceColumn<InspectionRow>[] {
       cell: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "inspection", id: row.id }}>
-            <bdi dir="ltr">{row.number}</bdi>
+            <Code>{row.number}</Code>
           </EntityLink>
           <span className="block text-xs font-normal text-muted">
             {td(`oversight.visit.kind.${row.kind}`, row.kind)}
@@ -693,7 +694,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
                 <Panel
                   aside={
                     data.problems.length ? (
-                      <span className="text-xl leading-none font-semibold">
+                      <span className="text-xl leading-none type-figure">
                         {n(data.problems.length)}
                       </span>
                     ) : null

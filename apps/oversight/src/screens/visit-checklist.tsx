@@ -35,6 +35,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { Code } from "@/components/public-layout";
 
 /*
  * The inspector's tablet (design canvas, boards CcTabletChecklist and CcTabletFindingP1 / P2):
@@ -109,7 +110,7 @@ function VisitHead({ checklist }: { checklist: VisitChecklist }) {
         <p className="text-sm text-muted">
           {[text(visit.branch.name), names.area(visit.branch.areaId)].filter(Boolean).join(" · ")}
           {" · "}
-          <bdi dir="ltr">{licence.number}</bdi>
+          <Code>{licence.number}</Code>
         </p>
       </div>
     </div>

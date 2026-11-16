@@ -29,6 +29,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { settingsHref } from "@/lib/settings-window";
+import { Code } from "@/components/public-layout";
 
 /*
  * The internal auditor's workspace (design canvas, board CcAuditor). Read only and time-boxed:
@@ -201,7 +202,7 @@ function Body({ workspace, session }: { workspace: AuditWorkspace; session: Over
     {
       id: "case",
       header: t("oversight.auditor.sample.case"),
-      render: (r) => <span dir="ltr">{r.caseId}</span>,
+      render: (r) => <Code>{r.caseId}</Code>,
     },
     {
       id: "academy",

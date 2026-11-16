@@ -30,6 +30,7 @@ import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { Code } from "@/components/public-layout";
 
 /*
  * The academy's side: findings (design canvas, board AcFinding). What the inspector found and
@@ -114,7 +115,7 @@ export function AcademySideFindingsScreen() {
         >
           {words.title({ key: f.title })}
           <span className="block text-xs font-normal text-muted">
-            <bdi dir="ltr">{f.number}</bdi>
+            <Code>{f.number}</Code>
           </span>
         </Pressable>
       ),

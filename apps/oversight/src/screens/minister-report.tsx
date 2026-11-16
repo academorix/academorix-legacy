@@ -75,7 +75,7 @@ function Stats({ children, columns }: { children: ReactNode; columns: 3 | 5 }) {
 function Stat({ value, label, hint }: { value: ReactNode; label: string; hint?: ReactNode }) {
   return (
     <div className="min-w-0 space-y-0.5 bg-surface px-3.5 py-3">
-      <p className="text-2xl leading-tight font-semibold">{value}</p>
+      <p className="text-2xl leading-tight type-figure">{value}</p>
       <p className="text-sm text-muted">{label}</p>
       {hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>

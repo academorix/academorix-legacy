@@ -177,7 +177,7 @@ function Seen({ view, session }: { view: ReferralHandoff; session: OversightSess
     <Panel title={t("oversight.referral.seen", { authority })}>
       <div className="mb-4">
         <p className="text-xs text-muted">{t("oversight.referral.seen.made")}</p>
-        <p className="text-2xl font-semibold tabular-nums">
+        <p className="text-2xl type-figure">
           <SafetyValue value={view.referrals.made30Days} />
         </p>
         <p className="text-xs text-muted">

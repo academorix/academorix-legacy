@@ -311,7 +311,7 @@ export function AnnouncementForm({
             <Label className="type-small font-medium">
               {t("console.website.announcement.addressLabel")}
             </Label>
-            <Input dir="ltr" inputMode="url" placeholder="https://" />
+            <Input dir="ltr" inputMode="url" placeholder="https://" /* i18n-ignore: URL scheme */ />
           </TextField>
         )}
         <LangText

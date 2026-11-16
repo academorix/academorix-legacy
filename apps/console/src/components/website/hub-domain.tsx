@@ -251,7 +251,7 @@ function AddHubDomainDrawer({
               autoCapitalize="none"
               autoComplete="off"
               dir="ltr"
-              placeholder={`www.${slug}.example`}
+              placeholder={`www.${slug}.example`} /* i18n-ignore: example address */
               spellCheck={false}
             />
             {problem ? (

@@ -373,7 +373,7 @@ function LinkButton() {
             }}
           >
             <Label>{t("console.website.news.linkAddress")}</Label>
-            <Input dir="ltr" placeholder="/trial" />
+            <Input dir="ltr" placeholder="/trial" /* i18n-ignore: example path */ />
             {bad ? (
               <Description className="text-danger">
                 {t("console.website.news.linkInvalid")}

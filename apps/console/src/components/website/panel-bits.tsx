@@ -46,7 +46,7 @@ export function SavedLine({ state }: { state: SaveLine }) {
 }
 
 /** "The last saved <what> stays on the website until this is fixed." with the unsaved line. */
-export function LastSavedStays({ what }: { what: ReactNode }) {
+export function LastSavedStays({ what }: { what: string }) {
   const t = useT();
   return (
     <>

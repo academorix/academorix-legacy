@@ -54,6 +54,10 @@ const KEPT_OFF_EVERYWHERE = new Set([
   "ai.credits.tokenPriced",
   "ai.publicHelp",
   "studio.layout.v2",
+  // Website control (owner, 16 Nov): the editable price catalogue is built, behind this flag, and goes
+  // on before Oryx, STAGING FIRST, only after "Before the flag" in services/platform/website/README.md
+  // (billing readers on `catalogueInForce`); until then it stays off in every environment.
+  "billing.catalogue.fromRecord",
 ]);
 /** Staging and production: development keeps what it had. */
 const expectedAt = (key: string, env: "development" | "staging" | "production") =>

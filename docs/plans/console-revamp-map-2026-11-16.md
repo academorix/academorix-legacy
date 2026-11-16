@@ -26,7 +26,7 @@ files of `@academorix/api/react`. "No endpoint" or "no service" means the search
 something close exists and the wave that builds the board reads it before the brief is written. No endpoint was
 read line by line for this file.
 
-Counted by the generator: 670 boards in `BOARDS.md`; 501 rows with a pull request id, 30 light twins grouped with their board, 72 boards that are not this session's (the mobile app, the archive, family-app phones, the landing session's Ops website screens, the sites session's page), 55 held for the owner's word, 12 that are not screens or are already built parts.
+Counted by the generator: 670 boards in `BOARDS.md`; 553 rows with a pull request id, 30 light twins grouped with their board, 80 boards that are not this session's (the mobile app, the archive, family-app phones, the landing session's Ops website screens, the sites session's page), 1 held for the owner's word, 6 that are not screens or are already built parts.
 
 ### Status
 
@@ -55,7 +55,7 @@ work lands.
 ## 2. New pull request ids
 
 The plan's ids R1-01 to R1-38 keep their meaning. The boards drawn after the plan get the ids below.
-R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which are held (section 6).
+R1-87, R1-99, R1-101 and R1-110 to R1-114 were added on 16 Nov, when the owner put everything drawn into the launch (section 6).
 
 | Id | Wave | What |
 | --- | --- | --- |
@@ -126,6 +126,14 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | R1-107 | C | Organization: overview, members, add an academy, the map, billing |
 | R1-108 | C | Ops: workbench, Ops assistant, step-up policy, module switches, triage, incidents |
 | R1-109 | C | Routines |
+| R1-87 | C | Media day: set-up, team sets, review, the app page. Built and kept switched off until its privacy assessment is signed |
+| R1-99 | C | Showcase: home, editor, clip, collage, output, the render queue |
+| R1-101 | C | Ads: the app and the Marketing page. Built and kept switched off until its privacy assessment is signed |
+| R1-110 | C | Recognition: awards catalogue, templates, issue and revoke, trophies, certificates, awards night |
+| R1-111 | C | Gradings: list, plan a grading, the record |
+| R1-112 | C | Verification: academy and coach verification, renewals, staff credentials, identity checks, verified marks, the person hover card |
+| R1-113 | C | Workforce (Operations): tasks today, task templates, opening and closing, the duty rota, the overview |
+| R1-114 | C | Inventory (Operations): the list, one item, issuing equipment |
 
 ## 3. The boards
 
@@ -397,18 +405,18 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `CardStudio` | new | d/player-card/* (card studio) | R1-85 | createCardSetup exists; style and numbers-by-age settings to check |
 | `CardTeam` | /teams (cards) | d/player-card/*; d/teams/* | R1-85 |  |
 | `CardFamily` | family app (mobile); console preview only | d/player-card/* | R1-85 |  |
-| `MediaDayMap` | not built | none | hold | Media day is after launch (owner, 14 Nov): see the questions |
-| `MediaDaySetup` | not built | none | hold | same |
-| `MediaDayTeam` | not built | none | hold | same |
-| `MediaDayReview` | not built | none | hold | same |
-| `MediaDayFamily` | not built (family app) | none | hold | same |
+| `MediaDayMap` | new | new d/media-day/ | R1-87 | Media day: no service. Built and kept switched off until the privacy assessment is signed; no child's photo is processed outside the UAE |
+| `MediaDaySetup` | new | new d/media-day/ | R1-87 | Media day: no service. Built and kept switched off until the privacy assessment is signed; no child's photo is processed outside the UAE |
+| `MediaDayTeam` | new | new d/media-day/ | R1-87 | Media day: no service. Built and kept switched off until the privacy assessment is signed; no child's photo is processed outside the UAE |
+| `MediaDayReview` | new | new d/media-day/ | R1-87 | Media day: no service. Built and kept switched off until the privacy assessment is signed; no child's photo is processed outside the UAE |
+| `MediaDayFamily` | family app (mobile) | not this session | not ours |  |
 | `CardFlip` | d/player-card/* | d/player-card/* (3D flip) | R1-85 |  |
 | `MatchDayLive` | /competition/match-live | d/competition/* | R1-86 |  |
 | `MatchDayReport` | /competition/match-reports | d/competition/* | R1-86 |  |
 | `CardImage` | d/player-card/* (share image) | d/player-card/* | R1-85 |  |
 | `WearablesPlayer` | athlete record, Footbar | d/footbar/* | R1-74 |  |
 | `CardAvatar` | d/player-card/* (createCardAvatar; local fake provider) | d/player-card/* | R1-85 | no real provider before the signed assessment (PII table) |
-| `MediaDayApp` | not built | none | hold | Media day is after launch |
+| `MediaDayApp` | new | new d/media-day/ | R1-87 | Media day: no service. Built and kept switched off until the privacy assessment is signed; no child's photo is processed outside the UAE |
 
 **Coach Studio**
 
@@ -500,7 +508,7 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `MarketingTemplates` | /marketing/templates, /marketing/automations | d/marketing/* | R1-96 |  |
 | `MarketingSender` | /settings/integrations | d/settings/* | R1-61 | email domain DNS: no endpoint |
 | `MarketingResults` | /marketing/campaigns/:campaignId, /marketing/reports | d/marketing/* | R1-95 |  |
-| `AdsApp` | not built | none | hold | Ads is an app after launch (owner, 13 Nov evening; the board's own title says so) |
+| `AdsApp` | new | d/marketing/ads; d/apps/* | R1-101 | Ads: no service. Built and kept switched off until the privacy assessment is signed |
 | `MarketingMap2` | map board | d/marketing/* | R1-95 |  |
 | `MarketingNav` | rail groups in nav.ts | d/nav.ts; p/shell/rail/ | R1-04 |  |
 | `MarketingOverview` | /marketing | d/marketing/* | R1-95 | reputation and leads tiles depend on R1-97 |
@@ -509,12 +517,12 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `MediaMap` | map board | new d/media/ | R1-98 | a media library: no service (community media lives in files) |
 | `MediaLibrary` | new | new d/media/ | R1-98 | same |
 | `MediaPicker` | new | new p/media-picker/ | R1-98 | same |
-| `ProductionMap` | not built | none | hold | Showcase is after launch (owner, 14 Nov) |
-| `ProductionHome` | not built | none | hold | same |
-| `ProductionEditor` | not built | none | hold | same |
-| `ProductionClip` | not built | none | hold | same |
-| `ProductionCollage` | not built | none | hold | same |
-| `ProductionOutput` | not built | none | hold | same |
+| `ProductionMap` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `ProductionHome` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `ProductionEditor` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `ProductionClip` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `ProductionCollage` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `ProductionOutput` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
 | `MarketingAiLeads` | /marketing/campaigns/:campaignId | d/marketing/*; d/assistant/* | R1-104 | a drafted follow-up from results: to check |
 | `InAppFormats` | new | d/marketing/* | R1-100 | in-app messages (inbox card, banner, website bar, pop-up): no service |
 | `InAppCompose` | new | d/marketing/* | R1-100 | same |
@@ -527,8 +535,8 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `MarketingAbTest` | new | d/marketing/* | R1-95 | A/B test of a campaign: no endpoint |
 | `MarketingImport` | new | d/marketing/* | R1-96 | contact import with confirmation by email: no endpoint |
 | `MarketingReputationRequest` | new | d/marketing/reputation | R1-97 | as MarketingReputation |
-| `ProductionQueue` | not built | none | hold | Showcase is after launch |
-| `MarketingAds` | not built | none | hold | Ads is after launch |
+| `ProductionQueue` | new | new d/showcase/ | R1-99 | Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the owner's earlier word) |
+| `MarketingAds` | new | d/marketing/ads; d/apps/* | R1-101 | Ads: no service. Built and kept switched off until the privacy assessment is signed |
 | `MediaTakeDown` | new | d/media/ | R1-98 | as MediaLibrary |
 
 **Analytics**
@@ -624,7 +632,7 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | `OrgMembers` | organizationMembersList, addOrganizationMember | d/tenancy/* | R1-107 |  |
 | `OrgAddAcademy` | academies/new (createOrganizationAcademy) | d/tenancy/* | R1-107 |  |
 | `OrgAcademiesMap` | new | d/tenancy/*; d/map/* | R1-107 |  |
-| `OrgSettings` | new | d/settings/* | hold | Organization as a settings level is the one deferral the owner approved (plan decision 27): see the questions |
+| `OrgSettings` | new | d/settings/*; d/tenancy/* | R1-107 | organization as a settings level: a new level in the settings service |
 
 **Ops**
 
@@ -848,83 +856,83 @@ R1-87, R1-99 and R1-101 are left unused for Media day, Showcase and Ads, which a
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
 | `Cover` | not a screen | none | none |  |
-| `Main` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `Main` | as the core `Main`, with Workforce and Inventory on the rail | p/shell/ | R1-04 |  |
 
 **Recognition**
 
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
-| `RecMap` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AwardsCatalogue` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AwardTemplateEdit` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AwardIssue` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AwardRevoke` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AthleteTrophies` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `FamilyTrophiesPhone` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `CertificatePrint` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `CertificateVerify` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AwardsNight` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `GradingsList` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `GradingsNew` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `GradingsRecord` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `RecMap` | map board | d/development/* | R1-110 |  |
+| `AwardsCatalogue` | /development/awards | d/development/awards-view.tsx | R1-110 | award templates and a catalogue: to check against the awards endpoints |
+| `AwardTemplateEdit` | /development/awards (templates/new) | d/development/* | R1-110 | same |
+| `AwardIssue` | /development/awards (issue) | d/development/* | R1-110 |  |
+| `AwardRevoke` | /development/awards/:awardId | d/development/* | R1-110 | revoking an award with a reason: to check |
+| `AthleteTrophies` | athlete record (awards) | d/athletes/* | R1-110 |  |
+| `FamilyTrophiesPhone` | family app (mobile) | not this session | not ours |  |
+| `CertificatePrint` | /development/awards (certificate) | d/development/* | R1-110 |  |
+| `CertificateVerify` | public certificate page | to locate (a public page; apps/web or apps/sites) | R1-110 | a public verify address for a certificate: to check; the page itself may not be this session's |
+| `AwardsNight` | new | d/development/* | R1-110 | an awards night (a planned ceremony): no endpoint found |
+| `GradingsList` | /development/gradings | d/development/* | R1-111 |  |
+| `GradingsNew` | /development/gradings (new) | d/development/* | R1-111 | gradingReadiness exists |
+| `GradingsRecord` | /development/gradings/:gradingId | d/development/* | R1-111 |  |
 
 **Verification**
 
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
-| `VerifyMap` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `AcademyVerification` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `CoachVerification` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `VerifiedMarksPublic` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `VerificationRenewals` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `StaffCredentials` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `IdentityChecks` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `IdentityCheckRecord` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `IdentityCheckPhone` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `VerifyMap` | map board | d/settings/* | R1-112 |  |
+| `AcademyVerification` | new (requestEntityVerification exists) | d/settings/* | R1-112 | academy verification beyond the legal entity check: to check |
+| `CoachVerification` | /health/credentials | d/staff/* | R1-112 | coach verification as a mark: to check |
+| `VerifiedMarksPublic` | public pages | not this session (academy sites) | not ours |  |
+| `VerificationRenewals` | /health/credentials | d/staff/* | R1-112 | renewal reminders list: to check |
+| `StaffCredentials` | /health/credentials | d/staff/* | R1-112 |  |
+| `IdentityChecks` | new | new d/verification/ | R1-112 | identity checks through a provider: no service |
+| `IdentityCheckRecord` | new | d/verification/ | R1-112 | same |
+| `IdentityCheckPhone` | mobile app | not this session | not ours |  |
 | `StaffPhotoMine` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoReview` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoReviewFlows` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoSetting` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoEverywhere` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoMinePhone` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `StaffPhotoEverywherePhone` | built on `feat/staff-photo-2026-11-14` (in integrate) | d/staff/*; d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
-| `Requirements` | new | d/setup/* (Requirements page in Settings) | R1-45 | what a provider or the law requires, per academy: `requirement` hits exist in the client; the list's source to check |
-| `OpsRequirements` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `VerifiedMarks` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `MarkPopovers` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `PersonHoverCard` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `StaffPhotoReview` | built (same branch) | d/staff/* | R1-78 (checked in the new frame) |  |
+| `StaffPhotoReviewFlows` | built (same branch) | d/staff/* | R1-78 (checked in the new frame) |  |
+| `StaffPhotoSetting` | built (same branch) | d/staff/*; d/settings/* | R1-78 (checked in the new frame) |  |
+| `StaffPhotoEverywhere` | built (same branch) | d/staff-avatar.tsx | R1-78 (checked in the new frame) |  |
+| `StaffPhotoMinePhone` | mobile app | not this session | not ours |  |
+| `StaffPhotoEverywherePhone` | mobile app | not this session | not ours |  |
+| `Requirements` | new | d/setup/* (Requirements page in Settings) | R1-45 | what a provider or the law requires, per academy: the list's source to check |
+| `OpsRequirements` | new | op/screens/* | R1-108 | requirement reviews in Ops: op/screens/verification.tsx exists; to check |
+| `VerifiedMarks` | staff photo verified mark exists | p/ (verified mark) | R1-112 |  |
+| `MarkPopovers` | new | p/ (mark popover) | R1-112 |  |
+| `PersonHoverCard` | new | p/ (person hover card on HeroUI Pro HoverCard) | R1-112 |  |
 
 **Workforce**
 
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
-| `WorkforceMap` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `TasksToday` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `TaskTemplate` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `OpeningClosing` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `StaffTasksPhone` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `DutyRota` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `WorkforceMap` | map board | new d/workforce/ | R1-113 | Operations add-on (staff tasks, checklists, duty rota): no service |
+| `TasksToday` | new | d/workforce/ | R1-113 | same |
+| `TaskTemplate` | new | d/workforce/ | R1-113 | same |
+| `OpeningClosing` | new | d/workforce/ | R1-113 | same |
+| `StaffTasksPhone` | mobile app | not this session | not ours |  |
+| `DutyRota` | new | d/workforce/ | R1-113 | same |
 
 **Inventory**
 
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
-| `InventoryList` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `InventoryItem` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `StocktakePhone` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `EquipmentIssue` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
-| `WorkforceOverview` | after launch | none | hold | drawn for after launch; nothing is built without the owner's word |
+| `InventoryList` | new | new d/inventory/ | R1-114 | inventory and stocktake: no service (one stock ledger shared with Shop) |
+| `InventoryItem` | new | d/inventory/ | R1-114 | same |
+| `StocktakePhone` | mobile app | not this session | not ours |  |
+| `EquipmentIssue` | new | d/inventory/ | R1-114 | same |
+| `WorkforceOverview` | new | d/workforce/ | R1-113 | as WorkforceMap |
 
 **Parts**
 
 | Board | Today | Code area | PR | Server gap |
 | --- | --- | --- | --- | --- |
-| `Rail` | as the core part | as the core part | as core |  |
-| `KpiGroup` | as the core part | as the core part | as core |  |
-| `Kpi` | as the core part | as the core part | as core |  |
-| `SettingsNav` | as the core part | as the core part | as core |  |
-| `RichText` | as the core part | as the core part | as core |  |
-| `OpsRail` | as the core part | as the core part | as core |  |
+| `Rail` | as the core part, with Workforce and Inventory | p/shell/rail/ | R1-04 |  |
+| `KpiGroup` | as the core part | p/ (KpiGroup) | R1-40 |  |
+| `Kpi` | as the core part | p/ (Kpi) | R1-40 |  |
+| `SettingsNav` | as the core part | p/settings-window/ | R1-06 |  |
+| `RichText` | as the core part | p/rich-text/ | R1-41 |  |
+| `OpsRail` | as the core part | op/components/app-shell.tsx | R1-14 |  |
 
 ## 4. The order of work
 
@@ -967,19 +975,20 @@ board, with the gaps of section 3 shown as the standard's "not available" or "Co
 ### Wave C: everything else drawn
 
 Order: R1-90 first (the owner named Studio parity "before Oryx"), then R1-84 to R1-86 (sports, the card, match
-day), R1-88, R1-89, R1-91, R1-92 (Coach Studio), R1-93, R1-94 (community and live), R1-95 to R1-98, R1-100
+day), R1-110 to R1-114 (recognition, gradings, verification, workforce, inventory), R1-87, R1-99, R1-101 (Media
+day, Showcase and Ads; the first and the last stay switched off), R1-88, R1-89, R1-91, R1-92 (Coach Studio), R1-93, R1-94 (community and live), R1-95 to R1-98, R1-100
 (marketing), R1-102 (analytics), R1-76, R1-77 (reports), R1-29, R1-103 to R1-106 (the Assistant), R1-107
 (organization), R1-32, R1-37, R1-108 (Ops), R1-109 (routines), R1-36 (the builders, last, each from its own
 plan).
 
 ### Not now
 
-- Canvas 3 (recognition, verification, workforce, inventory), except the Requirements page (R1-45) and the staff
-  photos that are already built.
-- The pages "Mobile app" and "Archive" of canvas 1, and every phone board of the family app on canvas 2.
-- The Ops website screens (the landing session) and the website editor (the sites session).
-- Media day, Showcase and Ads (after launch by the owner's word), `OrgSettings` (after the pilot) and
-  `ImportApiKeys` (Oversight): held, section 6.
+- The pages "Mobile app" and "Archive" of canvas 1, and every phone board of the family app.
+- The Ops website screens (the landing session), the website editor (the sites session) and `PayLinkPage`
+  (`apps/web`).
+- `ImportApiKeys` and the "Shared with authorities" tab: Oversight stays a demo, its backend follows the launch.
+- The "Venue view" (pitches, courts and pool drawn to scale as a live page): the design lane is drawing it as
+  its own canvas; nothing is built until its boards are published.
 
 ## 5. Progress
 
@@ -1008,6 +1017,28 @@ Asked on 2026-11-16; answered the same day by the design lane ("Academorix Launc
 | 12 | Sign-in slides and What's new from Sanity | No endpoint and no owner yet; new server work is held until the owner says go. The console ships the built-in content behind one small reader function with the response shape of section 7, and never calls Sanity itself | build |
 | 13 | Intercom's removal | The build lane's own commit. The new shell keeps one mount point for support chat so the removal is one line there | build |
 | 14 | `packages/academorix/brand/tokens.css` (R1-38 part f) | The build lane regenerates it (brand 1.1, lifted dark, roles removed) as one high-risk change, after the owner's go. Until then the theme file wins by import order; nobody hand-edits `tokens.css` | build |
+
+Owner's answers of 16 Nov 2026 (file `.claude/worktrees/OWNER-ANSWERS-2026-11-16.md` of the main checkout,
+relayed by the design lane). They replace rows 1, 3, 4, 5 and 9 above where they differ:
+
+- **Everything drawn is built before launch, and the launch waits for the whole console revamp.** Canvas 3
+  (recognition, verification, workforce, inventory) and `OrgSettings` are in scope; Workforce and Inventory are
+  on the rail. Showcase, Ads and Media day are built; Ads and Media day stay switched off until their privacy
+  assessment is signed.
+- **Self-service.** Anything Ops can do for an academy, the academy's user can do in the console and the
+  Assistant can do for them. Own domain is a self-serve purchase.
+- **Sign-in.** The password stays as a normal option, permanently: email code, passkey, UAE PASS where it is
+  switched on, and a password field. The code is 6 digits, valid 10 minutes, 5 tries. The design lane owes
+  the `AuthSignIn` board with the password field; the form is built with that slot.
+- **Go given** for the Sanity sign-in slides and What's new endpoint and for Brand Definition 1.1 dark colours
+  on every surface at once (the build lane has both queued).
+- Still held: `ImportApiKeys` and "Shared with authorities". `PayLinkPage` is still `apps/web`.
+
+From the build lane the same day: integrate moved to `f2180b7ae` (the eight rules of 15 Nov are now in
+`docs/standards/ui.md` 5f); its Intercom removal touches `apps/console/src/lib/intercom*.ts`,
+`support-chat.ts` and a few lines of `components/dashboard/shell.tsx` (one support-chat mount point stays);
+its athlete characters change adds one branch in `components/dashboard/role-avatar.tsx` (a character's head
+crop, or initials on the kit tile). A rewrite of either file keeps those behaviours.
 
 Still open:
 

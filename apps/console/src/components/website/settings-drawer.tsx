@@ -252,13 +252,13 @@ function WholeSite({
       <div className="border-e border-separator max-md:hidden">
         <nav
           aria-label={t("console.website.settings.jump")}
-          className="sticky top-0 flex flex-col gap-0.5 px-3 py-4"
+          className="sticky top-0 flex flex-col gap-1 p-1.5"
         >
           {JUMPS.map((j) => (
             <Button
               key={j}
               aria-current={current === j ? "true" : undefined}
-              className="h-auto min-h-8 justify-start rounded-(--r-control) px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
+              className="h-auto min-h-8 justify-start rounded-(--r-control) px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.75 before:rounded-full data-[current=true]:bg-accent-soft data-[current=true]:font-semibold data-[current=true]:text-foreground data-[current=true]:before:bg-accent"
               data-current={current === j}
               size="sm"
               variant="ghost"

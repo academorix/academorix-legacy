@@ -174,7 +174,8 @@ test("the screens use the shared language pieces: switch, chooser, Beta chip, di
   const settings = read("settings-drawer.tsx");
   assert.match(settings, /LanguageAdd/, "the chooser");
   assert.match(settings, /needsBetaConfirm/, "the one honest question");
-  assert.match(settings, /console\.website\.language\.beta\.body/);
+  assert.match(settings, /BetaConfirm/, "the shared Beta question (beta-confirm.tsx)");
+  assert.match(read("beta-confirm.tsx"), /console\.website\.language\.beta\.body/);
   assert.match(read("publish-dialog.tsx"), /PublishLanguages/, "readiness per language in Publish");
   assert.match(read("words-drawer.tsx"), /LanguageSwitch[\s\S]*SITE_LOCALES/, "Words: all fifteen");
   assert.match(read("policies-drawer.tsx"), /LanguageSwitch/, "Policies: a language switch");

@@ -75,9 +75,10 @@ function useScheduleDialog() {
 
 /** "Mon 16 Nov, 08:00" (short) or "Mon 16 Nov 2026, 08:00" (long), always in Dubai time. */
 export function useScheduleTime() {
-  const { locale } = useI18n();
+  // `formatLocale` carries the member's digits choice (Latin by default), never the bare language.
+  const { formatLocale } = useI18n();
   return (iso: string, long = false) =>
-    new Intl.DateTimeFormat(locale, {
+    new Intl.DateTimeFormat(formatLocale, {
       timeZone: SITE_SCHEDULE_ZONE,
       weekday: "short",
       day: "numeric",

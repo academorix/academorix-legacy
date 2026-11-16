@@ -190,7 +190,7 @@ function TranslationBody({
   onDone: () => void;
 }) {
   const t = useT();
-  const { locale: readerLocale } = useI18n();
+  const { locale: readerLocale, formatLocale } = useI18n();
   const approve = useApproveSiteDraft();
   const discard = useDiscardSiteDraft();
   const languageName = useLanguageName();
@@ -198,7 +198,7 @@ function TranslationBody({
   // Arabic and Russian need a native read, and so does every Beta language.
   const needsNative = draft.locale !== "en";
   const nativeDate = draft.nativeReadAt
-    ? new Intl.DateTimeFormat(readerLocale, { day: "numeric", month: "short" }).format(
+    ? new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short" }).format(
         new Date(draft.nativeReadAt),
       )
     : null;

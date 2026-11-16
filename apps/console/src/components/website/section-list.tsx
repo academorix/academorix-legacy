@@ -48,21 +48,28 @@ export type { SectionAction };
  * drops, Escape cancels), with the moves announced in the console's language; the row being
  * dragged lifts and its place stays outlined until it drops. Every row has the same actions in
  * its ••• menu and on right-click / long-press, so dragging is never the only way to reorder.
- * Rows never touch: 4 px apart, 6 px inside the list (ui.md "Stacked items never touch").
+ * Rows never touch: 4 px apart, 6 px inside the list (ui.md "Stacked items never touch"). The
+ * selected row is the accent tint plus a bar at its start edge, never the hover grey.
  */
 
 /** A row's look, shared by the sections, the fixed frame rows and the pages list. */
 export const ROW =
   "group/row relative flex min-w-0 items-center gap-1.5 rounded-(--r-control) p-1 transition-colors duration-150 hover:bg-surface-secondary active:bg-surface-tertiary";
-/** The selected row: the tint and its mark (never the hover look). */
-export const ROW_ON = "bg-default hover:bg-default";
+/** The selected row: the accent tint and its mark (never the hover look: that is a lighter grey). */
+export const ROW_ON = "bg-accent-soft hover:bg-accent-soft";
 /** The pressable middle of a row (its name), with the focus ring. */
 export const ROW_PRESS =
   "flex min-h-8 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-(--r-control) px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-/** The selected row's mark: the board (EditorMain `w7-row.on`) draws the tint alone, so none. */
+/** The selected row's mark (ui.md: selected is tint plus mark): a bar on the row's start edge. */
 export function RowMark() {
-  return null;
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-y-2 start-0.5 w-0.5 rounded-full bg-accent"
+      data-selected-mark=""
+    />
+  );
 }
 
 export function SectionList({
@@ -179,7 +186,7 @@ export function SectionList({
           items={page.sections.map((s) => s.id)}
           strategy={verticalListSortingStrategy}
         >
-          <ul aria-label={listLabel} className="-mx-1.5 flex flex-col gap-0.5 p-1.5">
+          <ul aria-label={listLabel} className="-mx-1.5 flex flex-col gap-1 p-1.5">
             {top}
             {page.sections.length === 0 ? (
               <li className="type-small px-2.5 py-2 text-muted">

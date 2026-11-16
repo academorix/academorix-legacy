@@ -35,6 +35,7 @@ import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useT } from "@/lib/i18n";
+import { minorToInput, parseMinor } from "@/lib/money-input";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";
@@ -894,14 +895,17 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
   const t = useT();
   const save = useSaveSiteTerms();
   const currency = terms.finance?.currency ?? "AED";
+  // Minor units by the currency's own exponent (AED 2, KWD 3), on digit strings, never floats.
   const [price, setPrice] = useState(
-    terms.trial?.kind === "priced" ? (terms.trial.priceMinor / 100).toFixed(2) : "",
+    terms.trial?.kind === "priced"
+      ? minorToInput(terms.trial.priceMinor, terms.trial.currency)
+      : "",
   );
   const trial = terms.trial?.kind ?? "";
   const write = (next: { trial: Terms["trial"]; vatNote: Terms["vatNote"] }) =>
     save.mutate({ ...next }, { onSuccess: onSaved, onError: (e) => notify.apiError(e) });
-  const minor = Math.round(Number(price) * 100);
-  const priceOk = Number.isFinite(minor) && minor > 0 && minor <= SITE_TRIAL_PRICE_MAX_MINOR;
+  const minor = parseMinor(price, currency) ?? 0;
+  const priceOk = minor > 0 && minor <= SITE_TRIAL_PRICE_MAX_MINOR;
   const rate = terms.finance?.rateBps ?? null;
   const registered = terms.finance?.status === "registered" && rate !== null;
   return (

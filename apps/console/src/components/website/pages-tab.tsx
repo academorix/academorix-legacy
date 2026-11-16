@@ -97,7 +97,7 @@ export function PagesTab({
           id="website-pages"
           title={t("console.website.pagesCount", { count: doc.pages.length })}
         />
-        <ul aria-labelledby="website-pages" className="-mx-1.5 flex flex-col gap-0.5 p-1.5">
+        <ul aria-labelledby="website-pages" className="-mx-1.5 flex flex-col gap-1 p-1.5">
           {doc.pages.map((p, i) => (
             <PageRow
               key={p.id}

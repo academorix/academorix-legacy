@@ -84,11 +84,15 @@ test("no class the console does not define, and no weight a type-* utility beats
   }
 });
 
-test("the chosen row in the editor lists is the board's tint alone, 2 px apart", () => {
+test("the chosen row in the editor lists is the accent tint plus a mark, 4 px apart (ui.md: stacked items never touch, selected never looks like hover)", () => {
+  // The audit of 16 Nov: ui.md wins over the board's 2 px gap and tint-only row.
   const list = read("section-list.tsx");
-  assert.match(list, /gap-0\.5 p-1\.5/);
-  assert.match(list, /export function RowMark\(\) \{\s*return null;/);
-  assert.match(read("pages-tab.tsx"), /gap-0\.5 p-1\.5/);
+  assert.match(list, /gap-1 p-1\.5/);
+  assert.match(list, /ROW_ON = "bg-accent-soft hover:bg-accent-soft"/);
+  assert.match(list, /data-selected-mark/, "the selected row draws its mark");
+  assert.doesNotMatch(list, /gap-0\.5 p-1\.5/);
+  assert.match(read("pages-tab.tsx"), /gap-1 p-1\.5/);
+  assert.match(read("settings-drawer.tsx"), /gap-1 p-1\.5/);
 });
 
 test("a drawer of the editor and the widget set-up is flush and square, and its footer buttons follow the board", () => {

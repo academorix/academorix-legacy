@@ -77,9 +77,9 @@ export function Announcement({ ctx }: { ctx: SiteCtx }) {
   if (!a || !text || announcementState(a, ctx.now) !== "live") return null;
   const link = announcementLink(a.link, a.offer);
   return (
-    <section aria-labelledby="st-announce-t" className="st-announce dark">
+    <section aria-label={ctx.frame.announcementLabel} className="st-announce dark">
       <Ic name="announce" />
-      <span id="st-announce-t">{text}</span>
+      <span>{text}</span>
       {link && t(ctx, link.label) ? (
         <SiteLink className="st-link" ctx={ctx} link={link}>
           {t(ctx, link.label)}
@@ -282,16 +282,14 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
   const next = trial ? nextTrial(ctx) : null;
   return (
     <aside
-      aria-labelledby={trial ? "st-sticky-t" : "st-sticky"}
+      aria-label={ctx.frame.stickyLabel}
       className="st-stickybar"
       data-st-sticky=""
       id="st-sticky"
     >
       {trial ? (
         <span className="st-sticky-w">
-          <b className="st-h4" id="st-sticky-t">
-            {ctx.frame.stickyTitle}
-          </b>
+          <b className="st-h4">{ctx.frame.stickyTitle}</b>
           {ctx.terms.trial?.kind === "priced" ? (
             <span className="st-meta">
               {fill(ctx.frame.stickyPrice, {

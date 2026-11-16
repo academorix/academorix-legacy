@@ -9,7 +9,7 @@ import {
   type SiteNewsTopicWord,
 } from "@academorix/domain";
 
-import { fill, type NewsStrings } from "@/lib/words";
+import { fill, type NewsStrings, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -184,7 +184,7 @@ export function AuthorLine({
   const meta = [
     author ? t(ctx, author.role) : "",
     newsDate(ctx.locale, publishedAt, timeZone, false),
-    fill(w.readMinutes, { count: minutes }),
+    plural(ctx.locale, w.readMinutes, minutes),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -196,6 +196,7 @@ export function AuthorLine({
           <>
             <SiteImg
               alt={fill(w.photoOf, { name })}
+              avatar
               img={{ ...author.photo, focal: null }}
               sizes="44px"
             />

@@ -116,6 +116,7 @@ export function ProgrammeCard({
               <>
                 <SiteImg
                   alt={fill(ctx.words.kinds.photoOf, { name: coachName })}
+                  avatar
                   img={coach.photo}
                   sizes="28px"
                 />

@@ -9,7 +9,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -165,7 +165,7 @@ function ResultsPage({
                 </a>
               ))}
               <span className="st-count st-res-count">
-                {teams.length === 1 ? w.teamOne : fill(w.teams, { count: teams.length })}
+                {plural(ctx.locale, w.teams, teams.length)}
               </span>
             </div>
           </div>
@@ -211,7 +211,7 @@ function ResultsPage({
                 ))}
               </ul>
             ) : (
-              <p className="st-unavail">{fill(w.noRecent, { weeks: weeks(s) })}</p>
+              <p className="st-unavail">{plural(ctx.locale, w.noRecent, weeks(s))}</p>
             )}
           </div>
         </section>
@@ -408,7 +408,7 @@ function ResultsCompact({
           {!data.teams.length
             ? w.none
             : show(s) === "played"
-              ? fill(w.noRecent, { weeks: weeks(s) })
+              ? plural(ctx.locale, w.noRecent, weeks(s))
               : w.noNext}
         </p>
       )}

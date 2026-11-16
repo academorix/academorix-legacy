@@ -5,7 +5,7 @@ import {
   type SiteNewsSection,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -230,7 +230,7 @@ function Filters({
 }) {
   const w = newsWords(ctx);
   const topics = list.topics.filter((x) => topicName(ctx, x.topic));
-  const count = list.total === 1 ? w.post : fill(w.posts, { count: list.total });
+  const count = plural(ctx.locale, w.posts, list.total);
   return (
     <div aria-label={w.filterLabel} className="st-filters w9-nfilters" role="group">
       <span className="st-filters-l">{w.topic}</span>

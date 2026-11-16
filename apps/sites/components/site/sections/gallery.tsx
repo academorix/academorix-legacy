@@ -1,6 +1,6 @@
 import type { PublicGallerySection, PublicSiteImage } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 
 import { contactPath } from "../authored/links";
 import { FallbackLine, W } from "../authored/words";
@@ -87,9 +87,7 @@ export function GallerySection({
           <span>{c.galleryNote}</span>
         </p>
         <div className="st-filterbar st-lcount">
-          <span className="st-count">
-            {total === 1 ? c.photo : fill(c.photos, { count: total })}
-          </span>
+          <span className="st-count">{plural(ctx.locale, c.photos, total)}</span>
         </div>
         <ul className="w9-gal">
           {shown.map((img, i) => {

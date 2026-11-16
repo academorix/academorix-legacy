@@ -7,6 +7,9 @@ import type {
 
 import type { EmbedWidget } from "@/lib/embed";
 
+/** A counted word: one text per plural form of the language (`org.title.other`, `content.coachCount.few` …). */
+type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
 /*
  * The shapes of the words a site says (content control, 15 Nov 2026). The words themselves are
  * not in this app: the platform's word catalogue serves them in the site data, each phrase under a
@@ -87,6 +90,9 @@ export interface FrameStrings {
   branchIs: string;
   /** The phone's sticky booking bar (canvas SiteHomePhone): the first line, then the next date. */
   stickyTitle: string;
+  /** The landmark names: "Announcement" (the bar above the header) and "Book a trial" (the phone's sticky bar). */
+  announcementLabel: string;
+  stickyLabel: string;
   /** "Next: {date}, {time}" */
   stickyNext: string;
   /** "{price} for the trial", beside a priced trial's bar (never said for a free trial). */
@@ -109,8 +115,8 @@ export interface ContentStrings {
   chooseSport: string;
   /** The gallery's consent line under its head. */
   galleryNote: string;
-  /** "24 photos", "1 photo". */
-  photos: string;
+  /** "24 photos", "1 photo", by plural form. */
+  photos: Plural;
   photo: string;
   /** A tile in the gallery: "Open photo 3: <alt>". */
   openPhoto: string;
@@ -131,8 +137,7 @@ export interface ContentStrings {
   /** The reviews' permission line. */
   reviewsNote: string;
   /** The coaches' count and their verified photo mark. */
-  coachCount: string;
-  coachCountOne: string;
+  coachCount: Plural;
   verifiedPhoto: string;
   /** A coach's official photo and drawn character, named for screen readers. */
   photoOfName: string;
@@ -152,14 +157,14 @@ export interface ContentStrings {
   runsAtOn: string;
   /** "9 programmes in 4 sports", "1 programme", "3 programmes". */
   programmesIn: string;
-  programmes: string;
+  programmes: Plural;
   programmeOne: string;
-  sportsCount: string;
+  sportsCount: Plural;
   /** A sport tile's line: "Ages 4 to 12 · 2 branches". */
-  branchesCount: string;
+  branchesCount: Plural;
   /** "Week of Saturday 14 November · 19 sessions". */
   weekOf: string;
-  sessions: string;
+  sessions: Plural;
   sessionOne: string;
   /** The generated programme page. */
   bookTrial: string;
@@ -651,14 +656,14 @@ export interface NewsStrings {
   topic: string;
   allNews: string;
   /** "18 posts", "1 post". */
-  posts: string;
+  posts: Plural;
   post: string;
   readPost: string;
   latestEyebrow: string;
   moreNews: string;
   loadMore: string;
   /** "3 min read". */
-  readMinutes: string;
+  readMinutes: Plural;
   photoOf: string;
   verifiedPhoto: string;
   drawnCharacter: string;
@@ -686,7 +691,6 @@ export interface NewsStrings {
 }
 
 // the organisation hub and the map with consent
-type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
 export interface OrgStrings {
   eyebrow: string;
@@ -740,8 +744,8 @@ export interface ResultsStrings {
   home: string;
   team: string;
   allTeams: string;
-  /** "4 teams" */
-  teams: string;
+  /** "4 teams", by plural form. */
+  teams: Plural;
   teamOne: string;
   nextFixtures: string;
   recentResults: string;
@@ -779,13 +783,13 @@ export interface ResultsStrings {
   drew: string;
   lost: string;
   /** Scores hidden: "Played 4 festivals", "Played 1 match". */
-  playedCount: Record<"match" | "matches" | "festival" | "festivals" | "event" | "events", string>;
+  playedCount: Record<"match" | "festival" | "event", Plural>;
   note: string;
   /** No team to show (none chosen, or none of them shown by the academy). */
   none: string;
   noNext: string;
-  /** "No results in the last {weeks} weeks." */
-  noRecent: string;
+  /** "No results in the last {count} weeks.", by plural form (the one form has no number). */
+  noRecent: Plural;
   /** Widget: "Sat 21 Nov · against Creek Juniors". */
   against: string;
   /** Widget: "3 to 1" (screen readers). */

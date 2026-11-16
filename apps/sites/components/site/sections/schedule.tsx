@@ -1,6 +1,6 @@
 import type { PublicScheduleSection } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 import { liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -108,7 +108,7 @@ export function ScheduleSection({
           <p className="st-count st-lrange">
             {fill(c.weekOf, {
               date: weekStartText(ctx, days),
-              sessions: n === 1 ? c.sessionOne : fill(c.sessions, { count: n }),
+              sessions: plural(ctx.locale, c.sessions, n),
             })}
           </p>
           <WeekGrid full ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />

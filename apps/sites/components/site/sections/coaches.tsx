@@ -1,6 +1,6 @@
 import type { PublicCoachesSection, SiteLiveItem } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 import { liveItems } from "@/lib/v2-view";
 
 import { FallbackLine, W } from "../authored/words";
@@ -61,7 +61,7 @@ export function CoachesSection({
   const sports = inSiteOrder(ctx, sportsOf(items));
   const f = readFilter(ctx.query, { sports: new Set(sports), branches: new Set() });
   const shown = items.filter((i) => matches(i, f));
-  const count = shown.length === 1 ? c.coachCountOne : fill(c.coachCount, { count: shown.length });
+  const count = plural(ctx.locale, c.coachCount, shown.length);
   return (
     <Section ctx={ctx} s={s}>
       <FallbackLine ctx={ctx} s={s} />
@@ -106,7 +106,7 @@ export function CoachCard({
         <span className="w9-av">
           {item.photo ? (
             <>
-              <SiteImg alt={fill(c.photoOfName, { name })} img={item.photo} sizes="88px" />
+              <SiteImg alt={fill(c.photoOfName, { name })} avatar img={item.photo} sizes="88px" />
               <span aria-label={c.verifiedPhoto} className="w4-ver" role="img">
                 <Ic name="check" />
               </span>

@@ -73,12 +73,12 @@ test("every route that serves a language checks the document's list", () => {
 
 test("the announcement bar and the phone's sticky bar are landmarks; the logo's name holds its visible words", () => {
   const frame = read("components", "site", "frame.tsx");
-  assert.match(frame, /<section aria-labelledby="st-announce-t" className="st-announce dark">/);
-  assert.match(frame, /<span id="st-announce-t">\{text\}<\/span>/);
   assert.match(
     frame,
-    /<aside\s+aria-labelledby=\{trial \? "st-sticky-t" : "st-sticky"\}\s+className="st-stickybar"/,
+    /<section aria-label=\{ctx\.frame\.announcementLabel\} className="st-announce dark">/,
   );
+  assert.match(frame, /<span>\{text\}<\/span>/);
+  assert.match(frame, /<aside\s+aria-label=\{ctx\.frame\.stickyLabel\}\s+className="st-stickybar"/);
   // the logo no longer carries an aria-label that differs from its words: its name is them, then "home"
   const logo = /function Logo[\s\S]*?\n}\n/.exec(frame)[0];
   assert.equal(/aria-label/.test(logo), false);

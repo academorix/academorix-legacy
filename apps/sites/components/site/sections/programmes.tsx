@@ -1,6 +1,6 @@
 import type { PublicProgrammesSection, SiteLiveItem } from "@academorix/domain";
 
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 import { agesLine, liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -135,13 +135,13 @@ export function ProgrammesSection({
   // Where the chosen sport does run, whatever the branch (the "no match" line).
   const sportOnly = items.filter((i) => matches(i, { ...f, branch: null }));
   const c = ctx.words.content;
-  const count = (n: number) => (n === 1 ? c.programmeOne : fill(c.programmes, { count: n }));
+  const count = (n: number) => plural(ctx.locale, c.programmes, n);
   const shownSports = sportsOf(shown);
   const countLine =
     shownSports.length >= 2
       ? fill(c.programmesIn, {
           programmes: count(shown.length),
-          sports: fill(c.sportsCount, { count: shownSports.length }),
+          sports: plural(ctx.locale, c.sportsCount, shownSports.length),
         })
       : count(shown.length);
   return (
@@ -226,11 +226,7 @@ function SportGroups({
                 <H className="st-h3" id={`g-${g.key}`}>
                   {sportName(ctx, g.key)}
                 </H>
-                <span className="st-count">
-                  {g.list.length === 1
-                    ? c.programmeOne
-                    : fill(c.programmes, { count: g.list.length })}
-                </span>
+                <span className="st-count">{plural(ctx.locale, c.programmes, g.list.length)}</span>
               </div>
               {grid(g.list)}
             </section>
@@ -277,7 +273,7 @@ function SportTiles({
       where.length === 1
         ? where[0]!.label
         : where.length > 1
-          ? fill(c.branchesCount, { count: where.length })
+          ? plural(ctx.locale, c.branchesCount, where.length)
           : "";
     return { k, n: list.length, line: [ages, place].filter(Boolean).join(" · ") };
   });
@@ -312,7 +308,7 @@ function SportTiles({
                   {x.line ? <span className="st-small st-muted">{x.line}</span> : null}
                 </span>
                 <span className="st-link">
-                  {x.n === 1 ? c.programmeOne : fill(c.programmes, { count: x.n })}
+                  {plural(ctx.locale, c.programmes, x.n)}
                   <Ic name="arrow" size={16} />
                 </span>
               </a>

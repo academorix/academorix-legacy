@@ -4,7 +4,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill, type ResultsStrings } from "@/lib/words";
+import { fill, plural, type ResultsStrings } from "@/lib/words";
 import { dateBlock, directionsUrl, timeText, tx } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -248,14 +248,7 @@ export function recordLine(ctx: Pick<SiteCtx, "words" | "locale">, t: SiteLiveRe
   const r = t.record;
   if (t.scoresHidden || r.won === null) {
     const unit = t.format === "gala" ? "festival" : t.format === "tournament" ? "event" : "match";
-    const key = (r.played === 1 ? unit : `${unit === "match" ? "matche" : unit}s`) as
-      | "match"
-      | "matches"
-      | "festival"
-      | "festivals"
-      | "event"
-      | "events";
-    return fill(w.playedCount[key], { count: r.played });
+    return plural(ctx.locale, w.playedCount[unit], r.played);
   }
   return [
     fill(w.played, { count: r.played }),

@@ -85,6 +85,24 @@ export function pluralCategories(code) {
   return new Intl.PluralRules(code).resolvedOptions().pluralCategories;
 }
 
+/*
+ * The Arabic glossary (docs/standards/arabic-glossary.md), the two rules a script can see: the
+ * product name is always Latin script, and an athlete is رياضي, never لاعب (that is a "player",
+ * for a sport whose own terminology says so, and Oversight's words are never one sport's). A
+ * stem that merely contains the letters (ملعب, ملاعب a pitch; تلاعب manipulation) is another word.
+ */
+const ARABIC_PRODUCT_NAME = /أكاديمورِ?كس/u;
+const ARABIC_PLAYER = /(?<![\u0621-\u064A])(?:(?:ال|لل|ب|و|ف|ك)?لاعب|للاعب)/u;
+
+/** Glossary problems of one Arabic message (an empty list when it follows the glossary). */
+export function arabicGlossaryProblems(message) {
+  const problems = [];
+  if (ARABIC_PRODUCT_NAME.test(message)) problems.push("writes Academorix in Arabic script");
+  if (ARABIC_PLAYER.test(message))
+    problems.push("says لاعب for an athlete (the glossary says رياضي)");
+  return problems;
+}
+
 /**
  * Problems of one language's catalogue against English. Returns
  * `{ errors: string[], covered: number, missing: string[] }`.
@@ -107,6 +125,9 @@ export function checkCatalogue(en, catalogue, code) {
       errors.push(`${code}: ${key} is not a string`);
       continue;
     }
+    if (code === "ar")
+      for (const problem of arabicGlossaryProblems(message))
+        errors.push(`${code}: ${key} ${problem}`);
     let want;
     let got;
     try {

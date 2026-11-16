@@ -6,3 +6,4 @@ export function checkCatalogue(
   code: string,
 ): { errors: string[]; covered: number; missing: string[] };
 export function percentOf(covered: number, total: number): number;
+export function arabicGlossaryProblems(message: string): string[];

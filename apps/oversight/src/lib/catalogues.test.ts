@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  arabicGlossaryProblems,
   checkCatalogue,
   percentOf,
 } from "../../../../packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs";
@@ -75,4 +76,38 @@ test("a language may say a count without a plural, a term in its own form, and a
 test("invalid ICU is reported", () => {
   const r = checkCatalogue(source, { "a.hello": "Bonjour {name" }, "fr");
   assert.match(r.errors.join("\n"), /a\.hello is not valid ICU/);
+});
+
+test("the Arabic glossary: an athlete is رياضي, never لاعب, and Academorix stays Latin", () => {
+  // A player word for an athlete, with and without a prefix.
+  for (const bad of [
+    "اللاعبون",
+    "عدد اللاعبين",
+    "٥ لاعبًا",
+    "للاعبين",
+    "اصطدم بلاعب آخر",
+    "ولاعبو الأكاديمية",
+  ])
+    assert.equal(arabicGlossaryProblems(bad).length, 1, bad);
+  // The product name in Arabic script, with and without a vowel mark.
+  for (const bad of ["وليس أكاديموركس.", "داخل أكاديمورِكس"])
+    assert.equal(arabicGlossaryProblems(bad).length, 1, bad);
+  // Words that only share the letters are other words: a pitch, a venue, manipulation.
+  for (const fine of [
+    "افتح الملاعب مبكرًا",
+    "ملعب واحد",
+    "ثلاثة ملاعب",
+    "قواعد ضد التلاعب",
+    "الرياضيون",
+    "داخل Academorix",
+  ])
+    assert.deepEqual(arabicGlossaryProblems(fine), [], fine);
+});
+
+test("the Arabic catalogue follows the glossary", () => {
+  const ar = JSON.parse(readFileSync(file("ar"), "utf8")) as Record<string, string>;
+  const found = Object.entries(ar).flatMap(([key, message]) =>
+    arabicGlossaryProblems(message).map((problem) => `${key} ${problem}`),
+  );
+  assert.deepEqual(found, []);
 });

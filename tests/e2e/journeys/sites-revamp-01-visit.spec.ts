@@ -51,7 +51,8 @@ test.describe("visit an academy site", () => {
     const all = await sessions.count();
     expect(all).toBeGreaterThan(0);
 
-    await page.getByRole("link", { name: "Jumeirah", exact: true }).first().click();
+    // The first branch chip, whichever branches the academy has.
+    await page.locator('main a[href*="/timetable?branch="]').first().click();
     await expect(page).toHaveURL(/[?&]branch=/);
     expect(await sessions.count()).toBeLessThanOrEqual(all);
 
@@ -60,8 +61,13 @@ test.describe("visit an academy site", () => {
   });
 
   test("a branch page: name, groups, times, directions leave in a new tab", async ({ page }) => {
-    await page.goto(`${ELITE_SITE}/branches/b1`);
-    await expect(page.getByRole("heading", { level: 1, name: "Al Barsha" })).toBeVisible();
+    await page.goto(`${ELITE_SITE}/branches`);
+    const first = page.getByRole("link", { name: /^Details about / }).first();
+    const name = ((await first.getAttribute("aria-label")) ?? "").replace(/^Details about /, "");
+    expect(name.length).toBeGreaterThan(0);
+    await first.click();
+    await expect(page).toHaveURL(/\/branches\/[^/?]+$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 2, name: /Groups at this branch/ }),
     ).toBeVisible();

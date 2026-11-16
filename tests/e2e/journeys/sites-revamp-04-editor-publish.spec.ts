@@ -13,8 +13,8 @@ import { EDIT_ACADEMY, EDIT_SITE } from "../support/sites-revamp/env";
  * academy's public site.
  *
  * Publishes to E2E_EDIT_ACADEMY (default Ace Tennis Club). The editor's own save and publish are
- * used; nothing is written any other way. Publishing replaces the draft's Hero title with a stamped
- * one each run; the site stays published afterwards.
+ * used; nothing is written any other way. The Hero title is stamped for the run and put back (and
+ * published again) at the end, so the seeded demo site keeps its words.
  */
 
 test.describe("edit a section and publish", () => {
@@ -32,17 +32,21 @@ test.describe("edit a section and publish", () => {
     await editor.getByRole("button", { name: /^Hero/ }).click();
     const title = editor.getByRole("textbox", { name: /^Title/ });
     await expect(title).toBeVisible();
+    const original = await title.inputValue();
     await title.fill(stamp);
     // Saved as you type: wait for the "Saved" mark before publishing.
     await expect(editor.getByText("Saved", { exact: true })).toBeVisible({ timeout: 30_000 });
 
-    await editor.getByRole("button", { name: "Publish", exact: true }).click();
-    const dialog = page.getByRole("dialog").filter({ hasText: /Publish the website\?/ });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(/(New|Changed) (page|section)/);
-    await dialog.getByRole("button", { name: /^Publish/ }).click();
-    await expect(dialog).toBeHidden({ timeout: 60_000 });
-    await expect(page.getByText("Website published").first()).toBeVisible({ timeout: 30_000 });
+    const publish = async () => {
+      await editor.getByRole("button", { name: "Publish", exact: true }).click();
+      const dialog = page.getByRole("dialog").filter({ hasText: /Publish the website\?/ });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText(/(New|Changed) (page|section)/);
+      await dialog.getByRole("button", { name: /^Publish/ }).click();
+      await expect(dialog).toBeHidden({ timeout: 60_000 });
+      await expect(page.getByText("Website published").first()).toBeVisible({ timeout: 30_000 });
+    };
+    await publish();
 
     // The public site shows the same words (the dev site reads the backend's published copy).
     await expect
@@ -54,7 +58,18 @@ test.describe("edit a section and publish", () => {
         { timeout: 60_000, intervals: [1_000, 2_000, 3_000] },
       )
       .toBe(true);
-    await page.goto(`${EDIT_SITE}/`);
-    await expect(page.getByRole("heading", { level: 1, name: stamp })).toBeVisible();
+    const site = await page.context().newPage();
+    try {
+      await site.goto(`${EDIT_SITE}/`);
+      await expect(site.getByRole("heading", { level: 1, name: stamp })).toBeVisible();
+    } finally {
+      await site.close();
+    }
+
+    // Put the seeded words back and publish them again.
+    await expect(title).toBeVisible();
+    await title.fill(original);
+    await expect(editor.getByText("Saved", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await publish();
   });
 });

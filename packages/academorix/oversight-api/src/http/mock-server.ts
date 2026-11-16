@@ -337,6 +337,16 @@ export function createMockServer(options: MockServerOptions = {}): MockServer {
     }
     if (replayed) out.headers["Idempotency-Replayed"] = "true";
 
+    // A polled job carries its `etag`: the answer is `304` while the caller already holds it (spec 8.2).
+    if (method === "getExport" && isObject(out.body) && typeof out.body["etag"] === "string") {
+      out.headers["ETag"] = out.body["etag"];
+      if (headers["if-none-match"] === out.body["etag"]) {
+        out.status = 304;
+        out.body = undefined;
+        delete out.headers["Content-Type"];
+      }
+    }
+
     // Sessions: a sign-in sets the cookie, a sign-out clears it.
     const signedIn =
       method === "startSignIn" ||
@@ -378,6 +388,11 @@ export interface MockFetchOptions extends MockServerOptions {
   cookies?: boolean;
   /** Where relative URLs resolve to. */
   origin?: string;
+  /**
+   * The prefix the page's host puts before the API's paths (`/api`): a request path that starts
+   * with it has it removed before the route is matched, as the Worker that proxies `/api` does.
+   */
+  basePath?: string;
 }
 
 export type MockFetch = ((
@@ -395,6 +410,7 @@ export function createMockFetch(options: MockFetchOptions = {}): MockFetch {
   const jar = new Map<string, string>();
   const origin = options.origin ?? "http://oversight.mock";
   const useJar = options.cookies !== false;
+  const basePath = (options.basePath ?? "").replace(/\/+$/, "");
 
   const impl = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const isRequest = typeof input === "object" && "url" in input && !(input instanceof URL);
@@ -426,7 +442,10 @@ export function createMockFetch(options: MockFetchOptions = {}): MockFetch {
 
     const res = await server.handleRequest({
       verb,
-      path: url.pathname,
+      path:
+        basePath && (url.pathname === basePath || url.pathname.startsWith(`${basePath}/`))
+          ? url.pathname.slice(basePath.length) || "/"
+          : url.pathname,
       query: Object.fromEntries(
         Object.entries(query).map(([k, v]) => [k, v.length === 1 ? v[0]! : v]),
       ),
@@ -446,7 +465,9 @@ export function createMockFetch(options: MockFetchOptions = {}): MockFetch {
       else jar.set(name, value);
     }
     return new Response(
-      res.status === 204 || res.body === undefined ? null : JSON.stringify(res.body),
+      res.status === 204 || res.status === 304 || res.body === undefined
+        ? null
+        : JSON.stringify(res.body),
       {
         status: res.status,
         headers: res.headers,

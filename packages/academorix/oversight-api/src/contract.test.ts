@@ -8,6 +8,7 @@ import { worldOf } from "./fixture/world";
 import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "./people";
 import { createFixtureOversightApi } from "./fixture/index";
 import { createHttpOversightApi } from "./http/index";
+import { createMockFetch } from "./http/mock-server";
 import {
   composeOversightApi,
   isApiError,
@@ -3956,18 +3957,31 @@ describe("switches and the HTTP stub", () => {
     });
   });
 
-  it("sends a switched domain to the HTTP adapter, which is not bound yet, and leaves the rest", async () => {
+  it("sends a switched domain to the HTTP adapter, which asks the server, and leaves the rest", async () => {
+    // The server here is the mock server over another fixture world: it has no session of its own
+    // for this caller, so a call that reached it answers 401 while the fixture is signed in.
+    const requests: string[] = [];
+    const mock = createMockFetch({ basePath: "/api" });
+    const spy = (async (input: string | URL | Request, init?: RequestInit) => {
+      requests.push(`${init?.method ?? "GET"} ${String(input)}`);
+      return mock(input, init);
+    }) as typeof fetch;
     const api = composeOversightApi(
-      { fixture: createFixtureOversightApi({ latencyMs: 0 }), http: createHttpOversightApi() },
+      {
+        fixture: createFixtureOversightApi({ latencyMs: 0 }),
+        http: createHttpOversightApi({ baseUrl: "/api", fetch: spy }),
+      },
       { overview: "http" },
     );
     expect(api.demo).not.toBeNull();
     const { profile } = await api.getSignInContext();
     await api.startSignIn({ method: profile.signInMethods[0]!.key, idempotencyKey: key() });
-    await expect(api.getWall()).rejects.toSatisfy((e) => isApiError(e, "unavailable"));
+    expect(requests).toEqual([]);
+    await expect(api.getWall()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
+    expect(requests).toEqual(["GET /api/oversight/wall"]);
     const adapters = () => ({
       fixture: createFixtureOversightApi({ latencyMs: 0 }),
-      http: createHttpOversightApi(),
+      http: createHttpOversightApi({ fetch: spy }),
     });
     // A fixture domain cannot sit behind a real session.
     expect(() => composeOversightApi(adapters(), { session: "http" })).toThrow(

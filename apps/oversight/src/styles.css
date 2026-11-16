@@ -1155,8 +1155,174 @@ body {
    beside it: each MapLibre marker is its own layer, so the lift is set on the marker. */
 .oversight-map .maplibregl-marker:has(:hover),
 .oversight-map .maplibregl-marker:has(:focus-visible),
-.oversight-map .maplibregl-marker:has([data-pinned="true"]) {
+.oversight-map .maplibregl-marker:has([data-pinned="true"]),
+.oversight-map .maplibregl-marker:has([data-lit="true"]),
+.oversight-map .maplibregl-marker:has([data-selected="true"]) {
   z-index: 5;
+}
+
+/*
+ * The marks of a map are alive and can be chosen (UI standard W9). The numbers below are the
+ * owner's, not tokens: a pin scales in over 280 ms and the whole arrival takes 600 ms (the stagger
+ * is worked out in `lib/work-surface.ts` and handed over as --arrive-delay), a ring pulse is 2 s.
+ * Everything else uses the motion tokens, which are 0 under reduced motion; the arrival and the
+ * pulse are also switched off there, so states appear at once.
+ */
+.oversight-map {
+  --mark-arrive: 280ms;
+  --mark-pulse: 2s;
+}
+.oversight-map [data-mark] {
+  transition:
+    opacity var(--motion-snap),
+    scale var(--motion-snap),
+    visibility 0s;
+}
+/* Before the map has loaded the marks wait out of sight; then they arrive once. */
+.oversight-map [data-mark][data-arrive="wait"] {
+  opacity: 0;
+  scale: 0.4;
+}
+.oversight-map [data-mark][data-arrive="go"] {
+  animation: mark-arrive var(--mark-arrive) cubic-bezier(0.2, 0.7, 0.2, 1) var(--arrive-delay, 0ms)
+    both;
+}
+/* A mark a filter adds later comes in by itself, quickly. */
+.oversight-map [data-mark][data-arrive="appear"] {
+  animation: mark-arrive var(--motion-snap) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes mark-arrive {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* A ring that a zoom has replaced (offices split into areas, or the other way): out of sight,
+   out of reach, and it fades back when its zoom returns. */
+.oversight-map [data-mark][data-hidden="true"] {
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-snap),
+    scale var(--motion-snap),
+    visibility 0s linear var(--motion-snap);
+}
+/* A chosen mark: the rest dim a little (the lit one stays full). */
+.oversight-map[data-has-selection="true"]
+  [data-mark]:not([data-selected="true"]):not([data-lit="true"]):not([data-hidden="true"]) {
+  opacity: 0.6;
+}
+/* Pointed at or focused: an accent glow ring. Chosen: a solid accent ring and a larger mark. */
+.oversight-map [data-mark] [data-mark-shape] {
+  transition:
+    scale var(--motion-quick),
+    outline-color var(--motion-quick),
+    filter var(--motion-quick);
+}
+.oversight-map [data-mark][data-lit="true"] [data-mark-shape],
+.oversight-map [data-mark]:has(:focus-visible) [data-mark-shape] {
+  outline: 3px solid color-mix(in oklch, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--accent) 70%, transparent));
+  scale: 1.06;
+}
+.oversight-map [data-mark][data-selected="true"] [data-mark-shape] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  scale: 1.14;
+}
+/* The one loop: a soft ring that needs attention now, twelve in view at most. */
+.oversight-map [data-mark][data-pulse="true"] [data-mark-shape] {
+  position: relative;
+}
+.oversight-map [data-mark][data-pulse="true"] [data-mark-shape]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--danger);
+  pointer-events: none;
+  animation: mark-pulse var(--mark-pulse) ease-out infinite;
+}
+@keyframes mark-pulse {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+/* A cluster's count ticks when it changes. */
+.oversight-map [data-tick] {
+  animation: mark-tick var(--motion-snap) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes mark-tick {
+  from {
+    scale: 1.35;
+  }
+  to {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oversight-map [data-mark][data-arrive="go"],
+  .oversight-map [data-mark][data-arrive="appear"],
+  .oversight-map [data-mark][data-pulse="true"] [data-mark-shape]::after,
+  .oversight-map [data-tick] {
+    animation: none;
+  }
+  .oversight-map [data-mark][data-arrive="wait"] {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/*
+ * The work surface (UI standard W1, W5, W10): the rail's slot, the docked panels and the phone's
+ * bottom sheet. Widths animate in the snap token (0 under reduced motion).
+ */
+.docked-panel--animated {
+  transition: width var(--motion-snap) ease;
+}
+.docked-panel__splitter {
+  cursor: col-resize;
+}
+.docked-panel__splitter:hover,
+.docked-panel__splitter:focus-within,
+.docked-panel__splitter:active {
+  background-color: color-mix(in oklch, var(--accent) 35%, transparent);
+}
+.docked-panel__splitter:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.bottom-sheet {
+  transition: height var(--motion-snap) ease;
+}
+/* On a work surface the rail keeps the icon width in the page; opened, it lies over the content. */
+.rail-slot[data-surface][data-pinned="true"] {
+  width: auto;
+}
+.rail-slot[data-surface]:not([data-pinned="true"]) {
+  width: var(--sidebar-width-collapsed, 48px);
+  flex-shrink: 0;
+}
+.rail-slot[data-surface]:not([data-pinned="true"]) > .sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 45;
+}
+.rail-slot[data-surface][data-peek="true"]:not([data-pinned="true"]) > .sidebar {
+  box-shadow: var(--overlay-shadow);
 }
 
 /*

@@ -51,7 +51,10 @@ import {
 import { Stat } from "@/components/kpi";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { RecordPagerControl } from "@/components/kit-console/record-pager";
+import { DetailsHead } from "@/components/work-surface/selection-aside";
 import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
+import { useSurfaceActive } from "@/lib/surface-selection";
+import { redirectsToAside } from "@/lib/work-surface";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -568,12 +571,27 @@ function Body({ e }: { e: EntityView }) {
   }
 }
 
+/** The full page of a record, when it has one in this build and the server lets it open. */
+function fullPageOf(data: EntityView | undefined): string | null {
+  return data?.kind === "academy" && data.can.openPage
+    ? `/academies/${data.academy.id}`
+    : data?.kind === "case" && data.can.openPage
+      ? `/cases/${encodeURIComponent(data.id)}`
+      : data?.kind === "request" && data.can.openPage
+        ? `/requests/${encodeURIComponent(data.id)}`
+        : null;
+}
+
 /** One layer of the stack, and the layer above it stacked on it. */
 function Layer({ depth }: { depth: number }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { stack, closeFrom, replaceAt } = useDrawers();
-  const ref: EntityRef | undefined = stack[depth];
+  // On a work surface the details of its own records are in its aside, never in a drawer.
+  const onSurface = useSurfaceActive();
+  const stacked: EntityRef | undefined = stack[depth];
+  const ref: EntityRef | undefined =
+    onSurface && stacked && redirectsToAside(stacked) ? undefined : stacked;
   // A drawer opened from a list steps through that list as it is filtered and sorted now.
   const list = depth === 0 && ref ? RECORD_LISTS[ref.kind as keyof typeof RECORD_LISTS] : undefined;
   const kind = ref?.kind;
@@ -593,14 +611,7 @@ function Layer({ depth }: { depth: number }) {
   const missing = entity.isError && isApiError(entity.error, "not_found");
   const data = entity.data;
   // The full page of the thing, when it has one in this build and the server lets it open.
-  const page =
-    data?.kind === "academy" && data.can.openPage
-      ? `/academies/${data.academy.id}`
-      : data?.kind === "case" && data.can.openPage
-        ? `/cases/${encodeURIComponent(data.id)}`
-        : data?.kind === "request" && data.can.openPage
-          ? `/requests/${encodeURIComponent(data.id)}`
-          : null;
+  const page = fullPageOf(data);
   // Escape, the close button, the scrim and Back all close one level: this one.
   const close = () => closeFrom(depth);
 
@@ -695,4 +706,56 @@ function Layer({ depth }: { depth: number }) {
 /** Mounted once in the shell: draws whatever drawers the address names. */
 export function EntityDrawers() {
   return <Layer depth={0} />;
+}
+
+/**
+ * The same record a drawer holds, drawn in a work surface's aside (UI standard W7): its head with
+ * the button that clears the choice, the same body, and "Open the full record". The links inside
+ * (an academy's area, its office, its visit) choose that thing in the same aside.
+ */
+export function EntityDetails({
+  entityRef,
+  onClear,
+}: {
+  entityRef: EntityRef;
+  onClear: () => void;
+}) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const entity = useEntity(entityRef);
+  const titleOf = useTitle();
+  const head = entity.data ? titleOf(entity.data) : null;
+  const missing = entity.isError && isApiError(entity.error, "not_found");
+  const page = fullPageOf(entity.data);
+  return (
+    <div className="space-y-4">
+      <DetailsHead
+        clearLabel={t("oversight.surface.details.clear")}
+        kicker={head?.kicker}
+        title={
+          head?.title ??
+          (missing
+            ? t("oversight.drawer.unavailable.title")
+            : entity.isError
+              ? t("oversight.state.error.title")
+              : t("oversight.drawer.loading"))
+        }
+        onClear={onClear}
+      />
+      {entity.data ? (
+        <Body e={entity.data} />
+      ) : missing ? (
+        <Missing />
+      ) : entity.isError ? (
+        <LoadError onRetry={() => void entity.refetch()} />
+      ) : (
+        <Loading rows={6} />
+      )}
+      {page && isBuilt(page) ? (
+        <Button fullWidth size="sm" variant="secondary" onPress={() => void navigate(page)}>
+          {t("oversight.surface.openRecord")}
+        </Button>
+      ) : null}
+    </div>
+  );
 }

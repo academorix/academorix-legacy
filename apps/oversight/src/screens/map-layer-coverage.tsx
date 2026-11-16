@@ -164,6 +164,56 @@ function GapRow({
   );
 }
 
+/** A place outside, chosen on the map or in the list: its figures, and the tick that puts it in the choice. */
+export function GapDetails({
+  gap,
+  chosen,
+  onToggle,
+}: {
+  gap: CoverageGap;
+  chosen: boolean;
+  onToggle: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const names = useNames();
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Stat
+          hint={t("oversight.heat.cell.estimate")}
+          label={t("oversight.heat.cell.children")}
+          value={n(gap.children)}
+        />
+        <Stat
+          label={t("oversight.surface.gap.drive")}
+          value={t("oversight.coverage.minutes.value", { minutes: gap.nearestMinutes })}
+        />
+        <Stat label={t("oversight.surface.gap.known")} value={n(gap.knownFacilities)} />
+        <Stat label={t("oversight.surface.gap.applications")} value={n(gap.applications)} />
+      </div>
+      <p className="text-sm">
+        {t("oversight.coverage.gapLine", {
+          children: n(gap.children),
+          minutes: gap.nearestMinutes,
+        })}
+        {gap.inPlan ? ` · ${t("oversight.coverage.inPlan")}` : ""}
+      </p>
+      <p className="text-xs text-muted">
+        <EntityLink entity={{ kind: "area", id: gap.areaId }}>{names.area(gap.areaId)}</EntityLink>
+      </p>
+      <Checkbox isSelected={chosen} onChange={() => onToggle(gap.id)}>
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="text-sm font-medium">{t("oversight.surface.gap.choose")}</span>
+        </Checkbox.Content>
+      </Checkbox>
+    </div>
+  );
+}
+
 /** The marks of the coverage layer: venues, the area within the drive time, the ranked gaps. */
 export function useCoverageMarks() {
   const { t, td, text, inSentence } = useI18n();
@@ -182,8 +232,7 @@ export function useCoverageMarks() {
           id: `venue:${v.id}`,
           at: v.at,
           kind: "venue" as const,
-          // A venue opens nothing: it is a mark with a name, not a button.
-          pressable: false,
+          pressable: true,
           label: t("oversight.coverage.venue", { sport: sportName, area: names.area(v.areaId) }),
         })),
         ...(withGaps
@@ -203,7 +252,11 @@ export function useCoverageMarks() {
           : []),
       ],
       shapes: withGaps
-        ? data.reach.map((r) => ({ id: r.venueId, polygon: r.polygon, level: "reach" as const }))
+        ? data.reach.map((r) => ({
+            id: `reach:${r.venueId}`,
+            polygon: r.polygon,
+            level: "reach" as const,
+          }))
         : [],
     };
   };

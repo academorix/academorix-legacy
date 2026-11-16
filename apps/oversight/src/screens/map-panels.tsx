@@ -1,42 +1,21 @@
-import type {
-  CoverageView,
-  HeatmapView,
-  MapAcademiesView,
-  OversightSession,
-  RegisterRow,
-} from "@academorix/oversight-api";
+import type { CoverageView, HeatmapView } from "@academorix/oversight-api";
 import { Slider } from "@heroui/react";
 import { clsx } from "clsx";
 
-import { EntityLink } from "@/components/entity-link";
-import {
-  AsOfLine,
-  BandChip,
-  BandShape,
-  CountValue,
-  LicenceChip,
-  LicenceMark,
-  QueryState,
-  SafetyValue,
-} from "@/components/kit";
-import type { MapBounds } from "@/components/map";
+import { AsOfLine, BandShape, LicenceMark } from "@/components/kit";
 import { LayerMark } from "@/components/map/thumbs";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { inBounds, registerLink, type MapView } from "@/lib/map-view";
-import { useNames } from "@/lib/names";
+import { type MapView } from "@/lib/map-view";
 
 import { CoverageLegend } from "./map-layer-coverage";
 import { HeatLegend } from "./map-layer-heat";
-import { Block } from "./map-parts";
 
 /*
- * The panels that float over the map beside the Layers panel (design canvas, boards
- * CcMapAcademies, CcMapExplore and CcMapLayers): "What you see" (the legend, in words), the
- * month slider, and "In view" (the academies the map shows, as a list). Colour is never the only
- * signal: every line of the legend names a shape, a pattern or a word.
+ * Two parts of the map's panels (design canvas, boards CcMapExplore and CcMapLayers): "What you
+ * see" (the legend, in words, shown in the aside's Layers tab) and the month slider (at the head
+ * of the sidebar while a heat layer shows). Colour is never the only signal: every line of the
+ * legend names a shape, a pattern or a word.
  */
 
 const LEGEND_LICENCES = ["licensed", "expiring", "lapsed", "paused", "applicant"] as const;
@@ -144,7 +123,7 @@ export function MonthSlider({
   // and the chosen month until the slider is wide.
   const long = heat.months.some((m) => monthName(m).length > 4);
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 rounded-surface bg-overlay px-4 py-3 shadow-overlay">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-separator px-3 py-3">
       <Slider
         aria-label={t("oversight.heat.month")}
         className="@container min-w-56 flex-1"
@@ -190,158 +169,6 @@ export function MonthSlider({
             : ""}
         </p>
       </div>
-    </div>
-  );
-}
-
-const SHOWN = 5;
-
-function AcademyRow({ row }: { row: RegisterRow }) {
-  const { t, td, text } = useI18n();
-  const names = useNames();
-  return (
-    <li>
-      <EntityLink block className="px-1.5 py-2" entity={{ kind: "academy", id: row.academy.id }}>
-        <span className="block text-sm font-semibold">{text(row.academy.name)}</span>
-        <span className="block text-xs text-muted">
-          {row.place ? text(row.place) : names.area(row.areaId)} ·{" "}
-          {row.sports.map((s) => td(`oversight.sport.${s}`, s)).join(", ")}
-          {row.licence.status === "applicant" ? ` · ${t("oversight.map.noLocation")}` : ""}
-        </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <BandChip band={row.band} score={row.score} />
-          <LicenceChip status={row.licence.status} />
-        </span>
-      </EntityLink>
-    </li>
-  );
-}
-
-/**
- * "In view": the academies the map shows, lowest band first (the register's own order), then
- * the totals by office and by area. It follows the filters and, once the map is moved, what the
- * map holds. The whole list is the register with the same filters.
- */
-export function InViewBody({
-  session,
-  view,
-  data,
-  list,
-  bounds,
-}: {
-  session: OversightSession;
-  view: MapView;
-  data: MapAcademiesView;
-  list: {
-    data: { items: readonly RegisterRow[]; total: number } | undefined;
-    isPending: boolean;
-    isError: boolean;
-    refetch: () => unknown;
-  };
-  bounds: MapBounds | null;
-}) {
-  const { t } = useI18n();
-  const { n } = useFmt();
-  const names = useNames();
-  // The map was moved when some branch it could show is outside what it shows now.
-  const inside = new Set(
-    data.branches.filter((b) => inBounds(b.at, bounds)).map((b) => b.academy.id),
-  );
-  const moved = data.branches.some((b) => !inBounds(b.at, bounds));
-  const notOnMap = data.areas.reduce((sum, a) => sum + a.notOnMap, 0);
-  const areas = data.areas.filter((a) => inBounds(a.centre, bounds));
-  const offices = data.offices.filter((o) => inBounds(o.centre, bounds));
-  const register = registerLink(view);
-  return (
-    <div className="space-y-5">
-      <QueryState query={list} rows={4}>
-        {(page) => {
-          const rows = moved ? page.items.filter((r) => inside.has(r.academy.id)) : page.items;
-          const total = moved ? inside.size : data.matching;
-          const shown = rows.slice(0, SHOWN);
-          return (
-            <div>
-              <p className="mb-1 text-xs text-muted">
-                {moved ? t("oversight.map.inView.moved") : t("oversight.map.inView.order")}
-              </p>
-              {shown.length ? (
-                <ul className="divide-y divide-separator">
-                  {shown.map((row) => (
-                    <AcademyRow key={row.academy.id} row={row} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="py-2 text-sm text-muted">{t("oversight.map.noneNamed")}</p>
-              )}
-              <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span>
-                  {shown.length
-                    ? t("oversight.map.inView.range", { shown: n(shown.length), total: n(total) })
-                    : null}
-                </span>
-                {session.can.sections.includes("academies") ? (
-                  <ActionLink href={register}>
-                    {t("oversight.map.inView.all", { total: n(data.matching) })}
-                  </ActionLink>
-                ) : null}
-              </p>
-            </div>
-          );
-        }}
-      </QueryState>
-      {notOnMap > 0 ? (
-        <Notice kind="info" title={t("oversight.map.notOnMap", { count: notOnMap })} />
-      ) : null}
-      {offices.length > 1 ? (
-        <Block title={t("oversight.map.inView.byOffice")}>
-          <ul className="divide-y divide-separator">
-            {offices.map((o) => (
-              <li key={o.officeId}>
-                <EntityLink
-                  block
-                  className="flex items-center justify-between gap-3 px-1.5 py-2"
-                  entity={{ kind: "office", id: o.officeId }}
-                >
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{names.office(o.officeId)}</span>
-                    <span className="block text-xs text-muted">
-                      <CountValue value={o.athletes} /> {t("oversight.map.athletes")} ·{" "}
-                      {t("oversight.map.inView.overdue")}{" "}
-                      <SafetyValue value={o.inspectionsOverdue} />
-                    </span>
-                  </span>
-                  <b className="text-base font-semibold">{n(o.academies)}</b>
-                </EntityLink>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      ) : null}
-      {areas.length ? (
-        <Block title={t("oversight.map.byArea")}>
-          <ul className="divide-y divide-separator">
-            {[...areas]
-              .sort((a, b) => b.academies - a.academies)
-              .map((a) => (
-                <li key={a.areaId}>
-                  <EntityLink
-                    block
-                    className="flex items-center justify-between gap-3 px-1.5 py-2"
-                    entity={{ kind: "area", id: a.areaId }}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">{names.area(a.areaId)}</span>
-                      <span className="block text-xs text-muted">
-                        <CountValue value={a.athletes} /> {t("oversight.map.athletes")}
-                      </span>
-                    </span>
-                    <b className="text-base font-semibold">{n(a.academies)}</b>
-                  </EntityLink>
-                </li>
-              ))}
-          </ul>
-        </Block>
-      ) : null}
     </div>
   );
 }

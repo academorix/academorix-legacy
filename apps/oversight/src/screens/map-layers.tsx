@@ -11,13 +11,7 @@ import { clsx } from "clsx";
 import { Fragment, useState, type ReactNode } from "react";
 
 import { useSafetyText } from "@/components/kit";
-import {
-  FigureThumb,
-  LayerMark,
-  ViewThumb,
-  type FigureThumbKind,
-  type ViewThumbKind,
-} from "@/components/map/thumbs";
+import { FigureThumb, LayerMark, type FigureThumbKind } from "@/components/map/thumbs";
 import { Picker } from "@/components/picker";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -27,9 +21,7 @@ import {
   DEFAULT_COVERAGE_SPORT,
   FIGURE_LAYERS,
   MAP_SPORTS,
-  modeOf,
   type FigureLayer,
-  type MapMode,
   type MapView,
   type SwitchLayer,
 } from "@/lib/map-view";
@@ -56,7 +48,6 @@ import { InfoHelp, PrivacyLetter } from "./map-parts";
 const NONE = "none";
 const MINUTES: readonly CoverageMinutes[] = [10, 20, 30];
 const ALL = "all";
-const MODES: readonly MapMode[] = ["pins", "heat", "coverage"];
 const LEVELS = ["A", "B", "C"] as const;
 type Level = (typeof LEVELS)[number];
 
@@ -91,39 +82,6 @@ const CARD =
 const CARD_THUMB = "block w-full overflow-hidden rounded-control border border-separator";
 const CARD_NAME =
   "min-w-0 flex-1 text-xs leading-snug font-medium group-data-[selected=true]:font-semibold";
-
-/** The view: three picture cards, each with the one question it answers. */
-function ViewCards({ mode, onMode }: { mode: MapMode; onMode: (mode: MapMode) => void }) {
-  const { t } = useI18n();
-  return (
-    <RadioGroup
-      aria-label={t("oversight.map.view.label")}
-      className="grid w-full grid-cols-3 gap-2"
-      orientation="horizontal"
-      value={mode}
-      onChange={(value: string) => onMode(MODES.find((m) => m === value) ?? "pins")}
-    >
-      {MODES.map((m) => (
-        <Radio key={m} className="mt-0! min-w-0" value={m}>
-          <Radio.Content className={CARD}>
-            <span className={CARD_THUMB} dir="ltr">
-              <ViewThumb kind={m satisfies ViewThumbKind} />
-            </span>
-            <span className="flex min-w-0 items-start gap-1.5">
-              <Radio.Control className="mt-px">
-                <Radio.Indicator />
-              </Radio.Control>
-              <span className={CARD_NAME}>{t(`oversight.map.mode.${m}`)}</span>
-            </span>
-            <span className="text-xs leading-snug text-muted">
-              {t(`oversight.map.pick.view.${m}`)}
-            </span>
-          </Radio.Content>
-        </Radio>
-      ))}
-    </RadioGroup>
-  );
-}
 
 interface FigureCard {
   id: FigureLayer | typeof NONE;
@@ -285,7 +243,7 @@ export function LayersBody({
   data,
   venues,
   onChange,
-  onMode,
+  legend,
 }: {
   session: OversightSession;
   view: MapView;
@@ -294,8 +252,8 @@ export function LayersBody({
   /** How many venues the venues layer shows, once its answer is in. */
   venues: number | undefined;
   onChange: (patch: Partial<MapView>) => void;
-  /** The view cards: the same choice as the head's segment. */
-  onMode: (mode: MapMode) => void;
+  /** "What you see": the full legend of what the map draws now (UI standard W5). */
+  legend: ReactNode;
 }) {
   const { t, td, text, inSentence } = useI18n();
   const { n } = useFmt();
@@ -360,7 +318,6 @@ export function LayersBody({
 
   return (
     <div className="flex flex-col gap-3">
-      <ViewCards mode={modeOf(view.figures)} onMode={onMode} />
       <RadioGroup
         aria-label={t("oversight.heat.metric.label")}
         className="gap-1"
@@ -629,6 +586,16 @@ export function LayersBody({
           />
         </Group>
       </RadioGroup>
+
+      <section
+        aria-labelledby="map-legend-title"
+        className="space-y-2 border-t border-separator px-1.5 pt-3"
+      >
+        <h3 className="text-sm font-semibold" id="map-legend-title">
+          {t("oversight.map.legend.title")}
+        </h3>
+        {legend}
+      </section>
 
       <div className="space-y-2 border-t border-separator px-1.5 pt-3 text-xs text-muted">
         <p className="flex items-center gap-1.5">

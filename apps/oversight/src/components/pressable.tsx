@@ -46,6 +46,10 @@ export interface PressableProps {
   /** The link leaves the product: a new tab, and `rel="noopener noreferrer"`. */
   newTab?: boolean;
   onPress?: () => void;
+  /** The pointer is on it or left it (a list row that lights its mark on a map). */
+  onHoverChange?: (hovering: boolean) => void;
+  /** The keyboard focus (visible focus only) is on it or left it. */
+  onFocusChange?: (focused: boolean) => void;
   /** The chosen one of a set, or the page that is open. Never the same look as hover. */
   isSelected?: boolean;
   isDisabled?: boolean;
@@ -67,6 +71,8 @@ export function Pressable({
   href,
   newTab = false,
   onPress,
+  onHoverChange,
+  onFocusChange,
   isSelected,
   isDisabled,
   isPending,
@@ -93,6 +99,8 @@ export function Pressable({
         isDisabled={isDisabled}
         rel={newTab ? "noopener noreferrer" : undefined}
         target={newTab ? "_blank" : undefined}
+        onFocusChange={onFocusChange}
+        onHoverChange={onHoverChange}
         onPress={onPress}
       >
         {content}
@@ -112,6 +120,8 @@ export function Pressable({
       id={id}
       isDisabled={isDisabled}
       isPending={isPending}
+      onFocusChange={onFocusChange}
+      onHoverChange={onHoverChange}
       onPress={onPress}
     >
       {content}

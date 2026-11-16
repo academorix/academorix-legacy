@@ -1,26 +1,39 @@
 import type { Band, BandMix, LicenceStatus, LngLat } from "@academorix/oversight-api";
-import {
-  ListCheck,
-  MapPin as PlaceIcon,
-  Minus,
-  Plus,
-  TriangleExclamation,
-} from "@gravity-ui/icons";
+import { ListCheck, MapPin as PlaceIcon, TriangleExclamation } from "@gravity-ui/icons";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
-import type { GeoJSONSource, MapMouseEvent } from "maplibre-gl";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 // MapLibre v6 can't find its ESM worker once bundled: the build emits it as a chunk sharing the
 // map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
 import mapWorkerUrl from "virtual:maplibre-worker-url";
 
 import { BandShape, LicenceMark } from "@/components/kit";
+import { useLit, useMarkHover } from "@/components/work-surface/hover";
+import { MapScale, SurfaceMapControls } from "@/components/work-surface/map-controls";
 import { useMode } from "@/lib/brand";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { MAP_ATTRIBUTION, MAP_STYLES } from "@/lib/map-config";
-import { motionMs } from "@/lib/motion";
+import { AREA_ZOOM, MAP_ATTRIBUTION, MAP_STYLES } from "@/lib/map-config";
+import { flightMs, motionMs, prefersReducedMotion } from "@/lib/motion";
+import {
+  MAX_PULSING,
+  arrivalDelay,
+  markKeyOfPin,
+  pulsingIds,
+  ARRIVE_TOTAL_MS,
+} from "@/lib/work-surface";
 
 import { heatStrength } from "./heat-scale";
 
@@ -33,31 +46,6 @@ import { heatStrength } from "./heat-scale";
  * worked out. Every mark arrives ready from a response; nothing here counts, suppresses or
  * measures. Geography never mirrors in a right-to-left language; only the controls change side.
  */
-
-/** The zoom buttons of HeroUI Pro's ZoomControl with their names from the catalogue. */
-function ZoomControls() {
-  const { map } = useMap();
-  const { t } = useI18n();
-  return (
-    <Map.ControlGroup>
-      <Map.ControlButton
-        isDisabled={!map}
-        label={t("oversight.map.zoomIn")}
-        onPress={() => map?.zoomTo(map.getZoom() + 1, { duration: motionMs("snap") })}
-      >
-        <Plus aria-hidden className="size-4" />
-      </Map.ControlButton>
-      <Map.ControlButton
-        isDisabled={!map}
-        label={t("oversight.map.zoomOut")}
-        onPress={() => map?.zoomTo(map.getZoom() - 1, { duration: motionMs("snap") })}
-      >
-        <Map.ControlSeparator />
-        <Minus aria-hidden className="size-4" />
-      </Map.ControlButton>
-    </Map.ControlGroup>
-  );
-}
 
 export interface MapCluster {
   id: string;
@@ -76,6 +64,8 @@ export interface MapCluster {
   bands?: BandMix;
   /** Short lines under the name: what the marker layers add to this group ("12 open findings"). */
   notes?: readonly string[];
+  /** Something in it needs attention now (below standard): its ring pulses, within the cap. */
+  attention?: boolean;
 }
 
 export interface MapPin {
@@ -95,6 +85,7 @@ export interface MapPin {
   text?: string;
   /** A number inside a gap's mark (its rank) or an inspection's (its place in a day's route). */
   rank?: number;
+  /** A gap that is ticked into the authority's choice: drawn filled. (Not the map's selection.) */
   selected?: boolean;
   /** False for a mark that opens nothing: it is drawn as an image with its label, not a button. */
   pressable?: boolean;
@@ -102,6 +93,12 @@ export interface MapPin {
   namedBy?: string;
   /** A small card shown while the mark is pointed at or has the keyboard focus. */
   card?: ReactNode;
+  /** The words shown beside the mark while it is selected (an academy's name). */
+  name?: string;
+  /** Needs attention now (below standard, an open alert): a soft ring pulse, within the cap. */
+  attention?: boolean;
+  /** Which attention pulses first when more than twelve are in view: lower is more urgent. */
+  priority?: number;
 }
 
 export interface MapShape {
@@ -140,7 +137,11 @@ export interface OversightMapProps {
   shapes?: readonly MapShape[];
   /** How many fill levels the shapes use (the legend's bins). */
   levels?: number;
-  selectedId?: string | null;
+  /**
+   * The mark key of what is chosen (`markKey` in `lib/work-surface.ts`): its ring is solid, its
+   * name shows and the other marks dim a little.
+   */
+  selectedKey?: string | null;
   onSelect?: (kind: "cluster" | "wide" | "pin" | "shape", id: string) => void;
   ariaLabel: string;
   /** Larger marks, no zoom buttons, band counts in words: the wall has no pointer. */
@@ -157,8 +158,18 @@ export interface OversightMapProps {
   focus?: { key: string; at: LngLat; zoom?: number } | null;
   /** What the map shows after each move, for a list that follows it. */
   onBounds?: (bounds: MapBounds) => void;
-  /** Zoom buttons at the bottom instead of the top (panels float over the top). */
-  controls?: "top" | "bottom";
+  /**
+   * A work surface (UI standard W8): the wheel zooms with no modifier. Without it the map sits
+   * inside a page and needs Ctrl or Command with the wheel (two fingers on touch), so it never
+   * steals the page's scroll.
+   */
+  surface?: boolean;
+  /** Everything in the person's reach, for "fit everything in my reach" and a refused locate. */
+  reachPoints?: readonly LngLat[];
+  /** The one-line legend at the bottom start corner (W8). */
+  legend?: ReactNode;
+  /** The point of the chosen mark: kept in view when the box around the map is resized. */
+  keepInView?: LngLat | null;
   /** A line the person draws by hand, and the area it leaves behind. */
   draw?: MapDraw;
   /** No rounded corners: the map fills its region edge to edge. */
@@ -166,9 +177,6 @@ export interface OversightMapProps {
   className?: string;
   children?: ReactNode;
 }
-
-/** Past this zoom the areas of one office can be told apart. */
-const AREA_ZOOM = 8.2;
 
 /**
  * Keeps what the map shows in view: every mark when there are several (so any jurisdiction fits,
@@ -183,6 +191,7 @@ function FitView({
   fitKey,
   padding,
   focus,
+  hold,
   onZoom,
   onBounds,
 }: {
@@ -190,6 +199,11 @@ function FitView({
   zoom: number;
   points: readonly LngLat[];
   wall: boolean;
+  /**
+   * A work surface: when its box changes size (a panel opens or closes) the map only tells
+   * MapLibre, which keeps the same point at the centre; it is fitted again only for a new `fitKey`.
+   */
+  hold?: boolean;
   fitKey?: string;
   padding?: { top: number; bottom: number; left: number; right: number };
   focus?: OversightMapProps["focus"];
@@ -266,7 +280,7 @@ function FitView({
     // opens): it only tells MapLibre the new size. Until they move it, the marks are fitted
     // again, so the first view is right whenever the box settles.
     const observer = new ResizeObserver(() =>
-      fitKey === undefined || !moved.current ? fit() : map.resize(),
+      !hold && (fitKey === undefined || !moved.current) ? fit() : map.resize(),
     );
     observer.observe(map.getContainer());
     return () => {
@@ -297,11 +311,132 @@ function FitView({
       center: [focus.at[0], focus.at[1]] as [number, number],
       zoom: Math.max(map.getZoom(), focus.zoom ?? 11),
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) map.jumpTo(target);
+    if (prefersReducedMotion()) map.jumpTo(target);
     else map.flyTo({ ...target, duration: motionMs("sweep") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
   }, [map, isLoaded, focusKey]);
   return null;
+}
+
+/** Fits `points` into the map's box with `padding` px round them. */
+function fitPoints(
+  map: MapLibreMap,
+  points: readonly LngLat[],
+  view: { centre: LngLat; zoom: number },
+) {
+  if (points.length < 2) {
+    map.flyTo({
+      center: [view.centre[0], view.centre[1]],
+      zoom: view.zoom,
+      duration: flightMs("sweep"),
+    });
+    return;
+  }
+  const lngs = points.map((p) => p[0]);
+  const lats = points.map((p) => p[1]);
+  map.fitBounds(
+    [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+    { padding: 72, maxZoom: 10, duration: flightMs("sweep") },
+  );
+}
+
+/**
+ * Keeps the chosen mark in view when the map's box changes size (UI standard W5): after a
+ * panel has opened or closed, a mark that fell outside is brought back with a short move.
+ */
+function KeepInView({ at }: { at: LngLat | null | undefined }) {
+  const { map, isLoaded } = useMap();
+  const lng = at?.[0];
+  const lat = at?.[1];
+  useEffect(() => {
+    if (!map || !isLoaded || lng === undefined || lat === undefined) return;
+    let timer = 0;
+    const check = () => {
+      window.clearTimeout(timer);
+      // Wait for the panel to settle, so the check does not chase its animation.
+      timer = window.setTimeout(
+        () => {
+          const p = map.project([lng, lat]);
+          const box = map.getContainer();
+          const margin = 48;
+          const inside =
+            p.x >= margin &&
+            p.x <= box.clientWidth - margin &&
+            p.y >= margin &&
+            p.y <= box.clientHeight - margin;
+          if (!inside) map.easeTo({ center: [lng, lat], duration: flightMs("snap") });
+        },
+        motionMs("snap") + 60,
+      );
+    };
+    map.on("resize", check);
+    return () => {
+      window.clearTimeout(timer);
+      map.off("resize", check);
+    };
+  }, [map, isLoaded, lng, lat]);
+  return null;
+}
+
+/** Tells the map component when MapLibre has its style and the marks may arrive. */
+function LoadedProbe({ onLoaded }: { onLoaded: () => void }) {
+  const { isLoaded } = useMap();
+  useEffect(() => {
+    if (isLoaded) onLoaded();
+  }, [isLoaded, onLoaded]);
+  return null;
+}
+
+/** What the marks read: what is chosen, what pulses, and where the arrival has got to. */
+interface MarksState {
+  selectedKey: string | null;
+  pulsing: ReadonlySet<string>;
+  phase: "wait" | "arriving" | "live";
+  delays: ReadonlyMap<string, number>;
+  /** A work surface: a press chooses the mark at once, on touch too (the details are in the aside). */
+  direct: boolean;
+}
+const MarksContext = createContext<MarksState>({
+  direct: false,
+  selectedKey: null,
+  pulsing: new Set(),
+  phase: "live",
+  delays: new globalThis.Map(),
+});
+
+/**
+ * The attributes a mark carries for the stylesheet (`.oversight-map [data-mark]` in styles.css):
+ * its key, whether it is lit, chosen, pulsing, hidden, and how it arrives. Pins arrive once per
+ * load, scaled in and staggered over 600 ms in all; a mark that appears later (a filter adds
+ * it) comes in on its own at the short token time; a mark that is only revealed (a zoom splits
+ * a ring) is not added again, its visibility animates.
+ */
+function useMarkState(id: string, key: string, hidden: boolean) {
+  const ctx = useContext(MarksContext);
+  const lit = useLit(key);
+  const [mountedLive] = useState(ctx.phase === "live");
+  const delay = ctx.delays.get(id);
+  const arrive =
+    ctx.phase === "wait"
+      ? "wait"
+      : ctx.phase === "arriving" && delay !== undefined
+        ? "go"
+        : mountedLive && ctx.phase === "live"
+          ? "appear"
+          : undefined;
+  return {
+    "data-mark-key": key,
+    "data-lit": lit || undefined,
+    "data-selected": ctx.selectedKey === key || undefined,
+    "data-pulse": ctx.pulsing.has(id) || undefined,
+    "data-hidden": hidden || undefined,
+    "data-arrive": arrive,
+    inert: hidden || undefined,
+    style: { "--arrive-delay": `${delay ?? 0}ms` } as CSSProperties,
+  };
 }
 
 /**
@@ -705,7 +840,9 @@ export function spreadMarks(root: HTMLElement) {
   };
 
   // 1. Rings: the larger stays, the smaller slides.
-  const rings = [...root.querySelectorAll<HTMLElement>('[data-mark="cluster"]')]
+  const rings = [
+    ...root.querySelectorAll<HTMLElement>('[data-mark="cluster"]:not([data-hidden="true"])'),
+  ]
     .map((el) => ({ el, part: el.querySelector<HTMLElement>('[data-mark-part="ring"]') }))
     .filter((r): r is { el: HTMLElement; part: HTMLElement } => r.part !== null)
     .sort((a, b) => b.part.offsetWidth - a.part.offsetWidth);
@@ -751,7 +888,9 @@ export function spreadMarks(root: HTMLElement) {
   // shown names and each other.
   const isName = (el: HTMLElement) =>
     el.dataset.markKind === "label" && el.dataset.markPressable !== "true";
-  const pinEls = [...root.querySelectorAll<HTMLElement>('[data-mark="pin"]')];
+  const pinEls = [
+    ...root.querySelectorAll<HTMLElement>('[data-mark="pin"]:not([data-hidden="true"])'),
+  ];
   const pins = pinEls.filter((el) => !isName(el));
   const marks: Shape[] = [];
   for (const el of pins) {
@@ -863,7 +1002,7 @@ function MarkCard({
         pinned
           ? "flex"
           : hover
-            ? "pointer-events-none hidden group-focus-within/pin:flex group-hover/pin:flex"
+            ? "pointer-events-none hidden group-focus-within/pin:flex group-hover/pin:flex group-data-[lit=true]/pin:flex"
             : "hidden",
       )}
     >
@@ -874,23 +1013,46 @@ function MarkCard({
   );
 }
 
+/** A number that ticks (a short pop) when it changes, not when it first appears. */
+function Ticking({ value, className, dir }: { value: string; className: string; dir?: "ltr" }) {
+  const seen = useRef(value);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (seen.current === value) return;
+    seen.current = value;
+    setTick((n) => n + 1);
+  }, [value]);
+  return (
+    <b key={tick} className={className} data-tick={tick > 0 || undefined} dir={dir}>
+      {value}
+    </b>
+  );
+}
+
 function Cluster({
   c,
+  markKey,
+  hidden,
   largest,
   wall,
-  selected,
   onPress,
 }: {
   c: MapCluster;
+  /** `office:<id>` or `area:<id>`: what a list row of the same place shares. */
+  markKey: string;
+  /** The other zoom's rings: kept in the page, out of sight, so a zoom can split or merge them. */
+  hidden: boolean;
   largest: number;
   wall: boolean;
-  selected: boolean;
   onPress?: () => void;
 }) {
   const { t, band } = useI18n();
   const { n } = useFmt();
   const { map } = useMap();
   const { pinned, setPinned, holder } = usePinnedCard();
+  const mark = useMarkState(markKey, markKey, hidden);
+  const hover = useMarkHover(markKey);
+  const { direct } = useContext(MarksContext);
   // Three sizes by share of the largest cluster, so a small area is still readable.
   const share = c.count / largest;
   const size = share > 0.6 ? "l" : share > 0.25 ? "m" : "s";
@@ -898,6 +1060,7 @@ function Cluster({
   const ring = (
     <span
       data-mark-part="ring"
+      data-mark-shape=""
       className={clsx(
         "grid place-items-center rounded-full shadow-overlay ring-2 ring-surface",
         // A height and a least width: a whole number sits in a circle, a rate widens it to a pill.
@@ -906,12 +1069,13 @@ function Cluster({
           : { l: "h-14 min-w-14", m: "h-11 min-w-11", s: "h-9 min-w-9" }[size],
         c.text && "px-1.5",
         !c.bands && "bg-muted",
-        selected && "outline-2 outline-offset-2 outline-mark",
         onPress && MARK_STATES,
       )}
       style={c.bands ? { background: ringOf(c.bands) } : undefined}
     >
-      <b
+      <Ticking
+        dir={c.text ? undefined : "ltr"}
+        value={c.text ?? n(c.count)}
         className={clsx(
           "grid place-items-center rounded-full bg-foreground font-bold whitespace-nowrap text-background",
           wall
@@ -925,10 +1089,7 @@ function Cluster({
               ],
           c.text && "px-1.5",
         )}
-        dir={c.text ? undefined : "ltr"}
-      >
-        {c.text ?? n(c.count)}
-      </b>
+      />
     </span>
   );
   const name = (
@@ -963,16 +1124,19 @@ function Cluster({
       className="group/pin relative flex items-center gap-2"
       data-mark="cluster"
       data-pinned={pinned || undefined}
+      {...mark}
+      {...hover}
     >
       {onPress ? (
         <Button
-          aria-expanded={pinned}
-          aria-haspopup="dialog"
+          aria-expanded={direct ? undefined : pinned}
+          aria-haspopup={direct ? undefined : "dialog"}
           aria-label={label}
+          aria-pressed={direct ? Boolean(mark["data-selected"]) : undefined}
           className={clsx(MARK_BUTTON, "flex-col items-center")}
           variant="ghost"
           onPress={(e) => {
-            if (e.pointerType === "touch") setPinned((on) => !on);
+            if (!direct && e.pointerType === "touch") setPinned((on) => !on);
             else onPress();
           }}
         >
@@ -1027,14 +1191,29 @@ function Cluster({
   );
 }
 
-function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () => void }) {
+function Pin({
+  pin,
+  wall,
+  hidden,
+  onPress,
+}: {
+  pin: MapPin;
+  wall: boolean;
+  hidden: boolean;
+  onPress?: () => void;
+}) {
   const { t } = useI18n();
+  const key = markKeyOfPin(pin.id);
+  const state = useMarkState(pin.id, key, hidden);
+  const hoverEvents = useMarkHover(key);
+  const { direct } = useContext(MarksContext);
   const { n } = useFmt();
   const box = wall ? "size-10" : pin.kind === "venue" ? "size-3.5" : "size-6";
   const states = onPress ? MARK_STATES : undefined;
   const mark =
     pin.kind === "emergency" ? (
       <span
+        data-mark-shape=""
         className={clsx(
           "grid place-items-center rounded-control bg-danger text-danger-foreground shadow-overlay ring-2 ring-surface",
           box,
@@ -1045,6 +1224,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       </span>
     ) : pin.kind === "inspection" ? (
       <span
+        data-mark-shape=""
         className={clsx(
           "grid place-items-center rounded-control bg-overlay text-foreground shadow-overlay ring-[1.5px] ring-foreground",
           box,
@@ -1059,9 +1239,13 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
         )}
       </span>
     ) : pin.kind === "venue" ? (
-      <span className={clsx("block rounded-full bg-foreground ring-2 ring-surface", box)} />
+      <span
+        data-mark-shape=""
+        className={clsx("block rounded-full bg-foreground ring-2 ring-surface", box)}
+      />
     ) : pin.kind === "office" ? (
       <span
+        data-mark-shape=""
         className={clsx(
           "flex items-center gap-1 rounded-control bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-overlay ring-2 ring-surface",
           states,
@@ -1082,10 +1266,12 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       </span>
     ) : pin.kind === "gap" ? (
       <span
+        data-mark-shape=""
         className={clsx(
-          "grid place-items-center rounded-control border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-overlay",
+          "grid place-items-center rounded-control border-2 border-dashed border-foreground text-xs font-bold shadow-overlay",
+          // A place in the choice is filled: shape and tone change, not only a ring.
+          pin.selected ? "bg-foreground text-background" : "bg-overlay text-foreground",
           box,
-          pin.selected && "outline-2 outline-offset-2 outline-mark",
           states,
         )}
       >
@@ -1093,10 +1279,10 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       </span>
     ) : (
       <span
+        data-mark-shape=""
         className={clsx(
           "grid place-items-center rounded-full bg-overlay shadow-overlay ring-[1.5px] ring-foreground",
           box,
-          pin.selected && "outline-2 outline-offset-2 outline-mark",
           states,
         )}
       >
@@ -1123,7 +1309,8 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     pin.card ?? (cardable ? <span className="block font-medium">{pin.label}</span> : null);
   // The card shows on hover and focus when the screen drew one, and for an office (its mark does
   // not say its count); a visit or an alert already has its tooltip.
-  const hover = pin.card !== undefined || (cardable && pin.kind === "office");
+  const hover =
+    (direct && cardable) || pin.card !== undefined || (cardable && pin.kind === "office");
   // What the spacing rule reads (`spreadMarks`): where the mark is, what kind it is, and whether
   // it can be pressed (a place name that can be pressed is a mark, one that cannot is a label).
   const spacing = {
@@ -1133,51 +1320,63 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
   };
   const body = onPress ? (
     <Button
-      {...(card ? {} : spacing)}
-      aria-expanded={card ? pinned : undefined}
-      aria-haspopup="dialog"
+      aria-expanded={card && !direct ? pinned : undefined}
+      aria-haspopup={direct ? undefined : "dialog"}
       aria-label={pin.label}
+      aria-pressed={direct ? Boolean(state["data-selected"]) : undefined}
       className={MARK_BUTTON}
       variant="ghost"
       onPress={(e) => {
-        if (card && e.pointerType === "touch") setPinned((on) => !on);
+        if (card && !direct && e.pointerType === "touch") setPinned((on) => !on);
         else onPress();
       }}
     >
       {mark}
     </Button>
   ) : (
-    <span {...(card ? {} : spacing)} aria-label={pin.label} className="block" role="img">
+    <span aria-label={pin.label} className="block" role="img">
       {mark}
     </span>
   );
-  if (!card) return body;
-  // The card is a picture of what the drawer holds: the mark's own name already says it aloud;
-  // once tapped it carries the action that opens the drawer (styles.css lifts its marker).
+  // The card is a picture of what the details hold: the mark's own name already says it aloud;
+  // on a page's map, once tapped, it carries the action that opens the drawer (styles.css lifts
+  // its marker). On a work surface a tap chooses the mark and the details open in the aside.
   return (
     <span
       ref={holder}
       {...spacing}
+      {...state}
+      {...hoverEvents}
       className="group/pin relative block"
       data-pinned={pinned || undefined}
     >
       {body}
-      <MarkCard hover={hover} pinned={pinned}>
-        {card}
-        {pinned && onPress ? (
-          <Button
-            fullWidth
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              setPinned(false);
-              onPress();
-            }}
-          >
-            {t("oversight.map.card.open")}
-          </Button>
-        ) : null}
-      </MarkCard>
+      {pin.name ? (
+        <span
+          data-mark-part="chosen-name"
+          className="pointer-events-none absolute top-full start-1/2 mt-1 hidden ltr:-translate-x-1/2 rtl:translate-x-1/2 rounded-control bg-overlay px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground shadow-surface group-data-[selected=true]/pin:block"
+        >
+          {pin.name}
+        </span>
+      ) : null}
+      {card ? (
+        <MarkCard hover={hover} pinned={pinned}>
+          {card}
+          {pinned && onPress ? (
+            <Button
+              fullWidth
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setPinned(false);
+                onPress();
+              }}
+            >
+              {t("oversight.map.card.open")}
+            </Button>
+          ) : null}
+        </MarkCard>
+      ) : null}
     </span>
   );
 }
@@ -1189,23 +1388,27 @@ export function OversightMap({
   pins = [],
   shapes = [],
   levels = 5,
-  selectedId,
+  selectedKey = null,
   onSelect,
   ariaLabel,
   wall = false,
+  surface = false,
   fitKey,
   padding,
   focus,
   onBounds,
-  controls = "top",
   draw,
   flush = false,
+  reachPoints,
+  legend,
+  keepInView,
   className,
   children,
 }: OversightMapProps) {
   const { dir, locale, t } = useI18n();
   const { mode } = useMode();
   const [zoom, setZoom] = useState(view.zoom);
+  const [inView, setInView] = useState<MapBounds | null>(null);
   // MapLibre writes its own labels (the canvas, its controls, the credit toggle) in English unless
   // it is given the words: they come from the catalogue, in both languages.
   const mapLocale = useMemo(
@@ -1217,8 +1420,9 @@ export function OversightMap({
       "NavigationControl.ZoomOut": t("oversight.map.zoomOut"),
       "NavigationControl.ResetBearing": t("oversight.map.resetBearing"),
       "AttributionControl.ToggleAttribution": t("oversight.map.attributionToggle"),
-      "FullscreenControl.Enter": t("oversight.map.fullscreenEnter"),
-      "FullscreenControl.Exit": t("oversight.map.fullscreenExit"),
+      "ScrollZoomBlocker.CtrlMessage": t("oversight.map.scrollCtrl"),
+      "ScrollZoomBlocker.CmdMessage": t("oversight.map.scrollCmd"),
+      "TouchPanBlocker.Message": t("oversight.map.touchTwo"),
     }),
     [t],
   );
@@ -1231,25 +1435,89 @@ export function OversightMap({
   // Too far out to tell an office's areas apart: one ring per office. The wall never zooms.
   const grouped = wide.length > 0 && (wall || zoom < AREA_ZOOM);
   const shown = grouped ? wide : clusters;
-  const largest = Math.max(1, ...shown.map((c) => c.count));
+  // Both zooms' rings stay in the page and the other set is only out of sight, so a zoom can
+  // split a ring into its areas and merge them again with motion (UI standard W9).
+  const largestOf = (list: readonly MapCluster[]) => Math.max(1, ...list.map((c) => c.count));
+  const largestWide = largestOf(wide);
+  const largestAreas = largestOf(clusters);
   // Branch pins would sit under the rings while the map is far out.
   const ringed = new Set(shown.map((c) => c.id));
   // A place's name would sit on a ring drawn at the same point (an office's ring is drawn at one
   // of its areas): the ring wins.
   const ringAt = new Set(shown.map((c) => c.at.join()));
-  const shownPins = pins.filter(
-    (p) =>
+  const pinHidden = (p: MapPin) =>
+    !(
       (p.kind !== "branch" || shown.length === 0 || zoom >= AREA_ZOOM) &&
       !(p.namedBy !== undefined && ringed.has(p.namedBy)) &&
-      !(p.kind === "label" && ringAt.has(p.at.join())),
+      !(p.kind === "label" && ringAt.has(p.at.join()))
+    );
+  const clusterKey = (c: MapCluster, isWide: boolean) => `${isWide ? "office" : "area"}:${c.id}`;
+  const visiblePins = pins.filter((p) => !pinHidden(p));
+
+  // Pins arrive once per load; what pulses is worked out from what is in view.
+  const [loaded, setLoaded] = useState(false);
+  const [phase, setPhase] = useState<MarksState["phase"]>("wait");
+  const [delays, setDelays] = useState<ReadonlyMap<string, number>>(() => new globalThis.Map());
+  const arrivalIds = [
+    ...shown.map((c) => ({ id: clusterKey(c, grouped), lng: c.at[0] })),
+    ...visiblePins.map((p) => ({ id: p.id, lng: p.at[0] })),
+  ]
+    .sort((a, b) => a.lng - b.lng)
+    .map((x) => x.id);
+  useEffect(() => {
+    // The map may never load (no WebGL): the marks must not stay hidden then.
+    const timer = window.setTimeout(() => setLoaded(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (phase !== "wait" || !loaded || arrivalIds.length === 0) return;
+    setDelays(
+      new globalThis.Map(arrivalIds.map((id, i) => [id, arrivalDelay(i, arrivalIds.length)])),
+    );
+    setPhase("arriving");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `arrivalIds` follows the marks; the phase gate makes this run once
+  }, [phase, loaded, arrivalIds.length]);
+  useEffect(() => {
+    if (phase !== "arriving") return;
+    const timer = window.setTimeout(() => setPhase("live"), ARRIVE_TOTAL_MS + 160);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+  const pulsing = useMemo(
+    () =>
+      pulsingIds(
+        [
+          ...shown.map((c) => ({
+            id: clusterKey(c, grouped),
+            at: c.at,
+            attention: c.attention === true,
+            rank: -1,
+          })),
+          ...visiblePins.map((p) => ({
+            id: p.id,
+            at: p.at,
+            attention: p.attention === true,
+            rank: p.priority ?? 0,
+          })),
+        ],
+        inView,
+        MAX_PULSING,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shown` and `visiblePins` follow the props and the zoom
+    [clusters, wide, pins, grouped, zoom, inView],
   );
+  const marksState = useMemo<MarksState>(
+    () => ({ selectedKey, pulsing, phase, delays, direct: surface }),
+    [selectedKey, pulsing, phase, delays, surface],
+  );
+
   // Names are drawn first, so a ring or a pin beside one is never under it.
-  const names = shownPins.filter((p) => p.kind === "label");
-  const marks = shownPins.filter((p) => p.kind !== "label");
+  const names = pins.filter((p) => p.kind === "label");
+  const marks = pins.filter((p) => p.kind !== "label");
   const pinMarker = (p: MapPin) => (
     <Map.Marker key={p.id} latitude={p.at[1]} longitude={p.at[0]}>
       <Map.MarkerContent>
         <Pin
+          hidden={pinHidden(p)}
           pin={p}
           wall={wall}
           onPress={
@@ -1257,12 +1525,29 @@ export function OversightMap({
           }
         />
       </Map.MarkerContent>
-      {p.card || p.kind === "label" || p.kind === "office" ? null : (
+      {p.card || surface || p.kind === "label" || p.kind === "office" ? null : (
         <Map.MarkerTooltip>{p.label}</Map.MarkerTooltip>
       )}
     </Map.Marker>
   );
+  const clusterMarker = (c: MapCluster, isWide: boolean) => (
+    <Map.Marker key={`${isWide ? "w" : "a"}-${c.id}`} latitude={c.at[1]} longitude={c.at[0]}>
+      <Map.MarkerContent>
+        <Cluster
+          c={c}
+          hidden={isWide ? !grouped : grouped}
+          largest={isWide ? largestWide : largestAreas}
+          markKey={clusterKey(c, isWide)}
+          wall={wall}
+          onPress={
+            onSelect && !wall ? () => onSelect(isWide ? "wide" : "cluster", c.id) : undefined
+          }
+        />
+      </Map.MarkerContent>
+    </Map.Marker>
+  );
   const rtl = dir === "rtl";
+  const allPoints = [...clusters, ...wide].map((c) => c.at).concat(pins.map((p) => p.at));
 
   return (
     <div
@@ -1272,6 +1557,7 @@ export function OversightMap({
         !flush && "rounded-surface",
         className,
       )}
+      data-has-selection={selectedKey ? "true" : undefined}
     >
       <Map
         // MapLibre reads its words once, when the map is made: a new language makes a new map.
@@ -1279,6 +1565,8 @@ export function OversightMap({
         aria-label={ariaLabel}
         attributionControl={false}
         center={[view.centre[0], view.centre[1]]}
+        // A map inside a page needs Ctrl or Command with the wheel, so it never steals the page's scroll.
+        cooperativeGestures={!surface && !wall}
         locale={mapLocale}
         styles={MAP_STYLES}
         theme={mode}
@@ -1289,12 +1577,10 @@ export function OversightMap({
           centre={view.centre}
           fitKey={fitKey}
           focus={focus}
-          points={[
-            ...clusters.map((c) => c.at),
-            ...wide.map((c) => c.at),
-            ...pins.map((p) => p.at),
-            ...shapes.flatMap((s) => (s.level === "reach" ? [] : [s.polygon[0]!, s.polygon[3]!])),
-          ]}
+          hold={surface}
+          points={allPoints.concat(
+            shapes.flatMap((s) => (s.level === "reach" ? [] : [s.polygon[0]!, s.polygon[3]!])),
+          )}
           wall={wall}
           zoom={view.zoom}
           // Geography never mirrors, the panels do: the start side is the right in Arabic.
@@ -1308,9 +1594,14 @@ export function OversightMap({
                 }
               : undefined
           }
-          onBounds={onBounds}
+          onBounds={(b) => {
+            setInView(b);
+            onBounds?.(b);
+          }}
           onZoom={setZoom}
         />
+        <LoadedProbe onLoaded={() => setLoaded(true)} />
+        <KeepInView at={keepInView} />
         {shapes.length ? (
           <Shapes
             levels={levels}
@@ -1322,53 +1613,41 @@ export function OversightMap({
         <MarkSpacing
           marks={`${grouped ? "w" : "a"}|${wall ? "wall" : "map"}|${[
             ...shown.map((c) => c.id),
-            ...shownPins.map((p) => p.id),
+            ...visiblePins.map((p) => p.id),
           ].join(",")}`}
         />
-        {names.map(pinMarker)}
-        {shown.map((c) => (
-          <Map.Marker key={`${grouped ? "w" : "a"}-${c.id}`} latitude={c.at[1]} longitude={c.at[0]}>
-            <Map.MarkerContent>
-              <Cluster
-                c={c}
-                largest={largest}
-                selected={c.id === selectedId}
-                wall={wall}
-                onPress={
-                  onSelect && !wall ? () => onSelect(grouped ? "wide" : "cluster", c.id) : undefined
-                }
-              />
-            </Map.MarkerContent>
-          </Map.Marker>
-        ))}
-        {marks.map(pinMarker)}
+        <MarksContext.Provider value={marksState}>
+          {names.map(pinMarker)}
+          {wide.map((c) => clusterMarker(c, true))}
+          {clusters.map((c) => clusterMarker(c, false))}
+          {marks.map(pinMarker)}
+        </MarksContext.Provider>
         {wall ? null : (
-          <Map.Controls
-            position={
-              controls === "bottom"
-                ? rtl
-                  ? "bottom-left"
-                  : "bottom-right"
-                : rtl
-                  ? "top-left"
-                  : "top-right"
-            }
-          >
-            <ZoomControls />
-          </Map.Controls>
+          <>
+            <SurfaceMapControls fit={(map) => fitPoints(map, reachPoints ?? allPoints, view)} />
+            <div
+              className="pointer-events-none absolute start-2 z-10 flex flex-col items-start gap-1"
+              style={{ bottom: "calc(var(--sheet-h, 0px) + 0.5rem)" }}
+            >
+              <MapScale />
+              {legend ? (
+                <p className="rounded-control bg-background/80 px-1.5 py-0.5 type-caption text-muted">
+                  {legend}
+                </p>
+              ) : null}
+              <p className="rounded-control bg-background/70 px-1.5 py-0.5 type-caption text-muted">
+                {MAP_ATTRIBUTION}
+              </p>
+            </div>
+          </>
         )}
         {children}
       </Map>
-      <p
-        className={clsx(
-          "absolute z-10 rounded-control bg-background/70 px-1.5 py-0.5 text-muted",
-          // With the zoom buttons at the bottom end, the credit moves to the bottom middle.
-          controls === "bottom" ? "inset-x-0 bottom-1.5 mx-auto w-fit" : "end-2 bottom-1.5",
-          wall ? "text-lg" : "type-caption",
-        )}
-      >
-        {MAP_ATTRIBUTION}
-      </p>
+      {wall ? (
+        <p className="absolute end-2 bottom-1.5 z-10 rounded-control bg-background/70 px-1.5 py-0.5 text-lg text-muted">
+          {MAP_ATTRIBUTION}
+        </p>
+      ) : null}
     </div>
   );
 }

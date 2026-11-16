@@ -18,6 +18,7 @@ import {
   LayoutSideContentLeft,
   ListCheck,
   MapPin,
+  Pin,
   ShieldCheck,
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
@@ -55,6 +56,8 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { locate, visibleNav, type NavIcon } from "@/lib/nav";
 import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
+import { RailFold, RailSlot, railFold, useRailFold } from "@/components/work-surface/rail-fold";
+import { TopBarViewSlot } from "@/components/work-surface/top-bar-view";
 
 /*
  * The officials' shell (design canvas, part CcRail): the beta strip, a collapsible HeroUI Pro
@@ -114,6 +117,8 @@ function NavPanel({ session }: { session: OversightSession }) {
   const settings = useSettingsWindow();
   const settingsSections = settingsSectionsFor(session.can);
   const current = locate(pathname)?.section;
+  const onSurface = locate(pathname)?.workspace === true;
+  const fold = useRailFold();
   const { authority } = session;
   return (
     <>
@@ -191,20 +196,39 @@ function NavPanel({ session }: { session: OversightSession }) {
         })}
       </Sidebar.Content>
       <Sidebar.Footer className="space-y-3 border-t border-separator pt-3">
-        {settingsSections.length > 0 ? (
+        {settingsSections.length > 0 || onSurface ? (
           <Sidebar.Menu aria-label={t("oversight.settings.title")}>
-            <Sidebar.MenuItem
-              id="settings"
-              isCurrent={settings.isOpen}
-              textValue={t("oversight.settings.title")}
-              onAction={() => settings.open(settingsSections[0]!)}
-            >
-              <Sidebar.MenuIcon>
-                <Gear aria-hidden className="size-4" />
-                {rail ? <span className="sr-only">{t("oversight.settings.title")}</span> : null}
-              </Sidebar.MenuIcon>
-              <Sidebar.MenuLabel>{t("oversight.settings.title")}</Sidebar.MenuLabel>
-            </Sidebar.MenuItem>
+            {/* On a work surface the rail folds by itself; this keeps it open there (W1). */}
+            {onSurface && !isMobile ? (
+              <Sidebar.MenuItem
+                id="keep-open"
+                isCurrent={fold.pinned}
+                textValue={t("oversight.surface.rail.keepOpen")}
+                onAction={railFold.togglePin}
+              >
+                <Sidebar.MenuIcon>
+                  <Pin aria-hidden className="size-4" />
+                  {rail ? (
+                    <span className="sr-only">{t("oversight.surface.rail.keepOpen")}</span>
+                  ) : null}
+                </Sidebar.MenuIcon>
+                <Sidebar.MenuLabel>{t("oversight.surface.rail.keepOpen")}</Sidebar.MenuLabel>
+              </Sidebar.MenuItem>
+            ) : null}
+            {settingsSections.length > 0 ? (
+              <Sidebar.MenuItem
+                id="settings"
+                isCurrent={settings.isOpen}
+                textValue={t("oversight.settings.title")}
+                onAction={() => settings.open(settingsSections[0]!)}
+              >
+                <Sidebar.MenuIcon>
+                  <Gear aria-hidden className="size-4" />
+                  {rail ? <span className="sr-only">{t("oversight.settings.title")}</span> : null}
+                </Sidebar.MenuIcon>
+                <Sidebar.MenuLabel>{t("oversight.settings.title")}</Sidebar.MenuLabel>
+              </Sidebar.MenuItem>
+            ) : null}
           </Sidebar.Menu>
         ) : null}
         <AccountMenu rail={rail} session={session} />
@@ -232,11 +256,16 @@ function TopBar({
   const { isOpen, isMobile, toggleSidebar } = useSidebar();
   const found = locate(pathname);
   const item = found && session.can.sections.includes(found.section) ? found : null;
+  // On a work surface the rail is folded by itself; this button opens it over the page (W1).
+  const onSurface = found?.workspace === true && !isMobile;
+  const fold = useRailFold();
   const toggleLabel = isMobile
     ? t("oversight.shell.openNavigation")
-    : isOpen
-      ? t("oversight.shell.collapseSidebar")
-      : t("oversight.shell.expandSidebar");
+    : onSurface
+      ? t(fold.peek ? "oversight.surface.rail.close" : "oversight.surface.rail.open")
+      : isOpen
+        ? t("oversight.shell.collapseSidebar")
+        : t("oversight.shell.expandSidebar");
   return (
     <div
       ref={barRef}
@@ -251,21 +280,25 @@ function TopBar({
       <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
         <Button
           isIconOnly
-          aria-expanded={isMobile ? false : isOpen}
+          aria-expanded={isMobile ? false : onSurface ? fold.peek : isOpen}
           aria-label={toggleLabel}
+          data-slot="rail-toggle"
           size="sm"
           variant="ghost"
-          onPress={toggleSidebar}
+          onPress={onSurface ? railFold.toggle : toggleSidebar}
         >
-          {isMobile ? (
+          {isMobile || onSurface ? (
             <Bars aria-hidden className="size-5" />
           ) : (
             <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           )}
         </Button>
-        <p className="min-w-0 flex-1 text-sm leading-tight font-semibold wrap-break-word">
+        <p className="min-w-0 text-sm leading-tight font-semibold wrap-break-word">
           {item ? t(item.labelKey) : ""}
         </p>
+        {/* A work surface puts its views here, after the breadcrumb (Register | Map). */}
+        <TopBarViewSlot />
+        <span aria-hidden className="min-w-0 flex-1" />
         {session.setup && session.environment === "beta" ? <BetaChip /> : null}
         {/* On a phone the search is an icon here; elsewhere it is the field at the head of the rail. */}
         {isMobile ? <BarSearchIcon /> : null}
@@ -343,15 +376,18 @@ export function AppShell({
           toggleShortcut={false}
           sidebar={
             <>
-              <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
-                <NavPanel session={session} />
-              </Sidebar>
+              <RailSlot onSurface={workspace}>
+                <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
+                  <NavPanel session={session} />
+                </Sidebar>
+              </RailSlot>
               <Sidebar.Mobile>
                 <NavPanel session={session} />
               </Sidebar.Mobile>
             </>
           }
         >
+          <RailFold onSurface={workspace} />
           <div
             className="flex items-start"
             style={{ "--shell-top": `${barHeight}px` } as CSSProperties}

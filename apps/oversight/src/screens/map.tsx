@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import type {
   LngLat,
   MapAcademiesView,
@@ -6,6 +5,7 @@ import type {
   MapBranchPin,
   MapOfficeCluster,
   OversightSession,
+  RegisterRow,
 } from "@academorix/oversight-api";
 import {
   useAcademies,
@@ -18,18 +18,21 @@ import {
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  ChevronLeft,
+  Ellipsis,
   Layers3Diagonal,
   ListCheck,
   ListUl,
   Pencil,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
-import { Button } from "@heroui/react";
+import { Button, Dropdown } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
-import { AsOfLine, BandChip, LicenceChip, LoadError, useSafetyText } from "@/components/kit";
+import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit";
+import { IconButton } from "@/components/kit-console/icon-button";
 import {
   LazyOversightMap,
   type MapBounds,
@@ -37,11 +40,15 @@ import {
   type MapPin,
   type MapShape,
 } from "@/components/map";
+import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
-import { OverlaySheet } from "@/components/overlay";
-import { useDrawers } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
+import { WorkSurfaceLayout, type SurfaceApi } from "@/components/work-surface/layout";
+import { PanelToggle } from "@/components/work-surface/panels";
+import { SelectionAside, type AsideTab } from "@/components/work-surface/selection-aside";
+import { TopBarView } from "@/components/work-surface/top-bar-view";
+import { DRAWER_PARAM, parseDrawers } from "@/lib/drawer";
 import { useI18n } from "@/lib/i18n";
+import { AREA_ZOOM } from "@/lib/map-config";
 import {
   DEFAULT_COVERAGE_SPORT,
   metricOf,
@@ -53,21 +60,40 @@ import {
 } from "@/lib/map-view";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
+import { registerSurface } from "@/lib/surface-selection";
+import {
+  clearsSelection,
+  clusterSelection,
+  formatSelection,
+  markKey,
+  parseSelection,
+  pinSelection,
+  redirectsToAside,
+  shapeSelection,
+  type Selection,
+  type SelectionKind,
+} from "@/lib/work-surface";
 
 import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
 import { HeatFigures, useHeatMarks } from "./map-layer-heat";
 import { LayersBody } from "./map-layers";
-import { InViewBody, LegendBody, MonthSlider } from "./map-panels";
-import { Block, FloatPanel } from "./map-parts";
+import { ListBody, ListHead, inViewCount, type ListSort } from "./map-list";
+import { MapDetails, NothingChosen } from "./map-details";
+import { LegendBody, MonthSlider } from "./map-panels";
+import { Block } from "./map-parts";
 import { ExportSheet, ImportSheet, MapFilters, MapSearch } from "./map-tools";
 
 /*
- * The map workspace (design canvas, boards CcMapLayers, CcMapExplore, CcMapAcademies, CcHeatmap,
- * CcCoverage; rules on CcGisRules). The map fills the whole region under the top bar and
- * everything else floats over it: the head with its tools and filters, the Layers panel, "In
- * view", "What you see" and the month slider. Places and aggregates, never a person: every mark
- * and number comes from the MAP domain, and a press on a mark opens its drawer over the scrim.
- * What is shown lives in the address (lib/map-view.ts), so a link reproduces the view.
+ * The map as a work surface (UI standard "the work-surface layout", W1 to W12; design canvas,
+ * boards CcMapLayers, CcMapExplore, CcMapAcademies, CcHeatmap, CcCoverage; rules on CcGisRules).
+ * No page header: the top bar says Map and holds Register | Map. One 48 px toolbar sits over the
+ * map, between the two docked panels: the sidebar's toggle, the search, one Filters menu, the
+ * mode switch (Pins, Heat map, Coverage), More (Export, Import) and the aside's toggle. The
+ * sidebar is the list twin of the map (what is in view, then the offices and areas); the aside
+ * holds Layers (with the legend) and Details of what is chosen. The map fills everything left.
+ * Places and aggregates, never a person: every mark and number comes from the MAP domain.
+ * What is shown lives in the address (lib/map-view.ts) and so does what is chosen (`sel`), so a
+ * link reproduces the view.
  */
 
 const MODES: readonly MapMode[] = ["pins", "heat", "coverage"];
@@ -81,23 +107,8 @@ const noteCount = (g: Group, layer: NoteLayer) =>
       ? g.correctiveOverdue
       : g.openCases;
 
-/** Under this width the panels stop floating beside the map and open as sheets. */
-const NARROW = 760;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setWidth(Math.round(el.getBoundingClientRect().width));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, width };
-}
+/** The zoom an office's ring is flown to when it is chosen: just past where it splits into areas. */
+const SPLIT_ZOOM = AREA_ZOOM + 0.5;
 
 /** The small card a branch shows while it is pointed at or focused (board CcMapLayers). */
 function BranchCard({
@@ -121,6 +132,9 @@ function BranchCard({
         <BandChip band={branch.band} score={branch.score} />
         <LicenceChip status={branch.licence} />
       </span>
+      {branch.band === "below" ? (
+        <span className="block text-xs font-medium">{t("oversight.surface.attention")}</span>
+      ) : null}
       {inspection ? (
         <span className="flex items-center gap-1.5 text-xs">
           <ListCheck aria-hidden className="size-3.5 shrink-0" />
@@ -149,12 +163,16 @@ function MapFailed() {
   );
 }
 
+const centreOf = (polygon: readonly LngLat[]): LngLat => {
+  const lng = polygon.reduce((sum, p) => sum + p[0], 0) / Math.max(1, polygon.length);
+  const lat = polygon.reduce((sum, p) => sum + p[1], 0) / Math.max(1, polygon.length);
+  return [lng, lat];
+};
+
 export function MapScreen({ session }: { session: OversightSession }) {
   const { t, td, text, inSentence } = useI18n();
-  const { n } = useFmt();
   const names = useNames();
   const safety = useSafetyText();
-  const { open: openDrawer } = useDrawers();
   const [params, setParams] = useSearchParams();
   const query = params.toString();
   const view = useMemo(() => parseMapView(new URLSearchParams(query)), [query]);
@@ -166,21 +184,11 @@ export function MapScreen({ session }: { session: OversightSession }) {
     [setParams],
   );
 
-  const { ref: root, width } = useWidth();
-  const narrow = width !== null && width < NARROW;
-  const roomy = width !== null && width >= 1080;
-  // Too little room between the panels for the month slider: it joins the start column.
-  const tight = width !== null && width < 1180;
-  const [layersOpen, setLayersOpen] = useState(true);
-  const [listOpen, setListOpen] = useState(true);
-  const [legendOpen, setLegendOpen] = useState(true);
-  // On a narrow screen one panel at a time opens as a sheet over the scrim.
-  const [sheet, setSheet] = useState<"layers" | "list" | "legend" | null>(null);
   const [dialog, setDialog] = useState<"export" | "import" | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const [focus, setFocus] = useState<{ key: string; at: readonly [number, number] } | null>(null);
-  const [cellId, setCellId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ key: string; at: LngLat; zoom?: number } | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
+  const [sort, setSort] = useState<ListSort>("band");
   // The line drawn by hand on the coverage layer, once the server has said what it holds.
   const [drawing, setDrawing] = useState(false);
   const [drawn, setDrawn] = useState<{ polygon: readonly LngLat[]; km2: number } | null>(null);
@@ -194,9 +202,9 @@ export function MapScreen({ session }: { session: OversightSession }) {
     ...(view.status ? { licenceStatus: view.status } : {}),
   };
   const academies = useMapAcademies(filters);
-  // The same call without filters: who is inside reach, for the search and the area chips.
+  // The same call without filters: who is inside reach, for the search and the area groups.
   const reach = useMapAcademies({});
-  const list = useAcademies({ ...filters, limit: 100 });
+  const list = useAcademies({ ...filters, sort, limit: 100 });
 
   const metric = metricOf(view.figures);
   const heatQuery = {
@@ -227,6 +235,119 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const heatMarks = useHeatMarks(session);
   const coverageMarks = useCoverageMarks();
   const data = academies.data;
+
+  /* What is chosen: in the address, so a link and a reload keep it (UI standard W7). */
+  const selection = useMemo(() => parseSelection(new URLSearchParams(query).get("sel")), [query]);
+  const [reveal, setReveal] = useState(selection ? 1 : 0);
+  const [tab, setTab] = useState<AsideTab>(selection ? "details" : "layers");
+  const [sheetView, setSheetView] = useState<"list" | "layers">("list");
+  const cellId = selection?.kind === "cell" ? selection.id : null;
+
+  // Where a chosen thing is on the map, for flying to it and for keeping it in view.
+  const pointOf = (s: Selection): LngLat | null => {
+    switch (s.kind) {
+      case "academy":
+        return data?.branches.find((b) => b.academy.id === s.id)?.at ?? null;
+      case "area":
+        return (
+          reach.data?.areas.find((a) => a.areaId === s.id)?.centre ??
+          session.profile.areas.find((a) => a.id === s.id)?.centre ??
+          null
+        );
+      case "office":
+        return reach.data?.offices.find((o) => o.officeId === s.id)?.centre ?? null;
+      case "inspection":
+        return data?.inspections.find((i) => i.id === s.id)?.at ?? null;
+      case "gap":
+        return coverage?.gaps.find((g) => g.id === s.id)?.at ?? null;
+      case "venue":
+        return coverage?.venues.find((v) => v.id === s.id)?.at ?? null;
+      case "cell": {
+        const cell = heat?.cells.find((c) => c.id === s.id);
+        return cell ? centreOf(cell.polygon) : null;
+      }
+      default:
+        return null;
+    }
+  };
+  const pointRef = useRef(pointOf);
+  pointRef.current = pointOf;
+
+  /** Chooses something (or nothing): the aside moves to Details, and the map flies if asked. */
+  const select = useCallback(
+    (next: Selection | null, fly?: { at: LngLat | null; zoom?: number }) => {
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          if (next) out.set("sel", formatSelection(next));
+          else out.delete("sel");
+          return out;
+        },
+        { replace: true },
+      );
+      if (next) {
+        setTab("details");
+        setReveal((r) => r + 1);
+        setSheetView("list");
+        if (fly?.at)
+          setFocus({
+            key: `${formatSelection(next)}:${Date.now()}`,
+            at: fly.at,
+            ...(fly.zoom !== undefined ? { zoom: fly.zoom } : {}),
+          });
+      } else setTab("layers");
+    },
+    [setParams],
+  );
+  const selectRef = useRef(select);
+  selectRef.current = select;
+
+  // Every way the app opens a record of the map as a drawer (a link, the search, the Assistant,
+  // something inside the details) ends in this aside while the map is on screen.
+  useEffect(
+    () =>
+      registerSurface((ref) => {
+        const next = { kind: ref.kind as SelectionKind, id: ref.id };
+        selectRef.current(next, { at: pointRef.current(next) });
+      }),
+    [],
+  );
+  // An address that still names a drawer for a record of the map is moved into the aside.
+  const drawerRaw = params.getAll(DRAWER_PARAM).join("\n");
+  useEffect(() => {
+    const top = parseDrawers(drawerRaw ? drawerRaw.split("\n") : []).at(-1);
+    if (!top || !redirectsToAside(top)) return;
+    setParams(
+      (prev) => {
+        const out = new URLSearchParams(prev);
+        out.delete(DRAWER_PARAM);
+        out.set("sel", formatSelection({ kind: top.kind as SelectionKind, id: top.id }));
+        return out;
+      },
+      { replace: true },
+    );
+    setTab("details");
+    setReveal((r) => r + 1);
+  }, [drawerRaw, setParams]);
+
+  // Escape clears the choice, unless something else that Escape closes is open.
+  const drawingNow = drawing && view.figures === "coverage";
+  useEffect(() => {
+    if (!selection) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!clearsSelection(e.key, selection) || e.defaultPrevented || drawingNow) return;
+      if (
+        document.querySelector(
+          '[role="dialog"], [role="menu"], [role="listbox"], [aria-expanded="true"][aria-haspopup]',
+        )
+      )
+        return;
+      selectRef.current(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selection, drawingNow]);
+
   // A gap that left the view (a longer drive time, another office) is no longer chosen.
   const liveChosen = chosen.filter((id) => coverage?.gaps.some((g) => g.id === id));
   const toggleGap = (id: string) => {
@@ -238,7 +359,6 @@ export function MapScreen({ session }: { session: OversightSession }) {
     setDrawn(null);
     setChosen([]);
   };
-  const drawingNow = drawing && view.figures === "coverage";
   const onDrawn = (polygon: readonly LngLat[]) =>
     drawnArea.mutate(
       { sport: coverageSport, minutes: view.minutes, polygon, ...scope },
@@ -290,7 +410,9 @@ export function MapScreen({ session }: { session: OversightSession }) {
         .map((l) => t(`oversight.map.note.${l}`, { count: noteCount(g, l) }));
       const base = { id, name, at: g.centre, notes };
       if (carrier === "academies")
-        return g.academies > 0 ? { ...base, count: g.academies, bands: g.bands } : null;
+        return g.academies > 0
+          ? { ...base, count: g.academies, bands: g.bands, attention: g.bands.below > 0 }
+          : null;
       if (carrier === "overdue") {
         const value = g.inspectionsOverdue;
         const size =
@@ -353,6 +475,10 @@ export function MapScreen({ session }: { session: OversightSession }) {
           kind: "branch",
           band: b.band,
           licence: view.pinsBy === "licence" ? b.licence : undefined,
+          name: text(b.academy.name),
+          // Below standard needs attention now: a soft ring pulse, the lowest score first.
+          attention: b.band === "below",
+          priority: b.score ?? 0,
           label: t("oversight.map.pin.branch", {
             academy: text(b.academy.name),
             branch: text(b.name),
@@ -416,63 +542,64 @@ export function MapScreen({ session }: { session: OversightSession }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the words follow the language through `t`
   }, [data, heat, areaHeat, coverage, zones, view, cellId, liveChosen.join(), t, session]);
 
+  /** A press on a mark of the map chooses it, and its details open in the aside (W9). */
   const onSelect = (kind: "cluster" | "wide" | "pin" | "shape", id: string) => {
-    if (kind === "cluster") openDrawer({ kind: "area", id });
-    else if (kind === "wide") openDrawer({ kind: "office", id });
-    else if (kind === "shape" && id.startsWith("zone:")) return;
-    else if (kind === "shape") {
-      // A hexagon's figures are in the In view panel, beside the same figures as a list.
-      setCellId(id);
-      if (narrow) setSheet("list");
-      else setListOpen(true);
-    } else if (id.startsWith("academy:")) openDrawer({ kind: "academy", id: id.split(":")[1]! });
-    else if (id.startsWith("inspection:"))
-      openDrawer({ kind: "inspection", id: id.slice("inspection:".length) });
-    else if (id.startsWith("office:")) openDrawer({ kind: "office", id: id.slice(7) });
-    else if (id.startsWith("area:")) openDrawer({ kind: "area", id: id.slice(5) });
-    else if (id.startsWith("gap:")) toggleGap(id.slice(4));
+    const next =
+      kind === "shape"
+        ? shapeSelection(id)
+        : kind === "pin"
+          ? pinSelection(id)
+          : clusterSelection(kind, id);
+    if (!next) return;
+    // An office's ring also flies in, so it splits into its areas; an area's ring cannot split
+    // further and lists its academies in the aside.
+    select(next, kind === "wide" ? { at: pointOf(next), zoom: SPLIT_ZOOM } : undefined);
   };
 
   const setMode = (mode: MapMode) => {
     if (mode === modeOf(view.figures)) return;
-    setCellId(null);
     setDrawing(false);
+    if (selection?.kind === "cell" || selection?.kind === "gap") select(null);
     change({
       figures: mode === "pins" ? null : mode === "heat" ? "participation" : "coverage",
       month: null,
     });
   };
 
-  const startWidth = roomy ? 352 : 288;
-  const share = width !== null && width - startWidth - 320 - 2 * 56 >= 360 ? 1 : 0.5;
   const sportWords = inSentence(td(`oversight.sport.${coverageSport}`, coverageSport));
-  const subtitle =
+  const legendLine =
     view.figures === "coverage"
-      ? t("oversight.coverage.headline", { sport: sportWords, minutes: view.minutes })
+      ? t("oversight.surface.legend.coverage", { minutes: view.minutes, sport: sportWords })
       : heat
         ? t(`oversight.heat.headline.${heat.metric}`)
-        : data
-          ? t("oversight.map.head.count", { total: n(data.total) })
-          : t("oversight.map.places");
+        : t("oversight.surface.legend.pins");
 
+  const legend = <LegendBody asOf={data?.asOf.at} coverage={coverage} heat={heat} view={view} />;
   const layers = (
     <LayersBody
       data={data}
+      legend={legend}
       session={session}
       venues={view.layers.includes("venues") ? coverage?.venues.length : undefined}
       view={view}
       onChange={(patch) => {
-        if ("figures" in patch) setCellId(null);
+        if ("figures" in patch && (selection?.kind === "cell" || selection?.kind === "gap"))
+          select(null);
         change(patch);
       }}
-      onMode={setMode}
     />
   );
-  const legend = <LegendBody asOf={data?.asOf.at} coverage={coverage} heat={heat} view={view} />;
   const figures =
     view.figures === "coverage" ? (
       coverage ? (
         <Block title={figureName}>
+          <p
+            className="mb-3 text-xs text-muted"
+            id="coverage-draw-help"
+            role={drawingNow ? "status" : undefined}
+          >
+            {drawingNow ? t("oversight.coverage.draw.hint") : t("oversight.coverage.draw.keyboard")}
+          </p>
           <CoverageFigures
             chosen={liveChosen}
             data={coverage}
@@ -487,37 +614,80 @@ export function MapScreen({ session }: { session: OversightSession }) {
     ) : metric !== null ? (
       heat ? (
         <Block title={figureName}>
-          <HeatFigures byArea={heatByArea} cellId={cellId} view={heat} onPick={setCellId} />
+          <HeatFigures
+            byArea={heatByArea}
+            cellId={cellId}
+            view={heat}
+            onPick={(id) => {
+              const cell = heat.cells.find((c) => c.id === id);
+              select(
+                { kind: "cell", id },
+                { at: cell ? centreOf(cell.polygon) : null, zoom: 10.5 },
+              );
+            }}
+          />
         </Block>
       ) : heatRead.isError ? (
         <LoadError onRetry={() => void heatRead.refetch()} />
       ) : null
     ) : null;
-  const inView = data ? (
+
+  const chooseAcademy = (row: RegisterRow) =>
+    select(
+      { kind: "academy", id: row.academy.id },
+      { at: data?.branches.find((b) => b.academy.id === row.academy.id)?.at ?? null },
+    );
+  const choosePlace = (kind: "office" | "area", id: string, at: LngLat) => {
+    // A place in the list filters the map to it and flies there; a second press clears it.
+    change({ scope: view.scope === id ? null : id });
+    select({ kind, id }, { at, zoom: kind === "office" ? SPLIT_ZOOM : 10 });
+  };
+
+  const inView = data ? inViewCount(data, bounds) : undefined;
+  const listHead = <ListHead data={data} inView={inView} sort={sort} onSort={setSort} />;
+  const listBody = data ? (
     <div className="space-y-5">
       {figures}
       {figures ? <hr className="border-separator" /> : null}
-      <InViewBody bounds={bounds} data={data} list={list} session={session} view={view} />
+      <ListBody
+        bounds={bounds}
+        data={data}
+        list={list}
+        selection={selection}
+        session={session}
+        view={view}
+        onChooseAcademy={chooseAcademy}
+        onChoosePlace={choosePlace}
+      />
     </div>
   ) : academies.isError ? (
     <LoadError onRetry={() => void academies.refetch()} />
   ) : null;
-  const filterRow = (
-    <MapFilters reach={reach.data} session={session} view={view} onChange={change} />
+  const details = selection ? (
+    <MapDetails
+      chosenGaps={liveChosen}
+      coverage={coverage}
+      heat={heat}
+      selection={selection}
+      zones={zones}
+      onClear={() => select(null)}
+      onToggleGap={toggleGap}
+    />
+  ) : (
+    <NothingChosen />
   );
-  const counts = data ? (
-    <p className="text-xs text-muted">
-      {t("oversight.map.inView.counts", { matching: n(data.matching), total: n(data.total) })}
-    </p>
+  const monthSlider = heat ? (
+    <MonthSlider heat={heat} onChange={(month) => change({ month })} />
   ) : null;
+
   const search = (
     <MapSearch
-      className={narrow ? "w-full" : undefined}
+      className="w-52 shrink-0"
       reach={reach.data}
       session={session}
       onFind={(hit) => {
-        setFocus({ key: `${hit.kind}:${hit.id}:${Date.now()}`, at: hit.at });
-        openDrawer({ kind: hit.kind, id: hit.id });
+        const next = { kind: hit.kind, id: hit.id } as Selection;
+        select(next, { at: hit.at, zoom: hit.kind === "area" ? 10 : undefined });
       }}
     />
   );
@@ -535,237 +705,220 @@ export function MapScreen({ session }: { session: OversightSession }) {
       ))}
     </Segment>
   );
+  const moreMenu = (
+    <MenuButton
+      label={t("oversight.surface.more")}
+      renderTrigger={(open) => (
+        <IconButton label={t("oversight.surface.more")} onPress={open}>
+          <Ellipsis aria-hidden className="size-4" />
+        </IconButton>
+      )}
+      onAction={(key) => setDialog(key === "export" ? "export" : "import")}
+    >
+      {session.can.exportReports ? (
+        <Dropdown.Item id="export" textValue={t("oversight.map.export")}>
+          <ArrowDownToLine aria-hidden className="size-4" />
+          {t("oversight.map.export")}
+        </Dropdown.Item>
+      ) : null}
+      <Dropdown.Item id="import" textValue={t("oversight.map.import")}>
+        <ArrowUpFromLine aria-hidden className="size-4" />
+        {t("oversight.map.import")}
+      </Dropdown.Item>
+    </MenuButton>
+  );
 
-  return (
-    <div ref={root} className="absolute inset-0">
-      <h1 className="sr-only">{t("oversight.map.title")}</h1>
-      <LazyOversightMap
-        flush
-        ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
-        className="isolate"
-        clusters={marks.clusters}
-        controls="bottom"
-        draw={
-          view.figures === "coverage"
-            ? {
-                active: drawingNow,
-                shape: drawn?.polygon ?? null,
-                onDrawn,
-                onCancel: () => setDrawing(false),
-              }
-            : undefined
-        }
-        fallback={<MapFailed />}
-        fitKey={`${session.authority.id}|${data ? data.areas.map((a) => a.areaId).join() : ""}`}
-        focus={focus}
-        levels={marks.levels}
-        pins={marks.pins}
-        selectedId={null}
-        shapes={marks.shapes}
-        view={session.profile.map}
-        wide={marks.wide}
-        padding={
-          narrow
-            ? { top: 300, bottom: heat ? 220 : 90, start: 56, end: 56 }
-            : {
-                top: 230,
-                bottom: heat && !tight ? 210 : 64,
-                // The marks are fitted between the panels while a middle is left; on a narrower
-                // screen half under them, so the map is not pushed too far out (the panels fold).
-                start: (listOpen || legendOpen ? startWidth : 0) * share + 56,
-                end: (layersOpen ? 320 : 0) * share + 56,
-              }
-        }
-        onBounds={setBounds}
-        onSelect={onSelect}
-      />
+  const toolbar = (api: SurfaceApi) => (
+    <>
+      {api.mode === "docked" ? (
+        <PanelToggle
+          controls="map-list-panel"
+          label={t(
+            api.memory.start.open ? "oversight.surface.list.hide" : "oversight.surface.list.show",
+          )}
+          open={api.memory.start.open}
+          side="start"
+          onPress={() => api.toggle("start")}
+        />
+      ) : (
+        <IconButton
+          label={t("oversight.surface.sheet.show")}
+          onPress={() => {
+            setSheetView("list");
+            api.sheet.setSnap(api.sheet.snap === "peek" ? "half" : "peek");
+          }}
+        >
+          <ListUl aria-hidden className="size-4" />
+        </IconButton>
+      )}
+      {search}
+      <MapFilters reach={reach.data} session={session} view={view} onChange={change} />
+      {modeSwitch}
+      {view.figures === "coverage" ? (
+        <Button
+          aria-describedby="coverage-draw-help"
+          aria-pressed={drawingNow}
+          isDisabled={!coverage}
+          size="sm"
+          variant="secondary"
+          onPress={() => setDrawing((on) => !on)}
+        >
+          <Pencil aria-hidden className="size-4" />
+          {t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")}
+        </Button>
+      ) : null}
+      {moreMenu}
+      <span aria-hidden className="min-w-0 flex-1" />
+      {api.mode === "docked" ? (
+        <PanelToggle
+          controls="map-aside-panel"
+          label={t(
+            api.memory.end.open ? "oversight.surface.aside.hide" : "oversight.surface.aside.show",
+          )}
+          open={api.memory.end.open}
+          side="end"
+          onPress={() => api.toggle("end")}
+        />
+      ) : (
+        <IconButton
+          label={t("oversight.map.layers")}
+          onPress={() => {
+            setSheetView("layers");
+            api.sheet.setSnap("half");
+          }}
+        >
+          <Layers3Diagonal aria-hidden className="size-4" />
+        </IconButton>
+      )}
+    </>
+  );
 
-      <div className="pointer-events-none absolute inset-0 flex flex-col gap-3 p-3">
-        <header className="pointer-events-auto space-y-2.5 rounded-surface bg-overlay px-4 py-3 shadow-overlay">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div className="min-w-0">
-              <p aria-hidden className="type-page-title text-2xl leading-none">
-                {t("oversight.map.title")}
-              </p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
-                <span>
-                  {subtitle}
-                  {view.figures === null && data ? ` · ${t("oversight.map.places")}` : ""}
-                </span>
-                {data ? <AsOfLine at={data.asOf.at} /> : null}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AcademiesSwitch current="map" session={session} />
-              {modeSwitch}
-              {narrow ? null : search}
-              {session.can.exportReports ? (
-                <Button
-                  aria-label={narrow ? t("oversight.map.export") : undefined}
-                  isIconOnly={narrow}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => setDialog("export")}
-                >
-                  <ArrowDownToLine aria-hidden className="size-4" />
-                  {narrow ? null : t("oversight.map.export")}
-                </Button>
-              ) : null}
-              <Button
-                aria-label={narrow ? t("oversight.map.import") : undefined}
-                isIconOnly={narrow}
-                size="sm"
-                variant="secondary"
-                onPress={() => setDialog("import")}
-              >
-                <ArrowUpFromLine aria-hidden className="size-4" />
-                {narrow ? null : t("oversight.map.import")}
-              </Button>
-              {view.figures === "coverage" ? (
-                <Button
-                  aria-label={
-                    narrow
-                      ? t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")
-                      : undefined
-                  }
-                  aria-describedby="coverage-draw-help"
-                  aria-pressed={drawingNow}
-                  isDisabled={!coverage}
-                  isIconOnly={narrow}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => {
-                    setSheet(null);
-                    setDrawing((on) => !on);
-                  }}
-                >
-                  <Pencil aria-hidden className="size-4" />
-                  {narrow
-                    ? null
-                    : t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")}
-                </Button>
-              ) : null}
-              {narrow ? null : (
-                <Button
-                  aria-pressed={layersOpen}
-                  size="sm"
-                  variant={layersOpen ? "primary" : "secondary"}
-                  onPress={() => setLayersOpen((v) => !v)}
-                >
-                  <Layers3Diagonal aria-hidden className="size-4" />
-                  {t("oversight.map.layers")}
-                </Button>
-              )}
-            </div>
-          </div>
-          {drawingNow ? (
-            <p className="text-xs" id="coverage-draw-help" role="status">
-              {t("oversight.coverage.draw.hint")}
-            </p>
-          ) : view.figures === "coverage" ? (
-            // Drawing is pointer only; the ticks in the list are the keyboard's way to the same choice.
-            <p className="text-xs text-muted" id="coverage-draw-help">
-              {t("oversight.coverage.draw.keyboard")}
-            </p>
-          ) : null}
-          {narrow ? (
+  const reachPoints = useMemo<LngLat[]>(
+    () => [
+      ...(reach.data?.branches.map((b) => b.at) ?? []),
+      ...(reach.data?.areas.map((a) => a.centre) ?? []),
+    ],
+    [reach.data],
+  );
+
+  const sheetBody = (api: SurfaceApi) =>
+    selection ? (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-1 border-b border-separator px-2 pb-1">
+          <Button size="sm" variant="ghost" onPress={() => select(null)}>
+            <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("oversight.surface.sheet.back")}
+          </Button>
+        </div>
+        <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto px-3 py-3">{details}</div>
+      </div>
+    ) : (
+      <div className="flex min-h-0 flex-1 flex-col">
+        {sheetView === "list" ? listHead : null}
+        <div className="flex shrink-0 items-center gap-2 px-3 py-1.5">
+          <Segment
+            aria-label={t("oversight.surface.sheet.show")}
+            selectedKey={sheetView}
+            size="sm"
+            onSelectionChange={(key) => {
+              setSheetView(key === "layers" ? "layers" : "list");
+              if (api.sheet.snap === "peek") api.sheet.setSnap("half");
+            }}
+          >
+            <Segment.Item id="list">{t("oversight.map.inView")}</Segment.Item>
+            <Segment.Item id="layers">{t("oversight.map.layers")}</Segment.Item>
+          </Segment>
+        </div>
+        <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+          {sheetView === "list" ? (
             <>
-              {search}
-              <div className="flex flex-wrap items-center gap-2">
-                {filterRow}
-                <Button size="sm" variant="secondary" onPress={() => setSheet("layers")}>
-                  <Layers3Diagonal aria-hidden className="size-4" />
-                  {t("oversight.map.layers")}
-                </Button>
-                <Button size="sm" variant="secondary" onPress={() => setSheet("list")}>
-                  <ListUl aria-hidden className="size-4" />
-                  {t("oversight.map.inView")}
-                </Button>
-                <Button size="sm" variant="ghost" onPress={() => setSheet("legend")}>
-                  {t("oversight.map.legend.title")}
-                </Button>
-              </div>
-              {view.scope || view.sport || view.band || view.status ? counts : null}
+              {monthSlider}
+              {listBody}
             </>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              {filterRow}
-              {counts}
-            </div>
+            layers
           )}
-        </header>
-
-        {academies.isError && !data ? (
-          <div className="pointer-events-auto mx-auto w-full max-w-md rounded-surface bg-overlay p-4 shadow-overlay">
-            <LoadError onRetry={() => void academies.refetch()} />
-          </div>
-        ) : null}
-
-        {narrow ? (
-          // The zoom buttons keep the bottom end corner.
-          <div className="mt-auto me-12 pb-8">
-            {heat ? <MonthSlider heat={heat} onChange={(month) => change({ month })} /> : null}
-          </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 items-stretch gap-3">
-            <div className={`flex min-h-0 ${roomy ? "w-88" : "w-72"} shrink-0 flex-col gap-3`}>
-              <FloatPanel
-                className="min-h-24 flex-initial"
-                count={data ? n(data.matching) : undefined}
-                open={listOpen}
-                title={t("oversight.map.inView")}
-                onToggle={() => setListOpen((v) => !v)}
-              >
-                {inView}
-              </FloatPanel>
-              <FloatPanel
-                className={clsx("max-h-[45%] shrink", legendOpen ? "min-h-40" : "min-h-11")}
-                open={legendOpen}
-                title={t("oversight.map.legend.title")}
-                onToggle={() => setLegendOpen((v) => !v)}
-              >
-                {legend}
-              </FloatPanel>
-              {heat && tight ? (
-                <MonthSlider heat={heat} onChange={(month) => change({ month })} />
-              ) : null}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-end pb-8">
-              {heat && !tight ? (
-                <MonthSlider heat={heat} onChange={(month) => change({ month })} />
-              ) : null}
-            </div>
-            {layersOpen ? (
-              // The zoom buttons sit under the panel, at the map's bottom end.
-              <div className="flex min-h-0 w-80 shrink-0 flex-col pb-24">
-                <FloatPanel
-                  open
-                  className="min-h-0"
-                  title={t("oversight.map.layers")}
-                  onToggle={() => setLayersOpen(false)}
-                >
-                  {layers}
-                </FloatPanel>
-              </div>
-            ) : null}
-          </div>
-        )}
+        </div>
       </div>
+    );
 
-      {narrow && sheet ? (
-        <OverlaySheet
-          title={
-            sheet === "layers"
-              ? t("oversight.map.layers")
-              : sheet === "list"
-                ? t("oversight.map.inView")
-                : t("oversight.map.legend.title")
+  return (
+    <div className="absolute inset-0">
+      <h1 className="sr-only">{t("oversight.map.title")}</h1>
+      <TopBarView>
+        <AcademiesSwitch current="map" session={session} />
+      </TopBarView>
+      <WorkSurfaceLayout
+        endId="map-aside-panel"
+        endLabel={t("oversight.surface.aside.label")}
+        kind="map"
+        personId={session.official.id}
+        revealEnd={reveal > 0 ? String(reveal) : null}
+        sheetBody={sheetBody}
+        sheetLabel={t("oversight.surface.list.label")}
+        startId="map-list-panel"
+        startLabel={t("oversight.surface.list.label")}
+        toolbar={toolbar}
+        end={
+          <SelectionAside
+            details={details}
+            detailsLabel={t("oversight.surface.details.tab")}
+            layers={layers}
+            layersLabel={t("oversight.map.layers")}
+            tab={tab}
+            tabsLabel={t("oversight.surface.aside.label")}
+            onTab={setTab}
+          />
+        }
+        start={
+          <>
+            {listHead}
+            {monthSlider}
+            <div
+              aria-label={t("oversight.map.inView")}
+              className="scroll-fade-y min-h-0 flex-1 overflow-y-auto px-3 py-3"
+              role="region"
+              // A box that scrolls is reachable by keyboard (arrow keys scroll it once it has focus).
+              tabIndex={0}
+            >
+              {listBody}
+            </div>
+          </>
+        }
+      >
+        <LazyOversightMap
+          surface
+          ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
+          clusters={marks.clusters}
+          draw={
+            view.figures === "coverage"
+              ? {
+                  active: drawingNow,
+                  shape: drawn?.polygon ?? null,
+                  onDrawn,
+                  onCancel: () => setDrawing(false),
+                }
+              : undefined
           }
-          onClose={() => setSheet(null)}
-        >
-          {sheet === "layers" ? layers : sheet === "list" ? inView : legend}
-        </OverlaySheet>
-      ) : null}
+          fallback={<MapFailed />}
+          fitKey={`${session.authority.id}|${data ? data.areas.map((a) => a.areaId).join() : ""}`}
+          flush
+          focus={focus}
+          keepInView={selection ? pointOf(selection) : null}
+          legend={legendLine}
+          levels={marks.levels}
+          padding={{ top: 72, bottom: 72, start: 72, end: 72 }}
+          pins={marks.pins}
+          reachPoints={reachPoints}
+          selectedKey={selection ? markKey(selection) : null}
+          shapes={marks.shapes}
+          view={session.profile.map}
+          wide={marks.wide}
+          onBounds={setBounds}
+          onSelect={onSelect}
+        />
+      </WorkSurfaceLayout>
+
       {dialog === "export" ? (
         <ExportSheet
           layerName={figureName}

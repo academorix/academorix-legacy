@@ -130,6 +130,7 @@ export function MapFilters({
   ];
   return (
     <Filters
+      chips={false}
       filters={filters}
       onClearAll={() => onChange({ scope: null, sport: null, band: null, status: null })}
     />

@@ -1,6 +1,7 @@
 // Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/crud/filter-bar.tsx and the FiltersPopover of apps/console/src/components/dashboard/layout/page-shell.tsx)
 import { Sliders } from "@gravity-ui/icons";
 import { Button, Popover, Tag, TagGroup } from "@heroui/react";
+import { clsx } from "clsx";
 import { useState } from "react";
 
 import { OverlaySheet, usePhone } from "@/components/overlay";
@@ -56,11 +57,18 @@ export function Filters({
   filters,
   onClearAll,
   className,
+  chips = true,
 }: {
   filters: readonly ResourceFilter[];
   /** "Clear all": every filter back to `ALL` (the page may clear its search with it). */
   onClearAll: () => void;
   className?: string;
+  /**
+   * Show the active filters as removable chips beside the button. A work surface's toolbar
+   * (UI standard W4) never shows a row of chips: the one Filters menu holds them, with the count,
+   * and "Clear all" sits inside it.
+   */
+  chips?: boolean;
 }) {
   const t = useT();
   const phone = usePhone();
@@ -84,11 +92,19 @@ export function Filters({
           onChange={(id) => f.onChange(id ?? ALL)}
         />
       ))}
+      {!chips && active.length ? (
+        <Button size="sm" variant="ghost" onPress={onClearAll}>
+          {t("oversight.kit.filters.clearAll")}
+        </Button>
+      ) : null}
     </div>
   );
 
   return (
-    <div className={className ?? "flex min-w-0 flex-wrap items-center gap-2"} data-slot="filters">
+    <div
+      className={className ?? clsx("flex min-w-0 items-center gap-2", chips && "flex-wrap")}
+      data-slot="filters"
+    >
       {offered.length === 0 ? null : phone ? (
         <>
           <Button aria-label={name} size="sm" variant="secondary" onPress={() => setOpen(true)}>
@@ -122,7 +138,7 @@ export function Filters({
           </Popover.Content>
         </Popover>
       )}
-      {active.length ? (
+      {chips && active.length ? (
         <>
           <TagGroup
             aria-label={t("oversight.kit.filters.activeLabel")}

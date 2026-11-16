@@ -1,15 +1,12 @@
-import { ChevronDown, ChevronUp } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
-import { clsx } from "clsx";
-import { useId, type ReactNode } from "react";
+import { Chip } from "@heroui/react";
+import type { ReactNode } from "react";
 
 import { InlineHelp, LockedReason } from "@/components/kit-console/inline-help";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * Parts the map workspace's panels share. A panel that floats over the map is a plain overlay
- * surface with the overlay shadow: ui.md keeps glass for the top bar, the bulk bar and the
- * scrim, so nothing here is translucent or blurred.
+ * Parts the map's panels share (the sidebar and the aside are docked, never floating: the
+ * work-surface layout, `components/work-surface/`).
  */
 
 /** A titled part inside a floating panel (the panel is the surface; this adds no second one). */
@@ -29,81 +26,6 @@ export function Block({
         {aside}
       </header>
       {children}
-    </section>
-  );
-}
-
-/** A panel floating over the map: its title, a fold button, and a body that scrolls in itself. */
-export function FloatPanel({
-  title,
-  count,
-  aside,
-  open,
-  onToggle,
-  className,
-  children,
-}: {
-  title: string;
-  /** A small number beside the title. */
-  count?: ReactNode;
-  aside?: ReactNode;
-  open: boolean;
-  onToggle: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  const { t } = useI18n();
-  const body = useId();
-  return (
-    <section
-      aria-label={title}
-      className={clsx(
-        "pointer-events-auto flex min-h-0 flex-col rounded-surface bg-overlay shadow-overlay",
-        className,
-      )}
-    >
-      <header className="flex shrink-0 items-center gap-2 px-3 py-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {count !== undefined ? (
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{count}</Chip.Label>
-          </Chip>
-        ) : null}
-        <span className="ms-auto flex items-center gap-1">
-          {aside}
-          <Button
-            isIconOnly
-            aria-controls={open ? body : undefined}
-            aria-expanded={open}
-            aria-label={
-              open
-                ? t("oversight.map.panel.fold", { name: title })
-                : t("oversight.map.panel.unfold", { name: title })
-            }
-            size="sm"
-            variant="ghost"
-            onPress={onToggle}
-          >
-            {open ? (
-              <ChevronUp aria-hidden className="size-4" />
-            ) : (
-              <ChevronDown aria-hidden className="size-4" />
-            )}
-          </Button>
-        </span>
-      </header>
-      {open ? (
-        <div
-          aria-label={title}
-          className="scroll-fade-y min-h-0 flex-1 overflow-y-auto border-t border-separator px-3 pt-3 pb-4"
-          id={body}
-          role="region"
-          // A box that scrolls is reachable by keyboard (arrow keys scroll it once it has focus).
-          tabIndex={0}
-        >
-          {children}
-        </div>
-      ) : null}
     </section>
   );
 }

@@ -101,7 +101,15 @@ function useHiddenWords() {
         : t("oversight.heat.legend.hidden");
 }
 
-function CellCard({ cell, index, view }: { cell: HeatCell; index: number; view: HeatmapView }) {
+export function CellCard({
+  cell,
+  index,
+  view,
+}: {
+  cell: HeatCell;
+  index: number;
+  view: HeatmapView;
+}) {
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
@@ -481,8 +489,6 @@ export function HeatFigures({
   const { t } = useI18n();
   const { date } = useFmt();
   const areaColumns = useAreaColumns();
-  const cell = view.cells.find((c) => c.id === cellId);
-  const cellIndex = cell ? view.cells.filter((c) => c.areaId === cell.areaId).indexOf(cell) + 1 : 0;
   return (
     <div className="space-y-5">
       {view.nextMonthOn ? (
@@ -494,14 +500,10 @@ export function HeatFigures({
           })}
         />
       ) : null}
-      {/* Said aloud when a cell is chosen from the list, where the card is not in view. */}
-      <div aria-live="polite">
-        {cell ? (
-          <CellCard cell={cell} index={cellIndex} view={view} />
-        ) : view.cells.length ? (
-          <p className="text-sm text-muted">{t("oversight.heat.cell.pick.body")}</p>
-        ) : null}
-      </div>
+      {/* A chosen cell's figures are in the aside's Details; this says where they are. */}
+      {view.cells.length ? (
+        <p className="text-xs text-muted">{t("oversight.heat.cell.pick.body")}</p>
+      ) : null}
       {view.cells.length ? <CellsPanel cellId={cellId} view={view} onPick={onPick} /> : null}
       <QueryState query={byArea} rows={4}>
         {(areas) =>

@@ -58,7 +58,7 @@
   {
     "key": "booking.dateGone",
     "en": "That date is no longer open for booking. Pick another date.",
-    "ar": "لم يعد هذا الموعد متاحًا للحجز. اختر موعدًا آخر.",
+    "ar": "لم يعد هذا الموعد متاحًا للحجز. اختاروا موعدًا آخر.",
     "ru": "На эту дату запись уже закрыта. Выберите другую дату.",
     "where": ["booking/trial"],
     "limit": 100
@@ -114,7 +114,7 @@
   {
     "key": "booking.noDateSuitsMeta",
     "en": "Get in touch and the academy will find you a time.",
-    "ar": "تواصل معنا وستجد لك الأكاديمية وقتًا مناسبًا.",
+    "ar": "تواصلوا معنا وستجد لكم الأكاديمية وقتًا مناسبًا.",
     "ru": "Свяжитесь с нами, и академия подберёт для вас время.",
     "where": ["booking/trial"],
     "limit": 90
@@ -130,7 +130,7 @@
   {
     "key": "booking.noTrials",
     "en": "There are no trial dates right now. Get in touch and the academy will tell you when the next one opens.",
-    "ar": "لا توجد مواعيد لحصص تجريبية حاليًا. تواصل معنا وستخبرك الأكاديمية عند فتح الموعد القادم.",
+    "ar": "لا توجد مواعيد لحصص تجريبية حاليًا. تواصلوا معنا وستخبركم الأكاديمية عند فتح الموعد القادم.",
     "ru": "Сейчас нет дат пробных занятий. Свяжитесь с нами, и академия сообщит, когда откроется следующая.",
     "where": ["booking/trial"],
     "limit": 170
@@ -154,7 +154,7 @@
   {
     "key": "booking.registerHandOff",
     "en": "You register on {name}'s own registration page. Choose {group} there.",
-    "ar": "يتم التسجيل على صفحة التسجيل الخاصة بـ{name}. اختر هناك مجموعة {group}.",
+    "ar": "يتم التسجيل على صفحة التسجيل الخاصة بـ{name}. اختاروا هناك مجموعة {group}.",
     "ru": "Регистрация проходит на странице {name}. Выберите там группу «{group}».",
     "where": ["booking/register"],
     "limit": 120
@@ -162,7 +162,7 @@
   {
     "key": "booking.registerLead",
     "en": "Choose a group, then register with {name}.",
-    "ar": "اختر مجموعة، ثم سجّل لدى {name}.",
+    "ar": "اختاروا مجموعة، ثم سجّلوا لدى {name}.",
     "ru": "Выберите группу, затем зарегистрируйтесь в {name}.",
     "where": ["booking/register"],
     "limit": 80
@@ -170,7 +170,7 @@
   {
     "key": "booking.registerTitle",
     "en": "Register for a place",
-    "ar": "سجّل للحصول على مكان",
+    "ar": "سجّلوا للحصول على مكان",
     "ru": "Регистрация в группу",
     "where": ["booking/register"],
     "limit": 40
@@ -178,7 +178,7 @@
   {
     "key": "booking.stepBook",
     "en": "Book your place",
-    "ar": "احجز مكانك",
+    "ar": "احجزوا مكانكم",
     "ru": "Запишитесь",
     "where": ["booking/trial"],
     "limit": 40
@@ -194,7 +194,7 @@
   {
     "key": "booking.stepPickDate",
     "en": "Pick a date",
-    "ar": "اختر موعدًا",
+    "ar": "اختاروا موعدًا",
     "ru": "Выберите дату",
     "where": ["booking/trial"],
     "limit": 40
@@ -202,7 +202,7 @@
   {
     "key": "booking.stepPickGroup",
     "en": "Pick a group",
-    "ar": "اختر مجموعة",
+    "ar": "اختاروا مجموعة",
     "ru": "Выберите группу",
     "where": ["booking/register"],
     "limit": 40
@@ -226,7 +226,7 @@
   {
     "key": "booking.trialHandOff",
     "en": "You book on {name}'s own booking page. Choose {date} there.",
-    "ar": "يتم الحجز على صفحة الحجز الخاصة بـ{name}. اختر هناك موعد {date}.",
+    "ar": "يتم الحجز على صفحة الحجز الخاصة بـ{name}. اختاروا هناك موعد {date}.",
     "ru": "Запись проходит на странице {name}. Выберите там дату: {date}.",
     "where": ["booking/trial"],
     "limit": 110
@@ -234,7 +234,7 @@
   {
     "key": "booking.trialLead",
     "en": "Pick a date that suits you, then book your place with {name}.",
-    "ar": "اختر الموعد الذي يناسبك، ثم احجز مكانك لدى {name}.",
+    "ar": "اختاروا الموعد الذي يناسبكم، ثم احجزوا مكانكم لدى {name}.",
     "ru": "Выберите удобную дату, затем запишитесь в {name}.",
     "where": ["booking/trial"],
     "limit": 100
@@ -242,7 +242,7 @@
   {
     "key": "booking.trialTitle",
     "en": "Book a trial session",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Запись на пробное занятие",
     "where": ["booking/trial"],
     "limit": 40
@@ -250,7 +250,7 @@
   {
     "key": "booking.waysTitle",
     "en": "Talk to us",
-    "ar": "تحدّث إلينا",
+    "ar": "تحدّثوا إلينا",
     "ru": "Свяжитесь с нами",
     "where": ["booking/parts"],
     "limit": 40
@@ -282,7 +282,7 @@
   {
     "key": "content.bookHere",
     "en": "Book a trial here",
-    "ar": "احجز حصة تجريبية هنا",
+    "ar": "احجزوا حصة تجريبية هنا",
     "ru": "Записаться на пробное занятие здесь",
     "where": ["generated/branch"],
     "limit": 80
@@ -290,7 +290,7 @@
   {
     "key": "content.bookHere.free",
     "en": "Book a free trial here",
-    "ar": "احجز حصة تجريبية مجانية هنا",
+    "ar": "احجزوا حصة تجريبية مجانية هنا",
     "ru": "Записаться на бесплатное пробное занятие здесь",
     "where": ["generated/branch"],
     "limit": 80
@@ -298,7 +298,7 @@
   {
     "key": "content.bookTrial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное",
     "where": ["generated/branch", "generated/programme"],
     "limit": 60
@@ -306,7 +306,7 @@
   {
     "key": "content.bookTrial.free",
     "en": "Book a free trial",
-    "ar": "احجز حصة تجريبية مجانية",
+    "ar": "احجزوا حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное занятие",
     "where": ["generated/branch", "generated/programme"],
     "limit": 60
@@ -372,7 +372,7 @@
   {
     "key": "content.chooseSport",
     "en": "Choose a sport",
-    "ar": "اختر رياضة",
+    "ar": "اختاروا رياضة",
     "ru": "Выберите вид спорта",
     "where": ["sections/programmes"],
     "limit": 40
@@ -428,7 +428,7 @@
   {
     "key": "content.contactEyebrow",
     "en": "Contact",
-    "ar": "تواصل معنا",
+    "ar": "تواصلوا معنا",
     "ru": "Контакты",
     "where": ["generated/branch"],
     "limit": 40
@@ -444,7 +444,7 @@
   {
     "key": "content.ctaBody",
     "en": "Choose a date and come to a session.",
-    "ar": "اختر موعدًا وتعال إلى حصة.",
+    "ar": "اختاروا موعدًا وتعالوا إلى حصة.",
     "ru": "Выберите дату и приходите на занятие.",
     "where": ["generated/branch"],
     "limit": 50
@@ -564,7 +564,7 @@
   {
     "key": "content.galleryNote",
     "en": "Every picture is checked before it goes up. It shows no people, or only children whose families said yes to photos on this website.",
-    "ar": "نراجع كل صورة قبل نشرها. لا تظهر فيها أي أشخاص، أو تظهر فقط أطفال وافقت عائلاتهم على نشر صورهم في هذا الموقع.",
+    "ar": "نراجع كل صورة قبل نشرها. لا يظهر فيها أشخاص، أو يظهر فيها فقط أطفال وافقت عائلاتهم على نشر صورهم في هذا الموقع.",
     "ru": "Каждую фотографию мы проверяем перед публикацией. На ней нет людей или есть только дети, чьи семьи разрешили публиковать их фото на этом сайте.",
     "where": ["sections/gallery"],
     "limit": 230
@@ -660,7 +660,7 @@
   {
     "key": "content.nextTrialsNote",
     "en": "Pick a date. We confirm within one working day.",
-    "ar": "اختر موعدًا، وسنؤكد حجزك خلال يوم عمل واحد.",
+    "ar": "اختاروا موعدًا، وسنؤكد حجزكم خلال يوم عمل واحد.",
     "ru": "Выберите дату. Мы подтвердим запись в течение рабочего дня.",
     "where": ["generated/programme"],
     "limit": 100
@@ -692,7 +692,7 @@
   {
     "key": "content.openPhoto",
     "en": "Open photo {n}: {alt}",
-    "ar": "افتح الصورة {n}: {alt}",
+    "ar": "افتحوا الصورة {n}: {alt}",
     "ru": "Открыть фото {n}: {alt}",
     "where": ["sections/gallery"],
     "limit": 40
@@ -940,7 +940,7 @@
   {
     "key": "content.takedownBody",
     "en": "Tell us and it comes off this website within the hour. If you change your mind about photos in the family app, the same happens on its own.",
-    "ar": "أخبرنا وسنحذفها من هذا الموقع خلال ساعة. وإذا غيّرت رأيك بشأن الصور في تطبيق العائلة، تُحذف تلقائيًا.",
+    "ar": "أخبرونا وسنحذفها من هذا الموقع خلال ساعة. وإذا غيّرتم رأيكم بشأن الصور في تطبيق العائلة، تُحذف تلقائيًا.",
     "ru": "Напишите нам, и мы уберём её с сайта в течение часа. Если вы передумаете насчёт фото в семейном приложении, это произойдёт само.",
     "where": ["sections/gallery"],
     "limit": 230
@@ -948,7 +948,7 @@
   {
     "key": "content.takedownTitle",
     "en": "Want a photo taken down?",
-    "ar": "هل تريد حذف صورة؟",
+    "ar": "هل تريدون حذف صورة؟",
     "ru": "Хотите убрать фотографию?",
     "where": ["sections/gallery"],
     "limit": 40
@@ -1119,7 +1119,7 @@
   {
     "key": "forms.aboutChild",
     "en": "About your child",
-    "ar": "عن طفلك",
+    "ar": "عن طفلكم",
     "ru": "О ребёнке",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -1127,7 +1127,7 @@
   {
     "key": "forms.aboutYou",
     "en": "About you",
-    "ar": "عنك",
+    "ar": "عنكم",
     "ru": "О вас",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -1135,7 +1135,7 @@
   {
     "key": "forms.addCalendar",
     "en": "Add to calendar",
-    "ar": "أضف إلى التقويم",
+    "ar": "أضيفوا إلى التقويم",
     "ru": "Добавить в календарь",
     "where": ["booking-forms/trial"],
     "limit": 40
@@ -1229,7 +1229,7 @@
   {
     "key": "forms.askAnother",
     "en": "Ask another question",
-    "ar": "اطرح سؤالًا آخر",
+    "ar": "اطرحوا سؤالًا آخر",
     "ru": "Задать ещё вопрос",
     "where": ["widgets/forms-enquiry"],
     "limit": 40
@@ -1237,7 +1237,7 @@
   {
     "key": "forms.askNew",
     "en": "Didn't get a code, or it expired? Ask for a new one.",
-    "ar": "لم يصلك الرمز أو انتهت صلاحيته؟ اطلب رمزًا جديدًا.",
+    "ar": "لم يصلكم الرمز أو انتهت صلاحيته؟ اطلبوا رمزًا جديدًا.",
     "ru": "Код не пришёл или истёк? Запросите новый.",
     "where": ["booking-forms/code-form"],
     "limit": 90
@@ -1245,7 +1245,7 @@
   {
     "key": "forms.askTitle",
     "en": "Ask us a question",
-    "ar": "اسألنا",
+    "ar": "اسألونا",
     "ru": "Задайте нам вопрос",
     "where": ["booking-forms/enquiry-form"],
     "limit": 40
@@ -1284,7 +1284,7 @@
   {
     "key": "forms.bookAgain",
     "en": "Book a trial again",
-    "ar": "احجز حصة تجريبية من جديد",
+    "ar": "احجزوا حصة تجريبية من جديد",
     "ru": "Записаться на пробное снова",
     "where": ["booking-forms/trial"],
     "limit": 60
@@ -1292,7 +1292,7 @@
   {
     "key": "forms.bookAgain.free",
     "en": "Book a free trial again",
-    "ar": "احجز حصة تجريبية مجانية من جديد",
+    "ar": "احجزوا حصة تجريبية مجانية من جديد",
     "ru": "Записаться на пробное занятие снова",
     "where": ["booking-forms/trial"],
     "limit": 60
@@ -1300,7 +1300,7 @@
   {
     "key": "forms.bookDifferent",
     "en": "Book a different trial",
-    "ar": "احجز حصة تجريبية أخرى",
+    "ar": "احجزوا حصة تجريبية أخرى",
     "ru": "Записаться на другое пробное занятие",
     "where": ["booking-forms/trial"],
     "limit": 60
@@ -1308,7 +1308,7 @@
   {
     "key": "forms.bookInstead",
     "en": "Book {day} instead",
-    "ar": "احجز يوم {day} بدلًا من ذلك",
+    "ar": "احجزوا يوم {day} بدلًا من ذلك",
     "ru": "Записаться на {day}",
     "where": ["booking-forms/trial"],
     "limit": 50
@@ -1316,7 +1316,7 @@
   {
     "key": "forms.bookedBring",
     "en": "Bring sports clothes, trainers and a water bottle. Can't come? Reply to the email to free the place.",
-    "ar": "أحضر ملابس رياضية وحذاءً رياضيًا وقارورة ماء. لا تستطيع الحضور؟ ردّ على البريد لنحرّر المكان.",
+    "ar": "أحضروا ملابس رياضية وحذاءً رياضيًا وقارورة ماء. لا تستطيعون الحضور؟ ردّوا على البريد لنحرّر المكان.",
     "ru": "Возьмите спортивную одежду, кроссовки и бутылку воды. Не сможете прийти? Ответьте на письмо, чтобы освободить место.",
     "where": ["booking-forms/trial"],
     "limit": 190
@@ -1332,7 +1332,7 @@
   {
     "key": "forms.bookedTitle",
     "en": "Your place is booked",
-    "ar": "حُجز مكانك",
+    "ar": "حُجز مكانكم",
     "ru": "Место забронировано",
     "where": ["booking-forms/trial"],
     "limit": 40
@@ -1393,7 +1393,7 @@
   {
     "key": "forms.call",
     "en": "Call {phone}",
-    "ar": "اتصل على {phone}",
+    "ar": "اتصلوا على {phone}",
     "ru": "Позвонить: {phone}",
     "where": [
       "booking-forms/code-form",
@@ -1408,7 +1408,7 @@
   {
     "key": "forms.callUs",
     "en": "Call us",
-    "ar": "اتصل بنا",
+    "ar": "اتصلوا بنا",
     "ru": "Позвонить нам",
     "where": ["booking-forms/code-form"],
     "limit": 40
@@ -1440,7 +1440,7 @@
   {
     "key": "forms.changedMind",
     "en": "Changed your mind? Reply to the email or call {phone}. We keep these details for 12 months unless your child joins.",
-    "ar": "غيّرت رأيك؟ ردّ على البريد الإلكتروني أو اتصل على {phone}. نحتفظ بهذه البيانات 12 شهرًا ما لم ينضم طفلك.",
+    "ar": "غيّرتم رأيكم؟ ردّوا على البريد الإلكتروني أو اتصلوا على {phone}. نحتفظ بهذه البيانات 12 شهرًا ما لم ينضم طفلكم.",
     "ru": "Передумали? Ответьте на письмо или позвоните: {phone}. Мы храним эти данные 12 месяцев, если ребёнок не присоединится.",
     "where": ["booking-forms/trial"],
     "limit": 190
@@ -1448,7 +1448,7 @@
   {
     "key": "forms.changedMindNoPhone",
     "en": "Changed your mind? Reply to the email. We keep these details for 12 months unless your child joins.",
-    "ar": "غيّرت رأيك؟ ردّ على البريد الإلكتروني. نحتفظ بهذه البيانات 12 شهرًا ما لم ينضم طفلك.",
+    "ar": "غيّرتم رأيكم؟ ردّوا على البريد الإلكتروني. نحتفظ بهذه البيانات 12 شهرًا ما لم ينضم طفلكم.",
     "ru": "Передумали? Ответьте на письмо. Мы храним эти данные 12 месяцев, если ребёнок не присоединится.",
     "where": ["booking-forms/trial"],
     "limit": 160
@@ -1464,7 +1464,7 @@
   {
     "key": "forms.checkEmail",
     "en": "Check your email",
-    "ar": "تحقق من بريدك الإلكتروني",
+    "ar": "تحققوا من بريدكم الإلكتروني",
     "ru": "Проверьте почту",
     "where": ["booking-forms/code-form"],
     "limit": 40
@@ -1472,7 +1472,7 @@
   {
     "key": "forms.checkFailed",
     "en": "The security check didn't pass. Try again, or call {phone}.",
-    "ar": "لم ينجح فحص الأمان. حاول مرة أخرى أو اتصل على {phone}.",
+    "ar": "لم ينجح فحص الأمان. حاولوا مرة أخرى أو اتصلوا على {phone}.",
     "ru": "Проверка безопасности не пройдена. Попробуйте ещё раз или позвоните: {phone}.",
     "where": [
       "booking-forms/details-form",
@@ -1484,7 +1484,7 @@
   {
     "key": "forms.checkFailedNoPhone",
     "en": "The security check didn't pass. Try again.",
-    "ar": "لم ينجح فحص الأمان. حاول مرة أخرى.",
+    "ar": "لم ينجح فحص الأمان. حاولوا مرة أخرى.",
     "ru": "Проверка безопасности не пройдена. Попробуйте ещё раз.",
     "where": [
       "booking-forms/details-form",
@@ -1496,7 +1496,7 @@
   {
     "key": "forms.checkPhone",
     "en": "Check your phone",
-    "ar": "تحقق من هاتفك",
+    "ar": "تحققوا من هاتفكم",
     "ru": "Проверьте телефон",
     "where": ["booking-forms/code-form"],
     "limit": 40
@@ -1504,7 +1504,7 @@
   {
     "key": "forms.checked",
     "en": "Checked. You can send now.",
-    "ar": "تم الفحص. يمكنك الإرسال الآن.",
+    "ar": "تم الفحص. يمكنكم الإرسال الآن.",
     "ru": "Проверено. Можно отправлять.",
     "where": [
       "booking-forms/day-card",
@@ -1538,7 +1538,7 @@
   {
     "key": "forms.childAgeQ",
     "en": "Your child's age",
-    "ar": "عمر طفلك",
+    "ar": "عمر طفلكم",
     "ru": "Возраст ребёнка",
     "where": ["booking-forms/trial-start"],
     "limit": 40
@@ -1554,7 +1554,7 @@
   {
     "key": "forms.choose",
     "en": "Choose",
-    "ar": "اختر",
+    "ar": "اختاروا",
     "ru": "Выберите",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -1562,7 +1562,7 @@
   {
     "key": "forms.chooseAge",
     "en": "Choose an age",
-    "ar": "اختر العمر",
+    "ar": "اختاروا العمر",
     "ru": "Выберите возраст",
     "where": ["booking-forms/details-form"],
     "limit": 40
@@ -1570,7 +1570,7 @@
   {
     "key": "forms.chooseYear",
     "en": "Choose a year",
-    "ar": "اختر السنة",
+    "ar": "اختاروا السنة",
     "ru": "Выберите год",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -1638,7 +1638,7 @@
   {
     "key": "forms.confirmNote",
     "en": "When you confirm, your request goes to {name}. They reply within one working day to confirm your place.",
-    "ar": "عند التأكيد يصل طلبك إلى {name}، ويردّون خلال يوم عمل واحد لتأكيد مكانك.",
+    "ar": "عند التأكيد يصل طلبكم إلى {name}، ويردّون خلال يوم عمل واحد لتأكيد مكانكم.",
     "ru": "После подтверждения заявка уйдёт в {name}. Вам ответят в течение одного рабочего дня, чтобы подтвердить место.",
     "where": [
       "booking-forms/code-form",
@@ -1652,7 +1652,7 @@
   {
     "key": "forms.confirmNoteAuto",
     "en": "When you confirm, your place is booked while places are open.",
-    "ar": "عند التأكيد يُحجز مكانك ما دامت الأماكن متاحة.",
+    "ar": "عند التأكيد يُحجز مكانكم ما دامت الأماكن متاحة.",
     "ru": "После подтверждения место бронируется, пока есть свободные места.",
     "where": ["booking-forms/trial"],
     "limit": 110
@@ -1660,7 +1660,7 @@
   {
     "key": "forms.confirmPerson",
     "en": "Confirm you're a person",
-    "ar": "أكّد أنك شخص حقيقي",
+    "ar": "أكّدوا أنكم أشخاص حقيقيون",
     "ru": "Подтвердите, что вы человек",
     "where": [
       "booking-forms/details-form",
@@ -1688,7 +1688,7 @@
   {
     "key": "forms.contactBoth",
     "en": "Give an email, a mobile number or both. We answer on the one you prefer.",
-    "ar": "أدخل بريدًا إلكترونيًا أو رقم جوال أو كليهما. نردّ على الوسيلة التي تفضّلها.",
+    "ar": "أدخلوا بريدًا إلكترونيًا أو رقم جوال أو كليهما. نردّ على الوسيلة التي تفضّلونها.",
     "ru": "Укажите почту, номер мобильного или оба. Мы ответим тем способом, который вам удобнее.",
     "where": ["booking-forms/enquiry-form"],
     "limit": 120
@@ -1696,7 +1696,7 @@
   {
     "key": "forms.contactHint",
     "en": "Give an email, a mobile number or both.",
-    "ar": "أدخل بريدًا إلكترونيًا أو رقم جوال أو كليهما.",
+    "ar": "أدخلوا بريدًا إلكترونيًا أو رقم جوال أو كليهما.",
     "ru": "Укажите почту, мобильный номер или и то и другое.",
     "where": ["booking-forms/details-form"],
     "limit": 80
@@ -1755,7 +1755,7 @@
   {
     "key": "forms.details",
     "en": "Your details",
-    "ar": "بياناتك",
+    "ar": "بياناتكم",
     "ru": "Ваши данные",
     "where": [
       "booking-forms/details-form",
@@ -1784,7 +1784,7 @@
   {
     "key": "forms.doneTitle",
     "en": "Your request is with {name}",
-    "ar": "طلبك الآن لدى {name}",
+    "ar": "طلبكم الآن لدى {name}",
     "ru": "Ваша заявка у {name}",
     "where": ["booking-forms/register", "booking-forms/trial", "widgets/forms-register"],
     "limit": 50
@@ -1792,7 +1792,7 @@
   {
     "key": "forms.dupOn",
     "en": "You sent it on {date}, so we didn't send it twice. {name} replies within one working day.",
-    "ar": "أرسلته يوم {date}، لذا لم نرسله مرتين. ترد {name} خلال يوم عمل واحد.",
+    "ar": "أرسلتموه يوم {date}، لذا لم نرسله مرتين. ترد {name} خلال يوم عمل واحد.",
     "ru": "Вы отправили её {date}, поэтому второй раз мы её не отправили. {name} ответит в течение одного рабочего дня.",
     "where": ["booking-forms/trial"],
     "limit": 180
@@ -1808,7 +1808,7 @@
   {
     "key": "forms.dupToday",
     "en": "You sent it at {time} today, so we didn't send it twice. {name} replies within one working day.",
-    "ar": "أرسلته اليوم الساعة {time}، لذا لم نرسله مرتين. ترد {name} خلال يوم عمل واحد.",
+    "ar": "أرسلتموه اليوم الساعة {time}، لذا لم نرسله مرتين. ترد {name} خلال يوم عمل واحد.",
     "ru": "Вы отправили её сегодня в {time}, поэтому второй раз мы её не отправили. {name} ответит в течение одного рабочего дня.",
     "where": ["booking-forms/trial"],
     "limit": 190
@@ -1832,7 +1832,7 @@
   {
     "key": "forms.emailNeedsEmail",
     "en": "Add an email to get the code by email.",
-    "ar": "أضف بريدًا إلكترونيًا لاستلام الرمز بالبريد.",
+    "ar": "أضيفوا بريدًا إلكترونيًا لاستلام الرمز بالبريد.",
     "ru": "Добавьте почту, чтобы получить код письмом.",
     "where": ["booking-forms/details-form", "booking-forms/register-form"],
     "limit": 80
@@ -1864,7 +1864,7 @@
   {
     "key": "forms.eqDoneTitle",
     "en": "We have your question",
-    "ar": "وصلنا سؤالك",
+    "ar": "وصلنا سؤالكم",
     "ru": "Мы получили ваш вопрос",
     "where": ["widgets/forms-enquiry"],
     "limit": 40
@@ -1872,7 +1872,7 @@
   {
     "key": "forms.errors.age_invalid",
     "en": "Choose an age.",
-    "ar": "اختر العمر.",
+    "ar": "اختاروا العمر.",
     "ru": "Выберите возраст.",
     "where": [
       "booking-forms/details-form",
@@ -1884,7 +1884,7 @@
   {
     "key": "forms.errors.answer_invalid",
     "en": "Check your answers to the academy's questions.",
-    "ar": "راجع إجاباتك عن أسئلة الأكاديمية.",
+    "ar": "راجعوا إجاباتكم عن أسئلة الأكاديمية.",
     "ru": "Проверьте ответы на вопросы академии.",
     "where": [
       "booking-forms/details-form",
@@ -1896,7 +1896,7 @@
   {
     "key": "forms.errors.answer_missing",
     "en": "Answer this question.",
-    "ar": "أجب عن هذا السؤال.",
+    "ar": "أجيبوا عن هذا السؤال.",
     "ru": "Ответьте на этот вопрос.",
     "where": [
       "booking-forms/details-form",
@@ -1908,7 +1908,7 @@
   {
     "key": "forms.errors.birth_year_invalid",
     "en": "Choose a year of birth.",
-    "ar": "اختر سنة الميلاد.",
+    "ar": "اختاروا سنة الميلاد.",
     "ru": "Выберите год рождения.",
     "where": [
       "booking-forms/details-form",
@@ -1920,7 +1920,7 @@
   {
     "key": "forms.errors.channel_unavailable",
     "en": "Choose how to get your code.",
-    "ar": "اختر طريقة استلام الرمز.",
+    "ar": "اختاروا طريقة استلام الرمز.",
     "ru": "Выберите, как получить код.",
     "where": [
       "booking-forms/details-form",
@@ -1932,7 +1932,7 @@
   {
     "key": "forms.errors.consent_missing",
     "en": "Tick this line to send the form. Only a parent or guardian can register a child.",
-    "ar": "ضع علامة على هذا السطر لإرسال النموذج. لا يسجّل الطفل إلا وليّ أمره.",
+    "ar": "ضعوا علامة على هذا السطر لإرسال النموذج. لا يسجّل الطفل إلا وليّ أمره.",
     "ru": "Отметьте эту строку, чтобы отправить форму. Записать ребёнка может только родитель или опекун.",
     "where": [
       "booking-forms/details-form",
@@ -1944,7 +1944,7 @@
   {
     "key": "forms.errors.contact_missing",
     "en": "Give an email or a mobile number.",
-    "ar": "أدخل بريدًا إلكترونيًا أو رقم جوال.",
+    "ar": "أدخلوا بريدًا إلكترونيًا أو رقم جوال.",
     "ru": "Укажите почту или мобильный номер.",
     "where": [
       "booking-forms/details-form",
@@ -1956,7 +1956,7 @@
   {
     "key": "forms.errors.email_invalid",
     "en": "Enter an email like name@example.com.",
-    "ar": "أدخل بريدًا إلكترونيًا مثل name@example.com.",
+    "ar": "أدخلوا بريدًا إلكترونيًا مثل name@example.com.",
     "ru": "Введите почту в виде name@example.com.",
     "where": [
       "booking-forms/details-form",
@@ -1968,7 +1968,7 @@
   {
     "key": "forms.errors.first_name_long",
     "en": "Use 40 characters or fewer for the first name.",
-    "ar": "استخدم 40 حرفًا أو أقل للاسم الأول.",
+    "ar": "استخدموا 40 حرفًا أو أقل للاسم الأول.",
     "ru": "Имя: не больше 40 символов.",
     "where": [
       "booking-forms/details-form",
@@ -1980,7 +1980,7 @@
   {
     "key": "forms.errors.message_long",
     "en": "Use 1,000 characters or fewer.",
-    "ar": "استخدم 1000 حرف أو أقل.",
+    "ar": "استخدموا 1000 حرف أو أقل.",
     "ru": "Не больше 1 000 символов.",
     "where": [
       "booking-forms/details-form",
@@ -1992,7 +1992,7 @@
   {
     "key": "forms.errors.name_long",
     "en": "Use 80 characters or fewer.",
-    "ar": "استخدم 80 حرفًا أو أقل.",
+    "ar": "استخدموا 80 حرفًا أو أقل.",
     "ru": "Не больше 80 символов.",
     "where": [
       "booking-forms/details-form",
@@ -2004,7 +2004,7 @@
   {
     "key": "forms.errors.name_missing",
     "en": "Enter your name.",
-    "ar": "أدخل اسمك.",
+    "ar": "أدخلوا اسمكم.",
     "ru": "Введите имя.",
     "where": [
       "booking-forms/details-form",
@@ -2016,7 +2016,7 @@
   {
     "key": "forms.errors.phone_invalid",
     "en": "Enter a mobile number with its country code, like +971 50 000 0000.",
-    "ar": "أدخل رقم الجوال مع رمز الدولة، مثل ‎+971 50 000 0000.",
+    "ar": "أدخلوا رقم الجوال مع رمز الدولة، مثل ‎+971 50 000 0000.",
     "ru": "Введите мобильный номер с кодом страны, например +971 50 000 0000.",
     "where": [
       "booking-forms/details-form",
@@ -2028,7 +2028,7 @@
   {
     "key": "forms.everyMinute",
     "en": "You can ask for a new code every 60 seconds.",
-    "ar": "يمكنك طلب رمز جديد كل 60 ثانية.",
+    "ar": "يمكنكم طلب رمز جديد كل 60 ثانية.",
     "ru": "Новый код можно запросить каждые 60 секунд.",
     "where": ["booking-forms/code-form"],
     "limit": 80
@@ -2036,7 +2036,7 @@
   {
     "key": "forms.expiredBody",
     "en": "Confirmation links work for 24 hours. Your request was not sent and your details were removed.",
-    "ar": "تعمل روابط التأكيد 24 ساعة. لم يُرسل طلبك وحُذفت بياناتك.",
+    "ar": "تعمل روابط التأكيد 24 ساعة. لم يُرسل طلبكم وحُذفت بياناتكم.",
     "ru": "Ссылки для подтверждения действуют 24 часа. Заявка не отправлена, ваши данные удалены.",
     "where": ["booking-forms/code-form"],
     "limit": 160
@@ -2068,7 +2068,7 @@
   {
     "key": "forms.filledTyping",
     "en": "{date} filled up while you were typing. Your details are kept. Pick another date.",
-    "ar": "اكتمل موعد {date} أثناء كتابتك. احتفظنا ببياناتك. اختر موعدًا آخر.",
+    "ar": "اكتمل موعد {date} أثناء كتابتكم. احتفظنا ببياناتكم. اختاروا موعدًا آخر.",
     "ru": "Пока вы заполняли форму, на {date} не осталось мест. Ваши данные сохранены. Выберите другую дату.",
     "where": ["booking-forms/details-form"],
     "limit": 160
@@ -2092,7 +2092,7 @@
   {
     "key": "forms.formNote",
     "en": "Next we send you a 6-digit code. Only {name} staff see these details, kept 12 months unless your child joins.",
-    "ar": "سنرسل لك الآن رمزًا من 6 أرقام. لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم ينضم طفلك.",
+    "ar": "سنرسل لكم الآن رمزًا من 6 أرقام. لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم ينضم طفلكم.",
     "ru": "Сейчас мы отправим вам 6-значный код. Эти данные видят только сотрудники {name}; мы храним их 12 месяцев, если ребёнок не присоединится.",
     "where": ["booking-forms/trial"],
     "limit": 220
@@ -2100,7 +2100,7 @@
   {
     "key": "forms.formNoteSelf",
     "en": "Next we send you a 6-digit code. Only {name} staff see these details, kept 12 months unless you join.",
-    "ar": "سنرسل لك الآن رمزًا من 6 أرقام. لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم تنضم.",
+    "ar": "سنرسل لكم الآن رمزًا من 6 أرقام. لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم تنضموا.",
     "ru": "Сейчас мы отправим вам 6-значный код. Эти данные видят только сотрудники {name}; мы храним их 12 месяцев, если вы не присоединитесь.",
     "where": ["widgets/forms-enquiry"],
     "limit": 220
@@ -2121,7 +2121,7 @@
   {
     "key": "forms.freeNote",
     "en": "Your place is confirmed by email, with the details of the session.",
-    "ar": "يصلك تأكيد المكان بالبريد الإلكتروني مع تفاصيل الحصة.",
+    "ar": "يصلكم تأكيد المكان بالبريد الإلكتروني مع تفاصيل الحصة.",
     "ru": "Подтверждение места придёт по почте вместе с подробностями занятия.",
     "where": ["booking-forms/trial"],
     "limit": 120
@@ -2129,7 +2129,7 @@
   {
     "key": "forms.freeNote.free",
     "en": "The trial is free: nothing is charged, now or at the session.",
-    "ar": "الحصة التجريبية مجانية: لا تدفع شيئًا الآن ولا في الحصة.",
+    "ar": "الحصة التجريبية مجانية: لا تدفعون شيئًا الآن ولا في الحصة.",
     "ru": "Пробное занятие бесплатное: ничего не списывается ни сейчас, ни на занятии.",
     "where": ["booking-forms/trial"],
     "limit": 120
@@ -2137,7 +2137,7 @@
   {
     "key": "forms.freeNotePrice",
     "en": "If your child joins, {group} is {price}, invoiced after you accept a place.",
-    "ar": "إذا انضم طفلك، فرسوم {group} هي {price}، وتصلك الفاتورة بعد قبولك المكان.",
+    "ar": "إذا انضم طفلكم، فرسوم {group} هي {price}، وتصلكم الفاتورة بعد قبولكم المكان.",
     "ru": "Если ребёнок присоединится, {group} стоит {price}, счёт придёт после того, как вы примете место.",
     "where": ["booking-forms/code-form"],
     "limit": 280
@@ -2145,7 +2145,7 @@
   {
     "key": "forms.freeNotePrice.free",
     "en": "The trial is free: nothing is charged, now or at the session. If your child joins, {group} is {price}, invoiced after you accept a place.",
-    "ar": "الحصة التجريبية مجانية: لا تدفع شيئًا الآن ولا في الحصة. إذا انضم طفلك، فرسوم {group} هي {price}، وتصلك الفاتورة بعد قبولك المكان.",
+    "ar": "الحصة التجريبية مجانية: لا تدفعون شيئًا الآن ولا في الحصة. إذا انضم طفلكم، فرسوم {group} هي {price}، وتصلكم الفاتورة بعد قبولكم المكان.",
     "ru": "Пробное занятие бесплатное: ничего не списывается ни сейчас, ни на занятии. Если ребёнок присоединится, {group} стоит {price}, счёт придёт после того, как вы примете место.",
     "where": ["booking-forms/code-form"],
     "limit": 280
@@ -2176,7 +2176,7 @@
   {
     "key": "forms.fullNotice",
     "en": "{group} is full. Send this form to join its waiting list. The academy tells you when a place opens.",
-    "ar": "{group} مكتملة. أرسل هذا النموذج للانضمام إلى قائمة انتظارها، وستخبرك الأكاديمية حين يتوفر مكان.",
+    "ar": "{group} مكتملة. أرسلوا هذا النموذج للانضمام إلى قائمة انتظارها، وستخبركم الأكاديمية حين يتوفر مكان.",
     "ru": "В группе {group} мест нет. Отправьте эту форму, чтобы попасть в лист ожидания. Академия сообщит, когда освободится место.",
     "where": ["booking-forms/register-form"],
     "limit": 200
@@ -2184,7 +2184,7 @@
   {
     "key": "forms.goneBody",
     "en": "There is no website at this address right now. Nothing you typed was sent or kept.",
-    "ar": "لا يوجد موقع على هذا العنوان حاليًا. لم يُرسل أو يُحفظ شيء مما كتبته.",
+    "ar": "لا يوجد موقع على هذا العنوان حاليًا. لم يُرسل أو يُحفظ شيء مما كتبتموه.",
     "ru": "Сейчас по этому адресу нет сайта. Ничего из введённого не отправлено и не сохранено.",
     "where": ["booking-forms/code-form"],
     "limit": 140
@@ -2192,7 +2192,7 @@
   {
     "key": "forms.goneHint",
     "en": "If you are looking for an academy, ask them for their current link.",
-    "ar": "إذا كنت تبحث عن أكاديمية، فاطلب منها رابطها الحالي.",
+    "ar": "إذا كنتم تبحثون عن أكاديمية، فاطلبوا منها رابطها الحالي.",
     "ru": "Если вы ищете академию, попросите у неё актуальную ссылку.",
     "where": ["booking-forms/code-form"],
     "limit": 110
@@ -2270,7 +2270,7 @@
   {
     "key": "forms.leaveDetails",
     "en": "Leave your details",
-    "ar": "اترك بياناتك",
+    "ar": "اتركوا بياناتكم",
     "ru": "Оставьте свои данные",
     "where": ["booking-forms/trial"],
     "limit": 40
@@ -2286,7 +2286,7 @@
   {
     "key": "forms.messagePh",
     "en": "A question for us, or the best time to call",
-    "ar": "سؤال لنا، أو أفضل وقت للاتصال بك",
+    "ar": "سؤال لنا، أو أفضل وقت للاتصال بكم",
     "ru": "Вопрос для нас или удобное время для звонка",
     "where": ["booking-forms/details-form"],
     "limit": 70
@@ -2294,7 +2294,7 @@
   {
     "key": "forms.messagePhNoDate",
     "en": "Best days and times to call",
-    "ar": "أفضل الأيام والأوقات للاتصال بك",
+    "ar": "أفضل الأيام والأوقات للاتصال بكم",
     "ru": "Удобные дни и время для звонка",
     "where": ["booking-forms/details-form"],
     "limit": 50
@@ -2310,7 +2310,7 @@
   {
     "key": "forms.myChildMeta",
     "en": "You are the parent or guardian",
-    "ar": "أنت ولي الأمر",
+    "ar": "أنتم وليّ الأمر",
     "ru": "Вы родитель или опекун",
     "where": ["booking-forms/register-form"],
     "limit": 50
@@ -2326,7 +2326,7 @@
   {
     "key": "forms.myselfMeta",
     "en": "You are 18 or over",
-    "ar": "عمرك 18 عامًا أو أكثر",
+    "ar": "عمركم 18 عامًا أو أكثر",
     "ru": "Вам 18 лет или больше",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -2334,7 +2334,7 @@
   {
     "key": "forms.namePh",
     "en": "Your name",
-    "ar": "اسمك",
+    "ar": "اسمكم",
     "ru": "Ваше имя",
     "where": ["booking-forms/details-form"],
     "limit": 40
@@ -2342,7 +2342,7 @@
   {
     "key": "forms.newIn",
     "en": "Didn't get it? You can ask for a new code in {n} seconds.",
-    "ar": "لم يصلك؟ يمكنك طلب رمز جديد بعد {n} ثانية.",
+    "ar": "لم يصلكم؟ يمكنكم طلب رمز جديد بعد {n} ثانية.",
     "ru": "Не пришёл? Новый код можно запросить через {n} с.",
     "where": ["booking-forms/code-form"],
     "limit": 100
@@ -2363,7 +2363,7 @@
   {
     "key": "forms.next1",
     "en": "{name} calls or writes within one working day to confirm your place.",
-    "ar": "تتصل بك {name} أو تراسلك خلال يوم عمل واحد لتأكيد مكانك.",
+    "ar": "تتصل بكم {name} أو تراسلكم خلال يوم عمل واحد لتأكيد مكانكم.",
     "ru": "{name} позвонит или напишет в течение одного рабочего дня, чтобы подтвердить место.",
     "where": ["booking-forms/trial"],
     "limit": 140
@@ -2371,7 +2371,7 @@
   {
     "key": "forms.next2",
     "en": "Once your place is confirmed, you get the time, the place and a calendar file.",
-    "ar": "بعد تأكيد مكانك يصلك الوقت والمكان وملف للتقويم.",
+    "ar": "بعد تأكيد مكانكم يصلكم الوقت والمكان وملف للتقويم.",
     "ru": "После подтверждения вы получите время, место и файл для календаря.",
     "where": ["booking-forms/trial"],
     "limit": 130
@@ -2379,7 +2379,7 @@
   {
     "key": "forms.next3",
     "en": "Bring sports clothes, trainers and a water bottle.",
-    "ar": "أحضر ملابس رياضية وحذاءً رياضيًا وقارورة ماء.",
+    "ar": "أحضروا ملابس رياضية وحذاءً رياضيًا وقارورة ماء.",
     "ru": "Возьмите спортивную одежду, кроссовки и бутылку воды.",
     "where": ["booking-forms/trial"],
     "limit": 130
@@ -2387,7 +2387,7 @@
   {
     "key": "forms.next3.free",
     "en": "Bring sports clothes, trainers and a water bottle. There is nothing to pay.",
-    "ar": "أحضر ملابس رياضية وحذاءً رياضيًا وقارورة ماء. لا يوجد ما تدفعه.",
+    "ar": "أحضروا ملابس رياضية وحذاءً رياضيًا وقارورة ماء. لا يوجد ما تدفعونه.",
     "ru": "Возьмите спортивную одежду, кроссовки и бутылку воды. Платить ничего не нужно.",
     "where": ["booking-forms/trial"],
     "limit": 130
@@ -2418,7 +2418,7 @@
   {
     "key": "forms.noDateMeta",
     "en": "Leave your details and we'll call you to find a time.",
-    "ar": "اترك بياناتك وسنتصل بك لنجد وقتًا مناسبًا.",
+    "ar": "اتركوا بياناتكم وسنتصل بكم لنجد وقتًا مناسبًا.",
     "ru": "Оставьте свои данные, и мы позвоним, чтобы подобрать время.",
     "where": ["booking-forms/details-form", "booking-forms/trial"],
     "limit": 100
@@ -2434,7 +2434,7 @@
   {
     "key": "forms.noDates",
     "en": "There are no trial dates for {what} right now. Leave your details and we'll call you when the next one opens.",
-    "ar": "لا توجد مواعيد تجريبية لـ {what} حاليًا. اترك بياناتك وسنتصل بك عندما يُفتح الموعد التالي.",
+    "ar": "لا توجد مواعيد تجريبية لـ {what} حاليًا. اتركوا بياناتكم وسنتصل بكم عندما يُفتح الموعد التالي.",
     "ru": "Сейчас нет свободных дат пробных занятий: {what}. Оставьте свои данные, и мы позвоним, когда откроется следующая.",
     "where": ["booking-forms/trial"],
     "limit": 190
@@ -2442,7 +2442,7 @@
   {
     "key": "forms.noDates.free",
     "en": "There are no free trial dates for {what} right now. Leave your details and we'll call you when the next one opens.",
-    "ar": "لا توجد مواعيد تجريبية مجانية لـ {what} حاليًا. اترك بياناتك وسنتصل بك عندما يُفتح الموعد التالي.",
+    "ar": "لا توجد مواعيد تجريبية مجانية لـ {what} حاليًا. اتركوا بياناتكم وسنتصل بكم عندما يُفتح الموعد التالي.",
     "ru": "Сейчас нет свободных дат пробных занятий: {what}. Оставьте свои данные, и мы позвоним, когда откроется следующая.",
     "where": ["booking-forms/trial"],
     "limit": 190
@@ -2494,7 +2494,7 @@
   {
     "key": "forms.orPickOpen",
     "en": "Or pick an open date now:",
-    "ar": "أو اختر الآن موعدًا متاحًا:",
+    "ar": "أو اختاروا الآن موعدًا متاحًا:",
     "ru": "Или выберите свободную дату сейчас:",
     "where": ["booking-forms/trial"],
     "limit": 60
@@ -2502,7 +2502,7 @@
   {
     "key": "forms.pausedBody",
     "en": "Your details are kept for 24 hours. Come back to this page after {time}.",
-    "ar": "نحتفظ ببياناتك 24 ساعة. عد إلى هذه الصفحة بعد {time}.",
+    "ar": "نحتفظ ببياناتكم 24 ساعة. عودوا إلى هذه الصفحة بعد {time}.",
     "ru": "Ваши данные хранятся 24 часа. Вернитесь на эту страницу после {time}.",
     "where": ["booking-forms/code-form"],
     "limit": 120
@@ -2555,7 +2555,7 @@
   {
     "key": "forms.pickAnother",
     "en": "Pick another date",
-    "ar": "اختر موعدًا آخر",
+    "ar": "اختاروا موعدًا آخر",
     "ru": "Выберите другую дату",
     "where": ["booking-forms/details-form", "booking-forms/trial"],
     "limit": 40
@@ -2563,7 +2563,7 @@
   {
     "key": "forms.pickDate",
     "en": "Pick a trial date",
-    "ar": "اختر موعد الحصة التجريبية",
+    "ar": "اختاروا موعد الحصة التجريبية",
     "ru": "Выберите дату пробного занятия",
     "where": ["booking-forms/trial"],
     "limit": 50
@@ -2592,7 +2592,7 @@
   {
     "key": "forms.priceNote",
     "en": "{group} is {price}. Nothing is charged now: your first invoice comes after you accept a place.",
-    "ar": "رسوم {group} هي {price}. لا تدفع شيئًا الآن: تصلك أول فاتورة بعد قبولك المكان.",
+    "ar": "رسوم {group} هي {price}. لا تدفعون شيئًا الآن: تصلكم أول فاتورة بعد قبولكم المكان.",
     "ru": "{group} стоит {price}. Сейчас ничего не списывается: первый счёт придёт после того, как вы примете место.",
     "where": ["booking-forms/register-form"],
     "limit": 170
@@ -2669,7 +2669,7 @@
   {
     "key": "forms.quietCheck",
     "en": "A quiet security check runs when you send. Nothing to do.",
-    "ar": "يجري فحص أمان هادئ عند الإرسال. لا شيء عليك فعله.",
+    "ar": "يجري فحص أمان هادئ عند الإرسال. لا شيء عليكم فعله.",
     "ru": "При отправке пройдёт незаметная проверка безопасности. Делать ничего не нужно.",
     "where": ["booking-forms/details-form"],
     "limit": 130
@@ -2677,7 +2677,7 @@
   {
     "key": "forms.rateBody",
     "en": "Online requests from this network are paused for one hour. Nothing you typed was kept.",
-    "ar": "توقفت الطلبات عبر الإنترنت من هذه الشبكة لمدة ساعة. لم نحتفظ بشيء مما كتبته.",
+    "ar": "توقفت الطلبات عبر الإنترنت من هذه الشبكة لمدة ساعة. لم نحتفظ بشيء مما كتبتموه.",
     "ru": "Онлайн-заявки из этой сети приостановлены на час. Ничего из введённого не сохранено.",
     "where": [
       "booking-forms/code-form",
@@ -2690,7 +2690,7 @@
   {
     "key": "forms.rateNotice",
     "en": "Too many requests from this network. Please call us on {phone}.",
-    "ar": "طلبات كثيرة من هذه الشبكة. اتصل بنا على {phone}.",
+    "ar": "طلبات كثيرة من هذه الشبكة. اتصلوا بنا على {phone}.",
     "ru": "Слишком много запросов из этой сети. Позвоните нам: {phone}.",
     "where": [
       "booking-forms/code-form",
@@ -2703,7 +2703,7 @@
   {
     "key": "forms.rateNoticeNoPhone",
     "en": "Too many requests from this network. Please try again in an hour.",
-    "ar": "طلبات كثيرة من هذه الشبكة. حاول مرة أخرى بعد ساعة.",
+    "ar": "طلبات كثيرة من هذه الشبكة. حاولوا مرة أخرى بعد ساعة.",
     "ru": "Слишком много запросов из этой сети. Попробуйте через час.",
     "where": [
       "booking-forms/code-form",
@@ -2729,7 +2729,7 @@
   {
     "key": "forms.readTerms",
     "en": "I have read the academy's",
-    "ar": "قرأتُ لدى الأكاديمية",
+    "ar": "قرأتُ",
     "ru": "Я прочитал(а) у академии",
     "where": ["booking-forms/register-form"],
     "limit": 40
@@ -2763,7 +2763,7 @@
   {
     "key": "forms.regConfirmNote",
     "en": "When you confirm, your form goes to {name}.",
-    "ar": "عند التأكيد يصل نموذجك إلى {name}.",
+    "ar": "عند التأكيد يصل نموذجكم إلى {name}.",
     "ru": "После подтверждения форма уйдёт в {name}.",
     "where": ["booking-forms/register", "widgets/forms-enquiry", "widgets/forms-register"],
     "limit": 70
@@ -2779,7 +2779,7 @@
   {
     "key": "forms.regFormNote",
     "en": "Next we send you a 6-digit code. Only {name} staff see this form, kept 12 months unless your child joins.",
-    "ar": "سنرسل لك الآن رمزًا من 6 أرقام. لا يرى هذا النموذج إلا فريق {name}، ونحتفظ به 12 شهرًا ما لم ينضم طفلك.",
+    "ar": "سنرسل لكم الآن رمزًا من 6 أرقام. لا يرى هذا النموذج إلا فريق {name}، ونحتفظ به 12 شهرًا ما لم ينضم طفلكم.",
     "ru": "Сейчас мы отправим вам 6-значный код. Эту форму видят только сотрудники {name}; мы храним её 12 месяцев, если ребёнок не присоединится.",
     "where": ["booking-forms/register-form"],
     "limit": 220
@@ -2787,7 +2787,7 @@
   {
     "key": "forms.regFormNoteSelf",
     "en": "Next we send you a 6-digit code. Only {name} staff see this form, kept 12 months unless you join.",
-    "ar": "سنرسل لك الآن رمزًا من 6 أرقام. لا يرى هذا النموذج إلا فريق {name}، ونحتفظ به 12 شهرًا ما لم تنضم.",
+    "ar": "سنرسل لكم الآن رمزًا من 6 أرقام. لا يرى هذا النموذج إلا فريق {name}، ونحتفظ به 12 شهرًا ما لم تنضموا.",
     "ru": "Сейчас мы отправим вам 6-значный код. Эту форму видят только сотрудники {name}; мы храним её 12 месяцев, если вы не присоединитесь.",
     "where": ["booking-forms/register-form"],
     "limit": 210
@@ -2795,7 +2795,7 @@
   {
     "key": "forms.regLead",
     "en": "Tell us about your child and the group you would like. The academy offers a place or a spot on the waiting list. Nothing is charged now.",
-    "ar": "أخبرنا عن طفلك والمجموعة التي تريدها. تعرض الأكاديمية مكانًا أو مكانًا في قائمة الانتظار. لا تدفع شيئًا الآن.",
+    "ar": "أخبرونا عن طفلكم والمجموعة التي تريدونها. تعرض الأكاديمية عليكم مكانًا، أو تضعكم في قائمة الانتظار. لا تدفعون شيئًا الآن.",
     "ru": "Расскажите о ребёнке и о нужной группе. Академия предложит место или место в листе ожидания. Сейчас ничего не списывается.",
     "where": ["booking-forms/register"],
     "limit": 220
@@ -2803,7 +2803,7 @@
   {
     "key": "forms.regNext1",
     "en": "The academy reads your form, usually within two working days.",
-    "ar": "تقرأ الأكاديمية نموذجك، عادةً خلال يومي عمل.",
+    "ar": "تقرأ الأكاديمية نموذجكم، عادةً خلال يومي عمل.",
     "ru": "Академия прочитает форму, обычно в течение двух рабочих дней.",
     "where": ["booking-forms/register", "widgets/forms-register"],
     "limit": 100
@@ -2811,7 +2811,7 @@
   {
     "key": "forms.regNext2",
     "en": "They offer a place in {group}, or a spot on the waiting list.",
-    "ar": "تعرض عليك مكانًا في {group} أو مكانًا في قائمة الانتظار.",
+    "ar": "تعرض عليكم مكانًا في {group}، أو تضعكم في قائمة الانتظار.",
     "ru": "Вам предложат место в группе {group} или место в листе ожидания.",
     "where": ["booking-forms/register"],
     "limit": 110
@@ -2819,7 +2819,7 @@
   {
     "key": "forms.regNext2Any",
     "en": "They offer a place, or a spot on the waiting list.",
-    "ar": "تعرض عليك مكانًا أو مكانًا في قائمة الانتظار.",
+    "ar": "تعرض عليكم مكانًا، أو تضعكم في قائمة الانتظار.",
     "ru": "Вам предложат место или место в листе ожидания.",
     "where": ["booking-forms/register"],
     "limit": 80
@@ -2827,7 +2827,7 @@
   {
     "key": "forms.regNext3",
     "en": "When you accept, you get an invitation to the app to finish. Your first invoice comes then.",
-    "ar": "عند قبولك تصلك دعوة إلى التطبيق لإكمال التسجيل، وتصلك أول فاتورة حينها.",
+    "ar": "عند قبولكم تصلكم دعوة إلى التطبيق لإكمال التسجيل، وتصلكم أول فاتورة حينها.",
     "ru": "Когда вы примете место, придёт приглашение в приложение, чтобы завершить запись. Тогда же придёт первый счёт.",
     "where": ["booking-forms/register"],
     "limit": 180
@@ -2835,7 +2835,7 @@
   {
     "key": "forms.regSent",
     "en": "We sent a 6-digit code to {to}. Enter it to send your form.",
-    "ar": "أرسلنا رمزًا من 6 أرقام إلى {to}. أدخله لإرسال نموذجك.",
+    "ar": "أرسلنا رمزًا من 6 أرقام إلى {to}. أدخلوه لإرسال نموذجكم.",
     "ru": "Мы отправили 6-значный код на {to}. Введите его, чтобы отправить форму.",
     "where": ["booking-forms/code-form"],
     "limit": 120
@@ -2843,7 +2843,7 @@
   {
     "key": "forms.regTitle",
     "en": "Register for a place",
-    "ar": "سجّل للحصول على مكان",
+    "ar": "سجّلوا للحصول على مكان",
     "ru": "Запись на место",
     "where": ["booking-forms/register", "booking-forms/register-form", "sections/form"],
     "limit": 40
@@ -2851,7 +2851,7 @@
   {
     "key": "forms.regWidgetTitle",
     "en": "Register with {name}",
-    "ar": "سجّل في {name}",
+    "ar": "سجّلوا في {name}",
     "ru": "Запись в {name}",
     "where": ["booking-forms/code-form"],
     "limit": 40
@@ -2859,7 +2859,7 @@
   {
     "key": "forms.registerAgain",
     "en": "Register again",
-    "ar": "سجّل من جديد",
+    "ar": "سجّلوا من جديد",
     "ru": "Заполнить заново",
     "where": ["booking-forms/register", "widgets/forms-register"],
     "limit": 40
@@ -2867,7 +2867,7 @@
   {
     "key": "forms.sectionNote",
     "en": "Only {name} staff see these details, kept 12 months unless your child joins.",
-    "ar": "لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم ينضم طفلك.",
+    "ar": "لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم ينضم طفلكم.",
     "ru": "Эти данные видит только персонал {name}. Мы храним их 12 месяцев, если ребёнок не присоединится.",
     "where": ["booking-forms/enquiry-form"],
     "limit": 130
@@ -2931,7 +2931,7 @@
   {
     "key": "forms.sentEmail",
     "en": "We sent a 6-digit code to {to}. Enter it to send your request.",
-    "ar": "أرسلنا رمزًا من 6 أرقام إلى {to}. أدخله لإرسال طلبك.",
+    "ar": "أرسلنا رمزًا من 6 أرقام إلى {to}. أدخلوه لإرسال طلبكم.",
     "ru": "Мы отправили 6-значный код на {to}. Введите его, чтобы отправить заявку.",
     "where": ["booking-forms/code-form"],
     "limit": 120
@@ -2947,7 +2947,7 @@
   {
     "key": "forms.sentSms",
     "en": "We sent a 6-digit code by text message to {to}. Enter it to send your request.",
-    "ar": "أرسلنا رمزًا من 6 أرقام برسالة نصية إلى {to}. أدخله لإرسال طلبك.",
+    "ar": "أرسلنا رمزًا من 6 أرقام برسالة نصية إلى {to}. أدخلوه لإرسال طلبكم.",
     "ru": "Мы отправили 6-значный код по СМС на {to}. Введите его, чтобы отправить заявку.",
     "where": ["booking-forms/code-form"],
     "limit": 130
@@ -2955,7 +2955,7 @@
   {
     "key": "forms.smsNeedsPhone",
     "en": "Add a mobile number to get the code by text message.",
-    "ar": "أضف رقم جوال لاستلام الرمز برسالة نصية.",
+    "ar": "أضيفوا رقم جوال لاستلام الرمز برسالة نصية.",
     "ru": "Добавьте мобильный номер, чтобы получить код по СМС.",
     "where": ["booking-forms/details-form"],
     "limit": 90
@@ -2978,7 +2978,7 @@
   {
     "key": "forms.stale",
     "en": "This form was open for a long time. Check your details and send it again.",
-    "ar": "بقي هذا النموذج مفتوحًا وقتًا طويلًا. راجع بياناتك وأرسله مرة أخرى.",
+    "ar": "بقي هذا النموذج مفتوحًا وقتًا طويلًا. راجعوا بياناتكم وأرسلوه مرة أخرى.",
     "ru": "Форма была открыта слишком долго. Проверьте данные и отправьте её ещё раз.",
     "where": [
       "booking-forms/details-form",
@@ -2990,7 +2990,7 @@
   {
     "key": "forms.startedConfirming",
     "en": "The trial on {date} started while you were confirming. Your details are kept.",
-    "ar": "بدأت الحصة التجريبية في {date} أثناء التأكيد. احتفظنا ببياناتك.",
+    "ar": "بدأت الحصة التجريبية في {date} أثناء التأكيد. احتفظنا ببياناتكم.",
     "ru": "Пробное занятие {date} началось, пока вы подтверждали. Ваши данные сохранены.",
     "where": ["booking-forms/details-form"],
     "limit": 130
@@ -3006,7 +3006,7 @@
   {
     "key": "forms.stepDetails",
     "en": "Your details",
-    "ar": "بياناتك",
+    "ar": "بياناتكم",
     "ru": "Ваши данные",
     "where": ["booking-forms/details-form"],
     "limit": 40
@@ -3083,7 +3083,7 @@
   {
     "key": "forms.trialLead",
     "en": "Three short steps, then a code to confirm your email or phone.",
-    "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدك الإلكتروني أو هاتفك.",
+    "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدكم الإلكتروني أو هاتفكم.",
     "ru": "Три коротких шага, затем код для подтверждения почты или телефона.",
     "where": ["booking-forms/trial-start"],
     "limit": 160
@@ -3091,7 +3091,7 @@
   {
     "key": "forms.trialLead.free",
     "en": "Three short steps, then a code to confirm your email or phone. The trial is free.",
-    "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدك الإلكتروني أو هاتفك. الحصة التجريبية مجانية.",
+    "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدكم الإلكتروني أو هاتفكم. الحصة التجريبية مجانية.",
     "ru": "Три коротких шага, затем код для подтверждения почты или телефона. Пробное занятие бесплатное.",
     "where": ["booking-forms/trial-start"],
     "limit": 160
@@ -3107,7 +3107,7 @@
   {
     "key": "forms.trialTitle",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное занятие",
     "where": ["booking-forms/trial", "booking-forms/trial-start", "sections/form"],
     "limit": 70
@@ -3115,7 +3115,7 @@
   {
     "key": "forms.trialTitle.free",
     "en": "Book a free trial",
-    "ar": "احجز حصة تجريبية مجانية",
+    "ar": "احجزوا حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
     "where": ["booking-forms/trial", "booking-forms/trial-start", "sections/form"],
     "limit": 70
@@ -3167,7 +3167,7 @@
   {
     "key": "forms.unavailable",
     "en": "We couldn't send this just now. Nothing was lost: try again in a minute.",
-    "ar": "تعذّر الإرسال الآن. لم يضع شيء: حاول مرة أخرى بعد دقيقة.",
+    "ar": "تعذّر الإرسال الآن. لم يضع شيء: حاولوا مرة أخرى بعد دقيقة.",
     "ru": "Сейчас не удалось отправить. Ничего не потеряно: попробуйте через минуту.",
     "where": [
       "booking-forms/code-form",
@@ -3180,7 +3180,7 @@
   {
     "key": "forms.waitNote",
     "en": "{group} is {price}. Nothing is charged on the waiting list, or until you accept a place.",
-    "ar": "رسوم {group} هي {price}. لا تدفع شيئًا في قائمة الانتظار، ولا قبل أن تقبل المكان.",
+    "ar": "رسوم {group} هي {price}. لا تدفعون شيئًا في قائمة الانتظار، ولا قبل أن تقبلوا المكان.",
     "ru": "{group} стоит {price}. В листе ожидания и до того, как вы примете место, ничего не списывается.",
     "where": ["booking-forms/register-form"],
     "limit": 160
@@ -3188,7 +3188,7 @@
   {
     "key": "forms.waitsBody",
     "en": "Your details went to {name} as a request. They offer you another time within one working day.",
-    "ar": "وصلت بياناتك إلى {name} كطلب، وسيعرضون عليك وقتًا آخر خلال يوم عمل واحد.",
+    "ar": "وصلت بياناتكم إلى {name} كطلب، وسيعرضون عليكم وقتًا آخر خلال يوم عمل واحد.",
     "ru": "Ваши данные ушли в {name} как заявка. Вам предложат другое время в течение одного рабочего дня.",
     "where": ["booking-forms/trial"],
     "limit": 160
@@ -3204,7 +3204,7 @@
   {
     "key": "forms.waitsTitle",
     "en": "Session full, your request waits",
-    "ar": "الحصة مكتملة، وطلبك في الانتظار",
+    "ar": "الحصة مكتملة، وطلبكم في الانتظار",
     "ru": "Мест нет, ваша заявка ждёт",
     "where": ["booking-forms/trial"],
     "limit": 60
@@ -3236,7 +3236,7 @@
   {
     "key": "forms.yourQuestion",
     "en": "Your question",
-    "ar": "سؤالك",
+    "ar": "سؤالكم",
     "ru": "Ваш вопрос",
     "where": ["booking-forms/enquiry-form"],
     "limit": 40
@@ -3244,7 +3244,7 @@
   {
     "key": "forms.yourRequest",
     "en": "Your request",
-    "ar": "طلبك",
+    "ar": "طلبكم",
     "ru": "Ваша заявка",
     "where": ["booking-forms/trial"],
     "limit": 40
@@ -3314,7 +3314,7 @@
   {
     "key": "frame.getInTouch",
     "en": "Get in touch",
-    "ar": "تواصل معنا",
+    "ar": "تواصلوا معنا",
     "ru": "Связаться",
     "where": ["frame"],
     "limit": 40
@@ -3475,7 +3475,7 @@
   {
     "key": "frame.stickyTitle",
     "en": "Try a session",
-    "ar": "جرّب حصة",
+    "ar": "جرّبوا حصة",
     "ru": "Попробуйте занятие",
     "where": ["frame"],
     "limit": 40
@@ -3563,7 +3563,7 @@
   {
     "key": "kinds.appStoreLabel",
     "en": "Download {app} on the App Store",
-    "ar": "حمّل {app} من App Store",
+    "ar": "حمّلوا {app} من App Store",
     "ru": "Скачать {app} в App Store",
     "where": ["app/banner", "app/parts"],
     "limit": 50
@@ -3571,7 +3571,7 @@
   {
     "key": "kinds.appStoreSmall",
     "en": "Download on the",
-    "ar": "حمّله من",
+    "ar": "حمّلوه من",
     "ru": "Загрузите в",
     "where": ["app/parts"],
     "limit": 40
@@ -3579,7 +3579,7 @@
   {
     "key": "kinds.askStart",
     "en": "Ask us a question",
-    "ar": "اسألنا",
+    "ar": "اسألونا",
     "ru": "Задать вопрос",
     "where": ["sections/form"],
     "limit": 40
@@ -4515,7 +4515,7 @@
   {
     "key": "kinds.playLabel",
     "en": "Get {app} on Google Play",
-    "ar": "احصل على {app} من Google Play",
+    "ar": "احصلوا على {app} من Google Play",
     "ru": "Скачать {app} в Google Play",
     "where": ["app/banner", "app/parts"],
     "limit": 50
@@ -4531,7 +4531,7 @@
   {
     "key": "kinds.playSmall",
     "en": "GET IT ON",
-    "ar": "احصل عليه من",
+    "ar": "احصلوا عليه من",
     "ru": "Доступно в",
     "where": ["app/parts"],
     "limit": 40
@@ -4587,7 +4587,7 @@
   {
     "key": "kinds.registerStart",
     "en": "Register for a place",
-    "ar": "سجّل للحصول على مكان",
+    "ar": "سجّلوا للحصول على مكان",
     "ru": "Записаться в группу",
     "where": ["sections/form"],
     "limit": 40
@@ -4691,7 +4691,7 @@
   {
     "key": "kinds.trialStart",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное занятие",
     "where": ["app/band"],
     "limit": 70
@@ -4699,7 +4699,7 @@
   {
     "key": "kinds.trialStart.free",
     "en": "Book a free trial",
-    "ar": "احجز حصة تجريبية مجانية",
+    "ar": "احجزوا حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
     "where": ["app/band"],
     "limit": 70
@@ -4832,7 +4832,7 @@
   {
     "key": "labels.eventBook",
     "en": "Book a place",
-    "ar": "احجز مكاناً",
+    "ar": "احجزوا مكانًا",
     "ru": "Записаться",
     "where": ["components/sections", "components/v2/site", "sections/events"],
     "limit": 40
@@ -4856,7 +4856,7 @@
   {
     "key": "labels.eventFree",
     "en": "Free",
-    "ar": "مجاناً",
+    "ar": "مجانًا",
     "ru": "Бесплатно",
     "where": ["components/sections", "components/v2/site", "sections/events"],
     "limit": 40
@@ -4904,7 +4904,7 @@
   {
     "key": "labels.eventsNone",
     "en": "No upcoming dates right now. Check back soon.",
-    "ar": "لا توجد مواعيد قادمة حالياً. عُد قريباً.",
+    "ar": "لا توجد مواعيد قادمة حاليًا. عودوا قريبًا.",
     "ru": "Ближайших дат пока нет. Загляните позже.",
     "where": ["components/sections", "components/v2/site", "sections/events"],
     "limit": 80
@@ -5097,7 +5097,7 @@
   {
     "key": "labels.skip",
     "en": "Skip to content",
-    "ar": "انتقل إلى المحتوى",
+    "ar": "انتقلوا إلى المحتوى",
     "ru": "Перейти к содержанию",
     "where": [
       "app/[locale]/[[...path]]/page",
@@ -5213,7 +5213,7 @@
   {
     "key": "live.book",
     "en": "Book",
-    "ar": "احجز",
+    "ar": "احجزوا",
     "ru": "Записаться",
     "where": [
       "generated/branch",
@@ -5228,7 +5228,7 @@
   {
     "key": "live.bookOf",
     "en": "Book {name}, {date}",
-    "ar": "احجز {name}، {date}",
+    "ar": "احجزوا {name}، {date}",
     "ru": "Записаться: {name}, {date}",
     "where": ["sections/trials"],
     "limit": 50
@@ -5305,7 +5305,7 @@
   {
     "key": "live.directionsTo",
     "en": "Get directions to {name}",
-    "ar": "احصل على الاتجاهات إلى {name}",
+    "ar": "احصلوا على الاتجاهات إلى {name}",
     "ru": "Как добраться: {name}",
     "where": ["authored/links", "booking-forms/trial", "live/map", "results/parts"],
     "limit": 50
@@ -5418,7 +5418,7 @@
   {
     "key": "live.noGroupsBody",
     "en": "Ask us about next term, or come to a session first.",
-    "ar": "اسألنا عن الفصل القادم، أو احضر حصة أولًا.",
+    "ar": "اسألونا عن الفصل القادم، أو احضروا حصة أولًا.",
     "ru": "Спросите нас о следующем семестре или сначала приходите на занятие.",
     "where": ["sections/programmes"],
     "limit": 130
@@ -5498,7 +5498,7 @@
   {
     "key": "live.offerCampPays",
     "en": "Register by {date} and pay {after} instead of {list}.",
-    "ar": "سجّل قبل {date} وادفع {after} بدلًا من {list}.",
+    "ar": "سجّلوا قبل {date} وادفعوا {after} بدلًا من {list}.",
     "ru": "Запишитесь до {date} и заплатите {after} вместо {list}.",
     "where": ["sections/fees"],
     "limit": 90
@@ -5506,7 +5506,7 @@
   {
     "key": "live.offerCampPaysNoDate",
     "en": "Pay {after} instead of {list}.",
-    "ar": "ادفع {after} بدلًا من {list}.",
+    "ar": "ادفعوا {after} بدلًا من {list}.",
     "ru": "Заплатите {after} вместо {list}.",
     "where": ["sections/fees"],
     "limit": 60
@@ -5530,7 +5530,7 @@
   {
     "key": "live.offerSave",
     "en": "Save {discount}.",
-    "ar": "وفّر {discount}.",
+    "ar": "وفّروا {discount}.",
     "ru": "Экономия: {discount}.",
     "where": ["sections/fees"],
     "limit": 40
@@ -5538,7 +5538,7 @@
   {
     "key": "live.offerSaveOn",
     "en": "Save {discount} on {names}.",
-    "ar": "وفّر {discount} على {names}.",
+    "ar": "وفّروا {discount} على {names}.",
     "ru": "Экономия {discount}: {names}.",
     "where": ["sections/fees"],
     "limit": 50
@@ -5594,7 +5594,7 @@
   {
     "key": "live.pickDay",
     "en": "Pick a day",
-    "ar": "اختر يومًا",
+    "ar": "اختاروا يومًا",
     "ru": "Выберите день",
     "where": ["live/timetable"],
     "limit": 40
@@ -5731,7 +5731,7 @@
   {
     "key": "news.bookTrial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное",
     "where": ["generated/news"],
     "limit": 60
@@ -5739,7 +5739,7 @@
   {
     "key": "news.bookTrial.free",
     "en": "Book a free trial",
-    "ar": "احجز حصة تجريبية مجانية",
+    "ar": "احجزوا حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное занятие",
     "where": ["generated/news"],
     "limit": 60
@@ -5763,7 +5763,7 @@
   {
     "key": "news.crumbs",
     "en": "You are here",
-    "ar": "أنت هنا",
+    "ar": "أنتم هنا",
     "ru": "Вы здесь",
     "where": ["generated/news"],
     "limit": 40
@@ -5771,7 +5771,7 @@
   {
     "key": "news.ctaBody",
     "en": "Choose a date and come to a session.",
-    "ar": "اختر موعدًا وتعال إلى حصة.",
+    "ar": "اختاروا موعدًا وتعالوا إلى حصة.",
     "ru": "Выберите дату и приходите на занятие.",
     "where": ["generated/news"],
     "limit": 50
@@ -5819,7 +5819,7 @@
   {
     "key": "news.emptyLink",
     "en": "See camps and events",
-    "ar": "اطلع على المعسكرات والفعاليات",
+    "ar": "اطّلعوا على المعسكرات والفعاليات",
     "ru": "Лагеря и мероприятия",
     "where": ["news/parts"],
     "limit": 50
@@ -5859,7 +5859,7 @@
   {
     "key": "news.keepReading",
     "en": "Keep reading",
-    "ar": "تابع القراءة",
+    "ar": "تابعوا القراءة",
     "ru": "Читайте также",
     "where": ["generated/news"],
     "limit": 40
@@ -5947,7 +5947,7 @@
   {
     "key": "news.readPost",
     "en": "Read the post",
-    "ar": "اقرأ المنشور",
+    "ar": "اقرؤوا المنشور",
     "ru": "Читать публикацию",
     "where": ["sections/news"],
     "limit": 40
@@ -5963,7 +5963,7 @@
   {
     "key": "news.share",
     "en": "Share this post",
-    "ar": "شارك هذا المنشور",
+    "ar": "شاركوا هذا المنشور",
     "ru": "Поделиться публикацией",
     "where": ["generated/news"],
     "limit": 40
@@ -6139,7 +6139,7 @@
   {
     "key": "org.mapAskBody",
     "en": "It loads from {provider}, an outside map service. {provider} sees your device's address and the area you look at. Nothing else from this page is shared.",
-    "ar": "تُحمَّل من {provider}، وهي خدمة خرائط خارجية. ترى {provider} عنوان جهازك والمنطقة التي تنظر إليها، ولا نشارك شيئًا آخر من هذه الصفحة.",
+    "ar": "تُحمَّل من {provider}، وهي خدمة خرائط خارجية. ترى {provider} عنوان جهازكم والمنطقة التي تنظرون إليها، ولا نشارك شيئًا آخر من هذه الصفحة.",
     "ru": "Карта загружается из {provider}, внешнего картографического сервиса. {provider} видит адрес вашего устройства и область, которую вы просматриваете. Ничего другого с этой страницы не передаётся.",
     "where": ["live/map-consent"],
     "limit": 310
@@ -6147,7 +6147,7 @@
   {
     "key": "org.mapAskTitle",
     "en": "Show the interactive map?",
-    "ar": "هل تريد عرض الخريطة التفاعلية؟",
+    "ar": "هل تريدون عرض الخريطة التفاعلية؟",
     "ru": "Показать интерактивную карту?",
     "where": ["live/map-consent"],
     "limit": 50
@@ -6203,7 +6203,7 @@
   {
     "key": "org.mapSaved",
     "en": "Your choice is saved on this device for 6 months.",
-    "ar": "نحفظ اختيارك على هذا الجهاز لمدة 6 أشهر.",
+    "ar": "نحفظ اختياركم على هذا الجهاز لمدة 6 أشهر.",
     "ru": "Ваш выбор сохраняется на этом устройстве на 6 месяцев.",
     "where": ["live/map-consent"],
     "limit": 90
@@ -6379,7 +6379,7 @@
   {
     "key": "org.trial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное занятие",
     "where": ["org/hub"],
     "limit": 70
@@ -6387,7 +6387,7 @@
   {
     "key": "org.trial.free",
     "en": "Book a free trial",
-    "ar": "احجز حصة تجريبية مجانية",
+    "ar": "احجزوا حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
     "where": ["org/hub"],
     "limit": 70
@@ -6395,7 +6395,7 @@
   {
     "key": "org.trialAt",
     "en": "Book a trial at {name}",
-    "ar": "احجز حصة تجريبية في {name}",
+    "ar": "احجزوا حصة تجريبية في {name}",
     "ru": "Записаться на пробное занятие: {name}",
     "where": ["org/hub"],
     "limit": 80
@@ -6403,7 +6403,7 @@
   {
     "key": "org.trialAt.free",
     "en": "Book a free trial at {name}",
-    "ar": "احجز حصة تجريبية مجانية في {name}",
+    "ar": "احجزوا حصة تجريبية مجانية في {name}",
     "ru": "Записаться на бесплатное пробное занятие: {name}",
     "where": ["org/hub"],
     "limit": 80
@@ -6411,7 +6411,7 @@
   {
     "key": "org.visit",
     "en": "Visit the website",
-    "ar": "زُر الموقع",
+    "ar": "زوروا الموقع",
     "ru": "Перейти на сайт",
     "where": ["live/map-consent", "org/hub"],
     "limit": 40
@@ -6419,7 +6419,7 @@
   {
     "key": "org.visitOf",
     "en": "Visit the website of {name}",
-    "ar": "زُر موقع {name}",
+    "ar": "زوروا موقع {name}",
     "ru": "Перейти на сайт: {name}",
     "where": ["org/hub"],
     "limit": 50
@@ -6811,7 +6811,7 @@
   {
     "key": "results.recentLead",
     "en": "The last {count} matches. Older results stay in each team's season below.",
-    "ar": "آخر {count} مباريات. النتائج الأقدم موجودة في موسم كل فريق أدناه.",
+    "ar": "أحدث المباريات، وعددها {count}. النتائج الأقدم موجودة في موسم كل فريق أدناه.",
     "ru": "Последние матчи: {count}. Более ранние результаты есть в сезоне каждой команды ниже.",
     "where": ["sections/results"],
     "limit": 140
@@ -6979,7 +6979,7 @@
   {
     "key": "sections.aQuestion",
     "en": "A question about this page?",
-    "ar": "لديك سؤال عن هذه الصفحة؟",
+    "ar": "لديكم سؤال عن هذه الصفحة؟",
     "ru": "Есть вопрос по этой странице?",
     "where": ["sections/text"],
     "limit": 50
@@ -6995,7 +6995,7 @@
   {
     "key": "sections.call",
     "en": "Call us",
-    "ar": "اتصل بنا",
+    "ar": "اتصلوا بنا",
     "ru": "Позвоните нам",
     "where": ["sections/contact"],
     "limit": 40
@@ -7011,7 +7011,7 @@
   {
     "key": "sections.contactUs",
     "en": "Contact us",
-    "ar": "تواصل معنا",
+    "ar": "تواصلوا معنا",
     "ru": "Связаться с нами",
     "where": ["authored/links"],
     "limit": 40
@@ -7067,7 +7067,7 @@
   {
     "key": "sections.directionsTo",
     "en": "Get directions to {place}",
-    "ar": "احصل على الاتجاهات إلى {place}",
+    "ar": "احصلوا على الاتجاهات إلى {place}",
     "ru": "Как добраться: {place}",
     "where": ["authored/links"],
     "limit": 50
@@ -7083,7 +7083,7 @@
   {
     "key": "sections.email",
     "en": "Email us",
-    "ar": "راسلنا بالبريد",
+    "ar": "راسلونا بالبريد",
     "ru": "Напишите на почту",
     "where": ["sections/contact"],
     "limit": 40
@@ -7091,14 +7091,14 @@
   {
     "key": "sections.fallback.ar",
     "en": "Some of this page isn't in English yet, so it shows in Arabic.",
-    "ar": "بعض محتوى هذه الصفحة غير متوفر بالعربية بعد.",
+    "ar": "بعض محتوى هذه الصفحة لم يُترجم بعد.",
     "ru": "Часть этой страницы ещё не переведена на русский, поэтому показана на арабском.",
     "where": ["authored/words"],
     "limit": 130
   },
   {
     "key": "sections.fallback.en",
-    "en": "Some of this page isn't in English yet.",
+    "en": "Some of this page isn't translated yet.",
     "ar": "بعض محتوى هذه الصفحة غير متوفر بالعربية بعد، فيظهر بالإنجليزية.",
     "ru": "Часть этой страницы ещё не переведена на русский, поэтому показана на английском.",
     "where": ["authored/words"],
@@ -7108,14 +7108,14 @@
     "key": "sections.fallback.ru",
     "en": "Some of this page isn't in English yet, so it shows in Russian.",
     "ar": "بعض محتوى هذه الصفحة غير متوفر بالعربية بعد، فيظهر بالروسية.",
-    "ru": "Часть этой страницы ещё не переведена на русский.",
+    "ru": "Часть этой страницы ещё не переведена.",
     "where": ["authored/words"],
     "limit": 110
   },
   {
     "key": "sections.follow",
     "en": "Follow us",
-    "ar": "تابعنا",
+    "ar": "تابعونا",
     "ru": "Мы в соцсетях",
     "where": ["sections/contact"],
     "limit": 40
@@ -7155,7 +7155,7 @@
   {
     "key": "sections.visit",
     "en": "Visit us",
-    "ar": "زُرنا",
+    "ar": "زورونا",
     "ru": "Приходите к нам",
     "where": ["sections/contact"],
     "limit": 40
@@ -7163,7 +7163,7 @@
   {
     "key": "sections.writeToUs",
     "en": "Write to us",
-    "ar": "راسلنا",
+    "ar": "راسلونا",
     "ru": "Напишите нам",
     "where": ["sections/text"],
     "limit": 40
@@ -7341,7 +7341,7 @@
   {
     "key": "v2.contact",
     "en": "Contact",
-    "ar": "تواصل معنا",
+    "ar": "تواصلوا معنا",
     "ru": "Контакты",
     "where": [
       "authored/links",
@@ -7375,7 +7375,7 @@
   {
     "key": "v2.directions",
     "en": "Get directions",
-    "ar": "احصل على الاتجاهات",
+    "ar": "احصلوا على الاتجاهات",
     "ru": "Как добраться",
     "where": [
       "authored/links",
@@ -7683,7 +7683,7 @@
   {
     "key": "widgets.bookPlace",
     "en": "Book a place",
-    "ar": "احجز مكانًا",
+    "ar": "احجزوا مكانًا",
     "ru": "Записаться",
     "where": ["app/embed/[locale]/[widget]/page"],
     "limit": 40
@@ -7691,7 +7691,7 @@
   {
     "key": "widgets.bookTrial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное",
     "where": ["app/embed/[locale]/[widget]/page"],
     "limit": 40
@@ -7827,7 +7827,7 @@
   {
     "key": "widgets.loader.open.branches",
     "en": "See our branches",
-    "ar": "تعرّف على فروعنا",
+    "ar": "تعرّفوا على فروعنا",
     "ru": "Наши филиалы",
     "where": ["embed/loader"],
     "limit": 40
@@ -7835,7 +7835,7 @@
   {
     "key": "widgets.loader.open.enquiry",
     "en": "Ask us a question",
-    "ar": "اسألنا",
+    "ar": "اسألونا",
     "ru": "Задать вопрос",
     "where": ["embed/loader"],
     "limit": 40
@@ -7851,7 +7851,7 @@
   {
     "key": "widgets.loader.open.programmes",
     "en": "See our programmes",
-    "ar": "تعرّف على برامجنا",
+    "ar": "تعرّفوا على برامجنا",
     "ru": "Наши программы",
     "where": ["embed/loader"],
     "limit": 40
@@ -7859,7 +7859,7 @@
   {
     "key": "widgets.loader.open.register",
     "en": "Register",
-    "ar": "سجّل الآن",
+    "ar": "سجّلوا الآن",
     "ru": "Записаться",
     "where": ["embed/loader"],
     "limit": 40
@@ -7883,7 +7883,7 @@
   {
     "key": "widgets.loader.open.trial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное",
     "where": ["embed/loader"],
     "limit": 40
@@ -7907,7 +7907,7 @@
   {
     "key": "widgets.loader.title.enquiry",
     "en": "Ask us a question",
-    "ar": "اسألنا",
+    "ar": "اسألونا",
     "ru": "Задайте нам вопрос",
     "where": ["embed/loader"],
     "limit": 40
@@ -7955,7 +7955,7 @@
   {
     "key": "widgets.loader.title.trial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное занятие",
     "where": ["embed/loader"],
     "limit": 50
@@ -7971,7 +7971,7 @@
   {
     "key": "widgets.register",
     "en": "Register",
-    "ar": "سجّل الآن",
+    "ar": "سجّلوا الآن",
     "ru": "Записаться",
     "where": ["sections/form", "widgets/frame"],
     "limit": 40
@@ -8067,7 +8067,7 @@
   {
     "key": "widgets.title.enquiry",
     "en": "Ask us a question",
-    "ar": "اسألنا",
+    "ar": "اسألونا",
     "ru": "Задайте нам вопрос",
     "where": ["app/embed/[locale]/[widget]/page", "sections/form", "widgets/frame"],
     "limit": 40
@@ -8091,7 +8091,7 @@
   {
     "key": "widgets.title.register",
     "en": "Register with {name}",
-    "ar": "سجّل في {name}",
+    "ar": "سجّلوا في {name}",
     "ru": "Запись в {name}",
     "where": ["app/embed/[locale]/[widget]/page", "sections/form", "widgets/frame"],
     "limit": 40
@@ -8115,7 +8115,7 @@
   {
     "key": "widgets.title.trial",
     "en": "Book a trial",
-    "ar": "احجز حصة تجريبية",
+    "ar": "احجزوا حصة تجريبية",
     "ru": "Записаться на пробное занятие",
     "where": ["app/embed/[locale]/[widget]/page", "sections/form", "widgets/frame"],
     "limit": 50

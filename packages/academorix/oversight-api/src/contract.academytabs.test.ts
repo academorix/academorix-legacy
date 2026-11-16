@@ -131,10 +131,8 @@ describe.each(AUTHORITIES)("academy tabs and notes (%s)", (authorityId) => {
     expect((await api.listCases({ academyId: elite })).items).toEqual([]);
     expect((await api.getAcademy({ academyId: elite })).counts.cases).toBe(0);
     expect((await api.listCases({ academyId: "aca_nothing" })).items).toEqual([]);
-    // The head's figures are the list's, whatever academy it is cut to.
-    expect((await api.listCases({ academyId: karate })).summary).toEqual(
-      (await api.listCases()).summary,
-    );
+    // The head's figures follow the academy the list is cut to (contract.casescounts.test.ts).
+    expect((await api.listCases({ academyId: karate })).summary.open).toBe(tab.items.length);
     // A case opened here appears in the tab and in the page's count.
     await api.openCase({
       academyId: elite,

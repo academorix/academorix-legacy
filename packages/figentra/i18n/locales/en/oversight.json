@@ -2301,7 +2301,7 @@
   "oversight.evidence.for.application": "Application {number}",
   "oversight.evidence.for.licence_renewal": "{Licence} renewal · {number}, which expires {date}",
   "oversight.evidence.licenceEnds": "{Licence} expires {date}",
-  "oversight.evidence.listed": "{shown} of {total}",
+  "oversight.evidence.listed": "{shown} listed by name, of {total}",
   "oversight.evidence.next": "Next item: {name}",
   "oversight.evidence.notYours.action": "Open the academies register",
   "oversight.evidence.notYours.title": "Evidence reviews aren't open to you",

@@ -102,6 +102,12 @@ export interface CasesQuery extends PageQuery {
   search?: string;
 }
 
+/**
+ * The figures of the head of the list. They follow the query's own narrowing (`scope`, `ownerId`,
+ * `academyId`, `search`) and never its `step` or page: with an owner, an academy or words, each
+ * figure counts exactly the rows its tab lists (a tile's number is the number of rows it opens);
+ * without them the figures are the whole view's, which also counts cases the list cannot name.
+ */
 export interface CasesSummary {
   open: number;
   byStep: Record<CaseLadderStep, number>;

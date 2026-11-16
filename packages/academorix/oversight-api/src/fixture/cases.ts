@@ -454,6 +454,34 @@ export function casesSummary(state: FixtureState, leaves: readonly LeafSlot[]) {
   };
 }
 
+/**
+ * The same figures for a list narrowed by owner, academy or words: only the cases that list can
+ * name are counted, each by the very test the list applies when its tile is chosen, so a tile's
+ * number is the number of rows it opens. (An unnarrowed list keeps the sample world's own totals,
+ * which count cases the sample cannot name.)
+ */
+function narrowedSummary(cases: readonly CaseStanding[], year: string) {
+  const open = cases.filter((c) => !c.closed);
+  const at = (step: CaseLadderStep) => open.filter((c) => c.ladder === step).length;
+  const measures = open.filter((c) => c.ladder === "measure");
+  const pauses = measures.filter((c) => c.measure?.kind === "pause_new_members").length;
+  return {
+    open: open.length,
+    byStep: {
+      notice: at("notice"),
+      warning: at("warning"),
+      fine_reference: at("fine_reference"),
+      measure: measures.length,
+    },
+    appeals: open.filter((c) => appealPending(c.appeal)).length,
+    measuresInForce: measures.length,
+    measureKinds: { pause_new_members: pauses, suspension: measures.length - pauses },
+    lateAppeals: open.filter((c) => c.appeal?.status === "late_waiting").length,
+    notStarted: open.filter((c) => c.ladder === null).length,
+    closedThisYear: cases.filter((c) => c.closed && c.closedOn!.startsWith(year)).length,
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Opening a case
 // ---------------------------------------------------------------------------------------------
@@ -531,6 +559,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
     listCases: ({ scope, step, ownerId, academyId, search, cursor, limit = 25 } = {}) =>
       rt.read("listCases", () => {
         const caller = rt.caller("cases");
+        const { world } = caller;
         const leaves = rt.leavesFor(caller, scope);
         if (limit < 1 || limit > 100)
           throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
@@ -549,19 +578,23 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
             Object.values(a.name).some((n) => n.toLowerCase().includes(q))
           );
         };
-        const named = all
+        // The cases the filters other than the tab leave: the list is a tab of these, and so are
+        // the figures of the head.
+        const narrowed = Boolean(ownerId || academyId || q);
+        const inView = all
           .filter(matches)
+          .filter((c) => !ownerId || world.officialRef(c.seed.owner).id === ownerId)
+          .filter((c) => !academyId || world.academy(c.seed.academy).id === academyId);
+        const named = inView
           .filter((c) => {
             if (step === "closed") return c.closed && c.closedOn!.startsWith(year);
             if (c.closed) return false;
             if (step === undefined) return true;
-            if (step === "appeal") return Boolean(c.seed.appeal);
+            if (step === "appeal") return pendingAppeal(c);
             if (step === "opened") return c.ladder === null;
             return c.ladder === step;
           })
-          .map((c) => row(caller, c))
-          .filter((r) => !ownerId || r.owner.id === ownerId)
-          .filter((r) => !academyId || r.academy.id === academyId);
+          .map((c) => row(caller, c));
         const start = cursor ? Number(cursor) : 0;
         if (!Number.isInteger(start) || start < 0 || start > named.length)
           throw new ApiError("invalid_argument", "Unknown cursor.");
@@ -572,7 +605,8 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
             : step === "closed"
               ? f.closedThisYear
               : step === "appeal"
-                ? f.appeals
+                ? f.appeals +
+                  all.filter((c) => !c.closed && c.appeal?.status === "late_waiting").length
                 : step === "opened"
                   ? f.notStarted
                   : f[BUCKET[step]];
@@ -581,8 +615,8 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           nextCursor: start + limit < named.length ? String(start + limit) : undefined,
           // Every case of the view counts; the sample world can name only some of them. A filter
           // by owner counts the named ones only.
-          total: ownerId || academyId || q ? named.length : Math.max(named.length, counted),
-          summary: casesSummary(rt.state, leaves),
+          total: narrowed ? named.length : Math.max(named.length, counted),
+          summary: narrowed ? narrowedSummary(inView, year) : casesSummary(rt.state, leaves),
           canIssueSteps: caller.official.can.issueCaseSteps,
         };
       }),

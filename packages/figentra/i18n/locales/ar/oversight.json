@@ -2301,7 +2301,7 @@
   "oversight.evidence.for.application": "الطلب {number}",
   "oversight.evidence.for.licence_renewal": "تجديد · {number}، وينتهي في {date}",
   "oversight.evidence.licenceEnds": "ينتهي {licence} في {date}",
-  "oversight.evidence.listed": "{shown} من {total}",
+  "oversight.evidence.listed": "{shown} مدرجة بالاسم، من {total}",
   "oversight.evidence.next": "العنصر التالي: {name}",
   "oversight.evidence.notYours.action": "فتح سجل الأكاديميات",
   "oversight.evidence.notYours.title": "مراجعات الأدلة غير متاحة لك",

@@ -297,8 +297,10 @@ function list(caller: Caller, state: FixtureState, query: EvidenceQuery): Eviden
   const tabOf = (s: EvidenceStatus) =>
     s === "waiting" ? "waiting" : s === "escalated" ? "escalated" : "decided";
   const all = inView(caller);
-  const rows = all
-    .filter((s) => tabOf(evidenceStatus(state, s)) === tab)
+  // What the filters other than the tab leave: the list is a tab of these, and so are the tab
+  // counts.
+  const narrowed = Boolean(words || scoped || pillar || source || reviewer);
+  const kept = all
     .filter((s) => !scoped || scoped.includes(evidenceLeaf(s)))
     .filter((s) => !pillar || standardOf(s.standard).pillar === pillar)
     .filter((s) => !source || sourceOf(s) === source)
@@ -314,7 +316,11 @@ function list(caller: Caller, state: FixtureState, query: EvidenceQuery): Eviden
         Object.values(a.name).some((n) => n.toLowerCase().includes(words)) ||
         s.standard.includes(words)
       );
-    })
+    });
+  const countOf = (t: "waiting" | "escalated" | "decided") =>
+    kept.filter((s) => tabOf(evidenceStatus(state, s)) === t).length;
+  const rows = kept
+    .filter((s) => tabOf(evidenceStatus(state, s)) === tab)
     .sort(queueOrder)
     .map((s) => row(caller, state, s));
   if (tab === "decided") rows.sort((x, y) => (y.decidedAt ?? "").localeCompare(x.decidedAt ?? ""));
@@ -340,6 +346,12 @@ function list(caller: Caller, state: FixtureState, query: EvidenceQuery): Eviden
     items: rows.slice(start, start + limit),
     nextCursor: start + limit < rows.length ? String(start + limit) : undefined,
     total: rows.length,
+    counts: {
+      // Unnarrowed, the queue counts the items of academies the sample cannot name.
+      waiting: narrowed ? countOf("waiting") : evidenceWaiting(state, leaves),
+      escalated: countOf("escalated"),
+      decided: countOf("decided"),
+    },
     summary: {
       waiting: evidenceWaiting(state, leaves),
       overTarget: evidenceOverTarget(state, leaves, LOCAL_NOW),

@@ -97,6 +97,12 @@ export interface EvidenceOpening {
 }
 
 export interface EvidenceList extends Page<EvidenceRow> {
+  /**
+   * The tabs' counts. They follow `q`, `scope`, `pillar`, `source` and `reviewer` (never `tab` or
+   * the page): narrowed by any of them each count is the number of rows its tab lists; unnarrowed
+   * the waiting count is the queue's own, which also counts items of academies the list cannot name.
+   */
+  counts: { waiting: number; escalated: number; decided: number };
   summary: {
     /** Items waiting inside reach: the figure of the rail's badge. */
     waiting: number;

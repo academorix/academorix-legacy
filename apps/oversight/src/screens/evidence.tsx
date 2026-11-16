@@ -382,9 +382,9 @@ function Queue({ session }: { session: OversightSession }) {
             {TABS.map((x) => (
               <Tabs.Tab key={x} id={x}>
                 {t(`oversight.evidence.tab.${x}`)}
-                {s && x !== "decided" ? (
+                {s && data && x !== "decided" ? (
                   <span className="ms-1.5 text-muted tabular-nums">
-                    {n(x === "waiting" ? s.waiting : s.escalated)}
+                    {n(x === "waiting" ? data.counts.waiting : data.counts.escalated)}
                   </span>
                 ) : null}
                 <Tabs.Indicator />

@@ -49,7 +49,7 @@ export async function EnquiryWidgetBody({
           <span className="ap-eic ok">
             <Ic name="check" size={24} />
           </span>
-          <h3 className="st-h3">{s.eqDoneTitle}</h3>
+          <h2 className="st-h3">{s.eqDoneTitle}</h2>
           <p className="st-small">
             {section?.doneText ||
               s.eqDoneBody.replace("{name}", ctx.academy.name).replace("{ref}", v.reference ?? "")}

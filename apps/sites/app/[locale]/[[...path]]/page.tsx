@@ -131,7 +131,10 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   const robots = { index: false, follow: false };
   const found = await currentSite();
   if (!found) return { robots };
-  const locale = localeFor((await params).locale, found.site.defaultLocale);
+  const asked = localeFor((await params).locale, found.site.defaultLocale);
+  // A language the document switched off is drawn in the default one (as the layout does).
+  const locale =
+    asked && localeEnabled(found.v2?.locales, asked, found.site.defaultLocale) ? asked : null;
   const labels = wordsFor(found.words, locale ?? found.site.defaultLocale).labels;
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }

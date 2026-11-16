@@ -47,7 +47,7 @@ export async function RegisterWidgetBody({
           <span className="ap-eic ok">
             <Ic name="check" size={24} />
           </span>
-          <h3 className="st-h3">{s.doneTitle.replace("{name}", ctx.academy.name)}</h3>
+          <h2 className="st-h3">{s.doneTitle.replace("{name}", ctx.academy.name)}</h2>
           <p className="st-small">{s.regNext1}</p>
           <Summary
             rows={[

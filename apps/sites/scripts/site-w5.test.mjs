@@ -93,6 +93,25 @@ test("the widget frame is its own document: one main, one h1", () => {
   assert.equal(/role="region"|<h2/.test(shell), false);
 });
 
+test("a widget's headings follow its one h1 (h2, never h3 straight after it)", () => {
+  for (const f of ["bodies", "forms-enquiry", "forms-register", "results-body"]) {
+    const src = read("components", "site", "widgets", `${f}.tsx`);
+    assert.equal(/<h3\b/.test(src), false, f);
+  }
+});
+
+test("a language the document switched off answers 404 in the site's own language and frame", () => {
+  const layout = read("app", "[locale]", "layout.tsx");
+  assert.match(
+    layout,
+    /const locale = localeEnabled\(found\.v2\?\.locales, asked, found\.site\.defaultLocale\)\s+\? asked\s+: found\.site\.defaultLocale;/,
+  );
+  assert.match(
+    read("app", "[locale]", "[[...path]]", "page.tsx"),
+    /asked && localeEnabled\(found\.v2\?\.locales, asked, found\.site\.defaultLocale\)/,
+  );
+});
+
 test("a store badge's name starts with the words it shows", () => {
   const parts = read("components", "site", "app", "parts.tsx");
   assert.match(parts, /label=\{named\(w\.appStoreSmall, "App Store"\)\}/);

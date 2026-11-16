@@ -67,10 +67,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteRootLayout({ children, params }: Props) {
   const { locale: segment } = await params;
   const found = await currentSite();
-  const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
-  if (!found || !locale) notFound();
-  // A revamped site serves only the languages its document enables (`doc.locales`).
-  if (!localeEnabled(found.v2?.locales, locale, found.site.defaultLocale)) notFound();
+  const asked = found ? localeFor(segment, found.site.defaultLocale) : null;
+  if (!found || !asked) notFound();
+  // A revamped site serves only the languages its document enables (`doc.locales`): the page itself
+  // answers 404 for any other, and that 404 is drawn in the site's own language, in its own frame.
+  const locale = localeEnabled(found.v2?.locales, asked, found.site.defaultLocale)
+    ? asked
+    : found.site.defaultLocale;
   const brand = brandOf(found);
   // The brand colour plus the readable link / button colours derived from it (lib/color.ts).
   const derived = brandColors(brand);

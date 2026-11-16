@@ -89,7 +89,7 @@ export function TimetableBody({ ctx, page, section, items }: Body<PublicSchedule
           <div className="st-week st-week-sm">
             {week.map((d) => (
               <div className="st-wk-day" key={d.day}>
-                <h3 className="st-week-h">{weekdayName(d.day, ctx.locale, "long")}</h3>
+                <h2 className="st-week-h">{weekdayName(d.day, ctx.locale, "long")}</h2>
                 <ul className="st-week-c">
                   {d.slots.map((s) => (
                     <li className="st-slot" key={s.key}>
@@ -138,7 +138,7 @@ export function ProgrammesBody({ ctx, page, section, items }: Body<PublicProgram
                     <Availability ctx={ctx} value={i.availability} />
                   </div>
                 ) : null}
-                <h3 className="st-h3">{t(ctx, i.label)}</h3>
+                <h2 className="st-h3">{t(ctx, i.label)}</h2>
                 <ul className="st-facts">
                   {ages ? (
                     <li>
@@ -215,7 +215,7 @@ export function OpenDayBody({ ctx, page, section, items }: Body<PublicTrialsSect
         <b>{d.day}</b>
       </span>
       <div className="st-odb-b">
-        <h3 className="st-h3">{t(ctx, next.label)}</h3>
+        <h2 className="st-h3">{t(ctx, next.label)}</h2>
         <span className="st-small">
           <span className="sr">{fullDate(next.startsAt, ctx)}, </span>
           {next.endsAt ? whenLine(next.startsAt, next.endsAt, ctx.locale) : null}

@@ -57,7 +57,7 @@ export function ResultsBody({ ctx, section }: { ctx: WidgetCtx; section: PublicR
       <ResultsSheet />
       {next.length ? (
         <>
-          <h3 className="st-res-h">{w.nextFixtures}</h3>
+          <h2 className="st-res-h">{w.nextFixtures}</h2>
           <ul className="st-res">
             {next.map((m) => (
               <Row key={m.key} ctx={ctx} m={m} team={byKey.get(m.team)} />
@@ -67,7 +67,7 @@ export function ResultsBody({ ctx, section }: { ctx: WidgetCtx; section: PublicR
       ) : null}
       {played.length ? (
         <>
-          <h3 className="st-res-h">{w.recentResults}</h3>
+          <h2 className="st-res-h">{w.recentResults}</h2>
           <ul className="st-res">
             {played.map((m) => (
               <Row key={m.key} ctx={ctx} m={m} team={byKey.get(m.team)} />

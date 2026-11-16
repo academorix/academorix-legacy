@@ -24,8 +24,11 @@ export const WIDGET_KEY_GRACE_DAYS = 7;
 export const WIDGET_KEY_KEEP_DAYS = 90;
 /** The regional cell in a key (`ae1`): all academy data stays in the UAE. */
 export const WIDGET_KEY_REGION = "ae1";
-/** The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). */
-export const WIDGET_LOADER_VERSION = "1.1.0";
+/**
+ * The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). 1.2.0 is
+ * the first that knows the fifteen languages; its hash is in `apps/sites/public/embed/versions.json`.
+ */
+export const WIDGET_LOADER_VERSION = "1.2.0";
 /** A name a person gives a key ("Main website"). */
 export const WIDGET_KEY_NAME_MAX = 60;
 

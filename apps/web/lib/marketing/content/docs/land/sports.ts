@@ -3006,12 +3006,26 @@ const SPORT_PAGES: SportDoc[] = REGISTRY_SPORTS.map((k) => BY_KEY[k])
 
 /* --------------------------------------------------------------------------- the index */
 
+/** What each registry sport's surface drawing shows, for people who cannot see it. */
+const SURFACE_ALT: Partial<Record<SportKey, string>> = {
+  football: "Football pitch",
+  swimming: "Swimming pool",
+  tennis: "Tennis court",
+  basketball: "Basketball court",
+  karate: "Karate mat",
+  volleyball: "Volleyball court",
+  handball: "Handball court",
+  padel: "Padel court",
+  athletics: "Athletics track",
+  gymnastics: "Gymnastics floor",
+};
+
 const surface = (k: SportKey, w: number, h: number): ProductShot => ({
   frame: "stage",
   src: `/shots/sports/surface-${k}.webp`,
   width: w,
   height: h,
-  alt: "",
+  alt: SURFACE_ALT[k] ?? "Sport surface",
 });
 
 /** The index cards (LandSports v2), in the board's order: the line about the card and its chips. */

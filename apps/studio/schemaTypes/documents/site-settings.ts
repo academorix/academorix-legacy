@@ -870,6 +870,11 @@ export const siteSettings = defineType({
           strings(["heading", "previous", "next"], { heading: "{group}" }),
         ),
         group("oversight", "Oversight lockup", strings(["word", "label"])),
+        group(
+          "family",
+          'The "by Academorix" lockups (accessible names)',
+          strings(["pay", "studio", "sites", "oversight", "shop", "showcase", "signature"]),
+        ),
         group("footer", "Mega footer", strings(["tagline", "short"], {}, ["tagline"])),
         str("opens", {
           required: true,

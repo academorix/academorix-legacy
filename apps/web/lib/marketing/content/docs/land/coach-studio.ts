@@ -663,7 +663,7 @@ const COACH_STUDIO: PageDoc = {
           only: "phone",
           icon: "ai",
           title: "Assistant · 9 of 14 placed",
-          progress: { label: "", done: 9, total: 14 },
+          progress: { done: 9, total: 14 },
           body: "Lob and switch, 2 v 2 on the padel court. Nothing is on the board until you keep it.",
           actions: ["Discard", "Keep"],
         },

@@ -230,7 +230,7 @@ const blocks = (o: { required?: boolean } = {}) =>
         { preview: { select: { title: "name", subtitle: "text" } } },
       ),
       obj("progress", [
-        str("label", { required: true }),
+        str("label", { description: "Empty when the title already says it (the bar alone)." }),
         str("meta"),
         num("done", { required: true, integer: true, min: 0 }),
         num("total", { required: true, integer: true, min: 1 }),

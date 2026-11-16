@@ -419,8 +419,8 @@ export const STRINGS: Record<string, string> = {
     "Academorix хранит ваши записи в ОАЭ. Odoo обрабатывает полученное в своей стране, поэтому сначала нужно согласие владельца.",
   "Signing in on Odoo's own page": "Вход на странице самого Odoo",
   "QuickBooks or Xero, one provider at a time": "QuickBooks или Xero, один провайдер за раз",
-  "Google Calendar integration: Sessions in the calendars people already open":
-    "Интеграция с Google Calendar: занятия в календарях, которые люди и так открывают",
+  "Google Calendar: Sessions in the calendars people already open":
+    "Google Calendar: Занятия в календарях, которые люди и так открывают",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, what is coming, and the questions academies ask.":
     "Занятия в календаре, который персонал и семьи и так открывают. Outlook появится следом. Что он делает с вашими данными, что скоро появится и ответы на вопросы академий.",
   "Calendar · built by Academorix": "Календарь · создано Academorix",

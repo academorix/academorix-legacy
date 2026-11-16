@@ -69,7 +69,8 @@ export interface AoPriceTable {
 /** The price capsule: a big figure, what follows it, and the lines beside it. */
 export interface AoCapsule {
   lead: string;
-  leadNote: string;
+  /** What follows the figure; absent when the figure stands alone ("At checkout"). */
+  leadNote?: string;
   lines: string[];
 }
 

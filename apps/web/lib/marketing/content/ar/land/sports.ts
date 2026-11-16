@@ -9,6 +9,16 @@ export const STRINGS: Record<string, string> = {
   "Stop renaming every screen for your sport": "كفى إعادة تسمية كل شاشة لرياضتك",
   "Ten sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.":
     "عشر رياضات مدمجة في Academorix، لكل منها مصطلحاتها وبطاقة لاعبها ولوحة تدريبها. وأي رياضة أخرى تعمل على الملف العام بالمصطلحات التي تختارها.",
+  "Football pitch": "ملعب كرة القدم",
+  "Swimming pool": "مسبح السباحة",
+  "Tennis court": "ملعب التنس",
+  "Basketball court": "ملعب كرة السلة",
+  "Karate mat": "بساط الكاراتيه",
+  "Volleyball court": "ملعب الكرة الطائرة",
+  "Handball court": "ملعب كرة اليد",
+  "Padel court": "ملعب البادل",
+  "Athletics track": "مضمار ألعاب القوى",
+  "Gymnastics floor": "أرضية الجمباز",
   "Run any other sport": "شغل أي رياضة أخرى",
   "Sport surfaces: a pitch, a pool, a tennis court, a basketball court, a mat and a track":
     "ساحات الرياضة: ملعب كرة قدم ومسبح وملعب تنس وملعب كرة سلة وبساط ومضمار",

@@ -153,7 +153,9 @@ export const certRoadmap = defineSection("certRoadmap", "Certification roadmap",
     ],
     { required: true, preview: { select: { title: "name", subtitle: "status" } } },
   ),
-  text("note", { required: true }),
+  text("note", {
+    description: "Added after each item's words. Leave empty when there is nothing to add.",
+  }),
   obj(
     "statusLabels",
     [str("planned", { required: true }), str("inPreparation", { required: true })],

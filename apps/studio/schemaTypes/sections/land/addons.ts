@@ -65,7 +65,9 @@ export const heroFields = () => [
     "capsule",
     [
       str("lead", { required: true, description: "The big figure or word." }),
-      str("leadNote", { required: true }),
+      str("leadNote", {
+        description: "What follows the figure. Empty when the figure stands alone.",
+      }),
       strList("lines", { title: "Lines beside the figure" }),
     ],
     { required: true, collapsed: true, description: FROM_BOOK },

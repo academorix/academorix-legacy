@@ -102,7 +102,8 @@ export type RoadmapStatus = "planned" | "inPreparation";
 export interface CertRoadmapSection extends SectionBase {
   _type: "certRoadmap";
   items: { name: string; status: RoadmapStatus; body: string }[];
-  note: string;
+  /** Under each item's body; empty or absent when there is nothing to add. */
+  note?: string;
   /** 2026-11 design: the chip's word for each status ("Planned", "In preparation"). */
   statusLabels?: Record<RoadmapStatus, string>;
 }

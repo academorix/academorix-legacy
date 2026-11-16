@@ -4,8 +4,7 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
-  "Your own domain: Your console and family sign-up page at an address you own":
-    "Ваш домен: консоль и страница регистрации семей по адресу, который принадлежит вам",
+  "Your own domain: Your academy, at your own address": "Ваш домен: Ваша академия по вашему адресу",
   "Add-on · built by Academorix": "Дополнение · разработано Academorix",
   "All add-ons": "Все дополнения",
   "Your academy, at your own address": "Ваша академия по вашему адресу",
@@ -150,8 +149,7 @@ export const STRINGS: Record<string, string> = {
   "Your name, your address.": "Ваше имя, ваш адрес.",
   "Book a demo and we show you the set-up on a practice academy.":
     "Запишитесь на демо, и мы покажем настройку на учебной академии.",
-  "White label: No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts":
-    "White label: без надписи Powered by Academorix на вашем сайте, в виджетах, на странице входа и в письмах. С вашими шрифтами",
+  "White label: One product, any academy's skin": "White label: Один продукт, облик любой академии",
   "One product, any academy's skin": "Один продукт, облик любой академии",
   "a month on Pro": "в месяц на Pro",
   "Included on Business and Enterprise": "Входит в Business и Enterprise",
@@ -292,8 +290,8 @@ export const STRINGS: Record<string, string> = {
   "Your name, your look.": "Ваше имя, ваш облик.",
   "Tell us you want it and we write to you when white label opens. We have no date yet.":
     "Скажите, что оно вам нужно, и мы напишем, когда White label запустится. Даты пока нет.",
-  "Own email sender: Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix":
-    "Собственный отправитель писем: письма уходят с адреса на вашем домене, например hello@elitesports.ae, а не через Academorix",
+  "Own email sender: Email from your own address":
+    "Собственный отправитель писем: Почта с вашего адреса",
   "a month on Starter and Pro": "в месяц на Starter и Pro",
   "Leave your email and we write to you once, the day Own email sender opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска собственного отправителя писем. До этого мы ничего не списываем.",
@@ -408,8 +406,7 @@ export const STRINGS: Record<string, string> = {
   "Your address, in every inbox.": "Ваш адрес в каждом почтовом ящике.",
   "Tell us you want it and we write to you when Own email sender opens. We have no date yet.":
     "Скажите, что оно вам нужно, и мы напишем, когда запустится собственный отправитель писем. Даты пока нет.",
-  "Own WhatsApp number: Messages to families from your academy's own number. Families see your academy's name at the top of the chat":
-    "Собственный номер WhatsApp: сообщения семьям с номера вашей академии. Семьи видят название академии вверху чата",
+  "Own WhatsApp number: Your number, your name": "Собственный номер WhatsApp: Ваш номер, ваше имя",
   "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
     "Сообщения семьям с номера вашей академии. Семьи видят название академии вверху чата.",
   "Your number, your name": "Ваш номер, ваше имя",
@@ -502,8 +499,7 @@ export const STRINGS: Record<string, string> = {
   "Your name at the top.": "Ваше имя вверху чата.",
   "Tell us you want it and we will write when it is ready. Until then, messages reach families from Academorix's number.":
     "Скажите, что оно вам нужно, и мы напишем, когда оно будет готово. До этого сообщения приходят семьям с номера Academorix.",
-  "Own SMS sender name: Texts show your academy's name instead of a number, sent through your own Unifonic or Twilio account":
-    "Собственное имя отправителя SMS: в SMS вместо номера показано название вашей академии, отправка идёт через ваш аккаунт Unifonic или Twilio",
+  "Own SMS sender name: A name, not a number": "Собственное имя отправителя SMS: Имя, а не номер",
   "A name, not a number": "Имя, а не номер",
   "to connect, on every plan": "за подключение, на любом тарифе",
   "Your own provider bills the texts, and we never count them":
@@ -600,8 +596,8 @@ export const STRINGS: Record<string, string> = {
   "Your name, on every text.": "Ваше имя в каждом SMS.",
   "We set up a practice academy, so you see the sender settings before you connect your provider account.":
     "Мы подготовим учебную академию, чтобы вы увидели настройки отправителя до подключения аккаунта провайдера.",
-  "Branded store app: Your own app in the App Store and Google Play, with your name and icon":
-    "Приложение под вашим именем: ваше собственное приложение в App Store и Google Play, с вашим названием и значком",
+  "Branded store app: Your icon on their phone":
+    "Приложение в магазинах под вашим брендом: Ваш значок на их телефоне",
   "Your icon on their phone": "Ваш значок на их телефоне",
   "a month on Business, AED 549.00 on Enterprise, billed yearly":
     "в месяц на Business, AED 549.00 на Enterprise, оплата за год",
@@ -699,8 +695,7 @@ export const STRINGS: Record<string, string> = {
   "How do updates arrive?": "Как приходят обновления?",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "Исправления и тексты попадают в ваше приложение в тот же день, что и в приложение Academorix, без проверки магазином. Новый значок или разрешение требуют нового релиза и новой проверки.",
-  "Video analysis: Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face":
-    "Видеоанализ: записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры; измерение идёт по номеру на футболке, а не по лицу",
+  "Video analysis: Footage turned into numbers": "Видеоанализ: Запись превращается в цифры",
   "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
     "Записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры. Измерение идёт по номеру на футболке, а не по лицу.",
   "Footage turned into numbers": "Запись превращается в цифры",
@@ -832,8 +827,7 @@ export const STRINGS: Record<string, string> = {
   "Numbers from match day.": "Цифры игрового дня.",
   "We set up a practice academy with video analysis switched on, so you see a match measured before you use a single footage hour.":
     "Мы подготовим учебную академию с включённым видеоанализом, чтобы вы увидели измеренный матч, не потратив ни одного часа записи.",
-  "Payroll and WPS: Payslips and the UAE WPS salary file each month, with bank details masked on every screen":
-    "Зарплата и WPS: расчётные листки и зарплатный файл WPS ОАЭ каждый месяц, банковские данные скрыты на каждом экране",
+  "Payroll and WPS: The month, in four moves": "Зарплаты и WPS: Месяц в четыре хода",
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "Расчётные листки и зарплатный файл WPS ОАЭ каждый месяц, банковские данные скрыты на каждом экране.",
   "The month, in four moves": "Месяц в четыре хода",
@@ -993,8 +987,7 @@ export const STRINGS: Record<string, string> = {
   "Pay day, sorted.": "День выплаты — без забот.",
   "We set up a practice academy with payroll switched on, so you see a pay run before you pay for anything.":
     "Мы подготовим учебную академию с включённой зарплатой, чтобы вы увидели расчёт до того, как за что-либо платить.",
-  "E-signatures: Consents, pickup permissions and forms signed in the family app, and kept as a record that cannot be changed":
-    "Электронные подписи: согласия, разрешения на передачу ребёнка и формы, подписанные в приложении для семей и хранящиеся как запись, которую нельзя изменить",
+  "E-signatures: Signed, then locked": "Электронные подписи: Подписано и заблокировано",
   "Signed, then locked": "Подписано и заблокировано",
   "on every plan, with no monthly price": "на любом тарифе, без ежемесячной цены",
   "Fair use is 500 envelopes a month": "Добросовестное использование: 500 конвертов в месяц",
@@ -1283,8 +1276,7 @@ export const STRINGS: Record<string, string> = {
   "Your systems, connected.": "Ваши системы, подключены.",
   "We walk you through keys, webhooks and the request log in a demo, so you see what your systems can reach before you decide.":
     "На демо мы покажем ключи, вебхуки и журнал запросов, чтобы вы увидели, до чего достают ваши системы, прежде чем решить.",
-  "Live streaming: Matches streamed to families in the app, with replays. Only the team's families and staff can watch":
-    "Прямые трансляции: матчи транслируются семьям в приложении, с повторами. Смотреть могут только семьи и сотрудники команды",
+  "Live streaming: Front row from anywhere": "Прямые трансляции: Первый ряд откуда угодно",
   "Front row from anywhere": "Первый ряд откуда угодно",
   "a month on Pro, AED 199.00 on Business": "в месяц на Pro, AED 199.00 на Business",
   "Included on Enterprise": "Входит в Enterprise",
@@ -1401,8 +1393,7 @@ export const STRINGS: Record<string, string> = {
   "Match day, shared.": "День матча, вместе со всеми.",
   "Tell us you want it. We will email you when it is ready, and we will not charge anything before then.":
     "Скажите, что вам это нужно. Мы напишем, когда будет готово, и до этого ничего не спишем.",
-  "Ads connector: Trial bookings reported to your ad accounts, for adults who said yes":
-    "Коннектор рекламы: записи на пробное сообщаются в ваши рекламные кабинеты, только для взрослых, давших согласие",
+  "Ads connector: Only with a yes": "Рекламный коннектор: Только с согласием",
   "Only with a yes": "Только с согласием",
   "a month on Pro, AED 169.00 on Business": "в месяц на Pro, AED 169.00 на Business",
   "Leave your email and we write to you once, the day Ads connector opens. We charge nothing before then.":
@@ -1499,8 +1490,8 @@ export const STRINGS: Record<string, string> = {
     "Согласие на рекламу — то же, что согласие на почту?",
   "No. A yes to ads is its own choice, kept separately from email or SMS marketing, and a person can take it back at any time.":
     "Нет. Согласие на рекламу — отдельный выбор, независимый от рассылок по почте и SMS, и человек может отозвать его в любой момент.",
-  "Background check: Order a check for a coach or staff member from their profile and keep the outcome with their credentials":
-    "Проверка судимости и биографии: закажите проверку для тренера или сотрудника из его профиля и храните результат вместе с его документами",
+  "Background check: Checked before the first session":
+    "Проверка биографии: Проверен до первого занятия",
   "Checked before the first session": "Проверен до первого занятия",
   "a check, on every plan": "за проверку, на любом тарифе",
   "Billed per check, no monthly fee": "Оплата за каждую проверку, без ежемесячной платы",
@@ -1601,8 +1592,7 @@ export const STRINGS: Record<string, string> = {
   "Can I check someone who is not a coach?": "Можно ли проверить того, кто не тренер?",
   "Yes. Any coach or staff member can have a check ordered from their profile.":
     "Да. Проверку можно заказать для любого тренера или сотрудника из его профиля.",
-  "Showcase studio: Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share":
-    "Студия витрины: стилизованные портреты игроков и аксессуары для карточек и публикаций, создаются только по фото, которым родитель согласился поделиться",
+  "Showcase studio: Made for the highlight": "Студия витрины: Создано для яркого момента",
   "Made for the highlight": "Создано для яркого момента",
   "Leave your email and we write to you once, the day Showcase studio opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска студии витрины. До этого мы ничего не списываем.",
@@ -1692,8 +1682,8 @@ export const STRINGS: Record<string, string> = {
   "When is it ready, and what will it cost?": "Когда она будет готова и сколько будет стоить?",
   "Showcase studio is Coming. We have no date yet. It needs any plan, and the price is shown at checkout.":
     "Студия витрины скоро появится. Даты пока нет. Нужен любой тариф, цена показывается при оформлении.",
-  "Shop: A kit and equipment shop for your families: products, sizes and orders, paid in the app":
-    "Магазин: магазин формы и инвентаря для ваших семей: товары, размеры и заказы, оплата в приложении",
+  "Shop: Kit, sold where families already are":
+    "Магазин: Форма продаётся там, где уже находятся семьи",
   "Kit, sold where families already are": "Форма продаётся там, где уже находятся семьи",
   "Leave your email and we write to you once, the day Shop opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска магазина. До этого мы ничего не списываем.",
@@ -1811,8 +1801,7 @@ export const STRINGS: Record<string, string> = {
     "Размер показывается как «Закончился», а каждая стойка показывает свои остатки, поэтому семья никогда не платит за размер, которого там нет.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Магазин скоро появится. Даты пока нет. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
-  "Operations: Staff tasks and checklists, the duty rota and inventory, in one place for your team":
-    "Операции: задачи и чек-листы сотрудников, график дежурств и инвентарь в одном месте для вашей команды",
+  "Operations: The week, staffed": "Операции: Неделя, смены закрыты",
   "The week, staffed": "Неделя, смены закрыты",
   "Leave your email and we write to you once, the day Operations opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска «Операций». До этого мы ничего не списываем.",

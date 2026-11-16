@@ -366,7 +366,6 @@ export const libraryHubTop = defineSection(
   "libraryHubTop",
   "Library: top of the Resources hub",
   [
-    str("title", { required: true }),
     text("body", { required: true, rows: 2 }),
     str("search", { required: true }),
     str("searchEmpty", { required: true, description: "Under the empty search's title." }),
@@ -383,7 +382,10 @@ export const libraryHubTop = defineSection(
     ]),
     strList("side", { required: true, max: 2, description: "Two article slugs." }),
   ],
-  { description: "The masthead (search, filters) over the featured playbook and two articles." },
+  {
+    requireTitle: true,
+    description: "The masthead (search, filters) over the featured playbook and two articles.",
+  },
 );
 
 export const libraryMore = defineSection(
@@ -455,12 +457,11 @@ export const libraryNewsletter = defineSection(
 export const libraryChangelogTop = defineSection(
   "libraryChangelogTop",
   "Library: top of the changelog",
-  [
-    str("title", { required: true }),
-    text("body", { required: true, rows: 2 }),
-    obj("subscribe", subscribeWords),
-  ],
-  { description: "The h1, each release by email or RSS, and the latest release with its screen." },
+  [text("body", { required: true, rows: 2 }), obj("subscribe", subscribeWords)],
+  {
+    requireTitle: true,
+    description: "The h1, each release by email or RSS, and the latest release with its screen.",
+  },
 );
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [

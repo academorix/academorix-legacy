@@ -4,8 +4,7 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
-  "Your own domain: Your console and family sign-up page at an address you own":
-    "نطاقك الخاص: لوحة التحكم وصفحة تسجيل العائلات على عنوان تملكه",
+  "Your own domain: Your academy, at your own address": "نطاقك الخاص: أكاديميتك على عنوانك الخاص",
   "Add-on · built by Academorix": "إضافة · من تطوير Academorix",
   "All add-ons": "كل الإضافات",
   "Your academy, at your own address": "أكاديميتك على عنوانك الخاص",
@@ -148,8 +147,7 @@ export const STRINGS: Record<string, string> = {
   "Your name, your address.": "اسمك، وعنوانك.",
   "Book a demo and we show you the set-up on a practice academy.":
     "احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
-  "White label: No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts":
-    "العلامة البيضاء: بلا عبارة Powered by Academorix في موقعك وأدواتك وصفحة الدخول ورسائلك. وبخطوطك الخاصة",
+  "White label: One product, any academy's skin": "علامة بيضاء: منتج واحد، وهوية كل أكاديمية",
   "One product, any academy's skin": "منتج واحد، وهوية كل أكاديمية",
   "a month on Pro": "شهرياً على الاحترافية",
   "Included on Business and Enterprise": "مشمولة في الأعمال والمؤسسات",
@@ -288,8 +286,7 @@ export const STRINGS: Record<string, string> = {
   "Your name, your look.": "اسمك، ومظهرك.",
   "Tell us you want it and we write to you when white label opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين تُفتح العلامة البيضاء. لا يوجد موعد بعد.",
-  "Own email sender: Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix":
-    "مرسل بريد خاص: تصدر الرسائل من عنوان على نطاقك، مثل hello@elitesports.ae، بدل أن تصدر عبر Academorix",
+  "Own email sender: Email from your own address": "مرسل بريد خاص بك: بريد من عنوانك الخاص",
   "a month on Starter and Pro": "شهرياً على البداية والاحترافية",
   "Leave your email and we write to you once, the day Own email sender opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح مرسل البريد الخاص. لا نحاسبك على شيء قبل ذلك.",
@@ -403,8 +400,7 @@ export const STRINGS: Record<string, string> = {
   "Your address, in every inbox.": "عنوانك، في كل صندوق وارد.",
   "Tell us you want it and we write to you when Own email sender opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين يُفتح مرسل البريد الخاص. لا يوجد موعد بعد.",
-  "Own WhatsApp number: Messages to families from your academy's own number. Families see your academy's name at the top of the chat":
-    "رقم WhatsApp الخاص: رسائل إلى العائلات من رقم أكاديميتك. وترى العائلات اسم أكاديميتك أعلى المحادثة",
+  "Own WhatsApp number: Your number, your name": "رقم WhatsApp خاص بك: رقمك، واسمك",
   "Messages to families from your academy's own number. Families see your academy's name at the top of the chat.":
     "رسائل إلى العائلات من رقم أكاديميتك. وترى العائلات اسم أكاديميتك أعلى المحادثة.",
   "Your number, your name": "رقمك، واسمك",
@@ -496,8 +492,7 @@ export const STRINGS: Record<string, string> = {
   "Your name at the top.": "اسمك في أعلى المحادثة.",
   "Tell us you want it and we will write when it is ready. Until then, messages reach families from Academorix's number.":
     "أخبرنا برغبتك وسنراسلك حين يصبح جاهزاً. وإلى ذلك الحين تصل الرسائل إلى العائلات من رقم Academorix.",
-  "Own SMS sender name: Texts show your academy's name instead of a number, sent through your own Unifonic or Twilio account":
-    "اسم مرسل SMS الخاص: تُظهر الرسائل النصية اسم أكاديميتك بدل رقم، وتُرسل عبر حسابك في Unifonic أو Twilio",
+  "Own SMS sender name: A name, not a number": "اسم مرسل SMS الخاص: اسم، لا رقم",
   "A name, not a number": "اسم، لا رقم",
   "to connect, on every plan": "للربط، في كل الخطط",
   "Your own provider bills the texts, and we never count them":
@@ -593,8 +588,7 @@ export const STRINGS: Record<string, string> = {
   "Your name, on every text.": "اسمك، على كل رسالة نصية.",
   "We set up a practice academy, so you see the sender settings before you connect your provider account.":
     "نجهّز أكاديمية تجريبية لترى إعدادات المرسل قبل أن تربط حساب مزوّدك.",
-  "Branded store app: Your own app in the App Store and Google Play, with your name and icon":
-    "تطبيق المتجر بعلامتك: تطبيقك الخاص في App Store وGoogle Play، باسمك وأيقونتك",
+  "Branded store app: Your icon on their phone": "تطبيق متجر بعلامتك: أيقونتك على هاتفهم",
   "Your icon on their phone": "أيقونتك على هاتفهم",
   "a month on Business, AED 549.00 on Enterprise, billed yearly":
     "شهرياً على الأعمال، وAED 549.00 على المؤسسات، بفوترة سنوية",
@@ -692,8 +686,7 @@ export const STRINGS: Record<string, string> = {
   "How do updates arrive?": "كيف تصل التحديثات؟",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق Academorix، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",
-  "Video analysis: Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face":
-    "تحليل الفيديو: تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً",
+  "Video analysis: Footage turned into numbers": "تحليل الفيديو: التسجيلات تتحول إلى أرقام",
   "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
     "تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
   "Footage turned into numbers": "التسجيلات تتحول إلى أرقام",
@@ -823,8 +816,7 @@ export const STRINGS: Record<string, string> = {
   "Numbers from match day.": "أرقام من يوم المباراة.",
   "We set up a practice academy with video analysis switched on, so you see a match measured before you use a single footage hour.":
     "نجهّز أكاديمية تجريبية مع تفعيل تحليل الفيديو، لترى مباراة مقيسة قبل أن تستهلك ساعة تسجيل واحدة.",
-  "Payroll and WPS: Payslips and the UAE WPS salary file each month, with bank details masked on every screen":
-    "الرواتب وWPS: قسائم الراتب وملف الرواتب WPS الإماراتي كل شهر، مع إخفاء البيانات المصرفية في كل شاشة",
+  "Payroll and WPS: The month, in four moves": "الرواتب ونظام WPS: الشهر في أربع خطوات",
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "قسائم الراتب وملف الرواتب WPS الإماراتي كل شهر، مع إخفاء البيانات المصرفية في كل شاشة.",
   "The month, in four moves": "الشهر في أربع خطوات",
@@ -984,8 +976,7 @@ export const STRINGS: Record<string, string> = {
   "Pay day, sorted.": "يوم الدفع، مُرتَّب.",
   "We set up a practice academy with payroll switched on, so you see a pay run before you pay for anything.":
     "نجهّز أكاديمية تجريبية مع تفعيل الرواتب، لترى دورة رواتب قبل أن تدفع أي شيء.",
-  "E-signatures: Consents, pickup permissions and forms signed in the family app, and kept as a record that cannot be changed":
-    "التوقيعات الإلكترونية: موافقات وأذونات استلام ونماذج تُوقَّع في تطبيق العائلة، وتُحفظ كسجل لا يمكن تغييره",
+  "E-signatures: Signed, then locked": "التوقيعات الإلكترونية: تُوقَّع، ثم تُقفل",
   "Signed, then locked": "تُوقَّع، ثم تُقفل",
   "on every plan, with no monthly price": "في كل الخطط، بلا سعر شهري",
   "Fair use is 500 envelopes a month": "الاستخدام العادل 500 مغلف شهرياً",
@@ -1268,8 +1259,7 @@ export const STRINGS: Record<string, string> = {
   "Your systems, connected.": "أنظمتك، متصلة.",
   "We walk you through keys, webhooks and the request log in a demo, so you see what your systems can reach before you decide.":
     "نأخذك في عرض توضيحي على المفاتيح وخطافات الويب وسجل الطلبات، لترى إلى ماذا تصل أنظمتك قبل أن تقرر.",
-  "Live streaming: Matches streamed to families in the app, with replays. Only the team's families and staff can watch":
-    "البث المباشر: مباريات تُبث إلى العائلات في التطبيق، مع إعادات. ولا يشاهدها إلا عائلات الفريق وموظفوه",
+  "Live streaming: Front row from anywhere": "البث المباشر: المقعد الأمامي من أي مكان",
   "Front row from anywhere": "المقعد الأمامي من أي مكان",
   "a month on Pro, AED 199.00 on Business": "شهرياً على الاحترافية، وAED 199.00 على الأعمال",
   "Included on Enterprise": "مشمول في المؤسسات",
@@ -1384,8 +1374,7 @@ export const STRINGS: Record<string, string> = {
   "Match day, shared.": "يوم المباراة، مشترَك.",
   "Tell us you want it. We will email you when it is ready, and we will not charge anything before then.":
     "أخبرنا برغبتك. وسنراسلك حين تصبح جاهزة، ولن نحاسبك على شيء قبل ذلك.",
-  "Ads connector: Trial bookings reported to your ad accounts, for adults who said yes":
-    "رابط الإعلانات: حجوزات التجربة تُبلَّغ إلى حساباتك الإعلانية، للبالغين الذين وافقوا",
+  "Ads connector: Only with a yes": "موصّل الإعلانات: بموافقة فقط",
   "Only with a yes": "بموافقة فقط",
   "a month on Pro, AED 169.00 on Business": "شهرياً على الاحترافية، وAED 169.00 على الأعمال",
   "Leave your email and we write to you once, the day Ads connector opens. We charge nothing before then.":
@@ -1482,8 +1471,7 @@ export const STRINGS: Record<string, string> = {
     "هل الموافقة على الإعلانات هي الموافقة على البريد نفسها؟",
   "No. A yes to ads is its own choice, kept separately from email or SMS marketing, and a person can take it back at any time.":
     "لا. الموافقة على الإعلانات خيار مستقل، منفصل عن التسويق بالبريد أو الرسائل النصية، ويمكن للشخص سحبها في أي وقت.",
-  "Background check: Order a check for a coach or staff member from their profile and keep the outcome with their credentials":
-    "فحص الخلفية: اطلب فحصاً لمدرّب أو موظف من ملفه الشخصي، واحتفظ بالنتيجة مع اعتماداته",
+  "Background check: Checked before the first session": "فحص الخلفية: فحص قبل أول حصة",
   "Checked before the first session": "فحص قبل أول حصة",
   "a check, on every plan": "للفحص، في كل الخطط",
   "Billed per check, no monthly fee": "يُحاسَب لكل فحص، بلا رسوم شهرية",
@@ -1583,8 +1571,7 @@ export const STRINGS: Record<string, string> = {
   "Can I check someone who is not a coach?": "هل أستطيع فحص شخص ليس مدرّباً؟",
   "Yes. Any coach or staff member can have a check ordered from their profile.":
     "نعم. يمكن طلب فحص لأي مدرّب أو موظف من ملفه الشخصي.",
-  "Showcase studio: Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share":
-    "استوديو العرض: صور لاعبين مرسومة وإكسسوارات للبطاقات والمنشورات، تُصنع من صورة وافق ولي الأمر على مشاركتها فقط",
+  "Showcase studio: Made for the highlight": "استوديو العرض: صُنع للحظة المميزة",
   "Made for the highlight": "صُنع للحظة المميزة",
   "Leave your email and we write to you once, the day Showcase studio opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح استوديو العرض. لا نحاسبك على شيء قبل ذلك.",
@@ -1671,8 +1658,7 @@ export const STRINGS: Record<string, string> = {
   "When is it ready, and what will it cost?": "متى يكون جاهزاً، وكم سيكلّف؟",
   "Showcase studio is Coming. We have no date yet. It needs any plan, and the price is shown at checkout.":
     "استوديو العرض قادم. ولا يوجد موعد بعد. ويناسب أي خطة، ويظهر السعر عند الدفع.",
-  "Shop: A kit and equipment shop for your families: products, sizes and orders, paid in the app":
-    "المتجر: متجر للطقم والمعدات لعائلاتك: منتجات ومقاسات وطلبات، تُدفع في التطبيق",
+  "Shop: Kit, sold where families already are": "المتجر: طقم يُباع حيث توجد العائلات أصلاً",
   "Kit, sold where families already are": "طقم يُباع حيث توجد العائلات أصلاً",
   "Leave your email and we write to you once, the day Shop opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح المتجر. لا نحاسبك على شيء قبل ذلك.",
@@ -1785,8 +1771,7 @@ export const STRINGS: Record<string, string> = {
     "يظهر المقاس «نفد»، ويعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "المتجر قادم. ولا يوجد موعد بعد. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
-  "Operations: Staff tasks and checklists, the duty rota and inventory, in one place for your team":
-    "التشغيل: مهام الموظفين وقوائمهم، وجدول المناوبات والمخزون، في مكان واحد لفريقك",
+  "Operations: The week, staffed": "العمليات: الأسبوع، مكتمل الطاقم",
   "The week, staffed": "الأسبوع، مكتمل الطاقم",
   "Leave your email and we write to you once, the day Operations opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح التشغيل. لا نحاسبك على شيء قبل ذلك.",

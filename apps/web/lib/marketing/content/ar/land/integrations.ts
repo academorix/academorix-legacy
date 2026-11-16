@@ -400,8 +400,8 @@ export const STRINGS: Record<string, string> = {
     "تحتفظ Academorix بسجلاتك في الإمارات. وتعالج Odoo ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.",
   "Signing in on Odoo's own page": "تسجيل الدخول في صفحة Odoo نفسها",
   "QuickBooks or Xero, one provider at a time": "QuickBooks أو Xero، مزود واحد في كل مرة",
-  "Google Calendar integration: Sessions in the calendars people already open":
-    "تكامل Google Calendar: الحصص في التقويمات التي يفتحها الناس أصلاً",
+  "Google Calendar: Sessions in the calendars people already open":
+    "Google Calendar: الحصص في التقويمات التي يفتحها الناس أصلاً",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, what is coming, and the questions academies ask.":
     "الحصص في التقويم الذي يفتحه الموظفون والعائلات أصلاً. وسيتبعه Outlook. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Calendar · built by Academorix": "التقويم · من تطوير Academorix",

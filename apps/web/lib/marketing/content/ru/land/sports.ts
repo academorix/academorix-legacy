@@ -16,6 +16,16 @@ export const STRINGS: Record<string, string> = {
     "Не переименовывайте каждый экран под свой вид спорта",
   "Ten sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.":
     "Десять видов спорта встроены в Academorix: у каждого свои термины, карточка игрока и тренерская доска. Любой другой вид спорта работает на универсальном профиле с терминами, которые выберете вы.",
+  "Football pitch": "Футбольное поле",
+  "Swimming pool": "Плавательный бассейн",
+  "Tennis court": "Теннисный корт",
+  "Basketball court": "Баскетбольная площадка",
+  "Karate mat": "Татами для карате",
+  "Volleyball court": "Волейбольная площадка",
+  "Handball court": "Гандбольная площадка",
+  "Padel court": "Падел-корт",
+  "Athletics track": "Легкоатлетическая дорожка",
+  "Gymnastics floor": "Гимнастический ковёр",
   "Run any other sport": "Любой другой вид спорта",
   "Sport surfaces: a pitch, a pool, a tennis court, a basketball court, a mat and a track":
     "Площадки: футбольное поле, бассейн, теннисный корт, баскетбольная площадка, мат и беговая дорожка",

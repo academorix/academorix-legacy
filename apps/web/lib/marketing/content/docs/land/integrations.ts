@@ -860,6 +860,8 @@ function detailDoc(e: IntegrationEntry): PageDoc {
         }
       : DIRECTORY_CLOSE,
   ];
+  /** The title tag stays within 70 characters: past that it drops the word "integration". */
+  const seoTitle = `${e.name} integration: ${w.title}`;
   return {
     _type: "page",
     _id: `page.${INTEGRATION_DOC_PREFIX}${e.slug}`,
@@ -867,7 +869,7 @@ function detailDoc(e: IntegrationEntry): PageDoc {
     path: `/integrations/${e.slug}`,
     title: e.name,
     seo: {
-      title: `${e.name} integration: ${w.title}`,
+      title: seoTitle.length <= 70 ? seoTitle : `${e.name}: ${w.title}`,
       description: `${blurb(e)} What it does with your data, ${e.status === "live" ? "how to connect it" : "what is coming"}, and the questions academies ask.`,
     },
     sections,

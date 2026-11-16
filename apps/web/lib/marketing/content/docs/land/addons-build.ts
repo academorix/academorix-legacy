@@ -140,7 +140,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       title: w.headline,
       ...(w.emphasis ? { titleMark: w.emphasis } : {}),
       body: w.sentence,
-      capsule,
+      capsule: capsule.leadNote ? capsule : { lead: capsule.lead, lines: capsule.lines },
       ...(coming
         ? {
             notify: notifyWords(titleFor(slug), slug),
@@ -245,6 +245,9 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
         fine: "No VAT charged on Academorix prices.",
       });
 
+    /** The title tag stays within 70 characters: past that, the page's headline stands in for its sentence. */
+    const fullTitle = `${titleFor(slug)}: ${w.sentence.replace(/\.$/, "")}`;
+    const seoTitle = fullTitle.length <= 70 ? fullTitle : `${titleFor(slug)}: ${w.headline}`;
     return {
       _type: "page",
       _id: `page.add-on-${slug}`,
@@ -252,7 +255,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       path: `/pricing/add-ons/${slug}`,
       title: titleFor(slug),
       seo: {
-        title: `${titleFor(slug)}: ${w.sentence.replace(/\.$/, "")}`,
+        title: seoTitle,
         description: w.sentence,
       },
       sections,

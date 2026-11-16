@@ -186,7 +186,7 @@ export interface StudioBlock {
   week?: StudioWeekRow[];
   messages?: StudioMessage[];
   /** A progress line ("9 of 14 placed", "Layer 07"). */
-  progress?: { label: string; meta?: string; done: number; total: number };
+  progress?: { label?: string; meta?: string; done: number; total: number };
   body?: string;
   /** Drawn buttons of the product (not links); the last one is the main one. */
   actions?: string[];

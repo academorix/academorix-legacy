@@ -141,11 +141,15 @@ export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
 
 const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;
 const HAS_LETTERS = /[A-Za-z]/;
+const ISO_CODE = /^[A-Z]{2}$/;
 
 export function isTechnical(key: string | undefined, value: string): boolean {
   if (key === undefined) return false;
   // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
   if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
+  // A flag's ISO code (`US`, `EU`, `AE`) is an option-list value, never text: `"US"` is also a map
+  // label the dictionary translates, so the code is told apart by the field, not by the value.
+  if ((key === "flag" || key === "country") && ISO_CODE.test(value)) return true;
   return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
 }
 

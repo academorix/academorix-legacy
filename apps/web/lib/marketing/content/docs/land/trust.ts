@@ -599,7 +599,6 @@ const TRUST: PageDoc = {
           body: "An independent auditor reviews how our controls are designed. This page shows the report date once it is issued.",
         },
       ],
-      note: "",
       statusLabels: { planned: "Planned", inPreparation: "Preparing" },
     },
     {

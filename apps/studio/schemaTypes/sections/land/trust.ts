@@ -347,7 +347,10 @@ export const residencyMapField = obj(
           required: true,
           description: "One muted line under the name. {cloudRegion} is filled from the registry.",
         }),
-        strList("points", { required: true }),
+        strList("points", {
+          description:
+            "The card's points. A region that is not open yet has none (it keeps its list points).",
+        }),
         str("foot", { description: "One line at the foot of the map card." }),
         str("listWhere", {
           description:

@@ -944,7 +944,7 @@ const REPORTS: PageDoc = {
     },
     {
       _type: "moduleOverview",
-      _key: "next",
+      _key: "on-the-way",
       eyebrow: "On the way",
       title: "Dashboards for enrolment and marketing, and a Studio to build your own",
       lede: "Designed and on the way, and not in the product today. Dashboard Studio will let you build a dashboard from the widget kit and share it with a role.",

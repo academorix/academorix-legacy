@@ -579,7 +579,7 @@ export const navigation = defineType({
         ),
         str("menu", {
           required: true,
-          list: ["product", "solutions", "pricing", "resources", "company"],
+          list: ["product", "solutions", "sports", "pricing", "resources", "company"],
           description: "The header menu lit on the page.",
         }),
         obj("help", [str("href", { required: true })], {

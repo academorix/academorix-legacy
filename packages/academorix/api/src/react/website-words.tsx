@@ -25,6 +25,9 @@ export const siteWordKeys = {
   policies: ["marketing", "site-policies"] as const,
   policy: (kind: string) => ["marketing", "site-policies", kind] as const,
   templates: ["marketing", "site-templates"] as const,
+  /** The templates for one shape of site (branches and sports counts): under `templates`, so a refresh of that root covers it. */
+  templatesFor: (branches: number, sports: number) =>
+    ["marketing", "site-templates", branches, sports] as const,
   preview: (key: string | null, input: unknown) =>
     ["marketing", "site-templates", "preview", key, input] as const,
   opsPolicyTemplates: ["marketing", "ops", "site-policy-templates"] as const,
@@ -111,7 +114,7 @@ export function useSiteTemplates(
 ) {
   const api = useApi();
   return useQuery({
-    queryKey: [...siteWordKeys.templates, shape.branches ?? 0, shape.sports ?? 0] as const,
+    queryKey: siteWordKeys.templatesFor(shape.branches ?? 0, shape.sports ?? 0),
     queryFn: () => api.siteTemplates(shape),
     enabled,
     retry: false,

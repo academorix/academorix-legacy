@@ -2,13 +2,14 @@ import type {
   PillarVersionRow,
   StandardCompareApi,
   StandardPackComparison,
+  StandardVersionField,
   StandardVersionRow,
   VersionPair,
 } from "../contracts/standardcompare";
 import type { PackStandardRow, StandardPackView } from "../contracts/standards";
 import { ApiError } from "../core/errors";
 import { DRAFT, PACK_IN_FORCE_ID } from "./standards-data";
-import { packView } from "./standards";
+import { graceIn, measureOf, packView } from "./standards";
 import type { FixtureRuntime } from "./runtime";
 
 /*
@@ -19,7 +20,7 @@ import type { FixtureRuntime } from "./runtime";
  */
 
 const pair = <T>(from: T | null, to: T | null): VersionPair<T> => ({ from, to });
-const differs = <T>(p: VersionPair<T>) => p.from !== p.to;
+const differs = <T>(p: VersionPair<T>) => JSON.stringify(p.from) !== JSON.stringify(p.to);
 const sum = (rows: readonly (number | null)[]) => rows.reduce<number>((n, x) => n + (x ?? 0), 0);
 
 function standardsOf(view: StandardPackView): Map<string, PackStandardRow & { pillar: string }> {
@@ -58,6 +59,21 @@ export function standardCompareFixture(rt: FixtureRuntime): StandardCompareApi {
           const weight = pair(a?.weight ?? null, b?.weight ?? null);
           const gate = pair(a ? a.gate : null, b ? b.gate : null);
           const renewal = pair(a?.renewal ?? null, b?.renewal ?? null);
+          const grace = pair(
+            a ? graceIn(rt.state, key, from.pack.id) : null,
+            b ? graceIn(rt.state, key, to.pack.id) : null,
+          );
+          const measure = pair(a ? measureOf(key) : null, b ? measureOf(key) : null);
+          const verifiers = pair(a?.verifiers ?? null, b?.verifiers ?? null);
+          const fields: readonly (readonly [StandardVersionField, VersionPair<unknown>])[] = [
+            ["weight", weight],
+            ["gate", gate],
+            ["renewal", renewal],
+            ["grace", grace],
+            ["measure", measure],
+            ["verifiers", verifiers],
+          ];
+          const differing = fields.filter(([, p]) => differs(p)).map(([f]) => f);
           return {
             standardId: (b ?? a)!.id,
             key,
@@ -66,7 +82,11 @@ export function standardCompareFixture(rt: FixtureRuntime): StandardCompareApi {
             weight,
             gate,
             renewal,
-            changed: differs(weight) || differs(gate) || differs(renewal),
+            grace,
+            measure,
+            verifiers,
+            differs: differing,
+            changed: differing.length > 0,
           };
         });
         const pillars = [...new Set(rows.map((r) => r.pillar))].map((pillar): PillarVersionRow => {

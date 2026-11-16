@@ -86,6 +86,19 @@ const officialById = (caller: Caller, id: string) => {
   return caller.world.officialRef(o.key);
 };
 
+/**
+ * A standard's grace in a pack: the version in force keeps it, the draft of the next version may
+ * remove it (`saveStandardChange`). `null` for a standard that has no grace.
+ */
+export function graceIn(state: FixtureState, key: string, packId: string): "keep" | "none" | null {
+  if (key !== BOARD_STANDARD) return null;
+  return packId === DRAFT.id ? drafted(state, standardById(key)).grace : "keep";
+}
+
+/** What a standard measures, as the facts say it; `null` for a standard that measures nothing. */
+export const measureOf = (key: string): TextRef | null =>
+  key === BOARD_STANDARD ? text("measure.background_check", { pct: 100 }) : null;
+
 function standardById(id: string): PackStandard {
   const std = STANDARDS.find((s) => s.key === id);
   if (!std) throw notFound();

@@ -34,7 +34,9 @@ const failure = async (run: () => Promise<unknown>) => {
 
 /*
  * COMPARE VERSIONS (board CcStandards, the "Compare versions" button): the version in force and
- * the draft of the next side by side, read only.
+ * the draft of the next side by side, read only. The board draws the button and no compare page;
+ * the answer carries every field a version can differ in (weight, gate, renewal, grace, measure,
+ * verifier) so that the compare and the pack's own change list never disagree.
  */
 describe.each(AUTHORITIES)("compare standard versions (%s)", (authorityId) => {
   it("is a read in the standards domain", () => {
@@ -88,6 +90,58 @@ describe.each(AUTHORITIES)("compare standard versions (%s)", (authorityId) => {
     await api.demo!.resetDemoData({ idempotencyKey: key() });
     await signInAs("head_of_licensing");
     expect((await api.compareStandardPacks()).changed).toBe(before.changed);
+  });
+
+  it("compares every field a version can differ in, and says which ones differ", async () => {
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    const cmp = await api.compareStandardPacks();
+    for (const row of cmp.rows) {
+      expect(row.changed).toBe(row.differs.length > 0);
+      expect(row.verifiers.from?.length).toBeGreaterThan(0);
+      expect(row.verifiers.to).toEqual(row.verifiers.from);
+    }
+    // The draft's one change is the renewal; nothing else differs in it.
+    const moved = cmp.rows[0]!;
+    expect(moved.differs).toEqual(["renewal"]);
+    // A standard with a grace and a measure says so in both versions.
+    const board = cmp.rows.find((r) => r.grace.from !== null)!;
+    expect(board.grace).toEqual({ from: "keep", to: "keep" });
+    expect(board.measure.from).toEqual(board.measure.to);
+    expect(board.measure.from).not.toBeNull();
+    // A standard without them has none, in both.
+    const plain = cmp.rows.find((r) => r.grace.from === null)!;
+    expect(plain.grace).toEqual({ from: null, to: null });
+    expect(plain.measure).toEqual({ from: null, to: null });
+  });
+
+  it("shows a grace removed in the draft as a change, as the pack's own change list does", async () => {
+    const { api, signInAs } = make(authorityId);
+    await signInAs("head_of_licensing");
+    const before = await api.compareStandardPacks();
+    const board = before.rows.find((r) => r.grace.from === "keep")!;
+    await api.saveStandardChange({
+      standardId: board.standardId,
+      gate: board.gate.from!,
+      grace: "none",
+      why: "New adults wait for the check before they work with children",
+      idempotencyKey: key(),
+    });
+    const after = await api.compareStandardPacks();
+    expect(after.changed).toBe(before.changed + 1);
+    const row = after.rows.find((r) => r.key === board.key)!;
+    expect(row.grace).toEqual({ from: "keep", to: "none" });
+    expect(row.differs).toEqual(["grace"]);
+    // The comparison and the pack's change list touch the same standards.
+    const draft = await api.getStandardPack({ packId: after.to.id });
+    const touched = new Set(draft.draft!.changes.map((c) => c.key));
+    expect(after.changed).toBe(touched.size);
+    expect(
+      after.rows
+        .filter((r) => r.changed)
+        .map((r) => r.key)
+        .sort(),
+    ).toEqual([...touched].sort());
   });
 
   it("refuses the same version twice, another authority's pack and an unknown pack", async () => {

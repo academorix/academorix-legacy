@@ -42,6 +42,10 @@ scripts/                  generators, guards and node tests (see Tests)
    tests (`SANITY_DISABLED=1`); at runtime Sanity is the only source, and only the "redesign defaults" in
    `content/index.ts` read the snapshot until the dataset is re-seeded. Last-resort words (when even the content layer fails) are in
    `states/last-resort.tsx`, plus one default label in `lib/marketing/product-bar.ts`.
+   **Shape guard:** a dataset page, sport, solution, resource or legal document is used only if every section type in it
+   is in `RENDERABLE_SECTION_TYPES` (`content/shape.ts`, generated from the section registry: run
+   `node scripts/gen-section-types.mjs` after adding or removing a section component; `content-shape-guard.test.mjs`
+   fails when stale); an old-shaped one is served as its snapshot document, so deploy and seed import work in either order.
 2. **Prices are never typed.** A price in a document or dictionary is a token (`{{price:KEY}}`, `{{amount:KEY}}`,
    `{{currency}}`; grammar in `lib/marketing/prices/tokens.ts`) filled by the loader from the price book in code,
    overlaid by the public catalogue (`GET /website/public/catalogue`), in the visitor's price region. A component

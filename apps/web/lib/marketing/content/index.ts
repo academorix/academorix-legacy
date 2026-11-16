@@ -23,8 +23,15 @@
  *   1. `siteSettings.land` (the redesign's chrome copy) when the dataset's document lacks it;
  *   2. the navigation, while the dataset's has no menu in the redesign's shape (`banners`);
  *   3. a document the redesign adds (`./docs/land`) that the dataset has no copy of.
- * Everything the dataset does have still comes from the dataset. Remove the block once the seed
- * is imported.
+ * Everything the dataset does have still comes from the dataset, with one guard (`./shape.ts`): a
+ * dataset page-builder document (page, sport, solution, resource, legal) is used only when every
+ * section type in it is one the landing can draw (`RENDERABLE_SECTION_TYPES`, generated from the
+ * section registry), and, where the redesign has its own document of that slug, when it opens with
+ * the same section type. A document still in the old shape (a home page of `personaHero`, a safety
+ * page of `safetyTracker`) is served as the snapshot's document of the same type and slug, exactly
+ * like a missing one (drafted into the other languages by the dictionaries), with one value-free
+ * warning per slug. A document with no snapshot twin is used as is. Library documents carry no
+ * sections and are not guarded. Remove the block and the guard once the seed is imported.
  *
  * Every read is tagged (`sanity`, `sanity:<type>`, `sanity:<type>:<slug>`) so the GROQ webhook
  * at `/api/revalidate` refreshes exactly what changed.
@@ -70,6 +77,7 @@ import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
 import { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } from "./local";
+import { isRenderableDoc, warnOldShape } from "./shape";
 import type {
   AnyDoc,
   DocType,
@@ -99,9 +107,34 @@ function landDoc<T extends DocType>(type: T, slug: string): DocTypeMap[T] | null
   return (LAND_BY_KEY.get(`${type}:${slug}`) as DocTypeMap[T] | undefined) ?? null;
 }
 
+const LOCAL_BY_KEY = new Map<string, AnyDoc>(
+  (Object.values(LOCAL_DOCS) as readonly (readonly AnyDoc[])[])
+    .flat()
+    .map((d) => [`${d._type}:${d.slug}`, d]),
+);
+
 /** True when `doc` is the snapshot's own object (a redesign default), not a dataset document. */
 function isLandDefault(doc: AnyDoc): boolean {
-  return LAND_BY_KEY.get(`${doc._type}:${doc.slug}`) === doc;
+  const key = `${doc._type}:${doc.slug}`;
+  return LAND_BY_KEY.get(key) === doc || LOCAL_BY_KEY.get(key) === doc;
+}
+
+/**
+ * The shape guard (`./shape.ts`): can the landing draw this dataset document? When it cannot and
+ * the snapshot has a document of the same type and slug, say so once and answer `false`; the caller
+ * serves the snapshot. With no snapshot twin the dataset document stays (nothing better exists).
+ */
+function drawable(doc: AnyDoc): boolean {
+  const key = `${doc._type}:${doc.slug}`;
+  if (isRenderableDoc(doc, doc._type, LAND_BY_KEY.get(key))) return true;
+  if (!LOCAL_BY_KEY.has(key)) return true;
+  warnOldShape(doc._type, doc.slug);
+  return false;
+}
+
+/** The dataset document when it is drawable, else the snapshot document of the same type and slug. */
+function guarded<T extends DocType>(doc: DocTypeMap[T]): DocTypeMap[T] {
+  return drawable(doc) ? doc : (LOCAL_BY_KEY.get(`${doc._type}:${doc.slug}`) as DocTypeMap[T]);
 }
 
 /* ------------------------------------------------------------------------------------ */
@@ -113,7 +146,7 @@ async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
     params: { type, language: DEFAULT_LOCALE },
     tags: [`sanity:${type}`],
   });
-  const docs = res.docs.map((d) => toDoc(d) as DocTypeMap[T]);
+  const docs = res.docs.map((d) => guarded<T>(toDoc(d) as DocTypeMap[T]));
   // Redesign default 3: documents the redesign adds that the dataset has no copy of yet.
   const have = new Set(docs.map((d) => d.slug));
   const added = LAND_DOCS.filter((d): d is DocTypeMap[T] => d._type === type && !have.has(d.slug));
@@ -133,7 +166,7 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
     return (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
   const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
   // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
-  return res.doc ? (toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
+  return res.doc ? guarded<T>(toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
 }
 
 /** The TypeScript dictionaries (in the bundle) that draft Arabic and Russian from the English snapshot. */
@@ -202,7 +235,11 @@ export async function getAll<T extends DocType>(
       params: { type, language: locale },
       tags: [`sanity:${type}`],
     });
-    for (const d of res.docs) translated.set(d.slug, toDoc(d) as DocTypeMap[T]);
+    for (const d of res.docs) {
+      const doc = toDoc(d) as DocTypeMap[T];
+      // An old-shaped translation is dropped: the English document (or snapshot) is drafted instead.
+      if (drawable(doc)) translated.set(d.slug, doc);
+    }
   }
   return Promise.all(
     en.map(async (doc) =>
@@ -227,8 +264,8 @@ export async function getPage<T extends DocType>(
     sanityDisabled ? undefined : fetchDoc(type, slug, locale),
     getPageEn(type, slug),
   ]);
-  if (res?.doc)
-    return withCatalogue(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale), locale);
+  const own = res?.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
+  if (own && drawable(own)) return withCatalogue(localizeHrefs(own, locale), locale);
   if (!en) return null;
   return withCatalogue(localizeHrefs(await untranslated(en, locale), locale), locale);
 }

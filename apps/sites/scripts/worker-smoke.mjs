@@ -7,24 +7,55 @@
 // gate's check, scripts/check-worker-entry.mjs: the app never forwards them anyway.) A stand-in API on
 // localhost answers `GET /sites/resolve` for one made-up academy. See
 // tools/scripts/worker-smoke.mjs.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
 import { normalizeDocument } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
+import { payload } from "./fixtures/words.mjs";
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 /**
  * The classic document must stay exactly as it was (plan §11): `CLASSIC_SNAPSHOT=capture` writes
  * the normalised document (run once, on the build before the redesign); otherwise it must match.
+ *
+ * Two things a rebuild changes on its own are taken out before the comparison, so only the
+ * document's own markup and text are pinned: how many `async` chunk tags Next writes (it follows
+ * how the bundle is split, and grows with the app), and the layout of the file (the stored
+ * snapshots are kept formatted by oxfmt, as the repository's format check wants, so the served
+ * document is formatted the same way before it is compared).
  */
+const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const oneChunkTag = (doc) =>
+  doc.replace(
+    /(<script src="\/_next\/static\/~" async=""><\/script>)(?:\s*<script src="\/_next\/static\/~" async=""><\/script>)+/g,
+    "$1",
+  );
+function formatted(doc) {
+  const dir = mkdtempSync(join(tmpdir(), "classic-"));
+  const file = join(dir, "doc.html");
+  try {
+    writeFileSync(file, doc);
+    const run = spawnSync("pnpm", ["exec", "oxfmt", "-c", "../../.oxfmtrc.json", file], {
+      cwd: APP_DIR,
+      encoding: "utf8",
+    });
+    if (run.status !== 0) throw new Error(`oxfmt failed: ${run.stderr || run.stdout}`);
+    return readFileSync(file, "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 const sameAsClassic = (name) => (res) => {
   const file = join(FIXTURES, `classic-${name}.html`);
-  const doc = normalizeDocument(res.body);
+  const doc = formatted(oneChunkTag(normalizeDocument(res.body)));
   if (process.env.CLASSIC_SNAPSHOT === "capture") {
     writeFileSync(file, doc);
     return null;
@@ -36,8 +67,15 @@ const sameAsClassic = (name) => (res) => {
   return `the classic ${name} document changed (compare ${file} with ${actual})`;
 };
 
+/**
+ * Every word a visitor reads rides with the site (`words` of /sites/resolve, content control of
+ * 15 Nov): an answer without the catalogue is an outage. The stand-ins serve the platform's own seed.
+ */
+const WORDS = payload();
+
 const HOST = "falcons.sites.academorix.test";
 const SITE = {
+  words: WORDS,
   academy: {
     slug: "falcons",
     name: "Falcons FC",
@@ -221,35 +259,82 @@ const learnNextScripts = (res) => {
     if (!/\bsrc=|application\/ld\+json/.test(attrs)) nextScripts.add(signature(attrs, body));
   return null;
 };
+/**
+ * The one inline script the revamp adds: the visitor's light / dark choice, applied before first
+ * paint (lib/site-theme.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
+ * no network, no cookie. Allowed by its exact text, once per page; `themeScriptIsLocal` pins that
+ * it stays that small.
+ */
+const THEME_SCRIPT = /THEME_SCRIPT = `([^`]*)`/
+  .exec(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "..", "lib", "site-theme.ts"),
+      "utf8",
+    ),
+  )[1]
+  .replace("${THEME_KEY}", "st-theme");
+const themeScriptIsLocal = () =>
+  /fetch|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|import\(|eval\(|https?:/.test(
+    THEME_SCRIPT,
+  )
+    ? "the theme script reaches the network, a cookie or another script"
+    : null;
 const foreign = (html) =>
   scriptsOf(html).filter(([, attrs, body]) => {
     if (/type="application\/ld\+json"/.test(attrs)) return false;
     const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1];
     if (src) return !src.startsWith("/_next/");
+    if (!/\S/.test(attrs) && body === THEME_SCRIPT) return false;
     return !nextScripts.has(signature(attrs, body));
   });
+/** The theme script appears at most once per page. */
+const themeScriptOnce = (html) =>
+  scriptsOf(html).filter(([, attrs, body]) => !/\S/.test(attrs) && body === THEME_SCRIPT).length > 1
+    ? "the theme script is on the page twice"
+    : null;
 
 const onlyOurScripts = (res) => {
   if (nextScripts.size === 0)
     return "no classic page was rendered to learn Next's own scripts from";
   const bad = foreign(res.body);
-  return bad.length ? `a script that isn't Next's or ours: ${bad[0][0].slice(0, 80)}` : null;
+  return bad.length
+    ? `a script that isn't Next's or ours: ${bad[0][0].slice(0, 80)}`
+    : (themeScriptOnce(res.body) ?? themeScriptIsLocal());
 };
 
-/** At most two font families per page (plan §11): the v2 stylesheet names exactly these. */
+/**
+ * The revamp's stylesheet and fonts (public/v3, built by scripts/build-css.mjs from styles/v3), in
+ * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw, 17 KB gzipped): every
+ * font file the sheet names exists beside it, and the declared files stay within a budget per
+ * script (a page loads only the files its glyphs need: unicode-range). The families are the
+ * revamp's six faces plus the Arabic and Cyrillic pairs (Barlow, Barlow Condensed, Geist Display,
+ * Geist Mono; Tajawal, Changa; Roboto, Roboto Condensed).
+ */
 const fontBudget = () => {
-  const css = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "..", "public", "v2", "site.css"),
-    "utf8",
+  const here = dirname(fileURLToPath(import.meta.url));
+  const css = readFileSync(join(here, "..", "public", "v3", "site.css"), "utf8");
+  const dir = join(here, "..", "public", "v3", "fonts");
+  const faces = [...css.matchAll(/font-family:"([^"]+)";[^}]*?url\("\.\/fonts\/([^"]+)"\)/g)].map(
+    (m) => ({ family: m[1], file: m[2] }),
   );
-  const files = [...css.matchAll(/url\("\.\/fonts\/([^"]+)"\)/g)].map((m) => m[1]);
-  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "v2", "fonts");
-  const bytes = (latin) =>
-    files
-      .filter((f) => (latin ? !f.startsWith("changa") : f.startsWith("changa")))
-      .reduce((n, f) => n + readFileSync(join(dir, f)).length, 0);
-  if (css.length > 30_000) return `v2 stylesheet is ${css.length} bytes (budget 30000)`;
-  if (bytes(true) > 150_000) return `Latin page fonts are ${bytes(true)} bytes (budget 150000)`;
+  if (faces.length === 0) return "the stylesheet declares no font files";
+  const missing = faces.find((f) => !existsSync(join(dir, f.file)));
+  if (missing) return `the stylesheet names ${missing.file}, which is not in public/v3/fonts`;
+  const bytes = (script) =>
+    faces
+      .filter((f) =>
+        script === "latin" ? !/arabic|cyrillic/.test(f.file) : f.file.includes(script),
+      )
+      .reduce((n, f) => n + readFileSync(join(dir, f.file)).length, 0);
+  const families = new Set(faces.map((f) => f.family));
+  if (css.length > 100_000) return `the stylesheet is ${css.length} bytes (budget 100000)`;
+  if (gzipSync(css).length > 17_000)
+    return `the stylesheet is ${gzipSync(css).length} bytes gzipped (budget 17000)`;
+  if (families.size > 8) return `${families.size} font families declared (budget 8)`;
+  if (bytes("latin") > 190_000) return `Latin fonts are ${bytes("latin")} bytes (budget 190000)`;
+  if (bytes("arabic") > 40_000) return `Arabic fonts are ${bytes("arabic")} bytes (budget 40000)`;
+  if (bytes("cyrillic") > 65_000)
+    return `Cyrillic fonts are ${bytes("cyrillic")} bytes (budget 65000)`;
   return null;
 };
 
@@ -324,9 +409,11 @@ const problems = await runWorkerSmoke({
           'data-site="v2"',
           "Train like an eagle",
           "Mini Eagles",
-          "/v2/site.css?v=4",
-          ">Football</li>",
+          "/v3/site.css?v=1",
+          '<header class="st-head">',
+          "Football</span>",
         )(res) ??
+        (res.body.includes("/v2/site.css") ? "the page links the old v2 stylesheet" : null) ??
         (res.body.includes("curling") ? "a raw sport key on the page" : null) ??
         onlyOurScripts(res) ??
         fontBudget(),
@@ -335,17 +422,17 @@ const problems = await runWorkerSmoke({
       path: "/ar",
       headers: VISITOR,
       expect: (res) =>
-        page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار", ">كرة القدم</li>")(res) ??
+        page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار", "كرة القدم</span>")(res) ??
         onlyOurScripts(res),
     },
-    { path: "/v2/site.css?v=4", expect: answers(200, 'html[data-site="v2"]') },
+    { path: "/v3/site.css?v=1", expect: answers(200, ".st-head", ".st-phone") },
     // A missing page keeps the academy's own v2 frame (approved 2026-11-12): still a 404, with no
     // JSON-LD and no live data asked for.
     {
       path: "/nope",
       headers: VISITOR,
       expect: (res) =>
-        page(404, 'data-site="v2"', 'class="v2-header"', "Page not found", "Eagles")(res) ??
+        page(404, 'data-site="v2"', '<header class="st-head">', "Page not found", "Eagles")(res) ??
         (res.body.includes("application/ld+json") ? "JSON-LD on a not-found page" : null) ??
         onlyOurScripts(res),
     },
@@ -536,7 +623,7 @@ const previewProblems = await runWorkerSmoke({
         usualHeaders(res) ??
         noDraft(res) ??
         noConsole(res) ??
-        (res.body.includes("Train like an eagle") || res.body.includes("v2-header")
+        (res.body.includes("Train like an eagle") || res.body.includes("st-head")
           ? "a wrong token draws the published site"
           : null),
     },

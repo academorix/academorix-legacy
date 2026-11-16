@@ -75,7 +75,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
     : undefined;
   // The not-found page has no params of its own: it reads the visited language from here.
   requestState().locale = locale;
-  // The redesigned site: its own static stylesheet and fonts (public/v2), linked only here, so a
+  // The redesigned site: its own static stylesheet and fonts (public/v3), linked only here, so a
   // classic document does not change at all (plan sites-builder §11).
   if (found.v2) {
     // The revamped site (sites revamp, 14 Nov 2026): the kit's classes and the academy's colours

@@ -131,7 +131,7 @@ export function brandColors(raw: string | null | undefined): BrandColors | null 
   };
 }
 
-// --- the redesigned site (public/v2/site.css) ---------------------------------------------------
+// --- the redesigned site (public/v3/site.css) ---------------------------------------------------
 
 /** The redesigned site's ink (`--v2-ink` of its light scheme): text on a light brand fill. */
 export const V2_INK = "#1b1d18";

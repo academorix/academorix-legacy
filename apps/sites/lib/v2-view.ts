@@ -202,7 +202,7 @@ const RADII: readonly SiteRadius[] = ["none", "sm", "md", "lg", "full"];
 
 /**
  * The shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
- * `data-radius` (public/v2/site.css maps each step). null (no theme, or a value we don't know)
+ * `data-radius` (public/v3/site.css maps each step). null (no theme, or a value we don't know)
  * keeps the preset's own corners.
  */
 export const radiusStep = (radius: unknown): SiteRadius | null =>

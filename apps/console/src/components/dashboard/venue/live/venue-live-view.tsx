@@ -148,6 +148,13 @@ export function VenueLiveView() {
   useEffect(() => {
     if (data?.timeZone) setZoneKnown(data.timeZone);
   }, [data?.timeZone]);
+  // While Live, the slider shows the academy's own clock (its zone arrives with the first answer).
+  useEffect(() => {
+    if (!isLive) return;
+    setSliderHour(sliderNow(zone));
+    const id = setInterval(() => setSliderHour(sliderNow(zone)), 60_000);
+    return () => clearInterval(id);
+  }, [isLive, zone]);
 
   const words: Words = useMemo(
     () => ({

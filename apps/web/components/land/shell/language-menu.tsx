@@ -44,7 +44,7 @@ export function LanguageMenu({ className }: { className?: string }) {
   }, [open]);
 
   return (
-    <div ref={root} className={cn("relative", className)}>
+    <div ref={root} className={cn("relative", className)} data-shell-lang="">
       <button
         aria-controls={id}
         aria-expanded={open}

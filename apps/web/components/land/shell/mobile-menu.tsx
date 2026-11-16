@@ -128,6 +128,7 @@ export function MobileMenu({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={chrome.openMenu}
+        data-shell-menu=""
         className="grid size-11 place-items-center rounded-(--radius) hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1100px]:hidden"
         type="button"
         onClick={() => setOpen(true)}

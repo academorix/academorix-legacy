@@ -498,6 +498,160 @@
   }
 }
 
+/* ── plain public shell (`PlainShell`, a payer's or a stranger's page: pay by link) ─────────────────
+   Outside the layers on purpose: it has to win over the header's utilities (`hidden`, `max-md:hidden`).
+   Only the logo, the language menu (at every width) and the footer stay; the page says so with a
+   hidden `[data-plain-shell]`, found here the way the product bar is found with `[data-pbar]`. */
+.ld-page:has([data-plain-shell])
+  :is(.ld-annc, .ld-header nav, .lk-head-cta, [data-shell-menu], .ld-chat-dock),
+.ld-page:has([data-plain-shell]) .ld-header-in [data-cta="cta.header.signIn"] {
+  display: none;
+}
+.ld-page:has([data-plain-shell]) .ld-header [data-shell-lang] {
+  display: block;
+}
+
+@layer components {
+  /* ── pay by link (board PayLinkPage): one 520 px column, the academy first ─────────────────────── */
+  .pay {
+    padding-block: clamp(24px, 5vw, 56px) clamp(56px, 9vw, 112px);
+    padding-inline: var(--ld-gutter);
+  }
+  .pay-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+  .pay-academy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .pay-academy b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  .pay-crest {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--volt);
+    font: italic 800 13px/1 var(--font-display);
+    object-fit: contain;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  img.pay-crest {
+    background: var(--surface-secondary);
+  }
+  .pay-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .pay-t {
+    font-size: clamp(30px, 8vw, 40px);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  [lang="ar"] .pay-t {
+    line-height: 1.4;
+  }
+  /* the invoice panel: surface plus a hairline, three rows (invoice, amount, due) */
+  .pay-sheet {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .pay-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+    font-size: 14px;
+  }
+  .pay-kv + .pay-kv {
+    border-block-start: 1px solid var(--separator);
+  }
+  .pay-kv dt {
+    color: var(--muted);
+  }
+  .pay-kv dd {
+    margin: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .pay-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .pay-load {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pay-err:empty {
+    display: none;
+  }
+  .pay-secure {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  /* a state line: icon, bold lead, sentence (colour is never the only signal) */
+  .pay-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .pay-note > svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: 2px;
+  }
+  .pay-note > p {
+    margin: 0;
+    min-width: 0;
+  }
+  .pay-note b {
+    font-weight: 700;
+  }
+  .pay-note[data-tone="paid"] {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .pay-note[data-tone="processing"] {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .pay-note[data-tone="error"] {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+}
+
 /* ── consent banner (boards LandNav, LandMenuPhone) ─────────────────────────────────────────────────
    The card is drawn by @academorix/analytics (`ConsentBanner`, marked `data-consent-banner`) with
    Tailwind utilities, so this block is deliberately outside the layers: it has to win over them.

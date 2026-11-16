@@ -48,12 +48,12 @@
   },
   "dependencies": {
     "@academorix/domain": "workspace:^",
-    "@formatjs/icu-messageformat-parser": "3.5.20",
-    "intl-messageformat": "12.1.2"
+    "@formatjs/icu-messageformat-parser": "catalog:",
+    "intl-messageformat": "catalog:"
   },
   "peerDependencies": {
-    "react": ">=19",
-    "react-native": "*"
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -61,11 +61,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^20.19.0",
-    "@types/react": "19.3.0",
-    "react": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

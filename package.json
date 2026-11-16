@@ -9,7 +9,7 @@
     "lint": "turbo run lint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "verify": "pnpm format:check && turbo run lint typecheck test build",
+    "verify": "pnpm catalog:check && pnpm format:check && turbo run lint typecheck test build",
     "verify:fast": "turbo run typecheck test",
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",
@@ -56,17 +56,20 @@
     "hooks:test": "node --test tools/scripts/hooks-config.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
-    "ci:gate": "bash tools/ci/gate-local.sh"
+    "ci:gate": "bash tools/ci/gate-local.sh",
+    "catalog:fix": "node tools/scripts/catalogize.mjs",
+    "catalog:check": "node tools/scripts/catalogize.mjs --check"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.3",
-    "lefthook": "^2.1.14",
-    "oxfmt": "^0.71.0",
-    "oxlint": "^1.86.0",
-    "turbo": "^2.3.3"
+    "@changesets/cli": "catalog:",
+    "lefthook": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "turbo": "catalog:",
+    "yaml": "catalog:"
   },
   "engines": {
     "node": ">=22.12"
   },
-  "packageManager": "pnpm@10.12.4"
+  "packageManager": "pnpm@12.16.1"
 }

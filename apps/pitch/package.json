@@ -17,6 +17,6 @@
   },
   "devDependencies": {
     "cspell": "catalog:",
-    "wrangler": "^4.143.0"
+    "wrangler": "catalog:"
   }
 }

@@ -44,15 +44,15 @@
   },
   "dependencies": {
     "@academorix/domain": "workspace:^",
-    "react-hook-form": "^7.62.0",
-    "zod": "^4.6.6"
+    "react-hook-form": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
-    "@heroui/react": ">=3.2.0",
-    "@internationalized/date": "^3.12.0",
-    "heroui-native": ">=1.0.0",
-    "react": ">=19",
-    "react-native": "*"
+    "@heroui/react": "catalog:",
+    "@internationalized/date": "catalog:",
+    "heroui-native": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
     "@heroui/react": {
@@ -71,13 +71,13 @@
   "devDependencies": {
     "@heroui/react": "catalog:",
     "@heroui/styles": "catalog:",
-    "@internationalized/date": "^3.12.4",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@internationalized/date": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -27,11 +27,11 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "dependencies": {
-    "yjs": "^13.6.33"
+    "yjs": "catalog:"
   },
   "devDependencies": {
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

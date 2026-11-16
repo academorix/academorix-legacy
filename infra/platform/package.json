@@ -19,13 +19,13 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "dependencies": {
-    "aws-cdk-lib": "2.274.0",
-    "constructs": "10.8.1"
+    "aws-cdk-lib": "catalog:",
+    "constructs": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "20.19.43",
-    "aws-cdk": "2.1146.1",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "aws-cdk": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

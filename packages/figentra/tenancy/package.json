@@ -38,8 +38,8 @@
     "@academorix/i18n": "workspace:^"
   },
   "peerDependencies": {
-    "react": ">=19",
-    "react-native": "*"
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -47,12 +47,12 @@
     }
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

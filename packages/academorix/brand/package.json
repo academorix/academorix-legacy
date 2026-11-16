@@ -68,7 +68,7 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "devDependencies": {
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

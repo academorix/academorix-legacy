@@ -38,12 +38,12 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "dependencies": {
-    "posthog-js": "^1.260.0"
+    "posthog-js": "catalog:"
   },
   "peerDependencies": {
-    "@heroui/react": ">=3.2.0",
-    "react": ">=19",
-    "react-native": "*"
+    "@heroui/react": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
     "@heroui/react": {
@@ -56,12 +56,12 @@
   "devDependencies": {
     "@heroui/react": "catalog:",
     "@heroui/styles": "catalog:",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

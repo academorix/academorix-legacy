@@ -19,21 +19,21 @@
     "test": "jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check"
   },
   "dependencies": {
-    "@sanity/document-internationalization": "6.2.38",
-    "@sanity/icons": "^5.2.2",
-    "@sanity/language-filter": "5.0.18",
-    "@sanity/vision": "6.16.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "sanity": "6.16.0",
-    "sanity-plugin-internationalized-array": "5.3.1",
-    "styled-components": "^6.5.3"
+    "@sanity/document-internationalization": "catalog:",
+    "@sanity/icons": "catalog:",
+    "@sanity/language-filter": "catalog:",
+    "@sanity/vision": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "sanity": "catalog:",
+    "sanity-plugin-internationalized-array": "catalog:",
+    "styled-components": "catalog:"
   },
   "devDependencies": {
-    "@sanity/schema": "6.16.0",
-    "@types/node": "20.19.43",
-    "@types/react": "19.3.0",
-    "jiti": "2.7.0",
-    "typescript": "5.9.3"
+    "@sanity/schema": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "jiti": "catalog:",
+    "typescript": "catalog:"
   }
 }

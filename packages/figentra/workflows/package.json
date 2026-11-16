@@ -29,12 +29,12 @@
   },
   "dependencies": {
     "@academorix/db": "workspace:^",
-    "@mikro-orm/postgresql": "6.6.16"
+    "@mikro-orm/postgresql": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

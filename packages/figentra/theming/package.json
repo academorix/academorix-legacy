@@ -51,7 +51,7 @@
     "@academorix/brand": "workspace:^"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": "catalog:"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -59,11 +59,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "20.19.43",
-    "@types/react": "19.3.0",
-    "react": "19.2.3",
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -26,9 +26,9 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.13.0",
-    "@playwright/test": "1.63.0",
-    "@types/node": "^24.0.0",
-    "typescript": "5.9.3"
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

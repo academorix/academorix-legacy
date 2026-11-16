@@ -284,7 +284,7 @@ const ELITE: SiteAcademySpec = {
       cadence: "monthly",
       priceMinor: 45000,
       worldPlan: "pln_football_m",
-      label: t("Football, monthly", "كرة القدم، شهرياً", "Футбол, помесячно"),
+      label: t("Football, monthly", "كرة القدم، شهريًا", "Футбол, помесячно"),
       description: t(
         "Two sessions a week and weekend matches.",
         "حصتان في الأسبوع ومباريات في عطلة نهاية الأسبوع.",
@@ -300,7 +300,7 @@ const ELITE: SiteAcademySpec = {
       label: t("Swim squad, by term", "فريق السباحة، لكل فصل", "Команда по плаванию, за четверть"),
       description: t(
         "Three pool sessions a week, galas included.",
-        "ثلاث حصص في المسبح أسبوعياً، تشمل البطولات.",
+        "ثلاث حصص في المسبح أسبوعيًا، تشمل البطولات.",
         "Три занятия в бассейне в неделю, соревнования включены.",
       ),
     },
@@ -310,7 +310,7 @@ const ELITE: SiteAcademySpec = {
       cadence: "monthly",
       priceMinor: 52000,
       worldPlan: "pln_tennis_m",
-      label: t("Junior tennis, monthly", "التنس للناشئين، شهرياً", "Детский теннис, помесячно"),
+      label: t("Junior tennis, monthly", "التنس للناشئين، شهريًا", "Детский теннис, помесячно"),
       description: t(
         "Two group sessions a week.",
         "حصتان جماعيتان في الأسبوع.",
@@ -324,7 +324,7 @@ const ELITE: SiteAcademySpec = {
       priceMinor: 38000,
       label: t(
         "Football starters, monthly",
-        "أساسيات كرة القدم، شهرياً",
+        "أساسيات كرة القدم، شهريًا",
         "Футбол для малышей, помесячно",
       ),
       description: t("One session a week.", "حصة واحدة في الأسبوع.", "Одно занятие в неделю."),
@@ -334,7 +334,7 @@ const ELITE: SiteAcademySpec = {
       name: "Learn to swim · Monthly (website)",
       cadence: "monthly",
       priceMinor: 45000,
-      label: t("Learn to swim, monthly", "تعلّم السباحة، شهرياً", "Учимся плавать, помесячно"),
+      label: t("Learn to swim, monthly", "تعلّم السباحة، شهريًا", "Учимся плавать, помесячно"),
       description: t("Three sessions a week.", "ثلاث حصص في الأسبوع.", "Три занятия в неделю."),
     },
     {
@@ -342,7 +342,7 @@ const ELITE: SiteAcademySpec = {
       name: "Stroke school · Monthly (website)",
       cadence: "monthly",
       priceMinor: 48000,
-      label: t("Stroke school, monthly", "مدرسة أساليب السباحة، شهرياً", "Школа стилей, помесячно"),
+      label: t("Stroke school, monthly", "مدرسة أساليب السباحة، شهريًا", "Школа стилей, помесячно"),
       description: t("Three sessions a week.", "ثلاث حصص في الأسبوع.", "Три занятия в неделю."),
     },
     {
@@ -350,7 +350,7 @@ const ELITE: SiteAcademySpec = {
       name: "Tennis academy · Monthly (website)",
       cadence: "monthly",
       priceMinor: 60000,
-      label: t("Tennis academy, monthly", "أكاديمية التنس، شهرياً", "Теннисная академия, помесячно"),
+      label: t("Tennis academy, monthly", "أكاديمية التنس، شهريًا", "Теннисная академия, помесячно"),
       description: t("Two sessions a week.", "حصتان في الأسبوع.", "Два занятия в неделю."),
     },
     {
@@ -360,7 +360,7 @@ const ELITE: SiteAcademySpec = {
       priceMinor: 35000,
       label: t(
         "Karate juniors, monthly",
-        "الكاراتيه للناشئين، شهرياً",
+        "الكاراتيه للناشئين، شهريًا",
         "Карате для юниоров, помесячно",
       ),
       description: t("Two sessions a week.", "حصتان في الأسبوع.", "Два занятия в неделю."),
@@ -538,7 +538,7 @@ const ELITE: SiteAcademySpec = {
       maxAge: 16,
       plan: "tennis-academy",
       coaches: ["usr_daniel"],
-      slots: [slot(0, "17:00", 90), slot(4, "19:00", 90)],
+      slots: [slot(0, "18:00", 90), slot(4, "19:00", 90)],
       resource: "court-3",
       label: t("Tennis academy", "أكاديمية التنس", "Теннисная академия"),
       description: t(
@@ -565,7 +565,7 @@ const ELITE: SiteAcademySpec = {
       label: t("Karate juniors", "الكاراتيه للناشئين", "Карате для юниоров"),
       description: t(
         "Stances, blocks and respect for your partner, belt by belt.",
-        "الوقفات والصدّ واحترام الزميل، حزاماً بعد حزام.",
+        "الوقفات والصدّ واحترام الزميل، حزامًا بعد حزام.",
         "Стойки, блоки и уважение к партнёру, пояс за поясом.",
       ),
     },
@@ -722,7 +722,7 @@ const ELITE: SiteAcademySpec = {
       label: t("Marina Aquatics Centre", "مركز مارينا للرياضات المائية", "Водный центр «Марина»"),
       description: t(
         "A 25 m pool with six lanes and a teaching pool.",
-        "مسبح 25 متراً بستة مسارات ومسبح للتعليم.",
+        "مسبح 25 مترًا بستة مسارات ومسبح للتعليم.",
         "Бассейн 25 м на шесть дорожек и учебный бассейн.",
       ),
       address: t(
@@ -825,7 +825,7 @@ const ELITE: SiteAcademySpec = {
         label: t("Pay by term", "الدفع بالفصل", "Оплата за семестр"),
         description: t(
           "Pay for the whole term at once and take a set amount off the fee for the learn to swim and under 10 groups.",
-          "ادفع رسوم الفصل كاملة دفعة واحدة واحصل على خصم ثابت على رسوم مجموعتي تعلّم السباحة وما دون 10 سنوات.",
+          "ادفعوا رسوم الفصل كاملة دفعة واحدة واحصلوا على خصم ثابت على رسوم مجموعتي تعلّم السباحة وما دون 10 سنوات.",
           "Оплатите весь семестр сразу и получите фиксированную скидку на группы «Учимся плавать» и до 10 лет.",
         ),
       },
@@ -844,7 +844,7 @@ const ELITE: SiteAcademySpec = {
         ),
         description: t(
           "Book the winter camp early and pay less than the full price.",
-          "احجزوا معسكر الشتاء مبكراً وادفعوا أقل من السعر الكامل.",
+          "احجزوا معسكر الشتاء مبكرًا وادفعوا أقل من السعر الكامل.",
           "Запишитесь на зимний лагерь заранее и заплатите меньше полной цены.",
         ),
       },
@@ -875,7 +875,7 @@ const ACE: SiteAcademySpec = {
       name: "Mini tennis · Monthly",
       cadence: "monthly",
       priceMinor: 32000,
-      label: t("Mini tennis, monthly", "التنس المصغّر، شهرياً"),
+      label: t("Mini tennis, monthly", "التنس المصغّر، شهريًا"),
       description: t("One session a week.", "حصة واحدة في الأسبوع."),
     },
     {
@@ -891,7 +891,7 @@ const ACE: SiteAcademySpec = {
       name: "Adult cardio · Monthly",
       cadence: "monthly",
       priceMinor: 40000,
-      label: t("Adult cardio tennis, monthly", "تنس اللياقة للكبار، شهرياً"),
+      label: t("Adult cardio tennis, monthly", "تنس اللياقة للكبار، شهريًا"),
       description: t("Two evenings a week.", "مساءان في الأسبوع."),
     },
   ],
@@ -953,7 +953,7 @@ const ACE: SiteAcademySpec = {
       label: t("Adult cardio tennis", "تنس اللياقة للكبار"),
       description: t(
         "An hour of drills to music. No experience needed.",
-        "ساعة من التمارين على الموسيقى. لا تحتاج إلى خبرة.",
+        "ساعة من التمارين على الموسيقى. لا تحتاجون إلى خبرة.",
       ),
     },
   ],
@@ -1057,7 +1057,7 @@ const DUNES: SiteAcademySpec = {
       label: t("By term", "لكل فصل", "За четверть"),
       description: t(
         "Twelve weeks, two sessions a week.",
-        "اثنا عشر أسبوعاً، حصتان في الأسبوع.",
+        "اثنا عشر أسبوعًا، حصتان في الأسبوع.",
         "Двенадцать недель, два занятия в неделю.",
       ),
     },

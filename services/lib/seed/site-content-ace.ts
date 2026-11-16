@@ -11,7 +11,7 @@ import type { SeedNewsPost, SeedSiteContent } from "./site-content-elite";
 const t = (en: string, ar: string): SiteText => ({ en, ar });
 const link = (en: string, ar: string, href: string) => ({ label: t(en, ar), href });
 
-const TRIAL = link("Book a taster", "احجز حصة تجريبية", "/trial");
+const TRIAL = link("Book a taster", "احجزوا حصة تجريبية", "/trial");
 
 export const ACE_SITE: SeedSiteContent = {
   schema: 2,
@@ -23,13 +23,13 @@ export const ACE_SITE: SeedSiteContent = {
       "Squad assessments for the spring term are open.",
       "باب التقييم لفريق فصل الربيع مفتوح الآن.",
     ),
-    link: link("Book an assessment", "احجز تقييماً", "/trial"),
+    link: link("Book an assessment", "احجزوا تقييمًا", "/trial"),
   },
   header: {
     links: [
       link("Programmes", "البرامج", "/programmes"),
       link("Coaches", "المدربون", "/#coaches"),
-      link("Contact", "تواصل معنا", "/contact"),
+      link("Contact", "تواصلوا معنا", "/contact"),
     ],
     button: TRIAL,
   },
@@ -56,13 +56,13 @@ export const ACE_SITE: SeedSiteContent = {
           background: "pattern",
           layout: "center",
           eyebrow: t("Dubai", "دبي"),
-          title: t("Play your best tennis", "العب أفضل تنس لديك"),
+          title: t("Play your best tennis", "العبوا أفضل تنس لديكم"),
           subtitle: t(
             "From the first rally to tournament play, coached on four courts.",
             "من أول تبادل للكرة إلى البطولات، بإشراف مدربين على أربعة ملاعب.",
           ),
           cta: TRIAL,
-          secondary: link("See the programmes", "شاهد البرامج", "/programmes"),
+          secondary: link("See the programmes", "شاهدوا البرامج", "/programmes"),
         },
         {
           id: "progs",
@@ -70,7 +70,7 @@ export const ACE_SITE: SeedSiteContent = {
           anchor: "programmes",
           title: t("Programmes", "البرامج"),
           showFee: true,
-          register: link("Register", "سجّل", "/register"),
+          register: link("Register", "سجّلوا", "/register"),
         },
         {
           id: "sched",
@@ -83,7 +83,7 @@ export const ACE_SITE: SeedSiteContent = {
           id: "trials",
           kind: "trials",
           title: t("Tasters and assessments", "الحصص التجريبية والتقييم"),
-          booking: link("Book a place", "احجز مكاناً", "/trial"),
+          booking: link("Book a place", "احجزوا مكانًا", "/trial"),
         },
         {
           id: "cht",
@@ -124,7 +124,7 @@ export const ACE_SITE: SeedSiteContent = {
               question: t("How do I join the squad?", "كيف أنضم إلى الفريق؟"),
               answer: t(
                 "Book an assessment. The coach will suggest the right group.",
-                "احجز تقييماً، وسيقترح المدرب المجموعة المناسبة.",
+                "احجزوا تقييمًا، وسيقترح المدرب المجموعة المناسبة.",
               ),
             },
           ],
@@ -133,8 +133,8 @@ export const ACE_SITE: SeedSiteContent = {
           id: "cta",
           kind: "cta",
           tone: "brand",
-          title: t("Try a session", "جرّب حصة"),
-          body: t("Pick a squad and book a trial session.", "اختاروا فريقاً واحجزوا حصة تجريبية."),
+          title: t("Try a session", "جرّبوا حصة"),
+          body: t("Pick a squad and book a trial session.", "اختاروا فريقًا واحجزوا حصة تجريبية."),
           link: TRIAL,
         },
       ],
@@ -160,7 +160,7 @@ export const ACE_SITE: SeedSiteContent = {
           kind: "programmes",
           title: t("Every group", "كل المجموعات"),
           showFee: true,
-          register: link("Register", "سجّل", "/register"),
+          register: link("Register", "سجّلوا", "/register"),
         },
         {
           id: "fees",
@@ -177,19 +177,19 @@ export const ACE_SITE: SeedSiteContent = {
     {
       id: "contact",
       path: "/contact",
-      title: t("Contact", "تواصل معنا"),
+      title: t("Contact", "تواصلوا معنا"),
       sections: [
         {
           id: "cth",
           kind: "hero",
           background: "pattern",
           layout: "start",
-          title: t("Contact us", "تواصل معنا"),
+          title: t("Contact us", "تواصلوا معنا"),
         },
         {
           id: "ct",
           kind: "contact",
-          title: t("Visit or call", "زرنا أو اتصل"),
+          title: t("Visit or call", "زورونا أو اتصلوا"),
           email: "hello@ace-tennis.example",
           phone: "+971 4 555 0120",
           address: t("Club Road, Al Barsha South", "شارع النادي، البرشاء جنوب"),

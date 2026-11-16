@@ -12,7 +12,7 @@ import type { SeedNewsPost, SeedSiteContent } from "./site-content-elite";
 const t = (ar: string, en: string): SiteText => ({ ar, en });
 const link = (ar: string, en: string, href: string) => ({ label: t(ar, en), href });
 
-const TRIAL = link("احجز تجربة مجانية", "Book a free trial", "/trial");
+const TRIAL = link("احجزوا تجربة مجانية", "Book a free trial", "/trial");
 
 export const DUNES_SITE: SeedSiteContent = {
   schema: 2,
@@ -26,7 +26,7 @@ export const DUNES_SITE: SeedSiteContent = {
       link("الجدول", "Timetable", "/timetable"),
       link("المدربون", "Coaches", "/coaches"),
       link("من نحن", "About", "/about"),
-      link("تواصل معنا", "Contact", "/contact"),
+      link("تواصلوا معنا", "Contact", "/contact"),
     ],
     button: TRIAL,
   },
@@ -62,7 +62,7 @@ export const DUNES_SITE: SeedSiteContent = {
             "Coached swimming and tennis on Saadiyat, after school and on Saturday mornings.",
           ),
           cta: TRIAL,
-          secondary: link("شاهد البرامج", "See the programmes", "/programmes"),
+          secondary: link("شاهدوا البرامج", "See the programmes", "/programmes"),
         },
         {
           id: "nums",
@@ -78,13 +78,13 @@ export const DUNES_SITE: SeedSiteContent = {
           id: "progs",
           kind: "programmes",
           anchor: "programmes",
-          title: t("اختر المجموعة المناسبة", "Find the right group"),
+          title: t("اختاروا المجموعة المناسبة", "Find the right group"),
           intro: t(
             "مجموعات حسب العمر والمستوى. تبدأ كل مجموعة بحصة تجريبية مجانية.",
             "Groups by age and level. Every group starts with a free trial session.",
           ),
           showFee: false,
-          register: link("سجّل", "Register", "/register"),
+          register: link("سجّلوا", "Register", "/register"),
         },
         {
           id: "why",
@@ -128,7 +128,7 @@ export const DUNES_SITE: SeedSiteContent = {
           id: "trials",
           kind: "trials",
           title: t("حصص تجريبية قادمة", "Upcoming trial sessions"),
-          booking: link("احجز مكاناً", "Book a place", "/trial"),
+          booking: link("احجزوا مكانًا", "Book a place", "https://book.dunes.example/trial"),
         },
         { id: "where", kind: "branches", title: t("أين نتدرّب", "Where we train") },
         {
@@ -180,11 +180,11 @@ export const DUNES_SITE: SeedSiteContent = {
           tone: "brand",
           title: t("جاهزون للبدء؟", "Ready to start?"),
           body: t(
-            "احجز حصة تجريبية مجانية في دقيقتين.",
+            "احجزوا حصة تجريبية مجانية في دقيقتين.",
             "Book a free trial session in two minutes.",
           ),
           link: TRIAL,
-          secondary: link("اتصل بنا", "Call us", "tel:+97125550130"),
+          secondary: link("اتصلوا بنا", "Call us", "tel:+97125550130"),
         },
       ],
     },
@@ -209,7 +209,7 @@ export const DUNES_SITE: SeedSiteContent = {
           kind: "programmes",
           title: t("كل المجموعات", "Every group"),
           showFee: false,
-          register: link("سجّل", "Register", "/register"),
+          register: link("سجّلوا", "Register", "/register"),
         },
         {
           id: "fees",
@@ -317,20 +317,20 @@ export const DUNES_SITE: SeedSiteContent = {
     {
       id: "contact",
       path: "/contact",
-      title: t("تواصل معنا", "Contact"),
+      title: t("تواصلوا معنا", "Contact"),
       sections: [
         {
           id: "cth",
           kind: "hero",
           background: "brand",
           layout: "start",
-          title: t("تواصل معنا", "Contact us"),
-          subtitle: t("زرنا أو اتصل بنا", "Visit or call"),
+          title: t("تواصلوا معنا", "Contact us"),
+          subtitle: t("زورونا أو اتصلوا بنا", "Visit or call"),
         },
         {
           id: "ct",
           kind: "contact",
-          title: t("زرنا أو اتصل", "Visit or call"),
+          title: t("زورونا أو اتصلوا", "Visit or call"),
           email: "hello@dunes-swim.example",
           phone: "+971 2 555 0130",
           address: t("المنطقة الثقافية في السعديات", "Saadiyat Cultural District"),
@@ -341,7 +341,7 @@ export const DUNES_SITE: SeedSiteContent = {
           id: "cform",
           kind: "form",
           variant: "enquiry",
-          title: t("اطرح سؤالاً", "Ask a question"),
+          title: t("اطرحوا سؤالًا", "Ask a question"),
           intro: t("نردّ خلال يوم عمل واحد.", "We reply within one working day."),
         },
         { id: "cbr", kind: "branches", title: t("الفروع", "Branches") },

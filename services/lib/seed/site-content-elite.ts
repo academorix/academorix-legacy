@@ -55,10 +55,10 @@ export const ELITE_SITE: SeedSiteContent = {
       { label: { en: "Timetable", ar: "الجدول", ru: "Расписание" }, href: "/timetable" },
       { label: { en: "Branches", ar: "الفروع", ru: "Филиалы" }, href: "/branches" },
       { label: { en: "Fees", ar: "الرسوم", ru: "Цены" }, href: "/programmes#fees" },
-      { label: { en: "Contact", ar: "تواصل معنا", ru: "Контакты" }, href: "/contact" },
+      { label: { en: "Contact", ar: "تواصلوا معنا", ru: "Контакты" }, href: "/contact" },
     ],
     button: {
-      label: { en: "Book a free trial", ar: "احجز تجربة مجانية", ru: "Бесплатное занятие" },
+      label: { en: "Book a free trial", ar: "احجزوا تجربة مجانية", ru: "Бесплатное занятие" },
       href: "/trial",
     },
   },
@@ -125,7 +125,7 @@ export const ELITE_SITE: SeedSiteContent = {
           cta: {
             label: {
               en: "Book a free trial",
-              ar: "احجز تجربة مجانية",
+              ar: "احجزوا تجربة مجانية",
               ru: "Бесплатное занятие",
             },
             href: "/trial",
@@ -187,7 +187,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               label: {
                 en: "Years coaching",
-                ar: "عاماً من التدريب",
+                ar: "عامًا من التدريب",
                 ru: "Лет работы",
               },
             },
@@ -199,7 +199,7 @@ export const ELITE_SITE: SeedSiteContent = {
           anchor: "programmes",
           title: {
             en: "Find the right group",
-            ar: "اختر المجموعة المناسبة",
+            ar: "اختاروا المجموعة المناسبة",
             ru: "Выберите группу",
           },
           intro: {
@@ -211,7 +211,7 @@ export const ELITE_SITE: SeedSiteContent = {
           register: {
             label: {
               en: "Register",
-              ar: "سجّل",
+              ar: "سجّلوا",
               ru: "Записаться",
             },
             href: "/register",
@@ -235,7 +235,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               body: {
                 en: "Every coach holds a current licence, first aid and a background check.",
-                ar: "يحمل كل مدرب رخصة سارية وشهادة إسعافات أولية وفحصاً أمنياً.",
+                ar: "يحمل كل مدرب رخصة سارية وشهادة إسعافات أولية وفحصًا أمنيًا.",
                 ru: "У каждого тренера действующая лицензия, первая помощь и проверка.",
               },
             },
@@ -289,10 +289,10 @@ export const ELITE_SITE: SeedSiteContent = {
           booking: {
             label: {
               en: "Book a place",
-              ar: "احجز مكاناً",
+              ar: "احجزوا مكانًا",
               ru: "Записаться",
             },
-            href: "/trial",
+            href: "https://book.elite.example/trial",
           },
         },
         {
@@ -345,7 +345,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               answer: {
                 en: "By card in the Academorix app, monthly or by term.",
-                ar: "بالبطاقة عبر تطبيق Academorix، شهرياً أو لكل فصل.",
+                ar: "بالبطاقة عبر تطبيق Academorix، شهريًا أو لكل فصل.",
                 ru: "Картой в приложении Academorix, помесячно или за четверть.",
               },
             },
@@ -357,14 +357,14 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               answer: {
                 en: "Tell the coach in the app before the session. You can make up a missed session in another group of the same level within four weeks, when it has a free place.",
-                ar: "أبلغ المدرب عبر التطبيق قبل الحصة. يمكنك تعويض الحصة الفائتة في مجموعة أخرى من المستوى نفسه خلال أربعة أسابيع إذا كان فيها مكان شاغر.",
+                ar: "أبلغوا المدرب عبر التطبيق قبل الحصة. يمكنكم تعويض الحصة الفائتة في مجموعة أخرى من المستوى نفسه خلال أربعة أسابيع إذا كان فيها مكان شاغر.",
                 ru: "Предупредите тренера в приложении до начала занятия. Пропущенное занятие можно отработать в другой группе того же уровня в течение четырёх недель, если там есть свободное место.",
               },
             },
             {
               question: {
                 en: "Do you train outdoors in the summer?",
-                ar: "هل تتدرّبون في الهواء الطلق صيفاً؟",
+                ar: "هل تتدرّبون في الهواء الطلق صيفًا؟",
                 ru: "Тренируетесь ли вы на улице летом?",
               },
               answer: {
@@ -381,7 +381,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               answer: {
                 en: "Yes. Coaches review every player at the end of each term and suggest a move when a child is ready for the next level.",
-                ar: "نعم. يراجع المدربون مستوى كل لاعب في نهاية كل فصل ويقترحون الانتقال عندما يصبح الطفل مستعداً للمستوى التالي.",
+                ar: "نعم. يراجع المدربون مستوى كل لاعب في نهاية كل فصل ويقترحون الانتقال عندما يصبح الطفل مستعدًا للمستوى التالي.",
                 ru: "Да. В конце каждой четверти тренеры оценивают каждого игрока и предлагают переход, когда ребёнок готов к следующему уровню.",
               },
             },
@@ -523,18 +523,18 @@ export const ELITE_SITE: SeedSiteContent = {
           kind: "cta",
           title: {
             en: "Try a session on us",
-            ar: "جرّب حصة مجاناً",
+            ar: "جرّبوا حصة مجانًا",
             ru: "Попробуйте бесплатно",
           },
           body: {
             en: "Pick a day, meet the coach and see if it fits.",
-            ar: "اختر يوماً، تعرّف على المدرب وجرّب.",
+            ar: "اختاروا يومًا، وتعرّفوا على المدرب وجرّبوا.",
             ru: "Выберите день и познакомьтесь с тренером.",
           },
           link: {
             label: {
               en: "Book a free trial",
-              ar: "احجز تجربة مجانية",
+              ar: "احجزوا تجربة مجانية",
               ru: "Бесплатное занятие",
             },
             href: "/trial",
@@ -542,7 +542,7 @@ export const ELITE_SITE: SeedSiteContent = {
           secondary: {
             label: {
               en: "Call us",
-              ar: "اتصل بنا",
+              ar: "اتصلوا بنا",
               ru: "Позвонить",
             },
             href: "tel:+97145550100",
@@ -600,7 +600,7 @@ export const ELITE_SITE: SeedSiteContent = {
           register: {
             label: {
               en: "Register",
-              ar: "سجّل",
+              ar: "سجّلوا",
               ru: "Записаться",
             },
             href: "/register",
@@ -624,7 +624,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           offersNote: {
             en: "Offers do not combine. Ask us if you are not sure which one applies to you.",
-            ar: "العروض لا تُجمع معاً. اسألونا إن لم تكونوا متأكدين من العرض الذي ينطبق عليكم.",
+            ar: "العروض لا تُجمع معًا. اسألونا إن لم تكونوا متأكدين من العرض الذي ينطبق عليكم.",
             ru: "Скидки не суммируются. Спросите нас, если не уверены, какая из них подходит вам.",
           },
         },
@@ -644,7 +644,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           doneText: {
             en: "Thank you. We have your request and a coach will be in touch about the time.",
-            ar: "شكراً لكم. وصلنا طلبكم وسيتواصل معكم أحد المدربين بشأن الموعد.",
+            ar: "شكرًا لكم. وصلنا طلبكم وسيتواصل معكم أحد المدربين بشأن الموعد.",
             ru: "Спасибо. Мы получили вашу заявку, и тренер свяжется с вами по поводу времени.",
           },
         },
@@ -714,7 +714,7 @@ export const ELITE_SITE: SeedSiteContent = {
           cta: {
             label: {
               en: "Book a camp week",
-              ar: "احجز أسبوعاً في المخيّم",
+              ar: "احجزوا أسبوعًا في المخيّم",
               ru: "Записаться в лагерь",
             },
             href: "/trial",
@@ -797,7 +797,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               body: {
                 en: "Football, swimming, tennis or karate in turn, so every child tries something new.",
-                ar: "كرة القدم أو السباحة أو التنس أو الكاراتيه بالتناوب، ليجرّب كل طفل شيئاً جديداً.",
+                ar: "كرة القدم أو السباحة أو التنس أو الكاراتيه بالتناوب، ليجرّب كل طفل شيئًا جديدًا.",
                 ru: "Футбол, плавание, теннис или карате по очереди, чтобы каждый попробовал новое.",
               },
             },
@@ -837,15 +837,15 @@ export const ELITE_SITE: SeedSiteContent = {
           endTime: "13:00",
           title: {
             en: "Try every sport in one morning",
-            ar: "جرّب كل الرياضات في صباح واحد",
+            ar: "جرّبوا كل الرياضات في صباح واحد",
             ru: "Все виды спорта за одно утро",
           },
           cta: {
-            label: { en: "Book a place", ar: "احجز مكاناً", ru: "Записаться" },
+            label: { en: "Book a place", ar: "احجزوا مكانًا", ru: "Записаться" },
             href: "/trial",
           },
           secondary: {
-            label: { en: "Get in touch", ar: "تواصل معنا", ru: "Связаться" },
+            label: { en: "Get in touch", ar: "تواصلوا معنا", ru: "Связаться" },
             href: "/contact",
           },
         },
@@ -1012,12 +1012,12 @@ export const ELITE_SITE: SeedSiteContent = {
             {
               question: {
                 en: "Does my child need to be a member?",
-                ar: "هل يجب أن يكون طفلي مشتركاً في الأكاديمية؟",
+                ar: "هل يجب أن يكون طفلي مشتركًا في الأكاديمية؟",
                 ru: "Нужно ли заниматься в академии?",
               },
               answer: {
                 en: "No. Camps are open to every child aged 5 to 14, members or not.",
-                ar: "لا. المخيّمات مفتوحة لكل طفل من 5 إلى 14 سنة، مشتركاً كان أم لا.",
+                ar: "لا. المخيّمات مفتوحة لكل طفل من 5 إلى 14 سنة، مشتركًا كان أم لا.",
                 ru: "Нет. Лагеря открыты для всех детей 5–14 лет.",
               },
             },
@@ -1058,13 +1058,13 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "Book the week now and add a brother or sister later.",
-            ar: "احجز الأسبوع الآن وأضف أخاً أو أختاً لاحقاً.",
+            ar: "احجزوا الأسبوع الآن وأضيفوا أخًا أو أختًا لاحقًا.",
             ru: "Забронируйте неделю сейчас, брата или сестру можно добавить позже.",
           },
           link: {
             label: {
               en: "Book a camp week",
-              ar: "احجز أسبوعاً في المخيّم",
+              ar: "احجزوا أسبوعًا في المخيّم",
               ru: "Записаться в лагерь",
             },
             href: "/trial",
@@ -1072,7 +1072,7 @@ export const ELITE_SITE: SeedSiteContent = {
           secondary: {
             label: {
               en: "Ask a question",
-              ar: "اطرح سؤالاً",
+              ar: "اطرحوا سؤالًا",
               ru: "Задать вопрос",
             },
             href: "/contact",
@@ -1099,7 +1099,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           subtitle: {
             en: "Licensed, first-aid trained and background checked.",
-            ar: "مرخّصون ومدرّبون على الإسعافات الأولية ومفحوصون أمنياً.",
+            ar: "مرخّصون ومدرّبون على الإسعافات الأولية ومفحوصون أمنيًا.",
             ru: "С лицензией, первой помощью и проверкой.",
           },
           background: "plain",
@@ -1114,7 +1114,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "Every coach holds a current licence for their sport and first aid.\n\nNew coaches shadow a senior coach for a month before they lead a group.",
-            ar: "يحمل كل مدرب رخصة سارية في رياضته وشهادة إسعافات أولية.\n\nيرافق المدربون الجدد مدرباً أقدم لمدة شهر قبل قيادة مجموعة.",
+            ar: "يحمل كل مدرب رخصة سارية في رياضته وشهادة إسعافات أولية.\n\nيرافق المدربون الجدد مدربًا أقدم لمدة شهر قبل قيادة مجموعة.",
             ru: "У каждого тренера действующая лицензия и первая помощь.\n\nНовые тренеры месяц работают рядом со старшим тренером.",
           },
           image: {
@@ -1132,7 +1132,7 @@ export const ELITE_SITE: SeedSiteContent = {
           kind: "coaches",
           title: {
             en: "Meet the coaches",
-            ar: "تعرّف على المدربين",
+            ar: "تعرّفوا على المدربين",
             ru: "Познакомьтесь с тренерами",
           },
           intro: {
@@ -1173,7 +1173,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "We started with one pitch and twenty players in 2014.\n\nToday three branches in Dubai and Riyadh coach football, swimming, tennis and karate for children aged 4 to 16.\n\nWe keep groups small, train coaches every term and tell families plainly how their child is doing. Many of our first players now help coach the youngest groups.",
-            ar: "بدأنا بملعب واحد وعشرين لاعباً عام 2014.\n\nاليوم ثلاثة فروع في دبي والرياض تدرّب كرة القدم والسباحة والتنس والكاراتيه للأطفال من 4 إلى 16 سنة.\n\nنحافظ على مجموعات صغيرة وندرّب مدربينا كل فصل ونخبر العائلات بوضوح عن تقدّم أطفالهم. ويساعد كثير من لاعبينا الأوائل اليوم في تدريب أصغر المجموعات.",
+            ar: "بدأنا بملعب واحد وعشرين لاعبًا عام 2014.\n\nاليوم ثلاثة فروع في دبي والرياض تدرّب كرة القدم والسباحة والتنس والكاراتيه للأطفال من 4 إلى 16 سنة.\n\nنحافظ على مجموعات صغيرة وندرّب مدربينا كل فصل ونخبر العائلات بوضوح عن تقدّم أطفالهم. ويساعد كثير من لاعبينا الأوائل اليوم في تدريب أصغر المجموعات.",
             ru: "Мы начали с одного поля и двадцати игроков в 2014 году.\n\nСегодня три филиала в Дубае и Эр-Рияде учат футболу, плаванию, теннису и карате детей от 4 до 16 лет.\n\nМы держим группы небольшими, каждую четверть обучаем тренеров и честно рассказываем семьям об успехах ребёнка. Многие наши первые игроки теперь помогают тренировать самых младших.",
           },
         },
@@ -1201,7 +1201,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               label: {
                 en: "Players each week",
-                ar: "لاعب أسبوعياً",
+                ar: "لاعب أسبوعيًا",
                 ru: "Игроков в неделю",
               },
             },
@@ -1306,7 +1306,7 @@ export const ELITE_SITE: SeedSiteContent = {
             {
               quote: {
                 en: "He started karate shy and quiet. Now he greets everyone at the door.",
-                ar: "بدأ الكاراتيه خجولاً وهادئاً، والآن يحيّي الجميع عند الباب.",
+                ar: "بدأ الكاراتيه خجولًا وهادئًا، والآن يحيّي الجميع عند الباب.",
                 ru: "Он пришёл на карате застенчивым, а теперь здоровается со всеми у двери.",
               },
               role: {
@@ -1324,7 +1324,7 @@ export const ELITE_SITE: SeedSiteContent = {
       path: "/contact",
       title: {
         en: "Contact",
-        ar: "تواصل معنا",
+        ar: "تواصلوا معنا",
         ru: "Контакты",
       },
       sections: [
@@ -1333,7 +1333,7 @@ export const ELITE_SITE: SeedSiteContent = {
           kind: "hero",
           title: {
             en: "Talk to us",
-            ar: "تحدّث إلينا",
+            ar: "تحدّثوا إلينا",
             ru: "Свяжитесь с нами",
           },
           background: "plain",
@@ -1343,7 +1343,7 @@ export const ELITE_SITE: SeedSiteContent = {
           kind: "contact",
           title: {
             en: "Visit or call",
-            ar: "زرنا أو اتصل",
+            ar: "زورونا أو اتصلوا",
             ru: "Приходите или звоните",
           },
           email: "hello@elite.example",
@@ -1365,7 +1365,7 @@ export const ELITE_SITE: SeedSiteContent = {
           id: "cform",
           kind: "form",
           variant: "enquiry",
-          title: { en: "Ask a question", ar: "اطرح سؤالاً", ru: "Задать вопрос" },
+          title: { en: "Ask a question", ar: "اطرحوا سؤالًا", ru: "Задать вопрос" },
           intro: {
             en: "Tell us which branch and group you are thinking of. We reply within one working day.",
             ar: "أخبرونا بالفرع والمجموعة التي تفكرون فيها. نردّ خلال يوم عمل واحد.",
@@ -1421,11 +1421,11 @@ export const ELITE_SITE: SeedSiteContent = {
             ru: "Запишитесь на бесплатное занятие в ближайшем филиале. Тренер поможет выбрать группу.",
           },
           link: {
-            label: { en: "Book a free trial", ar: "احجز تجربة مجانية", ru: "Бесплатное занятие" },
+            label: { en: "Book a free trial", ar: "احجزوا تجربة مجانية", ru: "Бесплатное занятие" },
             href: "/trial",
           },
           secondary: {
-            label: { en: "Register", ar: "سجّل", ru: "Записаться" },
+            label: { en: "Register", ar: "سجّلوا", ru: "Записаться" },
             href: "/register",
           },
         },
@@ -1450,7 +1450,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are stored in the United Arab Emirates.",
-            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتك إلى الأكاديمية عبر Academorix وتُحفظ في الإمارات العربية المتحدة.",
+            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتكم إلى الأكاديمية عبر Academorix وتُحفظ في الإمارات العربية المتحدة.",
             ru: "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся в ОАЭ.",
           },
         },
@@ -1475,7 +1475,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "These terms apply to every group, camp and trial session at Elite Sports Academy. By registering a child you agree to them on the child's behalf.\n\nThey were last changed on 1 September 2026.",
-            ar: "تسري هذه الشروط على كل مجموعة ومخيّم وحصة تجريبية في أكاديمية إيليت الرياضية. بتسجيل طفلك فإنك توافق عليها نيابةً عنه.\n\nآخر تعديل لها كان في 1 سبتمبر 2026.",
+            ar: "تسري هذه الشروط على كل مجموعة ومخيّم وحصة تجريبية في أكاديمية إيليت الرياضية. بتسجيل طفلكم فإنكم توافقون عليها نيابةً عنه.\n\nآخر تعديل لها كان في 1 سبتمبر 2026.",
             ru: "Эти условия действуют для всех групп, лагерей и пробных занятий Elite Sports Academy. Записывая ребёнка, вы принимаете их от его имени.\n\nПоследнее изменение: 1 сентября 2026 года.",
           },
         },
@@ -1489,7 +1489,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "Monthly fees are taken on the first day of each month; term fees before the first session of the term. Prices include VAT.\n\nIf a payment fails we tell you in the app and keep the place for seven days.",
-            ar: "تُحصَّل الرسوم الشهرية في اليوم الأول من كل شهر، ورسوم الفصل قبل أول حصة فيه. الأسعار شاملة ضريبة القيمة المضافة.\n\nإذا تعذّر الدفع نبلغك في التطبيق ونحتفظ بالمكان لمدة سبعة أيام.",
+            ar: "تُحصَّل الرسوم الشهرية في اليوم الأول من كل شهر، ورسوم الفصل قبل أول حصة فيه. الأسعار شاملة ضريبة القيمة المضافة.\n\nإذا تعذّر الدفع نبلغكم في التطبيق ونحتفظ بالمكان لمدة سبعة أيام.",
             ru: "Ежемесячная оплата списывается первого числа каждого месяца, оплата за четверть — до первого занятия. Цены включают НДС.\n\nЕсли платёж не прошёл, мы сообщим в приложении и сохраним место на семь дней.",
           },
         },
@@ -1503,7 +1503,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "A missed session can be made up within four weeks in a group of the same level that has a free place. Sessions we cancel are made up or refunded.\n\nYou can leave at the end of any month with fourteen days' notice in the app.",
-            ar: "يمكن تعويض الحصة الفائتة خلال أربعة أسابيع في مجموعة من المستوى نفسه فيها مكان شاغر. أما الحصص التي نلغيها فنعوّضها أو نردّ رسومها.\n\nيمكنك المغادرة في نهاية أي شهر بإشعار قبل أربعة عشر يوماً عبر التطبيق.",
+            ar: "يمكن تعويض الحصة الفائتة خلال أربعة أسابيع في مجموعة من المستوى نفسه فيها مكان شاغر. أما الحصص التي نلغيها فنعوّضها أو نردّ رسومها.\n\nيمكنكم المغادرة في نهاية أي شهر بإشعار قبل أربعة عشر يومًا عبر التطبيق.",
             ru: "Пропущенное занятие можно отработать в течение четырёх недель в группе того же уровня, где есть свободное место. Отменённые нами занятия мы переносим или возвращаем за них деньги.\n\nВыйти можно в конце любого месяца, предупредив за четырнадцать дней в приложении.",
           },
         },
@@ -1517,7 +1517,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "We only take photos of a child whose family has said yes in the app, and we never name a child in a caption. You can change your answer at any time.",
-            ar: "لا نلتقط صوراً إلا للطفل الذي وافقت عائلته على ذلك في التطبيق، ولا نذكر اسم أي طفل في تعليق. يمكنك تغيير موافقتك في أي وقت.",
+            ar: "لا نلتقط صورًا إلا للطفل الذي وافقت عائلته على ذلك في التطبيق، ولا نذكر اسم أي طفل في تعليق. يمكنكم تغيير موافقتكم في أي وقت.",
             ru: "Мы фотографируем ребёнка, только если семья разрешила это в приложении, и никогда не подписываем фото именем ребёнка. Ответ можно изменить в любой момент.",
           },
         },
@@ -1531,7 +1531,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "We tell families in the app at least thirty days before a change takes effect.",
-            ar: "نبلغ العائلات في التطبيق قبل ثلاثين يوماً على الأقل من سريان أي تغيير.",
+            ar: "نبلغ العائلات في التطبيق قبل ثلاثين يومًا على الأقل من سريان أي تغيير.",
             ru: "Мы сообщаем семьям в приложении не позднее чем за тридцать дней до вступления изменений в силу.",
           },
         },
@@ -1635,7 +1635,7 @@ export const ELITE_NEWS: SeedNewsPost[] = [
     },
     body: {
       en: "Our winter camp runs from 21 to 24 December at Downtown Sports Park, from 08:00 to 13:00 each day.\n\n## What a day looks like\n\nEach morning starts with a warm-up together, then children rotate between football, swimming, tennis and karate in small groups.\n\n![Players run a passing drill](football-drill)\n\nPlaces are limited to 60 children, so **book early** if you can. [See the camp page](/camps).",
-      ar: "يقام مخيّمنا الشتوي من 21 إلى 24 ديسمبر في منتزه داون تاون الرياضي، من 08:00 إلى 13:00 كل يوم.\n\n## كيف يبدو اليوم\n\nيبدأ كل صباح بإحماء جماعي، ثم يتنقّل الأطفال في مجموعات صغيرة بين كرة القدم والسباحة والتنس والكاراتيه.\n\n![لاعبون يتدربون على التمرير](football-drill)\n\nالأماكن محدودة بستين طفلاً، لذلك **احجزوا مبكراً** إن أمكن. [صفحة المخيّم](/camps).",
+      ar: "يقام مخيّمنا الشتوي من 21 إلى 24 ديسمبر في منتزه داون تاون الرياضي، من 08:00 إلى 13:00 كل يوم.\n\n## كيف يبدو اليوم\n\nيبدأ كل صباح بإحماء جماعي، ثم يتنقّل الأطفال في مجموعات صغيرة بين كرة القدم والسباحة والتنس والكاراتيه.\n\n![لاعبون يتدربون على التمرير](football-drill)\n\nالأماكن محدودة بستين طفلًا، لذلك **احجزوا مبكرًا** إن أمكن. [صفحة المخيّم](/camps).",
       ru: "Зимний лагерь проходит с 21 по 24 декабря в спортпарке «Даунтаун», каждый день с 08:00 до 13:00.\n\n## Как проходит день\n\nКаждое утро начинается с общей разминки, затем дети в небольших группах переходят между футболом, плаванием, теннисом и карате.\n\n![Игроки отрабатывают передачи](football-drill)\n\nМест всего 60, поэтому **записывайтесь заранее**. [Страница лагеря](/camps).",
     },
     cover: "hero-warm-up",
@@ -1643,7 +1643,7 @@ export const ELITE_NEWS: SeedNewsPost[] = [
       {
         label: {
           en: "Book the winter camp",
-          ar: "احجز المخيّم الشتوي",
+          ar: "احجزوا المخيّم الشتوي",
           ru: "Записаться в лагерь",
         },
         href: "/trial",
@@ -1660,7 +1660,7 @@ export const ELITE_NEWS: SeedNewsPost[] = [
     },
     body: {
       en: "Our boys under 10 beat Creek Juniors 3 to 1 on Saturday and play the final on 29 November.\n\nThank you to every family who came to cheer.",
-      ar: "فاز فريق الأولاد تحت 10 سنوات على كريك جونيورز 3 مقابل 1 يوم السبت، ويلعب النهائي في 29 نوفمبر.\n\nشكراً لكل العائلات التي حضرت للتشجيع.",
+      ar: "فاز فريق الأولاد تحت 10 سنوات على كريك جونيورز 3 مقابل 1 يوم السبت، ويلعب النهائي في 29 نوفمبر.\n\nشكرًا لكل العائلات التي حضرت للتشجيع.",
       ru: "Наши мальчики до 10 лет обыграли «Крик Джуниорс» со счётом 3:1 в субботу и сыграют в финале 29 ноября.\n\nСпасибо всем семьям, которые пришли поддержать.",
     },
     cover: "football-drill",
@@ -1701,7 +1701,7 @@ export const ELITE_NEWS: SeedNewsPost[] = [
     },
     body: {
       en: "Yusuf has taught karate to children for fifteen years and leads the karate juniors at Downtown Sports Park from this week.\n\nHis first term starts with the basics: stances, blocks and respect for your partner.",
-      ar: "يدرّس يوسف الكاراتيه للأطفال منذ خمسة عشر عاماً، ويقود مجموعة الكاراتيه للناشئين في منتزه داون تاون الرياضي ابتداءً من هذا الأسبوع.\n\nيبدأ فصله الأول بالأساسيات: الوقفات والصدّ واحترام الزميل.",
+      ar: "يدرّس يوسف الكاراتيه للأطفال منذ خمسة عشر عامًا، ويقود مجموعة الكاراتيه للناشئين في منتزه داون تاون الرياضي ابتداءً من هذا الأسبوع.\n\nيبدأ فصله الأول بالأساسيات: الوقفات والصدّ واحترام الزميل.",
       ru: "Юсуф пятнадцать лет учит детей карате и с этой недели ведёт группу юных каратистов в спортпарке «Даунтаун».\n\nПервая четверть начинается с основ: стойки, блоки и уважение к партнёру.",
     },
     cover: "karate-stance",

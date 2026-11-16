@@ -506,7 +506,7 @@ export function withBookingPages(
       id: "trial-page",
       path: "/trial",
       hidden: true,
-      title: title("Book a free trial", "احجز تجربة مجانية", "Бесплатное занятие"),
+      title: title("Book a free trial", "احجزوا تجربة مجانية", "Бесплатное занятие"),
       sections: choicesOf(spec, ids, "trials").length
         ? [
             {

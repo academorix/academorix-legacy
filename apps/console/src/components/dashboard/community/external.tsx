@@ -5,6 +5,7 @@ import type {
 } from "@academorix/api";
 import {
   useCommunityExternalCheck,
+  useFlag,
   useCommunityExternalPublications,
   useCommunityExternalStatus,
   usePublishPostExternal,
@@ -313,8 +314,10 @@ export function CommunityExternalCard() {
   const t = useT();
   const q = useCommunityExternalStatus();
   const recent = useCommunityExternalPublications(q.data !== undefined);
-  // Hidden while the community is off, and from anyone the server doesn't answer.
-  if (!q.data) return null;
+  // Hidden while the platform has not opened outside publishing (decision CD-22, the server's
+  // answer), while the community is off, and from anyone the server doesn't answer.
+  const available = useFlag("community.externalPublishing.available");
+  if (!available || !q.data) return null;
   const s = q.data;
   const rows: { id: string; label: string; ok: boolean; detail: string | null; fix: string }[] = [
     {

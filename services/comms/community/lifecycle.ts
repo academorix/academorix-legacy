@@ -47,7 +47,7 @@ import { getOrm } from "./orm";
 import { holdForConsent } from "./holds";
 import { liveEvidenceHeld } from "./review";
 import { MEDIA_PURPOSE } from "./views";
-import { videoProvider } from "./video/registry";
+import { videoCleanupProvider } from "./video/registry";
 
 /*
  * What happens without a member asking: photo consent withdrawn, a member leaving, a story
@@ -63,7 +63,7 @@ const system = (tenantId: string) => ({
 export async function dropMedia(tenantId: string, p: Pick<Post, "id" | "media">): Promise<void> {
   if (p.media.some((m) => m.kind === "image"))
     await files.removeOwnedFiles({ ownerId: p.id, purpose: MEDIA_PURPOSE }, system(tenantId));
-  const provider = videoProvider();
+  const provider = videoCleanupProvider();
   for (const m of p.media)
     if (m.kind === "video" && m.assetRef) await provider?.deleteAsset(m.assetRef);
 }
@@ -343,8 +343,8 @@ async function dropReplaysShowing(
     if (!l.replayAssetRef && !l.streamRef) continue;
     // Evidence under child-safety review is never deleted by a job (N1); it has no public replay.
     if (liveEvidenceHeld(l)) continue;
-    if (l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
-    else if (l.replayAssetRef) await videoProvider()?.deleteAsset(l.replayAssetRef);
+    if (l.streamRef) await videoCleanupProvider()?.deleteStream(l.streamRef);
+    else if (l.replayAssetRef) await videoCleanupProvider()?.deleteAsset(l.replayAssetRef);
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.execute(
         `UPDATE live_sessions SET replay_asset_ref = NULL, replay_until = NULL, replay_purged_at = now()
@@ -941,7 +941,7 @@ export async function endLiveSessions(
   }
   for (const l of rows) {
     const ended = l.streamRef
-      ? ((await videoProvider()?.endStream(l.streamRef)) ?? { replayAssetRef: null })
+      ? ((await videoCleanupProvider()?.endStream(l.streamRef)) ?? { replayAssetRef: null })
       : { replayAssetRef: null };
     const held = liveEvidenceHeld(l);
     // No replay after a consent withdrawal during the stream (M4).
@@ -950,7 +950,7 @@ export async function endLiveSessions(
     let purged = false;
     if (!held && !until && l.streamRef) {
       try {
-        await videoProvider()?.deleteStream(l.streamRef);
+        await videoCleanupProvider()?.deleteStream(l.streamRef);
         purged = true;
       } catch (e) {
         // With `no_replay` the hourly purge deletes it; without, let the job fail and rerun.
@@ -1157,7 +1157,7 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
       ),
     );
     if (!gone.length) continue;
-    await videoProvider()?.deleteAsset(u.asset_ref);
+    await videoCleanupProvider()?.deleteAsset(u.asset_ref);
     out.media++;
   }
   // Used uploads whose post no longer exists: the record has nothing left to bind.
@@ -1200,8 +1200,8 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     ),
   );
   for (const r of replays) {
-    if (r.stream_ref) await videoProvider()?.deleteStream(r.stream_ref);
-    else if (r.replay_asset_ref) await videoProvider()?.deleteAsset(r.replay_asset_ref);
+    if (r.stream_ref) await videoCleanupProvider()?.deleteStream(r.stream_ref);
+    else if (r.replay_asset_ref) await videoCleanupProvider()?.deleteAsset(r.replay_asset_ref);
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.execute(
         `UPDATE live_sessions SET replay_asset_ref = NULL, replay_until = NULL,
@@ -1391,7 +1391,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
         [t, u],
       ),
     );
-    for (const x of unposted) await videoProvider()?.deleteAsset(x.asset_ref);
+    for (const x of unposted) await videoCleanupProvider()?.deleteAsset(x.asset_ref);
     const touched = await withTenant(orm, { tenantID: tenantId }, async (em) => {
       await em.execute("select set_config('app.erasing', 'on', true)");
       const [{ n: kept } = { n: 0 }] = await em.execute<{ n: number }[]>(

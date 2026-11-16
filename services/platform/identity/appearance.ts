@@ -4,7 +4,7 @@ import { settings } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { appearanceRules } from "./settings";
@@ -109,7 +109,12 @@ export const saveMyAppearance = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveMyAppearance:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `saveMyAppearance:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           await moveLegacyRow(a.userID);
           // settings dedupes per (author, key, scope, Idempotency-Key): a retry after a partial

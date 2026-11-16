@@ -339,6 +339,10 @@ export interface VerifyPickupResultWire {
 export interface ConcernReceiptWire {
   reference: string;
   routedTo: string;
+  /** The academy has nobody on the safeguarding lead rota: no one can read this case yet. */
+  noLead: boolean;
+  /** With `noLead`: the academy's owners and admins were told (no detail). */
+  ownerTold: boolean;
 }
 
 export interface SafeguardingNoteWire {

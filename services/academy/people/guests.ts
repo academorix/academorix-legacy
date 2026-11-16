@@ -4,7 +4,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "./cache";
 import { quickAddGuardian } from "./quick-add";
@@ -119,7 +119,12 @@ export const registerGuestAthlete = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerGuestAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerGuestAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
           const created = await createAthleteFlow(a, full);
           const athleteUuid = fromPublicId("athlete", created.athlete.id);

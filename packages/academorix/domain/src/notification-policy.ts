@@ -40,6 +40,8 @@ const IE: Channels = ["in_app", "email"];
 
 /** The cap, for the kinds added by the gaps audit only (see above). */
 export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channels>>> = {
+  // "No safeguarding lead" (owner review 2026-11-15): in-app and email, never a push.
+  "account.no_safeguarding_lead": IE,
   "schedule.private_session_update": IP,
   "schedule.booking_confirmed": IP,
   "schedule.booking_cancelled": IP,
@@ -277,6 +279,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // Video Analytics allowance alerts: numbers only, in-app and email (never push or text).
   "account.ai_video_low": NONE,
   "account.ai_video_used_up": NONE,
+  // "No safeguarding lead": owners and admins, in-app and email, fixed wording, never a text.
+  "account.no_safeguarding_lead": NONE,
   "marketing.promotion": CONSENT,
 };
 

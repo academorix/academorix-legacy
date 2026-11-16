@@ -25,7 +25,7 @@ import { commerce } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -370,7 +370,12 @@ export const createFacilityHireSeries = api(
       const customer = resolveCustomer(d.customer, a, "console");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createFacilityHireSeries", key: idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createFacilityHireSeries",
+          key: idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -539,7 +544,12 @@ export const skipFacilityHireOccurrence = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "skipFacilityHireOccurrence", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "skipFacilityHireOccurrence",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -618,7 +628,12 @@ export const cancelFacilityHireSeries = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelFacilityHireSeries", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelFacilityHireSeries",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -728,7 +743,12 @@ export const settleFacilityDeposit = api(
       const reason = (req.reason ?? "").trim();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "settleFacilityDeposit", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "settleFacilityDeposit",
+          key: req.idempotencyKey,
+        },
         async () => {
           // 1. Mark it settled under the booking lock, so a second decision can't race this one.
           const { b, view } = await setDeposit(a, req.bookingId, async (b, em) => {

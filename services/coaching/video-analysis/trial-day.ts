@@ -50,7 +50,6 @@ import type {
   TrialVideoSettingsWire,
   TrialVideoSlotWire,
 } from "./trial-wire";
-import type { VideoUploadStartWire } from "./wire";
 
 /*
  * Trial-day assessment from video (AI scope wave 2, `video.trialDay`, off everywhere, on top of
@@ -383,28 +382,31 @@ export async function createSession(a: Caller, slotId: string): Promise<TrialVid
   return sessionWire(s.row);
 }
 
-/** A signed multipart upload into the private `match_video` slot, owned by the session. */
+/** Authorise a trial video upload (reviewer of the trial's team; no video yet). Run BEFORE the helper. */
+export async function checkTrialUpload(a: Caller, sessionId: string) {
+  const { s } = await reviewedSession(a, sessionId);
+  if (s.videoState !== "none")
+    throw APIError.failedPrecondition("This trial session already has its video");
+  return s;
+}
+
+/**
+ * Open the private `match_video` slot, owned by the session. Answers the file id only: the part
+ * links are signed after the idempotency helper (`signedUploadStart`).
+ */
 export async function requestTrialUpload(
   a: Caller,
   sessionId: string,
   file: { name: string; mime: string; sizeBytes: number },
-): Promise<VideoUploadStartWire> {
-  const { s } = await reviewedSession(a, sessionId);
-  if (s.videoState !== "none")
-    throw APIError.failedPrecondition("This trial session already has its video");
+): Promise<{ fileId: string }> {
+  const s = await checkTrialUpload(a, sessionId);
   const up = await files.requestVideoUpload({ ownerId: s.id, ...file }, { authData: a });
   await inTenant(a.tenantID, async (em) => {
     const row = await em.findOneOrFail(TrialVideoSessionRow, { id: s.id as never });
     row.fileId = up.file.id as never;
     await em.flush();
   });
-  return {
-    fileId: up.file.id,
-    uploadId: up.uploadId,
-    partSize: up.partSize,
-    parts: up.parts,
-    expiresAt: up.expiresAt,
-  };
+  return { fileId: up.file.id };
 }
 
 /**

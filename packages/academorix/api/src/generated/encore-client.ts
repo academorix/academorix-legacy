@@ -11214,6 +11214,15 @@ export namespace safety {
     export interface ConcernReceiptWire {
         reference: string
         routedTo: string
+        /**
+         * The academy has nobody on the safeguarding lead rota: no one can read this case yet.
+         */
+        noLead: boolean
+
+        /**
+         * With `noLead`: the academy's owners and admins were told (no detail).
+         */
+        ownerTold: boolean
     }
 
     export interface ConsentCenterWire {
@@ -40525,6 +40534,7 @@ export namespace notifications {
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
             this.sendEmailBrandingTest = this.sendEmailBrandingTest.bind(this)
+            this.sesWebhook = this.sesWebhook.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -41023,6 +41033,13 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/email-branding/test-send`, JSON.stringify(body), {headers})
             return await resp.json() as TestSendResultWire
+        }
+
+        /**
+         * `POST /notifications/webhooks/ses` — PUBLIC (SNS → us): SNS-signed and topic-checked; 401 / 403 otherwise.
+         */
+        public async sesWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/ses`, body, options)
         }
 
         /**
@@ -43605,6 +43622,12 @@ export namespace support {
             athletes: number | null
             staffLogins: number | null
         }
+
+        /**
+         * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+         * null when the care service could not say.
+         */
+        noSafeguardingLead: boolean | null
     }
 
     /**

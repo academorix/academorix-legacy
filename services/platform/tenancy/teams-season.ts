@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, type Idem } from "./console";
@@ -49,7 +49,12 @@ export const setTeamsSeason = api(
       if (req.seasonId) fromPublicId("season", req.seasonId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setTeamsSeason", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setTeamsSeason",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));

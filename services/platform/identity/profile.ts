@@ -4,7 +4,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 
@@ -67,7 +67,12 @@ export const saveMyProfile = api(
       const preferredName = cleanPreferredName(req.preferredName);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveMyProfile:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `saveMyProfile:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           await db.exec`
             UPDATE "user" SET "preferredName" = ${preferredName}, "updatedAt" = now()
@@ -132,7 +137,12 @@ export const saveMyAvatar = api(
       const avatar = cleanAvatar(req.avatar);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveMyAvatar:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `saveMyAvatar:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           // Bound as text and parsed by Postgres: a string bound straight to a jsonb parameter is
           // stored as a JSON string, which the column's shape check (an object) refuses.

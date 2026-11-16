@@ -6,7 +6,7 @@ import { ai, config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
 import { videoAskOn } from "./agent/tools/video-ask";
@@ -72,7 +72,12 @@ export const assistantInterest = api(
         throw coded.invalidArgument("assistant_recordid_is_too_long", "recordId is too long");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assistantInterest", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assistantInterest",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             // The prompt purge (retention.ts) visits every academy that saved something.

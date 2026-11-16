@@ -4,7 +4,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { codeFor, readProgramme, REFERRAL_COLUMNS, type ReferralRowSql } from "./referrals";
@@ -190,7 +190,12 @@ export const applyReferralReward = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "applyReferralReward", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "applyReferralReward",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const r = await load(em, req.referralId);

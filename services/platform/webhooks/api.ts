@@ -11,7 +11,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { fanOut, queue } from "./dispatch";
@@ -199,7 +199,12 @@ export const createEndpoint = api(
       let fresh: string | null = null; // never cached: a retry gets null, not the secret
       const endpoint = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createEndpoint", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createEndpoint",
+          key: req.idempotencyKey,
+        },
         async () => {
           const secret = newSigningSecret();
           const id = newPublicId("webhookEndpoint");
@@ -267,7 +272,12 @@ export const updateEndpoint = api(
       if (typeof events === "string") throw coded.invalidArgument("webhook_events_invalid", events);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `updateEndpoint:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `updateEndpoint:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { wire, changes } = await withTenant(await getOrm(), a, async (em) => {
             const e = await loadEndpoint(em, req.id);
@@ -316,7 +326,12 @@ export const rotateSecret = api(
       let fresh: string | null = null;
       const endpoint = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `rotateSecret:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `rotateSecret:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const secret = newSigningSecret();
           const wire = await withTenant(await getOrm(), a, async (em) => {
@@ -352,7 +367,12 @@ export const sendTest = api(
       const a = authorize(true);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `sendTest:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `sendTest:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const e = await withTenant(await getOrm(), a, (em) => loadEndpoint(em, req.id));
           if (e.status !== "enabled")
@@ -450,7 +470,12 @@ export const replayDelivery = api(
       checkId("webhookDelivery", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `replay:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `replay:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const copy = await withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOne(WebhookDeliveryRow, { id: req.id as never });

@@ -34,7 +34,7 @@ import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
@@ -485,7 +485,12 @@ export const saveSiteV2 = api(
       await recheckChoices(req.draft, stored ? upgradeSite(stored.draft) : null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveSiteV2", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveSiteV2",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const t = tid(em);
@@ -681,7 +686,12 @@ export const publishSiteV2 = api(
       await requireBuilder();
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishSiteV2", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "publishSiteV2",
+          key: req.idempotencyKey,
+        },
         async (): Promise<SitePublishV2Wire> => {
           // A site goes live only with a published privacy policy (board SitePolicies).
           await requirePrivacyPolicy(a);
@@ -734,7 +744,12 @@ export const revertSite = api(
       requireFreshSecondFactor(a);
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revertSite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revertSite",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await readRow(em);
@@ -781,7 +796,12 @@ export const unpublishSite = api(
       requireFreshSecondFactor(a);
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "unpublishSite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "unpublishSite",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const rows = await em.execute<{ tenant_id: string }[]>(

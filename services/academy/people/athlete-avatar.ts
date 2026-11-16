@@ -4,7 +4,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { visibleAthlete, loadViewer, type Viewer } from "./access";
@@ -71,7 +71,12 @@ export const saveAthleteAvatar = api(
       const avatar = avatarConfigWire(parsed.config);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveAthleteAvatar:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveAthleteAvatar:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const athlete = await withTenant(orm, a, async (em) => {

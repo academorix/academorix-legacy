@@ -7,7 +7,7 @@ import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { parseVatPeriod } from "../../lib/vat-period";
@@ -135,7 +135,12 @@ export const closeAcademy = api(
       requireFreshSecondFactor(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "closeAcademy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "closeAcademy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const name = await withTenant(
@@ -179,7 +184,12 @@ export const cancelClosing = api(
       requirePermission(a, "settings.ownership.transfer", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelClosing", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelClosing",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, closingAt } = await withGlobal(orm, async (em) => {

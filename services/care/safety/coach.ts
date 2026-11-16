@@ -30,7 +30,8 @@ import { api, type Header } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -118,11 +119,14 @@ import type {
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
-    withTenant(await getOrm(), a, async (em) => {
-      await rememberTenant(em, a.tenantID);
-      return fn(em);
-    }),
+  idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
+    async () =>
+      withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        return fn(em);
+      }),
   );
 
 function sessionAccess(a: AuthData, s: Session) {
@@ -1162,15 +1166,19 @@ export const raiseConcern = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+        // With nobody on the rota the concern reaches no reader: the receipt says so (`noLead`),
+        // and the academy's owners and admins are told below, without any detail (no-lead.ts).
         return {
           reference: c.reference,
-          routedTo: rota.length
-            ? rota.map((r) => r.name).join(", ")
-            : "The Designated Safeguarding Lead",
+          routedTo: rota.length ? rota.map((r) => r.name).join(", ") : NO_LEAD_ROUTED_TO,
+          noLead: rota.length === 0,
+          ownerTold: false,
         };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // After the case committed: nothing about the notice can undo or delay it.
+      if (out.noLead) return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID)) > 0 };
       return out;
     }),
 );
@@ -1197,6 +1205,7 @@ export const raiseCommunityConcern = api(
       fromPublicId("user", req.raisedBy);
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let noLead = false;
       const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
         // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
         // the concern: the case is opened without one.
@@ -1235,6 +1244,7 @@ export const raiseCommunityConcern = api(
         });
         await em.flush();
         const rota = await dslRota(em);
+        noLead = rota.length === 0;
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
@@ -1273,6 +1283,9 @@ export const raiseCommunityConcern = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // Same as an ordinary concern: with nobody on the rota the owners and admins are told, after
+      // the case committed (nothing about the notice can undo or delay it; no detail goes).
+      if (noLead) await tellOwnersNoLead(a.tenantID);
       return out;
     }),
 );

@@ -14,7 +14,7 @@ import { files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../../platform/live/events";
@@ -139,7 +139,12 @@ export const createCardAvatar = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCardAvatar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCardAvatar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const pre = await withTenant(orm, a, async (em) => {

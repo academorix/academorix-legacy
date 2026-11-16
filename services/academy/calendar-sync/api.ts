@@ -8,7 +8,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { tenantCaller } from "../../lib/authz";
 import { staffChanged, type StaffChangedV1 } from "../../platform/tenancy/events";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
@@ -141,7 +141,12 @@ export const connectCalendar = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `connectCalendar:${p}:${returnTo}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `connectCalendar:${p}:${returnTo}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const cfg = providerConfig(p);
           if (!cfg.clientId || !cfg.redirectUri)
@@ -373,7 +378,12 @@ export const calendarSettings = api(
       const p = provider(req.provider);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `calendarSettings:${p}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `calendarSettings:${p}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const c = await withTenant(orm, a, async (em) => {
@@ -436,7 +446,12 @@ export const disconnectCalendar = api(
       const p = provider(req.provider);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `disconnectCalendar:${p}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `disconnectCalendar:${p}`,
+          key: req.idempotencyKey,
+        },
         () =>
           disconnectCore(a.tenantID, a.userID, p, schedulingSink, async (c) =>
             recordAudit(a, a.tenantID, {

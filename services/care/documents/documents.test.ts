@@ -8,7 +8,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
@@ -412,12 +412,12 @@ describe("templates + e-signature", () => {
     const signed = await documents.signDocument(signReq, g);
     expect(signed.status).toBe("signed");
     // A retry with the same key replays the signature even when the cache lost the entry.
-    await idempotencyStore.delete({
+    await forgetIdempotency(idempotencyStore, {
       tenant: g.authData.tenantID!,
+      actor: idempotencyActor(g.authData),
       op: "signDocument",
       key: signReq.idempotencyKey,
     });
-    forgetLocalIdempotency(idempotencyStore);
     const replay = await documents.signDocument(signReq, g);
     expect(replay.signature?.signedAt).toBe(signed.signature?.signedAt);
     expect(signed.signature?.documentHash).toBe(doc.documentHash);

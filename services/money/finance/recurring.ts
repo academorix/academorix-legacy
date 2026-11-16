@@ -9,7 +9,7 @@ import { guard, coded } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
-import { writeOp, type Caller, type Tx } from "./op";
+import { DERIVED_KEY, writeOp, type Caller, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { attachDocuments, nextDocuments } from "./documents";
 import { expenseLookups, loadDirectory, recurringView } from "./present";
@@ -86,7 +86,12 @@ export async function raiseRecurring(a: Caller): Promise<void> {
     const today = new Date().toISOString().slice(0, 10);
     await writeOp(
       a,
-      { op: "raiseRecurring", key: `recurring:${today}`, request: { today } },
+      {
+        op: "raiseRecurring",
+        key: `recurring:${today}`,
+        request: { today },
+        actorKey: DERIVED_KEY,
+      },
       (tx) => raiseDue(tx),
     );
   } catch (e) {

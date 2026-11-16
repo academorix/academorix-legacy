@@ -13,7 +13,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coversPath } from "../../lib/relations";
 import { settleAfterWrite } from "./api-goals";
@@ -128,7 +128,12 @@ export const saveAssessment = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveAssessment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveAssessment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

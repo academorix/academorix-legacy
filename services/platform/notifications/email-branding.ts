@@ -9,7 +9,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { sendEmail } from "./channels";
 import { academyOf, emailAcademy, emailRecipient } from "./core";
@@ -77,7 +77,12 @@ export const sendEmailBrandingTest = api(
       const template = templateOf(req.template);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "emailBrandingTest", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "emailBrandingTest",
+          key: req.idempotencyKey,
+        },
         async (): Promise<TestSendResultWire> => {
           const academy = await academyOf(a.tenantID);
           const to = await emailRecipient(a.tenantID, a.userID, academy);

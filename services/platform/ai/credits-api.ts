@@ -17,7 +17,7 @@ import { identity, tenancy } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { legacyOf } from "./api";
 import { recordAudit } from "./audit-publish";
@@ -387,7 +387,12 @@ export const setMemberAiCap = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `setMemberAiCap:${req.userId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `setMemberAiCap:${req.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(AiMemberCapRow, { userId: req.userId });

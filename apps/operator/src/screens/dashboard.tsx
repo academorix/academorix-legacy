@@ -259,6 +259,8 @@ function InviteTile() {
 
 function attentionText(t: ReturnType<typeof useI18n>["t"], a: AttentionItem): string {
   switch (a.kind) {
+    case "no_safeguarding_lead":
+      return t("ops.dash.attn.noSafeguardingLead");
     case "suspended":
       return t("ops.dash.attn.suspended");
     case "closing":

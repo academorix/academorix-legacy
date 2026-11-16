@@ -362,3 +362,28 @@ describe("CORS (services/encore.app is one list for every environment)", () => {
       expect(o.includes("*") && o.includes("academorix.online")).toBe(false);
   });
 });
+
+describe("email provider switch (keyed on the Encore environment name)", () => {
+  it("staging-aws and prod-aws have lines of their own; the default is resend and '' for all", () => {
+    for (const [name, env] of [
+      ["staging", "staging-aws"],
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["production", "production"],
+      ["staging", "dev"],
+    ] as const) {
+      const e = configFor(name, "https://x.test", env).email;
+      expect(e.provider).toBe("resend");
+      expect(e.ses).toEqual({
+        region: "me-central-1",
+        configurationSet: "",
+        accountId: "",
+        topic: "",
+      });
+    }
+  });
+  it("local and test carry no account, set or topic", () => {
+    for (const name of ["local", "test"] as const)
+      expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
+  });
+});

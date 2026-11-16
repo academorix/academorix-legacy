@@ -23,7 +23,7 @@ import { ai, config, settings } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { profileOf, type AgentProfile } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -232,7 +232,12 @@ export const setAiPermissions = api(
           );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `assistantPermissions:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `assistantPermissions:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await view(a);
           const next: AiPermissionsSetting = {
@@ -335,7 +340,12 @@ export const setAcademyAiFeatures = api(
           );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assistantAcademyFeatures", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assistantAcademyFeatures",
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await academyFeatures(a.tenantID);
           const next = { ...before, ...Object.fromEntries(changes) } as AiAcademyFeatures;

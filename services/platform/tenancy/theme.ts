@@ -20,7 +20,7 @@ import { config, files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
 import { brandColorOf } from "./brand-color";
@@ -275,7 +275,12 @@ export const saveTenantTheme = api(
       const input = checkedTheme(req.theme);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveTenantTheme",
+          key: req.idempotencyKey,
+        },
         () => writeTheme(a, input, req.idempotencyKey),
       );
     }),

@@ -10,7 +10,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
@@ -661,7 +661,12 @@ export const addCustomDomain = api(
       const hostname = addableHostname(req.hostname);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addCustomDomain",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await withTenant(await getOrm(), a, async (em) => {
             const state = await planOf(em);

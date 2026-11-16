@@ -22,7 +22,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { settleAfterWrite } from "./api-goals";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
@@ -275,7 +275,12 @@ export const recordTestResults = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTestResults", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTestResults",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (req.results.length === 0)
             throw coded.invalidArgument(
@@ -560,7 +565,12 @@ export const saveNormTable = api(
       if (why) throw coded.invalidArgument("development_api_tests_invalid_input", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveNormTable", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveNormTable",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const before = await withTenant(orm, a, async (em) => {
@@ -666,7 +676,12 @@ export const decidePbSuggestion = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decidePbSuggestion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decidePbSuggestion",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (req.decision !== "approve" && req.decision !== "reject")
             throw coded.invalidArgument(

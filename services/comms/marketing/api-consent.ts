@@ -15,7 +15,7 @@ import { deliveryUpdated, inboundKeyword } from "../../platform/notifications/ev
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp, retryAfterOf } from "../../lib/rate-limit";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
@@ -158,7 +158,12 @@ export const recordMarketingConsent = api(
       const evidence = req.evidence?.trim().slice(0, 200) || null;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordConsent", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordConsent",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (!(await recipientInfo(req.userId, a)).recipient)
             throw coded.notFound("marketing_person_not_found", "person not found");
@@ -243,7 +248,12 @@ export const setMyMarketingConsent = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setMyConsent", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setMyConsent",
+          key: req.idempotencyKey,
+        },
         async () => {
           // Opting in is for Recipients only (a minor's own login can't opt in); opting out
           // is always allowed.

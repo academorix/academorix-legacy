@@ -250,6 +250,36 @@ describe("ops auth hardening (support)", () => {
     );
   });
 
+  it("a replayed enter never reads the token from the store: it mints a fresh one for the same open session, and none once it ended", async () => {
+    const g = await support.createGrant(
+      {
+        idempotencyKey: idem(),
+        scope: "academy",
+        hours: 1,
+        reason: "Replay must not cache a token",
+      },
+      { authData: W.owner },
+    );
+    const key = idem();
+    const first = await support.enterGrant(
+      { id: g.id, idempotencyKey: key },
+      { authData: W.operator },
+    );
+    const again = await support.enterGrant(
+      { id: g.id, idempotencyKey: key },
+      { authData: W.operator },
+    );
+    expect(again.sessionId).toBe(first.sessionId);
+    expect(again.token).toBeTruthy();
+    expect(again.token).not.toBe(first.token);
+    await support.exitSession({ id: first.sessionId }, { authData: W.operator });
+    expect(
+      await outcome(
+        support.enterGrant({ id: g.id, idempotencyKey: key }, { authData: W.operator }),
+      ),
+    ).toBe("failed_precondition/support_session_has_ended");
+  });
+
   // --- 2. operator session policy -----------------------------------------------------------
 
   it("an idle-locked or expired operator session is refused with its own code, and the session says which", async () => {

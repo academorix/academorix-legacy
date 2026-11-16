@@ -7,7 +7,7 @@ import { notifications } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { fakesAllowed } from "../../lib/provider-mode";
 import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { idempotencyStore } from "./cache";
@@ -127,7 +127,12 @@ export const clearTestOutbox = api(
       const tenantId = academyOf(req.academy);
       return idempotent(
         idempotencyStore,
-        { tenant: tenantId, op: "test-outbox-clear", key: req.idempotencyKey },
+        {
+          tenant: tenantId,
+          actor: idempotencyActor(a),
+          op: "test-outbox-clear",
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await notifications.clearTestOutbox({ tenantId });
           info("test outbox cleared", { cleared: r.cleared, academy: tenantId ?? "none" });

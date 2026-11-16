@@ -201,28 +201,4 @@ tags: [sweep, production-flags]
     timeout: 15000
     label: "/community should be Coming soon (community is off in production)"
 - takeScreenshot: sweep-community
-- openLink: academorix://safety/concern
-- runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
-- extendedWaitUntil:
-    visible:
-      id: "comingSoon.module.raiseConcern"
-    timeout: 15000
-    label: "/safety/concern should be Coming soon (raiseConcern is off in production)"
-- takeScreenshot: sweep-safety-concern
-- openLink: academorix://safety/medical-edit
-- runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
-- extendedWaitUntil:
-    visible:
-      id: "comingSoon.module.medicalRecords"
-    timeout: 15000
-    label: "/safety/medical-edit should be Coming soon (medicalRecords is off in production)"
-- takeScreenshot: sweep-safety-medical-edit
 - runFlow: ../subflows/sign-out-persona.yaml

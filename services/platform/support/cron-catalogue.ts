@@ -46,7 +46,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "assistant-match-report-retention",
-    title: "Purge match report drafts after 90 days and approved reports after a year",
+    title:
+      "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
     schedule: "57 3 * * *",
     service: "insights/assistant",
   },
@@ -355,6 +356,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "safety-late-pickups",
     title: "Late pickup: children still waiting after their session ended (count only)",
     schedule: "every 5m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-no-lead-reminder",
+    title:
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
+    schedule: "0 7 * * *",
     service: "care/safety",
   },
   {

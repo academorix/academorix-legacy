@@ -5,7 +5,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
@@ -131,7 +131,12 @@ export const saveStudioLineup = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveStudioLineup", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveStudioLineup",
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = await teamOr404(a, req.teamId);
           if (!canEditTeam(a, t))

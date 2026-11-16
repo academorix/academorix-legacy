@@ -17,7 +17,7 @@ import { files, iam, identity, settings } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
@@ -629,7 +629,12 @@ export const submitMyStaffPhoto = api(
       }
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `submitMyStaffPhoto:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `submitMyStaffPhoto:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           if (req.fileId === null) await withdraw(a, req.idempotencyKey);
           else await submit(a, req.fileId, req.idempotencyKey);
@@ -797,7 +802,12 @@ export const reviewStaffPhoto = api(
       }
       const { staffId } = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `reviewStaffPhoto:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `reviewStaffPhoto:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => decide(a, req, rejectReason),
       );
       return oneRow(a, staffId);
@@ -912,7 +922,12 @@ export const setStaffPhoto = api(
       if (req.fileId !== null) fromPublicId("file", req.fileId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `setStaffPhoto:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `setStaffPhoto:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { s, path } = await withTenant(orm, a, async (em) => {

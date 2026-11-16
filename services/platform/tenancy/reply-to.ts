@@ -12,7 +12,7 @@ import { notifications, settings } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { settingsChanged } from "../settings/events";
 import { recordAudit } from "./audit-publish";
 import { forgetBranding } from "./branding";
@@ -188,7 +188,12 @@ export const sendReplyToCode = api(
       const a = manager();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendReplyToCode", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendReplyToCode",
+          key: req.idempotencyKey,
+        },
         async () => {
           const address = await savedReplyTo(a.tenantID);
           if (!address)
@@ -248,7 +253,12 @@ export const confirmReplyTo = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "confirmReplyTo", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "confirmReplyTo",
+          key: req.idempotencyKey,
+        },
         async () => {
           const address = await savedReplyTo(a.tenantID);
           const r = address

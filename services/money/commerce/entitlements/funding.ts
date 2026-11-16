@@ -43,7 +43,7 @@ import { familyPriceAt } from "../family-price";
 import type { FamilyPriceWire } from "../wire";
 import { holds } from "../shared";
 import { ensureWalkInPayer } from "../walk-in";
-import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
+import { DERIVED, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { DiscountRow, InvoiceRow } from "../entities";
 import { discountDomain, redemptionCount } from "../orders";
@@ -1127,7 +1127,7 @@ export const confirmFunding = api(
       const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
       return writeOp(
         userActor(a),
-        { op: "confirmFunding", key: `confirm:${bookingUuid}`, request: req },
+        { op: "confirmFunding", key: `confirm:${bookingUuid}`, request: req, actorKey: DERIVED },
         async (tx) => {
           const r = await fundingOf(tx.em, bookingUuid, true);
           if (!r)
@@ -1181,7 +1181,7 @@ export const releaseFunding = api(
       const billing = await mayIssueNewInvoices(a.tenantID);
       return writeOp(
         userActor(a),
-        { op: "releaseFunding", key: `release:${bookingUuid}`, request: req },
+        { op: "releaseFunding", key: `release:${bookingUuid}`, request: req, actorKey: DERIVED },
         async (tx) => {
           // B1: invoice lock before the funding row, as a payment takes them.
           await lockPaygInvoice(tx, bookingUuid);

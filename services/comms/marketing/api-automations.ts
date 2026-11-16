@@ -12,7 +12,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { can, requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -195,7 +195,12 @@ export const createAutomation = api(
       const f = { ...req, name: req.name.trim(), channels: [...new Set(req.channels)] };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createAutomation", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createAutomation",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const audienceUuid = await check(em, f);
@@ -254,7 +259,12 @@ export const updateAutomation = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateAutomation", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateAutomation",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await current(em, req.automationId);
@@ -361,7 +371,12 @@ export const setAutomationStatus = api(
         throw coded.invalidArgument("marketing_unknown_status", "unknown status");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "automationStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "automationStatus",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cur = await current(em, req.automationId);

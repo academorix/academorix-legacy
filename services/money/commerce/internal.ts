@@ -46,7 +46,7 @@ import { raiseIssuingBlockedAlert, resolveIssuer } from "./issuer";
 import { runLateFeesFor } from "./late-fee";
 import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
 import { lockInvoice, post, transactions, type LedgerTxnRow } from "./ledger";
-import { systemActor, tenantRoot, userActor, writeOp, type Actor, type Tx } from "./op";
+import { DERIVED, systemActor, tenantRoot, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
@@ -126,17 +126,20 @@ export const postLedger = api(
             "commerce_account",
             `account ${e.account} is not a finance account`,
           );
-      return writeOp(userActor(a), { op: "postLedger", key: req.key, request: req }, async (tx) =>
-        post(tx.em, {
-          kind: req.kind as LedgerTxnKind,
-          memo: req.memo,
-          entries: req.entries.map((e) => ({ ...e, account: e.account as LedgerAccount })),
-          ref: { expenseId: req.expenseId ?? null, payRunId: req.payRunId ?? null },
-          costCentre: req.costCentre ?? null,
-          actorUserId: a.userID,
-          key: `finance:${req.key}`,
-          at: tx.now,
-        }),
+      return writeOp(
+        userActor(a),
+        { op: "postLedger", key: req.key, request: req, actorKey: DERIVED },
+        async (tx) =>
+          post(tx.em, {
+            kind: req.kind as LedgerTxnKind,
+            memo: req.memo,
+            entries: req.entries.map((e) => ({ ...e, account: e.account as LedgerAccount })),
+            ref: { expenseId: req.expenseId ?? null, payRunId: req.payRunId ?? null },
+            costCentre: req.costCentre ?? null,
+            actorUserId: a.userID,
+            key: `finance:${req.key}`,
+            at: tx.now,
+          }),
       );
     }),
 );
@@ -213,7 +216,12 @@ export async function startMembershipCore(
   const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
   return writeOp(
     actor,
-    { op: "startMembership", key: `membership:${req.sourceKey}`.slice(0, 160), request: req },
+    {
+      op: "startMembership",
+      key: `membership:${req.sourceKey}`.slice(0, 160),
+      request: req,
+      actorKey: DERIVED,
+    },
     async (tx) => {
       const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
       if (existing) return membershipWire(existing);

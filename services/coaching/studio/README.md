@@ -75,7 +75,7 @@ other reader uses, and a single-editor save is folded into the document on the n
 Tests: `event-map.test.ts`.
 
 **Coach Studio v2 and Academorix AI on Live Boards** (plan §13, ADR 0039; flags
-`studio.layout.v2`, `ai.studio.liveParticipant`, `ai.studio.sessionDraft`, all off). The console
+`studio.layout.v2` off, `ai.studio.liveParticipant` and `ai.studio.sessionDraft` on from launch). The console
 editor gets a new frame (header modes, grouped tool rail with drag and drop, context bar,
 session strip, Inspector · Roster · AI · Comments) and a to-scale realistic pitch drawn from
 `pitchGeometry` (domain) — the phone paints the same geometry. AI drafts live in the member's

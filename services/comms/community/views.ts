@@ -215,7 +215,7 @@ async function signMedia(
       warn("community: media signing failed", { error: e instanceof Error ? e.message : "?" });
     }
   }
-  const provider = videoProvider();
+  const provider = await videoProvider();
   if (provider)
     for (const p of posts) {
       if (p.mediaPurgedAt || consentHeld(p)) continue;

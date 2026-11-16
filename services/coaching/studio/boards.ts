@@ -11,7 +11,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
@@ -251,7 +251,12 @@ export const saveStudioBoard = api(
       const batches = cleanSummaries(req.batches);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveStudioBoard", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveStudioBoard",
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && t.sportKey !== req.sportKey)
@@ -391,7 +396,12 @@ export const recordStudioBoardBatches = api(
       const batches = cleanSummaries(req.batches);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordStudioBoardBatches", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordStudioBoardBatches",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const b = await withTenant(orm, a, (em) =>

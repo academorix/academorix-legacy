@@ -5,7 +5,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { recordAudit } from "./audit-publish";
@@ -133,7 +133,12 @@ export const stepUp = api(
         throw coded.invalidArgument("identity_step_up_bad_code", STEP_UP_BAD_CODE);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `stepUp:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `stepUp:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           await hit(signupAttempts, STEP_UP_LIMIT, a.userID);
           const uid = fromPublicId("user", a.userID);

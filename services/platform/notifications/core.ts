@@ -46,7 +46,7 @@ import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
-import { emailSuppressed } from "./suppressions";
+import { emailHash, emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
@@ -818,6 +818,8 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "safeguarding.late_pickup",
   "safeguarding.welfare_check",
   "safeguarding.concern_update",
+  // "No safeguarding lead" (child safety): fixed wording, never an academy's.
+  "account.no_safeguarding_lead",
   // System notices: the email is fixed by the kind, never an academy's wording.
   "account.trial_ended",
   "account.subscription_payment_failed",
@@ -1431,6 +1433,9 @@ async function attemptOn(
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const suppressed = await emailSuppressed(em, c.email, n.category);
     if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
+    // The hash only (never the address): a delivery event names its recipients, and only the one
+    // whose hash matches this row may move it (a Bcc bouncing is not the guardian's bounce).
+    dl.toHash = emailHash(c.email);
     // These two emails are fixed by the privacy rules: an academy's own wording (which may place
     // `{{defaultBody}}`, the message preview) never replaces them.
     const copy = NO_EMAIL_OVERRIDE.has(`${n.category}.${n.kind}`)
@@ -1489,7 +1494,7 @@ async function attemptOn(
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           }
         : undefined,
-      // Resend echoes these on its webhooks (email-webhooks.ts): delivered / opened / bounced.
+      // Resend and SES echo these on their webhooks (email-webhooks.ts, ses-webhook.ts).
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }

@@ -6,7 +6,7 @@ import { ai, competition, config, notifications, people } from "~encore/clients"
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { aiAllowedAthletes } from "./ai-consent";
 import { recordAudit } from "./audit-publish";
@@ -18,6 +18,7 @@ import { saveDraft } from "./drafts";
 import { MatchReportRow } from "./entities";
 import { reportInput, staffOf } from "./match-context";
 import { assertNotMinorAthlete, callerIsMinorAthlete, isMinorAthlete } from "./minors";
+import { reportConcernsMinor, reportRetainUntil } from "./match-report-retention";
 import { getOrm } from "./orm";
 
 /*
@@ -155,7 +156,12 @@ export const generateMatchReports = api(
       ];
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "generateMatchReports", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "generateMatchReports",
+          key: req.idempotencyKey,
+        },
         async () => {
           const s = await staffOf(req.fixtureId);
           if (!s) throw notFound();
@@ -270,6 +276,7 @@ export const generateMatchReports = api(
                   createdAt: at,
                   approvedBy: null,
                   approvedAt: null,
+                  retainUntil: null,
                   updatedAt: at,
                 });
               await em.flush();
@@ -394,7 +401,12 @@ async function decide(
   if (!(await flagOn(REPORTS_FLAG))) throw notFound();
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: `matchReport.${verdict}`, key: idempotencyKey },
+    {
+      tenant: a.tenantID,
+      actor: idempotencyActor(a),
+      op: `matchReport.${verdict}`,
+      key: idempotencyKey,
+    },
     async () => {
       const orm = await getOrm();
       const row = await withTenant(orm, a, (em) => em.findOne(MatchReportRow, { id: id as never }));
@@ -417,6 +429,24 @@ async function decide(
           "assistant_keep_report_between_1_and_characters",
           `Keep the report between 1 and ${MAX_BODY} characters`,
         );
+      // The retention period is fixed now, from the server's dates of birth (people), never the client.
+      let concernsMinor = true;
+      if (verdict === "approved") {
+        const squad =
+          row.role === "guardian" || row.role === "athlete"
+            ? []
+            : (
+                await competition.matchFacts({
+                  tenantId: a.tenantID,
+                  fixtureId: row.fixtureId as string,
+                })
+              ).squad;
+        concernsMinor = await reportConcernsMinor(
+          row.role,
+          (row.subjectAthleteId as string | null) ?? null,
+          squad,
+        );
+      }
       const saved = await withTenant(orm, a, async (em) => {
         const r = await em.findOneOrFail(MatchReportRow, { id: id as never });
         const at = new Date();
@@ -425,6 +455,7 @@ async function decide(
         if (verdict === "approved") {
           r.approvedBy = a.userID as never;
           r.approvedAt = at;
+          r.retainUntil = reportRetainUntil(at, concernsMinor);
         }
         r.updatedAt = at;
         await em.flush();

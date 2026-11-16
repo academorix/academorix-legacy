@@ -789,6 +789,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-safety-code
+- openLink: academorix://safety/concern
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-safety-concern
 - openLink: academorix://safety/incidents
 - runFlow:
     when:
@@ -801,6 +813,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-safety-incidents
+- openLink: academorix://safety/medical-edit
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-safety-medical-edit
 - openLink: academorix://safety/pickup-person
 - runFlow:
     when:

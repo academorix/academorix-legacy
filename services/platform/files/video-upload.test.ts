@@ -82,6 +82,36 @@ describe("match video slot", () => {
     expect(rows).toBe(0);
   });
 
+  it("resign signs fresh part links only while the caller's own upload is pending; a part link is refused once stored", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const again = await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(again.pending).toBe(true);
+    expect(again.parts[0]!.url).not.toBe(up.parts[0]!.url);
+    // Another member of the academy gets nothing (and learns nothing).
+    expect(
+      (await files.resignVideoUpload({ ownerId, fileId: up.file.id }, { authData: w.owner }))
+        .pending,
+    ).toBe(false);
+    const tok = (u: string) => u.split("/").pop()!;
+    expect((await storeUpload(tok(up.parts[0]!.url), "video/mp4", Buffer.alloc(10))).status).toBe(
+      200,
+    );
+    await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect((await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as)).parts).toEqual([]);
+    const row = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOneOrFail(FileRow, { id: up.file.id as never }),
+    );
+    const before = await careFiles.download(`${row.objectKey}/p/1`);
+    const late = tok(again.parts[0]!.url);
+    expect((await storeUpload(late, "video/mp4", Buffer.alloc(10, 9))).status).toBe(404);
+    expect((await careFiles.download(`${row.objectKey}/p/1`)).equals(before)).toBe(true);
+  });
+
   it("the retention purge removes a match's video by owner, in its academy only", async () => {
     const ownerId = newPublicId("videoMatch");
     const up = await files.requestVideoUpload(

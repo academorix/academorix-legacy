@@ -6,11 +6,11 @@ runs through the runner seam, the coach confirms who is who (shirt number, never
 approves; confident numbers of video-consented athletes then become metric readings and coach-
 approved PlayerCard suggestions in development, and families see their own child's numbers.
 
-Everything is behind `video.analysis` (off everywhere). `video.analysis.runner` is `"fake"`
+Everything is behind `video.analysis` (on in staging, off in production until a real runner exists). `video.analysis.runner` is `"fake"`
 everywhere; `"rfdetr"` runs the real worker (RF-DETR + ByteTrack + PaddleOCR) as a subprocess on a
 developer machine only (refused on any cloud), until the owner signs the video DPIA and ADR 0042.
 Venue calibration (`video.analysis.calibration`), player stats (`video.analysis.playerStats`) and
-Coach Studio moments (`video.studioMoment`) have their own flags, off everywhere. The assistant's
+Coach Studio moments (`video.studioMoment`) have their own flags, on in staging, off in production until a real runner exists. The assistant's
 "Ask about this match" reads the event list here behind `ai.video.ask`.
 
 ## Endpoints

@@ -201,7 +201,75 @@ export interface EnvConfig {
    * parties are only the ones an owner / admin declares. On locally and in tests.
    */
   readonly kybPartySources: boolean;
+  /**
+   * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
+   * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
+   * verified the sending domain in SES and moved the account out of the sandbox
+   * (docs/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
+   * Resend: a send SES cannot take fails with a provider error.
+   */
+  readonly email: {
+    readonly provider: EmailProviderId;
+    readonly ses: {
+      /** The AWS region of the SES identity (`email.ses.region`). Nothing assumes SES exists there. */
+      readonly region: string;
+      /** The SES configuration set whose event destination is the SNS topic ("" = none: no bounce events). */
+      readonly configurationSet: string;
+      /** The AWS account id that owns the SNS topic; with `region` it is the only topic the webhook trusts. "" = webhook answers 503. */
+      readonly accountId: string;
+      /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
+      readonly topic: string;
+    };
+  };
 }
+
+export type EmailProviderId = "resend" | "ses";
+
+// --- Email provider (owner switch, one line per environment) -------------------------------
+/**
+ * The email switch is keyed on the ENCORE ENVIRONMENT NAME, so the AWS environments move alone:
+ * `staging-aws` and `prod-aws` each have a line of their own, apart from Encore Cloud's `staging`
+ * and `production` (and dev / preview, which follow `staging`). Local and test are never keyed
+ * here: they stay on "resend" with nothing set (test never reaches a provider; local uses Mailpit).
+ */
+export type EmailEnvKey = "staging" | "production" | "stagingAws" | "prodAws";
+const PROD_AWS_ENCORE_ENV = "prod-aws";
+export function emailEnvKey(name: EnvName, encoreEnvName: string): EmailEnvKey {
+  const env = encoreEnvName.trim().toLowerCase();
+  if (env === STAGING_AWS_ENCORE_ENV) return "stagingAws";
+  if (env === PROD_AWS_ENCORE_ENV) return "prodAws";
+  return name === "production" ? "production" : "staging";
+}
+/** `email.provider`: "resend" | "ses". Change one line and deploy to move that environment's email. */
+const EMAIL_PROVIDER: Record<EmailEnvKey, EmailProviderId> = {
+  staging: "resend",
+  production: "resend",
+  stagingAws: "resend",
+  prodAws: "resend",
+};
+/** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
+const EMAIL_SES_REGION = "me-central-1";
+/** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
+const EMAIL_SES_CONFIGURATION_SET: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
+/** The AWS account id (12 digits, not a secret) that owns the SES SNS topic, per environment. "" = off. */
+const EMAIL_SES_ACCOUNT_ID: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
+/** The SNS topic NAME the webhook trusts, per environment. "" = any topic of the account. */
+const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
@@ -566,9 +634,17 @@ export interface EnvironmentLike {
   readonly cloud: string;
 }
 
-/** Which configuration an Encore environment gets. */
+/** Environment names that are production whatever their Encore type says (fail safe). */
+const PRODUCTION_NAMES = new Set(["prod", "prod-aws", "production"]);
+
+/**
+ * Which configuration an Encore environment gets. Production is recognised by type and by name,
+ * so an environment named `prod-aws` never reads the staging column even if its type were not
+ * `production`.
+ */
 export function selectEnvName(env: EnvironmentLike): EnvName {
   if (env.type === "test") return "test";
+  if (PRODUCTION_NAMES.has(env.name)) return "production";
   if (env.cloud === "local") return "local";
   if (env.type === "production") return "production";
   return "staging";
@@ -598,6 +674,7 @@ export function configFor(
   const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
   const origins = originsFor(hosts, encoreEnvName, apiBaseUrl);
   const sandbox = name === "local" || name === "test";
+  const emailKey = emailEnvKey(name, encoreEnvName);
   const footbarClientId = sandbox
     ? FOOTBAR_LOCAL_CLIENT_ID
     : name === "staging"
@@ -664,6 +741,15 @@ export function configFor(
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
+    email: {
+      provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
+      ses: {
+        region: EMAIL_SES_REGION,
+        configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],
+        accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
+        topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
+      },
+    },
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? AD_CONVERSIONS_OFF

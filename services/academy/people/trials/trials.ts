@@ -6,7 +6,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { can, tenantCaller } from "../../../lib/authz";
 import { coachesAt, staffReadScope, type StaffReadScope } from "../../../lib/coach-scope";
 import { coded, guard, withCode } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -286,7 +286,12 @@ export const createTrialSlot = api(
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createTrialSlot", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createTrialSlot",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { s, t, view } = await withTenant(orm, a, async (em) => {
@@ -376,7 +381,12 @@ export const inviteTrialCandidate = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "inviteTrialCandidate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "inviteTrialCandidate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { c, t, view } = await withTenant(orm, a, async (em) => {
@@ -484,7 +494,12 @@ export const recordTrialAttendance = api(
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTrialAttendance", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTrialAttendance",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { c, t, before, view } = await withTenant(orm, a, async (em) => {
@@ -558,7 +573,12 @@ export const decideTrialCandidate = api(
         invalid("Choose offer, waitlist or decline", "decision");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideTrialCandidate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideTrialCandidate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { c, t, before, view } = await withTenant(orm, a, async (em) => {
@@ -624,7 +644,12 @@ export const convertTrialCandidate = api(
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "convertTrialCandidate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "convertTrialCandidate",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           // The registration's scope is the team's node (read before the write transaction).

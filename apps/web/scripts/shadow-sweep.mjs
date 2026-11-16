@@ -169,6 +169,14 @@ function sweep(min) {
       if (pcs.overflowX === "clip" || pcs.overflowY === "clip") {
         area = { l: area.l - margin, r: area.r + margin, t: area.t - margin, b: area.b + margin };
       }
+      // `clip-path: inset(t r b l)` moves the clip edge (a negative inset opens it: the kit's
+      // shadow room, `--ld-shadow-safe`)
+      const ins = /^inset\(([^)]*)\)/.exec(pcs.clipPath || "");
+      if (ins) {
+        const v = ins[1].split(/\s+/).map(parseFloat);
+        const [t, rr = t, bo = t, le = rr] = v;
+        area = { l: area.l + le, r: area.r - rr, t: area.t + t, b: area.b - bo };
+      }
       // only the axes that clip: a hidden x with a visible y does not cut the top or bottom
       if (pcs.overflowY === "visible" && !(pcs.clipPath && pcs.clipPath !== "none")) {
         area.t = -1e9;

@@ -217,3 +217,27 @@
 .axl .h2-mk > span.on {
   padding-inline: 10px;
 }
+
+/* ── shadows never cut (owner review 16 Nov, W2) ───────────────────────────────────────────────────
+   A clipping box that holds a framed element gives the shadow its room: `--ld-shadow-safe` is the
+   safe space around a framed element (the largest shadow spread + half blur the kit paints). The
+   box clips with a clip-path that is open by the safe space on the sides and the top and straight
+   at the bottom (a stage's bottom edge is a design cut), so nothing is cut that should not be and
+   no layout box changes. `.ld-page` clips the sideways overflow of the page itself. */
+:root {
+  --ld-shadow-safe: 48px;
+}
+[data-ld-frame],
+.mod-hero-scene,
+.hd-scene {
+  overflow: visible;
+  clip-path: inset(
+    calc(var(--ld-shadow-safe) * -1) calc(var(--ld-shadow-safe) * -1) 0
+      calc(var(--ld-shadow-safe) * -1)
+  );
+}
+/* a section keeps no sideways page scroll but no longer cuts a shadow at its top or bottom */
+.mod-sec {
+  overflow-x: clip;
+  overflow-y: visible;
+}

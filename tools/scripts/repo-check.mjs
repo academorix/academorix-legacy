@@ -30,6 +30,7 @@ export const CHECKS = [
   { id: "casts", module: "./checks/casts.mjs" },
   { id: "events-catalogue", module: "./checks/events-catalogue.mjs" },
   { id: "events-versions", command: ["node", "tools/scripts/event-versions.mjs"] },
+  { id: "field-classes", module: "./checks/field-classes.mjs" },
   { id: "flag-expiry", module: "./checks/flag-expiry.mjs" },
   { id: "id-types", module: "./checks/id-types.mjs" },
   { id: "measures", module: "./checks/measures.mjs" },

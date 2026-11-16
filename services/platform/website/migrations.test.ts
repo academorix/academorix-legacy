@@ -56,10 +56,31 @@ describe("website migrations", () => {
         `SELECT key, state, starts_at FROM website_promotions WHERE key = 'founding_announcement'`,
       );
       expect(promos).toEqual([{ key: "founding_announcement", state: "draft", starts_at: null }]);
+      // The bar never shows on the page its link leads to: /founding is excluded.
+      const t = await c.execute<{ targets: { paths: string[]; excludePaths: string[] } }[]>(
+        `SELECT targets FROM website_promotions WHERE key = 'founding_announcement'`,
+      );
+      expect(t[0]!.targets.paths).toEqual(["/"]);
+      expect(t[0]!.targets.excludePaths).toEqual(["/founding"]);
       const versions = await c.execute<{ n: number }[]>(
         `SELECT count(*)::int AS n FROM website_catalogue_versions`,
       );
       expect(versions[0]!.n).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, Intercom is not one", async () => {
+    await withGlobal(await getOrm(), async (em) => {
+      const rows = await em
+        .getConnection()
+        .execute<{ key: string; subprocessor: boolean; processing_location: string | null }[]>(
+          `SELECT key, subprocessor, processing_location FROM website_providers`,
+        );
+      const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+      for (const k of ["stripe", "cloudflare", "resend"])
+        expect(by[k], k).toMatchObject({ subprocessor: true, processing_location: null });
+      expect(by.intercom).toMatchObject({ subprocessor: false });
+      expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });
   });
 
@@ -75,6 +96,15 @@ describe("website migrations", () => {
       for (const chip of chips)
         if (codeCeiling(chip.key) === "coming") expect(chip.status, chip.key).toBe("coming");
       expect(chips.find((x) => x.key === "/product/shop")).toBeTruthy();
+      // Owner, 2026-11-16: the four add-ons say Live, and so does the Shop page.
+      for (const key of [
+        "/pricing/add-ons/own-domain",
+        "/pricing/add-ons/payroll-wps",
+        "/pricing/add-ons/shop",
+        "/pricing/add-ons/operations",
+        "/product/shop",
+      ])
+        expect(chips.find((x) => x.key === key)?.status, key).toBe("live");
       expect(chips.find((x) => x.key === "/oversight")).toBeTruthy();
     });
   });

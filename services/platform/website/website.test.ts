@@ -312,6 +312,20 @@ describe("website control", () => {
       ).toBe(false);
     });
 
+    it("never shows a bar on the page its own link leads to (the founding bar on /founding)", async () => {
+      const pg = page();
+      // Targets this page and links to it (in another language, with a trailing slash): hidden here.
+      await live(pg, { linkHref: `/ar${pg}/` });
+      expect((await website.publicWebsitePromotions({ path: pg })).promotions).toHaveLength(0);
+      expect(
+        (await website.publicWebsitePromotions({ path: `/ru${pg}`, locale: "ru" })).promotions,
+      ).toHaveLength(0);
+      // A bar that links elsewhere still shows on the same kind of page.
+      const other = page();
+      await live(other);
+      expect((await website.publicWebsitePromotions({ path: other })).promotions).toHaveLength(1);
+    });
+
     it("falls back to English when the asked language has no words, and honours the currency", async () => {
       const pg = page();
       await live(pg);
@@ -500,9 +514,14 @@ describe("website control", () => {
   });
 
   describe("status chips", () => {
-    it("seeds Shop as Coming and Oversight as Beta by invitation; the public endpoint lists all", async () => {
+    it("seeds Shop as Live (owner, 2026-11-16) and Oversight as Beta by invitation; the public endpoint lists all", async () => {
       const { statuses } = await website.websiteStatuses({ authData: W.reader });
-      expect(statuses.find((s) => s.key === "/product/shop")!.status).toBe("coming");
+      expect(statuses.find((s) => s.key === "/product/shop")!.status).toBe("live");
+      // The four add-ons that say Live: one chip per add-on page, none with a code ceiling.
+      for (const slug of ["own-domain", "payroll-wps", "shop", "operations"]) {
+        const chip = statuses.find((s) => s.key === `/pricing/add-ons/${slug}`)!;
+        expect(chip, slug).toMatchObject({ status: "live", kind: "page", codeCeiling: null });
+      }
       expect(statuses.find((s) => s.key === "/oversight")!.status).toBe("beta_invite");
       const pub = await website.publicWebsiteStatuses();
       expect(pub.cacheControl).toBe("public, max-age=60");
@@ -641,11 +660,18 @@ describe("website control", () => {
       expect(by.amazon_bedrock!.subprocessor).toBe(true);
       expect(by.expo!.subprocessor).toBe(true);
       expect(by.resend!.subprocessor).toBe(true);
-      expect(r.disagreements.map((d) => d.key).sort()).toEqual([
-        "google_calendar",
-        "resend",
-        "whatsapp",
-      ]);
+      // Owner, 2026-11-16: Stripe and Cloudflare are subprocessors with no known location (the gap
+      // stays open); Resend is ours (Live) and connecting your own Resend is Coming; WhatsApp is
+      // Coming; Google Calendar is Live; Intercom is a Coming support desk, never a subprocessor.
+      for (const k of ["stripe", "cloudflare"])
+        expect(by[k]!, k).toMatchObject({ subprocessor: true, processingLocation: null });
+      expect(by.resend!.productStatus).toBe("live");
+      expect(by.resend_byo!).toMatchObject({ productStatus: "coming", subprocessor: false });
+      expect(by.whatsapp!.productStatus).toBe("coming");
+      expect(by.google_calendar!.productStatus).toBe("live");
+      expect(by.intercom!.productStatus).toBe("coming");
+      // The code and the owner's rules agree now: no gap to report.
+      expect(r.disagreements).toEqual([]);
     });
 
     it("editing site fields: wording, show on site, subprocessor facts; the product status cannot be written", async () => {
@@ -668,7 +694,7 @@ describe("website control", () => {
         processingLocation: "United States",
       });
       expect(r.processingLocation).toBe("United States");
-      expect(r.productStatus).toBe("coming"); // from the code, untouched
+      expect(r.productStatus).toBe("live"); // from the code (Resend is our own provider), untouched
       expect(r.changedBy).toBe(W.a.userID);
       expect(
         await outcome(

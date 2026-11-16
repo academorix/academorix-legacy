@@ -85,6 +85,31 @@ test("owner gaps are the subprocessors with no location or purpose", () => {
   assert.equal(trustList(list).length, 2);
 });
 
+test("Stripe and Cloudflare: subprocessors with no known location stay in the owner gaps until it is filled", () => {
+  const stripe = provider({
+    key: "stripe",
+    subprocessor: true,
+    purpose: { en: "Processes card payments and payouts for academies." },
+  });
+  const cloudflare = provider({
+    key: "cloudflare",
+    name: "Cloudflare",
+    group: "infrastructure",
+    subprocessor: true,
+    purpose: { en: "Delivers and protects the Academorix website." },
+  });
+  assert.deepEqual(ownerGaps([stripe, cloudflare]), [
+    { key: "stripe", name: "Stripe", missing: ["location"] },
+    { key: "cloudflare", name: "Cloudflare", missing: ["location"] },
+  ]);
+  // A location is never invented: once the owner fills it, the gap closes.
+  assert.deepEqual(ownerGaps([{ ...stripe, processingLocation: "Ireland" }, cloudflare]), [
+    { key: "cloudflare", name: "Cloudflare", missing: ["location"] },
+  ]);
+  // Intercom is never listed as a subprocessor of ours.
+  assert.equal(trustList([provider({ key: "intercom", name: "Intercom" })]).length, 0);
+});
+
 test("wording falls back to English, then the name", () => {
   assert.equal(wordingFor(list[0]!, "ar"), "Pay by card, secured by Stripe.");
   assert.equal(wordingFor(provider({ wording: {}, name: "Odoo" }), "en"), "Odoo");

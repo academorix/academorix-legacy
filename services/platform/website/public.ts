@@ -14,6 +14,7 @@ import { placeholderValues } from "./placeholders";
 import { placesLeftOf } from "./public-values";
 import {
   asLocale,
+  linksToPath,
   normalizePath,
   pickForPath,
   resolveText,
@@ -89,17 +90,20 @@ export async function promotionsFor(
   );
   const byId = new Map(rows.map((r) => [r.id as string, r]));
   const shown = pickForPath(
-    rows.map((r): RankedPromotion => ({
-      id: r.id as string,
-      key: r.key,
-      kind: r.kind,
-      state: r.state,
-      priority: r.priority,
-      startsAt: r.startsAt ?? null,
-      endsAt: r.endsAt ?? null,
-      supersededAt: r.supersededAt ?? null,
-      targets: r.targets,
-    })),
+    rows
+      // A bar never shows on the page its own link leads to (the founding bar on /founding).
+      .filter((r) => !(r.kind === "announcement_bar" && linksToPath(r.linkHref, path)))
+      .map((r): RankedPromotion => ({
+        id: r.id as string,
+        key: r.key,
+        kind: r.kind,
+        state: r.state,
+        priority: r.priority,
+        startsAt: r.startsAt ?? null,
+        endsAt: r.endsAt ?? null,
+        supersededAt: r.supersededAt ?? null,
+        targets: r.targets,
+      })),
     path,
     now,
   );

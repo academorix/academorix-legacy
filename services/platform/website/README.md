@@ -55,8 +55,16 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
 4. The flag `billing.catalogue.fromRecord` stays OFF until "Before the flag" is done. Turning it on today
    only changes the public site and the promotions' placeholders, not what billing charges.
 5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; Intercom is locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
-   has no processing location yet; Stripe, Unifonic, Twilio, WhatsApp and Cloudflare are left as not
-   subprocessors until the owner confirms. Fill the locations from Ops.
+   has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
+   subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
+   Ops "owner gaps" report until the owner fills them (never guess one). Resend is our own email provider
+   (Live, a subprocessor); "connect your own Resend" is the separate `resend_byo` entry (Coming). WhatsApp is
+   Coming, Google Calendar is Live, Intercom is a Coming support desk (never a provider or subprocessor of
+   ours). Fill the locations from Ops.
+6. Add-ons that say Live (migration 5): chips `/pricing/add-ons/{own-domain,payroll-wps,shop,operations}` are
+   seeded Live (and `/product/shop`). The landing reads them over the price book (the price book is the build
+   lane's; when it says `live` for them the two agree). The founding bar never shows on the page its link
+   leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
 ## Before the flag (billing is NOT rewired)
 

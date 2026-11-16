@@ -7,6 +7,7 @@ import {
   findClashes,
   hrefProblem,
   isLive,
+  linksToPath,
   missingLocales,
   normalizePath,
   pickForPath,
@@ -158,6 +159,15 @@ describe("one announcement bar per path", () => {
     });
     expect(pickForPath([lo, onlyHome], "/", T0).map((r) => r.id)).toEqual(["home"]);
     expect(pickForPath([lo, onlyHome], "/pricing", T0).map((r) => r.id)).toEqual(["lo"]);
+  });
+
+  it("a bar's own link target is not a page it shows on", () => {
+    expect(linksToPath("/founding", "/founding")).toBe(true);
+    expect(linksToPath("/ar/founding/", "/founding")).toBe(true);
+    expect(linksToPath("/ru/founding?x=1#places", "/founding")).toBe(true);
+    expect(linksToPath("/founding", "/")).toBe(false);
+    expect(linksToPath("/founding", "/pricing")).toBe(false);
+    expect(linksToPath("https://academorix.com/founding", "/founding")).toBe(false);
   });
 
   it("not-yet-live, paused and ended ones never show", () => {

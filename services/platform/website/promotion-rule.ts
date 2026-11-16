@@ -91,6 +91,16 @@ export function normalizePath(raw: string): string | null {
   return s;
 }
 
+/**
+ * A site link that points at `path` (language prefix, query, hash and a trailing slash ignored):
+ * an announcement bar never shows on the page its own link leads to (owner, 2026-11-16: the founding
+ * bar is hidden on /founding). External addresses never match.
+ */
+export function linksToPath(href: string, path: string): boolean {
+  if (!href.startsWith("/") || href.startsWith("//")) return false;
+  return normalizePath(href) === path;
+}
+
 const underGroup = (path: string, group: string) => path === group || path.startsWith(`${group}/`);
 
 export function targetMatches(t: Targets, path: string): boolean {

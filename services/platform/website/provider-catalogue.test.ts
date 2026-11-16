@@ -6,6 +6,7 @@ import {
   OWNER_STATUS,
   PROVIDERS,
   PROVIDER_GROUPS,
+  SUBPROCESSOR_FROM_CODE,
   ownerDisagreements,
   productStatus,
 } from "./provider-catalogue";
@@ -30,17 +31,22 @@ describe("provider catalogue", () => {
     }
   });
 
-  it("matches the owner's rules except where the code differs, and the gaps are listed", () => {
-    const gaps = Object.fromEntries(
-      ownerDisagreements().map((d) => [d.key, `${d.code} (owner: ${d.owner})`]),
-    );
-    // The code's integrations catalogue marks WhatsApp and Resend `soon` (an academy connecting its OWN
-    // account) and Calendar live; the owner's rules say the opposite. The code wins; the gap is reported.
-    expect(gaps).toEqual({
-      whatsapp: "coming (owner: live)",
-      resend: "coming (owner: live)",
-      google_calendar: "live (owner: coming)",
-    });
+  it("matches the owner's rules (updated 2026-11-16), so there is no gap to report", () => {
+    // WhatsApp is Coming and Google Calendar is Live (the integrations catalogue says the same);
+    // Resend is OUR email provider (Live, declared) and connecting your own Resend is Coming.
+    expect(ownerDisagreements()).toEqual([]);
+    const status = (key: string) => productStatus(PROVIDERS.find((p) => p.key === key)!);
+    expect(status("whatsapp")).toBe("coming");
+    expect(status("google_calendar")).toBe("live");
+    expect(status("resend")).toBe("live");
+    expect(status("resend_byo")).toBe("coming");
+    expect(status("intercom")).toBe("coming");
+  });
+
+  it("Intercom is never a subprocessor or an Academorix provider; Stripe and Cloudflare are left to the operator (no code fact)", () => {
+    expect(SUBPROCESSOR_FROM_CODE.intercom).toMatchObject({ value: false, lock: "never" });
+    expect(SUBPROCESSOR_FROM_CODE.stripe).toBeUndefined();
+    expect(SUBPROCESSOR_FROM_CODE.cloudflare).toBeUndefined();
   });
 
   it("the owner's list of providers shown as Live and Coming is covered, and the never-shown ones exist", () => {

@@ -635,7 +635,7 @@ function Decision({ item }: { item: QueueItem }) {
           </p>
           {approvedBy ? (
             <p className="text-muted">
-              {w("decidedByWho", { name: names[approvedBy] ?? undefined ?? w("anotherOperator") })}
+              {w("decidedByWho", { name: names[approvedBy] ?? w("anotherOperator") })}
             </p>
           ) : null}
         </>

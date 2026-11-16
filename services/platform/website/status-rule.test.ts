@@ -25,6 +25,11 @@ describe("status chips against the product code", () => {
     expect(statusRefusal("/oversight", "beta_invite")).toBeNull();
   });
 
+  it("the add-ons the owner said are Live have no code ceiling, so the Ops record can say Live before the price book does", () => {
+    for (const slug of ["own-domain", "payroll-wps", "shop", "operations"])
+      expect(codeCeiling(`/pricing/add-ons/${slug}`)).toBeNull();
+  });
+
   it("notes are per language, short text", () => {
     expect(noteProblem(undefined)).toBeNull();
     expect(noteProblem({ en: "Opens in the spring" })).toBeNull();

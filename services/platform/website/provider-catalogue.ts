@@ -35,7 +35,17 @@ export const PROVIDERS: readonly ProviderDef[] = [
   { key: "unifonic", name: "Unifonic", group: "messaging", integration: "unifonic" },
   { key: "twilio", name: "Twilio", group: "messaging", integration: "twilio" },
   { key: "whatsapp", name: "WhatsApp", group: "messaging", integration: "whatsapp" },
-  { key: "resend", name: "Resend", group: "messaging", integration: "resend" },
+  // Owner, 2026-11-16: Resend is OUR email provider (a subprocessor, shown as ours, Live): every
+  // Academorix email is sent through it (services/platform/notifications email channel). Connecting
+  // the academy's OWN Resend account stays Coming: that is the integrations catalogue's `resend`
+  // entry (`soon`), listed separately as `resend_byo`.
+  { key: "resend", name: "Resend", group: "messaging", status: "live" },
+  {
+    key: "resend_byo",
+    name: "Resend (your own account)",
+    group: "messaging",
+    integration: "resend",
+  },
   // Push: services/platform/notifications sends through Expo.
   { key: "expo", name: "Expo", group: "messaging", status: "live" },
   // The catalogue's `accounting` entry stands for Xero / QuickBooks (console connectors registry).
@@ -81,13 +91,19 @@ export function productStatus(def: ProviderDef): ProductStatus {
   return def.status ?? "coming";
 }
 
-/** The owner's rules (2026-11-15) the code is checked against; a mismatch is reported, never overridden. */
+/**
+ * The owner's rules the code is checked against; a mismatch is reported, never overridden. Set on
+ * 2026-11-15 and updated on 2026-11-16: WhatsApp is Coming, Resend is ours (Live) while connecting
+ * your own Resend is Coming, Google Calendar is Live, Intercom is Coming (a support desk an academy
+ * may connect later: out of our own stack, never a provider or subprocessor of ours).
+ */
 export const OWNER_STATUS: Readonly<Record<string, ProductStatus | "never_shown">> = {
   stripe: "live",
   unifonic: "live",
   twilio: "live",
-  whatsapp: "live",
+  whatsapp: "coming",
   resend: "live",
+  resend_byo: "coming",
   footbar: "live",
   uae_pass: "live",
   zapier: "live",
@@ -95,7 +111,7 @@ export const OWNER_STATUS: Readonly<Record<string, ProductStatus | "never_shown"
   quickbooks: "coming",
   xero: "coming",
   odoo: "coming",
-  google_calendar: "coming",
+  google_calendar: "live",
   meta: "coming",
   tiktok: "coming",
   intercom: "coming",

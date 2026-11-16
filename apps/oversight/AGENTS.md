@@ -73,7 +73,8 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    listed twice, each item shows its count from the session (hot with the words "serious" when one
    is), and the Assistant opens from the top bar, never from the rail.
 9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
-   from aggregated hexagons in a response, never from points for people.
+   from aggregated hexagons in a response, never from points for people. Every map has the same
+   controls, alive pins and selected state (rule 15); `/map` is a work surface.
 10. **Nothing loads from another address** except the map's tile host. `public/_headers` carries
     the Content-Security-Policy: no inline script (the before-paint script is `public/boot.js`),
     no other host. A new outside host is added there and in the README, or not used.
@@ -105,7 +106,9 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       size (`useListPaging(tableId)`), because every list is paged, filtered and sorted by the
       server. A header is `sortable` only when the call can order by it; never sort rows in a
       screen, and never by a number about children.
-    - Filters of a list or a map are one `Filters` control (count, removable chips, Clear all).
+    - Filters of a list are one `Filters` control (count, removable chips, Clear all). On a work
+      surface's toolbar it is `chips={false}`: one menu with the count, "Clear all" inside it, never a
+      row of chips.
     - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/lib/drawer.ts`
       names the list of each kind of record); the entity drawer draws `RecordPager` from it. A
       list built another way calls `usePublishListOrder`.
@@ -127,8 +130,68 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - Big figures (KPI, score, count) are `type-figure` or a KPI component (display face, 900, italic,
       tabular); amounts are Barlow tabular; codes and references are `font-mono` (Geist Mono) inside
       `dir="ltr"`; digits are Latin in Arabic too (`useFmt`).
-    - A point on a map is a button that names itself in a tooltip or card on hover and focus and opens
-      its drawer on press or tap.
+    - A point on a map is a button that names itself in a tooltip or card on hover and focus. On a page
+      press or tap opens its drawer (a tap shows the card first); on a work surface it chooses the
+      point and its details open in the aside (rule 15).
+
+15. **Work surfaces** (owner, 16 Nov 2026, `UI-STANDARD-NOTICE.md` "the work-surface layout", W1 to W12;
+    `ui.md` 5f). A route that is one surface people work on is laid out by `components/work-surface/`
+    and nothing else: the rail folds to icons on entry and gives the person's own state back on
+    leaving (`rail-fold.tsx`; hover, focus or the top bar's menu button open it over the content, "Keep
+    the menu open" pins it for work surfaces only); no page header (the breadcrumb says the place, the
+    views sit in the top bar through `TopBarView`); one 48 px toolbar over the surface with panel
+    toggles that are icon buttons (never the primary), one Filters menu, the mode switch and a More
+    menu; two docked panels that push the surface (`WorkSurfaceLayout`, `DockedPanel`: sidebar 320,
+    280 to 420; aside 360, 320 to 480; 200 ms in the `snap` token; the surface keeps 640 px, so
+    opening one closes the other when both do not fit; remembered per person and kind of page in
+    `localStorage`, numbers and flags only); the map fills the rest edge to edge; on a phone or a narrow
+    tablet (under 920 px) the surface is the whole screen and the list, the layers and the details
+    share one bottom sheet (peek, half, full). The rules are pure functions in `lib/work-surface.ts`
+    (tested in `work-surface.test.ts`): panel sizes and the 640 px rule, what is remembered, what a press
+    selects, which marks pulse (twelve in view at most), the staggered arrival (600 ms in all), the
+    shared hover key of a list row and its mark.
+    - **Details open in the aside, never in a dialog or a route drawer.** What is chosen is in the
+      address (`?sel=academy:<id>`, `cell:<id>`, `gap:<id>` ...). While a work surface is on screen it
+      registers with `lib/surface-selection.ts` and `useDrawers().open` hands it a record of the map
+      (academy, area, office, inspection), so links, the search, the Assistant and the links inside the
+      details all end in the aside; a case, an alert or a request keeps its drawer. Escape clears the
+      choice. `?drawer=` for a map record in the address is moved into `?sel=` on load.
+    - **Every mark is a button** that chooses it: a pin, a ring, a cell, a place outside the venues' reach,
+      a venue, a zone. An office's ring also flies in so it splits into its areas; an area's ring lists its
+      academies in the aside. Hovering a list row lights its mark and the other way round
+      (`work-surface/hover.tsx`); choosing a row flies to the mark. The sidebar is the keyboard and
+      screen-reader twin of the map.
+    - **Alive marks:** pins scale in once per load (never on a pan); zooming splits and merges rings with
+      motion (both zooms' rings stay in the page, the other one `data-hidden` and inert); a ring's count
+      ticks when it changes; a branch below standard (and a ring holding one) carries a 2 s ring pulse, the
+      only loop; hover and focus give an accent glow ring and the card; chosen is a solid accent ring, a
+      larger mark, its name shown and the rest desaturated (not faded: contrast stays). The stylesheet is
+      `.oversight-map [data-mark]` in `styles.css`; reduced motion switches off arrival, flight and pulse.
+    - **Controls** (`work-surface/map-controls.tsx`, on every map but the wall): bottom end corner, one stack of
+      40 px buttons with tooltips (zoom in and out, locate, fit everything in my reach, reset north and tilt
+      only while turned); locate asks the browser once, centres the map and keeps nothing; refused or
+      unavailable it fits to reach and says so. The wheel zooms on a work surface; a map inside a page needs
+      Ctrl or Command (MapLibre `cooperativeGestures`). One-line legend, scale and attribution at the bottom
+      start corner. No full-screen button.
+    - **Hand-built parts and why:** the docked panels and their splitter (HeroUI Pro `Resizable` sizes in
+      percentages and collapses by dragging; the rule needs pixel limits, a 640 px veto, an animated open and
+      close and a remembered width; chosen by design, not trialled); the rail's overlay slot (Pro's Sidebar
+      only pushes); the bottom sheet (Pro's Sheet is a modal with a scrim and the map stays in reach here);
+      the control buttons' names (Pro's locate and compass controls have English-only labels). Used from
+      HeroUI Pro: `Map` (root, markers, tooltips, controls group and buttons), `Sidebar` (the rail),
+      `AppLayout`, `Segment`; from HeroUI: `Tabs`, `Tooltip`, `Dropdown`, `Popover`, `Slider`.
+    - **Which Oversight routes are work surfaces** (decided from what each route is):
+
+      | Route | Work surface? | Why, and what applies |
+      | --- | --- | --- |
+      | `/map` (pins, heat map, coverage and the draw tool) | Yes | one map people work on: the whole layout |
+      | National view `/national` | No | KPIs, tables and a by-office list; it holds no map, so it is a dashboard |
+      | Command centre `/` | No (a map component) | a dashboard of counters, feeds and a map beside them: controls and alive pins only (W8, W9) |
+      | The wall `/wall` | Separate big-screen mode | no pointer, no rail, 1920 x 1080: fills the screen and its pins arrive once; no panels, no controls, no selection (it has no pointer) |
+      | Inspection routes `/inspections/route` | No (a map component) | a list of routes with a map beside it: the work is reading the routes; controls and alive pins only |
+      | Public register, a public academy, an academy's licence tab | No (a map component) | a small map inside a page: controls, `Ctrl`/`Command` + wheel, alive pins |
+      | Inspections calendar, cases, alerts, standards, reports, settings, forms | No | lists, forms, settings and a calendar that is a view of a list page keep the page layout |
+      | Inspector app, tablet checklist | No | a phone-frame app, not a map |
 
 ## What the beta does and does not do
 
@@ -206,11 +269,16 @@ beta behaves today, so a reader is not surprised.
   English for the rest. Chips in a row keep their one height (28 px) and end in an ellipsis (the full words in the chip's title)
   when a long translation does not fit; a picker's chosen value does the same. Map place names stay in the tile provider's Latin
   script. (21.9)
-- **Map.** Tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's data region
-  (`docs/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and drag; touch works,
-  the map does not pan meanwhile, Escape stops): a sample of the board's freehand tool, the server names the places inside the
-  line and its size, nothing is kept, and the keyboard's way to choose places is the list's ticks. The map rules page
-  (`/standards/maps`) is the server's rules as a reference with sample exchange links and a placeholder key.
+- **Map.** `/map` is a work surface (rule 15): the rail folds, the top bar carries Register | Map, one toolbar
+  sits over the map between a docked list (the sidebar) and a docked aside (Layers and Details). Tiles are
+  CARTO's public styles, a placeholder until self-hosted tiles in the authority's data region
+  (`docs/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and
+  drag; touch works, the map does not pan meanwhile, Escape stops): a sample of the board's freehand tool, the
+  server names the places inside the line and its size, nothing is kept, and the keyboard's way to choose
+  places is the list's ticks. The map rules page (`/standards/maps`) is the server's rules as a reference with
+  sample exchange links and a placeholder key. Locate uses the browser's position on this device only to centre
+  the map. What the demo did not build: no spec change (the contract is unchanged); the bottom sheet's drag is
+  tried with a mouse and keys, not on a real phone; a sheet-and-pins pass on a real phone is owner step 21.12.
 - **Brand.** The brand is the sample authorities' colour, heading face and initials, edited in Settings with a live preview. The
   logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from its own memory in the preview, the
   email and the report letterhead, and the draft keeps only its name and size (nothing is uploaded or stored), so the mark is

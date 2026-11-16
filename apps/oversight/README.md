@@ -100,6 +100,7 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
 | Navigation | `src/lib/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
 | Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic, and per script (all self-hosted, `public/fonts/README.md`): Noto Sans Arabic (Urdu), Vazirmatn (Persian), Noto Sans Devanagari / Bengali / Malayalam / SC, Roboto and Roboto Condensed (Cyrillic) |
 | Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/lib/map-config.ts` |
+| Work surface | `src/components/work-surface/` (the folded rail, the top bar's view slot, the toolbar's panel toggles, `WorkSurfaceLayout` with the docked sidebar and aside and the phone's bottom sheet, the map controls, the shared hover of a list row and its mark) with its rules as pure functions in `src/lib/work-surface.ts`; `/map` is the one work surface (`AGENTS.md` rule 15 says which routes are and why) |
 | Kit | `src/components/kit.tsx`: band and level chips, the privacy marks, bands bar, page states |
 
 The demo menu (top bar) signs in as another sample official, shows the sample world as the second
@@ -119,7 +120,7 @@ sends the official to the first page they may open). Every screen is its own laz
 | `/overview` | Overview | overview |
 | `/national` | National view | national |
 | `/academies`, `/academies/compare`, `/academies/:academyId/:tab?` | Academies, compare, an academy | academies |
-| `/map` | Map (a workspace) | map |
+| `/map` | Map (a work surface: docked list and aside, details in the aside; `?sel=` names what is chosen) | map |
 | `/alerts` | Alerts | alerts |
 | `/calls` | Caller lookup | calls |
 | `/audit` | Audit workspace | audit |

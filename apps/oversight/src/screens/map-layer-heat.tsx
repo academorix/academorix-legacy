@@ -119,7 +119,7 @@ export function CellCard({
   const d = cell.detail;
   const bin = view.bins.find((b) => b.level === cell.level);
   return (
-    <Block title={t("oversight.heat.cell.title", { index, name: names.area(cell.areaId) })}>
+    <div>
       <p className="mb-3 text-xs text-muted">
         <EntityLink entity={{ kind: "area", id: cell.areaId }}>
           {names.area(cell.areaId)}
@@ -179,7 +179,7 @@ export function CellCard({
           ) : null}
         </>
       ) : null}
-    </Block>
+    </div>
   );
 }
 

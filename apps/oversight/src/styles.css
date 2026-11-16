@@ -1216,7 +1216,8 @@ body {
 /* A chosen mark: the rest dim a little (the lit one stays full). */
 .oversight-map[data-has-selection="true"]
   [data-mark]:not([data-selected="true"]):not([data-lit="true"]):not([data-hidden="true"]) {
-  opacity: 0.6;
+  /* Faded by desaturating, not by opacity: the numbers and names keep their contrast. */
+  filter: saturate(0.4);
 }
 /* Pointed at or focused: an accent glow ring. Chosen: a solid accent ring and a larger mark. */
 .oversight-map [data-mark] [data-mark-shape] {

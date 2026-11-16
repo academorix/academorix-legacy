@@ -680,9 +680,9 @@ export function MapScreen({ session }: { session: OversightSession }) {
     <MonthSlider heat={heat} onChange={(month) => change({ month })} />
   ) : null;
 
-  const search = (
+  const searchField = (narrow: boolean) => (
     <MapSearch
-      className="w-52 shrink-0"
+      className={narrow ? "w-40 shrink-0" : "w-52 shrink-0"}
       reach={reach.data}
       session={session}
       onFind={(hit) => {
@@ -751,7 +751,18 @@ export function MapScreen({ session }: { session: OversightSession }) {
           <ListUl aria-hidden className="size-4" />
         </IconButton>
       )}
-      {search}
+      {api.mode === "sheet" ? (
+        <IconButton
+          label={t("oversight.map.layers")}
+          onPress={() => {
+            setSheetView("layers");
+            api.sheet.setSnap("half");
+          }}
+        >
+          <Layers3Diagonal aria-hidden className="size-4" />
+        </IconButton>
+      ) : null}
+      {searchField(api.mode === "sheet")}
       <MapFilters reach={reach.data} session={session} view={view} onChange={change} />
       {modeSwitch}
       {view.figures === "coverage" ? (
@@ -779,17 +790,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
           side="end"
           onPress={() => api.toggle("end")}
         />
-      ) : (
-        <IconButton
-          label={t("oversight.map.layers")}
-          onPress={() => {
-            setSheetView("layers");
-            api.sheet.setSnap("half");
-          }}
-        >
-          <Layers3Diagonal aria-hidden className="size-4" />
-        </IconButton>
-      )}
+      ) : null}
     </>
   );
 

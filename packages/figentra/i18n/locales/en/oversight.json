@@ -2845,7 +2845,7 @@
   "oversight.heat.cells.area": "{name} · {count, plural, one {# hexagon} other {# hexagons}}",
   "oversight.heat.cells.col.cell": "Hexagon",
   "oversight.heat.cells.name": "Hexagon {index}",
-  "oversight.heat.cells.open": "Hexagon {index} of {name}: {figure}. Show its card",
+  "oversight.heat.cells.open": "Hexagon {index} of {name}: {figure}. Show its details",
   "oversight.heat.cells.table": "Hexagons of {name}",
   "oversight.heat.cells.title": "Hexagons, one by one",
   "oversight.heat.col.area": "{Area}",

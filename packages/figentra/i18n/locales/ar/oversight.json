@@ -2845,7 +2845,7 @@
   "oversight.heat.cells.area": "{name} · {count, plural, one {سداسي واحد} two {سداسيان} few {# سداسيات} other {# سداسيًا}}",
   "oversight.heat.cells.col.cell": "السداسي",
   "oversight.heat.cells.name": "السداسي {index}",
-  "oversight.heat.cells.open": "السداسي {index} في {name}: {figure}. اعرض بطاقته",
+  "oversight.heat.cells.open": "السداسي {index} في {name}: {figure}. اعرض تفاصيله",
   "oversight.heat.cells.table": "سداسيات {name}",
   "oversight.heat.cells.title": "السداسيات واحدًا واحدًا",
   "oversight.heat.col.area": "{Area}",

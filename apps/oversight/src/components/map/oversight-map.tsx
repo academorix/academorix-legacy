@@ -311,8 +311,17 @@ function FitView({
       center: [focus.at[0], focus.at[1]] as [number, number],
       zoom: Math.max(map.getZoom(), focus.zoom ?? 11),
     };
-    if (prefersReducedMotion()) map.jumpTo(target);
-    else map.flyTo({ ...target, duration: motionMs("sweep") });
+    // On a phone the bottom sheet covers the lower half once something is chosen: fly so the
+    // place lands in the part of the map that stays in view.
+    const sheet = map.getContainer().closest("[data-slot=surface]")?.querySelector(".bottom-sheet");
+    const padding = {
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: sheet ? Math.round(map.getContainer().clientHeight * 0.5) : 0,
+    };
+    if (prefersReducedMotion()) map.jumpTo({ ...target, padding });
+    else map.flyTo({ ...target, padding, duration: motionMs("sweep") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
   }, [map, isLoaded, focusKey]);
   return null;
@@ -1324,7 +1333,8 @@ function Pin({
       aria-haspopup={direct ? undefined : "dialog"}
       aria-label={pin.label}
       aria-pressed={direct ? Boolean(state["data-selected"]) : undefined}
-      className={MARK_BUTTON}
+      // A venue's dot is small; its press target is not (24 px at least).
+      className={clsx(MARK_BUTTON, pin.kind === "venue" && "p-[5px]!")}
       variant="ghost"
       onPress={(e) => {
         if (card && !direct && e.pointerType === "touch") setPinned((on) => !on);
@@ -1626,7 +1636,7 @@ export function OversightMap({
           <>
             <SurfaceMapControls fit={(map) => fitPoints(map, reachPoints ?? allPoints, view)} />
             <div
-              className="pointer-events-none absolute start-2 z-10 flex flex-col items-start gap-1"
+              className="pointer-events-none absolute start-2 z-10 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1"
               style={{ bottom: "calc(var(--sheet-h, 0px) + 0.5rem)" }}
             >
               <MapScale />

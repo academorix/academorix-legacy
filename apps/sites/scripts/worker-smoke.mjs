@@ -212,12 +212,27 @@ const V2_DATA = {
   ],
 };
 
+/** A few bytes standing for a picture (the route checks the type and the size, not the image). */
+const PICTURE = Buffer.from("RIFF0000WEBPVP8 ");
+
 function fakeV2Api() {
   return new Promise((done) => {
     const server = createServer((req, res) => {
       if (req.headers.cookie || req.headers.authorization) leaked.push(req.url);
       const u = new URL(req.url, "http://x");
       const ok = u.searchParams.get("host") === V2_HOST;
+      // A picture: the API answers a 302 to the bucket (here its own origin), the bucket the bytes.
+      if (ok && u.pathname === "/sites/image") {
+        res.writeHead(302, {
+          location: `http://${req.headers.host}/bucket/picture`,
+          "x-site-image-audience": "public",
+        });
+        return res.end();
+      }
+      if (u.pathname === "/bucket/picture") {
+        res.writeHead(200, { "content-type": "image/webp" });
+        return res.end(PICTURE);
+      }
       const body =
         ok && u.pathname === "/sites/resolve" && u.searchParams.get("accept") === "v2"
           ? {
@@ -449,6 +464,19 @@ const problems = await runWorkerSmoke({
         onlyOurScripts(res),
     },
     { path: "/v3/site.css?v=1", expect: answers(200, ".st-head", ".st-phone") },
+    // A website picture streams through the Worker (workerd refuses `redirect: "error"`, which once
+    // made every picture answer the not-found view behind the Worker and nowhere else).
+    {
+      path: "/~img/img_AAAAAAAAAAAAAAAA?w=750",
+      expect: (res) =>
+        res.status !== 200
+          ? `a picture answered ${res.status}, expected 200`
+          : res.headers.get("content-type") !== "image/webp"
+            ? `a picture answered ${res.headers.get("content-type")}`
+            : res.headers.get("cache-control") !== "public, max-age=300"
+              ? "a public picture is not cached at the edge"
+              : null,
+    },
     // A missing page keeps the academy's own v2 frame (approved 2026-11-12): still a 404, with no
     // JSON-LD and no live data asked for.
     {

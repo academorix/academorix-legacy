@@ -34,6 +34,8 @@ export interface DetailsState {
   stamp: string | null;
   /** Bumped on every answer so the form can react to a repeated error. */
   n: number;
+  /** The sent request's next page (code or done), answered to a post made by script; the client navigates. */
+  next: string | null;
 }
 
 export interface CodeState {
@@ -93,7 +95,7 @@ export async function sendDetails(prev: DetailsState, fd: FormData): Promise<Det
     | undefined;
   const stamp = str(fd, "stamp");
   const n = prev.n + 1;
-  if (!kind || !stamp) return { error: "invalid", fields: [], stamp: null, n };
+  if (!kind || !stamp) return { error: "invalid", fields: [], stamp: null, n, next: null };
   const channel: SiteFormChannel = str(fd, "channel") === "sms" ? "sms" : "email";
   const answers = fd
     .getAll("q")
@@ -138,24 +140,25 @@ export async function sendDetails(prev: DetailsState, fd: FormData): Promise<Det
         : undefined,
     embed: embedOf(fd),
   });
-  if (!res) return { error: "unavailable", fields: [], stamp: null, n };
+  if (!res) return { error: "unavailable", fields: [], stamp: null, n, next: null };
   if (res.ok && res.handle) {
     // A form already sent once answers "we already have this request".
-    redirect(
-      pathOf(
-        fd,
-        res.view?.status === "sent" ? "done" : "confirm",
-        res.handle,
-        res.view?.duplicate ? "&again=1" : "",
-      ),
+    const next = pathOf(
+      fd,
+      res.view?.status === "sent" ? "done" : "confirm",
+      res.handle,
+      res.view?.duplicate ? "&again=1" : "",
     );
+    // With script the client navigates (see move-on.ts); without it, the post is answered with a 303.
+    if (str(fd, "js") === "1") return { error: null, fields: [], stamp: null, n, next };
+    redirect(next);
   }
   let fresh: string | null = null;
   if (res.error === "stale" || res.error === "challenge_failed") {
     const cfg = await formsConfig(kind);
     fresh = cfg?.stamp || null;
   }
-  return { error: res.error ?? "unavailable", fields: res.fields, stamp: fresh, n };
+  return { error: res.error ?? "unavailable", fields: res.fields, stamp: fresh, n, next: null };
 }
 
 export async function codeStep(prev: CodeState, fd: FormData): Promise<CodeState> {

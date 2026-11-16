@@ -47,15 +47,6 @@ test.describe("book a trial", () => {
     await page.locator('select[name="ageBand"]').selectOption({ index: 2 });
     await page.getByRole("button", { name: "Send me a code" }).click();
     await expect(page).toHaveURL(/\/trial\/confirm\?h=/);
-    // Known defect (16 Nov): the form's server action ends in redirect(), and the page it renders
-    // inline does not go through the host rewrite (next.config.mjs beforeFiles), so the visitor
-    // sees "Page not found" until a reload. The test marks itself fixme while that shows, and
-    // asserts the code step as soon as it is fixed.
-    const lost = await page
-      .getByRole("heading", { name: /page not found/i })
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false);
-    test.fixme(lost, "the redirect after the send lands on the not-found page (server action)");
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await expect(page.getByText(/We sent a 6-digit code to/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Confirm and send" })).toBeVisible();

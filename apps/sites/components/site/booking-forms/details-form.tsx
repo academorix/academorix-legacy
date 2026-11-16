@@ -8,6 +8,7 @@ import type { FormsStrings } from "@/lib/words";
 import { Ic } from "../icons";
 import { intl } from "@/lib/intl";
 import { sendDetails, type DetailsState } from "./actions";
+import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { DayCard, type DayOption } from "./day-card";
 import { CallBlock, FieldError, fieldErrors, StepHead } from "./form-bits";
@@ -19,7 +20,7 @@ import { CallBlock, FieldError, fieldErrors, StepHead } from "./form-bits";
  * only. When the date filled up meanwhile, the step 2 list comes back here with the details kept.
  */
 
-const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0 };
+const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0, next: null };
 
 export interface DetailsFormProps {
   s: FormsStrings;
@@ -50,6 +51,7 @@ export interface DetailsFormProps {
 export function DetailsForm(p: DetailsFormProps) {
   const { s } = p;
   const [state, action, pending] = useActionState(sendDetails, INITIAL);
+  useMoveOn(state.next);
   const [check, setCheck] = useState<{ state: CheckState; token: string | null }>({
     state: "idle",
     token: null,
@@ -78,7 +80,7 @@ export function DetailsForm(p: DetailsFormProps) {
 
   const send = () => {
     const el = form.current;
-    if (el) startTransition(() => action(new FormData(el)));
+    if (el) startTransition(() => action(scripted(el)));
   };
   const onState = (st: CheckState, token: string | null) => {
     setCheck({ state: st, token });
@@ -89,7 +91,7 @@ export function DetailsForm(p: DetailsFormProps) {
     }
   };
   const needsCheck = !!p.challengeKey;
-  const busy = pending || waiting;
+  const busy = pending || waiting || !!state.next;
   const err = (f: SiteFormField) => errs.get(f) ?? null;
   const msg = (code: string | null) =>
     code ? ((s.errors as Record<string, string>)[code] ?? null) : null;

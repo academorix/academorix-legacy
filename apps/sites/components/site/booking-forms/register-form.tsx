@@ -7,6 +7,7 @@ import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";
+import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors } from "./form-bits";
 
@@ -37,7 +38,7 @@ export interface RegisterQuestion {
   maxLength: number | null;
 }
 
-const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0 };
+const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0, next: null };
 
 export function RegisterForm(p: {
   s: FormsStrings;
@@ -62,6 +63,7 @@ export function RegisterForm(p: {
 }) {
   const { s } = p;
   const [state, action, pending] = useActionState(sendDetails, INITIAL);
+  useMoveOn(state.next);
   const [who, setWho] = useState<"child" | "self">("child");
   const [sport, setSport] = useState("");
   const [branch, setBranch] = useState("");
@@ -85,7 +87,7 @@ export function RegisterForm(p: {
   const full = chosen?.availability === "full";
   const send = () => {
     const el = form.current;
-    if (el) startTransition(() => action(new FormData(el)));
+    if (el) startTransition(() => action(scripted(el)));
   };
   const onState = (st: CheckState, token: string | null) => {
     setCheck({ state: st, token });
@@ -109,7 +111,7 @@ export function RegisterForm(p: {
       />
     );
 
-  const busy = pending || waiting;
+  const busy = pending || waiting || !!state.next;
   const note = (who === "child" ? s.regFormNote : s.regFormNoteSelf).replace("{name}", p.name);
   const legal = [
     p.termsHref ? (

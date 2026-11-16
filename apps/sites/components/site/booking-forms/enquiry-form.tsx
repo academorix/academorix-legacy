@@ -8,6 +8,7 @@ import type { FormsStrings } from "@/lib/words";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";
+import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors } from "./form-bits";
 
@@ -21,7 +22,7 @@ import { CallBlock, FieldError, fieldErrors } from "./form-bits";
  * enumerated errors only.
  */
 
-const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0 };
+const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0, next: null };
 
 export function EnquiryForm(p: {
   s: FormsStrings;
@@ -42,6 +43,7 @@ export function EnquiryForm(p: {
 }) {
   const { s } = p;
   const [state, action, pending] = useActionState(sendDetails, INITIAL);
+  useMoveOn(state.next);
   const section = p.look === "section";
   const [contact, setContact] = useState("");
   const [mail, setMail] = useState("");
@@ -60,7 +62,7 @@ export function EnquiryForm(p: {
   const channel: SiteFormChannel = isEmail || !p.channels.includes("sms") ? "email" : "sms";
   const send = () => {
     const el = form.current;
-    if (el) startTransition(() => action(new FormData(el)));
+    if (el) startTransition(() => action(scripted(el)));
   };
   const onState = (st: CheckState, token: string | null) => {
     setCheck({ state: st, token });
@@ -80,7 +82,7 @@ export function EnquiryForm(p: {
         title={s.rateTitle}
       />
     );
-  const busy = pending || waiting;
+  const busy = pending || waiting || !!state.next;
   const contactErr = errs.get("email") ?? errs.get("phone") ?? errs.get("contact");
   return (
     <form

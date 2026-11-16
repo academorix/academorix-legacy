@@ -26777,5 +26777,7 @@
   "console.settings.organization.allRegions": "كل المناطق",
   "ops.tenants.col.region": "منطقة البيانات",
   "ops.tenants.allRegions": "كل المناطق",
-  "ops.help.about": "عن هذه الصفحة"
+  "ops.help.about": "عن هذه الصفحة",
+  "console.website.drawer.back": "العودة إلى المحرّر",
+  "console.website.drawer.position": "· {n} من {total}"
 }

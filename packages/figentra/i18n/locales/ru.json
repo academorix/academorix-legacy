@@ -26777,5 +26777,7 @@
   "console.settings.organization.allRegions": "Все регионы",
   "ops.tenants.col.region": "Регион данных",
   "ops.tenants.allRegions": "Все регионы",
-  "ops.help.about": "Об этой странице"
+  "ops.help.about": "Об этой странице",
+  "console.website.drawer.back": "Назад в редактор",
+  "console.website.drawer.position": "· {n} из {total}"
 }

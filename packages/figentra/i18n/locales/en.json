@@ -26777,5 +26777,7 @@
   "console.settings.organization.allRegions": "All regions",
   "ops.tenants.col.region": "Data region",
   "ops.tenants.allRegions": "All regions",
-  "ops.help.about": "About this page"
+  "ops.help.about": "About this page",
+  "console.website.drawer.back": "Back to the editor",
+  "console.website.drawer.position": "· {n} of {total}"
 }

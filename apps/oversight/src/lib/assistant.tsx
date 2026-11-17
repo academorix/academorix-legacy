@@ -82,6 +82,8 @@ interface AssistantPanelState {
   availability: AssistantAvailability | undefined;
   isLoading: boolean;
   isError: boolean;
+  /** What the availability read failed with (the state is classed by it). */
+  error: unknown;
   retry: () => void;
   isOpen: boolean;
   open: () => void;
@@ -386,6 +388,7 @@ export function AssistantProvider({
       availability,
       isLoading: available && query.isPending,
       isError: query.isError,
+      error: query.error,
       retry: () => void query.refetch(),
       isOpen: isOpen && available,
       open,

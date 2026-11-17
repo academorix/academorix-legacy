@@ -56,7 +56,7 @@ function Loaded({ children }: { children: (access: BetaAccess) => ReactNode }) {
       <BetaStrip />
       <div className="mx-auto w-full max-w-xl flex-1 px-6 py-16">
         {access.isError ? (
-          <LoadError onRetry={() => void access.refetch()} />
+          <LoadError error={access.error} onRetry={() => void access.refetch()} />
         ) : (
           <Loading rows={4} />
         )}
@@ -403,7 +403,7 @@ function Invitation({ access }: { access: BetaAccess }) {
           );
         })()
       ) : invitation.isError ? (
-        <LoadError onRetry={() => void invitation.refetch()} />
+        <LoadError error={invitation.error} onRetry={() => void invitation.refetch()} />
       ) : (
         <Loading rows={4} />
       )}

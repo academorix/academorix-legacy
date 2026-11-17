@@ -22,6 +22,7 @@ import { FileUpload } from "@/components/file-upload";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
@@ -220,7 +221,10 @@ function ImportSheet({ view }: { view: BoundariesView }) {
         onChange={onFile}
       />
 
-      {start.isPending || (importId !== null && !job) ? (
+      {read.isError && !job ? (
+        // The file was sent but the job cannot be read: say why instead of "starting" for ever.
+        <ErrorState compact error={read.error} onRetry={() => void read.refetch()} />
+      ) : start.isPending || (importId !== null && !job) ? (
         <p aria-live="polite" className="text-sm text-muted" role="status">
           {t("oversight.settings.boundaries.job.starting")}
         </p>

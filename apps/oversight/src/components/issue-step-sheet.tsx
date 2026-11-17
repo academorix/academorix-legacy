@@ -19,6 +19,7 @@ import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
 import { Picker } from "@/components/picker";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -60,6 +61,8 @@ export function IssueStepSheet({
   const { n, longDate } = useFmt();
   const words = useCaseWords();
   const issue = useIssueCaseStep();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(issue.error);
   // One intent per open sheet: a retry after a lost answer replays the first attempt instead of
   // issuing the step twice. The step is issued on the case as the person saw it (its revision); a
   // case changed meanwhile is "This changed while you were editing", the text kept.
@@ -189,7 +192,7 @@ export function IssueStepSheet({
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
-              isDisabled={guard.changed}
+              isDisabled={guard.changed || wait.waiting}
               isPending={issue.isPending}
               size="sm"
               type="submit"
@@ -223,6 +226,7 @@ export function IssueStepSheet({
           }}
         >
           {guard.notice}
+          <RateLimitNotice error={issue.error} />
           {refusal && !approverRefusal ? (
             <Notice
               kind="danger"

@@ -17,6 +17,7 @@ import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { SuccessState } from "@/components/success-state";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -260,6 +261,8 @@ export function CaseOpenSheet({
   const academyId = preset ?? picked;
   const options = useOpenCaseOptions(academyId);
   const open = useOpenCase();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(open.error);
   const chosen = options.data?.academies.find((a) => a.academy.id === academyId);
 
   return (
@@ -275,7 +278,7 @@ export function CaseOpenSheet({
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
-              isDisabled={!options.data}
+              isDisabled={!options.data || wait.waiting}
               isPending={open.isPending}
               size="sm"
               type="submit"
@@ -290,6 +293,7 @@ export function CaseOpenSheet({
       title={t("oversight.openCase.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={open.error} />
       {done !== null ? (
         <SuccessState
           links={[
@@ -328,7 +332,7 @@ export function CaseOpenSheet({
               onDone={setDone}
             />
           ) : options.isError ? (
-            <LoadError onRetry={() => void options.refetch()} />
+            <LoadError error={options.error} onRetry={() => void options.refetch()} />
           ) : (
             <Loading rows={6} />
           )}

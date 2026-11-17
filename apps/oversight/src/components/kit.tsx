@@ -40,6 +40,7 @@ import { ErrorState } from "@/components/kit-console/error-state";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { OfflineState, QueryStale } from "@/components/stale-line";
 import { useI18n, useT } from "@/lib/i18n";
+import { queryPhaseOf } from "@/lib/network";
 
 /*
  * The Oversight kit (design canvas, board CcKit, on HeroUI parts): band and level chips, the
@@ -603,17 +604,22 @@ export function QueryState<T>({
   /** A part of a page with its own read: its error is drawn at the size of the part. */
   compact?: boolean;
 }) {
-  if (query.data !== undefined)
+  const phase = queryPhaseOf({
+    hasData: query.data !== undefined,
+    isError: query.isError,
+    paused: query.fetchStatus === "paused",
+  });
+  if (phase === "rows" && query.data !== undefined)
     return (
       <>
         <QueryStale query={query} staleAfterSeconds={staleAfterSeconds} surface={surface} />
         {children(query.data)}
       </>
     );
-  if (query.isError)
+  if (phase === "error")
     return (
       <ErrorState compact={compact} error={query.error} onRetry={() => void query.refetch()} />
     );
-  if (query.fetchStatus === "paused") return <OfflineState onRetry={() => void query.refetch()} />;
+  if (phase === "offline") return <OfflineState onRetry={() => void query.refetch()} />;
   return <Loading rows={rows} />;
 }

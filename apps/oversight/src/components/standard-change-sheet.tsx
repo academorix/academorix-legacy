@@ -19,6 +19,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { useStandardWords } from "@/components/standards-kit";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -49,6 +50,8 @@ export function StandardChangeSheet({
   const words = useStandardWords();
   const sentence = useTextRef();
   const save = useSaveStandardChange();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(save.error);
   // One intent per open form: a retry after a lost answer replays the first attempt. The record is
   // read again (the page's own read) when someone saved a newer version while this form was open.
   const intent = useIntentKey();
@@ -122,7 +125,7 @@ export function StandardChangeSheet({
             <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
-              isDisabled={guard.changed}
+              isDisabled={guard.changed || wait.waiting}
               isPending={save.isPending}
               size="sm"
               type="submit"
@@ -144,6 +147,7 @@ export function StandardChangeSheet({
     >
       {held ? <ApprovalSent approval={held} onFinish={onClose} /> : null}
       {held ? null : guard.notice}
+      {held ? null : <RateLimitNotice error={save.error} />}
       <form
         noValidate
         className="space-y-6"

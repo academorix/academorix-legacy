@@ -132,7 +132,7 @@ export function ReportScreen({ session }: { session: OversightSession }) {
       return (
         <div className="space-y-4">
           {head(title)}
-          <LoadError onRetry={() => void report.refetch()} />
+          <LoadError error={report.error} onRetry={() => void report.refetch()} />
         </div>
       );
     return (

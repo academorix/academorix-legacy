@@ -28,6 +28,7 @@ import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { TextBlock } from "@/components/text-block";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 
 /*
  * Ask for a record (design canvas, board CcRequestNew): one academy, one kind of record, the
@@ -74,6 +75,8 @@ function Form({
   const words = useRequestWords();
   const navigate = useNavigate();
   const create = useCreateRequest();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(create.error);
   // One key for this form: a press after a failure nobody saw replays the first one, never asks twice.
   const intent = useIntentKey();
 
@@ -170,6 +173,7 @@ function Form({
           <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
           <Button
             form={FORM_ID}
+            isDisabled={wait.waiting}
             isPending={create.isPending}
             size="sm"
             type="submit"
@@ -192,6 +196,7 @@ function Form({
           submit();
         }}
       >
+        <RateLimitNotice error={create.error} />
         {refusal && !approverRefusal ? (
           <Notice
             kind="danger"

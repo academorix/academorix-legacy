@@ -106,7 +106,7 @@ export function InvitationScreen() {
           data-invitation={invitation.data?.state ?? "loading"}
         >
           {invitation.isError ? (
-            <LoadError onRetry={() => void invitation.refetch()} />
+            <LoadError error={invitation.error} onRetry={() => void invitation.refetch()} />
           ) : invitation.data ? (
             <Body lookup={invitation.data} token={token} />
           ) : (

@@ -25,6 +25,7 @@ import { useEffect, useState } from "react";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { AddConnectionSheet } from "@/components/settings/add-connection-sheet";
@@ -648,6 +649,10 @@ export function ConnectionsSection({ session }: { session: OversightSession }) {
       })}
       title={t("oversight.settings.nav.connections")}
     >
+      {added.isError && !added.data ? (
+        // The added connections are their own read: its failure shows here and the built-in ones stay.
+        <ErrorState compact error={added.error} onRetry={() => void added.refetch()} />
+      ) : null}
       <QueryState query={connections} rows={8}>
         {(view) => (
           <List

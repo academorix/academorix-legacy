@@ -423,7 +423,7 @@ export function PlanInspectionSheet({
               onDone={setDone}
             />
           ) : options.isError ? (
-            <LoadError onRetry={() => void options.refetch()} />
+            <LoadError error={options.error} onRetry={() => void options.refetch()} />
           ) : (
             <Loading rows={6} />
           )}

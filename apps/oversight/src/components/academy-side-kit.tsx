@@ -205,7 +205,7 @@ export function AcademySideLayout() {
             </Suspense>
           </div>
         ) : side.isError ? (
-          <LoadError onRetry={() => void side.refetch()} />
+          <LoadError error={side.error} onRetry={() => void side.refetch()} />
         ) : (
           <Loading rows={6} />
         )}

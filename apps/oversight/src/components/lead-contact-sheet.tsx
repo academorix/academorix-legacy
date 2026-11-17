@@ -18,7 +18,7 @@ import { notify } from "@/lib/notify";
  * "Contact the academy's lead" (board CcSafeguarding): the message to the safeguarding lead of
  * an academy whose triage is past its time, drafted from the alert's own figures and shown whole
  * before it is sent. Counts and times only: it holds no record, category, note or name, and the
- * sheet has no field to write one. In the demo nothing leaves the page; the server keeps that it
+ * sheet has no field to write one. In the beta preview nothing leaves the page; the server keeps that it
  * was sent, by whom and when, and the alert says so afterwards.
  */
 
@@ -29,7 +29,10 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
   // One intent per open sheet: a retry after a lost answer replays the first attempt, so the lead
   // is contacted once.
   const intent = useIntentKey();
-  const authority = useSession().data?.authority.shortName ?? "";
+  const session = useSession().data;
+  const authority = session?.authority.shortName ?? "";
+  // The preview says nothing leaves the page; a real environment says what the server keeps.
+  const preview = session?.environment === "beta";
   const [sentAt, setSentAt] = useState<string | null>(null);
   const academy = item.academy ? text(item.academy.name) : "";
 
@@ -107,7 +110,13 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
             <p className="text-muted">{t("oversight.safeguarding.contact.body.3")}</p>
           </section>
           <p className="text-sm">{t("oversight.safeguarding.contact.note")}</p>
-          <p className="text-xs text-muted">{t("oversight.safeguarding.contact.demo")}</p>
+          <p className="text-xs text-muted">
+            {t(
+              preview
+                ? "oversight.safeguarding.contact.demo"
+                : "oversight.safeguarding.contact.kept",
+            )}
+          </p>
         </div>
       )}
     </OverlaySheet>

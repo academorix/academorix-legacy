@@ -20,6 +20,7 @@ import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overla
 import { ActionLink } from "@/components/pressable";
 import { SuccessState } from "@/components/success-state";
 import { TextBlock } from "@/components/text-block";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import {
   approvalRefusalOf,
   daysLeft,
@@ -262,6 +263,8 @@ function ApprovalBody({
   const words = useApprovalWords();
   const decide = useDecideApproval();
   const withdraw = useWithdrawApproval();
+  // A refusal that named a wait is counted down and the decision waits for it.
+  const wait = useRetryAfter(decide.error);
   // One intent per decision: approving and declining are different requests.
   const approveKey = useIntentKey();
   const declineKey = useIntentKey();
@@ -353,7 +356,9 @@ function ApprovalBody({
         {canDecide ? (
           <>
             <Button
-              isDisabled={guard.changed || (busy && decide.variables?.decision !== "decline")}
+              isDisabled={
+                guard.changed || wait.waiting || (busy && decide.variables?.decision !== "decline")
+              }
               isPending={busy && decide.variables?.decision === "decline"}
               size="sm"
               variant="secondary"
@@ -362,7 +367,9 @@ function ApprovalBody({
               {t("oversight.approvals.decide.decline")}
             </Button>
             <Button
-              isDisabled={guard.changed || (busy && decide.variables?.decision !== "approve")}
+              isDisabled={
+                guard.changed || wait.waiting || (busy && decide.variables?.decision !== "approve")
+              }
               isPending={busy && decide.variables?.decision === "approve"}
               size="sm"
               variant="primary"
@@ -384,6 +391,7 @@ function ApprovalBody({
       onClose={onClose}
     >
       {guard.notice}
+      <RateLimitNotice error={decide.error} />
       {refusal ? (
         <Notice kind="danger" role="alert" title={t(`oversight.approvals.refused.${refusal}`)} />
       ) : null}

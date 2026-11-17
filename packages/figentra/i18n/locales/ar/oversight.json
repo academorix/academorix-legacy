@@ -8082,5 +8082,10 @@
   "oversight.state.stale.failed.unknown": "تعذّر تحديث هذا. يعرض ما تم تحميله سابقًا.",
   "oversight.state.stale.old": "قد يكون هذا قديمًا. يعرض ما تم تحميله في {time}.",
   "oversight.state.stale.old.unknown": "قد يكون هذا قديمًا.",
-  "oversight.state.stale.refresh": "تحديث"
+  "oversight.state.stale.refresh": "تحديث",
+  "oversight.notAvailable.title": "غير متاح",
+  "oversight.notAvailable.body.forbidden": "هذا غير متاح لدورك. يستطيع المسؤول إخبارك بمن يمكنه رؤيته.",
+  "oversight.notAvailable.body.unknown": "لا توجد صفحة بهذا العنوان. ربما نُقلت، أو أنها خارج ما يمكنك فتحه.",
+  "oversight.notAvailable.back": "العودة إلى البداية",
+  "oversight.safeguarding.contact.kept": "يحتفظ النظام فقط بأنك تواصلت مع المسؤول، ومتى."
 }

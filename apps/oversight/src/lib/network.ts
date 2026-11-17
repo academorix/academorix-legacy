@@ -75,6 +75,24 @@ export function staleKindOf(input: {
 export const isWaitingForNetwork = (input: { hasData: boolean; paused: boolean }): boolean =>
   !input.hasData && input.paused;
 
+/**
+ * What a read's screen draws, in the one order every screen uses: the rows when there are any (with a
+ * stale line when they may be old), else the failure, else "waiting for a connection", else the skeleton.
+ * A read that failed while rows are on screen keeps the rows.
+ */
+export type QueryPhase = "rows" | "error" | "offline" | "loading";
+
+export function queryPhaseOf(input: {
+  hasData: boolean;
+  isError: boolean;
+  paused: boolean;
+}): QueryPhase {
+  if (input.hasData) return "rows";
+  if (input.isError) return "error";
+  if (isWaitingForNetwork(input)) return "offline";
+  return "loading";
+}
+
 /** The words of an age: whole minutes, never finer than a minute (a clock would only churn). */
 export function ageMinutes(updatedAt: number, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - updatedAt) / 60_000));

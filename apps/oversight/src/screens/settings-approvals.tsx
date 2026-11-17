@@ -26,6 +26,7 @@ import { ExportMenu } from "@/components/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonLine, QueryState } from "@/components/kit";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
@@ -612,6 +613,10 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
               minWidth={760}
               rows={view.chains}
             />
+            {added.isError && !added.data ? (
+              // The added chains are their own read: its failure shows here and the rest stays.
+              <ErrorState compact error={added.error} onRetry={() => void added.refetch()} />
+            ) : null}
             {added.data?.chains.length ? (
               <section className="space-y-2 pt-2">
                 <h3 className="type-section-title text-base">

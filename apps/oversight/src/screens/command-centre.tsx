@@ -593,7 +593,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
         }
         title={t("oversight.wall.title")}
       />
-      <QueryState query={wall} rows={8}>
+      <QueryState query={wall} rows={8} surface="wall">
         {(data) => (
           <WallBody
             data={data}

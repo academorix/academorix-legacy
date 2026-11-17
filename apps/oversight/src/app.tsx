@@ -46,7 +46,7 @@ import { OversightI18n } from "./lib/i18n";
 import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
-import { NotInBetaScreen } from "./screens/not-in-beta";
+import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
 import { AuthoritySignInScreen, SignInScreen } from "./screens/sign-in";
 import { SignedOutScreen } from "./screens/signed-out";
@@ -469,7 +469,7 @@ function Section({
       );
     const home = homeFor(session.can.sections);
     const mine = NAV_ITEMS.find((i) => i.section === section)?.to;
-    return home === mine ? <NotInBetaScreen /> : <Navigate replace to={home} />;
+    return home === mine ? <NotAvailableScreen kind="forbidden" /> : <Navigate replace to={home} />;
   }
   return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
 }
@@ -855,7 +855,7 @@ const router = createBrowserRouter([
                   <Section section="assistant">{(s) => <AssistantScreen session={s} />}</Section>
                 ),
               },
-              { path: "*", element: <NotInBetaScreen /> },
+              { path: "*", element: <NotAvailableScreen kind="unknown" /> },
               // A development-only way to see the error boundaries (`/__error`, `/__error-chunk`).
               ...(import.meta.env.DEV
                 ? [

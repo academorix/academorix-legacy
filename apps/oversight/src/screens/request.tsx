@@ -282,7 +282,17 @@ function Openings({ requestId }: { requestId: string }) {
   const { t, td, text } = useI18n();
   const words = useRequestWords();
   const openings = useRequestOpenings(requestId);
-  if (!openings.data) return null;
+  // This part has its own read: its failure, wait or absence of network is its own, the page stays.
+  if (!openings.data)
+    return (
+      <Panel title={t("oversight.request.openings.title")}>
+        {openings.isError ? (
+          <LoadError error={openings.error} onRetry={() => void openings.refetch()} />
+        ) : (
+          <Loading rows={2} />
+        )}
+      </Panel>
+    );
   return (
     <Panel title={t("oversight.request.openings.title")}>
       {openings.data.length ? (
@@ -321,7 +331,7 @@ export function RequestScreen({ session }: { session: OversightSession }) {
   const r = entity.data?.kind === "request" ? entity.data : null;
   if (!r) {
     if (entity.isError && !isApiError(entity.error, "not_found"))
-      return <LoadError onRetry={() => void entity.refetch()} />;
+      return <LoadError error={entity.error} onRetry={() => void entity.refetch()} />;
     if (entity.isPending) return <Loading rows={8} />;
     return (
       <div className="space-y-4">

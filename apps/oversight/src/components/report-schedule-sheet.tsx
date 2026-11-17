@@ -482,6 +482,7 @@ export function ReportScheduleSheet({
         />
       ) : options.isError || (editing && reports.isError) ? (
         <LoadError
+          error={options.error ?? reports.error}
           onRetry={() => {
             void options.refetch();
             if (editing) void reports.refetch();

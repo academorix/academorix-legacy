@@ -7,6 +7,7 @@ import {
   ageMinutes,
   isWaitingForNetwork,
   networkBannerOf,
+  queryPhaseOf,
   staleKindOf,
 } from "./network.ts";
 
@@ -62,4 +63,17 @@ test("an age is whole minutes", () => {
   assert.equal(ageMinutes(0, 60_000), 1);
   assert.equal(ageMinutes(0, 7 * 60_000 + 5), 7);
   assert.equal(ageMinutes(10, 5), 0);
+});
+
+test("a read's screen draws rows, else the failure, else the wait for the network, else the skeleton", () => {
+  const phase = queryPhaseOf;
+  assert.equal(phase({ hasData: true, isError: false, paused: false }), "rows");
+  // A refresh that failed, or one that waits for the network, keeps the rows.
+  assert.equal(phase({ hasData: true, isError: true, paused: false }), "rows");
+  assert.equal(phase({ hasData: true, isError: false, paused: true }), "rows");
+  assert.equal(phase({ hasData: false, isError: true, paused: false }), "error");
+  // A failure is shown even if the read has since been paused (the person can retry).
+  assert.equal(phase({ hasData: false, isError: true, paused: true }), "error");
+  assert.equal(phase({ hasData: false, isError: false, paused: true }), "offline");
+  assert.equal(phase({ hasData: false, isError: false, paused: false }), "loading");
 });

@@ -779,7 +779,8 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
           />
         </div>
       );
-    if (report.isError) return <LoadError onRetry={() => void report.refetch()} />;
+    if (report.isError)
+      return <LoadError error={report.error} onRetry={() => void report.refetch()} />;
     return <Loading rows={10} />;
   }
   const r = report.data;

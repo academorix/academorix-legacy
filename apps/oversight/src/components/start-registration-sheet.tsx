@@ -30,6 +30,7 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { SuccessState } from "@/components/success-state";
 import { useWriteFail } from "@/components/settings/write-fail";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
@@ -231,6 +232,8 @@ export function StartRegistrationSheet({ onClose }: { onClose: () => void }) {
   const [done, setDone] = useState<Application | null>(null);
   const options = useRegistrationOptions();
   const start = useStartRegistration();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(start.error);
 
   return (
     <OverlaySheet
@@ -245,7 +248,7 @@ export function StartRegistrationSheet({ onClose }: { onClose: () => void }) {
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
             <Button
               form={FORM_ID}
-              isDisabled={!options.data}
+              isDisabled={!options.data || wait.waiting}
               isPending={start.isPending}
               size="sm"
               type="submit"
@@ -259,6 +262,7 @@ export function StartRegistrationSheet({ onClose }: { onClose: () => void }) {
       title={t("oversight.registration.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={start.error} />
       {done !== null ? (
         <SuccessState
           links={[
@@ -288,7 +292,7 @@ export function StartRegistrationSheet({ onClose }: { onClose: () => void }) {
           }}
         />
       ) : options.isError ? (
-        <LoadError onRetry={() => void options.refetch()} />
+        <LoadError error={options.error} onRetry={() => void options.refetch()} />
       ) : (
         <Loading rows={6} />
       )}

@@ -981,7 +981,7 @@ function Composer({
 /** The panel's three parts: the head, the conversation that scrolls, the composer at the foot. */
 function PanelParts({ session, heading }: { session: OversightSession; heading: ReactNode }) {
   const { t } = useI18n();
-  const { availability, isLoading, isError, retry, close } = useAssistantPanel();
+  const { availability, isLoading, isError, error, retry, close } = useAssistantPanel();
   const lookingAt = useLookingAt(session);
   return (
     <>
@@ -1009,7 +1009,7 @@ function PanelParts({ session, heading }: { session: OversightSession; heading: 
         data-assistant-scroll=""
       >
         {isError ? (
-          <LoadError onRetry={retry} />
+          <LoadError error={error} onRetry={retry} />
         ) : isLoading || !availability ? (
           <Loading rows={5} />
         ) : availability.enabled ? (

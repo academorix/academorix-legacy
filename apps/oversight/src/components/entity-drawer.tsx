@@ -695,7 +695,7 @@ function Layer({ depth }: { depth: number }) {
       ) : missing ? (
         <Missing />
       ) : entity.isError ? (
-        <LoadError onRetry={() => void entity.refetch()} />
+        <LoadError error={entity.error} onRetry={() => void entity.refetch()} />
       ) : (
         <Loading rows={6} />
       )}
@@ -747,7 +747,7 @@ export function EntityDetails({
       ) : missing ? (
         <Missing />
       ) : entity.isError ? (
-        <LoadError onRetry={() => void entity.refetch()} />
+        <LoadError error={entity.error} onRetry={() => void entity.refetch()} />
       ) : (
         <Loading rows={6} />
       )}

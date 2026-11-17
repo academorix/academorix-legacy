@@ -576,7 +576,7 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
           />
         </div>
       );
-    return <LoadError onRetry={() => void view.refetch()} />;
+    return <LoadError error={view.error} onRetry={() => void view.refetch()} />;
   }
   return <Loading rows={8} />;
 }

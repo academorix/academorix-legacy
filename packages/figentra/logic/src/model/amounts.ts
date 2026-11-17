@@ -95,8 +95,15 @@ export function parseMinor(text: string, currency: string): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-/** Integer minor units → amount text for an input: 1250 (AED) → "12.50", -5 → "-0.05". */
+/**
+ * Integer minor units → amount text for an input: 1250 (AED) → "12.50", -5 → "-0.05". Throws a
+ * RangeError for anything that is not a safe integer (NaN, Infinity, a fraction, a number past
+ * MAX_SAFE_INTEGER): minor units are whole numbers, and printing junk into an amount field is worse
+ * than failing where the bad number came from.
+ */
 export function minorToInput(minor: number, currency: string): string {
+  if (!Number.isSafeInteger(minor))
+    throw new RangeError(`minorToInput: ${String(minor)} is not a safe integer of minor units`);
   const exp = currencyExponent(currency);
   const s = String(Math.abs(Math.trunc(minor))).padStart(exp + 1, "0");
   const whole = s.slice(0, s.length - exp);

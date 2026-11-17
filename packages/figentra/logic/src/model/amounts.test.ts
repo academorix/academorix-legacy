@@ -127,6 +127,29 @@ describe("minorToInput", () => {
     expect(minorToInput(-123456, "AED")).toBe("-1234.56");
   });
 
+  it("throws a clear error for a number that is not a safe integer of minor units", () => {
+    for (const bad of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      Number.MAX_SAFE_INTEGER + 1,
+      -(Number.MAX_SAFE_INTEGER + 1),
+      1e21,
+      1.5,
+    ]) {
+      expect(() => minorToInput(bad, "AED"), String(bad)).toThrow(RangeError);
+      expect(() => minorToInput(bad, "AED"), String(bad)).toThrow(
+        /not a safe integer of minor units/,
+      );
+    }
+  });
+
+  it("still prints the largest safe integer exactly", () => {
+    expect(minorToInput(Number.MAX_SAFE_INTEGER, "AED")).toBe("90071992547409.91");
+    expect(minorToInput(-Number.MAX_SAFE_INTEGER, "AED")).toBe("-90071992547409.91");
+    expect(minorToInput(0, "KWD")).toBe("0.000");
+  });
+
   it("round-trips through parseMinor", () => {
     for (const minor of [0, 1, 99, 100, 123456, 9007199254740]) {
       expect(parseMinor(minorToInput(minor, "AED"), "AED")).toBe(minor);

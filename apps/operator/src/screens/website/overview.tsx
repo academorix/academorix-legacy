@@ -10,7 +10,6 @@ import {
 } from "@academorix/api/react";
 import {
   ArrowRightArrowLeft,
-  ArrowUpRightFromSquare,
   Box,
   ChevronRight,
   CircleCheck,
@@ -53,11 +52,12 @@ import {
   Address,
   BetaMark,
   ContentError,
+  ExternalLink,
   NoAccess,
   safeHref,
   useContentWords,
 } from "./content-parts";
-import { FrameEmpty, isNoPermission, NewTabNote, ReadOnlyNote } from "./ui";
+import { FrameEmpty, isNoPermission, ReadOnlyNote } from "./ui";
 import { SpotIllustration } from "@/components/spot-illustration";
 
 /*
@@ -118,18 +118,7 @@ export function WebsiteOverviewScreen() {
         actions={
           <>
             <RefreshAction isPending={overview.isFetching} onRefresh={refresh} />
-            {siteUrl ? (
-              <a
-                className="button button--secondary button--sm"
-                href={siteUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {w("viewSite")}
-                <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-                <NewTabNote />
-              </a>
-            ) : null}
+            <ExternalLink href={siteUrl}>{w("viewSite")}</ExternalLink>
             {canEdit ? (
               <Link className="button button--primary button--sm" to="/website/promotions/new">
                 {w("newPromotion")}

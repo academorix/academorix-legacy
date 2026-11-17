@@ -306,7 +306,66 @@ export function Address({ children }: { children: ReactNode }) {
 /* Links that open the editor                                                                 */
 /* ------------------------------------------------------------------------------------------ */
 
-/** A button-looking link to an address outside Ops, in a new tab, said aloud as such. */
+/**
+ * The one link to an address outside Ops (ui.md 5e): a new tab with `rel="noopener noreferrer"`,
+ * the arrow mark (the seen half) and "(opens in a new tab)" in the accessible name (the spoken
+ * half). `look`: `button` (a small button, secondary by default), `link` (a quiet action link) or
+ * `icon` (icon only: pass `label` for the name, the new-tab words are added). An address that is
+ * not safe renders nothing. Every Website link out goes through here, never a bare anchor.
+ */
+export function ExternalLink({
+  href,
+  children,
+  look = "button",
+  variant = "secondary",
+  icon = true,
+  label,
+}: {
+  href: string | null | undefined;
+  children?: ReactNode;
+  look?: "button" | "link" | "icon";
+  variant?: "primary" | "secondary" | "tertiary";
+  icon?: boolean;
+  /** The name of an icon-only link (`look="icon"`); the new-tab words follow it. */
+  label?: string;
+}) {
+  const { p } = useContentWords();
+  const safe = safeHref(href);
+  if (!safe) return null;
+  const common = { href: safe, rel: "noopener noreferrer", target: "_blank" } as const;
+  if (look === "icon") {
+    return (
+      <a
+        {...common}
+        aria-label={`${label ?? ""} (${p("newTab")})`.trim()}
+        className="inline-flex size-8 items-center justify-center rounded-control text-muted hover:bg-surface-secondary hover:text-foreground"
+      >
+        <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+      </a>
+    );
+  }
+  return (
+    <a
+      {...common}
+      className={
+        look === "link"
+          ? "inline-flex items-center gap-1 text-sm font-medium text-link"
+          : `button button--${variant} button--sm`
+      }
+    >
+      {children}
+      {icon ? (
+        <ArrowUpRightFromSquare
+          aria-hidden
+          className={`${look === "link" ? "size-3.5" : "size-4"} rtl:-scale-x-100`}
+        />
+      ) : null}
+      <span className="sr-only">({p("newTab")})</span>
+    </a>
+  );
+}
+
+/** A button-looking link to an address outside Ops: `ExternalLink` with `look="button"`. */
 export function ExternalButton({
   href,
   children,
@@ -318,20 +377,10 @@ export function ExternalButton({
   variant?: "primary" | "secondary" | "tertiary";
   icon?: boolean;
 }) {
-  const { p } = useContentWords();
-  const safe = safeHref(href);
-  if (!safe) return null;
   return (
-    <a
-      className={`button button--${variant} button--sm`}
-      href={safe}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
+    <ExternalLink href={href} icon={icon} variant={variant}>
       {children}
-      {icon ? <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" /> : null}
-      <span className="sr-only">({p("newTab")})</span>
-    </a>
+    </ExternalLink>
   );
 }
 

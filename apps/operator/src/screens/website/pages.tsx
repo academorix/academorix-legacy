@@ -442,6 +442,7 @@ function RowMenu({
   onUnschedule: () => void;
 }) {
   const w = useWebsiteT(pagesStrings);
+  const c = useWebsiteT(commonStrings);
   const navigate = useNavigate();
   const editor = safeHref(row.editUrl);
   return (
@@ -484,10 +485,11 @@ function RowMenu({
           }}
         >
           {editor ? (
-            <Dropdown.Item id="editor" textValue={w("actEditor")}>
+            <Dropdown.Item id="editor" textValue={`${w("actEditor")} (${c("newTab")})`}>
               <span className="flex items-center gap-2">
                 <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
                 {w("actEditor")}
+                <span className="sr-only">({c("newTab")})</span>
               </span>
             </Dropdown.Item>
           ) : null}

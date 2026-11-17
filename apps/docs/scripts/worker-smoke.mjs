@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// Academorix file contract:
+// Purpose: worker smoke, part of this unit.
+// Boundary: what worker-smoke declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // `pnpm --filter @academorix/docs smoke:cf` (after build:cf): the built help centre Worker must
 // serve under local workerd before it is deployed: English, Arabic right-to-left, Russian, a path
 // without a language sent to English, the static search index, robots, the sitemap and a 404.

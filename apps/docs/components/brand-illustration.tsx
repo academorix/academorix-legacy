@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: brand illustration, part of this unit.
+// Boundary: what brand-illustration declares and nothing the rest of this unit owns.
+// Runtime: isomorphic
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   ILLUSTRATION_CANVAS,
   ILLUSTRATION_LEAN,

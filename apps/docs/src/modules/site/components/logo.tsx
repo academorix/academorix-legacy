@@ -1,4 +1,9 @@
-import type { Lang } from "@/lib/i18n";
+// Academorix file contract:
+// Purpose: The help centre's logo component.
+// Boundary: what logo declares and nothing the rest of the site module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+import type { Lang } from "@/src/modules/site/functions/i18n.function";
 
 /**
  * The Academorix wordmark (packages/academorix/brand/LOGO.md): the brand's own artwork, the light

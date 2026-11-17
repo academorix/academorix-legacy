@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: OpenNext adapter config for Cloudflare Workers.
+// Boundary: what open-next.config declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // OpenNext adapter config for Cloudflare Workers.
 //
 // Every help page is prerendered at build (generateStaticParams, dynamicParams = false) and the

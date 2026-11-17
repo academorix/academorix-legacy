@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: layout, part of this unit.
+// Boundary: what layout declares and nothing the rest of this unit owns.
+// Runtime: isomorphic
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
@@ -6,12 +12,18 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
-import { Logo } from "@/components/logo";
-import HelpSearchDialog from "@/components/search-dialog";
-import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
-import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
-import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
-import { source } from "@/lib/source";
+import { Logo } from "@/src/modules/site/components/logo";
+import HelpSearchDialog from "@/src/modules/search/components/search-dialog";
+import { COPY, UI_TRANSLATIONS } from "@/src/modules/site/functions/copy.function";
+import {
+  i18n,
+  isLang,
+  LANG_META,
+  LANGS,
+  langPath,
+} from "@/src/modules/site/functions/i18n.function";
+import { LANDING_URL, SITE_URL, STATUS_URL } from "@/src/modules/site/functions/site.function";
+import { source } from "@/src/modules/articles/functions/source.function";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
 export function generateStaticParams() {

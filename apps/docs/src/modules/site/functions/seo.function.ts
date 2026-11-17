@@ -1,8 +1,13 @@
+// Academorix file contract:
+// Purpose: Metadata and canonical-link helpers for the help centre pages.
+// Boundary: what seo.function declares and nothing the rest of the site module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import type { Metadata } from "next";
 
-import { COPY } from "./copy";
-import { LANG_META, LANGS, langPath, type Lang } from "./i18n";
-import { absoluteUrl, INDEXABLE } from "./site";
+import { COPY } from "./copy.function";
+import { LANG_META, LANGS, langPath, type Lang } from "./i18n.function";
+import { absoluteUrl, INDEXABLE } from "./site.function";
 
 /** hreflang alternates for a path in the languages it is written in (x-default = English). */
 export function languageAlternates(path: string, langs: readonly Lang[]): Record<string, string> {

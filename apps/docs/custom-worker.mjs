@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: custom worker, part of this unit.
+// Boundary: what custom-worker declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // The Worker entry of the help centre (wrangler.jsonc `main`, every environment): OpenNext's
 // generated worker behind one edge step (lib/edge.mjs).
 //   in   the visitor's Cookie / Authorization are dropped before the app runs: the console's

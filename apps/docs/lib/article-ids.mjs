@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The in-app help panel links to `<helpCentreUrl>/<lang>/articles/<id>` for the article ids in services/platform/support/help-articles.ts (console + mobile "Help").
+// Boundary: what article-ids declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // The in-app help panel links to `<helpCentreUrl>/<lang>/articles/<id>` for the article ids in
 // services/platform/support/help-articles.ts (console + mobile "Help"). Each id lands on the
 // article that answers it; next.config.mjs turns this into permanent redirects per language and

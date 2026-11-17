@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// Academorix file contract:
+// Purpose: check worker entry, part of this unit.
+// Boundary: what check-worker-entry declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // Build gate (`build:cf` runs it first): the help centre must be deployed with its own Worker
 // entry, custom-worker.mjs, in EVERY environment. The console's session cookie is
 // `Domain=academorix.com` and reaches help.academorix.com too; an entry that is OpenNext's bare

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Site-wide constants of the help centre (name, base URL, product links).
+// Boundary: what site.function declares and nothing the rest of the site module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 /**
  * Where the help centre lives. NEXT_PUBLIC_* values are inlined at build time
  * (tools/scripts/deploy-frontends.sh sets them per environment).

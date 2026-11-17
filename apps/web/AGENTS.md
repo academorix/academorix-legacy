@@ -30,6 +30,12 @@ components/pay/           the invoice pay page (pay-route.tsx, pay-form.tsx, pay
 lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English snapshot), ar/ + ru/ (TypeScript
                           dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0050)
+lib/marketing/plan-facts.ts   the one door to plan facts: plan ids and limits, AI and video allowances, trial days, the founding
+                          offers and the price-book versions, re-exported from `@academorix/domain` (the tables the public
+                          catalogue serves); no maths, that stays in prices/ and money (crossings K1, K2, K9)
+lib/marketing/residency.ts    the one door to the data-region table (`dataRegion`, `defaultDataRegion`), re-exported from
+                          `@academorix/domain`; the legal wording around it stays content (crossing K10)
+lib/marketing/desktop-release.ts  the only reader of the desktop `release.json` (the download page and the app links use it)
 lib/marketing/sport-terms.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
@@ -40,7 +46,7 @@ lib/recognition/          the public certificate check: client.ts (typed, never 
 lib/edge-headers.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
-public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,552 entries each)
+public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,321 entries each)
 scripts/                  generators, guards and node tests (see Tests)
 ```
 
@@ -60,7 +66,8 @@ scripts/                  generators, guards and node tests (see Tests)
 2. **Prices are never typed.** A price in a document or dictionary is a token (`{{price:KEY}}`, `{{amount:KEY}}`,
    `{{currency}}`; grammar in `lib/marketing/prices/tokens.ts`) filled by the loader from the price book in code,
    overlaid by the public catalogue (`GET /website/public/catalogue`), in the visitor's price region. A component
-   gets a number from `lib/website/catalogue.ts` or `lib/marketing/prices`, never a literal.
+   gets a number from `lib/website/catalogue.ts` or `lib/marketing/prices`, never a literal; plan ids, allowances, trial
+   days and founding offers are read through `lib/marketing/plan-facts.ts`, never imported from `@academorix/domain`.
    `scripts/prices-in-content.test.mjs` fails on a literal amount (the invented sample figures are listed with their
    reason). Money is integer minor units, printed by the one money function in `lib/marketing/prices/money.ts`:
    currency code first, every decimal ("AED 249.00"), Latin digits in every language, a no-break space between code
@@ -108,10 +115,9 @@ scripts/                  generators, guards and node tests (see Tests)
     them equal, and `services/platform/website/locales.test.ts` keeps the service's `SITE_LOCALES`,
     `WEBSITE_LOCALES` of `@academorix/api` and this list equal (ids, order, Beta flags). Dictionaries are exact English
     string -> translation; a missing string shows English. The twelve dictionaries are complete: the site renders
-    10,321 English strings (17 Nov) and each dictionary holds all of them, translated and given a consistency pass,
-    plus 56 more than the 10,496 of 16 Nov (10,552 entries; `fa` one more), of which about 231 are stale entries the
-    site no longer renders and which stay until a prune (`land-i18n-missing.mjs` reports them as "no longer on the
-    site"). What is still open is the native readers, the frame dictionaries (frames show the board's English text)
+    10,321 English strings (17 Nov) and each dictionary holds exactly those, translated and given a consistency pass
+    (the 231 stale entries each held were pruned on 17 Nov; `land-i18n-missing.mjs` reports 0 missing and 0 "no longer
+    on the site" for all twelve). What is still open is the native readers, the frame dictionaries (frames show the board's English text)
     and the Sanity imports (section "Languages tooling"). A new hand-written copy table is for `en`, `ar`, `ru` only
     (`copyLocale`). A changed or new English string falls back to English in the twelve until a translation delta is
     merged: do not edit `public/i18n` by hand. Sport words are the exception that lives in code:
@@ -129,7 +135,8 @@ scripts/                  generators, guards and node tests (see Tests)
     events, no personal data; errors only through `lib/error-reporting.ts`. No inline third-party script.
 16. **Copy.** Plain, sentence case, no em dashes, no exclamation marks, no emoji; status ("Beta", "Coming") is a
     field and a chip, never typed into a title. No headline figures, no customer logos (owner, 15 Nov). Personal data
-    is stored in the UAE; AI processing in the EU or US is the one exception: say it in those words.
+    is stored in the UAE; AI processing in the EU or US is the one exception: say it in those words. The region a
+    statement names is read through `lib/marketing/residency.ts`, never typed.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
     only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order.
 
@@ -186,12 +193,15 @@ only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box cha
   The checker is `scripts/shadow-sweep.mjs` (below). The CSS groups are labelled "Shadow fixes, group A" and "group B"
   in `enter.css`.
 - **Layout shift.** A font face that a frame draws must be preloaded, or it arrives after the first paint and moves the
-  frame's lines. `shell/font-preload.tsx` preloads Barlow and Barlow Condensed for the headline and body and, for every
-  Latin locale, Geist 500, Geist 700 and Geist Mono 400 (the faces of frame captions, labels and figures). Add a face
-  there when a new frame font shows up on a product page's first screen. Result: CLS is 0 on the product pages at 1440
-  (it was 0.0258 on `/product/marketing` and 0.0141 on `/product/messaging`) and at most 0.0015 at 1440 and 390 on `/`,
-  schedule, front-desk and enrolment (the remainder is late latin-ext faces). Measured in Chromium with a
-  `PerformanceObserver` for `layout-shift` entries (those without recent input) while scrolling the whole page top to bottom.
+  frame's lines. `shell/font-preload.tsx` preloads Barlow and Barlow Condensed (six files) on every Latin page for the
+  headline and body. The three Geist faces (500, 700 and Mono 400: frame captions, labels and figures) are preloaded
+  only on `/product/marketing`, `/product/messaging` and `/product/payments`, in every Latin locale, by
+  `shell/geist-preload.tsx` (`GEIST_ROUTES`, the one list). Those three measured a layout shift without the preload
+  (0.0258, 0.0141 and 0.0070 at 1440; every other page stayed at or under 0.0044, and nothing passed 0.0010 at 390).
+  Add a route there only with a measurement above 0.005. Result: 0.0000 on those three at 1440 and 390, and at most
+  0.0044 on any other measured page. Measured in Chromium with a `PerformanceObserver` for `layout-shift` entries
+  (those without recent input) while scrolling the whole page top to bottom. `scripts/font-preload.test.mjs` reads the
+  rule (six links, nine on a listed route).
 
 **The headroom header** (`shell/header.tsx` `useHeadroom`). `<html data-head="hide|show">`: the sticky header slides
 away on scroll down (after 96 px) and returns on any upward scroll; it stays shown at the top, while a menu or the phone
@@ -358,7 +368,7 @@ read the `swept` count of each chunk against the routes you gave it.
 
 ```bash
 pnpm --filter @academorix/web typecheck
-pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations
+pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations + check-states
 pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mjs (content boundary, prices in
                                           # content, locale table and parity, dictionaries, live-shot anchors,
                                           # add-on status, pricing catalogue, forms, SEO, share, fonts, OG, enter-format
@@ -371,9 +381,13 @@ pnpm e2e:landing                          # Playwright, tests/e2e/landing (navig
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
-`check-states` (`scripts/check-states.mjs`) is in `lint`. Not in `lint` today: `check-pickers` (the console's script,
-`apps/console/scripts/check-pickers.mjs`, not wired to this app; open findings in
-`docs/plans/landing-states-pickers-2026-11-17.md`). The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
+`check-states` (`scripts/check-states.mjs`) is in `lint` over `components/land` (0 findings, 0.2 s). It reads the
+marketing stylesheets (`styles/land.css`, `styles/land/*.css`): a class counts when some rule for it has hover and
+focus-visible. A deliberate exception, or a link styled by a descendant rule, takes a comment on the line above:
+`// states: <reason>` (in JSX, `{/* states: <reason> */}`). Not in `lint` today: `check-pickers` (the console's script,
+`apps/console/scripts/check-pickers.mjs`, not wired to this app): it reports 7 findings (five HeroUI `Select` imports in
+forms, the footer language and currency picker, and one native `<select>` in the integrations directory) that wait for a
+design decision, listed in `docs/plans/landing-states-pickers-2026-11-17.md`. The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 

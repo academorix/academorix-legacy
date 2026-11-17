@@ -443,8 +443,9 @@ states only under `<html data-motion-ready>`, once per page load, no box ever ch
   - Allow list: a cut drawn on purpose goes in `ALLOW` in the script with a `match` function and a `reason`; keep it
     short. The sweep survives a crashed browser (one retry, then `unswept`); its last line is
     `swept / unswept / findings / allowed`. Run it in chunks of about 20 routes.
-- **Layout shift.** A font face that a frame draws must be preloaded (`shell/font-preload.tsx` carries Geist 500, 700
-  and Geist Mono 400 for the frame captions and labels). CLS is 0 on the product pages at 1440, measured with a
+- **Layout shift.** A font face that a frame draws must be preloaded (`shell/font-preload.tsx` carries Barlow on every
+  Latin page; `shell/geist-preload.tsx` carries Geist 500, 700 and Geist Mono 400 for the frame captions and labels on
+  `/product/marketing`, `/product/messaging` and `/product/payments`). CLS is 0 on those pages at 1440, measured with a
   `PerformanceObserver` while scrolling the whole page.
 
 ## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)

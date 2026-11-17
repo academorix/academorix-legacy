@@ -4,7 +4,7 @@
  * The pricing page's display-currency picker (LandPricingCurrencies board). Seven short options,
  * so it is the picker without a search field (docs/standards/ui.md, "Choosing a value"): a React
  * Aria list box with radio semantics, grouped ("Gulf", "Elsewhere"), each row a flag, the code and
- * the name, the chosen one tinted with a check at the end; under the list, why this currency is
+ * the name, the chosen one lit with the library's check at the end; under the list, why this currency is
  * shown and which currency the academy is billed in.
  *
  * Where it opens ("Where a menu opens"): on pointer screens a popover 4px below the trigger, its
@@ -14,7 +14,7 @@
  *
  * The choice is the site-wide display preference (`./currency`): every price on the page follows.
  */
-import { Check, ChevronDown } from "@gravity-ui/icons";
+import { ChevronDown } from "@gravity-ui/icons";
 import { Button, Drawer, Header, ListBox, Popover } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useId, useState, useSyncExternalStore, type Key } from "react";
@@ -42,18 +42,6 @@ function usePhone() {
     () => false,
   );
 }
-
-/** One currency row's look in every state: hover is the lighter surface, chosen is the tint and the check. */
-const ITEM = cn(
-  "flex min-h-10 items-center gap-3 rounded-(--radius) px-3 py-2 text-start text-sm outline-none max-md:min-h-12",
-  "transition-[color,background-color,box-shadow] duration-150 ease-out",
-  "data-[hovered=true]:bg-default data-[focused=true]:bg-default",
-  "data-[pressed=true]:bg-surface-tertiary",
-  "data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-  "data-[selected=true]:data-[hovered=true]:bg-accent-soft data-[selected=true]:data-[focused=true]:bg-accent-soft",
-  "data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-focus",
-  "data-[disabled=true]:cursor-(--cursor-disabled) data-[disabled=true]:opacity-50",
-);
 
 export function PricingCurrencyPicker({
   regions,
@@ -93,14 +81,13 @@ export function PricingCurrencyPicker({
       <ListBox
         aria-describedby={noteId}
         aria-label={words.label}
-        className="flex flex-col gap-1 p-1.5 [&>*+*]:mt-0"
         disallowEmptySelection
         selectedKeys={new Set([currency])}
         selectionMode="single"
         onSelectionChange={choose}
       >
         {words.groups.map((g) => (
-          <ListBox.Section key={g.label} className="flex flex-col gap-1">
+          <ListBox.Section key={g.label}>
             <Header className="ld-label px-3 pt-2 pb-1 text-muted">{g.label}</Header>
             {g.currencies
               .filter((c) => offered.has(c))
@@ -109,7 +96,7 @@ export function PricingCurrencyPicker({
                 return (
                   <ListBox.Item
                     key={c}
-                    className={ITEM}
+                    className="max-md:min-h-11"
                     id={c}
                     textValue={n ? `${c} ${n.long ?? n.name}` : c}
                   >
@@ -124,11 +111,7 @@ export function PricingCurrencyPicker({
                         >
                           {n?.long ?? n?.name}
                         </span>
-                        <span className="grid size-4 shrink-0 place-items-center">
-                          {isSelected ? (
-                            <Check aria-hidden="true" className="size-4 text-mark" />
-                          ) : null}
-                        </span>
+                        <ListBox.ItemIndicator />
                       </>
                     )}
                   </ListBox.Item>
@@ -149,13 +132,9 @@ export function PricingCurrencyPicker({
   const trigger = (
     <Button
       aria-label={`${words.label}: ${triggerText}`}
-      className={cn(
-        "gap-2 font-semibold max-md:h-11",
-        // open: the trigger keeps its pressed surface while the list is showing
-        open && "bg-surface-secondary",
-      )}
+      className="gap-2 font-semibold"
       size="sm"
-      variant="outline"
+      variant="secondary"
     >
       <CurrencyFlag currency={currency} />
       <span className="whitespace-nowrap">{triggerText}</span>
@@ -174,7 +153,7 @@ export function PricingCurrencyPicker({
       <Popover isOpen={open && !phone} onOpenChange={setOpen}>
         {trigger}
         <Popover.Content
-          className="w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-(--radius-lg) bg-overlay p-0 text-foreground shadow-(--overlay-shadow)"
+          className="w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden p-0"
           offset={4}
           placement="bottom end"
         >
@@ -183,7 +162,7 @@ export function PricingCurrencyPicker({
           </Popover.Dialog>
         </Popover.Content>
       </Popover>
-      <Drawer.Backdrop isOpen={open && phone} onOpenChange={setOpen}>
+      <Drawer.Backdrop isOpen={open && phone} variant="blur" onOpenChange={setOpen}>
         <Drawer.Content placement="bottom">
           <Drawer.Dialog aria-labelledby={headingId} className="flex max-h-[85dvh] flex-col">
             <Drawer.Handle />

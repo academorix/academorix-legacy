@@ -45,6 +45,7 @@ import { useDemoGateLocked } from "./lib/demo-gate";
 import { DRAWER_PARAM } from "./lib/drawer";
 import { failureBus } from "./lib/failure-bus";
 import { InspectorOutboxProvider } from "./lib/inspector-outbox";
+import { warmInspector } from "./lib/inspector-warm";
 import { OversightI18n } from "./lib/i18n";
 import { isDemo } from "./lib/mode";
 import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
@@ -521,6 +522,9 @@ function AnyOfficial({ children }: { children: (session: OversightSession) => Re
 /** The inspector app: its own frame and tab bar, outside the officials' shell. */
 function InspectorHost() {
   const session = useSessionContext();
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.onLine) void warmInspector();
+  }, []);
   return (
     <Suspense fallback={<Loading rows={8} />}>
       <InspectorLayout session={session} />
@@ -931,7 +935,8 @@ export function App({ api }: { api: OversightApi }) {
   useEffect(() => {
     setUnauthenticatedHandler((reason) => {
       noteSessionEnded(queryClient, reason);
-      void refreshOversight(queryClient, ["session"]);
+      // The officials' session and the academy portal's are two roots: both are asked again.
+      void refreshOversight(queryClient, ["session", "portal"]);
     });
     return () => setUnauthenticatedHandler(() => undefined);
   }, []);

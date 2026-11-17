@@ -140,9 +140,14 @@ export function PortalSessionNotice() {
   const extend = useExtendPortalSession();
   const data = session.data;
   const now = useTick(Boolean(data), 5000);
-  if (!data) return null;
-  const expiry = portalExpiryOf(data, now, session.dataUpdatedAt);
-  if (expiry.state !== "expiring") return null;
+  const expiry = data ? portalExpiryOf(data, now, session.dataUpdatedAt) : null;
+  const ended = expiry?.state === "ended";
+  // The clock says the session is over: ask the server, the answer (signed out) closes the page.
+  const refetch = session.refetch;
+  useEffect(() => {
+    if (ended) void refetch();
+  }, [ended, refetch]);
+  if (!data || !expiry || expiry.state !== "expiring") return null;
   return (
     <div className="mb-4" data-testid="portal-ending">
       <Notice

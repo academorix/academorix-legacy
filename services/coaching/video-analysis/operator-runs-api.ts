@@ -13,6 +13,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { VideoJobRow } from "./entities";
+import { academyRow, tallyFailures } from "./operator-runs-rules";
 import { getOrm } from "./orm";
 import { inTenant } from "./pipeline";
 import type {
@@ -89,33 +90,10 @@ export const videoOperatorRuns = api(
             { orderBy: { createdAt: "desc" }, limit: RECENT_RUNS },
           ),
         }));
-        const total = (
-          pick: (g: (typeof groups)[number]) => boolean,
-          field: "runs" | "gpu_seconds" | "credits" = "runs",
-        ) => groups.filter(pick).reduce((n, g) => n + Number(g[field]), 0);
-        const runs = total(() => true);
-        if (!runs) continue;
-        const open = (g: (typeof groups)[number]) =>
-          g.status === "queued" || g.status === "running";
-        academies.push({
-          tenantId,
-          name: "",
-          runs,
-          succeeded: total((g) => g.status === "succeeded"),
-          failed: total((g) => g.status === "failed"),
-          open: total(open),
-          gpuSeconds: total(() => true, "gpu_seconds"),
-          credits: total(() => true, "credits"),
-          // The fake runner is never metered (allowance.ts `allowanceFor`).
-          videosUsed: total((g) => g.runner !== "fake" && g.status === "succeeded"),
-          videosHeld: total((g) => g.runner !== "fake" && open(g)),
-        });
-        for (const g of groups)
-          if (g.status === "failed")
-            failures.set(
-              g.error_code ?? "unknown",
-              (failures.get(g.error_code ?? "unknown") ?? 0) + Number(g.runs),
-            );
+        const row = academyRow(tenantId, groups);
+        if (!row) continue;
+        academies.push(row);
+        tallyFailures(failures, groups);
         for (const j of latest)
           recent.push({
             jobId: j.id as string,

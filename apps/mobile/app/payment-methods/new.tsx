@@ -134,9 +134,8 @@ function AddCardWithSheet() {
             title={t("mobile.payments.addCard.refusedTitle")}
             testID="addCard.refused"
           >
-            {refused
-              ? `${t("mobile.payments.addCard.refusedBody")} ${refused}`
-              : t("mobile.payments.addCard.refusedBody")}
+            {/* The provider's own message goes in the toast; setup errors are never printed here. */}
+            {t("mobile.payments.addCard.refusedBody")}
           </Callout>
         </Rise>
       ) : null}

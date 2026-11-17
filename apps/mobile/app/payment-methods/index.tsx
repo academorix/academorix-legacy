@@ -14,7 +14,6 @@ import {
 import { router, Stack } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { CreditCard, Lock, Plus } from "lucide-react-native";
-import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -48,7 +47,8 @@ export default function PaymentMethods() {
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const q = useSavedPaymentMethods();
-  const [today] = useState(() => toIsoDate(new Date()));
+  // One date for the callout and every card's pills, read again on each render (pull to refresh, midnight).
+  const today = toIsoDate(new Date());
   return (
     <>
       <Stack.Screen
@@ -95,7 +95,7 @@ export default function PaymentMethods() {
                   <Section title={t("mobile.paymentMethods.saved")}>
                     {methods.map((m, i) => (
                       <Rise key={m.id} index={i + (anyExpired ? 1 : 0)}>
-                        <MethodItem method={m} />
+                        <MethodItem method={m} today={today} />
                       </Rise>
                     ))}
                     <Text className="px-1 font-body text-xs text-muted">
@@ -131,14 +131,13 @@ export default function PaymentMethods() {
   );
 }
 
-function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
+function MethodItem({ method: m, today }: { method: SavedPaymentMethod; today: string }) {
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const { toast } = useToast();
   const setDefault = useSetDefaultPaymentMethod();
   const setAutopay = useSetAutopay();
   const remove = useRemovePaymentMethod();
-  const today = toIsoDate(new Date());
   const expired = isCardExpired(m, today);
   const soon = isCardExpiringSoon(m, today);
   const wallet = m.brand === "apple_pay" || m.brand === "google_pay";

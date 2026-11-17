@@ -25,6 +25,8 @@ import { useState, type ReactNode } from "react";
 import { AnswerChip, SeverityChip } from "@/components/checklist/chips";
 import { ClosePreview, useClosePreview } from "@/components/checklist/close-preview";
 import { IntegrityField } from "@/components/checklist/integrity-line";
+import { HandshakeFacts } from "@/components/handshake/handshake-facts";
+import { ReceiptSection, useReceiptDraft } from "@/components/handshake/receipt-section";
 import { SeverityFromPack, type RaiseDraft } from "@/components/checklist/severity-pick";
 import type { TypedView } from "@/components/checklist/use-typed";
 import { useChecklistWords, useFieldWords } from "@/components/checklist/use-words";
@@ -775,7 +777,8 @@ function CloseForm({
   const [saving, setSaving] = useState(false);
   // One key for this sign-off: a press repeated before the page closes is the same sign-off, never two.
   const intent = useIntentKey();
-  const [signature, setSignature] = useState<"signed" | "declined">("signed");
+  // What the academy did at the close (`components/handshake/receipt-section.tsx`).
+  const receipt = useReceiptDraft();
   const [note, setNote] = useState("");
   const [notePerson, setNotePerson] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -807,6 +810,9 @@ function CloseForm({
       setNotePerson(true);
       return;
     }
+    // What the academy did (received, declined, refused to sign) and, when it signed on this phone, who held it.
+    const part = receipt.resolve();
+    if (!part) return;
     if (!writes || saving) return;
     setSaving(true);
     // The stamp of the close (the place and time of leaving) goes with the sign-off when the presence lock is on; it
@@ -815,7 +821,10 @@ function CloseForm({
       .then((step) =>
         writes
           .close(checklist, {
-            signature,
+            signature: part.signature,
+            receipt: part.receipt,
+            ...(part.representative ? { representative: part.representative } : {}),
+            ...(part.handPhone ? { handPhone: true } : {}),
             ...(note.trim() ? { representativeNote: note.trim() } : {}),
             ...(typed && integrityOf(integrity) ? { integrity: integrityOf(integrity)! } : {}),
             key: intent.key,
@@ -927,27 +936,7 @@ function CloseForm({
             </span>
           </div>
         ) : null}
-        <ChoiceCards
-          columns={2}
-          label={t("oversight.field.close.signature.label")}
-          options={[
-            {
-              id: "signed",
-              label: t("oversight.field.close.signature.signed"),
-              description: t("oversight.field.close.signature.signedHint"),
-            },
-            {
-              id: "declined",
-              label: t("oversight.field.close.signature.declined"),
-              description: t("oversight.field.close.signature.declinedHint"),
-            },
-          ]}
-          value={signature}
-          onChange={(value) => {
-            setSignature(value);
-            onDirty?.(true);
-          }}
-        />
+        <ReceiptSection checklist={checklist} receipt={receipt} onDirty={onDirty} />
         <CountedText
           counter={t("oversight.field.close.wordsCounter", { count: n(note.length), max: n(300) })}
           description={t("oversight.field.close.wordsHint")}
@@ -1053,11 +1042,14 @@ export function ClosedReport({
           ))}
         </ul>
       ) : null}
-      <p className="text-sm">
-        {report.signature === "signed"
-          ? t("oversight.field.closed.signed")
-          : t("oversight.field.closed.declined")}
-      </p>
+      {report.receipt ? null : (
+        <p className="text-sm">
+          {report.signature === "signed"
+            ? t("oversight.field.closed.signed")
+            : t("oversight.field.closed.declined")}
+        </p>
+      )}
+      <HandshakeFacts handshake={checklist.handshake} report={report} />
       {report.representativeNote ? (
         <p className="text-sm text-muted">
           {t("oversight.field.closed.words", { words: report.representativeNote })}

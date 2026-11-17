@@ -11,6 +11,7 @@ import {
   type ItemAnswer,
   type OversightApi,
   type QuickNotes,
+  type Representative,
   type VisitChecklist,
   type VisitPack,
 } from "@academorix/oversight-api";
@@ -457,6 +458,9 @@ export interface VisitWrites {
     checklist: VisitChecklist,
     input: {
       signature: "signed" | "declined";
+      receipt?: "received" | "declined" | "refused";
+      representative?: Representative;
+      handPhone?: boolean;
       representativeNote?: string;
       integrity?: IntegrityLine;
       key: string;

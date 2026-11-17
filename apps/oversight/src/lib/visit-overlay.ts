@@ -209,6 +209,9 @@ export function overlayVisit(
         counts,
         closes: flat.filter((i) => i.recheck && i.answer === "met").map((i) => i.id),
         signature: p.signature,
+        ...(p.receipt ? { receipt: p.receipt } : {}),
+        ...(p.representative ? { representative: p.representative } : {}),
+        ...(p.handPhone ? { assurance: "hand_phone" as const } : {}),
         ...(p.representativeNote ? { representativeNote: p.representativeNote } : {}),
       };
     }

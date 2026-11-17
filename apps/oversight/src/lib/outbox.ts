@@ -5,6 +5,7 @@ import type {
   IntegrityLine,
   ItemAnswer,
   LocalizedText,
+  Representative,
   StampFlag,
   StampKind,
   StampPlaceState,
@@ -151,6 +152,12 @@ export type OutboxPayload =
   | {
       kind: "close";
       signature: "signed" | "declined";
+      /** What the academy did (`received`, `declined`, `refused` to sign); the newer form of `signature`. */
+      receipt?: "received" | "declined" | "refused";
+      /** Who stood for the academy when it signed on this phone (an adult's role and name as given). */
+      representative?: Representative;
+      /** The academy signed on this phone: the weakest form, flagged `hand_phone`. */
+      handPhone?: boolean;
       representativeNote?: string;
       /** The inspector's integrity line, asked at the close. */
       integrity?: IntegrityLine;

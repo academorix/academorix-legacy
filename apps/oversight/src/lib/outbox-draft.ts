@@ -6,6 +6,7 @@ import type {
   IntegrityLine,
   ItemAnswer,
   LocalizedText,
+  Representative,
   VisitChecklist,
 } from "@academorix/oversight-api";
 
@@ -307,6 +308,9 @@ export function closeDraft(
   checklist: VisitChecklist,
   input: {
     signature: "signed" | "declined";
+    receipt?: "received" | "declined" | "refused";
+    representative?: Representative;
+    handPhone?: boolean;
     representativeNote?: string;
     integrity?: IntegrityLine;
     key: string;
@@ -326,6 +330,9 @@ export function closeDraft(
         payload: {
           kind: "close",
           signature: input.signature,
+          ...(input.receipt ? { receipt: input.receipt } : {}),
+          ...(input.representative ? { representative: input.representative } : {}),
+          ...(input.handPhone ? { handPhone: true } : {}),
           ...(input.representativeNote ? { representativeNote: input.representativeNote } : {}),
           ...(input.integrity ? { integrity: input.integrity } : {}),
           ...fields,

@@ -246,6 +246,9 @@ export function writeFor(
         input: {
           inspectionId,
           signature: p.signature,
+          ...(p.receipt ? { receipt: p.receipt } : {}),
+          ...(p.representative ? { representative: p.representative } : {}),
+          ...(p.handPhone ? { handPhone: true } : {}),
           ...(p.representativeNote ? { representativeNote: p.representativeNote } : {}),
           ...(p.integrity ? { integrity: p.integrity } : {}),
           ...(stampId ? { stampId } : {}),

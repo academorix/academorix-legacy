@@ -16,11 +16,20 @@ export function newIdempotencyKey(): string {
  * can be blocked: then every call gets a fresh key.
  */
 export function savedIdempotencyKey(storageName: string): string {
+  // The services' typecheck has no DOM lib: type the one storage call this needs.
+  const store = (
+    globalThis as {
+      localStorage?: {
+        getItem(k: string): string | null;
+        setItem(k: string, v: string): void;
+      };
+    }
+  ).localStorage;
   try {
-    const saved = globalThis.localStorage?.getItem(storageName);
+    const saved = store?.getItem(storageName);
     if (saved) return saved;
     const fresh = newIdempotencyKey();
-    globalThis.localStorage?.setItem(storageName, fresh);
+    store?.setItem(storageName, fresh);
     return fresh;
   } catch {
     return newIdempotencyKey();

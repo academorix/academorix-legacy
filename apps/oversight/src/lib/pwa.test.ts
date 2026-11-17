@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
-import { applyThemeColour, registerWorker, themeColourOf, workerUrl } from "./pwa.ts";
+import {
+  applyThemeColour,
+  NIGHT_THEME_COLOUR,
+  registerWorker,
+  themeColourOf,
+  workerUrl,
+} from "./pwa.ts";
 
 // The worker's own rules, loaded from the file the browser gets (`public/sw.js`), in a sandbox with no
 // `self`: only its pure functions are exported.
@@ -125,5 +131,15 @@ test("the browser's bar takes the authority's accent only when it is a colour", 
   applyThemeColour(doc, "#112233");
   assert.equal(attributes.get("content"), "#112233");
   applyThemeColour(doc, null);
-  assert.equal(attributes.get("content"), "#090b08");
+  assert.equal(attributes.get("content"), NIGHT_THEME_COLOUR);
+});
+
+test("the static files carry the same dark as the constant the code names", () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../../public/manifest.webmanifest", import.meta.url), "utf8"),
+  ) as { theme_color: string; background_color: string };
+  const page = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.equal(manifest.theme_color, NIGHT_THEME_COLOUR);
+  assert.equal(manifest.background_color, NIGHT_THEME_COLOUR);
+  assert.match(page, new RegExp(`<meta name="theme-color" content="${NIGHT_THEME_COLOUR}"`));
 });

@@ -25601,5 +25601,18 @@
   "console.money.r117.entry.open": "Open balance and payouts",
   "console.money.r117.entry.body": "Your four figures, this month's statement, every payout and your bank.",
   "nav.item.payouts": "Balance and payouts",
-  "nav.desc.payouts": "Balance, statement and payouts"
+  "nav.desc.payouts": "Balance, statement and payouts",
+  "console.money.r169.pendingTitle": "Waiting for sign-off",
+  "console.money.r169.pendingBody": "This till is closed with a difference of {variance}. A second person must sign it off.",
+  "console.money.r169.openSince": "Open since {time} · {name}",
+  "console.money.r169.takings": "Takings so far",
+  "console.money.r169.cardNotCounted": "Only cash is counted in the drawer. Card takings are checked against the terminal's own report.",
+  "console.money.r169.diffTitle": "Difference of {variance}",
+  "console.money.r169.signOffBody": "Signing off accepts this difference on {name}'s till. Your name and note are recorded.",
+  "console.money.r169.confirmTitle": "Close the till with {counted}?",
+  "console.money.r169.confirmAction": "Close with this count",
+  "console.money.r169.confirmLine": "Counted {counted}, expected {expected}.",
+  "console.money.r169.confirmMatch": "The count matches the expected cash.",
+  "console.money.r169.confirmDiff": "Difference {variance}, recorded with the reason: {reason}",
+  "console.money.r169.confirmReview": "Difference {variance} is over the limit. The till waits for a second person to sign it off. Reason: {reason}"
 }

@@ -25601,5 +25601,18 @@
   "console.money.r117.entry.open": "Открыть баланс и выплаты",
   "console.money.r117.entry.body": "Четыре показателя, выписка за месяц, все выплаты и ваш банк.",
   "nav.item.payouts": "Баланс и выплаты",
-  "nav.desc.payouts": "Баланс, выписка и выплаты"
+  "nav.desc.payouts": "Баланс, выписка и выплаты",
+  "console.money.r169.pendingTitle": "Ждёт подтверждения",
+  "console.money.r169.pendingBody": "Касса закрыта с расхождением {variance}. Его должен подтвердить второй сотрудник.",
+  "console.money.r169.openSince": "Открыта с {time} · {name}",
+  "console.money.r169.takings": "Поступления на сейчас",
+  "console.money.r169.cardNotCounted": "В ящике считают только наличные. Оплаты картой сверяют с отчётом терминала.",
+  "console.money.r169.diffTitle": "Расхождение {variance}",
+  "console.money.r169.signOffBody": "Подтверждая, вы принимаете это расхождение по кассе {name}. Ваше имя и заметка сохраняются.",
+  "console.money.r169.confirmTitle": "Закрыть кассу с суммой {counted}?",
+  "console.money.r169.confirmAction": "Закрыть с этим пересчётом",
+  "console.money.r169.confirmLine": "Посчитано {counted}, ожидалось {expected}.",
+  "console.money.r169.confirmMatch": "Пересчёт совпадает с ожидаемой суммой.",
+  "console.money.r169.confirmDiff": "Расхождение {variance}, записывается с причиной: {reason}",
+  "console.money.r169.confirmReview": "Расхождение {variance} превышает лимит. Кассу должен подтвердить второй сотрудник. Причина: {reason}"
 }

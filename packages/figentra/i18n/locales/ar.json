@@ -25601,5 +25601,18 @@
   "console.money.r117.entry.open": "فتح الرصيد والتحويلات",
   "console.money.r117.entry.body": "أرقامك الأربعة وكشف حساب هذا الشهر وكل تحويل وحسابك المصرفي.",
   "nav.item.payouts": "الرصيد والتحويلات",
-  "nav.desc.payouts": "الرصيد وكشف الحساب والتحويلات"
+  "nav.desc.payouts": "الرصيد وكشف الحساب والتحويلات",
+  "console.money.r169.pendingTitle": "بانتظار الاعتماد",
+  "console.money.r169.pendingBody": "أُغلق هذا الصندوق بفرق قدره {variance}. يجب أن يعتمده شخص ثانٍ.",
+  "console.money.r169.openSince": "مفتوح منذ {time} · {name}",
+  "console.money.r169.takings": "المقبوضات حتى الآن",
+  "console.money.r169.cardNotCounted": "يُعدّ النقد فقط في الدرج. تُطابَق مقبوضات البطاقات مع تقرير جهاز الدفع.",
+  "console.money.r169.diffTitle": "فرق قدره {variance}",
+  "console.money.r169.signOffBody": "الاعتماد يقبل هذا الفرق على صندوق {name}. يُسجَّل اسمك وملاحظتك.",
+  "console.money.r169.confirmTitle": "إغلاق الصندوق بمبلغ {counted}؟",
+  "console.money.r169.confirmAction": "إغلاق بهذا العدّ",
+  "console.money.r169.confirmLine": "المعدود {counted}، المتوقع {expected}.",
+  "console.money.r169.confirmMatch": "العدّ يطابق النقد المتوقع.",
+  "console.money.r169.confirmDiff": "الفرق {variance}، يُسجَّل بالسبب: {reason}",
+  "console.money.r169.confirmReview": "الفرق {variance} يتجاوز الحد. ينتظر الصندوق اعتماد شخص ثانٍ. السبب: {reason}"
 }

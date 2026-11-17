@@ -5605,3 +5605,26 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     assert.deepEqual(back.findings, []);
   });
 });
+
+describe("review R1 warn 2: a generated topics file never collides by case or with the per-action folders", () => {
+  const edit = (to) => {
+    const r = goodRoot();
+    const f = join(r, "services/academy/widgets/service.declaration.ts");
+    const text = read(f);
+    const from = `export: "widgetArchived",`;
+    assert.ok(text.includes(from));
+    writeFileSync(f, text.replace(from, `${from} file: ${JSON.stringify(to)},`));
+    return generate({ root: r, id: "academy/widgets", ts });
+  };
+  test("./Api, ./DB, ./actions and ./Queries are refused (G21); an unrelated name goes through", () => {
+    for (const bad of ["./Api", "./DB", "./actions", "./Queries", "./Cache"]) {
+      const x = edit(bad);
+      assert.deepEqual(x.files, [], bad);
+      assert.ok(
+        x.findings.some((f) => f.rule === "G21"),
+        `${bad}: ${x.findings.map((f) => f.message).join(" | ")}`,
+      );
+    }
+    assert.deepEqual(edit("./widget-topics").findings, []);
+  });
+});

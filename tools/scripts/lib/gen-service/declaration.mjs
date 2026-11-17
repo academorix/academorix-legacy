@@ -637,8 +637,12 @@ export function validateDeclaration(d, ctx) {
               `file is "./<name>": a file of the service folder, written without an extension (found ${JSON.stringify(t.file)})`,
             );
           else if (
+            // Compared case-insensitively (a checkout on a case-insensitive disk would merge ./Api and
+            // api.ts), and ./actions and ./queries are the folders of the per-action layout.
+            ["./actions", "./queries"].includes(t.file.toLowerCase()) ||
             Object.entries(FILES).some(
-              ([k, f]) => k !== "topics" && `./${f.slice(0, -3)}` === t.file,
+              ([k, f]) =>
+                k !== "topics" && `./${f.slice(0, -3)}`.toLowerCase() === t.file.toLowerCase(),
             )
           )
             no(

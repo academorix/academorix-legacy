@@ -69,7 +69,6 @@
   "apps/web/components/marketing/safety/mockups.tsx": "a QR code in a product mock-up",
   "apps/web/components/marketing/sport-pattern.tsx": "renderer of the brand sport patterns",
   "apps/web/components/marketing/wordmark.tsx": "the brand wordmark",
-  "apps/oversight/src/screens/sign-in.tsx": "the authority's areas drawn as dots with their names (a map of data, not an illustration)",
   "apps/web/components/site/spot-illustration.tsx": "renderer of the brand illustration set",
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",

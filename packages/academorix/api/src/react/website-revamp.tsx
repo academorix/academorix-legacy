@@ -12,6 +12,7 @@ import type {
   SiteNewsPostInput,
   SiteNewsPostWire,
   SiteScheduleViewWire,
+  WidgetConnectionWire,
   WidgetKeyKind,
   WidgetKeysWire,
   WidgetKeyWire,
@@ -427,10 +428,12 @@ export function useWidgetConnectPreview(code: string | null, enabled = true) {
   });
 }
 
-function useConnectWrite<R>(call: (input: { code: string; idempotencyKey: string }) => Promise<R>) {
+function useConnectWrite<R, X extends object = object>(
+  call: (input: { code: string; idempotencyKey: string } & X) => Promise<R>,
+) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { code: string }) => call(withIdempotencyKey(input)),
+    mutationFn: (input: { code: string } & X) => call(withIdempotencyKey(input)),
     onSettled: (_r, _e, input) => {
       void qc.invalidateQueries({ queryKey: widgetKeyQueries.keys });
       void qc.invalidateQueries({ queryKey: connectQueries.preview(input.code) });
@@ -438,10 +441,15 @@ function useConnectWrite<R>(call: (input: { code: string; idempotencyKey: string
   });
 }
 
-/** Allow: the shop's address goes on a new key (the answer is the connection). */
+/**
+ * Allow: the shop's address goes on a new key (the answer is the connection). `showApproverName`
+ * is the approver's own choice to show their name to the shop's side (off unless ticked).
+ */
 export const useApproveWidgetConnect = () => {
   const api = useApi();
-  return useConnectWrite((i) => api.approveWidgetConnect(i));
+  return useConnectWrite<WidgetConnectionWire, { showApproverName?: boolean }>((i) =>
+    api.approveWidgetConnect(i),
+  );
 };
 
 /** Cancel on the approval page. */

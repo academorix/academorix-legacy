@@ -6,7 +6,7 @@ import {
 } from "@academorix/api/react";
 import type { WidgetConnectPreviewWire } from "@academorix/domain";
 import { Check, Xmark } from "@gravity-ui/icons";
-import { Button, Spinner } from "@heroui/react";
+import { Button, Checkbox, Label, Spinner } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
@@ -192,6 +192,8 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
   const approve = useApproveWidgetConnect();
   const decline = useDeclineWidgetConnect();
   const [limit, setLimit] = useState(false);
+  // The approver's own choice, off until ticked: without it the shop's side sees no name.
+  const [showName, setShowName] = useState(false);
   const host = isolated(shopHost(preview.shop));
   const name = me ? `${me.user.firstName} ${me.user.lastName}`.trim() : "";
   const role = me?.consoleRole
@@ -243,6 +245,29 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
           </li>
         ))}
       </ul>
+      {/* Where the request came from, as the server saw it: a coarse country, never an address. */}
+      <p className="type-caption text-muted" data-testid="connect-region">
+        {preview.requestRegion
+          ? w("console.website.widgets.connect.ask.region", {
+              region: isolated(preview.requestRegion),
+            })
+          : w("console.website.widgets.connect.ask.regionUnknown")}
+      </p>
+      <Checkbox isDisabled={busy} isSelected={showName} onChange={setShowName}>
+        <Checkbox.Content className="flex items-start gap-2">
+          <Checkbox.Control className="mt-0.5">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="flex flex-col gap-1">
+            <Label className="type-small">
+              {w("console.website.widgets.connect.ask.showName")}
+            </Label>
+            <span className="type-caption text-muted">
+              {w("console.website.widgets.connect.ask.showNameHelp")}
+            </span>
+          </span>
+        </Checkbox.Content>
+      </Checkbox>
       {limit ? (
         <Notice
           actions={
@@ -271,7 +296,7 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
           onPress={() => {
             setLimit(false);
             approve.mutate(
-              { code },
+              { code, showApproverName: showName },
               {
                 onError: (e) => {
                   if (stableErrorCode(e) === "marketing_widget_key_limit") setLimit(true);

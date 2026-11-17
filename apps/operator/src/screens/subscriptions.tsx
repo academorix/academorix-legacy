@@ -6,6 +6,7 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import { BillingLabel } from "@/components/academy-state";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
@@ -13,7 +14,7 @@ import { ToneChip } from "@/components/tone-chip";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import { billingOf } from "@/lib/lifecycle";
-import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
+import { LoadError, Loading } from "@/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";
 
@@ -109,31 +110,28 @@ export function SubscriptionsScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.subs.note")}
-        title={t("ops.subs.title")}
+    <ListScreen
+      description={t("ops.subs.note")}
+      emptyText={t("ops.subs.empty")}
+      isEmpty={shown.length === 0}
+      kpis={
+        <KpiTiles>
+          {tiles.map((x) => (
+            <KpiTile key={x.id} hint={x.hint} label={x.label} value={x.value} />
+          ))}
+        </KpiTiles>
+      }
+      query={q}
+      search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
+      title={t("ops.subs.title")}
+    >
+      <OpsGrid<OperatorSubscription>
+        aria-label={t("ops.subs.title")}
+        columns={columns}
+        contentClassName="min-w-[960px]"
+        data={shown}
+        getRowId={(s) => s.tenantId}
       />
-      <KpiTiles>
-        {tiles.map((x) => (
-          <KpiTile key={x.id} hint={x.hint} label={x.label} value={x.value} />
-        ))}
-      </KpiTiles>
-      <Toolbar>
-        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
-      </Toolbar>
-      {shown.length === 0 ? (
-        <Empty>{t("ops.subs.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorSubscription>
-          aria-label={t("ops.subs.title")}
-          columns={columns}
-          contentClassName="min-w-[960px]"
-          data={shown}
-          getRowId={(s) => s.tenantId}
-        />
-      )}
-    </div>
+    </ListScreen>
   );
 }

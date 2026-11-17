@@ -43,6 +43,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { ConfirmDialog } from "../crud/confirm-dialog";
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
@@ -318,11 +319,13 @@ function RetryPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const retry = useRetryMatchAnalysis();
   const remove = useDeleteVideoMatch();
+  const [asking, setAsking] = useState(false);
   const kept = m.videoState === "stored";
   // The video is gone (30 days): the way on is to delete this analysis and start a new one.
   const deleteIt = async () => {
     try {
       await remove.mutateAsync({ id: m.id });
+      setAsking(false);
       notify.success(t("console.video.retry.deleted"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.video.retry.deleteFailed"));
@@ -346,10 +349,20 @@ function RetryPanel({ match: m }: { match: VideoMatchView }) {
           {t("console.video.retry.action")}
         </Button>
       ) : (
-        <Button isPending={remove.isPending} variant="secondary" onPress={() => void deleteIt()}>
+        <Button variant="secondary" onPress={() => setAsking(true)}>
           {t("console.video.retry.delete")}
         </Button>
       )}
+      <ConfirmDialog
+        isOpen={asking}
+        spec={{
+          title: t("console.video.retry.confirmTitle"),
+          body: t("console.video.retry.confirmBody"),
+          confirmLabel: t("console.video.retry.delete"),
+        }}
+        onConfirm={() => deleteIt()}
+        onOpenChange={setAsking}
+      />
     </Panel>
   );
 }

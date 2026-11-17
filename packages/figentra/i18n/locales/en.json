@@ -7671,6 +7671,8 @@
   "console.video.retry.body": "The analysis couldn't finish. The video is still kept, so you can try again. It is tried at most three times.",
   "console.video.retry.failed": "The analysis could not be started again. Try again in a moment.",
   "console.video.retry.gone": "The analysis couldn't finish and the video is no longer kept (it is removed 30 days after upload). Delete this analysis, then start a new one with the video.",
+  "console.video.retry.confirmTitle": "Delete this analysis?",
+  "console.video.retry.confirmBody": "The analysis and its numbers are removed for good. You can then start a new one with the video.",
   "console.video.retry.delete": "Delete this analysis",
   "console.video.retry.deleted": "The analysis was deleted. You can start a new one.",
   "console.video.retry.deleteFailed": "The analysis could not be deleted. Try again in a moment.",

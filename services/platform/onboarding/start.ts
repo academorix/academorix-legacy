@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: start, part of this unit.
+// Boundary: what start declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { isJourneyId, type JourneyId } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 

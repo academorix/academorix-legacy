@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: internal, part of this unit.
+// Boundary: what internal declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";

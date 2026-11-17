@@ -1,683 +1,708 @@
 {
   "service": "insights/assistant",
-  "reviewed": null,
-  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "capabilities",
+      "summary": "The assistant's capability catalogue and entry points: one-shot runs over the allow-listed context of the owning services, the output checks, the saved-prompt interest, waitlist and requests, the availability read, and the service's tables.",
+      "pii": [
+        "Asker's user id",
+        "Prompt text (may name a child)",
+        "Page route + record kind + record id",
+        "Launch-list membership",
+        "Capability context (first names",
+        "Billing context (`family.billing`",
+        "Onboarding guide message"
+      ]
+    },
+    {
+      "name": "drafts",
+      "summary": "The stored AI drafts with their output-check results, the asker's feedback on them, and the operator's counts-only feedback review.",
+      "pii": [
+        "AI draft text (may name a child)",
+        "Draft feedback (verdict, note)",
+        "Operator feedback review"
+      ]
+    },
+    {
+      "name": "chat",
+      "summary": "The console chat: the v1 answer and the v2 tool-calling agent with record handles, question pauses, write approval cards, answer blocks, web turns and Studio and video facts, all read as the caller.",
+      "pii": [
+        "Chat history",
+        "Chat agent paused question",
+        "Chat agent answers (protocol v2)",
+        "Pending write confirmations",
+        "Web questions",
+        "Coach Studio board facts",
+        "\"Ask about this match\" facts",
+        "Web answer fingerprints",
+        "UI actions"
+      ]
+    },
+    {
+      "name": "threads",
+      "summary": "Saved conversations behind the ai.threads flag: the thread store, titles, what each turn writes, the owner-only reads and the clean-up of messages about children whose consent was withdrawn.",
+      "pii": ["Saved conversations (`ai.threads`"]
+    },
+    {
+      "name": "ai_consent",
+      "summary": "The rules that decide whether Academorix AI may touch a person: the per-child AI consent read from safety, no AI for athletes under 18, no AI for excluded roles, and the deletion of drafts when consent is withdrawn.",
+      "pii": ["AI draft text (may name a child)"]
+    },
+    {
+      "name": "sidekick",
+      "summary": "The member's Sidekick controls: AI permissions and presets, the academy's AI ceiling, tone, length, language and dictation preferences, and the AI hint counters, with their settings keys.",
+      "pii": ["Sidekick preferences", "AI hint counters", "AI permissions", "Academy AI ceiling"]
+    },
+    {
+      "name": "connectors",
+      "summary": "Outside assistants: the consent screen, the grants with hashed tokens, and the MCP endpoint whose billing and booking tools need a scope, the child's AI consent and a confirmed write.",
+      "pii": ["Outside assistant consents", "Pending write confirmations"]
+    },
+    {
+      "name": "guides",
+      "summary": "Saved AI guides: steps checked against the app manifest and special-category words, curated by owners and admins and narrowed per reader to the steps they may follow.",
+      "pii": ["Saved AI guides"]
+    },
+    {
+      "name": "help",
+      "summary": "Help answers: the in-product help corpus the chat adds to how-to questions, the question classifier, and the public website help chat with no account and no stored text.",
+      "pii": ["Help corpus"]
+    },
+    {
+      "name": "match_reports",
+      "summary": "Match Day AI reports per role: allow-listed match facts, coach-approved drafts, the family view of approved reports and their retention.",
+      "pii": ["Match facts (Match Day", "Match reports (coach"]
+    },
+    {
+      "name": "stories",
+      "summary": "Auto story drafts from matches and awards: consented tags and captions per locale, the coach's approval queue and the hand-off to community.",
+      "pii": ["Story drafts (auto stories"]
+    },
+    {
+      "name": "workflows",
+      "summary": "Scheduled AI workflows (coach brief, family weekly, term reports): opt-ins, the per-period run record, runs as the opted-in member and the member's own jobs list.",
+      "pii": [
+        "Scheduled workflow opt-ins",
+        "Scheduled workflow runs",
+        "Morning brief / weekly summary text"
+      ]
+    },
+    {
+      "name": "data_lifecycle",
+      "summary": "Retention and erasure: the cron jobs and purges of prompts, drafts, threads, runs, grants, stories and match reports, the account-erasure subscription, and the demo-world seed and purge endpoints.",
+      "pii": ["Tenant ids the retention job visits"]
+    }
+  ],
   "moves": [
     {
-      "from": "agent/approval-edit.ts",
-      "to": "src/modules/assistant/functions/approval-edit.function.ts"
-    },
-    {
-      "from": "agent/ask-options.ts",
-      "to": "src/modules/assistant/functions/ask-options.function.ts"
-    },
-    {
-      "from": "agent/handles.ts",
-      "to": "src/modules/assistant/functions/handles.function.ts"
-    },
-    {
-      "from": "agent/instructions.ts",
-      "to": "src/modules/assistant/functions/instructions.function.ts"
-    },
-    {
-      "from": "agent/local-answers.ts",
-      "to": "src/modules/assistant/functions/local-answers.function.ts"
-    },
-    {
-      "from": "agent/profile.ts",
-      "to": "src/modules/assistant/functions/profile.function.ts"
-    },
-    {
-      "from": "agent/rows.ts",
-      "to": "src/modules/assistant/functions/rows.function.ts"
-    },
-    {
-      "from": "agent/studio-boards.ts",
-      "to": "src/modules/assistant/functions/studio-boards.function.ts"
-    },
-    {
-      "from": "agent/tools/athlete-rule.ts",
-      "to": "src/modules/assistant/functions/athlete-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/athlete.ts",
-      "to": "src/modules/assistant/functions/athlete.function.ts"
-    },
-    {
-      "from": "agent/tools/billing.ts",
-      "to": "src/modules/assistant/functions/billing.function.ts"
-    },
-    {
-      "from": "agent/tools/booking-rule.ts",
-      "to": "src/modules/assistant/functions/booking-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/coach-rule.ts",
-      "to": "src/modules/assistant/functions/coach-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/coach.ts",
-      "to": "src/modules/assistant/functions/coach.function.ts"
-    },
-    {
-      "from": "agent/tools/family-rule.ts",
-      "to": "src/modules/assistant/functions/family-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/family.ts",
-      "to": "src/modules/assistant/functions/family.function.ts"
-    },
-    {
-      "from": "agent/tools/finance-rule.ts",
-      "to": "src/modules/assistant/functions/finance-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/finance.ts",
-      "to": "src/modules/assistant/functions/finance.function.ts"
-    },
-    {
-      "from": "agent/tools/guide.ts",
-      "to": "src/modules/assistant/functions/guide.function.ts"
-    },
-    {
-      "from": "agent/tools/index.ts",
-      "to": "src/modules/assistant/functions/index.function.ts"
-    },
-    {
-      "from": "agent/tools/names.ts",
-      "to": "src/modules/assistant/functions/names.function.ts"
-    },
-    {
-      "from": "agent/tools/owner-rule.ts",
-      "to": "src/modules/assistant/functions/owner-rule.function.ts"
-    },
-    {
-      "from": "agent/tools/owner.ts",
-      "to": "src/modules/assistant/functions/owner.function.ts"
-    },
-    {
-      "from": "agent/tools/read.ts",
-      "to": "src/modules/assistant/functions/read.function.ts"
-    },
-    {
-      "from": "agent/tools/studio.ts",
-      "to": "src/modules/assistant/functions/studio.function.ts"
-    },
-    {
-      "from": "agent/tools/ui.ts",
-      "to": "src/modules/assistant/functions/ui.function.ts"
-    },
-    {
-      "from": "agent/tools/video-ask.ts",
-      "to": "src/modules/assistant/functions/video-ask.function.ts"
-    },
-    {
-      "from": "agent/tools/video.ts",
-      "to": "src/modules/assistant/functions/video.function.ts"
-    },
-    {
-      "from": "agent/tools/write-audit.ts",
-      "to": "src/modules/assistant/functions/write-audit.function.ts"
-    },
-    {
-      "from": "agent/turn.ts",
-      "to": "src/modules/assistant/functions/turn.function.ts"
-    },
-    {
-      "from": "agent/types.ts",
-      "to": "src/modules/assistant/functions/types.function.ts"
-    },
-    {
-      "from": "agent/video-ask-facts.ts",
-      "to": "src/modules/assistant/functions/video-ask-facts.function.ts"
-    },
-    {
-      "from": "agent/web-turn.ts",
-      "to": "src/modules/assistant/functions/web-turn.function.ts"
-    },
-    {
-      "from": "ai-access-log.ts",
-      "to": "src/modules/assistant/services/ai-access-log.service.ts"
-    },
-    {
-      "from": "ai-consent-rule.ts",
-      "to": "src/modules/assistant/functions/ai-consent-rule.function.ts"
-    },
-    {
-      "from": "ai-consent.ts",
-      "to": "src/modules/assistant/functions/ai-consent.function.ts"
-    },
-    {
       "from": "api.ts",
-      "to": "src/modules/assistant/actions/assistant.action.ts"
-    },
-    {
-      "from": "blocks.ts",
-      "to": "src/modules/assistant/functions/blocks.function.ts"
-    },
-    {
-      "from": "capabilities.ts",
-      "to": "src/modules/assistant/functions/capabilities.function.ts"
-    },
-    {
-      "from": "chat-agent.ts",
-      "to": "src/modules/assistant/services/chat-agent.service.ts"
-    },
-    {
-      "from": "chat-dispatch.ts",
-      "to": "src/modules/assistant/functions/chat-dispatch.function.ts"
-    },
-    {
-      "from": "chat.ts",
-      "to": "src/modules/assistant/actions/chat.action.ts"
-    },
-    {
-      "from": "checks.ts",
-      "to": "src/modules/assistant/functions/checks.function.ts"
-    },
-    {
-      "from": "confirm-rule.ts",
-      "to": "src/modules/assistant/functions/confirm-rule.function.ts"
-    },
-    {
-      "from": "confirmations.ts",
-      "to": "src/modules/assistant/services/confirmations.service.ts"
-    },
-    {
-      "from": "connectors.ts",
-      "to": "src/modules/assistant/actions/connectors.action.ts"
-    },
-    {
-      "from": "consent-withdrawal.ts",
-      "to": "src/modules/assistant/listeners/consent-withdrawal.listener.ts"
-    },
-    {
-      "from": "context.ts",
-      "to": "src/modules/assistant/functions/context.function.ts"
-    },
-    {
-      "from": "demo-data.ts",
-      "to": "src/database/seeders/demo-data.seeder.ts"
-    },
-    {
-      "from": "demo-purge.ts",
-      "to": "src/database/seeders/demo-purge.seeder.ts"
-    },
-    {
-      "from": "demo-world.ts",
-      "to": "src/modules/assistant/actions/demo-world.action.ts"
-    },
-    {
-      "from": "drafts.ts",
-      "to": "src/modules/assistant/actions/drafts.action.ts"
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/assistant/models/entities.model.ts"
-    },
-    {
-      "from": "evals/cases/approval.json",
-      "to": "src/modules/assistant/assets/approval.json"
-    },
-    {
-      "from": "evals/cases/ask-limits.json",
-      "to": "src/modules/assistant/assets/ask-limits.json"
-    },
-    {
-      "from": "evals/cases/blocks.json",
-      "to": "src/modules/assistant/assets/blocks.json"
-    },
-    {
-      "from": "evals/cases/consent.json",
-      "to": "src/modules/assistant/assets/consent.json"
-    },
-    {
-      "from": "evals/cases/help.json",
-      "to": "src/modules/assistant/assets/help.json"
-    },
-    {
-      "from": "evals/cases/languages.json",
-      "to": "src/modules/assistant/assets/languages.json"
-    },
-    {
-      "from": "evals/cases/minors.json",
-      "to": "src/modules/assistant/assets/minors.json"
-    },
-    {
-      "from": "evals/cases/persona-athlete.json",
-      "to": "src/modules/assistant/assets/persona-athlete.json"
-    },
-    {
-      "from": "evals/cases/persona-coach.json",
-      "to": "src/modules/assistant/assets/persona-coach.json"
-    },
-    {
-      "from": "evals/cases/persona-family.json",
-      "to": "src/modules/assistant/assets/persona-family.json"
-    },
-    {
-      "from": "evals/cases/persona-finance.json",
-      "to": "src/modules/assistant/assets/persona-finance.json"
-    },
-    {
-      "from": "evals/cases/persona-owner.json",
-      "to": "src/modules/assistant/assets/persona-owner.json"
-    },
-    {
-      "from": "evals/cases/safeguarding.json",
-      "to": "src/modules/assistant/assets/safeguarding.json"
-    },
-    {
-      "from": "evals/cases/studio.json",
-      "to": "src/modules/assistant/assets/studio.json"
-    },
-    {
-      "from": "evals/cases/web-mode.json",
-      "to": "src/modules/assistant/assets/web-mode.json"
-    },
-    {
-      "from": "evals/harness.ts",
-      "to": "src/modules/assistant/functions/harness.function.ts"
-    },
-    {
-      "from": "evals/live.ts",
-      "to": "src/modules/assistant/functions/live.function.ts"
-    },
-    {
-      "from": "evals/persona-world.ts",
-      "to": "src/modules/assistant/functions/persona-world.function.ts"
-    },
-    {
-      "from": "evals/run-live.mjs",
-      "to": "src/modules/assistant/assets/run-live.mjs"
-    },
-    {
-      "from": "generated/help-corpus.ts",
-      "to": "src/modules/assistant/functions/help-corpus.function.ts"
-    },
-    {
-      "from": "generated/public-help-corpus.ts",
-      "to": "src/modules/assistant/functions/public-help-corpus.function.ts"
-    },
-    {
-      "from": "guides.ts",
-      "to": "src/modules/assistant/actions/guides.action.ts"
-    },
-    {
-      "from": "help-corpus-build.ts",
-      "to": "src/modules/assistant/functions/help-corpus-build.function.ts"
-    },
-    {
-      "from": "help.ts",
-      "to": "src/modules/assistant/functions/help.function.ts"
-    },
-    {
-      "from": "hints.ts",
-      "to": "src/modules/assistant/actions/hints.action.ts"
-    },
-    {
-      "from": "jobs.ts",
-      "to": "src/modules/assistant/services/jobs.service.ts"
-    },
-    {
-      "from": "match-context.ts",
-      "to": "src/modules/assistant/functions/match-context.function.ts"
-    },
-    {
-      "from": "match-report-retention.ts",
-      "to": "src/modules/assistant/actions/match-report-retention.action.ts"
-    },
-    {
-      "from": "match-reports.ts",
-      "to": "src/modules/assistant/actions/match-reports.action.ts"
-    },
-    {
-      "from": "mcp.ts",
-      "to": "src/modules/assistant/actions/mcp.action.ts"
-    },
-    {
-      "from": "member-erasure.ts",
-      "to": "src/modules/assistant/listeners/member-erasure.listener.ts"
-    },
-    {
-      "from": "minors-rule.ts",
-      "to": "src/modules/assistant/functions/minors-rule.function.ts"
-    },
-    {
-      "from": "minors.ts",
-      "to": "src/modules/assistant/functions/minors.function.ts"
-    },
-    {
-      "from": "operator-feedback-wire.ts",
-      "to": "src/contracts/types/operator-feedback-wire.type.ts"
-    },
-    {
-      "from": "operator-feedback.ts",
-      "to": "src/modules/assistant/actions/operator-feedback.action.ts"
-    },
-    {
-      "from": "permissions.ts",
-      "to": "src/modules/assistant/actions/permissions.action.ts"
-    },
-    {
-      "from": "preferences.ts",
-      "to": "src/modules/assistant/actions/preferences.action.ts"
-    },
-    {
-      "from": "public-help-build.ts",
-      "to": "src/modules/assistant/functions/public-help-build.function.ts"
-    },
-    {
-      "from": "public-help-rule.ts",
-      "to": "src/modules/assistant/functions/public-help-rule.function.ts"
-    },
-    {
-      "from": "public-help.ts",
-      "to": "src/modules/assistant/actions/public-help.action.ts"
-    },
-    {
-      "from": "question-kind.ts",
-      "to": "src/modules/assistant/functions/question-kind.function.ts"
-    },
-    {
-      "from": "retention.ts",
-      "to": "src/modules/assistant/actions/retention.action.ts"
-    },
-    {
-      "from": "role-rule.ts",
-      "to": "src/modules/assistant/functions/role-rule.function.ts"
+      "to": "src/modules/capabilities/actions/assistant.action.ts",
+      "purpose": "Declares the saved-prompt endpoints (interest, waitlist, own requests) and the availability read that tells the app which Academorix AI features the academy, the platform and the caller's grants allow."
     },
     {
       "from": "run.ts",
-      "to": "src/modules/assistant/actions/run.action.ts"
+      "to": "src/modules/capabilities/actions/run.action.ts",
+      "purpose": "Declares POST /assistant/run: checks consent, age, role and permission, builds the allow-listed context, asks the AI engine, checks the output and stores the draft."
     },
     {
-      "from": "settings.ts",
-      "to": "src/modules/assistant/assistant.settings.ts"
+      "from": "capabilities.ts",
+      "to": "src/modules/capabilities/services/capabilities.service.ts",
+      "purpose": "Holds the capability catalogue (ids, flags, task text, system and user prompts, locales) and the helpers that build a capability's prompt, with the context builders that read the caller's session and the owning services."
     },
     {
-      "from": "stories/api.ts",
-      "to": "src/modules/assistant/actions/assistant.action-2.ts"
+      "from": "checks.ts",
+      "to": "src/modules/capabilities/functions/checks.function.ts",
+      "purpose": "Checks a model draft for special-category vocabulary the model was not sent, rating phrases and the wrong language, and returns the DraftChecks stored with the draft."
     },
     {
-      "from": "stories/community.ts",
-      "to": "src/modules/assistant/functions/community.function.ts"
-    },
-    {
-      "from": "stories/generator.ts",
-      "to": "src/modules/assistant/services/generator.service.ts"
-    },
-    {
-      "from": "stories/retention.ts",
-      "to": "src/modules/assistant/actions/retention.action-2.ts"
-    },
-    {
-      "from": "stories/subscribers.ts",
-      "to": "src/modules/assistant/listeners/subscribers.listener.ts"
-    },
-    {
-      "from": "thread-retention.ts",
-      "to": "src/modules/assistant/actions/thread-retention.action.ts"
-    },
-    {
-      "from": "thread-turns.ts",
-      "to": "src/modules/assistant/functions/thread-turns.function.ts"
-    },
-    {
-      "from": "threads.ts",
-      "to": "src/modules/assistant/actions/threads.action.ts"
-    },
-    {
-      "from": "title.ts",
-      "to": "src/modules/assistant/functions/title.function.ts"
-    },
-    {
-      "from": "workflows/api.ts",
-      "to": "src/modules/assistant/actions/assistant.action-3.ts"
-    },
-    {
-      "from": "workflows/jobs.ts",
-      "to": "src/modules/assistant/queries/jobs.query.ts"
-    },
-    {
-      "from": "workflows/rules.ts",
-      "to": "src/modules/assistant/functions/rules.function.ts"
-    },
-    {
-      "from": "workflows/runner.ts",
-      "to": "src/modules/assistant/actions/runner.action.ts"
-    },
-    {
-      "from": "workflows/term-reports-rule.ts",
-      "to": "src/modules/assistant/functions/term-reports-rule.function.ts"
-    },
-    {
-      "from": "workflows/term-reports.ts",
-      "to": "src/modules/assistant/actions/term-reports.action.ts"
-    },
-    {
-      "from": "agent/approval-edit.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/approval-edit.function.test.ts"
-    },
-    {
-      "from": "agent/instructions.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/instructions.function.test.ts"
-    },
-    {
-      "from": "agent/profile.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/profile.function.test.ts"
-    },
-    {
-      "from": "agent/rows.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/rows.function.test.ts"
-    },
-    {
-      "from": "agent/studio.test.ts",
-      "to": "src/__tests__/studio.test.ts"
-    },
-    {
-      "from": "agent/tools/booking-rule.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/booking-rule.function.test.ts"
-    },
-    {
-      "from": "agent/tools/persona-rules.test.ts",
-      "to": "src/__tests__/persona-rules.test.ts"
-    },
-    {
-      "from": "agent/tools.test.ts",
-      "to": "src/__tests__/tools.test.ts"
-    },
-    {
-      "from": "agent/turn.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/turn.function.test.ts"
-    },
-    {
-      "from": "agent/ui.test.ts",
-      "to": "src/__tests__/ui.test.ts"
-    },
-    {
-      "from": "agent/video-ask-facts.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/video-ask-facts.function.test.ts"
-    },
-    {
-      "from": "agent/web-turn.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/web-turn.function.test.ts"
-    },
-    {
-      "from": "ai-consent-rule.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/ai-consent-rule.function.test.ts"
-    },
-    {
-      "from": "availability-features.test.ts",
-      "to": "src/__tests__/availability-features.test.ts"
-    },
-    {
-      "from": "billing.test.ts",
-      "to": "src/__tests__/billing.test.ts"
-    },
-    {
-      "from": "blocks.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/blocks.function.test.ts"
-    },
-    {
-      "from": "builders-consent.test.ts",
-      "to": "src/__tests__/builders-consent.test.ts"
-    },
-    {
-      "from": "chat-agent.test.ts",
-      "to": "src/modules/assistant/services/__tests__/chat-agent.service.test.ts"
-    },
-    {
-      "from": "chat-dispatch.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/chat-dispatch.function.test.ts"
-    },
-    {
-      "from": "chat.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/chat.action.test.ts"
+      "from": "entities.ts",
+      "to": "src/modules/capabilities/models/entities.model.ts",
+      "purpose": "Defines the MikroORM entities and inferred row types for requests, waitlist, drafts, feedback, threads, messages, workflow opt-ins and runs, connector grants, saved guides, match reports and story drafts."
     },
     {
       "from": "checks.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/checks.function.test.ts"
-    },
-    {
-      "from": "confirm-rule.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/confirm-rule.function.test.ts"
-    },
-    {
-      "from": "connectors.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/connectors.action.test.ts"
-    },
-    {
-      "from": "erasure.test.ts",
-      "to": "src/__tests__/erasure.test.ts"
-    },
-    {
-      "from": "evals/evals.test.ts",
-      "to": "src/__tests__/evals.test.ts"
-    },
-    {
-      "from": "evals/live.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/live.function.test.ts"
-    },
-    {
-      "from": "guides.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/guides.action.test.ts"
-    },
-    {
-      "from": "help-corpus.test.ts",
-      "to": "src/__tests__/help-corpus.test.ts"
-    },
-    {
-      "from": "hints.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/hints.action.test.ts"
-    },
-    {
-      "from": "isolation.test.ts",
-      "to": "src/__tests__/isolation.test.ts"
-    },
-    {
-      "from": "match-reports.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/match-reports.action.test.ts"
-    },
-    {
-      "from": "mcp.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/mcp.action.test.ts"
-    },
-    {
-      "from": "migrations.test.ts",
-      "to": "src/__tests__/migrations.test.ts"
-    },
-    {
-      "from": "minors-access.test.ts",
-      "to": "src/__tests__/minors-access.test.ts"
-    },
-    {
-      "from": "minors.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/minors.function.test.ts"
-    },
-    {
-      "from": "operator-feedback.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/operator-feedback.action.test.ts"
-    },
-    {
-      "from": "permissions.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/permissions.action.test.ts"
-    },
-    {
-      "from": "preferences.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/preferences.action.test.ts"
-    },
-    {
-      "from": "public-help-corpus.test.ts",
-      "to": "src/__tests__/public-help-corpus.test.ts"
-    },
-    {
-      "from": "public-help.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/public-help.action.test.ts"
-    },
-    {
-      "from": "question-kind.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/question-kind.function.test.ts"
+      "to": "src/modules/capabilities/functions/__tests__/checks.function.test.ts",
+      "purpose": "Tests the output checks: special-category terms, rating phrases, language and held drafts."
     },
     {
       "from": "run.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/run.action.test.ts"
+      "to": "src/modules/capabilities/actions/__tests__/run.action.test.ts",
+      "purpose": "Tests capability runs end to end: allow-listed context, consent, refusals, idempotency, held drafts and storage."
     },
     {
-      "from": "stories/community-contract.test.ts",
-      "to": "src/__tests__/community-contract.test.ts"
+      "from": "availability-features.test.ts",
+      "to": "src/__tests__/availability-features.test.ts",
+      "purpose": "Tests the availability read and the academy feature ceiling against the flags, the academy switch and the caller's permissions."
     },
     {
-      "from": "stories/stories.test.ts",
-      "to": "src/__tests__/stories.test.ts"
-    },
-    {
-      "from": "thread-turns.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/thread-turns.function.test.ts"
-    },
-    {
-      "from": "title.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/title.function.test.ts"
-    },
-    {
-      "from": "video-ask.test.ts",
-      "to": "src/__tests__/video-ask.test.ts"
-    },
-    {
-      "from": "video-summary-flag.test.ts",
-      "to": "src/__tests__/video-summary-flag.test.ts"
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant and owner isolation of every assistant table and endpoint."
     },
     {
       "from": "video-summary.test.ts",
-      "to": "src/__tests__/video-summary.test.ts"
+      "to": "src/__tests__/video-summary.test.ts",
+      "purpose": "Tests that the video match summary capability and its tool are declared."
     },
     {
-      "from": "workflows/jobs.test.ts",
-      "to": "src/modules/assistant/queries/__tests__/jobs.query.test.ts"
+      "from": "video-summary-flag.test.ts",
+      "to": "src/__tests__/video-summary-flag.test.ts",
+      "purpose": "Tests the video match summary against its flag, the data region and the minors rule."
     },
     {
-      "from": "workflows/rules.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/rules.function.test.ts"
+      "from": "video-ask.test.ts",
+      "to": "src/__tests__/video-ask.test.ts",
+      "purpose": "Tests the Ask about this match tool against the flag, the region, consent and the coach's team."
     },
     {
-      "from": "workflows/term-reports-rule.test.ts",
-      "to": "src/modules/assistant/functions/__tests__/term-reports-rule.function.test.ts"
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that a tenant-erasure request removes every assistant table's rows and reports its receipt."
     },
     {
-      "from": "workflows/term-reports.test.ts",
-      "to": "src/modules/assistant/actions/__tests__/term-reports.action.test.ts"
+      "from": "drafts.ts",
+      "to": "src/modules/drafts/actions/drafts.action.ts",
+      "purpose": "Declares the asker-only draft read and feedback endpoints, saves a draft with its checks, and purges drafts after 90 days."
+    },
+    {
+      "from": "operator-feedback.ts",
+      "to": "src/modules/drafts/actions/operator-feedback.action.ts",
+      "purpose": "Declares the operator feedback review: counts of thumbs and reasons per capability, model and price version, and rated-down drafts only inside a support session."
+    },
+    {
+      "from": "operator-feedback-wire.ts",
+      "to": "src/contracts/types/operator-feedback.type.ts",
+      "purpose": "Types of the operator feedback answer that support reads through the assistant client."
+    },
+    {
+      "from": "operator-feedback.test.ts",
+      "to": "src/modules/drafts/actions/__tests__/operator-feedback.action.test.ts",
+      "purpose": "Tests that operators see counts only and that draft text is readable only inside a support session, audited."
+    },
+    {
+      "from": "chat.ts",
+      "to": "src/modules/chat/actions/chat.action.ts",
+      "purpose": "Declares the /assistant/chat stream endpoint and the v1 answer path: builds the chat prompt, calls the AI engine and returns a checked answer."
+    },
+    {
+      "from": "chat-agent.ts",
+      "to": "src/modules/chat/services/chat-agent.service.ts",
+      "purpose": "Runs the v2 chat agent over the socket: the model loop with tools, paused questions and approvals kept in the cache, saved threads, preferences, web turns and hints."
+    },
+    {
+      "from": "chat-dispatch.ts",
+      "to": "src/modules/chat/functions/chat-dispatch.function.ts",
+      "purpose": "Decides which chat frame starts a v2 turn and routes the in-frames (answer, approve, deny, cancel, regenerate) of the chat socket."
+    },
+    {
+      "from": "blocks.ts",
+      "to": "src/modules/chat/functions/blocks.function.ts",
+      "purpose": "Defines the answer-block wire types and resolves show_blocks catalogue blocks from the tools' raw results."
+    },
+    {
+      "from": "confirmations.ts",
+      "to": "src/modules/chat/services/confirmations.service.ts",
+      "purpose": "Issues, consumes and drops single-use write confirmations in the cache, atomically, for 15 minutes, shared by the chat approval card and the MCP tools."
+    },
+    {
+      "from": "confirm-rule.ts",
+      "to": "src/modules/chat/functions/confirm-rule.function.ts",
+      "purpose": "Holds the pure confirmation rules: canonical arguments, the binding a token must match, and the ConfirmedWrite proof a write must carry."
+    },
+    {
+      "from": "question-kind.ts",
+      "to": "src/modules/help/functions/question-kind.function.ts",
+      "purpose": "Classifies a question as help or records, on the small model tier, so the chat adds the help corpus only to how-to questions."
+    },
+    {
+      "from": "agent/turn.ts",
+      "to": "src/modules/chat/functions/agent-turn.function.ts",
+      "purpose": "The pure loop core of the chat agent: step limits, ask_user limits, write approval, blocks, handles and the frames a turn emits."
+    },
+    {
+      "from": "agent/types.ts",
+      "to": "src/modules/chat/schemas/agent.schema.ts",
+      "purpose": "Types of the agent: model and prompt shapes, tool context and output, and the approval preview."
+    },
+    {
+      "from": "agent/handles.ts",
+      "to": "src/modules/chat/services/handles.service.ts",
+      "purpose": "Holds the per-question record handles so the model never sees a record id, and maps a handle back to its record."
+    },
+    {
+      "from": "agent/instructions.ts",
+      "to": "src/modules/chat/functions/agent-instructions.function.ts",
+      "purpose": "Builds the agent's system text from the profile, the person's preferences and the enabled tools, with no token, id or client text in it."
+    },
+    {
+      "from": "agent/local-answers.ts",
+      "to": "src/modules/chat/functions/local-answers.function.ts",
+      "purpose": "Holds the fixed local answer for a question the assistant must not send to a model."
+    },
+    {
+      "from": "agent/profile.ts",
+      "to": "src/modules/chat/functions/agent-profile.function.ts",
+      "purpose": "Decides the agent's persona and which tools the caller is offered from their grants, permissions and the academy's switches."
+    },
+    {
+      "from": "agent/rows.ts",
+      "to": "src/modules/chat/functions/rows.function.ts",
+      "purpose": "Gives the rows of a tool result their handles and selects the tools a turn offers."
+    },
+    {
+      "from": "agent/studio-boards.ts",
+      "to": "src/modules/chat/functions/studio-boards.function.ts",
+      "purpose": "Reduces a coach's Studio boards to the allow-listed facts the my_boards tool may show, leaving out titles with special words."
+    },
+    {
+      "from": "agent/web-turn.ts",
+      "to": "src/modules/chat/functions/web-turn.function.ts",
+      "purpose": "Runs a web question alone with the engine's web search, with no records, history or tools, and fingerprints the answer."
+    },
+    {
+      "from": "agent/video-ask-facts.ts",
+      "to": "src/modules/chat/functions/video-ask-facts.function.ts",
+      "purpose": "Builds the Ask about this match facts from video analysis: events, clip ranges and consented, confirmed players only."
+    },
+    {
+      "from": "agent/approval-edit.ts",
+      "to": "src/modules/chat/functions/approval-edit.function.ts",
+      "purpose": "Decides where the person finishes a change by hand when they press Edit on an approval card."
+    },
+    {
+      "from": "chat.test.ts",
+      "to": "src/modules/chat/actions/__tests__/chat.action.test.ts",
+      "purpose": "Tests the chat endpoint's v1 answer path, prompt limits and held answers."
+    },
+    {
+      "from": "chat-agent.test.ts",
+      "to": "src/modules/chat/services/__tests__/chat-agent.service.test.ts",
+      "purpose": "Tests the v2 chat agent end to end: tools, questions, approvals, threads and the flag-off fallback."
+    },
+    {
+      "from": "chat-dispatch.test.ts",
+      "to": "src/modules/chat/functions/__tests__/chat-dispatch.function.test.ts",
+      "purpose": "Tests how chat frames are routed and which start a v2 turn."
+    },
+    {
+      "from": "blocks.test.ts",
+      "to": "src/modules/chat/functions/__tests__/blocks.function.test.ts",
+      "purpose": "Tests that blocks resolve only from catalogue names and tool results."
+    },
+    {
+      "from": "confirm-rule.test.ts",
+      "to": "src/modules/chat/functions/__tests__/confirm-rule.function.test.ts",
+      "purpose": "Tests confirmation binding, canonical arguments and the ConfirmedWrite proof."
+    },
+    {
+      "from": "agent/turn.test.ts",
+      "to": "src/modules/chat/functions/__tests__/agent-turn.function.test.ts",
+      "purpose": "Tests the agent loop rules: step and ask limits, approval, blocks and handles."
+    },
+    {
+      "from": "agent/approval-edit.test.ts",
+      "to": "src/modules/chat/functions/__tests__/approval-edit.function.test.ts",
+      "purpose": "Tests the route an approval card's Edit opens."
+    },
+    {
+      "from": "agent/instructions.test.ts",
+      "to": "src/modules/chat/functions/__tests__/agent-instructions.function.test.ts",
+      "purpose": "Tests the system text for each persona, preference and flag."
+    },
+    {
+      "from": "agent/profile.test.ts",
+      "to": "src/modules/chat/functions/__tests__/agent-profile.function.test.ts",
+      "purpose": "Tests which tools each persona and permission set is offered."
+    },
+    {
+      "from": "agent/rows.test.ts",
+      "to": "src/modules/chat/functions/__tests__/rows.function.test.ts",
+      "purpose": "Tests handles on tool rows and tool selection."
+    },
+    {
+      "from": "agent/video-ask-facts.test.ts",
+      "to": "src/modules/chat/functions/__tests__/video-ask-facts.function.test.ts",
+      "purpose": "Tests the match facts' consent and confirmation rules."
+    },
+    {
+      "from": "agent/web-turn.test.ts",
+      "to": "src/modules/chat/functions/__tests__/web-turn.function.test.ts",
+      "purpose": "Tests that a web turn carries no records, history or tools."
+    },
+    {
+      "from": "help.ts",
+      "to": "src/modules/help/functions/help.function.ts",
+      "purpose": "Chooses the help corpus text the chat adds when the how-to flag is on and the question asks how to use the app."
+    },
+    {
+      "from": "public-help.ts",
+      "to": "src/modules/help/actions/public-help.action.ts",
+      "purpose": "Declares the public help status and question endpoints for the website, with the per-visitor limit and no stored text."
+    },
+    {
+      "from": "public-help-rule.ts",
+      "to": "src/modules/help/functions/public-help-rule.function.ts",
+      "purpose": "Holds the public help rules: flag, limits, the visitor's salted day key, locales, system text and question cleaning."
+    },
+    {
+      "from": "public-help.test.ts",
+      "to": "src/modules/help/actions/__tests__/public-help.action.test.ts",
+      "purpose": "Tests the public help answer, its limit and the local answer for health or safeguarding questions."
+    },
+    {
+      "from": "question-kind.test.ts",
+      "to": "src/modules/help/functions/__tests__/question-kind.function.test.ts",
+      "purpose": "Tests how a question is classified as help or records."
+    },
+    {
+      "from": "threads.ts",
+      "to": "src/modules/threads/actions/threads.action.ts",
+      "purpose": "Declares the saved-conversation endpoints (list, read, rename, delete), the Postgres thread store and the withdrawn-consent clean-up."
+    },
+    {
+      "from": "thread-turns.ts",
+      "to": "src/modules/threads/functions/thread-turns.function.ts",
+      "purpose": "Holds the pure rules of what a v2 turn writes to its thread, over a store interface: opening, continuing, regenerating and placeholders."
+    },
+    {
+      "from": "title.ts",
+      "to": "src/modules/threads/functions/title.function.ts",
+      "purpose": "Builds and cleans thread titles: the first question's first 60 characters, the owner's rename, and the neutral title for a refused question."
+    },
+    {
+      "from": "thread-turns.test.ts",
+      "to": "src/modules/threads/functions/__tests__/thread-turns.function.test.ts",
+      "purpose": "Tests the thread turn rules over an in-memory store."
+    },
+    {
+      "from": "title.test.ts",
+      "to": "src/modules/threads/functions/__tests__/title.function.test.ts",
+      "purpose": "Tests title cutting, cleaning and refusal of special words."
+    },
+    {
+      "from": "ai-consent.ts",
+      "to": "src/modules/ai_consent/services/ai-consent.service.ts",
+      "purpose": "Reads each athlete's AI consent from safety on every call and refuses when the one athlete a request is about has no yes."
+    },
+    {
+      "from": "ai-consent-rule.ts",
+      "to": "src/modules/ai_consent/access/ai-consent.policy.ts",
+      "purpose": "The pure per-child consent rule: keep the items with a yes, count the rest, and detect or remove a child's name."
+    },
+    {
+      "from": "minors.ts",
+      "to": "src/modules/ai_consent/services/minors.service.ts",
+      "purpose": "Looks up whether the caller is an athlete under 18 and refuses them Academorix AI."
+    },
+    {
+      "from": "minors-rule.ts",
+      "to": "src/modules/ai_consent/access/minors.policy.ts",
+      "purpose": "The pure rule that an athlete under 18, or of unreadable age, gets no AI."
+    },
+    {
+      "from": "role-rule.ts",
+      "to": "src/modules/ai_consent/access/ai-role.policy.ts",
+      "purpose": "The pure rule listing the roles that get no AI (medical and safeguarding staff)."
+    },
+    {
+      "from": "consent-withdrawal.ts",
+      "to": "src/modules/ai_consent/listeners/consent-withdrawal.listener.ts",
+      "purpose": "Subscribes to consent-changed and deletes the stored drafts about a child when their AI consent is withdrawn."
+    },
+    {
+      "from": "ai-consent-rule.test.ts",
+      "to": "src/modules/ai_consent/access/__tests__/ai-consent.policy.test.ts",
+      "purpose": "Tests splitting by consent and name detection."
+    },
+    {
+      "from": "minors.test.ts",
+      "to": "src/modules/ai_consent/access/__tests__/minors.policy.test.ts",
+      "purpose": "Tests that athletes under 18 get no AI."
+    },
+    {
+      "from": "minors-access.test.ts",
+      "to": "src/__tests__/minors-access.test.ts",
+      "purpose": "Tests that every assistant endpoint refuses an athlete under 18."
+    },
+    {
+      "from": "permissions.ts",
+      "to": "src/modules/sidekick/actions/permissions.action.ts",
+      "purpose": "Declares the member's AI permissions and the academy's AI ceiling endpoints, and the check every capability and tool passes before it runs."
+    },
+    {
+      "from": "preferences.ts",
+      "to": "src/modules/sidekick/actions/preferences.action.ts",
+      "purpose": "Declares the Sidekick settings endpoints and reads the member's tone, length and reply language for the agent."
+    },
+    {
+      "from": "hints.ts",
+      "to": "src/modules/sidekick/actions/hints.action.ts",
+      "purpose": "Declares the AI hint counters and the per-item hint decision from the flag, the academy switch, grants and consent."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/sidekick/sidekick.settings.ts",
+      "purpose": "Declares the settings keys ai.permissions, ai.academy.features, ai.preferences and ai.hints.state with their defaults and validators."
+    },
+    {
+      "from": "permissions.test.ts",
+      "to": "src/modules/sidekick/actions/__tests__/permissions.action.test.ts",
+      "purpose": "Tests presets, switches, locked rows, the academy ceiling and the audit lines."
+    },
+    {
+      "from": "preferences.test.ts",
+      "to": "src/modules/sidekick/actions/__tests__/preferences.action.test.ts",
+      "purpose": "Tests reading and writing the Sidekick preferences as the caller."
+    },
+    {
+      "from": "hints.test.ts",
+      "to": "src/modules/sidekick/actions/__tests__/hints.action.test.ts",
+      "purpose": "Tests the hint counters and where a hint is allowed."
+    },
+    {
+      "from": "connectors.ts",
+      "to": "src/modules/connectors/actions/connectors.action.ts",
+      "purpose": "Declares the outside-assistant consent and grant endpoints, hashes the connector token and purges expired grants."
+    },
+    {
+      "from": "mcp.ts",
+      "to": "src/modules/connectors/actions/mcp.action.ts",
+      "purpose": "Declares the MCP endpoint for outside assistants: billing and booking tools gated by grant scope, AI consent and a confirmed write."
+    },
+    {
+      "from": "connectors.test.ts",
+      "to": "src/modules/connectors/actions/__tests__/connectors.action.test.ts",
+      "purpose": "Tests granting, listing, revoking, expiry and the audit lines of connector grants."
+    },
+    {
+      "from": "mcp.test.ts",
+      "to": "src/modules/connectors/actions/__tests__/mcp.action.test.ts",
+      "purpose": "Tests the MCP tools, scopes, consent and confirmed writes."
+    },
+    {
+      "from": "guides.ts",
+      "to": "src/modules/guides/actions/guides.action.ts",
+      "purpose": "Declares the saved AI guide endpoints: members read guides narrowed to steps they may follow, owners and admins save after the manifest and wording checks."
+    },
+    {
+      "from": "guides.test.ts",
+      "to": "src/modules/guides/actions/__tests__/guides.action.test.ts",
+      "purpose": "Tests saving, narrowing and the checks of saved guides."
+    },
+    {
+      "from": "match-reports.ts",
+      "to": "src/modules/match_reports/actions/match-reports.action.ts",
+      "purpose": "Declares the Match Day AI report endpoints: drafting per role, coach approval and discard, and the family view of approved reports."
+    },
+    {
+      "from": "match-context.ts",
+      "to": "src/modules/match_reports/services/match-context.service.ts",
+      "purpose": "Builds the allow-listed match facts for reports and half-time notes from the competition service, counting children without AI consent."
+    },
+    {
+      "from": "match-reports.test.ts",
+      "to": "src/modules/match_reports/actions/__tests__/match-reports.action.test.ts",
+      "purpose": "Tests drafting, approval, the injury rule and what a family sees."
+    },
+    {
+      "from": "stories/api.ts",
+      "to": "src/modules/stories/actions/stories.action.ts",
+      "purpose": "Declares the auto story draft endpoints: list, create, edit, approve and discard, with the photo-consent and special-word checks."
+    },
+    {
+      "from": "stories/generator.ts",
+      "to": "src/modules/stories/services/story-generator.service.ts",
+      "purpose": "Builds a story draft from a match or an award: the card, consented tags, captions per locale and the consent check."
+    },
+    {
+      "from": "stories/community.ts",
+      "to": "src/modules/stories/services/community-stories-client.service.ts",
+      "purpose": "Holds the community stories client approved drafts are handed to, wired by the community service and replaced by a fake in tests."
+    },
+    {
+      "from": "stories/subscribers.ts",
+      "to": "src/modules/stories/listeners/story-triggers.listener.ts",
+      "purpose": "Subscribes to match events and awards and starts the story drafts they trigger."
+    },
+    {
+      "from": "stories/stories.test.ts",
+      "to": "src/modules/stories/actions/__tests__/stories.action.test.ts",
+      "purpose": "Tests story drafts end to end: consent, captions, approval and hand-off."
+    },
+    {
+      "from": "stories/community-contract.test.ts",
+      "to": "src/modules/stories/services/__tests__/community-stories-client.service.test.ts",
+      "purpose": "Tests the community stories client contract with the fake."
+    },
+    {
+      "from": "workflows/api.ts",
+      "to": "src/modules/workflows/actions/workflows.action.ts",
+      "purpose": "Declares the workflow opt-in endpoints and the daily purge of run records."
+    },
+    {
+      "from": "workflows/runner.ts",
+      "to": "src/modules/workflows/actions/runner.action.ts",
+      "purpose": "Declares the internal endpoints that run a workflow for an opted-in member as that member, claiming the period's run row first."
+    },
+    {
+      "from": "workflows/term-reports.ts",
+      "to": "src/modules/workflows/actions/term-reports.action.ts",
+      "purpose": "Declares the operator-triggered term report run that drafts one report per consented athlete for each of their coaches."
+    },
+    {
+      "from": "workflows/jobs.ts",
+      "to": "src/modules/workflows/queries/jobs.query.ts",
+      "purpose": "Declares GET /assistant/jobs, the caller's own workflow runs for the Activity panel."
+    },
+    {
+      "from": "workflows/rules.ts",
+      "to": "src/modules/workflows/functions/rules.function.ts",
+      "purpose": "Holds the pure workflow rules: availability, periods, recipients and the push intents that name no child."
+    },
+    {
+      "from": "workflows/term-reports-rule.ts",
+      "to": "src/modules/workflows/functions/term-reports-rule.function.ts",
+      "purpose": "Holds the pure term report rules: eligible athletes, term keys and the facts a draft may use."
     },
     {
       "from": "workflows/workflows.test.ts",
-      "to": "src/__tests__/workflows.test.ts"
+      "to": "src/modules/workflows/actions/__tests__/workflows.action.test.ts",
+      "purpose": "Tests opt-in, availability and the scheduled runs."
+    },
+    {
+      "from": "workflows/jobs.test.ts",
+      "to": "src/modules/workflows/queries/__tests__/jobs.query.test.ts",
+      "purpose": "Tests that a member sees only their own runs."
+    },
+    {
+      "from": "workflows/rules.test.ts",
+      "to": "src/modules/workflows/functions/__tests__/rules.function.test.ts",
+      "purpose": "Tests the workflow rules."
+    },
+    {
+      "from": "workflows/term-reports-rule.test.ts",
+      "to": "src/modules/workflows/functions/__tests__/term-reports-rule.function.test.ts",
+      "purpose": "Tests the term report rules."
+    },
+    {
+      "from": "workflows/term-reports.test.ts",
+      "to": "src/modules/workflows/actions/__tests__/term-reports.action.test.ts",
+      "purpose": "Tests the term report run and its access-log line."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/data_lifecycle/listeners/jobs.listener.ts",
+      "purpose": "Declares the cron jobs of the service: the retention purges of drafts, prompts, threads, runs, grants, stories and match reports, and the daily coach brief and weekly family summary."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/data_lifecycle/actions/retention.action.ts",
+      "purpose": "Declares the purge of saved prompts after their retention period."
+    },
+    {
+      "from": "thread-retention.ts",
+      "to": "src/modules/data_lifecycle/actions/thread-retention.action.ts",
+      "purpose": "Declares the purge of saved conversations 90 days after their last message."
+    },
+    {
+      "from": "match-report-retention.ts",
+      "to": "src/modules/data_lifecycle/actions/match-report-retention.action.ts",
+      "purpose": "Declares the purge of match report drafts and of approved reports at their retain-until date, and the rule that sets it."
+    },
+    {
+      "from": "stories/retention.ts",
+      "to": "src/modules/data_lifecycle/actions/story-retention.action.ts",
+      "purpose": "Declares the purge of story drafts 90 days after creation."
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/data_lifecycle/listeners/member-erasure.listener.ts",
+      "purpose": "Subscribes to account-erased and removes the member's requests, drafts, threads, opt-ins, runs and grants in every academy."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/data_lifecycle/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo endpoint that reports the assistant's row counts for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/data_lifecycle/actions/demo-purge.action.ts",
+      "purpose": "Declares the private demo endpoints that purge a tenant's or a sample's assistant rows."
+    },
+    {
+      "from": "demo-world.ts",
+      "to": "src/modules/data_lifecycle/actions/demo-world.action.ts",
+      "purpose": "Declares the private demo endpoint that seeds drafts, threads and opt-ins into the demo academy."
     }
   ],
   "keep": [
     "audit-publish.ts",
     "cache.ts",
     "db.ts",
-    "encore.service.ts",
+    "orm.ts",
+    "support-recorder.ts",
     "erasure.ts",
+    "encore.service.ts",
+    "agent/tools/athlete-rule.ts",
+    "agent/tools/athlete.ts",
+    "agent/tools/billing.ts",
+    "agent/tools/booking-rule.test.ts",
+    "agent/tools/booking-rule.ts",
+    "agent/tools/coach-rule.ts",
+    "agent/tools/coach.ts",
+    "agent/tools/family-rule.ts",
+    "agent/tools/family.ts",
+    "agent/tools/finance-rule.ts",
+    "agent/tools/finance.ts",
+    "agent/tools/guide.ts",
+    "agent/tools/index.ts",
+    "agent/tools/names.ts",
+    "agent/tools/owner-rule.ts",
+    "agent/tools/owner.ts",
+    "agent/tools/persona-rules.test.ts",
+    "agent/tools/read.ts",
+    "agent/tools/studio.ts",
+    "agent/tools/ui.ts",
+    "agent/tools/video-ask.ts",
+    "agent/tools/video.ts",
+    "agent/tools/write-audit.ts",
+    "agent/ask-options.ts",
+    "agent/studio.test.ts",
+    "agent/tools.test.ts",
+    "agent/ui.test.ts",
+    "context.ts",
+    "ai-access-log.ts",
+    "help-corpus-build.ts",
+    "public-help-build.ts",
+    "help-corpus.test.ts",
+    "public-help-corpus.test.ts",
+    "generated/help-corpus.ts",
+    "generated/public-help-corpus.ts",
+    "evals/persona-world.ts",
+    "evals/run-live.mjs",
+    "evals/harness.ts",
+    "evals/live.test.ts",
+    "evals/live.ts",
+    "evals/evals.test.ts",
+    "evals/cases/safeguarding.json",
+    "evals/cases/languages.json",
+    "evals/cases/studio.json",
+    "evals/cases/approval.json",
+    "evals/cases/help.json",
+    "evals/cases/minors.json",
+    "evals/cases/ask-limits.json",
+    "evals/cases/persona-owner.json",
+    "evals/cases/persona-athlete.json",
+    "evals/cases/blocks.json",
+    "evals/cases/persona-family.json",
+    "evals/cases/web-mode.json",
+    "evals/cases/consent.json",
+    "evals/cases/persona-coach.json",
+    "evals/cases/persona-finance.json",
     "migrations/10_match_reports.up.sql",
     "migrations/11_story_drafts.up.sql",
     "migrations/12_term_report_optin.up.sql",
@@ -691,7 +716,9 @@
     "migrations/7_connector_grants.up.sql",
     "migrations/8_term_reports.up.sql",
     "migrations/9_saved_guides.up.sql",
-    "orm.ts",
-    "support-recorder.ts"
-  ]
+    "billing.test.ts",
+    "builders-consent.test.ts",
+    "migrations.test.ts"
+  ],
+  "stubs": []
 }

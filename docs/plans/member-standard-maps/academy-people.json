@@ -1,387 +1,529 @@
 {
   "service": "academy/people",
-  "reviewed": null,
-  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
-  "moves": [
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
     {
-      "from": "access.ts",
-      "to": "src/modules/people/services/access.service.ts"
+      "name": "athletes",
+      "summary": "The athlete record and everything read around it: profile, status, documents, guests, exports, search, who may see an athlete, the shared writes and read models, the topics people publishes and the internal reads other services use.",
+      "pii": [
+        "`athletes.first_name`, `last_name`, `date_of_birth`, `gender`, `photo_url`",
+        "`athletes.medical_notes`",
+        "`athletes.avatar`",
+        "`athletes.user_id`",
+        "`athlete_documents.number`",
+        "`athlete_documents.*`",
+        "`athlete_status_changes.reason`",
+        "`guest_visits.*`"
+      ]
     },
     {
-      "from": "account-export.ts",
-      "to": "src/modules/people/actions/account-export.action.ts"
+      "name": "guardians",
+      "summary": "Guardians, their links to athletes with consents, custody notes and preferences, households and the family's own views, and the erasure of a member's copies.",
+      "pii": [
+        "`guardians.*`",
+        "`guardian_links.custody_note`",
+        "`guardian_links.consents`, `consent_log`"
+      ]
+    },
+    {
+      "name": "family_invites",
+      "summary": "Family invites: sending, accepting, declining, resending and revoking them, holding them while the academy is not live, and the invite's text message.",
+      "pii": ["`family_invites.guardian_email`, `family_invite_inbox`"]
+    },
+    {
+      "name": "enrollment",
+      "summary": "Placing athletes on teams: enrollments, rosters, transfers with approval, custom attributes, season rollover and the team read model synced from structure.",
+      "pii": []
+    },
+    {
+      "name": "crm",
+      "summary": "The enrollment pipeline: leads and trial bookings, registration requests (signed-in and public), waitlists and offers with expiry, and the scheduled sweep.",
+      "pii": [
+        "`leads.contact`, `leads.child`",
+        "`registrations.guardian`",
+        "`registrations.child`, `guardian`",
+        "`waitlist_entries.child`, `offers.child`, `guardian_name`",
+        "`trial_bookings.child_name`"
+      ]
+    },
+    {
+      "name": "trials",
+      "summary": "Trial days: the Teams > Trials board, candidates, attendance, decisions, conversion to an athlete and the trial video consent.",
+      "pii": [
+        "`trial_candidates.child`",
+        "`trial_candidates.guardian`",
+        "`trial_candidates.video_consent`"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "athletes.ts",
+      "to": "src/modules/athletes/actions/athletes.action.ts",
+      "purpose": "The athlete endpoints: list, page, profile, timeline, atomic create, edit, status change, bulk, CSV import, archive, plus the import job runner and the create flow other files reuse."
     },
     {
       "from": "athlete-avatar.ts",
-      "to": "src/modules/people/actions/athlete-avatar.action.ts"
-    },
-    {
-      "from": "athletes.ts",
-      "to": "src/modules/people/actions/athletes.action.ts"
-    },
-    {
-      "from": "core.ts",
-      "to": "src/modules/people/services/core.service.ts"
-    },
-    {
-      "from": "crm/lead-events.ts",
-      "to": "src/modules/people/services/lead-events.service.ts"
-    },
-    {
-      "from": "crm/lead-unsubscribe.ts",
-      "to": "src/modules/people/actions/lead-unsubscribe.action.ts"
-    },
-    {
-      "from": "crm/leads.ts",
-      "to": "src/modules/people/actions/leads.action.ts"
-    },
-    {
-      "from": "crm/placing.ts",
-      "to": "src/modules/people/functions/placing.function.ts"
-    },
-    {
-      "from": "crm/registration-notices.ts",
-      "to": "src/modules/people/services/registration-notices.service.ts"
-    },
-    {
-      "from": "crm/registrations.ts",
-      "to": "src/modules/people/actions/registrations.action.ts"
-    },
-    {
-      "from": "crm/search.ts",
-      "to": "src/modules/people/queries/search.query.ts"
-    },
-    {
-      "from": "crm/shared.ts",
-      "to": "src/modules/people/functions/shared.function.ts"
-    },
-    {
-      "from": "crm/sweep.ts",
-      "to": "src/modules/people/actions/sweep.action.ts"
-    },
-    {
-      "from": "crm/waitlist.ts",
-      "to": "src/modules/people/actions/waitlist.action.ts"
-    },
-    {
-      "from": "custom-fields.ts",
-      "to": "src/modules/people/actions/custom-fields.action.ts"
-    },
-    {
-      "from": "data-export.ts",
-      "to": "src/modules/people/actions/data-export.action.ts"
-    },
-    {
-      "from": "demo-data.ts",
-      "to": "src/database/seeders/demo-data.seeder.ts"
-    },
-    {
-      "from": "demo-purge.ts",
-      "to": "src/database/seeders/demo-purge.seeder.ts"
-    },
-    {
-      "from": "documents.ts",
-      "to": "src/modules/people/actions/documents.action.ts"
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/people/models/entities.model.ts"
-    },
-    {
-      "from": "events.ts",
-      "to": "src/modules/people/events/events.event.ts"
-    },
-    {
-      "from": "facts-sweep.ts",
-      "to": "src/modules/people/actions/facts-sweep.action.ts"
-    },
-    {
-      "from": "family.ts",
-      "to": "src/modules/people/queries/family.query.ts"
-    },
-    {
-      "from": "guardians-import.ts",
-      "to": "src/modules/people/actions/guardians-import.action.ts"
-    },
-    {
-      "from": "guardians.ts",
-      "to": "src/modules/people/actions/guardians.action.ts"
-    },
-    {
-      "from": "guests.ts",
-      "to": "src/modules/people/actions/guests.action.ts"
-    },
-    {
-      "from": "held-invites.ts",
-      "to": "src/modules/people/actions/held-invites.action.ts"
-    },
-    {
-      "from": "held-policy.ts",
-      "to": "src/modules/people/functions/held-policy.function.ts"
-    },
-    {
-      "from": "held-rule.ts",
-      "to": "src/modules/people/services/held-rule.service.ts"
-    },
-    {
-      "from": "household-grouping.ts",
-      "to": "src/modules/people/functions/household-grouping.function.ts"
-    },
-    {
-      "from": "households.ts",
-      "to": "src/modules/people/queries/households.query.ts"
-    },
-    {
-      "from": "internal.ts",
-      "to": "src/modules/people/actions/internal.action.ts"
-    },
-    {
-      "from": "invite-text.ts",
-      "to": "src/modules/people/services/invite-text.service.ts"
-    },
-    {
-      "from": "invites.ts",
-      "to": "src/modules/people/actions/invites.action.ts"
-    },
-    {
-      "from": "job-ports.ts",
-      "to": "src/modules/people/functions/job-ports.function.ts"
-    },
-    {
-      "from": "jobs.ts",
-      "to": "src/modules/people/actions/jobs.action.ts"
-    },
-    {
-      "from": "marketing.ts",
-      "to": "src/modules/people/actions/marketing.action.ts"
-    },
-    {
-      "from": "member-erasure.ts",
-      "to": "src/modules/people/listeners/member-erasure.listener.ts"
-    },
-    {
-      "from": "placements.ts",
-      "to": "src/modules/people/actions/placements.action.ts"
-    },
-    {
-      "from": "plan-limits.ts",
-      "to": "src/modules/people/functions/plan-limits.function.ts"
+      "to": "src/modules/athletes/actions/athlete-avatar.action.ts",
+      "purpose": "The endpoint that sets an athlete's character avatar from allow-listed preset ids, for the child's guardians and the athlete only."
     },
     {
       "from": "quick-add.ts",
-      "to": "src/modules/people/actions/quick-add.action.ts"
+      "to": "src/modules/athletes/actions/quick-add.action.ts",
+      "purpose": "The quick-add endpoints: the shortest staff path to a child and a guardian, built on the create flow."
     },
     {
-      "from": "rate-limit.ts",
-      "to": "src/modules/people/services/rate-limit.service.ts"
+      "from": "guests.ts",
+      "to": "src/modules/athletes/actions/guests.action.ts",
+      "purpose": "The guest-athlete endpoints: register a visiting child with consents and a visit window, and tell scheduling who is a guest today."
     },
     {
-      "from": "record-access.ts",
-      "to": "src/modules/people/actions/record-access.action.ts"
+      "from": "documents.ts",
+      "to": "src/modules/athletes/actions/documents.action.ts",
+      "purpose": "The athlete document endpoints: add, edit, verify, reject, archive and replace a document record, with the number returned masked."
     },
     {
-      "from": "rollover.ts",
-      "to": "src/modules/people/services/rollover.service.ts"
-    },
-    {
-      "from": "rosters.ts",
-      "to": "src/modules/people/actions/rosters.action.ts"
-    },
-    {
-      "from": "search.ts",
-      "to": "src/modules/people/queries/search.query-2.ts"
-    },
-    {
-      "from": "self-access.ts",
-      "to": "src/modules/people/functions/self-access.function.ts"
-    },
-    {
-      "from": "settings-definitions.ts",
-      "to": "src/modules/people/people.settings.ts"
+      "from": "data-export.ts",
+      "to": "src/modules/athletes/actions/data-export.action.ts",
+      "purpose": "The endpoint that exports one athlete's data for a guardian or step-up staff, and the builder other exports reuse."
     },
     {
       "from": "shareable.ts",
-      "to": "src/modules/people/actions/shareable.action.ts"
+      "to": "src/modules/athletes/actions/shareable.action.ts",
+      "purpose": "The one cross-tenant read: the allow-listed shareable profile of an athlete at the home academy, for person-registry."
     },
     {
-      "from": "structure.ts",
-      "to": "src/modules/people/listeners/structure.listener.ts"
+      "from": "record-access.ts",
+      "to": "src/modules/athletes/actions/record-access.action.ts",
+      "purpose": "The internal endpoint telling presence whether the caller may read an athlete's record."
     },
     {
-      "from": "subscriptions.ts",
-      "to": "src/modules/people/listeners/subscriptions.listener.ts"
+      "from": "internal.ts",
+      "to": "src/modules/athletes/actions/internal.action.ts",
+      "purpose": "The internal endpoints other services call: team and trial-session read-model sync, rosters, athlete summaries and facts, relationships, login link and unlink, usage and age checks."
     },
     {
-      "from": "testing.ts",
-      "to": "src/contracts/testing/testing.ts"
+      "from": "jobs.ts",
+      "to": "src/modules/athletes/actions/jobs.action.ts",
+      "purpose": "The runner of queued import jobs (athlete and guardian CSV imports) and its resume subscription."
     },
     {
-      "from": "trials/trial-video-consent.ts",
-      "to": "src/modules/people/functions/trial-video-consent.function.ts"
+      "from": "facts-sweep.ts",
+      "to": "src/modules/athletes/actions/facts-sweep.action.ts",
+      "purpose": "The scheduled sweep that republishes athlete-updated for athletes whose facts are ahead of the last publish."
     },
     {
-      "from": "trials/trial-video.ts",
-      "to": "src/modules/people/actions/trial-video.action.ts"
+      "from": "search.ts",
+      "to": "src/modules/athletes/queries/athlete-search.query.ts",
+      "purpose": "The command-centre search endpoint over athletes, guardians, documents and teams under the caller's reach."
     },
     {
-      "from": "trials/trials.ts",
-      "to": "src/modules/people/actions/trials.action.ts"
+      "from": "access.ts",
+      "to": "src/modules/athletes/services/access.service.ts",
+      "purpose": "Who the caller is to an athlete (staff, guardian, coach, self) and the reach filters every athlete read uses."
+    },
+    {
+      "from": "core.ts",
+      "to": "src/modules/athletes/services/core.service.ts",
+      "purpose": "Shared writes: home scope, guardian resolution and linking, consents, enrollment creation, athlete-updated publishing and deadlock retry."
     },
     {
       "from": "views.ts",
-      "to": "src/modules/people/services/views.service.ts"
+      "to": "src/modules/athletes/services/views.service.ts",
+      "purpose": "Turns rows into the read models (athlete, guardian, document, eligibility, transfer) the contract describes."
+    },
+    {
+      "from": "plan-limits.ts",
+      "to": "src/modules/athletes/services/plan-limits.service.ts",
+      "purpose": "Checks the academy plan's athlete limit inside the creating transaction under a per-tenant advisory lock."
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/athletes/services/job-ports.service.ts",
+      "purpose": "The notifications client calls the queued-job library needs, declared as plain functions in this service."
+    },
+    {
+      "from": "self-access.ts",
+      "to": "src/modules/athletes/functions/self-access.function.ts",
+      "purpose": "The rule for when an athlete's own login stops reaching their record (archived or left)."
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/athletes/listeners/subscriptions.listener.ts",
+      "purpose": "Subscriptions that keep people current: scope moves, invoiced registrations, trial sessions, card updates, medical status and verified emails."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/athletes/events/people.event.ts",
+      "purpose": "The topics people publishes (athlete registered, enrollment, guardian link, offer, registration decision, lead message, transfer, document, athlete updated, lead changed, job requested)."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/athletes/athletes.settings.ts",
+      "purpose": "The setting keys people owns: profile privacy, the minor own-login age and seasonal avatar themes."
+    },
+    {
+      "from": "guardians.ts",
+      "to": "src/modules/guardians/actions/guardians.action.ts",
+      "purpose": "The guardian endpoints: link, unlink, consents and communication preferences on an athlete."
+    },
+    {
+      "from": "guardians-import.ts",
+      "to": "src/modules/guardians/actions/guardians-import.action.ts",
+      "purpose": "The CSV import of guardians, dry run or commit, with optional held invites."
+    },
+    {
+      "from": "account-export.ts",
+      "to": "src/modules/guardians/actions/account-export.action.ts",
+      "purpose": "The internal endpoint that exports a member's people data when they ask for their account export."
+    },
+    {
+      "from": "marketing.ts",
+      "to": "src/modules/guardians/actions/marketing.action.ts",
+      "purpose": "The internal reads for marketing and SMS: opted-in adult recipients, contact phones and audience options, never a minor."
+    },
+    {
+      "from": "family.ts",
+      "to": "src/modules/guardians/queries/family.query.ts",
+      "purpose": "The family's own read: their children and household, scoped by guardian links."
+    },
+    {
+      "from": "households.ts",
+      "to": "src/modules/guardians/queries/households.query.ts",
+      "purpose": "The console Families page: households grouped by shared guardians with balances, behind households.view."
+    },
+    {
+      "from": "household-grouping.ts",
+      "to": "src/modules/guardians/functions/household-grouping.function.ts",
+      "purpose": "Pure grouping of guardians and children into households and their paging."
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/guardians/listeners/member-erasure.listener.ts",
+      "purpose": "Clears a member's guardian, invite, registration and waitlist copies in every academy when their account is erased."
+    },
+    {
+      "from": "invites.ts",
+      "to": "src/modules/family_invites/actions/invites.action.ts",
+      "purpose": "The family invite endpoints: preview, accept, decline, send, resend, revoke, paper and held invites, and guardian suspend and reactivate."
+    },
+    {
+      "from": "held-invites.ts",
+      "to": "src/modules/family_invites/actions/held-invites.action.ts",
+      "purpose": "The held-invite endpoints: how many wait, and the internal release when the academy goes live."
+    },
+    {
+      "from": "invite-text.ts",
+      "to": "src/modules/family_invites/services/invite-text.service.ts",
+      "purpose": "Sends the invite's SMS or WhatsApp text through notifications, best effort, next to the email."
+    },
+    {
+      "from": "held-rule.ts",
+      "to": "src/modules/family_invites/services/held-rule.service.ts",
+      "purpose": "Reads tenancy to say whether invites are held while the academy is not live, failing closed."
+    },
+    {
+      "from": "held-policy.ts",
+      "to": "src/modules/family_invites/functions/held-policy.function.ts",
+      "purpose": "The pure rule that holds invites while an academy is in setup mode or unreadable."
+    },
+    {
+      "from": "placements.ts",
+      "to": "src/modules/enrollment/actions/placements.action.ts",
+      "purpose": "The placement endpoints: enroll, end, eligibility preview, and the transfer state machine with approval."
+    },
+    {
+      "from": "rosters.ts",
+      "to": "src/modules/enrollment/actions/rosters.action.ts",
+      "purpose": "The roster endpoints: the season board, add, edit and end entries, and a team's roster."
+    },
+    {
+      "from": "custom-fields.ts",
+      "to": "src/modules/enrollment/actions/custom-fields.action.ts",
+      "purpose": "The endpoint that sets an enrollment's custom attributes and the helpers that merge them."
+    },
+    {
+      "from": "rollover.ts",
+      "to": "src/modules/enrollment/services/rollover.service.ts",
+      "purpose": "Applies a season rollover to athletes' enrollments."
+    },
+    {
+      "from": "structure.ts",
+      "to": "src/modules/enrollment/listeners/structure.listener.ts",
+      "purpose": "Subscriptions to structure's team, season, age-rule and window events that keep people's team read model."
+    },
+    {
+      "from": "crm/leads.ts",
+      "to": "src/modules/crm/actions/leads.action.ts",
+      "purpose": "The lead and trial-booking endpoints: list, create, edit, stage, activities, message, trial sessions and bookings."
+    },
+    {
+      "from": "crm/lead-unsubscribe.ts",
+      "to": "src/modules/crm/actions/lead-unsubscribe.action.ts",
+      "purpose": "The public unsubscribe link for a lead's marketing consent."
+    },
+    {
+      "from": "crm/registrations.ts",
+      "to": "src/modules/crm/actions/registrations.action.ts",
+      "purpose": "The registration endpoints, signed-in and public: options, submit, list, read and decide."
+    },
+    {
+      "from": "crm/waitlist.ts",
+      "to": "src/modules/crm/actions/waitlist.action.ts",
+      "purpose": "The waitlist and offer endpoints: join, remove, offer, run, withdraw, extend, respond, and the family's enrollment view."
+    },
+    {
+      "from": "crm/sweep.ts",
+      "to": "src/modules/crm/actions/sweep.action.ts",
+      "purpose": "The scheduled enrollment sweep: expires offers, auto-offers freed places and completes due transfers."
+    },
+    {
+      "from": "crm/search.ts",
+      "to": "src/modules/crm/queries/lead-search.query.ts",
+      "purpose": "The command-centre search endpoint over leads by contact name, under the leads reach."
+    },
+    {
+      "from": "crm/lead-events.ts",
+      "to": "src/modules/crm/services/lead-events.service.ts",
+      "purpose": "Publishes lead-changed with funnel facts only after a lead write commits."
+    },
+    {
+      "from": "crm/shared.ts",
+      "to": "src/modules/crm/services/shared.service.ts",
+      "purpose": "Shared lead, waitlist and offer logic: stages, activities, views, offers and the sweep of lapsed offers."
+    },
+    {
+      "from": "crm/placing.ts",
+      "to": "src/modules/crm/services/placing.service.ts",
+      "purpose": "Places an approved registration's child with guardians and enrollment in one transaction."
+    },
+    {
+      "from": "crm/registration-notices.ts",
+      "to": "src/modules/crm/services/registration-notices.service.ts",
+      "purpose": "Tells reviewers and guardians when a registration arrives or is declined, best effort."
+    },
+    {
+      "from": "rate-limit.ts",
+      "to": "src/modules/crm/services/rate-limit.service.ts",
+      "purpose": "The per-visitor rate limit and email check for the public registration endpoints."
+    },
+    {
+      "from": "trials/trials.ts",
+      "to": "src/modules/trials/actions/trials.action.ts",
+      "purpose": "The Teams > Trials endpoints: board, slots, candidates, attendance, decision and conversion."
+    },
+    {
+      "from": "trials/trial-video.ts",
+      "to": "src/modules/trials/actions/trial-video.action.ts",
+      "purpose": "The trial-day video endpoints: record video consent and the internal context and outcomes video-analysis uses."
+    },
+    {
+      "from": "trials/trial-video-consent.ts",
+      "to": "src/modules/trials/functions/trial-video-consent.function.ts",
+      "purpose": "Pure helpers for who records trial video consent and whether it is valid."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/athletes/actions/demo-data.action.ts",
+      "purpose": "The internal endpoint reporting demo-world row counts per tenant-owned table for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/athletes/actions/demo-purge.action.ts",
+      "purpose": "The internal endpoints that purge demo, review-tenant and sample rows where the seed policy allows."
+    },
+    {
+      "from": "testing.ts",
+      "to": "src/contracts/testing/testing.ts",
+      "purpose": "The test world other services' tests build an academy with, through the real endpoints."
     },
     {
       "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts"
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "The wire types of every people response, field for field the contract."
     },
     {
       "from": "account-export.test.ts",
-      "to": "src/modules/people/actions/__tests__/account-export.action.test.ts"
-    },
-    {
-      "from": "any-under-18.test.ts",
-      "to": "src/__tests__/any-under-18.test.ts"
-    },
-    {
-      "from": "archive.test.ts",
-      "to": "src/__tests__/archive.test.ts"
+      "to": "src/modules/guardians/actions/__tests__/account-export.action.test.ts",
+      "purpose": "Tests the account export of a member's people data."
     },
     {
       "from": "athlete-avatar.test.ts",
-      "to": "src/modules/people/actions/__tests__/athlete-avatar.action.test.ts"
+      "to": "src/modules/athletes/actions/__tests__/athlete-avatar.action.test.ts",
+      "purpose": "Tests who may set an athlete's avatar and that only allow-listed ids are kept."
     },
     {
       "from": "athletes.test.ts",
-      "to": "src/modules/people/actions/__tests__/athletes.action.test.ts"
-    },
-    {
-      "from": "coach-scope.test.ts",
-      "to": "src/__tests__/coach-scope.test.ts"
-    },
-    {
-      "from": "contact-languages.test.ts",
-      "to": "src/__tests__/contact-languages.test.ts"
+      "to": "src/modules/athletes/actions/__tests__/athletes.action.test.ts",
+      "purpose": "Tests the athlete list, create, edit, status, bulk, import and profile endpoints."
     },
     {
       "from": "crm/lead-unsubscribe.test.ts",
-      "to": "src/modules/people/actions/__tests__/lead-unsubscribe.action.test.ts"
+      "to": "src/modules/crm/actions/__tests__/lead-unsubscribe.action.test.ts",
+      "purpose": "Tests the public lead unsubscribe link."
     },
     {
       "from": "custom-fields.test.ts",
-      "to": "src/modules/people/actions/__tests__/custom-fields.action.test.ts"
+      "to": "src/modules/enrollment/actions/__tests__/custom-fields.action.test.ts",
+      "purpose": "Tests enrollment custom attributes."
     },
     {
       "from": "data-export.test.ts",
-      "to": "src/modules/people/actions/__tests__/data-export.action.test.ts"
+      "to": "src/modules/athletes/actions/__tests__/data-export.action.test.ts",
+      "purpose": "Tests the athlete data export and who may run it."
     },
     {
       "from": "document-replace.test.ts",
-      "to": "src/__tests__/document-replace.test.ts"
-    },
-    {
-      "from": "enrollment.test.ts",
-      "to": "src/__tests__/enrollment.test.ts"
-    },
-    {
-      "from": "erasure.test.ts",
-      "to": "src/__tests__/erasure.test.ts"
-    },
-    {
-      "from": "facts-seq.test.ts",
-      "to": "src/__tests__/facts-seq.test.ts"
-    },
-    {
-      "from": "family-invites.test.ts",
-      "to": "src/__tests__/family-invites.test.ts"
+      "to": "src/modules/athletes/actions/__tests__/documents.action.test.ts",
+      "purpose": "Tests replacing a document and the replacement rule."
     },
     {
       "from": "guardians-import.test.ts",
-      "to": "src/modules/people/actions/__tests__/guardians-import.action.test.ts"
+      "to": "src/modules/guardians/actions/__tests__/guardians-import.action.test.ts",
+      "purpose": "Tests the guardian CSV import."
     },
     {
       "from": "guests.test.ts",
-      "to": "src/modules/people/actions/__tests__/guests.action.test.ts"
+      "to": "src/modules/athletes/actions/__tests__/guests.action.test.ts",
+      "purpose": "Tests guest athletes and their visit window."
     },
     {
       "from": "held-invites.test.ts",
-      "to": "src/modules/people/actions/__tests__/held-invites.action.test.ts"
+      "to": "src/modules/family_invites/actions/__tests__/held-invites.action.test.ts",
+      "purpose": "Tests held family invites and sending them."
     },
     {
       "from": "held-policy.test.ts",
-      "to": "src/modules/people/functions/__tests__/held-policy.function.test.ts"
-    },
-    {
-      "from": "import-jobs.test.ts",
-      "to": "src/__tests__/import-jobs.test.ts"
-    },
-    {
-      "from": "invite-verification.test.ts",
-      "to": "src/__tests__/invite-verification.test.ts"
-    },
-    {
-      "from": "isolation.test.ts",
-      "to": "src/__tests__/isolation.test.ts"
-    },
-    {
-      "from": "live-publish.test.ts",
-      "to": "src/__tests__/live-publish.test.ts"
+      "to": "src/modules/family_invites/functions/__tests__/held-policy.function.test.ts",
+      "purpose": "Tests the pure hold rule."
     },
     {
       "from": "member-erasure.test.ts",
-      "to": "src/modules/people/listeners/__tests__/member-erasure.listener.test.ts"
-    },
-    {
-      "from": "migrations.test.ts",
-      "to": "src/__tests__/migrations.test.ts"
-    },
-    {
-      "from": "own-login-age.test.ts",
-      "to": "src/__tests__/own-login-age.test.ts"
+      "to": "src/modules/guardians/listeners/__tests__/member-erasure.listener.test.ts",
+      "purpose": "Tests the erasure of a member's copies in every academy."
     },
     {
       "from": "plan-limits.test.ts",
-      "to": "src/modules/people/functions/__tests__/plan-limits.function.test.ts"
-    },
-    {
-      "from": "public-registration-hardening.test.ts",
-      "to": "src/__tests__/public-registration-hardening.test.ts"
-    },
-    {
-      "from": "public-registration-options.test.ts",
-      "to": "src/__tests__/public-registration-options.test.ts"
-    },
-    {
-      "from": "registration-notices.test.ts",
-      "to": "src/__tests__/registration-notices.test.ts"
+      "to": "src/modules/athletes/services/__tests__/plan-limits.service.test.ts",
+      "purpose": "Tests the plan's athlete limit."
     },
     {
       "from": "rollover.test.ts",
-      "to": "src/modules/people/services/__tests__/rollover.service.test.ts"
+      "to": "src/modules/enrollment/services/__tests__/rollover.service.test.ts",
+      "purpose": "Tests the season rollover of enrollments."
     },
     {
       "from": "rosters.test.ts",
-      "to": "src/modules/people/actions/__tests__/rosters.action.test.ts"
+      "to": "src/modules/enrollment/actions/__tests__/rosters.action.test.ts",
+      "purpose": "Tests the roster endpoints."
     },
     {
       "from": "search.test.ts",
-      "to": "src/modules/people/queries/__tests__/search.query-2.test.ts"
+      "to": "src/modules/athletes/queries/__tests__/athlete-search.query.test.ts",
+      "purpose": "Tests the athlete command-centre search."
     },
     {
-      "from": "stale-edit.test.ts",
-      "to": "src/__tests__/stale-edit.test.ts"
+      "from": "registration-notices.test.ts",
+      "to": "src/modules/crm/services/__tests__/registration-notices.service.test.ts",
+      "purpose": "Tests the registration submitted and declined notices."
     },
     {
       "from": "trials/trial-video.test.ts",
-      "to": "src/modules/people/actions/__tests__/trial-video.action.test.ts"
+      "to": "src/modules/trials/actions/__tests__/trial-video.action.test.ts",
+      "purpose": "Tests trial-day video consent and the internal reads."
     },
     {
       "from": "trials/trials.test.ts",
-      "to": "src/modules/people/actions/__tests__/trials.action.test.ts"
+      "to": "src/modules/trials/actions/__tests__/trials.action.test.ts",
+      "purpose": "Tests the trials board, candidates and conversion."
+    },
+    {
+      "from": "any-under-18.test.ts",
+      "to": "src/__tests__/any-under-18.test.ts",
+      "purpose": "Tests the internal check whether any athlete of a user is under 18."
+    },
+    {
+      "from": "archive.test.ts",
+      "to": "src/__tests__/archive.test.ts",
+      "purpose": "Tests archiving athletes and the tenancy guard over team enrollments."
+    },
+    {
+      "from": "coach-scope.test.ts",
+      "to": "src/__tests__/coach-scope.test.ts",
+      "purpose": "Tests that coaches see only the athletes of their teams."
+    },
+    {
+      "from": "contact-languages.test.ts",
+      "to": "src/__tests__/contact-languages.test.ts",
+      "purpose": "Tests the internal contact-languages read."
+    },
+    {
+      "from": "enrollment.test.ts",
+      "to": "src/__tests__/enrollment.test.ts",
+      "purpose": "Tests waitlist, offers, registrations, leads and enrollment end to end."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests the tenant erasure of every people table."
+    },
+    {
+      "from": "facts-seq.test.ts",
+      "to": "src/__tests__/facts-seq.test.ts",
+      "purpose": "Tests the athlete facts sequence, the owed-publish marker and its sweep."
+    },
+    {
+      "from": "family-invites.test.ts",
+      "to": "src/modules/family_invites/actions/__tests__/invites.action.test.ts",
+      "purpose": "Tests family invites end to end: send, accept, decline, resend, revoke and quick-add."
+    },
+    {
+      "from": "import-jobs.test.ts",
+      "to": "src/__tests__/import-jobs.test.ts",
+      "purpose": "Tests queued imports holding their file and resuming from a checkpoint."
+    },
+    {
+      "from": "invite-verification.test.ts",
+      "to": "src/__tests__/invite-verification.test.ts",
+      "purpose": "Tests that a guardian invite needs a verified email."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation of people's rows."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Tests the live-record events people publishes."
+    },
+    {
+      "from": "own-login-age.test.ts",
+      "to": "src/__tests__/own-login-age.test.ts",
+      "purpose": "Tests the minimum age for an athlete's own login."
+    },
+    {
+      "from": "public-registration-hardening.test.ts",
+      "to": "src/__tests__/public-registration-hardening.test.ts",
+      "purpose": "Tests the public registration hardening cases."
+    },
+    {
+      "from": "public-registration-options.test.ts",
+      "to": "src/__tests__/public-registration-options.test.ts",
+      "purpose": "Tests the public and signed-in registration options."
+    },
+    {
+      "from": "stale-edit.test.ts",
+      "to": "src/__tests__/stale-edit.test.ts",
+      "purpose": "Tests editing an athlete from a stale form."
     },
     {
       "from": "wiring.test.ts",
-      "to": "src/__tests__/wiring.test.ts"
+      "to": "src/__tests__/wiring.test.ts",
+      "purpose": "Tests people's subscriptions to other services and the public registration rate limit."
     }
   ],
   "keep": [
@@ -410,6 +552,8 @@
     "migrations/8_search_trgm.up.sql",
     "migrations/9_people_search_trgm.up.sql",
     "orm.ts",
-    "support-recorder.ts"
+    "support-recorder.ts",
+    "entities.ts",
+    "migrations.test.ts"
   ]
 }

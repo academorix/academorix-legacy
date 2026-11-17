@@ -1,77 +1,102 @@
 {
   "service": "platform/audit",
-  "reviewed": null,
-  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "audit",
+      "summary": "The append-only, hash-chained audit log: seals every audit-recorded event onto its tenant's chain, serves the redacted log, record history, summary and reveal endpoints, verifies the chain, and purges an erased academy's log after its retention period.",
+      "pii": [
+        "Before / after values of changed fields",
+        "Actor name, target label (may name a child)",
+        "IP / user-agent",
+        "Free-text reasons"
+      ]
+    }
+  ],
   "moves": [
     {
       "from": "api.ts",
-      "to": "src/modules/audit/actions/audit.action.ts"
+      "to": "src/modules/audit/actions/audit-log.action.ts",
+      "purpose": "Declares the audit endpoints: the redacted log page, a record's history, the log summary, revealing masked values with a reason (audited as record.viewed) and re-verifying the tenant chain."
     },
     {
       "from": "chain.ts",
-      "to": "src/modules/audit/services/chain.service.ts"
-    },
-    {
-      "from": "demo-data.ts",
-      "to": "src/database/seeders/demo-data.seeder.ts"
-    },
-    {
-      "from": "demo-purge.ts",
-      "to": "src/database/seeders/demo-purge.seeder.ts"
+      "to": "src/modules/audit/services/audit-chain.service.ts",
+      "purpose": "Seals a recorded event onto its tenant's hash chain under a lock on the head row, and verifies or reports the chain's status from the retention anchor."
     },
     {
       "from": "entities.ts",
-      "to": "src/modules/audit/models/entities.model.ts"
+      "to": "src/modules/audit/models/audit-entities.model.ts",
+      "purpose": "Defines the sealed audit event row and the per-tenant chain head (last seq, hash, last verification, retention anchor) of this service's database."
     },
     {
       "from": "events.ts",
-      "to": "src/modules/audit/events/events.event.ts"
-    },
-    {
-      "from": "retention.ts",
-      "to": "src/modules/audit/actions/retention.action.ts"
+      "to": "src/modules/audit/events/audit-recorded.event.ts",
+      "purpose": "Declares the audit-recorded v1 topic and its message shapes, which every other service publishes from its own audit-publish.ts."
     },
     {
       "from": "subscriptions.ts",
-      "to": "src/modules/audit/listeners/subscriptions.listener.ts"
+      "to": "src/modules/audit/listeners/audit-append.listener.ts",
+      "purpose": "Subscribes to audit-recorded and appends each event to its tenant's chain."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/audit/actions/audit-retention.action.ts",
+      "purpose": "Declares the internal daily retention sweep and its cron job, and purges the oldest contiguous prefix of an erased academy's chain once retention.audit.years has ended, recording the new anchor on the head."
     },
     {
       "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts"
+      "to": "src/contracts/types/audit-wire.type.ts",
+      "purpose": "Declares the wire shapes of the audit API (log page, event view, chain status, summary, record history, reveal grant)."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/audit/actions/demo-data.action.ts",
+      "purpose": "Declares the internal demo coverage endpoint that counts this service's tenant-owned rows per tenant where demo data is allowed."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/audit/actions/demo-purge.action.ts",
+      "purpose": "Declares the internal endpoints that delete demo rows of all tenants, of a review tenant or of a sample, where the seed policy allows it."
     },
     {
       "from": "audit.test.ts",
-      "to": "src/__tests__/audit.test.ts"
-    },
-    {
-      "from": "catalog-coverage.test.ts",
-      "to": "src/__tests__/catalog-coverage.test.ts"
+      "to": "src/modules/audit/actions/__tests__/audit-log.action.test.ts",
+      "purpose": "Tests the audit endpoints end to end: filters, redaction, reveal, history, summary and chain verification."
     },
     {
       "from": "erasure.test.ts",
-      "to": "src/__tests__/erasure.test.ts"
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure reports the audit log as retained and deletes nothing (subject erasure.ts stays at the root)."
     },
     {
       "from": "isolation.test.ts",
-      "to": "src/__tests__/isolation.test.ts"
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one tenant can never read, append to or verify another tenant's chain."
     },
     {
       "from": "migrations.test.ts",
-      "to": "src/__tests__/migrations.test.ts"
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations match the entities and that row level security is on and forced."
     },
     {
       "from": "wiring.test.ts",
-      "to": "src/__tests__/wiring.test.ts"
+      "to": "src/modules/audit/listeners/__tests__/audit-append.listener.test.ts",
+      "purpose": "Tests that a published audit-recorded event is sealed onto the tenant chain through the audit-append subscription."
     }
   ],
   "keep": [
     "cache.ts",
+    "catalog-coverage.test.ts",
     "db.ts",
     "encore.service.ts",
     "erasure.ts",
-    "migrations/1_audit_log.up.sql",
-    "migrations/2_retention_purge.up.sql",
     "orm.ts",
-    "support-recorder.ts"
+    "support-recorder.ts",
+    "migrations/1_audit_log.up.sql",
+    "migrations/2_retention_purge.up.sql"
   ]
 }

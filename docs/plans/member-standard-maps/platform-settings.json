@@ -1,122 +1,156 @@
 {
   "service": "platform/settings",
-  "reviewed": null,
-  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "settings",
+      "summary": "Stores setting values per scope (platform, academy, scope node, user), resolves effective sets with locks and stricter-only rules, and keeps versioned history, tenant secrets and change events.",
+      "pii": [
+        "Values of `pii` keys",
+        "Tenant-provided credentials",
+        "Academy data keys",
+        "A person's own preferences",
+        "Author of a change",
+        "Change history"
+      ]
+    }
+  ],
   "moves": [
     {
       "from": "api.ts",
-      "to": "src/modules/settings/actions/settings.action.ts"
-    },
-    {
-      "from": "chain.ts",
-      "to": "src/modules/settings/services/chain.service.ts"
-    },
-    {
-      "from": "definitions.ts",
-      "to": "src/modules/settings/settings.settings.ts"
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/settings/models/entities.model.ts"
-    },
-    {
-      "from": "events.ts",
-      "to": "src/modules/settings/events/events.event.ts"
-    },
-    {
-      "from": "history.ts",
-      "to": "src/modules/settings/services/history.service.ts"
+      "to": "src/modules/settings/actions/settings.action.ts",
+      "purpose": "The exposed settings endpoints: effective set and single key reads, put, delete, reset with a reason, scope options and per-key history."
     },
     {
       "from": "internal.ts",
-      "to": "src/modules/settings/actions/internal.action.ts"
+      "to": "src/modules/settings/actions/internal-settings.action.ts",
+      "purpose": "The internal settings endpoints other services call: effective sets, copy of tenant values, user values, platform values and history, module secrets, legacy import and compare, user export."
     },
     {
-      "from": "no-store.ts",
-      "to": "src/modules/settings/services/no-store.service.ts"
-    },
-    {
-      "from": "operator.ts",
-      "to": "src/modules/settings/functions/operator.function.ts"
+      "from": "chain.ts",
+      "to": "src/modules/settings/services/scope-chain.service.ts",
+      "purpose": "Builds the scope chain platform, plan, academy, node ancestors, user for one request from AuthData, reading tenancy's scope tree read-only."
     },
     {
       "from": "read.ts",
-      "to": "src/modules/settings/functions/read.function.ts"
-    },
-    {
-      "from": "registry.ts",
-      "to": "src/modules/settings/services/registry.service.ts"
-    },
-    {
-      "from": "secrets.ts",
-      "to": "src/modules/settings/services/secrets.service.ts"
-    },
-    {
-      "from": "test-fixtures.ts",
-      "to": "src/database/seeders/test-fixtures.seeder.ts"
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts"
+      "to": "src/modules/settings/services/effective-set.service.ts",
+      "purpose": "Resolves the effective set for a chain: inheritance, locks, masking by sensitivity and permission, version and ETag."
     },
     {
       "from": "write.ts",
-      "to": "src/modules/settings/services/write.service.ts"
+      "to": "src/modules/settings/services/write-value.service.ts",
+      "purpose": "Writes and resets one setting value: ordered checks, row lock, version and sequence, history row, audit event and settings-changed event."
+    },
+    {
+      "from": "history.ts",
+      "to": "src/modules/settings/services/platform-history.service.ts",
+      "purpose": "Reads the platform layer's change history from global_history."
+    },
+    {
+      "from": "registry.ts",
+      "to": "src/modules/settings/services/registry.service.ts",
+      "purpose": "Builds the settings Registry from every module's definitions at start-up and looks up a definition by key."
+    },
+    {
+      "from": "secrets.ts",
+      "to": "src/modules/settings/services/secrets.service.ts",
+      "purpose": "Seals and opens tenant secrets with AES-256-GCM under the academy data key, itself sealed by the envelope keyring."
+    },
+    {
+      "from": "definitions.ts",
+      "to": "src/modules/settings/settings.settings.ts",
+      "purpose": "Lists every module's Definitions File that the Registry and the build-time codegen read."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/settings/models/settings.model.ts",
+      "purpose": "The ORM entities describing the settings tables (platform values, user values, scope values, secrets, data keys, histories)."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/settings/events/settings-changed.event.ts",
+      "purpose": "Declares the settings-changed topic and its v1 payload."
+    },
+    {
+      "from": "operator.ts",
+      "to": "src/modules/settings/functions/is-operator.function.ts",
+      "purpose": "Tells whether the caller is an operator with a second factor and no impersonation."
+    },
+    {
+      "from": "no-store.ts",
+      "to": "src/modules/settings/services/no-store.service.ts",
+      "purpose": "Declares the Encore middleware that sets Cache-Control no-store on every exposed settings answer."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "The wire types of the settings answers (values only, never UI)."
+    },
+    {
+      "from": "test-fixtures.ts",
+      "to": "src/contracts/testing/test-fixtures.ts",
+      "purpose": "Test-only definitions and helpers that provision an academy and install secret, pii, plan-gated and node keys."
     },
     {
       "from": "copy-values.test.ts",
-      "to": "src/__tests__/copy-values.test.ts"
+      "to": "src/modules/settings/actions/__tests__/internal-settings.action.test.ts",
+      "purpose": "Tests which keys the internal copy of tenant values may carry: plain academy-scope keys only, never secret, pii, operator-only or per-user keys."
     },
     {
       "from": "definitions.test.ts",
-      "to": "src/__tests__/definitions.test.ts"
+      "to": "src/modules/settings/__tests__/settings.settings.test.ts",
+      "purpose": "Checks the notification, persona and sales-and-billing setting definitions against the registry rules."
     },
     {
       "from": "erasure.test.ts",
-      "to": "src/__tests__/erasure.test.ts"
-    },
-    {
-      "from": "isolation.test.ts",
-      "to": "src/__tests__/isolation.test.ts"
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests settings' part of tenant erasure."
     },
     {
       "from": "migrations.test.ts",
-      "to": "src/__tests__/migrations.test.ts"
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks the entities match the migrations."
     },
     {
       "from": "module-gate.test.ts",
-      "to": "src/__tests__/module-gate.test.ts"
+      "to": "src/modules/settings/services/__tests__/write-value.service.test.ts",
+      "purpose": "Tests that a module-owned setting is not written while its module is off for the academy, except the community moderation contact."
     },
     {
       "from": "operator-write.test.ts",
-      "to": "src/__tests__/operator-write.test.ts"
+      "to": "src/__tests__/operator-write.test.ts",
+      "purpose": "Tests operator-only and platform-scope writes."
     },
     {
       "from": "resident-pricing.test.ts",
-      "to": "src/__tests__/resident-pricing.test.ts"
+      "to": "src/__tests__/resident-pricing.test.ts",
+      "purpose": "Tests resident pricing settings through the service."
     },
     {
       "from": "sales-billing.test.ts",
-      "to": "src/__tests__/sales-billing.test.ts"
-    },
-    {
-      "from": "secrets.test.ts",
-      "to": "src/modules/settings/services/__tests__/secrets.service.test.ts"
+      "to": "src/__tests__/sales-billing.test.ts",
+      "purpose": "Tests sales and billing settings through the service."
     },
     {
       "from": "settings.test.ts",
-      "to": "src/__tests__/settings.test.ts"
+      "to": "src/__tests__/settings.test.ts",
+      "purpose": "Tests the settings framework end to end: resolution, locks, versions, ETag, history."
     }
   ],
   "keep": [
-    "audit-publish.ts",
-    "cache.ts",
-    "db.ts",
     "encore.service.ts",
+    "db.ts",
+    "cache.ts",
+    "orm.ts",
+    "audit-publish.ts",
     "erasure.ts",
     "migrations/1_settings.up.sql",
     "migrations/2_erasure.up.sql",
     "migrations/3_platform_history_reason.up.sql",
-    "orm.ts"
+    "secrets.test.ts",
+    "isolation.test.ts"
   ]
 }

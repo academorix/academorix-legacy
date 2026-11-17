@@ -6,6 +6,8 @@
 /* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
    from packages/figentra/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
 @import "@academorix/theming/theme.css";
+/* The one control look (4 px controls, 6 px surfaces, one 1 px field edge): roles on top of the theme, as in the console. */
+@import "@academorix/theming/roles.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */

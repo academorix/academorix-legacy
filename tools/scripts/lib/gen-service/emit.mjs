@@ -266,7 +266,7 @@ const anyGrantedCode = (d, key) =>
   `${d.name.replace(/-/g, "_")}_missing_permission_${key.replace(/\./g, "_")}`;
 
 /** `db: false` (a read): the handler opens no transaction, the wrapper no `getOrm()` / `withTenant`. */
-const usesDb = (e) => !(e.kind === "query" && e.db === false);
+const usesDb = (e) => e.db !== false;
 /** `permission.or`: the other keys that are enough besides `permission.key` (a read open to two roles). */
 const orKeys = (e) => (e.permission !== "member" ? (e.permission.or ?? []) : []);
 
@@ -277,9 +277,11 @@ const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ??
 const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1}")}\`` : q(op));
 
 function endpoint(e, d) {
-  // `http.tags`: written after the path, as declared (lib/read-only.ts reads them)
+  // `http.tags`: written after the path, as declared (lib/read-only.ts reads them); then
+  // `http.sensitive` (Encore keeps the request and response out of traces)
   const tags = e.http.tags === undefined ? "" : `, tags: [${e.http.tags.map(q).join(", ")}]`;
-  const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)}${tags} }`;
+  const sensitive = e.http.sensitive === true ? ", sensitive: true" : "";
+  const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)}${tags}${sensitive} }`;
   const param = e.request === null ? "" : `req: ${e.request}`;
   const reqArg = e.request === null ? "" : ", req";
   const lines = [];
@@ -337,16 +339,25 @@ function endpoint(e, d) {
         `return ${tx(`${e.handler.export}({ a, em }${reqArg}${extra})`)};`,
       );
   } else {
-    const call = `${e.handler.export}({ a, em }, req${extra})`;
+    const noDb = e.db === false;
+    // `db: false` (a write that opens no transaction): `handler({ a }, req, ...)`, no `getOrm()`, no
+    // `withTenant`, and nothing for the wrapper to audit (`audit: null`)
+    const call = `${e.handler.export}({ a${noDb ? "" : ", em"} }, req${extra})`;
+    const exec = (c) => (noDb ? c : tx(c));
     // `before`: an async step inside the replay, ahead of the database (a call to another service)
     const steps = e.before
-      ? [`const early = await ${e.before.export}(a, req);`, `const orm = await getOrm();`]
-      : [`const orm = await getOrm();`];
+      ? [
+          `const early = await ${e.before.export}(a, req);`,
+          ...(noDb ? [] : [`const orm = await getOrm();`]),
+        ]
+      : noDb
+        ? []
+        : [`const orm = await getOrm();`];
     // `audit: null`: the handler answers the response itself; otherwise it answers `{ out, audit }`
     // and the wrapper records the declared action once the transaction has committed.
     if (e.audit === null) {
-      if (e.finish) steps.push(`const out = await ${tx(call)};`, `return ${fin("out")};`);
-      else steps.push(`return ${tx(call)};`);
+      if (e.finish) steps.push(`const out = await ${exec(call)};`, `return ${fin("out")};`);
+      else steps.push(`return ${exec(call)};`);
     } else
       steps.push(
         `const done = await ${tx(call)};`,

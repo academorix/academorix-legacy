@@ -69,8 +69,13 @@ export const WRAPPER_LOCALS = new Set([
   "out",
 ]);
 
-/** The only `http` keys; `sensitive`, `bodyLimit` ... are refused until a service needs them (G4). */
-export const HTTP_KEYS = ["method", "path", "expose", "auth", "tags"];
+/**
+ * The only `http` keys; `bodyLimit` ... are refused until a service needs them (G4). `sensitive` is
+ * Encore's `api({ sensitive: true })` (the request and response are kept out of traces): `true` or absent,
+ * written into the `api()` options after `tags`. It is not `meta.sensitive` (special-category data, a
+ * catalogue field).
+ */
+export const HTTP_KEYS = ["method", "path", "expose", "auth", "tags", "sensitive"];
 
 /**
  * The only values of `http.tags`: the owner-reviewed words of lib/read-only.ts (`SAFETY_ALWAYS`,
@@ -82,7 +87,13 @@ export const HTTP_TAGS = ["safety-always", "safety-read", "financial"];
 
 /** The only keys of an endpoint's `permission`, `idempotency` and `audit` objects. */
 export const PERMISSION_KEYS = ["key", "scope", "or"];
-export const IDEMPOTENCY_KEYS = ["op"];
+export const IDEMPOTENCY_KEYS = ["op", "key"];
+/**
+ * `idempotency.key`: where the request carries the key. Absent = the `Idempotency-Key` header (`Idem`,
+ * the default). `"body"` = a plain `idempotencyKey: string` field of the request body (a wire that has
+ * always been so); the wrapper reads `req.idempotencyKey` either way.
+ */
+export const IDEMPOTENCY_KEY_FORMS = ["body"];
 export const AUDIT_KEYS = ["action"];
 
 export const RECORDERS = ["recordAudit", "recordSystemAudit"];
@@ -135,6 +146,7 @@ export const QUERY_KEYS = [
   "doc",
   "http",
   "permission",
+  "postReason",
   "prepare",
   "finish",
   "db",
@@ -152,6 +164,7 @@ export const ACTION_KEYS = [
   "permission",
   "idempotency",
   "audit",
+  "db",
   "prepare",
   "before",
   "afterCommit",
@@ -175,6 +188,7 @@ export const QUERY_FILE_KEYS = [
   "doc",
   "endpoint",
   "permission",
+  "postReason",
   "prepare",
   "finish",
   "db",
@@ -191,6 +205,7 @@ export const ACTION_FILE_KEYS = [
   "permission",
   "idempotency",
   "audit",
+  "db",
   "prepare",
   "before",
   "afterCommit",
@@ -202,7 +217,7 @@ export const ACTION_FILE_KEYS = [
   "meta",
 ];
 /** The only keys of a file's `endpoint`; `expose` and `auth` are always true and are injected, never written. */
-export const ENDPOINT_OPTION_KEYS = ["method", "path", "tags"];
+export const ENDPOINT_OPTION_KEYS = ["method", "path", "tags", "sensitive"];
 /** File key -> model key, where the two differ. */
 export const FILE_TO_MODEL_KEY = { endpoint: "http", input: "request", output: "response" };
 /** An action key: `<resource>.<verb>`, two snake_case segments (Stackra's `Action({ key })` without the module). */
@@ -212,8 +227,9 @@ export const FILE_STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * The keys of an endpoint's `meta` (services/lib/kit/action-meta.ts, `ActionMeta`): the reader accepts
- * exactly these, as literals. Only `app`, `input` and (on a write) `live` with its `resource` change the
- * generated wrapper (and so the declaration hash); the others feed the catalogue and are not read here.
+ * exactly these, as literals. Only `app`, `input` and (on a write) `live` with its `resource` (or its
+ * `liveResource`, when the notice's word differs from the hooks' one) change the generated wrapper (and so
+ * the declaration hash); the others feed the catalogue and are not read here.
  */
 export const META_KEYS = [
   "risk",
@@ -223,6 +239,7 @@ export const META_KEYS = [
   "resource",
   "invalidates",
   "live",
+  "liveResource",
   "sensitive",
   "tool",
 ];

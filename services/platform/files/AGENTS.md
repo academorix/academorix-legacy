@@ -54,7 +54,7 @@
   private bucket in me-central-1: S3 multipart, presigned UploadPart links for 60 minutes, resumable
   by object key with no database column, the server completes with the ETags it lists; no SDK:
   `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by the global flag
-  `video.storage.provider` (`fake` everywhere). **The real bucket stays closed:** every method refuses
+  `video.storage.provider` (`fake` everywhere). **The real bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
   on (an operator sets it only after the owner has signed `docs/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in

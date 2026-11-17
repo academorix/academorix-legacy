@@ -18,7 +18,8 @@ file: values live in Infisical and are synced (as in `docs/runbooks/video-worker
 ## What stops it from running by accident
 
 The real storage answers a request only when ALL of these hold; otherwise it refuses and never falls
-back to the fake:
+back to the fake. (Deletion, `remove` and academy erasure, needs only conditions 2 and 3: closing the
+switch must never leave video that cannot be purged.)
 
 1. the platform flag `video.privacy.assessmentSigned` is on (off in development, staging and
    production; nobody can override it per academy or per member);
@@ -173,8 +174,9 @@ Do **not** do this step until the owner has signed the video privacy assessment
 is recorded in that file. Then the operator: Operator console → **Flags** →
 `video.privacy.assessmentSigned` → global override **on** → reason "video privacy assessment signed
 on DATE". It is global: it cannot be set for one academy or one member. Switching it off again
-closes the bucket at once (every call refuses; deleting an upload then also refuses, so switch it
-off only to stop new video, and keep the deletion jobs in mind).
+closes the bucket to new video at once (creating, completing and reading refuse). Deleting still
+works with the switch off, as long as the bucket and the two secrets exist: the purge and the
+erasure of an academy never depend on the switch.
 
 Note: this flag opens the storage only. Analysis itself stays behind `video.analysis` and the
 runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).

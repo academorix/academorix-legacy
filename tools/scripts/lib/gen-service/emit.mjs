@@ -6,6 +6,7 @@ import {
   IMPERSONATION_TOKEN,
   MIDDLEWARES,
   OP_PLACEHOLDER,
+  SCOPE_ANY_GRANTED,
   servicesPrefix,
 } from "./registry.mjs";
 
@@ -185,32 +186,48 @@ export function api(d, id) {
   im.add("encore.dev/api", "api");
   im.add(`${lib}errors`, "guard");
   im.add(`${lib}authz`, "tenantCaller");
-  im.add("@academorix/db", "withTenant");
+  im.add("@academorix/db", isGlobal(d) ? "withGlobal" : "withTenant");
   im.add("./orm", "getOrm");
+  if (d.gate) im.add(d.gate.file, d.gate.export);
+  if (d.endpoints.some(anyGranted)) {
+    im.add(`${lib}authz`, "can");
+    im.add(`${lib}errors`, "coded");
+  }
   const texts = d.endpoints.flatMap((e) => [e.request ?? "", e.response]);
   const hasAction = d.endpoints.some((e) => e.kind === "action");
   const idemAlias = texts.some((t) => /\bIdem\b/.test(t));
   if (idemAlias || texts.some((t) => /\bHeader\b/.test(t)))
     im.add("encore.dev/api", "Header", { type: true });
   if (texts.some((t) => /\bQuery\b/.test(t))) im.add("encore.dev/api", "Query", { type: true });
-  if (d.endpoints.some((e) => e.permission !== "member"))
+  if (d.endpoints.some((e) => e.permission !== "member" && !anyGranted(e)))
     im.add(`${lib}authz`, "requirePermission");
   if (hasAction) {
     im.add(`${lib}idempotency`, "idempotent");
     im.add(`${lib}idempotency`, "idempotencyActor");
     im.add("./cache", "idempotencyStore");
-    im.add("./audit-publish", "recordAudit");
+    // a write that records no audit line (`audit: null`) needs no recorder
+    if (d.endpoints.some((e) => e.kind === "action" && e.audit !== null))
+      im.add("./audit-publish", "recordAudit");
   }
   for (const e of d.endpoints) {
     im.add(e.handler.file, e.handler.export);
     if (e.prepare) im.add(e.prepare.file, e.prepare.export);
+    if (e.finish) im.add(e.finish.file, e.finish.export);
     const scope = scopeOf(e);
     if (scope) im.add(scope.file, scope.export);
     for (const t of e.typeImports) for (const n of t.names) im.add(t.from, n, { type: true });
   }
   const alias = idemAlias ? `type Idem = { idempotencyKey: Header<"Idempotency-Key"> };` : null;
-  return join(im.render(), alias, ...d.endpoints.map(endpoint));
+  return join(im.render(), alias, ...d.endpoints.map((e) => endpoint(e, d)));
 }
+
+/** `database.access: "global"`: no tenant is set; the wrapper opens `withGlobal(orm, ...)`. */
+const isGlobal = (d) => d.database?.access === "global";
+/** `permission.scope: "anyGranted"`: the permission is held on any granted path, own stable code. */
+const anyGranted = (e) => e.permission !== "member" && e.permission.scope === SCOPE_ANY_GRANTED;
+/** The service's own code for it: `<service>_missing_permission_<key>`, dots and dashes as `_`. */
+const anyGrantedCode = (d, key) =>
+  `${d.name.replace(/-/g, "_")}_missing_permission_${key.replace(/\./g, "_")}`;
 
 /** The scope helper of an endpoint's permission (`{ from }`), or null (scope null, or "member"). */
 const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ?? null) : null);
@@ -218,42 +235,61 @@ const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ??
 /** `revoke:{req.id}` -> the template literal `revoke:${req.id}`; a plain op stays a string literal. */
 const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1}")}\`` : q(op));
 
-function endpoint(e) {
+function endpoint(e, d) {
   const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)} }`;
   const param = e.request === null ? "" : `req: ${e.request}`;
   const reqArg = e.request === null ? "" : ", req";
-  const lines = [`const a = tenantCaller();`];
+  const lines = [];
+  // the gate answers before the session is read (a switched-off service says so to everyone)
+  if (d.gate) lines.push(`${d.gate.export}();`);
+  lines.push(`const a = tenantCaller();`);
   const scope = scopeOf(e);
+  const preparedFirst = e.prepare?.phase === "beforePermission";
+  if (e.prepare && preparedFirst) lines.push(`const prepared = ${e.prepare.export}(req);`);
   if (scope) lines.push(`const scope = ${scope.export}(a);`);
-  if (e.permission !== "member")
+  if (anyGranted(e))
+    lines.push(
+      `if (!a.grantedPaths.some((p) => can(a, ${q(e.permission.key)}, p))) throw coded.permissionDenied(${q(anyGrantedCode(d, e.permission.key))}, ${q(`missing permission ${e.permission.key}`)});`,
+    );
+  else if (e.permission !== "member")
     lines.push(`requirePermission(a, ${q(e.permission.key)}, ${scope ? "scope" : "null"});`);
   const prepared = e.prepare ? ", prepared" : "";
-  if (e.prepare) lines.push(`const prepared = ${e.prepare.export}(req);`);
-  let body;
+  if (e.prepare && !preparedFirst) lines.push(`const prepared = ${e.prepare.export}(req);`);
+  const tx = (call) =>
+    isGlobal(d) ? `withGlobal(orm, (em) => ${call})` : `withTenant(orm, a, (em) => ${call})`;
   if (e.kind === "query") {
     lines.push(
       `const orm = await getOrm();`,
-      `return withTenant(orm, a, (em) => ${e.handler.export}({ a, em }${reqArg}${prepared}));`,
+      `return ${tx(`${e.handler.export}({ a, em }${reqArg}${prepared})`)};`,
     );
-    body = lines.join("\n");
   } else {
-    lines.push(`return idempotent(
-  idempotencyStore,
-  { tenant: a.tenantID, actor: idempotencyActor(a), op: ${opExpr(e.idempotency.op)}, key: req.idempotencyKey },
-  async () => {
-    const orm = await getOrm();
-    const done = await withTenant(orm, a, (em) => ${e.handler.export}({ a, em }, req${prepared}));
-    if (done.audit)
+    const call = `${e.handler.export}({ a, em }, req${prepared})`;
+    // `audit: null`: the handler answers the response itself; otherwise it answers `{ out, audit }`
+    // and the wrapper records the declared action once the transaction has committed.
+    const steps = [`const orm = await getOrm();`];
+    if (e.audit === null) {
+      if (e.finish) steps.push(`const out = await ${tx(call)};`, `return ${e.finish.export}(out);`);
+      else steps.push(`return ${tx(call)};`);
+    } else
+      steps.push(
+        `const done = await ${tx(call)};`,
+        `if (done.audit)
       await recordAudit(a, a.tenantID, {
         action: ${q(e.audit.action)},
         ...done.audit,
         idempotencyKey: req.idempotencyKey,
-      });
-    return done.out;
+      });`,
+        `return ${e.finish ? `${e.finish.export}(done.out)` : "done.out"};`,
+      );
+    lines.push(`return idempotent(
+  idempotencyStore,
+  { tenant: a.tenantID, actor: idempotencyActor(a), op: ${opExpr(e.idempotency.op)}, key: req.idempotencyKey },
+  async () => {
+    ${steps.join("\n    ")}
   },
 );`);
-    body = lines.join("\n");
   }
+  const body = lines.join("\n");
   return `${e.doc === null ? "" : `${docComment(e.doc)}\n`}export const ${e.name} = api(
   ${options},
   async (${param}): Promise<${e.response}> =>
@@ -285,6 +321,8 @@ export function subscriptions(d) {
     const opts = [`handler: ${s.handler.export},`];
     if (s.ackDeadline !== undefined) opts.push(`ackDeadline: ${q(s.ackDeadline)},`);
     if (s.maxConcurrency !== undefined) opts.push(`maxConcurrency: ${Number(s.maxConcurrency)},`);
+    if (s.retryPolicy !== undefined)
+      opts.push(`retryPolicy: { maxRetries: ${Number(s.retryPolicy.maxRetries)} },`);
     return `export const ${s.export} = new Subscription(${s.topic.export}, ${q(s.name)}, {\n  ${opts.join("\n  ")}\n});`;
   });
   return join(im.render(), ...decls);

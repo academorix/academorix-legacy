@@ -393,6 +393,25 @@ design decision, listed in `docs/plans/landing-states-pickers-2026-11-17.md`. Th
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 
+### Proof tools (no product code)
+
+Two scripts prove that a refactor moved nothing; both have a `node:test` file in `test`.
+
+- `node scripts/html-snapshot.mjs --base http://localhost:4081 --out <dir> [--routes /a,/b | --file routes.txt] [--langs en,ar]`
+  fetches the server-rendered HTML of every route in every language (English unprefixed) from a running server, strips the
+  volatile parts (`__next_r`, the dev compile counter, `_next/static` hashes, `dpl=`, nonces, `data-nextjs-*`), and writes
+  `<lang>__<route>.html` and `.txt` (visible text) plus `index.json` (sha256 per file). A route is fetched until two answers
+  in a row agree (a cold dev compile orders preloads differently). `node scripts/html-snapshot.mjs --diff <dirA> <dirB>`
+  prints identical or different per file with the first differing line and exits 1 on any difference. Take one snapshot
+  before and one after a change; the diff must be empty.
+- `node scripts/css-cascade-proof.mjs <before> <after>` (two style folders, or git refs of `apps/web/styles`) expands every
+  rule to (layer, conditions, selector, property, value, important, position) and fails when a move or merge swaps two
+  rules that could win over each other: same property family (shorthand and longhands together), same layer and
+  importance, different value, equal specificity, subjects that can match one element. Exit 0 proven, 1 altered or edited
+  or layer order changed, 2 only "unproven" (different class names only: markup decides). `--merge-candidates [dir]` lists
+  groups of identical declaration blocks and rates each merge `safe`, `unproven` or `clash`; its last line also prints the
+  sweep plan's older heuristic count (58 groups, 321 lines on the tree of 17 Nov) as a sanity check.
+
 ## Regenerating things
 
 - **Frames** (needs the design canvas on this machine; CI cannot rebuild them): `mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> <index> <area>/<name>`

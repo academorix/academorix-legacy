@@ -548,6 +548,8 @@ const COPY: SportCopy[] = [
 
 function toDoc(c: SportCopy): SportDoc {
   const registry = c.status === "registry";
+  // English words; the Arabic and Russian descriptions are exact-text dictionary entries that use the
+  // words of `lib/marketing/sport-terms.ts` (`scripts/sport-terms.test.mjs` checks it).
   const words = sport(registry ? c.slug : null).terminology;
   return {
     _type: "sport",

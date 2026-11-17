@@ -33,6 +33,7 @@ import {
   hookName,
   pathParams,
   renderReport,
+  sharedFormSchema,
 } from "./new-endpoint.mjs";
 import { writeAll } from "./lib/scaffold.mjs";
 
@@ -103,6 +104,7 @@ describe("an action", () => {
       "actions/archive-item.action.test.ts",
       "actions/archive-item.action.ts",
       "handlers/archive-item.ts",
+      "inputs/archive-item.input.ts",
     ]);
     assert.match(read(root, "service.declaration.ts"), /order: \["listItems", "archiveItem"\]/);
     // the paths it wrote are exactly the new files, the declaration and generated files
@@ -111,6 +113,7 @@ describe("an action", () => {
         f.path === `services/${ID}/service.declaration.ts` ||
           f.path.startsWith(`services/${ID}/actions/`) ||
           f.path.startsWith(`services/${ID}/handlers/`) ||
+          f.path.startsWith(`services/${ID}/inputs/`) ||
           built.generated.has(f.path),
         f.path,
       );
@@ -132,7 +135,12 @@ describe("an action", () => {
       /handler: \{ file: "\.\.\/handlers\/archive-item", export: "archiveItemHandler" \}/,
     );
     // the risk of structure.edit in permission-risk.ts
-    assert.match(text, /meta: \{ risk: "L2" \}/);
+    assert.match(text, /risk: "L2"/);
+    // F20: the path parameter makes a request with a field, so the input schema is named in meta.input
+    assert.match(
+      text,
+      /input: \{ file: "\.\.\/inputs\/archive-item\.input", export: "archiveItemInput" \}/,
+    );
   });
 
   test("gen-service --check is clean afterwards (library and command line) and api.ts lists both endpoints", () => {
@@ -250,6 +258,124 @@ describe("an action", () => {
       ),
       [],
     );
+  });
+});
+
+describe("the input schema (F20)", () => {
+  const apiOf = (root) => read(root, "api.ts");
+
+  test("an action with a path parameter gets inputs/<kebab>.input.ts and meta.input; the wrapper validates", () => {
+    const root = service();
+    add(root, ARCHIVE);
+    const input = read(root, "inputs/archive-item.input.ts");
+    assert.match(input, /import \{ z \} from "zod";/);
+    assert.match(
+      input,
+      /export const archiveItemInput = z\.object\(\{ id: z\.string\(\)\.min\(1, "Enter id\."\) \}\);/,
+    );
+    assert.doesNotMatch(input, /idempotencyKey/);
+    assert.deepEqual(parses("archive-item.input.ts", input), []);
+    const decl = read(root, "actions/archive-item.action.ts");
+    assert.match(
+      decl,
+      /meta: \{\s*risk: "L2",\s*input: \{ file: "\.\.\/inputs\/archive-item\.input", export: "archiveItemInput" \}/,
+    );
+    const api = apiOf(root);
+    assert.match(api, /import \{ validateInput \} from "\.\.\/\.\.\/lib\/kit\/validate-input";/);
+    assert.match(api, /import \{ archiveItemInput \} from "\.\/inputs\/archive-item\.input";/);
+    assert.match(api, /validateInput\(archiveItemInput, req\);/);
+    // after the permission check, before the replay
+    assert.ok(
+      api.indexOf('requirePermission(a, "structure.edit"') <
+        api.indexOf("validateInput(archiveItemInput"),
+    );
+    const g = generate({ root, id: ID, ts });
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(checkFolder({ root, id: ID, generated: g }), []);
+    const r = spawnSync(
+      process.execPath,
+      [join(here, "gen-service.mjs"), ID, "--check", "--root", root],
+      { encoding: "utf8" },
+    );
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(read(root, "actions/archive-item.action.test.ts"), /input schema refuses/);
+  });
+
+  test("a shared form schema named after the resource is extended, not copied", () => {
+    const root = service();
+    const built = add(root, {
+      ...ARCHIVE,
+      name: "archiveBranch",
+      path: "/gadgets/branches/:id/archive",
+    });
+    const input = read(root, "inputs/archive-branch.input.ts");
+    assert.match(input, /import \{ branchSchema \} from "@academorix\/forms\/schemas";/);
+    assert.match(
+      input,
+      /branchSchema\s*\.partial\(\)\s*\.extend\(\{ id: z\.string\(\)\.min\(1, "Enter id\."\) \}\)/,
+    );
+    assert.ok(built.notes.some((n) => /extends branchSchema of @academorix\/forms/.test(n)));
+    assert.deepEqual(generate({ root, id: ID, ts }).findings, []);
+  });
+
+  test("sharedFormSchema: a plain z.object only; nothing for an unknown resource", () => {
+    assert.equal(sharedFormSchema(ts, repo, "branch"), "branchSchema");
+    assert.equal(sharedFormSchema(ts, repo, "gadget"), null);
+    // a refined schema cannot be extended: the fixture root has one
+    const root = tmp();
+    mkdirSync(join(root, "packages/figentra/forms/src/schemas"), { recursive: true });
+    writeFileSync(
+      join(root, "packages/figentra/forms/src/schemas/index.ts"),
+      'export * from "./thing";\n',
+    );
+    writeFileSync(
+      join(root, "packages/figentra/forms/src/schemas/thing.ts"),
+      'import { z } from "zod";\nexport const thingSchema = z.object({ a: z.string() }).refine((v) => v.a !== "x");\n',
+    );
+    assert.equal(sharedFormSchema(ts, root, "thing"), null);
+  });
+
+  test("--no-input (library and command line) writes no schema and no meta.input", () => {
+    const root = service();
+    add(root, { ...ARCHIVE, input: false });
+    assert.equal(existsSync(join(root, "services", ID, "inputs")), false);
+    assert.doesNotMatch(read(root, "actions/archive-item.action.ts"), /input: \{ file/);
+    assert.doesNotMatch(apiOf(root), /validateInput/);
+    const cliRoot = service();
+    const r = cli([
+      ID,
+      "archiveItem",
+      "--kind",
+      "action",
+      "--method",
+      "POST",
+      "--path",
+      "/gadgets/items/:id/archive",
+      "--permission",
+      "structure.edit",
+      "--no-input",
+      "--root",
+      cliRoot,
+    ]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(existsSync(join(cliRoot, "services", ID, "inputs")), false);
+    assert.deepEqual(generate({ root: cliRoot, id: ID, ts }).findings, []);
+  });
+
+  test("no schema for an action without a path parameter (a note says so) or for a query", () => {
+    const root = service();
+    const touch = buildEndpoint({
+      root,
+      ts,
+      ...ARCHIVE,
+      name: "touchItem",
+      path: "/gadgets/touch",
+    });
+    assert.ok(touch.files.every((f) => !f.path.includes("/inputs/")));
+    assert.ok(touch.notes.some((n) => /no input schema/.test(n)));
+    const query = buildEndpoint({ root, ts, ...DETAIL });
+    assert.ok(query.files.every((f) => !f.path.includes("/inputs/")));
+    assert.ok(query.notes.every((n) => !/input schema/.test(n)));
   });
 });
 

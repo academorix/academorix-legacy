@@ -3,11 +3,15 @@
 //
 //   node tools/scripts/new-endpoint.mjs <service-dir> <name> --kind action|query --method <M> --path </p>
 //        --permission <key|member> [--audit <action>] [--idempotent] [--risk L0..L4]
-//        [--key <resource.verb>] [--doc "<text>"] [--root <dir>] [--dry-run]
+//        [--key <resource.verb>] [--doc "<text>"] [--no-input] [--root <dir>] [--dry-run]
 //
 // Adds, through tools/scripts/lib/gen-service/write-format.mjs (the printer of the split format):
 //   actions/<kebab>.action.ts  or  queries/<kebab>.query.ts   the declaration, with `meta: { risk }`
 //   handlers/<kebab>.ts                                       the handler stub (answers `unimplemented`)
+//   inputs/<kebab>.input.ts                                   an action whose request has fields (the path
+//                                                             parameters): the zod input schema, named in
+//                                                             `meta.input`, so the generated wrapper calls
+//                                                             validateInput before `prepare` (F20)
 //   <same folder>/<kebab>.<kind>.test.ts                      the test stub (todo cases)
 // appends the name to `order` in service.declaration.ts when the service has one, then runs the generator for
 // the service (api.ts is rewritten by it; this script never writes it). The folders follow the ones the service
@@ -18,6 +22,12 @@
 // word `member` (any member of the academy; the handler then checks the record). `--risk` defaults to the
 // level of the permission in permission-risk.ts. An action is always idempotent in this format (`--idempotent`
 // is accepted and implied; a query refuses it) and records an audit line: `--audit` names it, default the key.
+//
+// The input stub is `export const <name>Input = z.object({...})`, one string field per path parameter. When a shared
+// form schema of @academorix/forms (packages/figentra/forms/src/schemas) is named after the key's resource
+// (`branch.archive` and `branchSchema`) and is a plain `z.object(...)`, the stub extends it instead, so the form and
+// the server refuse the same input. `--no-input` skips the file and `meta.input`. A query, and an action with no path
+// parameter, get none (nothing to check yet: add `inputs/<kebab>.input.ts` and `meta.input` with the first field).
 //
 // Refuses a service that has no service.declaration.ts, or that still lists its endpoints inline, and says how
 // to convert it. Prints, and does NOT edit: the hooks.config.json entry, the services/endpoints.json entry, and
@@ -50,6 +60,7 @@ import {
   overlayIo,
   permissionKeys,
   pascal,
+  readReference,
   riskTable,
   snake,
   toolsRoot,
@@ -152,6 +163,40 @@ export function appendToOrder(ts, text, name) {
   return text.slice(0, prop.getStart(sf)) + next + text.slice(prop.end);
 }
 
+/**
+ * The shared form schema named after a resource, as its export name, or null: `<camel(resource)>Schema` in
+ * `@academorix/forms/schemas`, written as a plain `z.object(...)` (a refined or transformed schema cannot be
+ * extended). Read as text; nothing is run.
+ */
+export function sharedFormSchema(ts, root, resource) {
+  const dir = "packages/figentra/forms/src/schemas";
+  const index = readReference(root, `${dir}/index.ts`);
+  if (index === null) return null;
+  const want = `${camel(resource.replace(/_/g, "-"))}Schema`;
+  for (const m of index.matchAll(/export \* from "\.\/([a-z0-9-]+)";/g)) {
+    const text = readReference(root, `${dir}/${m[1]}.ts`);
+    if (text === null) continue;
+    const sf = ts.createSourceFile(`${m[1]}.ts`, text, ts.ScriptTarget.Latest, true);
+    for (const st of sf.statements) {
+      if (!ts.isVariableStatement(st)) continue;
+      for (const d of st.declarationList.declarations) {
+        const n = d.initializer;
+        if (
+          ts.isIdentifier(d.name) &&
+          d.name.text === want &&
+          n &&
+          ts.isCallExpression(n) &&
+          ts.isPropertyAccessExpression(n.expression) &&
+          n.expression.expression.getText(sf) === "z" &&
+          n.expression.name.text === "object"
+        )
+          return want;
+      }
+    }
+  }
+  return null;
+}
+
 // ---- the texts ----------------------------------------------------------------------------------
 
 function handlerTs({ id, name, kind, method, path, doc, hdir, hasRequest, reqType }) {
@@ -185,7 +230,32 @@ export async function ${name}Handler(${[`_ctx: ${ctxType}`, param].filter(Boolea
 `;
 }
 
-function testTs({ name, kind, method, path, permission, audit }) {
+/** The zod input schema stub of an action: one string field per path parameter, or the shared schema extended. */
+function inputTs({ name, method, path, params, shared }) {
+  const fields = params.map(
+    (p) => `${p}: z.string().min(1, ${JSON.stringify(`Enter ${words(p).toLowerCase()}.`)})`,
+  );
+  const body = shared
+    ? `${shared}.partial().extend({ ${fields.join(", ")} })`
+    : `z.object({ ${fields.join(", ")} })`;
+  return `import { z } from "zod";
+${shared ? `\nimport { ${shared} } from "@academorix/forms/schemas";\n` : ""}
+/*
+ * The request of ${name} (\`${method} ${path}\`), a stub made by tools/scripts/new-endpoint.mjs.
+ * The declaration names it in \`meta.input\`, so the generated wrapper checks the request with it (validateInput) after the
+ * permission and before \`prepare\`: a refusal is \`invalid_argument\` with one field error per failing path.
+ * ${
+   shared
+     ? `It extends the shared form schema ${shared}, with every field optional: narrow it with .pick() or .required()\n * to the fields this request carries.`
+     : `Add a field here for each one the request type in the declaration gets (the form reads the same rules).`
+ }
+ * The idempotency key is a header: it is not part of this schema.
+ */
+export const ${name}Input = ${body};
+`;
+}
+
+function testTs({ name, kind, method, path, permission, audit, input }) {
   const todos = [
     permission === "member"
       ? `a signed-in member of the academy gets an answer, and the record check in the handler refuses the rest`
@@ -195,6 +265,11 @@ function testTs({ name, kind, method, path, permission, audit }) {
       ? [
           `replays the same Idempotency-Key without a second write`,
           `records the audit line ${audit.action} once, with no personal data in it`,
+        ]
+      : []),
+    ...(input
+      ? [
+          `refuses a request the input schema refuses (invalid_argument, a message under the failing field)`,
         ]
       : []),
     `answers what its doc says`,
@@ -346,9 +421,15 @@ export function buildEndpoint(opts) {
   const hdir = parent === "" ? "handlers" : `${parent}/handlers`;
   const kebabName = kebab(name);
   const handlerRef = `./${hdir}/${kebabName}`;
+  const idir = parent === "" ? "inputs" : `${parent}/inputs`;
+  const inputPath = `${idir}/${kebabName}.input.ts`;
+  const inputRef = { file: `./${idir}/${kebabName}.input`, export: `${name}Input` };
   const paramsType = params.length ? `{ ${params.map((p) => `${p}: string`).join("; ")} }` : null;
   const request = kind === "action" ? (paramsType ? `Idem & ${paramsType}` : "Idem") : paramsType;
   const doc = opts.doc ?? `${words(name)}.`;
+  // F20: an action whose request has fields (the path parameters) gets a zod input schema, unless --no-input
+  const withInput = kind === "action" && opts.input !== false && params.length > 0;
+  const shared = withInput ? sharedFormSchema(ts, root, key.split(".")[0]) : null;
   const audit = kind === "action" ? { action: opts.audit ?? key } : null;
   const model = {
     kind,
@@ -368,7 +449,7 @@ export function buildEndpoint(opts) {
     response: "{ ok: boolean }",
     typeImports: [],
     handler: { file: handlerRef, export: `${name}Handler` },
-    meta: { risk },
+    meta: withInput ? { risk, input: inputRef } : { risk },
   };
   const printed = printEndpointFile(model, { serviceId: id, dir, key, format: oxfmt });
   const handlerPath = `${hdir}/${kebabName}.ts`;
@@ -389,13 +470,21 @@ export function buildEndpoint(opts) {
   const testPath = printed.path.replace(/\.ts$/, ".test.ts");
   const testText = oxfmt(
     `${serviceDir}/${testPath}`,
-    testTs({ name, kind, method: verb, path, permission, audit }),
+    testTs({ name, kind, method: verb, path, permission, audit, input: withInput }),
   );
   const authored = [
     { path: printed.path, text: printed.text },
     { path: handlerPath, text: handlerText },
     { path: testPath, text: testText },
   ];
+  if (withInput)
+    authored.push({
+      path: inputPath,
+      text: oxfmt(
+        `${serviceDir}/${inputPath}`,
+        inputTs({ name, method: verb, path, params, shared }),
+      ),
+    });
   const overlay = new Map(authored.map((f) => [`${serviceDir}/${f.path}`, f.text]));
   const nextDecl = appendToOrder(ts, declText, name);
   if (nextDecl !== null) overlay.set(declPath, oxfmt(declPath, nextDecl));
@@ -434,6 +523,14 @@ export function buildEndpoint(opts) {
   ];
   const notes = [];
   if (riskNote) notes.push(riskNote);
+  if (withInput)
+    notes.push(
+      `input schema written to ${inputPath}${shared ? ` (extends ${shared} of @academorix/forms)` : ""}: keep it in step with the request type in the declaration; the form can import it the same way`,
+    );
+  else if (kind === "action" && opts.input !== false)
+    notes.push(
+      `no input schema: the request has no path parameter, so no field to check yet; when it gets fields, add inputs/${kebabName}.input.ts and meta.input (export ${name}Input)`,
+    );
   if (kind === "action" && opts.audit === undefined)
     notes.push(`audit action defaulted to the key: ${key}`);
   if (kind === "action") {
@@ -501,7 +598,7 @@ function main(argv) {
   const positional = argv.filter((a, i) => !a.startsWith("--") && !VALUED.has(argv[i - 1]));
   if (positional.length !== 2) {
     console.error(
-      "usage: new-endpoint.mjs <service-dir> <name> --kind action|query --method <M> --path </p> --permission <key|member> [--audit <action>] [--idempotent] [--risk L0..L4] [--key <resource.verb>] [--doc <text>] [--root <dir>] [--dry-run]",
+      "usage: new-endpoint.mjs <service-dir> <name> --kind action|query --method <M> --path </p> --permission <key|member> [--audit <action>] [--idempotent] [--risk L0..L4] [--key <resource.verb>] [--doc <text>] [--no-input] [--root <dir>] [--dry-run]",
     );
     return 2;
   }
@@ -520,6 +617,7 @@ function main(argv) {
       risk: value("--risk"),
       key: value("--key"),
       doc: value("--doc"),
+      input: flag("--no-input") ? false : undefined,
     });
     const dry = flag("--dry-run");
     if (!dry) writeAll(root, built.files);

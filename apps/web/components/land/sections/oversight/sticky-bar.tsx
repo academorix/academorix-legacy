@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { Cta } from "../../kit/cta";
+import { browserEnv, createStickyWatch } from "../sticky-watch";
 
 /**
  * The phone's sticky action bar (`.ld-sticky`, below 768px only; LandOversightPhone boards):
@@ -23,24 +24,9 @@ export function OvsStickyBar({
   href: string;
   text: string;
 }) {
-  const [heroGone, setHeroGone] = useState(false);
-  const [targetOn, setTargetOn] = useState(false);
   const [heroId, targetId] = watchIds;
-  useEffect(() => {
-    const hero = document.getElementById(heroId);
-    const target = targetId ? document.getElementById(targetId) : null;
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.target === hero) setHeroGone(!e.isIntersecting && e.boundingClientRect.top < 0);
-        else if (e.target === target) setTargetOn(e.isIntersecting);
-      }
-    });
-    if (hero) io.observe(hero);
-    else setHeroGone(true);
-    if (target) io.observe(target);
-    return () => io.disconnect();
-  }, [heroId, targetId]);
-  const show = heroGone && !targetOn;
+  const watch = useMemo(() => createStickyWatch(browserEnv, heroId, targetId), [heroId, targetId]);
+  const show = useSyncExternalStore(watch.subscribe, watch.getSnapshot, () => false);
   return (
     <aside aria-label={label} className="ld-sticky ov-sticky" data-show={show ? "" : undefined}>
       <Cta block href={href} size="lg" track="oversight.sticky.briefing">

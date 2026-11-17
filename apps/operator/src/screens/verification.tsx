@@ -31,7 +31,8 @@ import {
   ShieldKeyhole,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
@@ -165,14 +166,12 @@ export function VerificationScreen() {
         <Empty>{t("ops.verify.empty")}</Empty>
       ) : (
         <>
-          <DataGrid<ReviewQueueItem>
+          <OpsGrid<ReviewQueueItem>
             aria-label={t("ops.verify.title")}
             columns={columns}
             contentClassName="min-w-[960px]"
             data={q.data.items}
             getRowId={(c) => c.id}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
           />
           {cursors.length > 0 || q.data.nextCursor ? (
             <nav aria-label={t("ops.verify.paging")} className="flex items-center gap-3">
@@ -246,13 +245,11 @@ function UsagePanel() {
       {q.isPending ? (
         <Loading />
       ) : (
-        <DataGrid<VerificationUsageRow>
+        <OpsGrid<VerificationUsageRow>
           aria-label={t("ops.verify.usage.title")}
           columns={columns}
           data={q.data.items}
           getRowId={(r) => `${r.month}:${r.provider}:${r.kind}`}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </section>

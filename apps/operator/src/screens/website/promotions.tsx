@@ -15,7 +15,8 @@ import {
   Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Dropdown, Label, Modal, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -441,14 +442,12 @@ function PromotionsBoard({
             title={w("noMatchTitle")}
           />
         ) : (
-          <DataGrid<WebsitePromotion>
+          <OpsGrid<WebsitePromotion>
             aria-label={w("listTitle")}
             columns={columns}
             contentClassName="min-w-[960px]"
             data={shown}
             getRowId={(p) => p.id}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
           />
         )}
       </section>

@@ -13,7 +13,8 @@ import {
   CircleCheck,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
@@ -584,14 +585,12 @@ function ChangesBody({
         )
       ) : (
         <div aria-busy={isFetching} className={isFetching ? "opacity-70" : undefined}>
-          <DataGrid<WebsiteActivityEntry>
+          <OpsGrid<WebsiteActivityEntry>
             aria-label={w("tableLabel")}
             columns={columns}
             contentClassName="min-w-[960px]"
             data={data.entries}
             getRowId={(e) => e.id}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
             onRowAction={(key) => {
               const found = data.entries.find((e) => e.id === String(key));
               if (found) setOpen(found);
@@ -826,14 +825,12 @@ function FallbackTab({
           title={w("fbEmptyTitle")}
         />
       ) : (
-        <DataGrid<WebsiteFallbackItem>
+        <OpsGrid<WebsiteFallbackItem>
           aria-label={w("fbTableLabel")}
           columns={columns}
           contentClassName="min-w-[900px]"
           data={items}
           getRowId={(i) => i.id}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       <p className="text-xs text-muted">{w("fbChecked", { when: when(report.checkedAt) })}</p>

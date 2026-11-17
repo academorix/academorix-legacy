@@ -1,6 +1,7 @@
 import type { OperatorLead } from "@academorix/api";
 import { useOperatorLeads } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -83,14 +84,12 @@ export function LeadsScreen() {
       {shown.length === 0 ? (
         <Empty>{t("ops.leads.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorLead>
+        <OpsGrid<OperatorLead>
           aria-label={t("ops.leads.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
           data={shown}
           getRowId={(l) => l.tenantId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </div>

@@ -11,7 +11,8 @@ import {
   formatMoney,
   offerMonthlyPrice,
 } from "@academorix/domain";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
   AlertDialog,
@@ -434,14 +435,12 @@ function InviteList() {
       ) : shown.length === 0 ? (
         <Empty>{t(q.data.length === 0 ? "ops.invites.empty" : "ops.invites.emptyFilter")}</Empty>
       ) : (
-        <DataGrid<OperatorAcademyInvite>
+        <OpsGrid<OperatorAcademyInvite>
           aria-label={t("ops.invites.list.title")}
           columns={columns}
           contentClassName="min-w-[900px]"
           data={shown}
           getRowId={(i) => i.id}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
       <DetailDrawer

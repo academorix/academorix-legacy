@@ -16,7 +16,8 @@ import {
   Pencil,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
@@ -631,14 +632,12 @@ function GroupSection({
         </span>
         {hint ? <span className="text-xs text-muted">{hint}</span> : null}
       </div>
-      <DataGrid<WebsiteProvider>
+      <OpsGrid<WebsiteProvider>
         aria-label={groupName(w, group)}
         columns={columns}
         contentClassName="min-w-[1020px] table-fixed"
         data={providers}
         getRowId={(p) => p.key}
-        scrollContainerClassName="overflow-auto"
-        variant="secondary"
       />
     </section>
   );

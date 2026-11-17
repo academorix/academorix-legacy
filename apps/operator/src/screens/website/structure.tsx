@@ -28,7 +28,8 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   Button,
   Description,
@@ -838,14 +839,12 @@ function GroupBlock({
               <FrameEmpty body={w("emptyBody")} title={w("emptyTitle")} />
             </div>
           ) : (
-            <DataGrid<RowWithGroup>
+            <OpsGrid<RowWithGroup>
               aria-label={w("tableLabel", { group: group.label })}
               columns={withActions}
               contentClassName="min-w-[960px] table-fixed"
               data={rows}
               getRowId={(r) => r.href}
-              scrollContainerClassName="overflow-auto"
-              variant="secondary"
               {...(reorderable
                 ? {
                     onReorder: (event: {
@@ -909,14 +908,12 @@ function FlatList({
     },
   ];
   return (
-    <DataGrid<RowWithGroup>
+    <OpsGrid<RowWithGroup>
       aria-label={w("flatLabel")}
       columns={withActions}
       contentClassName="min-w-[1020px]"
       data={rows}
       getRowId={(r) => r.href}
-      scrollContainerClassName="overflow-auto"
-      variant="secondary"
     />
   );
 }

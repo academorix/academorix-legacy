@@ -10,7 +10,8 @@ import {
   type OperatorTenantAction,
 } from "@academorix/api/react";
 import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   AlertDialog,
   Button,
@@ -546,14 +547,12 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
           {m.payouts.length === 0 ? (
             <p className="text-sm text-muted">{t("ops.pay.live.noPayouts")}</p>
           ) : (
-            <DataGrid<PayoutRow>
+            <OpsGrid<PayoutRow>
               aria-label={t("ops.pay.live.payouts")}
               columns={columns}
               contentClassName="min-w-[640px]"
               data={m.payouts.map((p, i) => ({ ...p, rowId: `${i}:${p.ref}` }))}
               getRowId={(p) => p.rowId}
-              scrollContainerClassName="overflow-auto"
-              variant="secondary"
             />
           )}
         </div>

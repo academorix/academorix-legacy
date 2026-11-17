@@ -1,6 +1,7 @@
 import type { OperatorGrant } from "@academorix/api";
 import { useOperatorGrants } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -74,14 +75,12 @@ export function SupportScreen() {
       ) : shown.length === 0 ? (
         <Empty>{t("ops.support.empty")}</Empty>
       ) : (
-        <DataGrid<OperatorGrant>
+        <OpsGrid<OperatorGrant>
           aria-label={t("ops.support.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
           data={shown}
           getRowId={(g) => g.id}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
         />
       )}
     </div>

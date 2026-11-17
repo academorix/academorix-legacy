@@ -1,6 +1,7 @@
 import type { OperatorBackgroundJob, OperatorCron, OperatorDeadLetter } from "@academorix/api";
 import { useOperatorJobs, useOperatorRetryDeadLetter } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -106,14 +107,12 @@ export function JobsScreen() {
     rows: readonly T[],
     id: (x: T) => string,
   ) => (
-    <DataGrid<T>
+    <OpsGrid<T>
       aria-label={label}
       columns={columns}
       contentClassName="min-w-[820px]"
       data={[...rows]}
       getRowId={id}
-      scrollContainerClassName="overflow-auto"
-      variant="secondary"
     />
   );
 

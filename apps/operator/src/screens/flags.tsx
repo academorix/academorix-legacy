@@ -20,7 +20,8 @@ import {
   ACADEMY_PLANS,
   type AcademyPlanId,
 } from "@academorix/domain";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   AlertDialog,
   Button,
@@ -147,14 +148,12 @@ export function FlagsScreen() {
           <p className="text-xs text-muted">
             {t("ops.flags.note", { environment: q.data.environment })}
           </p>
-          <DataGrid<OperatorFlag>
+          <OpsGrid<OperatorFlag>
             aria-label={t("ops.flags.title")}
             columns={columns}
             contentClassName="min-w-[860px]"
             data={[...q.data.flags]}
             getRowId={(f) => f.key}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
           />
         </>
       )}

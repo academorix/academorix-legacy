@@ -10,13 +10,13 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { HostingPicker } from "@/components/hosting-picker";
 import { PersonLine, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { Block, Field, Ltr, SettingsPage, useFail } from "@/components/settings/parts";
 import { useFmt } from "@/lib/format";
-import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 
@@ -93,6 +93,8 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
   const briefing = useRequestBriefing();
   const fail = useFail("oversight.settings.error.");
   const [confirming, setConfirming] = useState(false);
+  // The contract summary is a file the server makes (the plan and contract summary export).
+  const exportRun = useExportRun("export_contract", t("oversight.report.export_contract.title"));
   const money = (amountMinor: number) => format.money({ amountMinor, currency: plan.currency });
   const q = plan.quote;
   const band = plan.bands.find((b) => b.id === plan.band)!;
@@ -246,22 +248,10 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
+            isPending={exportRun.isPending}
             size="sm"
             variant="secondary"
-            onPress={() => {
-              downloadText(
-                t("oversight.pricing.contract.fileName", { reference: q.reference }),
-                [
-                  t("oversight.pricing.contract.title"),
-                  `${q.reference} · ${t("oversight.pricing.quote.valid", { date: date(q.validTo) })}`,
-                  "",
-                  ...summary.map((s) => `${s.label}: ${s.value}`),
-                  "",
-                  `${t("oversight.pricing.quote.firstYear")}: ${money(q.firstYearMinor)}`,
-                ].join("\n"),
-              );
-              notify.success(t("oversight.pricing.contract.downloaded"));
-            }}
+            onPress={() => exportRun.start("csv")}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("oversight.pricing.contract.download")}
@@ -287,6 +277,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         </div>
       </Block>
 
+      <ExportStatusSheet run={exportRun} />
       <OverlayConfirm
         body={t("oversight.pricing.accept.body", {
           amount: money(q.firstYearMinor),

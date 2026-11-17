@@ -32,10 +32,11 @@ import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
-import { downloadText } from "@/lib/download";
+import { toCsv } from "@/lib/csv";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { saveBlob } from "@/lib/save-file";
 
 /*
  * The academy's side: what we share, and the links to authorities (design canvas, boards
@@ -387,13 +388,27 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
           size="sm"
           variant="secondary"
           onPress={() => {
-            downloadText(
+            saveBlob(
+              new Blob(
+                [
+                  toCsv(
+                    [
+                      t("oversight.academySide.share.col.official"),
+                      t("oversight.academySide.share.col.when"),
+                      t("oversight.academySide.share.col.what"),
+                      t("oversight.academySide.share.col.reason"),
+                    ],
+                    share.openings.shown.map((o) => [
+                      text(o.official.name),
+                      when(o),
+                      line(o.what),
+                      line(o.reason),
+                    ]),
+                  ),
+                ],
+                { type: "text/csv;charset=utf-8" },
+              ),
               t("oversight.academySide.share.exportFile"),
-              share.openings.shown
-                .map(
-                  (o) => `${text(o.official.name)}\t${when(o)}\t${line(o.what)}\t${line(o.reason)}`,
-                )
-                .join("\n"),
             );
             notify.success(t("oversight.academySide.share.exported"));
           }}

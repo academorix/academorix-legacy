@@ -489,7 +489,7 @@ export function CompareScreen({ session }: { session: OversightSession }) {
           ids.length ? (
             <ExportMenu
               build={exportCompare}
-              fileName="academies-compared"
+              filters={{ academyIds: ids }}
               session={session}
               surface="compare"
             />

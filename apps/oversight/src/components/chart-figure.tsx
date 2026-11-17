@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { SummaryTable } from "@/components/kit-console/summary-table";
-import type { ExportTable, useSurfaceExport } from "@/components/export-menu";
+import type { SurfaceExport } from "@/components/export-menu";
 import { FigureMenu } from "@/components/figure-menu";
 import { useI18n } from "@/lib/i18n";
 
@@ -65,8 +65,11 @@ export function ChartFigure({
   table: ChartTable;
   children: ReactNode;
   legend?: readonly ChartLegendItem[];
-  /** Offer "Download as CSV" of the table, recorded through `useSurfaceExport` of the screen. */
-  csv?: { exporting: ReturnType<typeof useSurfaceExport>; fileName: string };
+  /**
+   * Offer "Download as CSV" of the figure's table: the server makes the file (`useSurfaceExport` of
+   * the screen, which also mounts the status sheet).
+   */
+  csv?: { exporting: SurfaceExport };
   /** The page that explains how the figure is worked out. */
   how?: string;
   /** More menu items (open the academies, ...). */
@@ -80,7 +83,6 @@ export function ChartFigure({
   const summaryId = useId();
   const bodyId = useId();
   const toggle = () => setAsTable((v) => !v);
-  const exportTable = (): ExportTable => ({ head: table.head, rows: table.rows });
   const items: ChartMenuItem[] = [
     ...(extra ?? []),
     ...(csv?.exporting.allowed
@@ -90,7 +92,7 @@ export function ChartFigure({
             label: t("oversight.chart.csv"),
             icon: <ArrowDownToLine aria-hidden className="size-4" />,
             isPending: csv.exporting.isPending,
-            onAction: () => csv.exporting.run(exportTable, csv.fileName),
+            onAction: () => csv.exporting.run("csv"),
           },
         ]
       : []),

@@ -363,12 +363,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             wide
             actions={
               <div className="flex flex-wrap items-center gap-3">
-                <ExportMenu
-                  build={exportRoles}
-                  fileName="officials-and-roles"
-                  session={session}
-                  surface="roles"
-                />
+                <ExportMenu build={exportRoles} session={session} surface="roles" />
                 {view.can.invite ? (
                   <Button
                     size="sm"

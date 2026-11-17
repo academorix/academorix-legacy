@@ -1,12 +1,13 @@
 import type { OversightSession, ReportDocument, ReportFormat } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useRecordReportExport, useReport } from "@academorix/oversight-api/react";
+import { useReport } from "@academorix/oversight-api/react";
 import { Calendar, ChevronDown, Printer } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router";
 
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -14,46 +15,22 @@ import { LoadError, Loading } from "@/components/kit";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
-import { useReportCellText, useReportLabel } from "@/components/report-cells";
 import { ReportSheet } from "@/components/report-document";
 import { useReportPrint } from "@/components/report-print";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
-import { downloadText } from "@/lib/download";
 import { useRouteSheet } from "@/lib/drawer";
 import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
 import { useReportWords } from "@/components/report-words";
 
 /*
  * One report (design canvas, board CcReports; the pages follow CcMinisterReportP1 and P2): the
  * report drawn from its data on screen and on paper, with the three things an official does to
- * it. Printing or saving as PDF records the export first (the server writes the line of the
- * exports log and of the audit log) and only then opens the browser's print dialogue. A CSV is
- * made on the device from what the screen shows, so a cut cell is cut in the file too; the demo
- * makes no spreadsheet. Scheduling opens the schedule sheet over the page. A report about staff
+ * it. Printing or saving as PDF asks the server for the PDF first (the export job writes the line
+ * of the exports log and of the audit log) and only then opens the browser's print dialogue. A CSV
+ * or a workbook is the server's file, saved when it is ready: cut and suppressed as the screen is.
+ * Scheduling opens the schedule sheet over the page. A report about staff
  * counts adults only: the named record is asked for through a named record request.
  */
-
-/** A CSV of the report: each table under its title, cells as the screen prints them. */
-function useCsv() {
-  const label = useReportLabel();
-  const cell = useReportCellText();
-  const quote = (value: string) => {
-    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-    return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-  };
-  return (doc: ReportDocument) => {
-    const lines: string[] = [];
-    for (const section of doc.sections) {
-      lines.push(quote(label(section.titleKey)));
-      lines.push(section.columns.map((c) => quote(label(c.labelKey))).join(","));
-      for (const row of section.rows) lines.push(row.cells.map((c) => quote(cell(c))).join(","));
-      lines.push("");
-    }
-    // A byte-order mark so a spreadsheet opens Arabic text as UTF-8.
-    return `﻿${lines.join("\r\n")}`;
-  };
-}
 
 function Actions({
   doc,
@@ -110,10 +87,18 @@ export function ReportScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const { reportId = "" } = useParams();
   const report = useReport(reportId);
-  const record = useRecordReportExport();
   const print = useReportPrint();
-  const csv = useCsv();
   const words = useReportWords();
+  // The file is the server's; a PDF is asked for first (recorded and guarded) and the print page opens once it is ready.
+  const exportRun = useExportRun(reportId, words.title(reportId));
+  const { printing, donePrinting } = exportRun;
+  const printNow = useRef(print);
+  printNow.current = print;
+  useEffect(() => {
+    if (!printing) return;
+    donePrinting();
+    printNow.current();
+  }, [printing, donePrinting]);
   const routeSheet = useRouteSheet();
   const scheduling = routeSheet.sheet?.name === "report-schedule";
 
@@ -159,33 +144,8 @@ export function ReportScreen({ session }: { session: OversightSession }) {
   }
   const doc = report.data;
 
-  const exportAs = (format: ReportFormat) =>
-    record.mutate(
-      { reportId: doc.reportId, format },
-      {
-        onSuccess: () => {
-          if (format === "csv") {
-            downloadText(`${doc.reportId}.csv`, csv(doc));
-            notify.success(t("oversight.reportView.recorded"));
-          } else
-            notify.success(
-              t("oversight.reportView.recordedNoFile", { format: format.toUpperCase() }),
-            );
-        },
-        onError: () => notify.error(t("oversight.reportView.recordError")),
-      },
-    );
-  const printIt = () =>
-    record.mutate(
-      { reportId: doc.reportId, format: "pdf" },
-      {
-        onSuccess: () => {
-          notify.success(t("oversight.reportView.recorded"));
-          print();
-        },
-        onError: () => notify.error(t("oversight.reportView.recordError")),
-      },
-    );
+  const exportAs = (format: ReportFormat) => exportRun.start(format);
+  const printIt = () => exportRun.start("pdf", { after: "print" });
 
   const named = doc.namedRecordBehindRequest ? (
     <Notice role="note" title={t("oversight.reportView.namedRecord.title")}>
@@ -206,7 +166,7 @@ export function ReportScreen({ session }: { session: OversightSession }) {
         words.title(doc.titleKey),
         <Actions
           doc={doc}
-          isPending={record.isPending}
+          isPending={exportRun.isPending}
           onExport={exportAs}
           onPrint={printIt}
           onSchedule={() => routeSheet.open("report-schedule")}
@@ -236,6 +196,7 @@ export function ReportScreen({ session }: { session: OversightSession }) {
         </div>,
         document.body,
       )}
+      <ExportStatusSheet run={exportRun} />
       {scheduling ? (
         <ReportScheduleSheet reportId={doc.reportId} session={session} onClose={routeSheet.close} />
       ) : null}

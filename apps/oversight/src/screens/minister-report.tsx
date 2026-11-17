@@ -1,12 +1,13 @@
 import type { Count, MinisterReport, OversightSession } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useMinisterReport, useRecordReportExport } from "@academorix/oversight-api/react";
+import { useMinisterReport } from "@academorix/oversight-api/react";
 import { Printer } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { AuthorityMark } from "@/components/authority-mark";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCaseWords } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
@@ -29,7 +30,6 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { useEditionNames } from "@/screens/reports";
 
 /*
@@ -732,7 +732,7 @@ function Pages({ r, session }: { r: MinisterReport; session: OversightSession })
 export function MinisterReportScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const report = useMinisterReport();
-  const record = useRecordReportExport();
+  const exportRun = useExportRun("minister_monthly", t("oversight.minister.title"));
   const { mode, setMode } = useMode();
   const restore = useRef<(() => void) | null>(null);
 
@@ -753,17 +753,15 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
     window.setTimeout(() => window.print(), wasDark ? 450 : 0);
   };
 
-  const exportAndPrint = (r: MinisterReport) =>
-    record.mutate(
-      { reportId: r.reportId, format: "pdf" },
-      {
-        onSuccess: () => {
-          notify.success(t("oversight.minister.printDone"));
-          print();
-        },
-        onError: () => notify.error(t("oversight.minister.printError")),
-      },
-    );
+  // The PDF is asked for first (the server records it and guards it); the print page opens once it is ready.
+  const { printing, donePrinting } = exportRun;
+  const printNow = useRef(print);
+  printNow.current = print;
+  useEffect(() => {
+    if (!printing) return;
+    donePrinting();
+    printNow.current();
+  }, [printing, donePrinting]);
 
   const header = (actions?: ReactNode) => (
     <SubPageHeader actions={actions} fallback="/reports" title={t("oversight.minister.title")} />
@@ -791,10 +789,10 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       {header(
         session.can.exportReports ? (
           <Button
-            isPending={record.isPending}
+            isPending={exportRun.isPending}
             size="sm"
             variant="primary"
-            onPress={() => exportAndPrint(r)}
+            onPress={() => exportRun.start("pdf", { after: "print" })}
           >
             <Printer aria-hidden className="size-4" />
             {t("oversight.minister.print")}
@@ -807,6 +805,7 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       <div className="space-y-6">
         <Pages r={r} session={session} />
       </div>
+      <ExportStatusSheet run={exportRun} />
       {/* The copy that prints: outside the shell, so nothing but the two pages reaches paper. */}
       {createPortal(
         <div className="print-only">

@@ -753,7 +753,7 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
             <ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />
             <ExportMenu
               build={exportSafeguarding}
-              fileName="safeguarding-counts"
+              filters={scope ? { scope } : undefined}
               session={session}
               surface="safeguarding"
             />

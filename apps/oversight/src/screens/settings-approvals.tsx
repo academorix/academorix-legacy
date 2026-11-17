@@ -446,7 +446,6 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
             <div className="flex flex-wrap items-center gap-3">
               <ExportMenu
                 build={() => exportApprovals(view)}
-                fileName="approval-chains"
                 session={session}
                 surface="approvals"
               />

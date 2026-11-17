@@ -1,7 +1,9 @@
 # AI product analytics events (draft for the owner)
 
-Status: draft, 2026-11-12. Scope item 13 in `docs/plans/ai-full-scope-2026-11-11.md` §10. Not built.
-When accepted, the events go into `ACADEMORIX_EVENTS` in
+Status: partly built. Scope item 13 in `docs/plans/ai-full-scope-2026-11-11.md` §10. Built: the hint events and
+`ai_settings_changed` (`packages/figentra/analytics/src/core/events.ts:360-363`; hint properties `hint_kind`, `surface`,
+`place` [inbox|todo|home], so the property names in §4.1 are drafted, not built). Not built: `ai_run_*`,
+`ai_credits_warning`, `ai_feedback_given`, `ai_ui_action`, `ai_board_draft`. When accepted, the remaining events go into `ACADEMORIX_EVENTS` in
 `packages/figentra/analytics/src/core/events.ts` in one reviewed change, with the catalogue tests.
 
 ## 1. How the catalogue works (and why it keeps these events safe)
@@ -43,6 +45,8 @@ apply to every event below:
 ## 4. Events
 
 ### 4.1 Hints ("Let AI draft this", scope §5)
+
+Built with different properties: `hint_kind`, `surface`, `place` (events.ts:380-385); the property names in this table are as drafted, not built.
 
 | Event | Properties | Sent when |
 | --- | --- | --- |

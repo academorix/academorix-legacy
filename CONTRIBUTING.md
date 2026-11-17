@@ -1,33 +1,82 @@
 # Contributing
 
-This repository follows the neutral Figentra layout (Stackra ADR 0526 and 0528): the root holds
-configuration and docs only, and any code lives in members or under one `tools/` folder with a
-README. The short version:
+This is the Academorix monorepo: apps in `apps/`, product and generic packages in `packages/`,
+the Encore backend in `services/`, scripts in `tools/` and `ci/`. Humans and agents follow the same
+rules. Start with these entry points and read them before changing anything:
 
-1. `mise install` pins every tool (`mise.toml`). There is no workspace install unless the repository
-   adds one.
-2. Work on a branch named after its issue (`figentra/sta-<n>-<slug>`); `fflow start STA-n` makes the
-   worktree under `.claude/worktrees/`.
-3. Use conventional commits (`.commitlintrc.yaml`).
-4. Never hand-edit what `fflow sync` renders (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`,
-   `lefthook.yml`, `.mcp.yaml`, `README.md` and the `fflow-*` workflows): change `flow.config.json`,
-   `.flow/readme.yml` or `.flow/overrides/`, then run `fflow sync`. `fflow gate ci` fails on a hand
-   edit.
-5. Secret values never go in a file. A workflow that needs one decrypts its figentra/secrets scope
-   with core's pinned `secrets-decrypt` action (Stackra ADR 0525).
+- [`README.md`](README.md) and [`REMAINING-TASKS.md`](REMAINING-TASKS.md): what the product is and
+  what is still open.
+- [`AGENTS.md`](AGENTS.md): the rules every change follows (hooks from `@academorix/api/react`,
+  sport-agnostic wording, money in minor units, tenant and scope from the session, PII table).
+- [`docs/standards/ui.md`](docs/standards/ui.md): mandatory before building or changing any screen,
+  email or PDF.
+- [`docs/standards/repository-preset.md`](docs/standards/repository-preset.md): the repository
+  standard (root layout, catalogs, hooks) before adding a root file, a config, a package or a
+  dependency.
 
-## Change risk
+## Branches and commits
 
-Each pull request states its change risk, R0 to R3
-([Stackra ADR 0120](https://docs.stackra.figentra.com/adr/0120-sdlc-spec-location-lanes-and-change-risk)):
-R0 docs and comments, R1 a contained change, R2 a change others depend on, R3 security, secrets,
-`.github/` or anything the code owners hold. R3 needs a code owner's review.
+1. Work on your own branch. The lanes name branches `type/slug-YYYY-MM-DD` (for example
+   `chore/repo-tidy-2026-11-17`, `feat/billing-day1-2026-11-14`); this is a convention, no tool
+   checks it. Never commit to `main`.
+2. Use conventional commits (`.commitlintrc.yaml`, checked by the commit-msg hook): a header of
+   the form `type(scope): subject`, at most 100 characters, and a subject that is not in sentence,
+   start, pascal or upper case (so a subject that opens with a name such as `AGENTS.md` is
+   refused: begin it with a lowercase word). Types: feat, fix, docs, refactor, perf, test, build,
+   ci, chore, revert.
+3. Stage explicit paths (`git add <path>`), never `git add -A` or `git add .`: several sessions may
+   share a working tree.
+4. Never force-push and never push to `main` (`AGENTS.md` rule 9). The box rules also forbid
+   skipping hooks (`--no-verify`); `LEFTHOOK=0` only on the owner's word (`lefthook.yml`).
+5. Secret values never go in a file, a log or a message. Name the secret, never its value
+   (`AGENTS.md` rule 8, `docs/runbooks/integrations-and-secrets.md`).
+
+## Hooks
+
+`pnpm install` runs `lefthook install` (the `prepare` script). Hooks are defined in `lefthook.yml`
+and never rewrite files:
+
+- pre-commit: oxfmt (format check), oxlint, gitleaks on the staged files.
+- commit-msg: commitlint.
+
+Nothing heavy runs from a hook. Typecheck, tests and the gate run on the testbed and in CI.
+
+## Verify
+
+- `pnpm verify` checks every workspace (catalog check, format, lint, typecheck, test, build).
+- `pnpm --filter <package> typecheck` is the quick check of the one package you touched, for
+  example `pnpm --filter @academorix/mobile typecheck`.
+- `pnpm format` formats; `pnpm format:check` and `pnpm lint` check.
+
+On the build box, full test suites, browser and end-to-end tests, `pnpm verify` and reviews run
+once, at the end of a workflow, by the `check` lane (`lane check-request <your-lane>`, then wait
+for PASS or BLOCK). While you work, run only light things: reading, editing, git, lint, format and
+the quick typecheck above. A heavy job you must run on the box goes through `box-heavy -- <command>`.
+
+## CI and merging
+
+`AGENTS.md` rule 9 is the repository policy: agents may commit, push their branch and open pull
+requests; merges follow the risk policy there (normal risk after an independent review and green
+CI tests; high risk also needs the `ready-to-merge` label). `docs/runbooks/ci.md` describes the
+pipeline. Nothing on GitHub enforces the gates on the current plan, so never merge unless both
+"verify" and "encore tests" are green on the pull request's latest commit. Production deploys
+only after the owner's `/approve`; agents never comment `/approve` or `/deny`.
+
+On the build box the box rules (`/work/worktrees/CLAUDE.md`) are narrower: CI and GitHub belong to
+the build lane, so a lane never starts, re-runs or cancels a workflow run (`gh workflow run`,
+`gh run rerun`), commits on its own branch in its own worktree, and pushes to the hub
+(`git push /work/git/academorix.git <branch>`) only when the owner or the build lane asks.
+
+Each pull request follows `.github/pull_request_template.md` (what and why, verify, console
+checklist when a screen changed, delegated work).
 
 ## Layout
 
-`stackra validate --repository` compares the root with this template. A repository that needs
-another root entry declares it in package.json `stackra.layout.allow`, with the reason. A root
-`src/`, a `scripts/` or `bin/` folder and the retired name `figentra-flow` are never allowed.
+The root holds configuration and docs only. A root entry that is not part of the neutral
+repository template is declared in `package.json` `stackra.layout.allow` with the reason. Every
+dependency version lives in `pnpm-workspace.yaml` (`pnpm catalog:check`). Tools are pinned in
+`mise.toml`. `flow.config.json` and the `.flow/` lines in `.gitattributes` come from the neutral
+preset; nothing in this repository runs `fflow`, so leave them as they are.
 
 ## Formatting and spelling
 
@@ -38,4 +87,5 @@ another root entry declares it in package.json `stackra.layout.allow`, with the 
 
 ## Conduct
 
-Report unacceptable behaviour privately to a maintainer (see `SECURITY.md` for the address).
+Report unacceptable behaviour privately to a maintainer, through the channel in `SECURITY.md`
+(GitHub's private vulnerability reporting; it names no email address).

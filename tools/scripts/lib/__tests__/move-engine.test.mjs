@@ -272,3 +272,29 @@ test("the hand-written files a service declaration names by string are rewritten
   assert.match(text, /file: "\.\/src\/modules\/demo\/functions\/helpers\.function"/);
   assert.match(text, /migrations: "\.\/migrations"/); // a folder that stays is not a file specifier
 });
+
+test("the strings in a one-endpoint action or query declaration are rewritten like a service declaration's", () => {
+  put(
+    `${D}/actions/make.action.ts`,
+    'export default defineAction({ key: "make", handler: { file: "../helpers", export: "h" }, typeImports: [{ from: "../entities", names: ["Demo"] }] });\n',
+  );
+  put(
+    `${D}/queries/list.query.ts`,
+    'export default defineQuery({ key: "list", handler: { file: "../helpers", export: "l" } });\n',
+  );
+  const map = { ...MAP, keep: [...MAP.keep, "actions/make.action.ts", "queries/list.query.ts"] };
+  const plan = planMove({ repo, unit: D, map, scan: ["services"] });
+  applyPlan(plan, { repo, git: false });
+  assert.match(
+    read(`${D}/actions/make.action.ts`),
+    /file: "\.\.\/src\/modules\/demo\/functions\/helpers\.function"/,
+  );
+  assert.match(
+    read(`${D}/actions/make.action.ts`),
+    /from: "\.\.\/src\/modules\/demo\/models\/demo\.model"/,
+  );
+  assert.match(
+    read(`${D}/queries/list.query.ts`),
+    /file: "\.\.\/src\/modules\/demo\/functions\/helpers\.function"/,
+  );
+});

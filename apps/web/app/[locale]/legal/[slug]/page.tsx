@@ -1,4 +1,4 @@
-import { collectionRoute } from "@/components/marketing/page-route";
+import { collectionRoute } from "@/components/land/page-route";
 
 const route = collectionRoute("legal");
 

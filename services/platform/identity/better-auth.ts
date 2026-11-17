@@ -34,6 +34,7 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
+import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { retireSibling, signInCodePlugin } from "./sign-in-code";
 import { codeIdentifier, DISABLED_CODE_PATHS } from "./sign-in-code-rule";
@@ -41,6 +42,9 @@ import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
+import { ssoRedeemPlugin } from "./sso-redeem";
+import { securityHooksPlugin } from "./security-hooks";
+import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -312,7 +316,13 @@ function create() {
             const secondFactor = secondFactorForPath(ctx?.path);
             return {
               // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).
-              data: { ...session, secondFactor, secondFactorAt: secondFactor ? new Date() : null },
+              // signInMethod: how it was made, for a realm's required methods (sign-in-method.ts).
+              data: {
+                ...session,
+                secondFactor,
+                secondFactorAt: secondFactor ? new Date() : null,
+                signInMethod: signInMethodForPath(ctx?.path),
+              },
             };
           },
           after: async (session, ctx) => {
@@ -321,6 +331,14 @@ function create() {
             await noteSignIn(session);
             // A sign-in by link or by emailed code used up one of the pair: retire the other.
             await retireSibling(session.userId, ctx?.path);
+            // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
+            await recordSecurityEvent({
+              action: "sign_in.succeeded",
+              actorId: toPublicId("user", session.userId),
+              details: {
+                method: (session as { signInMethod?: string | null }).signInMethod ?? "other",
+              },
+            });
           },
         },
       },
@@ -336,6 +354,14 @@ function create() {
         secondFactor: { type: "string", required: false, input: false },
         // Row 7.10: also set by POST /identity/me/step-up (step-up.ts), never input.
         secondFactorAt: { type: "date", required: false, input: false },
+        // Sign-in by realm (custom-host-sign-in.ts): the realm a host-bound child session is for,
+        // and when it was last used (a realm's idle limit). Never input.
+        realmKind: { type: "string", required: false, input: false },
+        realmId: { type: "string", required: false, input: false },
+        lastActiveAt: { type: "date", required: false, input: false },
+        // Sign-in by realm, step e: how the session was made, and the provider's MFA (SSO).
+        signInMethod: { type: "string", required: false, input: false },
+        providerMfa: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -395,6 +421,8 @@ function create() {
         limits: !isLocal(),
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
+      ssoRedeemPlugin(),
+      securityHooksPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({
@@ -420,6 +448,8 @@ function create() {
       // would close the authenticator to every operator. For an operator, operator-sign-in.ts
       // decides first: enrolment only when invited or after a proved factor, and backup codes,
       // the secret URI and turning it off only after a proved factor (FACTOR_MANAGE_PATHS).
+      // passkey or an email link) can still turn two-step verification on; an account that has
+      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

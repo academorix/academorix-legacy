@@ -26,4 +26,6 @@ inside that sport's screens.
 - New strings follow the table. A string that needs a word not in the table: add the word here in the
   same change, with the English and the reason.
 - `packages/figentra/i18n/scripts/check.mjs` does not enforce this table yet; reviewers do.
+  The Oversight catalogue check (`oversight-catalogs.mjs --check`, part of `pnpm --filter @academorix/i18n check`)
+  does enforce two rows for `locales/ar/oversight.json`: Academorix in Latin script, and رياضي for an athlete (never لاعب).
 - The owner's native read list for new strings lives with each workstream's report.

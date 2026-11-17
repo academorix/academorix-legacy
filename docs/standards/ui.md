@@ -166,7 +166,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | One field look: 1 px edge, field fill, 4 px corners, 2 px focus ring; no raw `<input>` | [One field look](#one-field-look) |
 | MUST | A visible label above every field; the placeholder is never the label; the hint under the field | [5g.6](#5g6-forms) |
-| MUST | Required fields pass `isRequired`; SHOULD mark "optional" where most fields are required | [5g.6](#5g6-forms) |
+| MUST | Required fields pass `isRequired` and carry no mark (no asterisk); an optional field says "(optional)" after its label | [5g.6](#5g6-forms) |
 | MUST | Validate on blur and on Continue or Save, never on the first keystroke; re-check while fixing | [5g.6](#5g6-forms) |
 | MUST | Errors under the field with icon and words, saying how to fix; form errors in a `Notice` under the header; focus the first field; never clear input | [5g.6](#5g6-forms) |
 | MUST | Saving by kind: Your settings as you go with Undo; Academy settings on Save; editors autosave; drafts; plain forms on the primary | [5g.6](#5g6-forms) |
@@ -872,6 +872,10 @@ Rules for every case:
 - 4 px gaps between options (5e "Stacked items never touch").
 - Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
   no flag or icon; currencies may show their code and the country's flag.
+- A language that is Beta (every one but English and Arabic, until a native reader has read it) wears a "Beta"
+  chip after its name with the line "Translated, being read by native speakers": a tooltip with a pointer, a
+  second line under the name on a phone, and the same words for a screen reader. Oversight offers its fifteen
+  languages through one component (`apps/oversight/src/components/language-picker.tsx`).
 - An empty search shows "No matches" with the typed text. A long list is virtualised.
 - The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
   keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
@@ -1566,7 +1570,7 @@ What these rules replace, and when:
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
 | Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
 
-## 5f. Owner decisions on every surface (13 and 14 Nov 2026)
+## 5f. Owner decisions on every surface (13, 14 and 15 Nov 2026)
 
 These hold everywhere unless a row names one surface. Where an older rule above says otherwise, this
 section wins.
@@ -1629,6 +1633,38 @@ section wins.
   Resources · Company. Right side, utilities only: language · Sign in · Book a demo (the primary button).
   The help chat is a floating launcher at the bottom end corner.
 
+**Every surface (owner, 15 Nov 2026 night)**
+
+These apply to the console, the app, academy sites, the website and emails. Source pages in the brand
+system: `05-motion.md`, `17-interaction-states.md`, `19-frames.md`, `03-type.md`,
+`12-language-and-direction.md` (each has a section dated 15 November).
+
+- **Every code field moves** (MUST). One shared code field per platform: digits arrive 90 ms apart, the
+  caret shows in the next cell, a success wave runs once, a wrong code shakes once. A code that is shown
+  (not typed) arrives once when it comes into view. Reduced motion shows the settled state.
+- **A link that leaves carries the external mark** (MUST): an arrow leaving a box after the words,
+  mirrored right to left, opening a new tab and announced to screen readers. A link that stays inside
+  the product never carries it.
+- **Arrow links** (MUST): on hover and focus only the arrow moves, 4 px; no underline; the arrow is
+  centred on the x-height. A link inside a sentence stays underlined.
+- **One size per row** (MUST): chips in a row share one height (28 px); buttons in a row share one size.
+- **The primary action is lime, never white** (MUST). On the website one lime action is in view at a
+  time.
+- **Numbers** (MUST): a big figure (KPI, score, count, a plan's price on its card) uses the display
+  face, 900 italic, tabular; amounts in tables and sentences use Barlow tabular; codes and references
+  use Geist Mono; digits are Latin in every language by default.
+- **Frames** (MUST where a product frame is shown): a frame in a card stands on the card's body; a frame
+  starts at its own first line; a lifted element is never a device with a bezel; status chips never sit
+  in a browser toolbar.
+- **Arabic** (MUST): an Arabic page is Arabic all the way through, frames and the player card included;
+  the highlight marker is never cut; "from" is translated and placed first.
+
+**Website only (`apps/web`, owner, 15 Nov 2026)**
+- One ground, no grey bands, an inverse stage and a lime closing slab. No boxed page: no lines at the
+  column edges, a fluid column, full-bleed stages.
+- **One exception for the lime glow:** Academorix's own marketing pages may glow in brand lime around
+  the assistant. Product screens keep the assistant to one mark and one edge, as today.
+
 ## 5g. Shared rules every surface follows (14 Nov 2026)
 
 The rules a mature design system states that the sections above did not, gathered from the brand system,
@@ -1675,6 +1711,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | `data` | tabular figures | numbers and money in tables, KPIs, timers |
 | `mono` | Geist Mono | codes, references, key caps |
 | `title-ar`, `display-ar`, `display-xl-ar`, `body-ar` 17 on 1.8, `small-ar` | Changa, Tajawal | Arabic: upright, never italic, never capitals |
+| the same roles in the other scripts (Oversight, `src/styles-languages.css`) | Urdu Noto Sans Arabic, Persian Vazirmatn, Hindi / Bengali / Malayalam / Chinese Noto Sans families, Russian Roboto and Roboto Condensed | upright, weight 800 (Chinese 900), never capitals or italic, no tracking; body 17 on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script languages, Chinese 16 on 1.7; faces self-hosted and loaded only when a glyph of the script is shown |
 
 - **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
   caption of a big number. Never a sentence, a button, a table cell or a label in a form.
@@ -1923,9 +1960,12 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 - **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
   never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
   "2 min").
-- **Required and optional.** **MUST** A required field passes `isRequired` (the label draws the mark and the field
-  gets `aria-required`). **SHOULD** On a form where most fields are required, an optional field adds the word
-  "optional" after its label instead (public forms do this) (owner decision 14 Nov, on recommendation).
+- **Required and optional.** **MUST** A required field passes `isRequired` (the field gets `aria-required`) and its
+  label carries **no mark**: no red asterisk anywhere. **MUST** An optional field says "(optional)" after its label,
+  on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
+  one place (`components/field-label.tsx`: `FieldLabel` / `OptionalMark`; the shared Picker, DayField, ClockField,
+  CountedText and ChoiceCards take `isOptional` or `isRequired` and write it themselves; `styles.css` takes HeroUI's
+  asterisk off). A hint never repeats the word ("Optional.").
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.
@@ -2199,6 +2239,26 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
   event; a promotion never carries a child's name.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
 - **MUST** Replays and analytics are masked and off on medical and safeguarding routes.
+
+## 5h. Oversight (`apps/oversight`)
+
+The authorities' command centre is a sibling of the console and the ops console: the same stack,
+tokens and components. What is its own:
+
+- **A person is shown with the shared avatar** (`PersonAvatar`): their approved portrait where one exists,
+  otherwise their drawn character from a stable seed. Never initials, never a grey circle. Initials are only
+  for a tile that is not one person: an office, a household, an academy or an authority without a crest. A
+  child never appears by name or picture; a named record shows only inside an approved request view.
+- **An authority's brand is one colour and a heading face**, turned into tokens by the theming
+  package. Status chips, the privacy marks ("Fewer than N", "Hidden", "Too few to show a rate"),
+  the focus ring, map data colours and the Assistant's mark keep the Academorix colours in every brand.
+  A data mark (bar, ring, line, chart series, progress) inside a white-labelled authority takes the authority's
+  colour or its band's status colour, never the Academorix lime (design lane, 16 Nov).
+- **Wall mode** (the command centre on a large screen): the same KPI, notice and list parts at a
+  larger size, nothing under 18px, no control that needs a pointer besides the way back.
+- **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
+  names) come from the authority's profile, never from a screen or the catalogue
+  (`apps/oversight/AGENTS.md`).
 
 ## 6. Copy
 

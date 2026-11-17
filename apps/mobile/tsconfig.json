@@ -5,8 +5,7 @@
     "customConditions": ["academorix-source", "react-native"],
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "@/*": ["./*"],
-      "react-native": ["./node_modules/react-native"]
+      "@/*": ["./*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "uniwind-types.d.ts"]

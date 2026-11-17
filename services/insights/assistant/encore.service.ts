@@ -3,6 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "../../lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * assistant — the Academorix Assistant's capabilities (product tier of the AI engine,
@@ -12,6 +13,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("assistant", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     readOnlyGuard,

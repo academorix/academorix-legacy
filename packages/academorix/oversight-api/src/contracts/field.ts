@@ -1,0 +1,439 @@
+import type {
+  AcademyRef,
+  Band,
+  ClockTime,
+  FindingSeverity,
+  Idempotent,
+  IsoDate,
+  IsoDateTime,
+  LicenceStatus,
+  LocalizedText,
+  OfficialRef,
+  PersonPicture,
+  TextRef,
+} from "./common";
+import type { InspectionRow } from "./inspections";
+
+/*
+ * INSPECTIONS domain, in the field: an inspector's day as a route, the visit's checklist on the
+ * tablet, recording a finding, closing the visit, and the corrective actions that follow.
+ *
+ * - A stop is a branch an academy published: a place, never a home.
+ * - The checklist holds facilities, documents and staff statuses. Nothing about a child is on it
+ *   and none of its fields can hold one: a count on site is a `TextRef` value the server already
+ *   suppressed, a photo is a file name of a place.
+ * - Answering, recording a finding and closing need `can.conductInspections` and the caller to
+ *   be the visit's own inspector (`permission_denied` otherwise). A visit outside reach is
+ *   `not_found`.
+ * - While the inspector's device is offline its answers are kept on the device (`pending`);
+ *   nothing of the visit reaches the academy's record, the calendar or the corrective actions
+ *   until the device is online again.
+ */
+
+export type ChecklistAnswer = "met" | "not_met" | "not_seen" | "not_applicable";
+
+export type ChecklistSectionKey =
+  | "open_findings"
+  | "licensing"
+  | "people"
+  | "safeguarding"
+  | "health_safety"
+  | "facilities";
+
+/** Travel to a stop. Minutes come from the server's travel-time source, never from the app. */
+export interface RouteLeg {
+  minutes: number;
+  /** `office`: the inspector sets out from, or passes by, their office. */
+  via: "direct" | "office";
+  officeId?: string;
+  from?: ClockTime;
+  to?: ClockTime;
+}
+
+export interface RouteStop {
+  /** 1 for the first stop of the inspector's day. */
+  order: number;
+  inspection: InspectionRow;
+  startedAt?: ClockTime;
+  endedAt?: ClockTime;
+  checklist: { items: number; fromRecords: number };
+  /** The academy sent an address and no map pin: the stop is drawn at its area's centre. */
+  placeApproximate: boolean;
+  /** The visit was moved at the academy's request. */
+  moved?: { from: ClockTime; agreedOn: IsoDate };
+  legBefore?: RouteLeg;
+  /** The caller may open the visit's checklist. */
+  canOpenChecklist: boolean;
+}
+
+export interface InspectorRoute {
+  inspector: OfficialRef;
+  officeIds: readonly string[];
+  stops: readonly RouteStop[];
+  /** When the day's route was last sent to the inspector's phone. */
+  sentToPhoneAt?: IsoDateTime;
+  canSendToPhone: boolean;
+}
+
+export interface RouteQuery {
+  date: IsoDate;
+  /** An office id or an area id inside reach. */
+  scope?: string;
+  inspectorId?: string;
+}
+
+export interface RouteView {
+  date: IsoDate;
+  today: IsoDate;
+  /** Inspectors with a visit that day, in the order of their first visit. */
+  routes: readonly InspectorRoute[];
+  visits: number;
+  /** When the travel times were worked out; `null` for a day that is not today. */
+  travelAsOf: ClockTime | null;
+}
+
+/** An open finding the visit re-checks, with what the academy replied. */
+export interface RecheckFinding {
+  severity: FindingSeverity;
+  raisedOn: IsoDate;
+  replyBy: IsoDate;
+  reply?: { on: IsoDate; text: TextRef };
+  correctiveActionId: string;
+}
+
+export interface ChecklistItem {
+  id: string;
+  /** The item's words: a key under the app's `oversight.field.item.` messages. */
+  textKey: string;
+  source: "on_file" | "on_site";
+  /** Answered from records before the visit: the inspector confirms it on site. */
+  fromRecords: boolean;
+  /** What the answer rests on ("Seen on site", "On file"). */
+  evidence?: TextRef;
+  /** What the academy is asked for after this answer. */
+  ask?: TextRef;
+  answer: ChecklistAnswer | null;
+  /** The inspector's own note. Never a child's name: the app says so beside the field. */
+  note?: string;
+  /** File names of photos of facilities. Never a picture of a person. */
+  photos: readonly string[];
+  /** The uploaded files behind `photos` (open one with `createDownload`). */
+  photoFileIds?: readonly string[];
+  recheck?: RecheckFinding;
+  /** The finding recorded on this item during this visit. */
+  findingId?: string;
+  /** Kept on the device, not sent yet. */
+  pending: boolean;
+}
+
+export interface VisitFinding {
+  id: string;
+  itemId: string;
+  textKey: string;
+  severity: FindingSeverity;
+  /** What the inspector saw, in their words. */
+  what: string;
+  replyBy: IsoDate;
+  /** A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`). */
+  standardKey: string;
+  photos: readonly string[];
+  /** The uploaded files behind `photos`. */
+  photoFileIds?: readonly string[];
+  pending: boolean;
+  /** The corrective action it became, once the report was sent. */
+  correctiveActionId?: string;
+}
+
+export interface VisitReport {
+  closedAt: ClockTime;
+  counts: Record<ChecklistAnswer, number>;
+  /** Earlier findings the report closes, by item id. */
+  closes: readonly string[];
+  signature: "signed" | "declined";
+  representativeNote?: string;
+  /** The report is on the device and is sent when it is online. */
+  pending: boolean;
+}
+
+/** How long an academy has to reply to a finding of each severity. */
+export interface SeverityRule {
+  severity: FindingSeverity;
+  replyDays?: number;
+  replyHours?: number;
+}
+
+export interface FieldDevice {
+  offline: boolean;
+  /** Answers, findings and reports kept on the device and not sent yet. */
+  pending: number;
+  downloadedAt: ClockTime;
+  visits: number;
+  items: number;
+  openFindings: number;
+  documents: number;
+}
+
+export interface VisitChecklist {
+  inspection: InspectionRow;
+  academy: {
+    licence: { number: string; status: LicenceStatus; validTo?: IsoDate };
+    band: Band;
+    score: number | null;
+  };
+  /** The adult who meets the inspector (the academy's owner). */
+  contact: {
+    name: LocalizedText;
+    initials: string;
+    picture?: PersonPicture;
+    role: "owner";
+    phone?: string;
+  } | null;
+  state: "not_started" | "in_progress" | "closed";
+  startedAt?: ClockTime;
+  moved?: { from: ClockTime; agreedOn: IsoDate };
+  /** The day the academy was told of the visit; absent for an unannounced one. */
+  academyToldOn?: IsoDate;
+  noticeWorkingDays?: number;
+  packVersion: string;
+  sections: readonly { key: ChecklistSectionKey; items: readonly ChecklistItem[] }[];
+  totals: { items: number; answered: number; fromRecords: number; openFindings: number };
+  /** Findings recorded during this visit. */
+  findings: readonly VisitFinding[];
+  severityRules: readonly SeverityRule[];
+  device: FieldDevice;
+  /** The caller is the visit's inspector and may answer. */
+  canAnswer: boolean;
+  /** Why the caller cannot start it yet, when they could otherwise. */
+  startBlocked?: "not_today";
+  report?: VisitReport;
+}
+
+export interface AnswerChecklistItemInput extends Idempotent {
+  inspectionId: string;
+  itemId: string;
+  answer: ChecklistAnswer;
+  note?: string;
+  photos?: readonly string[];
+  /**
+   * Uploaded photos (purpose `visit_photo`, at most 6 with `photos`, each `clean`). A photo the
+   * server's check refuses (`photo_refused`) is `invalid_argument` at `photoFileIds`.
+   */
+  photoFileIds?: readonly string[];
+}
+
+export interface RecordFindingInput extends Idempotent {
+  inspectionId: string;
+  itemId: string;
+  severity: FindingSeverity;
+  what: string;
+  photos?: readonly string[];
+  /** Uploaded photos, as for `AnswerChecklistItemInput`. */
+  photoFileIds?: readonly string[];
+}
+
+export interface CloseVisitInput extends Idempotent {
+  inspectionId: string;
+  signature: "signed" | "declined";
+  representativeNote?: string;
+}
+
+/** The device's check of a photo before it is kept. */
+export interface PhotoCheck {
+  fileName: string;
+  /** The file that was checked, when it was an upload. */
+  fileId?: string;
+  /** `person_possible`: the photo was deleted on the device and nothing of it left it. */
+  result: "kept" | "person_possible";
+}
+
+/** The inspector app: the caller's own day and what waits on their device. */
+export interface InspectorHome {
+  inspector: OfficialRef;
+  officeIds: readonly string[];
+  today: IsoDate;
+  /** The caller's visits of today, in the order of the day. */
+  visits: readonly RouteStop[];
+  /** The caller's next visits after today. */
+  next: readonly InspectionRow[];
+  device: FieldDevice;
+  /** What waits on the device, newest last. */
+  outbox: readonly OutboxEntry[];
+  /** What was sent today. */
+  sent: readonly { inspectionId: string; academy: AcademyRef; at: ClockTime; findings: number }[];
+  /** Findings the caller recorded today. */
+  findings: readonly (VisitFinding & { inspectionId: string; academy: AcademyRef })[];
+}
+
+export interface OutboxEntry {
+  id: string;
+  inspectionId: string;
+  academy: AcademyRef;
+  kind: "answers" | "photo" | "finding" | "report" | "note";
+  /** Answers or photos in the entry. */
+  count: number;
+  severity?: FindingSeverity;
+  textKey?: string;
+}
+
+export type CorrectiveStatus = "waiting" | "replied" | "overdue" | "accepted";
+
+export interface CorrectiveActionRow {
+  id: string;
+  /** The action's number as the authority writes it. */
+  number: string;
+  /** The finding's words: a key under `oversight.corrective.title.` or a checklist item's key. */
+  title: TextRef;
+  academy: AcademyRef;
+  officeId: string;
+  severity: FindingSeverity;
+  raisedOn: IsoDate;
+  replyBy: IsoDate;
+  status: CorrectiveStatus;
+  /** Days past the reply date, for an overdue action. */
+  overdueDays?: number;
+  inspector: OfficialRef;
+  /** The caller may accept the reply, ask again or reopen. */
+  canDecide: boolean;
+}
+
+export interface CorrectiveActionsQuery {
+  /** An office id or an area id inside reach. */
+  scope?: string;
+  severity?: FindingSeverity;
+  inspectorId?: string;
+  status?: CorrectiveStatus;
+  /** Matches an academy's name or an action's number. */
+  q?: string;
+  cursor?: string;
+  /** 1 to 100; the server's default is 20. */
+  limit?: number;
+}
+
+export interface CorrectiveActionsView {
+  /** Counted over the scope, before the other filters; named academies or not. */
+  summary: {
+    open: number;
+    bySeverity: Record<FindingSeverity, number>;
+    waiting: number;
+    replied: number;
+    overdue: number;
+    acceptedThisMonth: number;
+  };
+  /** Overdue first, then replies to decide, then the ones waiting; the most severe first. */
+  items: readonly CorrectiveActionRow[];
+  /** Rows matching the query, named or not. */
+  total: number;
+  nextCursor?: string;
+  inspectors: readonly OfficialRef[];
+  canExport: boolean;
+}
+
+export interface CorrectiveAttachment {
+  name: TextRef;
+  /** `blocked`: it named children, so it was not opened or kept. */
+  state: "kept" | "blocked";
+}
+
+export interface CorrectiveEntry {
+  id: string;
+  kind:
+    | "raised"
+    | "reply"
+    | "asked_again"
+    | "overdue_alert"
+    | "figure"
+    | "visit_planned"
+    | "accepted"
+    | "reopened"
+    | "added_to_case";
+  on: IsoDate;
+  time?: ClockTime;
+  by?: OfficialRef;
+  /** A sentence of the sample world, as a key under `oversight.corrective.text.`. */
+  text?: TextRef;
+  /** Words an official typed. */
+  message?: string;
+  attachments?: readonly CorrectiveAttachment[];
+  inspectionId?: string;
+  caseId?: string;
+  /** The academy does not see this entry (an unannounced visit still to come). */
+  hiddenFromAcademy?: boolean;
+}
+
+export interface CorrectiveActionDetail extends CorrectiveActionRow {
+  areaId: string;
+  /** What the inspector saw, for a finding recorded in a visit here. */
+  what?: string;
+  photos: readonly string[];
+  /** Where it comes from: a visit, or a step of a case. */
+  from: {
+    inspectionId?: string;
+    caseId?: string;
+    caseNumber?: string;
+    on: IsoDate;
+    by?: OfficialRef;
+  };
+  standardKey: string;
+  packVersion: string;
+  /** Where the action stands, in one sentence. */
+  headline?: TextRef;
+  /** Counts from the academy's own records. Never a name. */
+  figures?: { text: TextRef; source: TextRef };
+  /** Oldest first. */
+  history: readonly CorrectiveEntry[];
+  /** A case of the academy the action can be added to, when the caller may issue case steps. */
+  caseToAdd?: { id: string; number: string };
+  addedToCase?: { id: string; number: string };
+  canAddToCase: boolean;
+}
+
+export interface DecideCorrectiveActionInput extends Idempotent {
+  actionId: string;
+  /** `accept` closes it with the evidence sent; `reopen` takes an accepted one back. */
+  decision: "accept" | "ask_again" | "reopen";
+  message?: string;
+}
+
+export interface FieldApi {
+  /** A day's visits as each inspector's route, with travel between the stops. */
+  getInspectionRoute(query: RouteQuery): Promise<RouteView>;
+  /** Sends the day's route to the inspector's phone. Needs `can.planInspections`. */
+  sendRouteToPhone(
+    input: { date: IsoDate; inspectorId: string } & Idempotent,
+  ): Promise<{ sentAt: IsoDateTime }>;
+  /** The inspector app's home: the caller's own day. Needs `can.conductInspections`. */
+  getInspectorHome(): Promise<InspectorHome>;
+  /** A visit's checklist. */
+  getVisitChecklist(query: { inspectionId: string }): Promise<VisitChecklist>;
+  /** Records the arrival. `failed_precondition` with reason `not_today` or `already_started`. */
+  startVisit(input: { inspectionId: string } & Idempotent): Promise<VisitChecklist>;
+  /** `failed_precondition` with reason `not_started` or `visit_closed`. */
+  answerChecklistItem(input: AnswerChecklistItemInput): Promise<VisitChecklist>;
+  /** The device's check of a photo: only a photo with no person in it is kept. */
+  checkVisitPhoto(
+    input: { inspectionId: string; fileName?: string; fileId?: string } & Idempotent,
+  ): Promise<PhotoCheck>;
+  /** Records a finding on an item and answers it "not met". */
+  recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;
+  /** Closes the visit. `failed_precondition` with reason `items_unanswered`. */
+  closeVisit(input: CloseVisitInput): Promise<VisitChecklist>;
+  /**
+   * The device going offline or online again. Online sends what was kept on it and answers how
+   * many entries went.
+   *
+   * @deprecated A demo stand-in: a real device keeps its own outbox and sends it when it is back
+   * online, so `services/oversight` has no endpoint for this (the route table marks it `demoOnly`).
+   */
+  setInspectorDeviceOffline(
+    input: { offline: boolean } & Idempotent,
+  ): Promise<{ offline: boolean; sent: number }>;
+  /** Corrective actions across the academies in reach. */
+  listCorrectiveActions(query?: CorrectiveActionsQuery): Promise<CorrectiveActionsView>;
+  getCorrectiveAction(query: { actionId: string }): Promise<CorrectiveActionDetail>;
+  /** Needs `can.reviewCorrectiveActions`. `failed_precondition` with reason `wrong_status`. */
+  decideCorrectiveAction(input: DecideCorrectiveActionInput): Promise<CorrectiveActionDetail>;
+  /** Needs `can.issueCaseSteps` and an open case of the academy (`failed_precondition`, `no_case`). */
+  addCorrectiveActionToCase(
+    input: { actionId: string } & Idempotent,
+  ): Promise<CorrectiveActionDetail>;
+}

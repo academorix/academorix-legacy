@@ -1,5 +1,30 @@
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 
+/**
+ * The language prefixes (`lib/i18n/locale.ts` LOCALES minus English; scripts/locale-table.test.mjs
+ * keeps this list in step). "" is English, served unprefixed.
+ */
+const PREFIXES = [
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-hans",
+  "fr",
+  "es",
+  "pt-br",
+  "de",
+  "tr",
+];
+/** Languages rendered on demand: their Open Graph cards are the English ones (redirects below). */
+const ON_DEMAND = PREFIXES.filter((p) => p !== "ar" && p !== "ru");
+/** English plus every prefix: `["", "/ar", "/hi", …]`. */
+const LOCALE_ROOTS = ["", ...PREFIXES.map((p) => `/${p}`)];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
@@ -9,6 +34,9 @@ const nextConfig = {
   // "coming soon" hub redirects there in every locale.
   async redirects() {
     const status = "https://status.academorix.com";
+    const consoleOrigin =
+      process.env.NEXT_PUBLIC_CONSOLE_URL?.replace(/\/$/, "") ||
+      (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
     return [
       // www → apex (the Worker serves both hosts), production and staging (academorix.online).
       {
@@ -30,14 +58,78 @@ const nextConfig = {
         destination: "/:path*",
         permanent: true,
       },
-      { source: "/resources/status", destination: status, permanent: true },
-      { source: "/ar/resources/status", destination: status, permanent: true },
-      { source: "/ru/resources/status", destination: status, permanent: true },
+      // The on-demand languages (every one but Arabic and Russian) share the English Open Graph and
+      // Twitter cards: their image routes redirect to the English file (the version in the query,
+      // `?<hash>`, is kept), so no card is drawn per language and per page.
+      ...["opengraph-image", "twitter-image"].map((img) => ({
+        source: `/:locale(${ON_DEMAND.join("|")})/:path*/${img}`,
+        destination: `/:path*/${img}`,
+        permanent: false,
+      })),
+      ...["opengraph-image", "twitter-image"].map((img) => ({
+        source: `/:locale(${ON_DEMAND.join("|")})/${img}`,
+        destination: `/${img}`,
+        permanent: false,
+      })),
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/resources/status`,
+        destination: status,
+        permanent: true,
+      })),
       // 2026-09-29: the family solution page moved from `parents` to `families` (owner
       // terminology decision: "Family" for people-facing places, "Guardian" for the role).
-      { source: "/solutions/parents", destination: "/solutions/families", permanent: true },
-      { source: "/ar/solutions/parents", destination: "/ar/solutions/families", permanent: true },
-      { source: "/ru/solutions/parents", destination: "/ru/solutions/families", permanent: true },
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/solutions/parents`,
+        destination: `${l}/solutions/families`,
+        permanent: true,
+      })),
+      // 2026-11-15 (CONTENT-MAP.md): the Enterprise page replaces the academy-groups solution page.
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/solutions/academy-groups`,
+        destination: `${l}/enterprise`,
+        permanent: true,
+      })),
+      // 2026-11-15 (CONTENT-MAP.md): the capability pages replace the long features page and the
+      // earlier product tours; Oversight is its own product page.
+      ...[
+        ["/features", "/product"],
+        ["/product/money", "/product/payments"],
+        ["/product/families", "/product/messaging"],
+        ["/product/safety", "/safety"],
+        ["/product/ai", "/ai"],
+        ["/solutions/sports-authorities", "/oversight"],
+        // 2026-11-16 (owner, D2): the Operations add-on is Workforce (tasks, checklists, duty rota).
+        ["/pricing/add-ons/operations", "/pricing/add-ons/workforce"],
+      ].flatMap(([from, to]) =>
+        LOCALE_ROOTS.map((l) => ({
+          source: `${l}${from}`,
+          destination: `${l}${to}`,
+          permanent: true,
+        })),
+      ),
+      // 2026-11-15 (owner): /start is not a page, it is the "Start 15-day free trial" entry (the
+      // address ads and emails use). It goes to the console's self-serve sign-up and keeps the
+      // query (plan, source, utm_*: Next passes the source query on to the destination). Same
+      // rule as `resolveHref` in lib/marketing/site.ts: the console's address is the build's
+      // NEXT_PUBLIC_CONSOLE_URL (the dev console under `next dev`), and a build without it sends
+      // the visitor to the demo request instead. Temporary: the target depends on the build.
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/start`,
+        destination: consoleOrigin ? `${consoleOrigin}/sign-up` : `${l}/demo`,
+        permanent: false,
+      })),
+      // /platform was never a page: the platform is /product.
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/platform`,
+        destination: `${l}/product`,
+        permanent: true,
+      })),
+      // 2026-11-15 (PAGE-TYPES section 12): "Any other sport" is a section of /sports, not a page.
+      ...LOCALE_ROOTS.map((l) => ({
+        source: `${l}/sports/other`,
+        destination: `${l}/sports#your-sport`,
+        permanent: true,
+      })),
       // The two family-communication articles lost "parent" from their slugs the same day.
       ...[
         [
@@ -47,13 +139,47 @@ const nextConfig = {
         ],
         ["guides", "parent-communication-playbook", "family-communication-playbook"],
       ].flatMap(([hub, from, to]) =>
-        ["", "/ar", "/ru"].map((l) => ({
+        LOCALE_ROOTS.map((l) => ({
           source: `${l}/resources/${hub}/${from}`,
           destination: `${l}/resources/${hub}/${to}`,
           permanent: true,
         })),
       ),
+      // 2026-11-15 (owner, PAGE-TYPES section 6, "no thin pages"): case studies and webinars are
+      // withdrawn until real content exists (their documents stay in the content model), and the
+      // landing's own help index is replaced by the Help Centre (apps/docs, HELP_CENTRE_URL in
+      // lib/marketing/content/collections.ts), in the visitor's language. `:path*` also matches
+      // the hub itself.
+      ...LOCALE_ROOTS.flatMap((l) => [
+        ...["case-studies", "webinars"].map((hub) => ({
+          source: `${l}/resources/${hub}/:path*`,
+          destination: `${l}/resources`,
+          permanent: true,
+        })),
+        {
+          source: `${l}/resources/help/:path*`,
+          // The Help Centre is in English, Arabic and Russian; the other languages open its English.
+          destination: `https://help.academorix.com/${l === "/ar" || l === "/ru" ? l.slice(1) : "en"}`,
+          permanent: true,
+        },
+      ]),
     ];
+  },
+  // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`): a number or a QR token
+  // is a credential, and an answer is about one certificate, so these addresses are never cached,
+  // never indexed and never send a Referer (the page also says so in its metadata).
+  async headers() {
+    const private_ = [
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+    ];
+    return LOCALE_ROOTS.flatMap((l) =>
+      ["/check", "/check/:number", "/c/:token"].map((path) => ({
+        source: `${l}${path}`,
+        headers: private_,
+      })),
+    );
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
   async rewrites() {
@@ -61,10 +187,10 @@ const nextConfig = {
       beforeFiles: [
         // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
         { source: "/", destination: "/en" },
-        // Map unprefixed non-static paths to /en/... (excluding /ar, /ru, /api, /_next, /.well-known, /files).
+        // Map unprefixed non-static paths to /en/... (excluding every language prefix, /api, /_next,
+        // /.well-known, /files).
         {
-          source:
-            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|files/)[^.]+)",
+          source: `/:path((?!${[...PREFIXES, "en"].map((p) => `${p}(?:/|$)`).join("|")}|api/|_next/|\\.well-known/|files/)[^.]+)`,
           destination: "/en/:path",
         },
       ],

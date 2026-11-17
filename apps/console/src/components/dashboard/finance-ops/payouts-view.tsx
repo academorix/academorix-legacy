@@ -12,7 +12,8 @@ import { useMemo } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
-import { ExternalLink, KpiGroup, Notice, SummaryTable } from "@/components/platform";
+import { ExternalLink, Notice, SummaryTable } from "@/components/platform";
+import { KpiGroup } from "@/components/platform/kpi";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 

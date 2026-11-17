@@ -4,6 +4,7 @@
  * `../library/*`, not here. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  "Share by email": "شارك عبر البريد الإلكتروني",
   "Notes on running a sports academy: planning, safeguarding, families and money.":
     "ملاحظات حول إدارة أكاديمية رياضية: التخطيط والحماية والعائلات والمال.",
   "Blog: notes on running a sports academy": "المدوّنة: ملاحظات حول إدارة أكاديمية رياضية",

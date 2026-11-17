@@ -4,7 +4,7 @@
  */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import type { SectionBase } from "./core";
+import type { LinkRef, SectionBase } from "./core";
 
 /** A brand illustration from `@academorix/brand/illustrations` (drawn inline, follows the theme). */
 export type SpotName = "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
@@ -17,6 +17,8 @@ export interface AboutStorySection extends SectionBase {
   illustration: SpotName;
   /** Short line under the illustration (a pull quote), optional. */
   quote?: string;
+  /** Who says the pull quote, under it ("Why we build Academorix"). */
+  caption?: string;
 }
 
 /** Three numbered beliefs on a brand pattern. */
@@ -44,11 +46,18 @@ export interface AboutCompanySection extends SectionBase {
     places: string[];
     /** Languages the product is written in, shown as chips in their own script. */
     languages: string[];
+    /**
+     * Label/value facts drawn instead of the chips (2026-11 design), e.g. "Data" → "Stored in
+     * the UAE" with the UAE flag.
+     */
+    details?: { label: string; value: string; flag?: "AE" | "SA" }[];
   };
   contact: {
     heading: string;
     body: string;
     items: { label: string; email: string }[];
+    /** A quiet link under the addresses ("All the ways to reach us" → /contact). */
+    link?: LinkRef;
   };
 }
 

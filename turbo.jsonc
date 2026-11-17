@@ -1,0 +1,55 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "tui",
+  "globalDependencies": [
+    "tsconfig.base.json",
+    ".oxlintrc.jsonc",
+    ".oxfmtrc.jsonc",
+    "ci/scripts/check-rtl.mjs",
+    "ci/scripts/check-illustrations.mjs",
+    "ci/scripts/illustration-allowlist.json",
+  ],
+  "boundaries": {
+    "tags": {
+      "lib": {
+        "dependencies": { "deny": ["app"] },
+        "dependents": { "allow": ["app", "lib"] },
+      },
+    },
+  },
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true,
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".expo/**", ".next/**", "!.next/cache/**", ".open-next/**"],
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+    },
+    "test": {
+      "dependsOn": ["^build"],
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "outputs": ["test-results/**"],
+    },
+    "lint": {
+      "outputs": [],
+    },
+    "format:check": {
+      "outputs": [],
+    },
+    "format": {
+      "cache": false,
+    },
+    "gen:client": {
+      "cache": false,
+    },
+    "gen:client:check": {
+      "cache": false,
+    },
+  },
+}

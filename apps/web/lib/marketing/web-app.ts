@@ -1,7 +1,14 @@
 import type { MetadataRoute } from "next";
 import { stegaClean } from "next-sanity";
 
-import { DEFAULT_LOCALE, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  copyLocale,
+  localePath,
+  type CopyLocale,
+  type Locale,
+} from "@/lib/i18n/locale";
 
 import { getSiteSettings } from "./content";
 import { SITE_NAME } from "./site";
@@ -18,7 +25,7 @@ export const BRAND_GROUND = { paper: "#f9fbf5", night: "#090b08" } as const;
  * draft (ARABIC-REVIEW.md: "Brand name spelling — Brand System [TBD]") — the same spelling
  * the Arabic wordmark already uses; change both together once the native review signs off.
  */
-const APP_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
+const APP_NAME: Record<CopyLocale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };
 
 /** Icon files in `public/`, copied from the Academorix brand kit (`assets/icons`). */
 export const APP_ICONS: MetadataRoute.Manifest["icons"] = [
@@ -34,8 +41,8 @@ export async function webManifest(locale: Locale): Promise<MetadataRoute.Manifes
   const start = localePath("/", locale);
   return {
     id: start,
-    name: APP_NAME[locale],
-    short_name: APP_NAME[locale],
+    name: APP_NAME[copyLocale(locale)],
+    short_name: APP_NAME[copyLocale(locale)],
     description: stegaClean(settings.description),
     lang: LOCALE_META[locale].htmlLang,
     dir: LOCALE_META[locale].dir,

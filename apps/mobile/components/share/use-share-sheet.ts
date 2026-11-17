@@ -3,7 +3,7 @@ import { useCreateShareLink } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
 import { useRef, useState } from "react";
-import { Platform, Share as NativeShare, type View } from "react-native";
+import { Platform, Share as NativeShare, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 import { useToast } from "@/lib/toast";
@@ -37,7 +37,7 @@ export function useShareLocale(): "en" | "ar" {
  * it needs a native rebuild), so Android shares the caption + link without the picture.
  */
 export function useShareSheet() {
-  const snapshot = useRef<View>(null);
+  const snapshot = useRef<ViewInstance>(null);
   const create = useCreateShareLink();
   const { toast } = useToast();
   const { t } = useI18n();

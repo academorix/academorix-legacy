@@ -1,6 +1,7 @@
 # 0049 — Add-on boundary and manifest: the core never imports an add-on
 
 - Status: Proposed (owner direction 2026-11-15). Nothing here is built; no existing extra has a manifest.
+- Superseded by: ADR 0053 (section 1), 2026-11-16
 - Date: 2026-11-15
 - Deciders: the owner (direction); Claude (design)
 - Builds on: ADR 0047 (apps and the entitlement gate), ADR 0048 (modules)

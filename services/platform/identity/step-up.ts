@@ -8,6 +8,7 @@ import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { db } from "./db";
+import { recordSecurityEvent } from "./security-events-store";
 import { lockOperatorSession } from "./operator-session";
 
 /*
@@ -49,7 +50,7 @@ interface StepUpRequest {
 }
 
 export const stepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up" },
+  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up", tags: ["personal"] },
   async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
     guard(async () => {
       const a = caller();
@@ -94,6 +95,12 @@ export const stepUp = api(
             if (factor === "totp") await getAuth().api.verifyTOTP({ headers, body: { code } });
             else await getAuth().api.verifyBackupCode({ headers, body: { code } });
           } catch {
+            await recordSecurityEvent({
+              action: "step_up.failed",
+              actorId: a.userID,
+              realm: a.realm ?? null,
+              details: { factor },
+            });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
           const stamped = await db.queryRow<{ at: Date }>`
@@ -105,6 +112,12 @@ export const stepUp = api(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
+          await recordSecurityEvent({
+            action: "step_up.succeeded",
+            actorId: a.userID,
+            realm: a.realm ?? null,
+            details: { factor },
+          });
           return { confirmedAt: new Date(stamped.at).toISOString() };
         },
       );

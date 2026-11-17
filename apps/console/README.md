@@ -55,9 +55,7 @@ Code splitting by route + vendor chunks:
 - `aria` — React Aria layers
 - `refine` — Refine + React Query
 - `motion` — Motion (shared)
-- `pro-charts` — Charts (lazy)
-- `pro-map` — MapLibre (lazy, 1MB)
-- `pro-agenda` — Calendar (lazy)
+- HeroUI Pro components (charts, MapLibre, agenda, chat) have no named chunk: they land with the routes that import them (Rolldown would pull the core kit into a named chunk, see `vite.config.ts`)
 - `board-editor` — Studio (lazy, 400KB)
 
 Target: < 1.4MB gzipped total

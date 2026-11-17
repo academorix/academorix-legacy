@@ -150,10 +150,10 @@ jobs:
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package)
+      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package; unique migration numbers)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here.
-        run: pnpm ci:scripts:test && pnpm illustrations:check
+        run: pnpm ci:scripts:test && pnpm illustrations:check && pnpm migrations:check
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

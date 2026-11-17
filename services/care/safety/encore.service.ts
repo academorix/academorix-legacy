@@ -8,6 +8,7 @@ import {
   readOnlyGuard,
 } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * safety — Guardian safety & compliance (M11 special category):
@@ -24,6 +25,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("safety", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     humanOnly,

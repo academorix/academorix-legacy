@@ -248,6 +248,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "identity-security-events-purge",
+    title: "Purge security events older than two years",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-sso-domain-sweep",
+    title: "Re-check single-sign-on email domains",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
     name: "marketing-crm-leads-sync",
     title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
     schedule: "every 5m",
@@ -450,6 +462,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-realm-host-sweep",
+    title: "Re-check organization and authority sign-in hosts",
+    schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-staff-photo-purge",
     title: "Delete official photos of people who left 30 days ago",
     schedule: "every 6h",
@@ -508,5 +526,17 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Webhooks: delete delivery-log rows older than 30 days",
     schedule: "45 3 * * *",
     service: "platform/webhooks",
+  },
+  {
+    name: "website-content-counts-retention",
+    title: "Purge website redirect and fallback counters older than 90 days",
+    schedule: "20 3 * * *",
+    service: "platform/website",
+  },
+  {
+    name: "website-publish-due-pages",
+    title: "Publish the website pages that were scheduled",
+    schedule: "every 1m",
+    service: "platform/website",
   },
 ];

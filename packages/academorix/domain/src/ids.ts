@@ -343,6 +343,13 @@ export const ID_PREFIX = {
   supportTicket: "stk",
   /** Support: one message in a ticket's thread (member or operator). */
   supportTicketMessage: "stm",
+  // --- website control (Ops > Website) ---
+  /** Website: one revision of a promotion (announcement bar, callout, banner). */
+  websitePromotion: "wpr",
+  /** Website: one append-only change record (promotion, status chip, provider, catalogue). */
+  websiteChange: "wch",
+  /** Website: one version of the editable price catalogue. */
+  catalogueVersion: "wcv",
   // --- identity verification (backlog 17) ---
   /** Verification: a KYC / KYB case for one subject and purpose. */
   verificationCase: "vcs",
@@ -381,6 +388,13 @@ export const ID_PREFIX = {
   apiKey: "apk",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
+  // --- sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md) ---
+  /** Tenancy: an Oversight authority (a realm, not a tenant: it holds no academy data). */
+  authority: "aut",
+  /** Identity: an invitation for an official to join an authority. */
+  authorityInvitation: "aiv",
+  /** Identity: a single-sign-on connection (SAML or OIDC) of an organization, authority or academy. */
+  ssoConnection: "sso",
   /** Marketing: a signup or payment attributed to a campaign send. */
   marketingConversion: "mcv",
   /** Workflows (BL 14.15): one durable workflow run, kept in the owning service's database. */

@@ -74,16 +74,105 @@ const SCREENS: Record<string, ReactNode> = {
   aiFeedback: <AiFeedbackScreen />,
 };
 
+/*
+ * The Website screens (Ops > Website) load on demand: a screen's file only ships when it is
+ * opened. Each is a stub or a finished screen in `screens/website/<name>.tsx`; the sidebar
+ * items for them are in `lib/nav.ts`. The detail routes (a page, a promotion) sit below their
+ * list; `/website/pages/*` takes the page's address as the rest of the path.
+ */
+const WEBSITE_ROUTES = [
+  {
+    path: "/website",
+    lazy: async () => ({
+      Component: (await import("./screens/website/overview")).WebsiteOverviewScreen,
+    }),
+  },
+  {
+    path: "/website/pages",
+    lazy: async () => ({ Component: (await import("./screens/website/pages")).WebsitePagesScreen }),
+  },
+  {
+    path: "/website/pages/*",
+    lazy: async () => ({
+      Component: (await import("./screens/website/page-detail")).WebsitePageDetailScreen,
+    }),
+  },
+  {
+    path: "/website/promotions",
+    lazy: async () => ({
+      Component: (await import("./screens/website/promotions")).WebsitePromotionsScreen,
+    }),
+  },
+  {
+    path: "/website/promotions/new",
+    lazy: async () => ({
+      Component: (await import("./screens/website/promotion-editor")).WebsitePromotionEditorScreen,
+    }),
+  },
+  {
+    path: "/website/promotions/:id",
+    lazy: async () => ({
+      Component: (await import("./screens/website/promotion-editor")).WebsitePromotionEditorScreen,
+    }),
+  },
+  {
+    path: "/website/approvals",
+    lazy: async () => ({
+      Component: (await import("./screens/website/approvals")).WebsiteApprovalsScreen,
+    }),
+  },
+  {
+    path: "/website/prices",
+    lazy: async () => ({
+      Component: (await import("./screens/website/prices")).WebsitePricesScreen,
+    }),
+  },
+  {
+    path: "/website/status",
+    lazy: async () => ({
+      Component: (await import("./screens/website/status")).WebsiteStatusScreen,
+    }),
+  },
+  {
+    path: "/website/providers",
+    lazy: async () => ({
+      Component: (await import("./screens/website/providers")).WebsiteProvidersScreen,
+    }),
+  },
+  {
+    path: "/website/structure",
+    lazy: async () => ({
+      Component: (await import("./screens/website/structure")).WebsiteStructureScreen,
+    }),
+  },
+  {
+    path: "/website/redirects",
+    lazy: async () => ({
+      Component: (await import("./screens/website/redirects")).WebsiteRedirectsScreen,
+    }),
+  },
+  // Words and Templates (academy-sites lane) are not routed until that lane delivers them; the
+  // stubs `screens/website/words.tsx` and `templates.tsx` stay, and `lib/nav.ts` says the same.
+  {
+    path: "/website/activity",
+    lazy: async () => ({
+      Component: (await import("./screens/website/activity")).WebsiteActivityScreen,
+    }),
+  },
+];
+
 const router = createBrowserRouter([
   // No password anywhere: the old reset routes land on the sign-in like any other address.
   {
     element: <Shell />,
     children: [
       { index: true, element: SCREENS["dashboard"] },
-      ...NAV_ITEMS.filter((i) => i.to !== "/").map((i) => ({
+      // The eager screens; the Website items load lazily (`WEBSITE_ROUTES`).
+      ...NAV_ITEMS.filter((i) => i.to !== "/" && SCREENS[i.id]).map((i) => ({
         path: i.to,
         element: SCREENS[i.id],
       })),
+      ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.

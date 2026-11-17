@@ -8,8 +8,22 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    owner-side `/internal/ops/<service>/*` endpoint and a gated route in `support`, never a direct call.
    Exception: identity review (17.5) calls `/verification/review/*`, which gate themselves
    (Operator Flag + second factor + roster capability `verification_review`, else `not_found`).
+   Exception: Website control (Ops > Website) calls `/website/operator/*` directly, through the
+   `@academorix/api/react` hooks (`"website"` in the `services` list of `lib/backend.ts`); those routes gate
+   themselves (Operator Flag + second factor + roster capability `website`, step-up on writes, else
+   `not_found`: `services/platform/website/authority.ts`).
 4. Writes (later modules) carry an idempotency key and a reason, and are audited server-side.
 5. Every string through `@academorix/i18n` (`ops.*`, en / ar / ru); logical `ms-`/`pe-` classes.
+   Exception: the Website section keeps its own typed en + ar bundles (`lib/website/i18n.ts` and
+   `lib/website/*-strings.ts`; the sidebar labels stay in the shared catalogue); Russian falls back to English.
+   Languages: page-level status (Pages board, page detail, activity, overview) covers the FIFTEEN site languages
+   (`lib/website/site-languages.ts`, from `WEBSITE_LOCALES` in `@academorix/api`): a row shows English, Arabic
+   and Russian as chips and the other twelve behind "12 more languages" (a popover, with Beta marks). The words
+   an operator writes for the site (promotions, status notes, providers, header labels) stay en / ar / ru
+   (`WORDING_LOCALES` in `values.ts`); every other language shows the English words.
+   Why: about 3,600 lines of words written by several people at once, and the languages job is deferred by the
+   owner. They move into the shared catalogues (and gain Russian) with that job; do not start a second pattern
+   for any other Ops screen.
 6. Navigation lives in `src/lib/nav.ts` (sections, items, the roster capability that shows each). A new
    module is one entry there plus its screen in `app.tsx`; never hard-code a link list in the shell.
 7. Sign-in has no sign-up, magic link or social buttons (they cannot give an `ops.` session through the
@@ -39,4 +53,5 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token; the only browser storage is the language and light / dark choice |
 | Support inbox (ACA-505): ticket preview, thread bodies (member free text), academy id, app version, locale | support (read + reply / resolve) | roster `support` only; the member is notified by id, never the body; thread not cached (`gcTime: 0`) |
 | Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |
+| Website control (Ops > Website): promotion words and schedules, price catalogue versions, page / provider statuses, redirects, approval reasons, operator ids in the activity trail | `services/platform/website` (`/website/operator/*`), content from the content engine | roster `website` (writes; reads are open to every operator); no member, child or payment data; reasons are free text — never paste member or child data; catalogue prices are integer minor units; every write is audited server-side; the page keeps nothing in storage |
 | Academy invites (invite-only sign-up): founder email, operator note, issuing operator id, state, expiry | support → tenancy `academy_invites` (read, issue, revoke) | roster `support` only; the code is shown once on issue and never stored, logged, cached (`gcTime: 0`) or put in a URL; the note is free text — never paste member or child data |

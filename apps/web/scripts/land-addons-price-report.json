@@ -1,0 +1,270 @@
+{
+  "differences": 0,
+  "pages": {
+    "own-domain": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "site-record"
+      },
+      "capsule": {
+        "lead": "{{price:addon.own_domain.starter}}",
+        "leadNote": "a month on Starter",
+        "lines": ["Included on Pro, Business and Enterprise", "Needs any plan"]
+      },
+      "tokens": ["addon.own_domain.starter"],
+      "warnings": []
+    },
+    "white-label": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.white_label.pro}}",
+        "leadNote": "a month on Pro",
+        "lines": ["Included on Business and Enterprise", "Needs Pro or higher"]
+      },
+      "tokens": ["addon.white_label.pro"],
+      "warnings": []
+    },
+    "email-sender": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.email_sender.starter}}",
+        "leadNote": "a month on Starter and Pro",
+        "lines": ["Included on Business and Enterprise", "Needs any plan"]
+      },
+      "tokens": ["addon.email_sender.pro", "addon.email_sender.starter"],
+      "warnings": []
+    },
+    "whatsapp-number": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.whatsapp_number.starter}}",
+        "leadNote": "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro",
+        "lines": [
+          "Included on Business and Enterprise",
+          "Set-up {{price:addon.whatsapp_number.starter.setup}} once",
+          "Needs any plan"
+        ]
+      },
+      "tokens": [
+        "addon.whatsapp_number.pro",
+        "addon.whatsapp_number.pro.setup",
+        "addon.whatsapp_number.starter",
+        "addon.whatsapp_number.starter.setup"
+      ],
+      "warnings": [
+        "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+      ]
+    },
+    "sms-sender": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "content"
+      },
+      "capsule": {
+        "lead": "Free",
+        "leadNote": "to connect, on every plan",
+        "lines": ["Needs any plan", "Your own provider bills the texts, and we never count them"]
+      },
+      "tokens": [],
+      "warnings": [
+        "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+      ]
+    },
+    "store-app": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.branded_app.business}}",
+        "leadNote": "a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly",
+        "lines": [
+          "Set-up {{price:addon.branded_app.business.setup}} once",
+          "Needs Business or higher"
+        ]
+      },
+      "tokens": [
+        "addon.branded_app.business",
+        "addon.branded_app.business.setup",
+        "addon.branded_app.enterprise",
+        "addon.branded_app.enterprise.setup"
+      ],
+      "warnings": [
+        "needs is three flat text boxes in this file: only the plan box was kept; the steps and the who-can-do-what box need the page's own section (see needsRaw)"
+      ]
+    },
+    "video-analysis": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "content"
+      },
+      "capsule": {
+        "lead": "{{price:meter.video.footage_minutes}}",
+        "leadNote": "an hour of footage beyond your plan's allowance",
+        "lines": [
+          "Or 10 hours for {{price:pack.video_10h}}",
+          "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise",
+          "Needs any plan"
+        ]
+      },
+      "tokens": ["meter.video.footage_minutes", "pack.video_10h"],
+      "warnings": []
+    },
+    "payroll-wps": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "site-record"
+      },
+      "capsule": {
+        "lead": "{{price:addon.payroll.starter}}",
+        "leadNote": "a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees",
+        "lines": [
+          "Included on Business for 25 and Enterprise for 100",
+          "Then {{price:addon.payroll.starter.unit}} an employee a month",
+          "Needs any plan"
+        ]
+      },
+      "tokens": [
+        "addon.payroll.business.unit",
+        "addon.payroll.enterprise.unit",
+        "addon.payroll.pro",
+        "addon.payroll.pro.unit",
+        "addon.payroll.starter",
+        "addon.payroll.starter.unit"
+      ],
+      "warnings": []
+    },
+    "e-signatures": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "Included",
+        "leadNote": "on every plan, with no monthly price",
+        "lines": ["Fair use is 500 envelopes a month", "Needs any plan"]
+      },
+      "tokens": [],
+      "warnings": []
+    },
+    "developer-api": {
+      "status": {
+        "contentFile": "live",
+        "priceBook": "shipped",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "100,000",
+        "leadNote": "requests a month included on Business, 1,000,000 on Enterprise",
+        "lines": [
+          "Then {{price:meter.api.requests}} per 10,000 requests",
+          "Needs Business or higher"
+        ]
+      },
+      "tokens": ["meter.api.requests"],
+      "warnings": []
+    },
+    "live-streaming": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.live_streaming.pro}}",
+        "leadNote": "a month on Pro, {{price:addon.live_streaming.business}} on Business",
+        "lines": ["Included on Enterprise", "Needs Pro or higher"]
+      },
+      "tokens": ["addon.live_streaming.business", "addon.live_streaming.pro"],
+      "warnings": []
+    },
+    "ads-connector": {
+      "status": {
+        "contentFile": "Coming",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.ads_connector.pro}}",
+        "leadNote": "a month on Pro, {{price:addon.ads_connector.business}} on Business",
+        "lines": ["Included on Enterprise", "Needs Pro or higher"]
+      },
+      "tokens": ["addon.ads_connector.business", "addon.ads_connector.pro"],
+      "warnings": []
+    },
+    "background-check": {
+      "status": {
+        "contentFile": "Live",
+        "priceBook": "coming",
+        "decidedBy": "price-book"
+      },
+      "capsule": {
+        "lead": "{{price:addon.background_checks.starter.unit}}",
+        "leadNote": "a check, on every plan",
+        "lines": ["Billed per check, no monthly fee", "Needs any plan"]
+      },
+      "tokens": ["addon.background_checks.starter.unit"],
+      "warnings": []
+    },
+    "showcase-studio": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "coming",
+        "decidedBy": "content"
+      },
+      "capsule": {
+        "lead": "Price shown at checkout",
+        "leadNote": "",
+        "lines": ["Needs any plan"]
+      },
+      "tokens": [],
+      "warnings": []
+    },
+    "shop": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "shipped",
+        "decidedBy": "site-record"
+      },
+      "capsule": {
+        "lead": "Price shown at checkout",
+        "leadNote": "",
+        "lines": ["Included on Business and Enterprise", "Needs any plan"]
+      },
+      "tokens": [],
+      "warnings": []
+    },
+    "workforce": {
+      "status": {
+        "contentFile": "coming",
+        "priceBook": "shipped",
+        "decidedBy": "site-record"
+      },
+      "capsule": {
+        "lead": "Price shown at checkout",
+        "leadNote": "",
+        "lines": ["Included on Business and Enterprise", "Needs any plan"]
+      },
+      "tokens": [],
+      "warnings": []
+    }
+  }
+}

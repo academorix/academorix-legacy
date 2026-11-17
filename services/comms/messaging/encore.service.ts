@@ -8,6 +8,7 @@ import {
   readOnlyGuard,
 } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * messaging — threads between staff and families under the safeguarding rules (guardian copied
@@ -17,6 +18,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("messaging", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     humanOnly,

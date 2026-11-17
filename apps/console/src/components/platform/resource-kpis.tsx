@@ -1,9 +1,10 @@
 import type { Money } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { KpiStrip, KpiStripSkeleton } from "@/components/dashboard/analytics/kpi-strip";
 import { moneySum } from "@/components/dashboard/analytics/money-sum";
-import { MetricKpi, type MetricKpiProps } from "@/components/dashboard/analytics/metric-kpi";
+import type { MetricKpiProps } from "@/components/dashboard/analytics/metric-kpi";
+
+import { LazyKpiStrip } from "./lazy-kpi-strip";
 
 /** One figure of a list page's KPI group, computed from the page's rows. */
 export interface KpiSpec<T> {
@@ -68,37 +69,37 @@ export function ResourceKpis<T>({
         : null,
     [rows, items],
   );
-  if (failed && !values) {
+  // A failed load: every tile says so, each with Retry (the same lazy strip draws them).
+  if (failed && !values)
     return (
-      <KpiStrip label={label}>
-        {items.map((k) => (
-          <MetricKpi key={k.id} label={k.label} state="failed" value={null} onRetry={onRetry} />
-        ))}
-      </KpiStrip>
+      <LazyKpiStrip
+        count={items.length}
+        label={label}
+        tiles={items.map((k) => ({
+          id: k.id,
+          label: k.label,
+          state: "failed" as const,
+          value: null,
+          onRetry,
+        }))}
+      />
     );
-  }
-  if (!values) return <KpiStripSkeleton count={items.length} label={label} />;
-  return (
-    <KpiStrip label={label}>
-      {values.map(({ k, sum, n, detail }) => (
-        <MetricKpi
-          key={k.id}
-          currency={
-            sum
-              ? sum.currency
-              : typeof k.currency === "function"
-                ? k.currency(rows ?? [])
-                : k.currency
-          }
-          detail={detail}
-          display={sum?.display}
-          kind={sum ? sum.kind : k.kind}
-          label={k.label}
-          tone={k.warn && n > 0 ? k.warn : undefined}
-          value={sum ? sum.value : n}
-          {...k.toggle}
-        />
-      ))}
-    </KpiStrip>
-  );
+  const tiles = values
+    ? values.map(({ k, sum, n, detail }) => ({
+        id: k.id,
+        currency: sum
+          ? sum.currency
+          : typeof k.currency === "function"
+            ? k.currency(rows ?? [])
+            : k.currency,
+        detail,
+        display: sum?.display,
+        kind: sum ? sum.kind : k.kind,
+        label: k.label,
+        tone: k.warn && n > 0 ? k.warn : undefined,
+        value: sum ? sum.value : n,
+        ...k.toggle,
+      }))
+    : null;
+  return <LazyKpiStrip label={label} count={items.length} tiles={tiles} />;
 }

@@ -35,7 +35,7 @@ because the compiler ran is a diff nobody reads twice.
 The generated layer is the **only** code that knows Encore exists. An authored package declares
 a cross-service dependency as a port in `application/ports/` and binds nothing; the compiler
 emits a client adapter that imports `~encore/clients` to satisfy that port, plus a transport
-module that binds it. This is what keeps `.oxlintrc.json`'s existing ban on `encore.dev` inside
+module that binds it. This is what keeps `.oxlintrc.jsonc`'s existing ban on `encore.dev` inside
 `packages/*/*/src/{core,application}/**` from being a rule people route around: there is nowhere
 in an authored package that would ever need the import.
 
@@ -166,7 +166,7 @@ bodyLimit, tags, sensitive }`, plus `api.raw`. `path` defaults to
   design does not claim otherwise; the Applicable Standards table says "review" for that row and
   Open Question 8 names the decision.
 - **There is no check for a product literal in a shared package.** `grep` for `figentra` /
-  `academorix` in `validate-repository.mjs` finds only a doc string and a comment. `.oxlintrc.json`'s
+  `academorix` in `validate-repository.mjs` finds only a doc string and a comment. `.oxlintrc.jsonc`'s
   `no-restricted-imports` blocks `packages/*` importing `services/*` and enforces layer direction,
   but says nothing about literals. Criterion 1.6 therefore requires a check that does not exist —
   this design specifies it (Component 8) rather than assuming it.
@@ -365,7 +365,7 @@ sequenceDiagram
   than a runtime guard: the compiler is not in the deployed graph at all.
 - Emitted code depends on `encore.dev`, `@stackra/application`, `@stackra/container` and the
   authored `@<product>/<name>` package. The **authored package depends on none of Encore**, which
-  `.oxlintrc.json` already enforces for `src/core/**` and `src/application/**`.
+  `.oxlintrc.jsonc` already enforces for `src/core/**` and `src/application/**`.
 
 ## Components
 
@@ -880,7 +880,7 @@ Four things are load-bearing here and each is a decision rather than a formattin
 - **A generated root module wraps the authored one.** `defineApplication` takes exactly one root
   module (ADR-0039 Decision 1), and the transport module must be composed into it. The authored
   module cannot import the generated one — `packages/*` importing `services/*` is denied by
-  `.oxlintrc.json` — so the composition happens here, in the generated file, where the edge is
+  `.oxlintrc.jsonc` — so the composition happens here, in the generated file, where the edge is
   legal.
 - **No override, therefore no precedence question.** The authored package declares its
   cross-service port tokens and binds none of them; the Transport Module supplies the only
@@ -1091,7 +1091,7 @@ Four decisions:
 
 #### Determinism, made a gate rather than a hope
 
-`src/render/**` and `src/plan/**` carry an `.oxlintrc.json` override banning, by name:
+`src/render/**` and `src/plan/**` carry an `.oxlintrc.jsonc` override banning, by name:
 `Date`, `Date.now`, `Math.random`, `performance.now`, `crypto.randomUUID`, `process`,
 `node:os`, `node:process`, `String.prototype.localeCompare`, `Intl`, `path.resolve`, and
 `import.meta.url`. Every one of them is a way machine identity leaks into bytes, and a lint rule

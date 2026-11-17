@@ -20,8 +20,10 @@ Until Wave B merges, packages are still flat (`packages/<name>`); the family of 
 
 ## Rules
 
-- `packages/figentra/*` never imports `packages/academorix/*` and holds no product literal (`academorix`,
-  brand URLs). `pnpm structure:check` reports violations (report-only until Wave B).
+- `packages/figentra/*` never imports `packages/academorix/*`. They are still named `@academorix/*` and many
+  files name the product today, so "no product literal (`academorix`, brand URLs)" is a goal, reported by
+  `pnpm structure:check`, not a rule a change can fail on (ADR 0052).
+- Nothing depends on `@stackra/*` or `@stackra-pro/*` (ADR 0052).
 - Packages never import `services/` or `apps/`; no deep `src/` imports across packages.
 - One `exports` map; runtime subpaths are `./react`, `./native`, `./node`, `./testing`.
 - Packages declare config schema and defaults; apps and services inject values. Packages never read
@@ -35,3 +37,9 @@ Until Wave B merges, packages are still flat (`packages/<name>`); the family of 
 - `pnpm structure:check` - package shape and family rules.
 - `pnpm structure:test` - self-check of the family rules.
 - `pnpm structure:inventory` - regenerates `docs/plans/structure-inventory.md` (read-only scan).
+- `pnpm repo:check` - every repository check in one findings list (`tools/scripts/lib/findings.mjs`);
+  `--format json` for agents and CI. New checks are report-only until the build lane makes them block.
+- `pnpm api:catalogue` / `api:catalogue:check` - the action catalogue `docs/api/actions.json` (ADR 0050).
+- `pnpm api:compat` - wire differences since `docs/api/baseline/release.json`, or `--base <ref>`.
+- Every generator is deterministic, writes a "generated, do not edit" header, has `--check` and a test, and
+  its output is committed.

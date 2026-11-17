@@ -32,16 +32,19 @@ export function ToneChip({
   icon,
   label,
   size = "sm",
+  className,
 }: {
   tone: ChipTone;
   /** Overrides the tone's default icon. Decorative: the label carries the meaning. */
   icon?: ChipIcon;
   label: string;
   size?: "sm" | "md";
+  /** Extra classes on the chip (a status that must stay on one line passes `whitespace-nowrap`). */
+  className?: string;
 }) {
   const Icon = icon ?? TONE_ICON[tone];
   return (
-    <Chip color={tone} size={size} variant="soft">
+    <Chip className={className} color={tone} size={size} variant="soft">
       <Icon aria-hidden className="size-3 shrink-0" />
       <Chip.Label>{label}</Chip.Label>
     </Chip>

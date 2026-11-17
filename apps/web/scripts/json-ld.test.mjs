@@ -107,7 +107,10 @@ test("the site's organization node uses the price-book countries and configured 
     /countriesOfCurrencies\(\s*\(section\?\.regions \?\? \[\]\)\.map\(\(r\) => r\.currency\),\s*MARKET_CURRENCY,?\s*\)/,
   );
   assert.equal(/PRICE_BOOK_MARKETS/.test(seo), false);
-  const shell = readFileSync(new URL("../components/site/root-shell.tsx", import.meta.url), "utf8");
+  const shell = readFileSync(
+    new URL("../components/land/shell/root-shell.tsx", import.meta.url),
+    "utf8",
+  );
   assert.match(shell, /organizationLd\(settings, areaServed\)/);
   assert.match(seo, /\.\.\.SOCIAL_PROFILES, \.\.\.\(settings\.social \?\? \[\]\)\.map/);
   assert.match(seo, /legalName: LEGAL_ENTITY\.legalName/);

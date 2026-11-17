@@ -1,0 +1,150 @@
+/* The public certificate check (`/check`, `/check/<number>`, `/c/<token>`; board CertificateVerify):
+   one 560 px column in the plain public shell. Tokens only; logical properties; inside the layer. */
+@layer components {
+  .ld-cert {
+    padding-block: clamp(24px, 5vw, 56px) clamp(56px, 9vw, 112px);
+    padding-inline: var(--ld-gutter);
+  }
+  .ld-cert-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+  .ld-cert-col > * {
+    max-inline-size: 100%;
+  }
+
+  /* the round mark before a state's title: an icon on a tint (the title says it too) */
+  .ld-cert-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: var(--radius-full);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+  }
+  .ld-cert-mark > svg {
+    inline-size: 26px;
+    block-size: 26px;
+  }
+  .ld-cert-mark.is-ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .ld-cert-mark.is-bad {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  .ld-cert-mark.is-warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+
+  /* the answer: surface plus a hairline (grounds B), the drawing at the start, the rows beside it */
+  .ld-cert-panel {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    inline-size: 100%;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .ld-cert-panel.is-soft {
+    background: var(--surface-secondary);
+  }
+  .ld-cert-art {
+    flex: none;
+    inline-size: 96px;
+    block-size: auto;
+  }
+  @media (max-width: 559px) {
+    .ld-cert-art {
+      display: none;
+    }
+  }
+  .ld-cert-rows {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ld-cert-row {
+    display: grid;
+    grid-template-columns: minmax(84px, 144px) minmax(0, 1fr);
+    column-gap: 12px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .ld-cert-row dt {
+    color: var(--muted);
+  }
+  .ld-cert-row dd {
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .ld-cert-holder {
+    font-weight: 700;
+  }
+  .ld-cert-academy {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  /* the Verified chip is a link to how academies are verified */
+  .ld-cert-verified {
+    border-radius: var(--radius-full);
+  }
+  .ld-cert-verified:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .ld-cert-another {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    inline-size: 100%;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--separator);
+  }
+
+  .ld-cert-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    inline-size: 100%;
+  }
+  /* the number reads left to right in every language; it starts at the start edge */
+  .ld-cert-input {
+    min-block-size: 48px;
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    text-align: start;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ld-cert-input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (min-width: 640px) {
+    .ld-cert-submit {
+      align-self: flex-start;
+    }
+  }
+}

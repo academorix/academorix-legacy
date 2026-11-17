@@ -102,7 +102,7 @@ Package tasks enable Turborepo to:
 }
 ```
 
-## Root turbo.json
+## Root turbo.jsonc
 
 ```json
 {

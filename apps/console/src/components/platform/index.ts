@@ -87,6 +87,8 @@ export { NotifyBridge } from "./notify-bridge";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 export { SubPageHeader } from "./sub-page-header";
+// The KPI group (plan §8 "KPI Group") is `KpiStrip` / `MetricKpi` in dashboard/analytics, imported from there:
+// re-exported here it kept HeroUI Pro's chart kit (recharts) in the shared platform chunk, so in the first load.
 export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
 export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
 export { BrandIconSlot, BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
@@ -129,12 +131,4 @@ export {
   type ExternalLinkProps,
 } from "./external-link";
 export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
-export {
-  Kpi,
-  KpiGroup,
-  KpiGroupSkeleton,
-  type KpiProps,
-  type KpiState,
-  type KpiTrend,
-} from "./kpi";
 export * from "./actions";

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { crumbs, locate, NAV_ITEMS, titleKey, visibleSections } from "./nav.ts";
+import {
+  crumbs,
+  isReadOnlyItem,
+  locate,
+  NAV_ITEMS,
+  NAV_SECTIONS,
+  titleKey,
+  visibleSections,
+} from "./nav.ts";
 
 const ids = (caps: string[]) => visibleSections(caps).flatMap((s) => s.items.map((i) => i.id));
 
@@ -60,6 +68,16 @@ test("every shipped route is in the model, once", () => {
     "/history",
     "/ai/spend",
     "/ai/feedback",
+    "/website",
+    "/website/pages",
+    "/website/promotions",
+    "/website/approvals",
+    "/website/prices",
+    "/website/status",
+    "/website/providers",
+    "/website/structure",
+    "/website/redirects",
+    "/website/activity",
   ])
     assert.ok(paths.includes(p), p);
 });
@@ -94,4 +112,72 @@ test("breadcrumbs run section, list, detail", () => {
   assert.deepEqual(crumbs("/nowhere"), []);
   assert.equal(titleKey("/health"), "ops.nav.health");
   assert.equal(titleKey("/nowhere"), null);
+});
+
+const websiteIds = [
+  "websiteOverview",
+  "websitePages",
+  "websitePromotions",
+  "websiteApprovals",
+  "websitePrices",
+  "websiteStatus",
+  "websiteProviders",
+  "websiteStructure",
+  "websiteRedirects",
+  "websiteActivity",
+];
+
+test("Website is one collapsible group of ten pages after Revenue, read by every operator", () => {
+  const order = NAV_SECTIONS.map((s) => s.id);
+  assert.equal(order.indexOf("website"), order.indexOf("revenue") + 1);
+  const website = NAV_SECTIONS.find((s) => s.id === "website");
+  assert.ok(website?.group);
+  assert.deepEqual(
+    website.items.map((i) => i.id),
+    websiteIds,
+  );
+  // No capability: the group and every page are still there (reads are open to every operator).
+  assert.deepEqual(
+    ids([]).filter((i) => i.startsWith("website")),
+    websiteIds,
+  );
+  assert.deepEqual(
+    ids(["website"]).filter((i) => i.startsWith("website")),
+    websiteIds,
+  );
+});
+
+test("without the website capability Approvals is read only; nothing else is", () => {
+  const items = NAV_SECTIONS.flatMap((s) => s.items);
+  const approvals = items.find((i) => i.id === "websiteApprovals");
+  assert.ok(approvals);
+  assert.equal(approvals.badge, "approvals");
+  assert.equal(isReadOnlyItem(approvals, []), true);
+  assert.equal(isReadOnlyItem(approvals, ["support", "roster"]), true);
+  assert.equal(isReadOnlyItem(approvals, ["website"]), false);
+  for (const i of items.filter((i) => i.id !== "websiteApprovals"))
+    assert.equal(isReadOnlyItem(i, []), false, i.id);
+});
+
+test("Website paths find their own item; the overview does not swallow the others", () => {
+  assert.equal(locate("/website")?.item.id, "websiteOverview");
+  assert.equal(locate("/website")?.detail, false);
+  assert.equal(locate("/website/pages")?.item.id, "websitePages");
+  assert.equal(locate("/website/pages/")?.detail, false);
+  const page = locate("/website/pages/product/schedule");
+  assert.equal(page?.item.id, "websitePages");
+  assert.equal(page?.detail, true);
+  assert.equal(locate("/website/promotions/new")?.item.id, "websitePromotions");
+  assert.equal(locate("/website/promotions/pro_1")?.detail, true);
+  assert.equal(locate("/website/nowhere")?.item.id, "websiteOverview");
+  assert.deepEqual(crumbs("/website/approvals"), [
+    { labelKey: "ops.section.website" },
+    { labelKey: "ops.nav.websiteApprovals" },
+  ]);
+  assert.deepEqual(crumbs("/website/promotions/pro_1"), [
+    { labelKey: "ops.section.website" },
+    { labelKey: "ops.nav.websitePromotions", to: "/website/promotions" },
+    { labelKey: "ops.nav.detail" },
+  ]);
+  assert.equal(titleKey("/website/status"), "ops.nav.websiteStatus");
 });

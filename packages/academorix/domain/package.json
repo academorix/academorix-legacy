@@ -12,6 +12,11 @@
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
     },
+    "./ids": {
+      "academorix-source": "./src/generated/id-types.ts",
+      "types": "./dist/generated/id-types.d.mts",
+      "default": "./dist/generated/id-types.mjs"
+    },
     "./integrations": {
       "academorix-source": "./src/integrations.ts",
       "types": "./dist/integrations.d.mts",
@@ -22,18 +27,18 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "devDependencies": {
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.11"
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
-    "rrule": "^2.8.1",
-    "zod": "^4.6.6"
+    "rrule": "catalog:",
+    "zod": "catalog:"
   }
 }

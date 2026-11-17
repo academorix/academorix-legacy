@@ -13,7 +13,8 @@ import { Button } from "@heroui/react";
 import { useLocation, useNavigate } from "react-router";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
-import { ExternalLink, KpiGroup, Notice } from "@/components/platform";
+import { ExternalLink, Notice } from "@/components/platform";
+import { KpiGroup } from "@/components/platform/kpi";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";

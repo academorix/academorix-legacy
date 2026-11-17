@@ -35,6 +35,8 @@ import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
+import { WEBSITE_ROUTES } from "./routes-website";
+import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
 import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
@@ -797,6 +799,46 @@ export const HTTP_ROUTES: HttpRoutes = {
           values: { ...i.values },
         }),
       ),
+  },
+  venues: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues",
+    impl: (c) => () => wire(c.enc.facilities.venues()),
+  },
+  venueModel: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/model",
+    impl: (c) => (q) => wire(c.enc.facilities.venueModel(q.venueId, { draft: q.draft ?? false })),
+  },
+  venueVersions: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/versions",
+    impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueLive: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/live",
+    impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
+  },
+  saveVenueDraft: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/draft",
+    impl: (c) => (i) => wire(c.enc.facilities.saveVenueDraft(i.venueId, w(i))),
+  },
+  publishVenue: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/publish",
+    impl: (c) => (i) => wire(c.enc.facilities.publishVenue(i.venueId, w(i))),
+  },
+  restoreVenueVersion: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/versions/:version/restore",
+    impl: (c) => (i) => wire(c.enc.facilities.restoreVenueVersion(i.venueId, i.version, w(i))),
+  },
+  draftVenueFromText: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/draft-from-text",
+    impl: (c) => (i) => wire(c.enc.facilities.draftVenueFromText(i.venueId, w(i))),
   },
   facilityDay: {
     service: "facilities",
@@ -1720,6 +1762,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
   ...SUPPORT_ROUTES,
+  ...WEBSITE_ROUTES,
+  ...WEBSITE_CONTENT_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,

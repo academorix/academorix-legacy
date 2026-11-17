@@ -153,8 +153,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "نعم. الترقية تُطبَّق فوراً وتُحتسب بالتناسب، والانتقال إلى خطة أدنى يُطبَّق في نهاية فترة الفوترة. وبياناتك وسجلّك وإعداداتك تنتقل معك.",
   "Is safeguarding included on every plan?": "هل الحماية مشمولة في كل خطة؟",
-  "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.":
-    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة ومن التجربة المجانية، ويستطيع أولياء الأمور في كل خطة معرفة من فتح ملف طفلهم. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية لموظفيك وسجل الوصول الكامل.",
+  "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Safeguarding case management for your staff and the full access log are part of every plan too.":
+    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة ومن التجربة المجانية، ويستطيع أولياء الأمور في كل خطة معرفة من فتح ملف طفلهم. وإدارة حالات الحماية لموظفيك وسجل الوصول الكامل جزء من كل خطة أيضًا.",
   "How does yearly billing work?": "كيف تعمل الفوترة السنوية؟",
   "Pay yearly and get about two months free: each plan shows its lower per-month price, billed once a year. Monthly plans can be cancelled at the end of any billing month.":
     "ادفع سنوياً واحصل على نحو شهرين مجاناً: تعرض كل خطة سعرها الشهري الأقل، ويُفوتَر مرة واحدة في السنة. ويمكن إلغاء الخطط الشهرية في نهاية أي شهر فوترة.",

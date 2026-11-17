@@ -28,7 +28,7 @@ export const api = createHttpClient({
   },
   // `identity`: the signed-in operator's own security reads and step-up (`/identity/me/*`); the
   // sign-in itself goes through the identity client below.
-  services: ["support", "verification", "identity"],
+  services: ["support", "verification", "identity", "website"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

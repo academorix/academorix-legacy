@@ -1,0 +1,145 @@
+"use client";
+
+/**
+ * The number field of the certificate check (board CertificateVerify). A real GET form that works
+ * without JavaScript (`/check?number=…` answers with a redirect to `/check/<number>`), made
+ * smoother here: the number is trimmed and upper-cased, then the page navigates to
+ * `/check/<number>`. The number is never logged and never sent anywhere but that address.
+ *
+ * Too many tries (board frame 5): the field is disabled and the button counts down to zero, then
+ * asks the page again. The countdown is a live region that speaks about every 30 seconds and when
+ * the button is ready, so it does not chatter. `seconds` comes from the service's `Retry-After`.
+ */
+import { Button, Description, Form, Input, Label, TextField } from "@heroui/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+export interface CertificateFormWords {
+  label: string;
+  placeholder: string;
+  hint: string;
+  button: string;
+  formLabel: string;
+  /** "Check again in {time}", for the limited state. */
+  countdown?: string;
+}
+
+/** What a visitor typed, made comparable (the same rule as `lib/recognition/client.ts`). */
+const clean = (raw: string) => raw.trim().toUpperCase().slice(0, 64);
+
+const clock = (total: number) => `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+
+export function CertificateForm({
+  action,
+  words,
+  value = "",
+  wait,
+  autoFocus,
+  hideLabel,
+}: {
+  /** The page's own address for a check, with the language prefix: `/check`, `/ar/check`. */
+  action: string;
+  words: CertificateFormWords;
+  /** A number to show in the field (the one just checked). */
+  value?: string;
+  /** Seconds to wait before the next check (too many tries). */
+  wait?: number;
+  autoFocus?: boolean;
+  /** The heading above the form already names it: the label stays for a screen reader only. */
+  hideLabel?: boolean;
+}) {
+  const router = useRouter();
+  const [number, setNumber] = useState(value);
+  const [left, setLeft] = useState(wait ?? 0);
+  const [spoken, setSpoken] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const limited = wait !== undefined;
+  const blocked = limited && left > 0;
+
+  // One timer against a fixed end time, so a throttled background tab catches up when it returns.
+  useEffect(() => {
+    if (wait === undefined) return;
+    const end = Date.now() + wait * 1000;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(remaining);
+      if (remaining === 0) window.clearInterval(id);
+    };
+    const id = window.setInterval(tick, 500);
+    tick();
+    return () => window.clearInterval(id);
+  }, [wait]);
+
+  const time = clock(left);
+  const label = blocked && words.countdown ? words.countdown.replace("{time}", time) : words.button;
+
+  // The live region: the countdown about every 30 seconds, and the ready button at zero.
+  useEffect(() => {
+    if (!limited || !words.countdown) return;
+    if (left === 0) setSpoken(words.button);
+    else if (left === wait || left % 30 === 0)
+      setSpoken(words.countdown.replace("{time}", clock(left)));
+  }, [left, limited, wait, words.button, words.countdown]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (blocked) return;
+    const n = clean(number);
+    if (!n) {
+      input.current?.focus();
+      return;
+    }
+    const target = `${action}/${encodeURIComponent(n)}`;
+    if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
+    else router.push(target);
+  };
+
+  return (
+    <Form
+      action={action}
+      aria-label={words.formLabel}
+      className="ld-cert-form"
+      method="get"
+      validationBehavior="native"
+      onSubmit={submit}
+    >
+      <TextField
+        isRequired
+        autoComplete="off"
+        className="flex flex-col gap-1.5"
+        isDisabled={blocked}
+        name="number"
+        value={number}
+        variant="primary"
+        onChange={setNumber}
+      >
+        <Label className={hideLabel ? "sr-only" : undefined}>{words.label}</Label>
+        <Input
+          ref={input}
+          autoCapitalize="characters"
+          autoFocus={autoFocus}
+          className="ld-cert-input"
+          dir="ltr"
+          inputMode="text"
+          maxLength={64}
+          placeholder={words.placeholder}
+          spellCheck={false}
+        />
+        <Description>{words.hint}</Description>
+      </TextField>
+      <Button
+        className="ld-cert-submit h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+        data-volt=""
+        isDisabled={blocked}
+        type="submit"
+      >
+        {label}
+      </Button>
+      {limited ? (
+        <p aria-live="polite" className="sr-only" role="status">
+          {spoken}
+        </p>
+      ) : null}
+    </Form>
+  );
+}

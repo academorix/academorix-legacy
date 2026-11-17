@@ -953,6 +953,7 @@ export const CONTRACT_METHODS = {
   respondRsvp: { part: "CoreApi", service: "scheduling", endpoint: "POST /events/:id/rsvp", encore: ["scheduling.respondRsvp"], idempotent: true, resource: null, sensitive: false },
   restoreTemplateVersion: { part: "MarketingApi", service: null, endpoint: null, encore: [], idempotent: true, resource: null, sensitive: false },
   restoreVenueVersion: { part: "FacilitiesApi", service: "facilities", endpoint: "POST /facilities/venues/:venueId/versions/:version/restore", encore: ["facilities.restoreVenueVersion"], idempotent: true, resource: null, sensitive: false },
+  restoreVideoEvent: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "POST /video/matches/:id/events/:eventId/restore", encore: ["video_analysis.restoreVideoEvent"], idempotent: true, resource: null, sensitive: false },
   restoreWebsitePageVersion: { part: "WebsiteContentApi", service: "website", endpoint: "POST /website/operator/pages/:docType/:slug/restore", encore: ["website.restoreWebsitePageVersion"], idempotent: true, resource: "websitePages", sensitive: false },
   resumeWebsitePromotion: { part: "WebsiteApi", service: "website", endpoint: "POST /website/operator/promotions/:id/resume", encore: ["website.resumeWebsitePromotion"], idempotent: true, resource: "websitePromotions", sensitive: false },
   retryBackgroundJob: { part: "NotificationsApi", service: "notifications", endpoint: "POST /notifications/jobs/:id/retry", encore: ["notifications.retryBackgroundJob"], idempotent: true, resource: null, sensitive: false },

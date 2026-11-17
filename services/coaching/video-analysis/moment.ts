@@ -58,7 +58,7 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
     paths: await em.find(VideoTrackPathRow, { matchId: m.id as never }),
     shots: await em.find(
       VideoEventRow,
-      { matchId: m.id as never, kind: "shot" },
+      { matchId: m.id as never, kind: "shot", removedAt: null },
       { orderBy: { tMs: "asc" }, limit: MAX_KEY_MOMENTS },
     ),
   }));

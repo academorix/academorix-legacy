@@ -69,8 +69,9 @@ export interface VideoEventView {
   tMs: number;
   /** A track of our side, or null (team level): never an athlete. */
   trackId: string | null;
-  xM: number;
-  yM: number;
+  /** Null for an event a coach added without a spot on the pitch. */
+  xM: number | null;
+  yM: number | null;
   /** 1 for an event a coach added or corrected. */
   confidence: number;
   source: "detected" | "coach_corrected" | "coach_added";
@@ -82,8 +83,11 @@ export interface VideoEventsView {
   matchId: Id<"videoMatch">;
   durationS: number | null;
   pitch: { lengthM: number; widthM: number } | null;
-  tracks: readonly { trackId: string; shirtNumber: number | null }[];
+  /** `name` only for a track linked to a player who still has a video consent. */
+  tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[];
   events: readonly VideoEventView[];
+  /** Removed in the last 30 days; they can be brought back. */
+  removed: readonly (VideoEventView & { removedAt: Iso | null })[];
   /** Edits are accepted only while the match waits for review. */
   editable: boolean;
 }
@@ -266,8 +270,9 @@ export interface VideoAnalysisApi {
       kind: VideoEventView["kind"];
       tMs: number;
       trackId?: string | null;
-      xM: number;
-      yM: number;
+      /** Both or neither; without a spot the event counts but has none on the heat map. */
+      xM?: number | null;
+      yM?: number | null;
     },
   ): Promise<VideoEventView>;
   /** Correct an event's kind, time, track or position (review only). */
@@ -278,11 +283,16 @@ export interface VideoAnalysisApi {
       kind?: VideoEventView["kind"];
       tMs?: number;
       trackId?: string | null;
-      xM?: number;
-      yM?: number;
+      /** A number sets the spot, null clears it. Both together. */
+      xM?: number | null;
+      yM?: number | null;
     },
   ): Promise<VideoEventView>;
-  /** Remove an event that was not real (review only). */
+  /** Bring back an event removed in the last 30 days (Undo). */
+  restoreVideoEvent(
+    input: Idempotent & { id: Id<"videoMatch">; eventId: string },
+  ): Promise<VideoEventView>;
+  /** Remove an event that was not real (review only); it stays 30 days so it can come back. */
   removeVideoEvent(
     input: Idempotent & { id: Id<"videoMatch">; eventId: string },
   ): Promise<{ ok: boolean }>;

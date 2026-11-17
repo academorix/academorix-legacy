@@ -148,6 +148,16 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
         }),
       ),
   },
+  restoreVideoEvent: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/events/:eventId/restore",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.restoreVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
   removeVideoEvent: {
     service: "video-analysis",
     endpoint: "DELETE /video/matches/:id/events/:eventId",

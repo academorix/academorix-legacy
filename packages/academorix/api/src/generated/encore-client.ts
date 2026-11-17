@@ -17692,8 +17692,12 @@ export namespace video_analysis {
          */
         trackId: string | null
 
-        xM: number
-        yM: number
+        /**
+         * Null for an event a coach added without a spot on the pitch.
+         */
+        xM: number | null
+
+        yM: number | null
         /**
          * 1 for an event a coach added or corrected.
          */
@@ -17715,14 +17719,51 @@ export namespace video_analysis {
             widthM: number
         } | null
         /**
-         * Our side's tracks an event may be tied to.
+         * Our side's tracks an event may be tied to; `name` only for a track linked to a consented player.
          */
         tracks: {
             trackId: string
             shirtNumber: number | null
+            name: string | null
         }[]
 
         events: VideoEventWire[]
+        /**
+         * Events removed in the last 30 days (they can be brought back).
+         */
+        removed: {
+            id: string
+            /**
+             * sprint | pass | shot | possession | press
+             */
+            kind: string
+
+            tMs: number
+            /**
+             * A track of our side, or null (team level). Never an athlete id.
+             */
+            trackId: string | null
+
+            /**
+             * Null for an event a coach added without a spot on the pitch.
+             */
+            xM: number | null
+
+            yM: number | null
+            /**
+             * 1 for an event a coach added or corrected.
+             */
+            confidence: number
+
+            /**
+             * detected | coach_corrected | coach_added
+             */
+            source: string
+
+            editedAt: string | null
+            removedAt: string | null
+        }[]
+
         /**
          * Whether the match is in review (the only state that accepts edits).
          */
@@ -18002,9 +18043,19 @@ export namespace video_analysis {
         gpuSeconds: number
 
         /**
-         * Credits recorded on the runs (0 while the Video Analytics allowance pays).
+         * Credits recorded on the runs (0: a run is paid in Video Analytics videos, not credits).
          */
         credits: number
+
+        /**
+         * Videos the allowance paid for in the window: settled runs of a real runner (never the fake).
+         */
+        videosUsed: number
+
+        /**
+         * Videos held now for runs still open (reserved, settled or given back when the run ends).
+         */
+        videosHeld: number
     }
 
     export interface VideoSummaryAthleteWire {
@@ -18068,6 +18119,7 @@ export namespace video_analysis {
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
+            this.restoreVideoEvent = this.restoreVideoEvent.bind(this)
             this.retryMatchAnalysis = this.retryMatchAnalysis.bind(this)
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
@@ -18099,8 +18151,12 @@ export namespace video_analysis {
     kind: string
     tMs: number
     trackId?: string | null
-    xM: number
-    yM: number
+    /**
+     * The spot on the pitch, both or neither (an event without a spot has none on the heat map).
+     */
+    xM?: number | null
+
+    yM?: number | null
 }): Promise<VideoEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -18483,7 +18539,7 @@ export namespace video_analysis {
         }
 
         /**
-         * Remove an event that was not real.
+         * Remove an event that was not real. It stays 30 days, hidden from every read and count, so it can come back.
          */
         public async removeVideoEvent(id: string, eventId: string, params: {
     idempotencyKey: string
@@ -18580,6 +18636,22 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
             return await resp.json() as VideoUploadStartWire
+        }
+
+        /**
+         * Bring back an event removed in the last 30 days (the Undo of a removal).
+         */
+        public async restoreVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/restore`, undefined, {headers})
+            return await resp.json() as VideoEventWire
         }
 
         public async retryMatchAnalysis(id: string, params: {
@@ -18842,8 +18914,12 @@ export namespace video_analysis {
     kind?: string
     tMs?: number
     trackId?: string | null
-    xM?: number
-    yM?: number
+    /**
+     * A number sets the spot, null clears it, absent leaves it. Both together.
+     */
+    xM?: number | null
+
+    yM?: number | null
 }): Promise<VideoEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({

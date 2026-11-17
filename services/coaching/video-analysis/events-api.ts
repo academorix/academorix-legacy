@@ -9,6 +9,7 @@ import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
+import { consentedAthletes } from "./access";
 import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import {
@@ -39,6 +40,9 @@ import type { VideoEventWire, VideoEventsWire } from "./wire";
 
 export const MAX_EVENTS = 3000;
 const LIST_CAP = 2000;
+const REMOVED_CAP = 200;
+/** Days a removed event can be brought back. */
+export const REMOVED_EVENT_DAYS = 30;
 const NOT_REVIEWABLE = "Events can be changed while the analysis waits for your review";
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
@@ -48,8 +52,8 @@ const eventWire = (e: VideoEvent): VideoEventWire => ({
   kind: e.kind,
   tMs: e.tMs,
   trackId: e.trackId ?? null,
-  xM: e.xM,
-  yM: e.yM,
+  xM: e.xM ?? null,
+  yM: e.yM ?? null,
   confidence: e.confidence,
   source: e.source,
   editedAt: e.editedAt?.toISOString() ?? null,
@@ -67,6 +71,36 @@ async function ourTracks(em: Em, m: VideoMatch) {
     .map((t) => ({ trackId: t.trackId, shirtNumber: t.shirtNumber ?? null }));
 }
 
+/**
+ * Our side's tracks for the timeline: the shirt number, and the player's name only for a track the
+ * coach linked to an athlete of the roster who still has a video consent (re-read now), like the
+ * identities view. Never an athlete id.
+ */
+async function playerTracks(
+  em: Em,
+  m: VideoMatch,
+  roster: readonly { athleteId: string; name: string }[],
+  consented: ReadonlySet<string>,
+) {
+  const names = new Map(roster.map((r) => [r.athleteId, r.name]));
+  const rows = await em.find(
+    VideoTrackIdentityRow,
+    { matchId: m.id as never },
+    { orderBy: { trackId: "asc" } },
+  );
+  return rows
+    .filter((t) => isOurs(m, t))
+    .map((t) => {
+      const ath = (t.athleteId as string | null) ?? null;
+      const named = ath !== null && consented.has(ath) && names.has(ath);
+      return {
+        trackId: t.trackId,
+        shirtNumber: t.shirtNumber ?? null,
+        name: named ? names.get(ath)! : null,
+      };
+    });
+}
+
 function checkWhen(m: VideoMatch, tMs: unknown): number {
   const why = whenReason(m.durationS, tMs);
   if (why) throw APIError.invalidArgument(why);
@@ -77,6 +111,18 @@ function checkWhere(m: VideoMatch, v: unknown, axis: "xM" | "yM"): number {
   const why = whereReason(v, axis, axis === "xM" ? m.pitchLengthM : m.pitchWidthM);
   if (why) throw APIError.invalidArgument(why);
   return v as number;
+}
+
+/** The spot on the pitch: both numbers, or neither (null: counts, but has no spot on the heat map). */
+function checkSpot(
+  m: VideoMatch,
+  x: unknown,
+  y: unknown,
+): { xM: number | null; yM: number | null } {
+  const none = (v: unknown) => v === null || v === undefined;
+  if (none(x) && none(y)) return { xM: null, yM: null };
+  if (none(x) || none(y)) throw APIError.invalidArgument("A spot needs both xM and yM, or neither");
+  return { xM: checkWhere(m, x, "xM"), yM: checkWhere(m, y, "yM") };
 }
 
 function checkKind(kind: unknown): string {
@@ -136,12 +182,22 @@ export const videoEvents = api(
   async ({ id }: { id: string }): Promise<VideoEventsWire> =>
     guard(async () => {
       const a = await caller();
-      const { m } = await coachedMatch(a, id);
+      const { m, fixture } = await coachedMatch(a, id);
+      const consented = await consentedAthletes(
+        a,
+        fixture.roster.map((r) => r.athleteId),
+      );
       return withTenant(await getOrm(), a, async (em) => {
+        const tracks = await playerTracks(em, m, fixture.roster, consented);
         const events = await em.find(
           VideoEventRow,
-          { matchId: m.id as never },
+          { matchId: m.id as never, removedAt: null },
           { orderBy: { tMs: "asc" }, limit: LIST_CAP },
+        );
+        const removed = await em.find(
+          VideoEventRow,
+          { matchId: m.id as never, removedAt: { $ne: null } },
+          { orderBy: { removedAt: "desc" }, limit: REMOVED_CAP },
         );
         return {
           matchId: m.id,
@@ -150,8 +206,12 @@ export const videoEvents = api(
             m.pitchLengthM != null && m.pitchWidthM != null
               ? { lengthM: m.pitchLengthM, widthM: m.pitchWidthM }
               : null,
-          tracks: await ourTracks(em, m),
+          tracks,
           events: events.map(eventWire),
+          removed: removed.map((e) => ({
+            ...eventWire(e),
+            removedAt: e.removedAt?.toISOString() ?? null,
+          })),
           editable: m.status === "review",
         };
       });
@@ -167,8 +227,9 @@ export const addVideoEvent = api(
     kind: string;
     tMs: number;
     trackId?: string | null;
-    xM: number;
-    yM: number;
+    /** The spot on the pitch, both or neither (an event without a spot has none on the heat map). */
+    xM?: number | null;
+    yM?: number | null;
   }): Promise<VideoEventWire> =>
     guard(async () => {
       const a = await caller();
@@ -178,10 +239,12 @@ export const addVideoEvent = api(
           await stillInReview(em, m);
           const kind = checkKind(req.kind);
           const tMs = checkWhen(m, req.tMs);
-          const xM = checkWhere(m, req.xM, "xM");
-          const yM = checkWhere(m, req.yM, "yM");
+          const spot = checkSpot(m, req.xM, req.yM);
           const trackId = await checkTrack(em, m, req.trackId);
-          if ((await em.count(VideoEventRow, { matchId: m.id as never })) >= MAX_EVENTS)
+          if (
+            (await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null })) >=
+            MAX_EVENTS
+          )
             throw APIError.failedPrecondition(`A match holds at most ${MAX_EVENTS} events`);
           const job = await em.findOne(
             VideoJobRow,
@@ -197,12 +260,14 @@ export const addVideoEvent = api(
             kind,
             tMs,
             trackId,
-            xM,
-            yM,
+            xM: spot.xM,
+            yM: spot.yM,
             confidence: 1,
             source: "coach_added",
             editedBy: a.userID as never,
             editedAt: new Date(),
+            removedAt: null,
+            removedBy: null,
           });
           await em.flush();
           return created;
@@ -223,8 +288,9 @@ export const updateVideoEvent = api(
     kind?: string;
     tMs?: number;
     trackId?: string | null;
-    xM?: number;
-    yM?: number;
+    /** A number sets the spot, null clears it, absent leaves it. Both together. */
+    xM?: number | null;
+    yM?: number | null;
   }): Promise<VideoEventWire> =>
     guard(async () => {
       const a = await caller();
@@ -244,12 +310,16 @@ export const updateVideoEvent = api(
           const e = await em.findOne(VideoEventRow, {
             id: req.eventId as never,
             matchId: m.id as never,
+            removedAt: null,
           });
           if (!e) throw APIError.notFound("event not found");
           if (req.kind !== undefined) e.kind = checkKind(req.kind);
           if (req.tMs !== undefined) e.tMs = checkWhen(m, req.tMs);
-          if (req.xM !== undefined) e.xM = checkWhere(m, req.xM, "xM");
-          if (req.yM !== undefined) e.yM = checkWhere(m, req.yM, "yM");
+          if (req.xM !== undefined || req.yM !== undefined) {
+            const spot = checkSpot(m, req.xM ?? null, req.yM ?? null);
+            e.xM = spot.xM;
+            e.yM = spot.yM;
+          }
           if (req.trackId !== undefined) e.trackId = await checkTrack(em, m, req.trackId);
           e.confidence = 1;
           if (e.source === "detected") e.source = "coach_corrected";
@@ -264,7 +334,7 @@ export const updateVideoEvent = api(
     }),
 );
 
-/** Remove an event that was not real. */
+/** Remove an event that was not real. It stays 30 days, hidden from every read and count, so it can come back. */
 export const removeVideoEvent = api(
   { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id/events/:eventId" },
   async (req: {
@@ -282,14 +352,53 @@ export const removeVideoEvent = api(
           const e = await em.findOne(VideoEventRow, {
             id: req.eventId as never,
             matchId: m.id as never,
+            removedAt: null,
           });
           if (!e) throw APIError.notFound("event not found");
-          const kept = { id: e.id as string, kind: e.kind, tMs: e.tMs };
-          await em.nativeDelete(VideoEventRow, { id: e.id as never });
-          return kept;
+          e.removedAt = new Date();
+          e.removedBy = a.userID as never;
+          await em.flush();
+          return { id: e.id as string, kind: e.kind, tMs: e.tMs };
         });
         await auditEvent(a, "video_event.removed", m, gone, req.idempotencyKey);
         return { ok: true as const };
+      });
+    }),
+);
+
+/** Bring back an event removed in the last 30 days (the Undo of a removal). */
+export const restoreVideoEvent = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/events/:eventId/restore" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    eventId: string;
+  }): Promise<VideoEventWire> =>
+    guard(async () => {
+      const a = await caller();
+      const m = await reviewable(a, req.id);
+      fromPublicId("videoEvent", req.eventId);
+      return once(a, `restoreVideoEvent:${m.id}`, req.idempotencyKey, async () => {
+        const row = await withTenant(await getOrm(), a, async (em) => {
+          await stillInReview(em, m);
+          const e = await em.findOne(VideoEventRow, {
+            id: req.eventId as never,
+            matchId: m.id as never,
+            removedAt: { $ne: null },
+          });
+          if (!e) throw APIError.notFound("event not found");
+          if (
+            (await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null })) >=
+            MAX_EVENTS
+          )
+            throw APIError.failedPrecondition(`A match holds at most ${MAX_EVENTS} events`);
+          e.removedAt = null;
+          e.removedBy = null;
+          await em.flush();
+          return e;
+        });
+        await auditEvent(a, "video_event.restored", m, row, req.idempotencyKey);
+        return eventWire(row);
       });
     }),
 );

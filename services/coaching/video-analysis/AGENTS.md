@@ -74,8 +74,11 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
   tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and
   `source` `coach_corrected` / `coach_added` (`detected` otherwise) with `edited_by` / `edited_at`; each change is audited with the
-  event's kind and time only (`video_event.added|corrected|removed`). At most 3000 events per match. A retry replaces every event,
-  edits included. Tests: `events.test.ts`.
+  event's kind and time only (`video_event.added|corrected|removed|restored`). A spot on the pitch is optional (both numbers or neither:
+  an event without one counts but has none on the heat map). A removed event is hidden from every read and count for 30 days
+  (`removed_at`, migration 10) and can be restored; `video-raw-retention` deletes it for good after that. The timeline's tracks carry a
+  name only for a track linked to a player who still has a video consent. At most 3000 events per match. A retry replaces every
+  event, edits included. Tests: `events.test.ts`, `events-rules.test.ts`.
 - **The operator's runs view** (`operator-runs-api.ts`, served by support as `GET /support/operator/video/runs`, like the AI spend
   view): platform operators only (roster flag, second factor, never inside a support session). Per academy (known tenants, each read
   inside `withTenant`): runs, succeeded, failed, open, GPU seconds, credits; failures by stable error code; the newest 50 runs. Counts,

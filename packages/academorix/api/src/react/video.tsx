@@ -148,6 +148,7 @@ function useVideoWrite<
     | "addVideoEvent"
     | "updateVideoEvent"
     | "removeVideoEvent"
+    | "restoreVideoEvent"
     | "deleteVideoMatch"
     | "setMatchCalibration"
     | "openMomentInStudio",
@@ -169,6 +170,7 @@ export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "
 export const useAddVideoEvent = () => useVideoWrite("addVideoEvent");
 export const useUpdateVideoEvent = () => useVideoWrite("updateVideoEvent");
 export const useRemoveVideoEvent = () => useVideoWrite("removeVideoEvent");
+export const useRestoreVideoEvent = () => useVideoWrite("restoreVideoEvent");
 /** "Try again" on a failed analysis. */
 export const useRetryMatchAnalysis = () => useVideoWrite("retryMatchAnalysis");
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");

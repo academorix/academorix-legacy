@@ -23,7 +23,18 @@ describe("structure wiring", () => {
   it("exports API endpoints", async () => {
     const api = await import("./api");
 
+    const { declaration } = await import("./service.declaration");
+
     expect(api.adminStructure).toBeDefined();
-    expect(Object.keys(api)).toEqual(["adminStructure"]);
+    // `./api` is generated from the declaration and exports only its endpoints, in the order a
+    // module namespace lists them (alphabetical).
+    expect(Object.keys(api)).toEqual([
+      "adminStructure",
+      "archiveCustomAttribute",
+      "createCustomAttribute",
+      "listCustomAttributes",
+      "updateCustomAttribute",
+    ]);
+    expect(Object.keys(api)).toEqual(declaration.endpoints.map((e) => e.name).sort());
   });
 });

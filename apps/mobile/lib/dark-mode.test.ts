@@ -13,8 +13,17 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [p] : [];
   });
 
-// QR codes need a white quiet zone in both modes to stay scannable.
-const ALLOWED = new Set(["app/security/two-factor.tsx", "app/safety/code.tsx"]);
+// QR codes need a white quiet zone in both modes to stay scannable: the tile under a QR is fixed white.
+const ALLOWED = new Set([
+  "app/security/two-factor.tsx",
+  "app/safety/code.tsx",
+  // The mobile revamp's QR tiles: the staff pay link, the staff ID gate display, the Wallet pass
+  // (in-app code) and the ticket back.
+  "components/front-desk/desk-pay-link.tsx",
+  "components/staff/me-id-gate.tsx",
+  "components/wallet/pass-face.tsx",
+  "components/wallet/ticket-back.tsx",
+]);
 
 const WHITE_BG = [
   /\bbg-white\b/,

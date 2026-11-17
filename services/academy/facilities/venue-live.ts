@@ -13,6 +13,7 @@ import {
   type VenueLiveSpaceWire,
   type VenueLiveTotals,
 } from "./venue-live-state";
+import { createNameCache } from "./team-names-cache";
 import { publishedModelOf, venueOr404, type Resource } from "./venues";
 
 /*
@@ -47,19 +48,37 @@ export interface VenueLiveWire {
   updatedAt: string;
 }
 
+/** Names kept for a minute per academy, so an open page's 5 s poll does not read whole rosters from scheduling each time. */
+const teamNames = createNameCache();
+
 /**
  * Team / group names for the sessions' teams, from scheduling (already this service's dependency). Names only:
- * the roster that comes with them is dropped here. Failing to read them is not an error: lines read "Session".
+ * the roster that comes with them is dropped here, and a name is kept for a minute (a rename shows within it).
+ * Failing to read them is not an error: lines read "Session".
  */
-async function teamNamesOf(teamIds: readonly string[]): Promise<Record<string, string>> {
+async function teamNamesOf(
+  tenantId: string,
+  teamIds: readonly string[],
+): Promise<Record<string, string>> {
   const ids = [...new Set(teamIds)];
-  if (!ids.length) return {};
-  try {
-    const { teams } = await scheduling.teamsInfo({ teamIds: ids });
-    return Object.fromEntries(teams.map((t) => [t.id, t.name]));
-  } catch {
-    return {};
+  const out: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const id of ids) {
+    const known = teamNames.get(tenantId, id);
+    if (known !== undefined) out[id] = known;
+    else missing.push(id);
   }
+  if (!missing.length) return out;
+  try {
+    const { teams } = await scheduling.teamsInfo({ teamIds: missing });
+    for (const t of teams) {
+      out[t.id] = t.name;
+      teamNames.set(tenantId, t.id, t.name);
+    }
+  } catch {
+    // names are a nicety: the lines read "Session"
+  }
+  return out;
 }
 
 /** `at` is an ISO 8601 moment; absent means now. */
@@ -133,7 +152,10 @@ export const venueLive = api(
         at,
         model,
         resources,
-        teamNames: await teamNamesOf(occ.sessions.map((s) => s.teamId)),
+        teamNames: await teamNamesOf(
+          a.tenantID,
+          occ.sessions.map((s) => s.teamId),
+        ),
         sessions: occ.sessions.map((s) => ({
           id: s.id,
           teamId: s.teamId,

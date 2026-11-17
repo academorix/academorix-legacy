@@ -3,22 +3,18 @@ import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
 import {
   Alert,
-  AlertDialog,
   Button,
-  Description,
-  FieldError,
   Label,
   SearchField,
   Separator,
   Skeleton,
   Table,
-  TextArea,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { OpsDialogFrame, OpsReasonField } from "./components/ops-dialog";
 import { PageActions } from "./components/page-actions";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
@@ -517,48 +513,24 @@ export function ReasonDialog({
     onClose();
   };
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[520px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {body ? <p className="text-sm text-muted">{body}</p> : null}
-            {children}
-            <TextField
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={500} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
-            </TextField>
-            <ActionError error={error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={!canConfirm}
-              isPending={isPending}
-              variant={danger ? "danger" : "primary"}
-              onPress={() => {
-                setTried(true);
-                if (reasonOk) onConfirm(reason.trim());
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      canConfirm={canConfirm}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={confirmLabel}
+      danger={danger}
+      isOpen={isOpen}
+      isPending={isPending}
+      title={title}
+      onClose={close}
+      onConfirm={() => {
+        setTried(true);
+        if (reasonOk) onConfirm(reason.trim());
+      }}
+    >
+      {body ? <p className="text-sm text-muted">{body}</p> : null}
+      {children}
+      <OpsReasonField invalid={tried && !reasonOk} value={reason} onChange={setReason} />
+      <ActionError error={error} />
+    </OpsDialogFrame>
   );
 }

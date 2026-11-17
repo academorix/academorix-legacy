@@ -17,7 +17,6 @@ import {
 } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
-  AlertDialog,
   Button,
   Chip,
   Description,
@@ -35,6 +34,7 @@ import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
 import { AiAction } from "@/components/ai-action";
 import { AiMark } from "@/components/ai-mark";
+import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
@@ -719,93 +719,67 @@ function ActionDialog({
       })
     : "";
   return (
-    <AlertDialog.Backdrop isOpen={!!open} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[500px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {kind ? (
-              <p className="text-sm text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p>
+    <OpsDialogFrame
+      canConfirm={!(kind === "credit" && !currency)}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={kind ? t(`ops.detail.dialog.${kind}.confirm`) : ""}
+      danger={danger}
+      isOpen={!!open}
+      isPending={act.isPending || suspend.isPending || markLive.isPending}
+      maxWidth="sm:max-w-[500px]"
+      title={title}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      {kind ? <p className="text-sm text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p> : null}
+      {kind === "trial" ? (
+        <TextField
+          isInvalid={tried && !daysOk}
+          isRequired
+          name="days"
+          type="number"
+          value={days}
+          onChange={setDays}
+        >
+          <Label>{t("ops.detail.days")}</Label>
+          <Input inputMode="numeric" max={90} min={1} />
+          <FieldError>{t("ops.detail.daysInvalid")}</FieldError>
+        </TextField>
+      ) : null}
+      {kind === "plan" ? (
+        <Picker
+          isRequired
+          label={t("ops.tenants.col.plan")}
+          options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
+          value={plan}
+          onChange={(id) => {
+            // A plan is a money change: only a listed plan id, and clearing keeps the pick.
+            if (isAcademyPlanId(id)) setPlan(id);
+          }}
+        />
+      ) : null}
+      {kind === "credit" ? (
+        currency ? (
+          <TextField
+            isInvalid={tried && !amountMinor}
+            isRequired
+            name="amount"
+            value={amount}
+            onChange={setAmount}
+          >
+            <Label>{t("ops.detail.amount", { currency })}</Label>
+            <Input dir="ltr" inputMode="decimal" />
+            {amountMinor ? (
+              <Description>{format.money({ amountMinor, currency })}</Description>
             ) : null}
-            {kind === "trial" ? (
-              <TextField
-                isInvalid={tried && !daysOk}
-                isRequired
-                name="days"
-                type="number"
-                value={days}
-                onChange={setDays}
-              >
-                <Label>{t("ops.detail.days")}</Label>
-                <Input inputMode="numeric" max={90} min={1} />
-                <FieldError>{t("ops.detail.daysInvalid")}</FieldError>
-              </TextField>
-            ) : null}
-            {kind === "plan" ? (
-              <Picker
-                isRequired
-                label={t("ops.tenants.col.plan")}
-                options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
-                value={plan}
-                onChange={(id) => {
-                  // A plan is a money change: only a listed plan id, and clearing keeps the pick.
-                  if (isAcademyPlanId(id)) setPlan(id);
-                }}
-              />
-            ) : null}
-            {kind === "credit" ? (
-              currency ? (
-                <TextField
-                  isInvalid={tried && !amountMinor}
-                  isRequired
-                  name="amount"
-                  value={amount}
-                  onChange={setAmount}
-                >
-                  <Label>{t("ops.detail.amount", { currency })}</Label>
-                  <Input dir="ltr" inputMode="decimal" />
-                  {amountMinor ? (
-                    <Description>{format.money({ amountMinor, currency })}</Description>
-                  ) : null}
-                  <FieldError>{t("ops.detail.amountInvalid")}</FieldError>
-                </TextField>
-              ) : (
-                <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
-              )
-            ) : null}
-            <TextField
-              className="w-full"
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
-            </TextField>
-            <ActionError error={act.error ?? suspend.error ?? markLive.error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={kind === "credit" && !currency}
-              isPending={act.isPending || suspend.isPending || markLive.isPending}
-              variant={danger ? "danger" : "primary"}
-              onPress={confirm}
-            >
-              {kind ? t(`ops.detail.dialog.${kind}.confirm`) : ""}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+            <FieldError>{t("ops.detail.amountInvalid")}</FieldError>
+          </TextField>
+        ) : (
+          <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
+        )
+      ) : null}
+      <OpsReasonField fullWidth invalid={tried && !reasonOk} value={reason} onChange={setReason} />
+      <ActionError error={act.error ?? suspend.error ?? markLive.error} />
+    </OpsDialogFrame>
   );
 }

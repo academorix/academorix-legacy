@@ -9,7 +9,6 @@ import {
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import {
-  AlertDialog,
   Button,
   Description,
   FieldError,
@@ -23,6 +22,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { ToneChip } from "@/components/tone-chip";
 import {
   isRtlLocale,
@@ -485,61 +485,46 @@ export function ActionDialog({
   return (
     // HeroUI's AlertDialog turns Escape off by default (`isKeyboardDismissDisabled`): a Website
     // dialog is a reason form, so Escape cancels it, except while the request is running.
-    <AlertDialog.Backdrop
-      isKeyboardDismissDisabled={isPending}
+    <OpsDialogFrame
+      canConfirm={canConfirm}
+      cancelLabel={c("cancel")}
+      confirmLabel={confirmLabel}
+      danger={tone === "danger"}
       isOpen={isOpen}
-      onOpenChange={(o) => (o ? null : close())}
+      isPending={isPending}
+      keyboardDismissDisabled={isPending}
+      maxWidth={size === "lg" ? "sm:max-w-[720px]" : "sm:max-w-[520px]"}
+      title={title}
+      onClose={close}
+      onConfirm={() => {
+        setTried(true);
+        if (valid) onConfirm(text.trim());
+      }}
     >
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className={size === "lg" ? "sm:max-w-[720px]" : "sm:max-w-[520px]"}>
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={tone === "danger" ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {subject ? (
-              <p className="text-sm font-medium" dir="auto">
-                {subject}
-              </p>
-            ) : null}
-            {body ? <div className="text-sm text-muted">{body}</div> : null}
-            {children}
-            {reason === "none" ? null : (
-              <ReasonField
-                required={reason === "required"}
-                label={reasonLabel}
-                showError={tried}
-                value={text}
-                onChange={setText}
-              />
-            )}
-            {stepUp ? (
-              <p className="flex items-start gap-2 text-xs text-muted">
-                <ShieldKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
-                <span>{c("stepUpHint")}</span>
-              </p>
-            ) : null}
-            <WriteError error={error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {c("cancel")}
-            </Button>
-            <Button
-              isDisabled={!canConfirm}
-              isPending={isPending}
-              variant={tone === "danger" ? "danger" : "primary"}
-              onPress={() => {
-                setTried(true);
-                if (valid) onConfirm(text.trim());
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+      {subject ? (
+        <p className="text-sm font-medium" dir="auto">
+          {subject}
+        </p>
+      ) : null}
+      {body ? <div className="text-sm text-muted">{body}</div> : null}
+      {children}
+      {reason === "none" ? null : (
+        <ReasonField
+          required={reason === "required"}
+          label={reasonLabel}
+          showError={tried}
+          value={text}
+          onChange={setText}
+        />
+      )}
+      {stepUp ? (
+        <p className="flex items-start gap-2 text-xs text-muted">
+          <ShieldKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{c("stepUpHint")}</span>
+        </p>
+      ) : null}
+      <WriteError error={error} />
+    </OpsDialogFrame>
   );
 }
 

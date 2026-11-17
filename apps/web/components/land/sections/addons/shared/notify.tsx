@@ -3,9 +3,9 @@
 /**
  * "Tell me when it is ready" (a Coming add-on): the secondary button and the dialog behind it.
  *
- * The dialog is a native `<dialog>` opened with `showModal()`: it sits over the scrim (land.css
- * styles `dialog::backdrop`), the page behind is inert, Escape closes it, a press on the scrim
- * closes it and focus goes back to what opened it. One field and a button; the address goes to
+ * The dialog is a library `Modal` (React Aria): it sits over the scrim (land.css), the page behind is
+ * inert, Escape closes it, a press on the scrim closes it and focus goes back to what opened it.
+ * One field and a button; the address goes to
  * `/api/forms/newsletter` with the page's language through the same plumbing as the site's other
  * forms (honeypot, rate limit, server words). States (board LandFormStates 14 to 16): the field,
  * sending (the button's spinner place, size unchanged), the thank-you tile with the address it
@@ -14,10 +14,9 @@
  * The hero's button opens it; the sticky page bar's button asks for it with the `ao:notify` event
  * (`AddOnNotifyOpen`), so there is one dialog per page.
  */
-import { buttonVariants, cn } from "@heroui/styles";
-import { Spinner } from "@heroui/react";
-import { Xmark } from "@gravity-ui/icons";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Button, Input, Label, Modal, Spinner, TextField } from "@heroui/react";
+import { cn } from "@heroui/styles";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
 import { postForm } from "@/lib/forms/post";
@@ -41,18 +40,14 @@ export function AddOnNotifyOpen({
   size?: "sm" | "md" | "lg";
 }) {
   return (
-    <button
-      className={cn(
-        String(buttonVariants({ variant: "secondary", size })),
-        "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        size === "lg" && "h-12 px-5 text-base",
-        className,
-      )}
-      type="button"
-      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT))}
+    <Button
+      className={cn("whitespace-nowrap", className)}
+      size={size}
+      variant="secondary"
+      onPress={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT))}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -67,8 +62,7 @@ export function AddOnNotify({
   size?: "sm" | "md" | "lg";
 }) {
   const id = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<Element | null>(null);
+  const [isOpen, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
@@ -76,22 +70,12 @@ export function AddOnNotify({
   /** The last try failed on the server: the button reads "Try again". */
   const [retry, setRetry] = useState(false);
 
-  const open = useCallback(() => {
-    opener.current = document.activeElement;
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, []);
+  const open = useCallback(() => setOpen(true), []);
 
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, open);
     return () => window.removeEventListener(OPEN_EVENT, open);
   }, [open]);
-
-  const close = () => dialog.current?.close();
-  const onClosed = () => {
-    // Focus goes back to what opened the dialog (the page bar's button may be gone by then).
-    const el = opener.current;
-    if (el instanceof HTMLElement && el.isConnected) el.focus();
-  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -126,106 +110,95 @@ export function AddOnNotify({
 
   return (
     <>
-      <button
-        className={cn(
-          String(buttonVariants({ variant: "secondary", size })),
-          "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          size === "lg" && "h-12 px-5 text-base",
-        )}
+      <Button
+        className="whitespace-nowrap"
         data-ao-notify=""
-        type="button"
-        onClick={open}
+        size={size}
+        variant="secondary"
+        onPress={open}
       >
         {words.button}
-      </button>
-      <dialog
-        ref={dialog}
-        aria-labelledby={`${id}-t`}
-        className="ao-dialog"
-        onClick={(e) => {
-          // A press on the scrim (the dialog's own box is the click target there) closes it.
-          if (e.target === dialog.current) close();
-        }}
-        onClose={onClosed}
-      >
-        <div className="ao-dialog-in">
-          <button aria-label={words.close} className="ao-dialog-x" type="button" onClick={close}>
-            <Xmark aria-hidden="true" />
-          </button>
-          <h2 className="ao-dialog-t" id={`${id}-t`}>
-            {words.title}
-          </h2>
-          <p className="ao-dialog-b text-muted">{words.body}</p>
-          {state === "done" ? (
-            <div className="fs-line ao-dialog-done" data-tone="ok" role="status">
-              <StateTile size="sm" tone="ok" />
-              <div>
-                <p className="fs-line-t">{words.doneTitle}</p>
-                <p className="fs-line-b">{fill(words.done, { email: email.trim() })}</p>
-              </div>
-            </div>
-          ) : (
-            <form
-              noValidate
-              aria-busy={state === "sending" || undefined}
-              className="ao-dialog-f"
-              onSubmit={submit}
-            >
-              <label className="ao-dialog-l" htmlFor={`${id}-e`}>
-                {words.label}
-              </label>
-              <input
-                aria-describedby={error ? `${id}-err` : undefined}
-                aria-invalid={error ? true : undefined}
-                autoComplete="email"
-                className="ao-dialog-i"
-                dir="ltr"
-                disabled={state === "sending"}
-                id={`${id}-e`}
-                inputMode="email"
-                name="email"
-                placeholder={words.placeholder}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              {error ? (
-                <p className="ao-dialog-err" id={`${id}-err`} role="alert">
-                  <FieldNote>{error}</FieldNote>
-                </p>
-              ) : null}
-              <span aria-live="polite" className="sr-only">
-                {state === "sending" ? words.sending : ""}
-              </span>
-              <Honeypot label={words.label} value={trap} onChange={setTrap} />
-              <button
-                aria-busy={state === "sending" || undefined}
-                className={cn(
-                  String(buttonVariants({ variant: "secondary", size: "lg" })),
-                  "relative h-12 rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                )}
-                disabled={state === "sending"}
-                type="submit"
-              >
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-2",
-                    state === "sending" && "invisible",
-                  )}
+      </Button>
+      <Modal.Backdrop isOpen={isOpen} onOpenChange={setOpen}>
+        <Modal.Container size="md">
+          <Modal.Dialog className="ao-dialog">
+            <Modal.CloseTrigger aria-label={words.close} />
+            <Modal.Header>
+              <Modal.Heading className="ao-dialog-t">{words.title}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="ao-dialog-in">
+              <p className="ao-dialog-b text-muted">{words.body}</p>
+              {state === "done" ? (
+                <div className="fs-line ao-dialog-done" data-tone="ok" role="status">
+                  <StateTile size="sm" tone="ok" />
+                  <div>
+                    <p className="fs-line-t">{words.doneTitle}</p>
+                    <p className="fs-line-b">{fill(words.done, { email: email.trim() })}</p>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  noValidate
+                  aria-busy={state === "sending" || undefined}
+                  className="ao-dialog-f"
+                  onSubmit={submit}
                 >
-                  {retry ? <RetryIcon /> : null}
-                  {retry ? words.retry : words.submit}
-                </span>
-                {state === "sending" ? (
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <Spinner color="current" size="sm" />
+                  <TextField
+                    isDisabled={state === "sending"}
+                    isInvalid={Boolean(error)}
+                    name="email"
+                    type="email"
+                    validationBehavior="aria"
+                    value={email}
+                    onChange={setEmail}
+                  >
+                    <Label>{words.label}</Label>
+                    <Input
+                      aria-describedby={error ? `${id}-err` : undefined}
+                      autoComplete="email"
+                      dir="ltr"
+                      inputMode="email"
+                      placeholder={words.placeholder}
+                    />
+                  </TextField>
+                  {error ? (
+                    <p className="ao-dialog-err" id={`${id}-err`} role="alert">
+                      <FieldNote>{error}</FieldNote>
+                    </p>
+                  ) : null}
+                  <span aria-live="polite" className="sr-only">
+                    {state === "sending" ? words.sending : ""}
                   </span>
-                ) : null}
-              </button>
-            </form>
-          )}
-        </div>
-      </dialog>
+                  <Honeypot label={words.label} value={trap} onChange={setTrap} />
+                  <Button
+                    aria-busy={state === "sending" || undefined}
+                    className="relative"
+                    isDisabled={state === "sending"}
+                    size="lg"
+                    type="submit"
+                    variant="secondary"
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-2",
+                        state === "sending" && "invisible",
+                      )}
+                    >
+                      {retry ? <RetryIcon /> : null}
+                      {retry ? words.retry : words.submit}
+                    </span>
+                    {state === "sending" ? (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <Spinner color="current" size="sm" />
+                      </span>
+                    ) : null}
+                  </Button>
+                </form>
+              )}
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </>
   );
 }

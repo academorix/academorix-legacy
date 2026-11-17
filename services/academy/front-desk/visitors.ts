@@ -26,8 +26,12 @@ import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { VisitorRow, type Visitor } from "./entities";
 import { getOrm } from "./orm";
-import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
-import { recordSystemAudit } from "./system-audit";
+import {
+  deskDay,
+  rememberTenant,
+  requireDeskOrVisitors,
+} from "./src/modules/front_desk/functions/shared.function";
+import { recordSystemAudit } from "./src/modules/front_desk/functions/system-audit.function";
 import type { VisitorLogWire, VisitorViewWire } from "./wire";
 
 /*

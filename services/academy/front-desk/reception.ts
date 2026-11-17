@@ -20,11 +20,16 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
-import { checkInNeedsCode } from "./settings-read";
+import { checkInNeedsCode } from "./src/modules/front_desk/services/settings-read.service";
 import { idempotencyStore } from "./cache";
 import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
-import { canCheckInAt, canSeeSession, deskDay, deskOrHeadCoach } from "./shared";
+import {
+  canCheckInAt,
+  canSeeSession,
+  deskDay,
+  deskOrHeadCoach,
+} from "./src/modules/front_desk/functions/shared.function";
 import { recordChanged } from "../../platform/live/events";
 import type {
   ArrivalCountsWire,

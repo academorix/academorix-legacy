@@ -43,7 +43,7 @@ import {
   approversScope,
   requesterIntents,
   type DecidedApproval,
-} from "./approval-notices";
+} from "./src/modules/front_desk/functions/approval-notices.function";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";

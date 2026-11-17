@@ -11,20 +11,12 @@
       "to": "src/modules/front_desk/functions/approval-notices.function.ts"
     },
     {
-      "from": "approvals.ts",
-      "to": "src/modules/front_desk/actions/approvals.action.ts"
-    },
-    {
       "from": "demo-data.ts",
       "to": "src/database/seeders/demo-data.seeder.ts"
     },
     {
       "from": "demo-purge.ts",
       "to": "src/database/seeders/demo-purge.seeder.ts"
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/front_desk/models/entities.model.ts"
     },
     {
       "from": "passes.ts",
@@ -57,10 +49,6 @@
     {
       "from": "today.ts",
       "to": "src/modules/front_desk/queries/today.query.ts"
-    },
-    {
-      "from": "visitors.ts",
-      "to": "src/modules/front_desk/actions/visitors.action.ts"
     },
     {
       "from": "approval-notices.test.ts",
@@ -158,6 +146,10 @@
     "support-recorder.ts",
     "reception.ts",
     "station.ts",
-    "wire.ts"
-  ]
+    "wire.ts",
+    "entities.ts",
+    "visitors.ts",
+    "approvals.ts"
+  ],
+  "keptAtRootForTheClient": ["entities.ts", "visitors.ts", "approvals.ts"]
 }

@@ -10,7 +10,7 @@ import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import finance from "../../money/finance/settings-definitions";
-import frontdesk from "../../academy/front-desk/settings-definitions";
+import frontdesk from "../../academy/front-desk/src/modules/front_desk/front_desk.settings";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";

@@ -11,7 +11,7 @@ import { api, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
-import { stationLookups } from "./station-cache";
+import { stationLookups } from "./src/modules/front_desk/services/station-cache.service";
 import { getOrm } from "./orm";
 import {
   boardSessions,
@@ -20,7 +20,7 @@ import {
   sessionRow,
   stagesFor,
 } from "./reception";
-import { canCheckInAt } from "./shared";
+import { canCheckInAt } from "./src/modules/front_desk/functions/shared.function";
 import type { StationBoardWire, StationCheckInWire, StationMatchWire } from "./wire";
 
 /*

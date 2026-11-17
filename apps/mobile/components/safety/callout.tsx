@@ -1,10 +1,10 @@
 import type { LucideIcon } from "lucide-react-native";
 import { CircleAlert, Info, ShieldCheck, TriangleAlert } from "lucide-react-native";
-import { PressableFeedback } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 
 type Tone = "info" | "success" | "warning" | "danger";
 
@@ -56,6 +56,7 @@ export function Callout({
   onPress,
   accessibilityHint,
   role,
+  testID,
 }: {
   tone: Tone;
   title: string;
@@ -65,6 +66,8 @@ export function Callout({
   accessibilityHint?: string;
   /** `alert` for live safety banners. */
   role?: "alert";
+  /** Maestro selector; a pressable callout defaults to `safety.callout.<tone>`. */
+  testID?: string;
 }) {
   const t = TONE[tone];
   const body = (
@@ -83,7 +86,8 @@ export function Callout({
   const cls = `flex-row gap-3 rounded-md border p-4 ${t.box}`;
   if (onPress)
     return (
-      <PressableFeedback
+      <PressableScale
+        testID={testID ?? `safety.callout.${tone}`}
         accessibilityRole="button"
         accessibilityLabel={`${title}${typeof children === "string" ? `. ${children}` : ""}`}
         accessibilityHint={accessibilityHint}
@@ -91,10 +95,11 @@ export function Callout({
         className={cls}
       >
         {body}
-      </PressableFeedback>
+      </PressableScale>
     );
   return (
     <View
+      testID={testID}
       accessible
       accessibilityRole={role}
       accessibilityLabel={`${title}${typeof children === "string" ? `. ${children}` : ""}`}

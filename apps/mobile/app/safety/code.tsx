@@ -10,10 +10,13 @@ import QRCode from "react-native-qrcode-svg";
 import { useToast } from "@/lib/toast";
 import { useNow } from "@/components/coach/use-now";
 import { CODE_STATE, countdown, errorText } from "@/components/safety/labels";
+import { CodeDisplay } from "@/components/ui/code-field";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryPending } from "@/components/ui/screen";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { Eyebrow } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
@@ -31,12 +34,13 @@ export default function PickupCodeSheet() {
   if (!q.data) return <QueryPending query={q} rows={2} />;
   if (!c)
     return (
-      <View className="flex-1 items-center justify-center gap-2 px-6">
-        <Title>{t("mobile.safety.code.notFound")}</Title>
-        <Text className="text-center font-body text-muted">
-          {t("mobile.safety.code.notFoundHint")}
-        </Text>
-      </View>
+      <Empty
+        calm
+        illustration="security"
+        testID="pickupCode.notFound"
+        title={t("mobile.safety.code.notFound")}
+        description={t("mobile.safety.code.notFoundHint")}
+      />
     );
 
   const first = q.data.athleteName.split(" ")[0] ?? q.data.athleteName;
@@ -93,19 +97,17 @@ export default function PickupCodeSheet() {
         </Text>
       </View>
 
+      {/* The one shown code: calm, so its characters are there at once. A code that no longer works
+          is dimmed and the state word under it says why (never colour alone). */}
       <View
-        testID="pickupCode.value"
-        accessible
-        accessibilityLabel={t("mobile.safety.code.codeA11y", {
-          digits: c.code.split("").join(" "),
-        })}
-        className="w-full items-center rounded-md border border-border bg-surface px-4 py-6"
+        className={`w-full items-center rounded-md border border-border bg-surface px-4 py-6 ${live ? "" : "opacity-50"}`}
       >
-        <DataNum
-          className={`text-6xl leading-[72px] tracking-[10px] ${live ? "" : "line-through opacity-50"}`}
-        >
-          {c.code}
-        </DataNum>
+        <CodeDisplay
+          calm
+          testID="pickupCode.value"
+          code={c.code}
+          label={t("mobile.safety.verify.codeLabel")}
+        />
       </View>
 
       {live ? (
@@ -126,6 +128,9 @@ export default function PickupCodeSheet() {
       ) : null}
 
       <View className="items-center gap-2">
+        {c.state === "used" ? (
+          <SuccessTick size={48} label={t(CODE_STATE.used.labelKey)} testID="pickupCode.used" />
+        ) : null}
         <Pill label={t(CODE_STATE[c.state].labelKey)} tone={CODE_STATE[c.state].tone} />
         <Text
           accessibilityLiveRegion="polite"

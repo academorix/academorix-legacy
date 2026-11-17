@@ -15,10 +15,11 @@ import { Text, View } from "react-native";
 import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { Avatar } from "@/components/ui/avatar";
+import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { Heading } from "@/components/ui/typography";
 import { AUTONOMY_KEYS, SESSION_STAGE_KEYS } from "@/components/safety/domain-labels";
 import { splitName } from "@/components/safety/labels";
@@ -42,11 +43,23 @@ export default function SafetyHub() {
                 role="alert"
                 icon={Megaphone}
                 title={t("mobile.safety.hub.alertsNeedAnswer", { count: d.openAlerts })}
+                testID="safety.hub.alertBanner"
                 onPress={() => router.push("/safety/alerts")}
                 accessibilityHint={t("mobile.safety.hub.alertsHint")}
               >
                 {t("mobile.safety.hub.alertsBody")}
               </Callout>
+            ) : null}
+
+            {d.children.length === 0 ? (
+              <Empty
+                calm
+                compact
+                illustration="primer-children"
+                testID="safety.hub.empty"
+                title={t("mobile.safety.hub.noChildrenTitle")}
+                description={t("mobile.safety.hub.noChildrenBody")}
+              />
             ) : null}
 
             {d.children.map((c) => (
@@ -56,6 +69,7 @@ export default function SafetyHub() {
             <Section title={t("mobile.safety.hub.academyAlerts")}>
               <RowGroup>
                 <LinkRow
+                  testID="safety.hub.alerts"
                   first
                   icon={Megaphone}
                   title={t("mobile.safety.hub.emergencyAlerts")}
@@ -98,8 +112,9 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-3 px-1">
-        <Avatar
-          role="athlete"
+        <Face
+          kind="athlete"
+          size="lg"
           firstName={firstName}
           lastName={lastName}
           photoUrl={c.photoUrl}
@@ -108,9 +123,9 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         <View className="flex-1 gap-1">
           <Heading className="text-lg">{c.name}</Heading>
           <View className="flex-row flex-wrap gap-1.5">
-            <Pill label={t(autonomy.labelKey)} tone="accent" />
+            <Pill rowHeight label={t(autonomy.labelKey)} tone="accent" />
             {!c.inTeamPhotos ? (
-              <Pill label={t("mobile.safety.hub.blurredInPhotos")} tone="info" />
+              <Pill rowHeight label={t("mobile.safety.hub.blurredInPhotos")} tone="info" />
             ) : null}
           </View>
         </View>
@@ -120,6 +135,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
       </Text>
       <RowGroup>
         <LinkRow
+          testID={`safety.child.${c.athleteId}.checklist`}
           first
           icon={ClipboardList}
           title={t("mobile.family.checklist.title")}
@@ -127,6 +143,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
           onPress={() => router.push({ pathname: "/checklist/[athleteId]", params })}
         />
         <LinkRow
+          testID={`safety.child.${c.athleteId}.tracker`}
           icon={Activity}
           title={t("mobile.safety.hub.liveTracker")}
           detail={trackerLine(t, c)}
@@ -153,6 +170,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         />
         {moduleOn("incidents") ? (
           <LinkRow
+            testID={`safety.child.${c.athleteId}.incidents`}
             icon={ClipboardList}
             title={t("mobile.safety.hub.incidents")}
             detail={
@@ -172,6 +190,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         ) : null}
         {moduleOn("consents") ? (
           <LinkRow
+            testID={`safety.child.${c.athleteId}.consents`}
             icon={ToggleRight}
             title={t("mobile.safety.hub.consents")}
             detail={
@@ -184,6 +203,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         ) : null}
         {moduleOn("medicalRecords") ? (
           <LinkRow
+            testID={`safety.child.${c.athleteId}.medical`}
             icon={HeartPulse}
             title={t("mobile.safety.common.medicalCard")}
             detail={t("mobile.safety.hub.medicalDetail")}
@@ -192,6 +212,7 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
         ) : null}
         {moduleOn("accessLog") ? (
           <LinkRow
+            testID={`safety.child.${c.athleteId}.access`}
             icon={Eye}
             title={t("mobile.safety.hub.accessLog")}
             detail={t("mobile.safety.hub.accessLogDetail")}

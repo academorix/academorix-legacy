@@ -5,11 +5,13 @@ import { Button } from "heroui-native";
 import { Eye, Pencil } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
 import { Callout } from "@/components/safety/callout";
+import { splitName } from "@/components/safety/labels";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Face } from "@/components/ui/staff-avatar";
 import { Title } from "@/components/ui/typography";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -35,28 +37,49 @@ export default function MedicalScreen() {
       <QueryState query={q}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
+          if (d.access.allowed && !d.card) {
+            // Allowed but nothing recorded yet: a first-run panel, not "Locked".
+            return (
+              <Empty
+                calm
+                illustration="primer-biometric"
+                testID="medical.empty"
+                title={t("mobile.safety.medical.emptyTitle")}
+                description={t("mobile.safety.medical.emptyBody", { first })}
+                {...(d.canEdit
+                  ? {
+                      actionLabel: t("mobile.safety.medical.emptyAdd"),
+                      actionTestID: "medical.emptyAdd",
+                      onAction: () =>
+                        router.push({ pathname: "/safety/medical-edit", params: { athleteId } }),
+                    }
+                  : {})}
+              />
+            );
+          }
           if (!d.access.allowed || !d.card) {
             const opens = d.access.window?.opensAt;
             return (
-              <View className="flex-1 items-center justify-center gap-4 px-8">
-                <Illustration name="primer-biometric" width={160} />
-                <Title className="text-center">{t("mobile.safety.medical.locked")}</Title>
-                <Text
-                  accessibilityRole="text"
-                  className="text-center font-body text-base text-foreground"
-                >
-                  {opens
-                    ? dayLabel(opens) === "Today"
-                      ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
-                      : t("mobile.safety.medical.opensAtDay", {
-                          first,
-                          time: time(opens),
-                          day: dayLabel(opens).toLowerCase(),
-                        })
-                    : d.access.reason}
-                </Text>
+              <View className="flex-1 bg-background">
+                <Empty
+                  calm
+                  illustration="primer-biometric"
+                  testID="medical.locked"
+                  title={t("mobile.safety.medical.locked")}
+                  description={
+                    opens
+                      ? dayLabel(opens) === "Today"
+                        ? t("mobile.safety.medical.opensAt", { first, time: time(opens) })
+                        : t("mobile.safety.medical.opensAtDay", {
+                            first,
+                            time: time(opens),
+                            day: dayLabel(opens).toLowerCase(),
+                          })
+                      : d.access.reason
+                  }
+                />
                 {opens ? (
-                  <Text className="text-center font-body text-sm text-muted">
+                  <Text className="px-8 pb-10 text-center font-body text-sm text-muted">
                     {d.access.reason}
                   </Text>
                 ) : null}
@@ -66,9 +89,18 @@ export default function MedicalScreen() {
           const card = d.card;
           return (
             <Screen onRefresh={() => q.refetch()}>
-              <View className="gap-1">
-                <Title>{d.athleteName}</Title>
-                <Text className="font-body text-sm text-muted">{d.access.reason}</Text>
+              <View className="flex-row items-center gap-3">
+                <Face
+                  kind="athlete"
+                  size="lg"
+                  face="initials"
+                  {...splitName(d.athleteName)}
+                  seed={athleteId}
+                />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Title>{d.athleteName}</Title>
+                  <Text className="font-body text-sm text-muted">{d.access.reason}</Text>
+                </View>
               </View>
 
               {d.access.basis === "on_duty" ? (
@@ -81,6 +113,7 @@ export default function MedicalScreen() {
 
               {d.canEdit ? (
                 <Button
+                  testID="medical.edit"
                   onPress={() =>
                     router.push({ pathname: "/safety/medical-edit", params: { athleteId } })
                   }

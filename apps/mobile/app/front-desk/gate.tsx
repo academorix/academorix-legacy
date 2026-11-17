@@ -8,8 +8,8 @@ import {
 import { inDeskBranch } from "@academorix/domain";
 import { useActiveScope, useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
-import { Button, PressableFeedback } from "heroui-native";
-import { DoorOpen, Nfc, QrCode } from "lucide-react-native";
+import { Button } from "heroui-native";
+import { Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
@@ -17,8 +17,10 @@ import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import { credentialUid, OUTCOME, scannerVibrates } from "@/lib/gate-check-in";
 import { useI18n } from "@/lib/i18n";
@@ -46,6 +48,8 @@ export default function GateCheckInScreen() {
   const [scanning, setScanning] = useState(false);
   const [reading, setReading] = useState(false);
   const [last, setLast] = useState<GateCheckInResult | null>(null);
+  // Counts reads, so the tick draws again for each fresh check-in.
+  const [reads, setReads] = useState(0);
   const nfc = canReadNfc();
   const vibrates = scannerVibrates(
     useEffectiveSettings("user").data?.entries.find((e) => e.key === "frontDesk.scanner.feedback")
@@ -61,7 +65,9 @@ export default function GateCheckInScreen() {
     return (
       <View className="flex-1 bg-background">
         <Empty
-          icon={DoorOpen}
+          calm
+          illustration="primer-kiosk"
+          testID="gate.noAccess"
           title={t("mobile.frontDesk.noAccessTitle")}
           description={t("mobile.frontDesk.noAccessDescription")}
         />
@@ -80,6 +86,7 @@ export default function GateCheckInScreen() {
       {
         onSuccess: (r) => {
           setLast(r);
+          setReads((n) => n + 1);
           buzz(
             r.outcome === "checked_in" || r.outcome === "already"
               ? Haptics.NotificationFeedbackType.Success
@@ -126,7 +133,9 @@ export default function GateCheckInScreen() {
           if (!list.length)
             return (
               <Empty
-                icon={DoorOpen}
+                calm
+                illustration="primer-kiosk"
+                testID="gate.noGates"
                 title={t("mobile.gate.noGatesTitle")}
                 description={t("mobile.gate.noGatesDescription")}
               />
@@ -142,8 +151,9 @@ export default function GateCheckInScreen() {
                     {list.map((g) => {
                       const on = g.id === gate.id;
                       return (
-                        <PressableFeedback
+                        <PressableScale
                           key={g.id}
+                          testID={`gate.pick.${g.id}`}
                           accessibilityRole="tab"
                           accessibilityState={{ selected: on }}
                           accessibilityLabel={g.label}
@@ -152,12 +162,12 @@ export default function GateCheckInScreen() {
                             setPicked(g.id);
                             setLast(null);
                           }}
-                          className={`rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+                          className={`min-h-11 justify-center rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
                         >
                           <Text className="font-body-semibold text-sm text-foreground">
                             {g.label}
                           </Text>
-                        </PressableFeedback>
+                        </PressableScale>
                       );
                     })}
                   </View>
@@ -169,6 +179,7 @@ export default function GateCheckInScreen() {
                 {nfc ? (
                   <>
                     <Button
+                      testID="gate.tap"
                       size="lg"
                       isDisabled={busy}
                       accessibilityLabel={t("mobile.gate.tapBand")}
@@ -183,6 +194,7 @@ export default function GateCheckInScreen() {
                     </Button>
                     {reading && Platform.OS === "android" ? (
                       <Button
+                        testID="gate.stopReading"
                         variant="ghost"
                         accessibilityLabel={t("mobile.gate.stopReading")}
                         onPress={() => void cancelNfcRead()}
@@ -195,6 +207,7 @@ export default function GateCheckInScreen() {
                   <Text className="font-body text-sm text-muted">{t("mobile.gate.noNfc")}</Text>
                 )}
                 <Button
+                  testID="gate.scanQr"
                   size="lg"
                   variant={nfc ? "secondary" : "primary"}
                   isDisabled={busy}
@@ -209,9 +222,15 @@ export default function GateCheckInScreen() {
               </Card>
 
               {last && outcome ? (
-                <View accessibilityLiveRegion="polite">
+                <View accessibilityLiveRegion="polite" testID="gate.result">
                   <Card className="gap-2">
-                    <Pill label={t(outcome.label)} tone={outcome.tone} />
+                    <View className="flex-row items-center gap-3">
+                      {/* The tick only for a fresh check-in; every outcome also has its word. */}
+                      {last.outcome === "checked_in" ? (
+                        <SuccessTick key={reads} size={24} label={t(outcome.label)} />
+                      ) : null}
+                      <Pill label={t(outcome.label)} tone={outcome.tone} />
+                    </View>
                     <Text className="font-body text-sm text-muted">
                       {t(
                         last.holderKind === "staff"

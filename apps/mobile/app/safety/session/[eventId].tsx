@@ -17,18 +17,19 @@ import {
   UserCheck,
 } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
 import { errorText, splitName } from "@/components/safety/labels";
-import { Avatar } from "@/components/ui/avatar";
 import { CheckField } from "@/components/ui/check-field";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { timeRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -201,8 +202,18 @@ function Body({
               }
               className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
             >
-              <View className="flex-row items-center justify-between gap-2">
-                <Text className="font-body-semibold text-base text-foreground">{s.name}</Text>
+              <View className="flex-row items-center gap-3">
+                {/* No login on the row yet, so the staff character stands in for the official photo. */}
+                <Face
+                  kind="staff"
+                  userId={null}
+                  size="sm"
+                  seed={s.staffId}
+                  {...splitName(s.name)}
+                />
+                <Text className="min-w-0 flex-1 font-body-semibold text-base text-foreground">
+                  {s.name}
+                </Text>
                 <Pill
                   label={t(
                     s.verified
@@ -261,6 +272,7 @@ function Body({
       <View className="gap-2">
         <View className="flex-row gap-2">
           <StageButton
+            testID="sessionSafety.arrived"
             label={t("mobile.safety.session.arrived")}
             stage="arrived"
             pending={pendingStage}
@@ -269,6 +281,7 @@ function Body({
             scope={scopeLabel}
           />
           <StageButton
+            testID="sessionSafety.checkIn"
             label={t("mobile.safety.session.checkIn")}
             stage="checked_in"
             pending={pendingStage}
@@ -279,6 +292,7 @@ function Body({
         </View>
         {!d.started ? (
           <Button
+            testID="sessionSafety.start"
             size="lg"
             variant={d.canStart ? "primary" : "secondary"}
             isDisabled={busy}
@@ -302,6 +316,7 @@ function Body({
           </Button>
         ) : (
           <Button
+            testID="sessionSafety.end"
             variant="secondary"
             isDisabled={busy}
             onPress={() => run("ended", false)}
@@ -343,6 +358,7 @@ function Body({
           </Button>
           {moduleOn("raiseConcern") ? (
             <Button
+              testID="sessionSafety.concern"
               variant="danger-soft"
               onPress={() => router.push({ pathname: "/safety/concern", params: { eventId } })}
             >
@@ -359,6 +375,7 @@ function Body({
 }
 
 function StageButton({
+  testID,
   label,
   stage,
   pending,
@@ -366,6 +383,7 @@ function StageButton({
   scope,
   onPress,
 }: {
+  testID: string;
   label: string;
   stage: Step;
   pending: Step | null;
@@ -376,6 +394,7 @@ function StageButton({
   const { t } = useI18n();
   return (
     <Button
+      testID={testID}
       className="flex-1"
       variant="secondary"
       isDisabled={busy}
@@ -433,8 +452,8 @@ function RosterRow({
         className="flex-1"
       >
         <View>
-          <Avatar
-            role="athlete"
+          <Face
+            kind="athlete"
             firstName={firstName}
             lastName={lastName}
             photoUrl={r.mediaConsent ? r.photoUrl : null}
@@ -455,7 +474,7 @@ function RosterRow({
             {r.name}
           </Text>
           <View className="flex-row flex-wrap items-center gap-1.5">
-            <Pill label={stage} tone={tone} />
+            <Pill rowHeight label={stage} tone={tone} />
             {!r.mediaConsent ? (
               <Text className="font-body text-xs text-muted">
                 {t("mobile.safety.session.noPhotos")}
@@ -479,7 +498,8 @@ function RosterRow({
           <Icon as={HeartPulse} size={18} color="danger-soft-foreground" />
         </View>
       ) : r.hasMedicalAlert ? (
-        <Pressable
+        <PressableScale
+          testID={`sessionSafety.medical.${r.athleteId}`}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.safety.session.medicalAlertButton", { name: r.name })}
           hitSlop={8}
@@ -489,10 +509,10 @@ function RosterRow({
               params: { athleteId: r.athleteId, eventId },
             })
           }
-          className="size-9 items-center justify-center rounded-full bg-danger-soft"
+          className="size-11 items-center justify-center rounded-full bg-danger-soft"
         >
           <Icon as={HeartPulse} size={18} color="danger-soft-foreground" />
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );

@@ -12,13 +12,20 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
-import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, errorText } from "@/components/safety/labels";
+import {
+  ALLERGY_SEVERITIES,
+  ALLERGY_SEVERITY,
+  errorText,
+  splitName,
+} from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { Face } from "@/components/ui/staff-avatar";
 import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
@@ -134,14 +141,24 @@ export default function MedicalEditSheet() {
         contentContainerClassName="gap-6 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-1">
-          <Title>{t("mobile.safety.common.medicalCard")}</Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.safety.medicalEdit.intro", { name: q.data.athleteName })}
-          </Text>
+        <View className="flex-row items-center gap-3">
+          <Face
+            kind="athlete"
+            size="lg"
+            face="initials"
+            {...splitName(q.data.athleteName)}
+            seed={athleteId}
+          />
+          <View className="min-w-0 flex-1 gap-1">
+            <Title>{t("mobile.safety.common.medicalCard")}</Title>
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.safety.medicalEdit.intro", { name: q.data.athleteName })}
+            </Text>
+          </View>
         </View>
 
         <Group
+          testID="medicalEdit.add.allergy"
           title={t("mobile.safety.medicalEdit.allergies")}
           addLabel={t("mobile.safety.medicalEdit.addAllergy")}
           onAdd={() => setAllergies([...allergies, { name: "", severity: "mild", action: "" }])}
@@ -149,6 +166,7 @@ export default function MedicalEditSheet() {
           {allergies.map((a, i) => (
             <Row
               key={i}
+              testID={`medicalEdit.remove.allergy.${i}`}
               label={t("mobile.safety.medicalEdit.allergyN", { n: i + 1 })}
               onRemove={() => drop(allergies, setAllergies, i)}
             >
@@ -186,6 +204,7 @@ export default function MedicalEditSheet() {
         </Group>
 
         <Group
+          testID="medicalEdit.add.condition"
           title={t("mobile.safety.medicalEdit.conditions")}
           addLabel={t("mobile.safety.medicalEdit.addCondition")}
           onAdd={() => setConditions([...conditions, { name: "", notes: "" }])}
@@ -193,6 +212,7 @@ export default function MedicalEditSheet() {
           {conditions.map((c, i) => (
             <Row
               key={i}
+              testID={`medicalEdit.remove.condition.${i}`}
               label={t("mobile.safety.medicalEdit.conditionN", { n: i + 1 })}
               onRemove={() => drop(conditions, setConditions, i)}
             >
@@ -217,6 +237,7 @@ export default function MedicalEditSheet() {
         </Group>
 
         <Group
+          testID="medicalEdit.add.medication"
           title={t("mobile.safety.medicalEdit.medication")}
           addLabel={t("mobile.safety.medicalEdit.addMedication")}
           onAdd={() => setMedications([...medications, ""])}
@@ -232,6 +253,7 @@ export default function MedicalEditSheet() {
                 />
               </TextField>
               <RemoveButton
+                testID={`medicalEdit.remove.medication.${i}`}
                 label={t("mobile.safety.medicalEdit.removeMedicationN", { n: i + 1 })}
                 onPress={() => drop(medications, setMedications, i)}
               />
@@ -240,6 +262,7 @@ export default function MedicalEditSheet() {
         </Group>
 
         <Group
+          testID="medicalEdit.add.contact"
           title={t("mobile.safety.medicalEdit.emergencyContacts")}
           addLabel={t("mobile.safety.medicalEdit.addContact")}
           onAdd={() => setContacts([...contacts, { name: "", relationship: "", phone: "" }])}
@@ -247,6 +270,7 @@ export default function MedicalEditSheet() {
           {contacts.map((c, i) => (
             <Row
               key={i}
+              testID={`medicalEdit.remove.contact.${i}`}
               label={t("mobile.safety.medicalEdit.contactN", { n: i + 1 })}
               onRemove={() => drop(contacts, setContacts, i)}
             >
@@ -299,6 +323,7 @@ export default function MedicalEditSheet() {
         ) : null}
 
         <Button
+          testID="medicalEdit.save"
           size="lg"
           isDisabled={save.isPending}
           onPress={() => void submit()}
@@ -315,11 +340,13 @@ export default function MedicalEditSheet() {
 }
 
 function Group({
+  testID,
   title,
   addLabel,
   onAdd,
   children,
 }: {
+  testID: string;
   title: string;
   addLabel: string;
   onAdd: () => void;
@@ -331,7 +358,13 @@ function Group({
         {title}
       </Eyebrow>
       {children}
-      <Button size="sm" variant="tertiary" onPress={onAdd} accessibilityLabel={addLabel}>
+      <Button
+        testID={testID}
+        size="sm"
+        variant="tertiary"
+        onPress={onAdd}
+        accessibilityLabel={addLabel}
+      >
         <Icon as={Plus} size={14} />
         <Button.Label className="font-body-semibold">{addLabel}</Button.Label>
       </Button>
@@ -340,10 +373,12 @@ function Group({
 }
 
 function Row({
+  testID,
   label,
   onRemove,
   children,
 }: {
+  testID: string;
   label: string;
   onRemove: () => void;
   children: ReactNode;
@@ -354,6 +389,7 @@ function Row({
       <View className="flex-row items-center justify-between">
         <Text className="font-body-semibold text-sm text-muted">{label}</Text>
         <RemoveButton
+          testID={testID}
           label={t("mobile.safety.medicalEdit.removeItem", { label: label.toLowerCase() })}
           onPress={onRemove}
         />
@@ -363,16 +399,25 @@ function Row({
   );
 }
 
-function RemoveButton({ label, onPress }: { label: string; onPress: () => void }) {
+function RemoveButton({
+  testID,
+  label,
+  onPress,
+}: {
+  testID: string;
+  label: string;
+  onPress: () => void;
+}) {
   return (
-    <Pressable
+    <PressableScale
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={10}
       onPress={onPress}
-      className="p-2"
+      className="min-h-11 min-w-11 items-center justify-center"
     >
       <Icon as={Trash2} size={16} color="danger" />
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -1,247 +1,347 @@
 {
   "service": "care/safety",
-  "reviewed": null,
-  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "read_model",
+      "summary": "The care read model (athletes, guardians, teams, staff, directory, DSL rota) written only by the internal sync endpoints and by the owners' events, the internal endpoints other services call (care context, relations, consent reads, ratio and credential checks, the credential-expiry cron), the shared helpers every handler uses, and the clearing of a member's copies when their account is erased.",
+      "pii": [
+        "Athlete names, date of birth, photo",
+        "Guardian / staff / athlete names",
+        "Pickup people: name, phone, photo reference",
+        "Consent decisions (who, when, wording version for `ai`)",
+        "Who viewed a child's data",
+        "Credential issuer + last 4 of the reference"
+      ]
+    },
+    {
+      "name": "family_safety",
+      "summary": "What a guardian or an athlete does and sees: pickup people and one-time codes, the session tracker, the Consent Centre, the family access log, incident views and sign-off, and the emergency alerts addressed to them, plus the access-log line written when Academorix AI reads a child's data.",
+      "pii": [
+        "Pickup people: name, phone, photo reference",
+        "Pickup code hash + last 2 digits",
+        "Consent decisions (who, when, wording version for `ai`)",
+        "Who viewed a child's data",
+        "Incident reports, return-to-play plans",
+        "Emergency recipients + acknowledgements"
+      ]
+    },
+    {
+      "name": "session_safety",
+      "summary": "What a coach or the desk does on the day: the session roster and stages, pickup verification at the gate, incident and concern reports, return-to-play steps, late-pickup alerts, who is told about an incident or a recovery step, and the safety-alert and consent-changed topics other services follow.",
+      "pii": [
+        "Collector name / description at the gate",
+        "Pickup code hash + last 2 digits",
+        "Pickup people: name, phone, photo reference",
+        "Incident reports, return-to-play plans",
+        "Safeguarding cases (summary, notes, readers)",
+        "Athlete names, date of birth, photo"
+      ]
+    },
+    {
+      "name": "safeguarding",
+      "summary": "The rules around safeguarding cases that sit beside the raising and reading endpoints: who is told that a case was updated, the owners' notice and daily reminder while no safeguarding lead exists, and the carve-out retention sweep that purges closed cases.",
+      "pii": ["Safeguarding cases (summary, notes, readers)"]
+    },
+    {
+      "name": "emergency",
+      "summary": "The delivery side of an emergency alert: the chunked hand-off of its recipients to notifications and the lease-guarded step that cancels the affected sessions after a confirmed delivery.",
+      "pii": ["Emergency recipients + acknowledgements"]
+    },
+    {
+      "name": "safety_admin",
+      "summary": "The console surface of safety: safeguarding case list, detail and updates, staff credentials, ratio, pickup and autonomy settings with their definitions and cache, the admin pickup, consent, access-log and incident reads, return-to-play clearance, the emergency alert console, and the demo-data endpoints.",
+      "pii": [
+        "Safeguarding cases (summary, notes, readers)",
+        "Credential issuer + last 4 of the reference",
+        "Collector name / description at the gate",
+        "Consent decisions (who, when, wording version for `ai`)",
+        "Who viewed a child's data",
+        "Incident reports, return-to-play plans",
+        "Emergency recipients + acknowledgements"
+      ]
+    }
+  ],
   "moves": [
     {
-      "from": "ai-access.ts",
-      "to": "src/modules/safety/functions/ai-access.function.ts"
-    },
-    {
-      "from": "case-notices.ts",
-      "to": "src/modules/safety/functions/case-notices.function.ts"
-    },
-    {
-      "from": "coach.ts",
-      "to": "src/modules/safety/actions/coach.action.ts"
-    },
-    {
-      "from": "console.ts",
-      "to": "src/modules/safety/actions/console.action.ts"
-    },
-    {
-      "from": "core.ts",
-      "to": "src/modules/safety/services/core.service.ts"
-    },
-    {
-      "from": "demo-data.ts",
-      "to": "src/database/seeders/demo-data.seeder.ts"
-    },
-    {
-      "from": "demo-purge.ts",
-      "to": "src/database/seeders/demo-purge.seeder.ts"
-    },
-    {
-      "from": "emergency-cancel.ts",
-      "to": "src/modules/safety/services/emergency-cancel.service.ts"
-    },
-    {
-      "from": "emergency-handoff.ts",
-      "to": "src/modules/safety/listeners/emergency-handoff.listener.ts"
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/safety/models/entities.model.ts"
-    },
-    {
-      "from": "events.ts",
-      "to": "src/modules/safety/events/events.event.ts"
-    },
-    {
-      "from": "family.ts",
-      "to": "src/modules/safety/actions/family.action.ts"
-    },
-    {
-      "from": "incident-staff.ts",
-      "to": "src/modules/safety/services/incident-staff.service.ts"
-    },
-    {
       "from": "internal.ts",
-      "to": "src/modules/safety/actions/internal.action.ts"
-    },
-    {
-      "from": "late-pickup.ts",
-      "to": "src/modules/safety/actions/late-pickup.action.ts"
-    },
-    {
-      "from": "member-erasure.ts",
-      "to": "src/modules/safety/listeners/member-erasure.listener.ts"
-    },
-    {
-      "from": "no-lead.ts",
-      "to": "src/modules/safety/actions/no-lead.action.ts"
-    },
-    {
-      "from": "retention.ts",
-      "to": "src/modules/safety/actions/retention.action.ts"
-    },
-    {
-      "from": "rtp-notices.ts",
-      "to": "src/modules/safety/services/rtp-notices.service.ts"
-    },
-    {
-      "from": "settings-definitions.ts",
-      "to": "src/modules/safety/safety.settings.ts"
-    },
-    {
-      "from": "settings-read.ts",
-      "to": "src/modules/safety/listeners/settings-read.listener.ts"
-    },
-    {
-      "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.ts"
-    },
-    {
-      "from": "testing.ts",
-      "to": "src/contracts/testing/testing.ts"
-    },
-    {
-      "from": "views.ts",
-      "to": "src/modules/safety/functions/views.function.ts"
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts"
+      "to": "src/modules/read_model/actions/internal.action.ts",
+      "purpose": "Declares the internal endpoints that sync athletes, staff, people and the DSL rota, answer care context, relations, consent reads, ratio and staff-clearance checks, record the AI access line and run the daily credential-expiry job, with the upserts and the people and medical event handlers behind them."
     },
     {
       "from": "wiring.ts",
-      "to": "src/modules/safety/listeners/wiring.listener.ts"
+      "to": "src/modules/read_model/listeners/wiring.listener.ts",
+      "purpose": "Declares the subscriptions that keep the read model in step with staff, team, grant, roster and athlete-update events and holds their idempotent upsert handlers."
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/read_model/listeners/member-erasure.listener.ts",
+      "purpose": "Declares the account-erased subscription and clears the erased member's own name, login mirror and pickup row in every academy."
+    },
+    {
+      "from": "core.ts",
+      "to": "src/modules/read_model/services/safety-core.service.ts",
+      "purpose": "Holds the helpers every safety handler shares: caller and tenant types, read-model lookups, guardian and coach checks, scheduling session reads, notification hand-off, the access log writer and the pickup code hash."
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/read_model/services/safety-views.service.ts",
+      "purpose": "Builds the wire views for pickup people, codes, consents, tracker, incidents, emergency alerts, safeguarding cases, credentials and ratios from the stored rows."
+    },
+    {
+      "from": "family.ts",
+      "to": "src/modules/family_safety/actions/family-safety.action.ts",
+      "purpose": "Declares the guardian and athlete endpoints for the family safety overview, pickup people and codes, session tracker, Consent Centre, access log, incidents with sign-off, and emergency alerts with acknowledgement."
+    },
+    {
+      "from": "ai-access.ts",
+      "to": "src/modules/family_safety/functions/ai-access.function.ts",
+      "purpose": "Pure rules for the family access-log line written when Academorix AI drafts from a child's data, with no Encore and no I/O."
+    },
+    {
+      "from": "coach.ts",
+      "to": "src/modules/session_safety/actions/session-safety.action.ts",
+      "purpose": "Declares the coach and desk endpoints for session safety rosters, athlete name lookup, pickup photo, session stages, pickup verification, incident and concern reports, return-to-play steps and the emergency alert read."
+    },
+    {
+      "from": "late-pickup.ts",
+      "to": "src/modules/session_safety/actions/late-pickup.action.ts",
+      "purpose": "Declares the late-pickup count endpoints and the cron job that alerts the desk when children wait after their session has ended."
+    },
+    {
+      "from": "incident-staff.ts",
+      "to": "src/modules/session_safety/services/incident-staff.service.ts",
+      "purpose": "Resolves which staff (the welfare lead and the head coach) hear that an incident was reported, inside the tenant and without the reporter."
+    },
+    {
+      "from": "rtp-notices.ts",
+      "to": "src/modules/session_safety/services/rtp-notices.service.ts",
+      "purpose": "Resolves and sends the status-word notices to guardians and coaches when a return-to-play step or a clearance is recorded."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/session_safety/events/safety-topics.event.ts",
+      "purpose": "Declares the safety-alert, consent-changed and emergency-handoff topics and their payload types."
+    },
+    {
+      "from": "no-lead.ts",
+      "to": "src/modules/safeguarding/actions/no-lead.action.ts",
+      "purpose": "Declares the no-safeguarding-lead reminder endpoints and cron job, counts open cases without a reader, notifies owners and admins, and lists tenants left without a lead."
+    },
+    {
+      "from": "case-notices.ts",
+      "to": "src/modules/safeguarding/functions/case-notices.function.ts",
+      "purpose": "Pure rule for who hears that a safeguarding case was updated: the rota, the assignee and added readers, minus the person who updated it."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/safeguarding/actions/retention.action.ts",
+      "purpose": "Declares the daily retention sweep that purges closed safeguarding cases of an erasing or erased academy once the closing and child-age conditions are met."
+    },
+    {
+      "from": "emergency-cancel.ts",
+      "to": "src/modules/emergency/services/emergency-cancel.service.ts",
+      "purpose": "Runs the lease-guarded step that cancels an emergency alert's sessions after a confirmed delivery and records the per-session result."
+    },
+    {
+      "from": "emergency-handoff.ts",
+      "to": "src/modules/emergency/listeners/emergency-handoff.listener.ts",
+      "purpose": "Hands an emergency alert's recipients to notifications in chunks of 500, tracks the attempt state, and declares the emergency-handoff subscription that carries on until done."
+    },
+    {
+      "from": "console.ts",
+      "to": "src/modules/safety_admin/actions/safety-admin.action.ts",
+      "purpose": "Declares the console endpoints for safeguarding cases, staff credentials, safety settings, the admin pickup, consent, access-log and incident reads, return-to-play clearance and the emergency alert list, send, resend, discard and close."
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/safety_admin/services/settings-read.service.ts",
+      "purpose": "Reads and saves the safety settings through the Settings Service with a per-tenant cache that follows the settings-changed topic."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/safety_admin/safety_admin.settings.ts",
+      "purpose": "Declares the safety setting keys for ratio rules, pickup policy, autonomy policy and region."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/safety_admin/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/safety_admin/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe all rows for a demo reset, refresh the review academy's rows and remove one academy's sample rows."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Declares safety's wire types, field for field with the API contract package, for requests and responses."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.ts",
+      "purpose": "Builds the test world for the care services: an academy with teams, coaches, guardians and a desk, synced into safety's read model. Tests only."
+    },
+    {
+      "from": "testing.ts",
+      "to": "src/contracts/testing/testing.ts",
+      "purpose": "Test helper other services call to record verified in-date credentials so staff clear the vetting gate."
     },
     {
       "from": "ai-access-rule.test.ts",
-      "to": "src/__tests__/ai-access-rule.test.ts"
+      "to": "src/modules/family_safety/functions/__tests__/ai-access.function.test.ts",
+      "purpose": "Pins the wording and the allowed sources of the AI access-log line."
     },
     {
       "from": "ai-access.test.ts",
-      "to": "src/modules/safety/functions/__tests__/ai-access.function.test.ts"
+      "to": "src/__tests__/ai-access.test.ts",
+      "purpose": "Tests that recordAiAccess writes one deduplicated line per member, child and source, visible to guardians and console staff."
     },
     {
       "from": "athlete-name.test.ts",
-      "to": "src/__tests__/athlete-name.test.ts"
+      "to": "src/__tests__/athlete-name.test.ts",
+      "purpose": "Tests who may read a child's name for a safety screen and that everyone else gets not_found."
     },
     {
       "from": "athlete-updates.test.ts",
-      "to": "src/__tests__/athlete-updates.test.ts"
+      "to": "src/__tests__/athlete-updates.test.ts",
+      "purpose": "Tests that the athlete-updated feed records the athlete's own login and ignores stale snapshots."
     },
     {
       "from": "case-notices.test.ts",
-      "to": "src/modules/safety/functions/__tests__/case-notices.function.test.ts"
+      "to": "src/modules/safeguarding/functions/__tests__/case-notices.function.test.ts",
+      "purpose": "Tests who is told that a safeguarding case was updated."
     },
     {
       "from": "consent-events.test.ts",
-      "to": "src/__tests__/consent-events.test.ts"
-    },
-    {
-      "from": "consent-text.test.ts",
-      "to": "src/__tests__/consent-text.test.ts"
+      "to": "src/__tests__/consent-events.test.ts",
+      "purpose": "Tests the consent-changed event: its payload, retries and a failed publish not failing the request."
     },
     {
       "from": "emergency-candidates-busy.test.ts",
-      "to": "src/__tests__/emergency-candidates-busy.test.ts"
+      "to": "src/__tests__/emergency-candidates-busy.test.ts",
+      "purpose": "Tests that emergency candidates stay complete in an academy with hundreds of sessions."
     },
     {
       "from": "emergency-fanout.test.ts",
-      "to": "src/__tests__/emergency-fanout.test.ts"
+      "to": "src/__tests__/emergency-fanout.test.ts",
+      "purpose": "Tests that an alert to more than 500 recipients reaches each exactly once across the request and the retried job."
     },
     {
       "from": "emergency-list-scope.test.ts",
-      "to": "src/__tests__/emergency-list-scope.test.ts"
+      "to": "src/__tests__/emergency-list-scope.test.ts",
+      "purpose": "Tests that the alert list and one alert's view follow the caller's own scope."
     },
     {
       "from": "emergency-manage-scope.test.ts",
-      "to": "src/__tests__/emergency-manage-scope.test.ts"
+      "to": "src/__tests__/emergency-manage-scope.test.ts",
+      "purpose": "Tests that sending again, closing and discarding an alert stay inside the sender's safety scope."
     },
     {
       "from": "emergency-recipients-busy.test.ts",
-      "to": "src/__tests__/emergency-recipients-busy.test.ts"
+      "to": "src/__tests__/emergency-recipients-busy.test.ts",
+      "purpose": "Tests that recipient counts for hundreds of candidates use a bounded number of calls."
     },
     {
       "from": "emergency-send-scope.test.ts",
-      "to": "src/__tests__/emergency-send-scope.test.ts"
+      "to": "src/__tests__/emergency-send-scope.test.ts",
+      "purpose": "Tests that an emergency alert can only name sessions inside the sender's safety scope."
     },
     {
       "from": "emergency-unsent.test.ts",
-      "to": "src/__tests__/emergency-unsent.test.ts"
+      "to": "src/__tests__/emergency-unsent.test.ts",
+      "purpose": "Tests an alert that was stored but not sent: its visibility, Send again, Discard and the cancel-sessions step."
     },
     {
       "from": "erasure.test.ts",
-      "to": "src/__tests__/erasure.test.ts"
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests tenant erasure: operational tables are deleted and safeguarding cases stay sealed."
     },
     {
       "from": "guardian-order.test.ts",
-      "to": "src/__tests__/guardian-order.test.ts"
+      "to": "src/__tests__/guardian-order.test.ts",
+      "purpose": "Tests that out-of-order people events never unlink a guardian who already claimed."
     },
     {
       "from": "incident-staff.test.ts",
-      "to": "src/modules/safety/services/__tests__/incident-staff.service.test.ts"
+      "to": "src/modules/session_safety/services/__tests__/incident-staff.service.test.ts",
+      "purpose": "Tests that an incident report tells the welfare lead and the head coach once, with no child and no detail."
     },
     {
       "from": "isolation.test.ts",
-      "to": "src/__tests__/isolation.test.ts"
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation and fail-closed row-level security for safety's tables."
     },
     {
       "from": "late-pickup.test.ts",
-      "to": "src/modules/safety/actions/__tests__/late-pickup.action.test.ts"
+      "to": "src/modules/session_safety/actions/__tests__/late-pickup.action.test.ts",
+      "purpose": "Tests the late-pickup counting rules and the alert threshold setting."
     },
     {
       "from": "member-erasure.test.ts",
-      "to": "src/modules/safety/listeners/__tests__/member-erasure.listener.test.ts"
-    },
-    {
-      "from": "migrations-backfill.test.ts",
-      "to": "src/__tests__/migrations-backfill.test.ts"
+      "to": "src/modules/read_model/listeners/__tests__/member-erasure.listener.test.ts",
+      "purpose": "Tests that an erased account clears the member's own copies and nothing else, and that a redelivery changes nothing."
     },
     {
       "from": "migrations.test.ts",
-      "to": "src/__tests__/migrations.test.ts"
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that every tenant table has row-level security and that safeguarding cases carry the restrictive policy."
     },
     {
       "from": "no-lead.test.ts",
-      "to": "src/modules/safety/actions/__tests__/no-lead.action.test.ts"
+      "to": "src/modules/safeguarding/actions/__tests__/no-lead.action.test.ts",
+      "purpose": "Tests who is told when a concern is raised with an empty rota and that the receipt says so."
     },
     {
       "from": "pickups-batches.test.ts",
-      "to": "src/__tests__/pickups-batches.test.ts"
+      "to": "src/__tests__/pickups-batches.test.ts",
+      "purpose": "Tests that adminPickupEvents batches through the scan and returns a cursor."
     },
     {
       "from": "pickups-page.test.ts",
-      "to": "src/__tests__/pickups-page.test.ts"
+      "to": "src/__tests__/pickups-page.test.ts",
+      "purpose": "Tests adminPickupEvents pagination, window and limit clamping."
     },
     {
       "from": "read-only-safety.test.ts",
-      "to": "src/__tests__/read-only-safety.test.ts"
+      "to": "src/__tests__/read-only-safety.test.ts",
+      "purpose": "Tests that child-safety acts keep working in a read-only academy."
     },
     {
       "from": "safety.test.ts",
-      "to": "src/__tests__/safety.test.ts"
+      "to": "src/__tests__/safety.test.ts",
+      "purpose": "Tests safe pickup, ratios, credentials, safeguarding access and the other core flows."
     },
     {
       "from": "session-notice-hold.test.ts",
-      "to": "src/__tests__/session-notice-hold.test.ts"
+      "to": "src/__tests__/session-notice-hold.test.ts",
+      "purpose": "Tests that a held arrival is recorded without telling the guardian."
     },
     {
       "from": "staff-photo-clearance.test.ts",
-      "to": "src/__tests__/staff-photo-clearance.test.ts"
+      "to": "src/__tests__/staff-photo-clearance.test.ts",
+      "purpose": "Tests how an approved official photo enters staff clearance."
     },
     {
       "from": "today-sessions.test.ts",
-      "to": "src/__tests__/today-sessions.test.ts"
+      "to": "src/__tests__/today-sessions.test.ts",
+      "purpose": "Tests that the family tracker finds the child's session in a busy academy."
     },
     {
       "from": "today.test.ts",
-      "to": "src/__tests__/today.test.ts"
+      "to": "src/__tests__/today.test.ts",
+      "purpose": "Pins how the tracker decides which sessions are today in the academy's local day."
     },
     {
       "from": "uploads.test.ts",
-      "to": "src/__tests__/uploads.test.ts"
-    },
-    {
-      "from": "video-consent-text.test.ts",
-      "to": "src/__tests__/video-consent-text.test.ts"
+      "to": "src/__tests__/uploads.test.ts",
+      "purpose": "Tests pickup photo and incident attachment visibility and logging."
     },
     {
       "from": "wiring.test.ts",
-      "to": "src/modules/safety/listeners/__tests__/wiring.listener.test.ts"
+      "to": "src/modules/read_model/listeners/__tests__/wiring.listener.test.ts",
+      "purpose": "Tests that the iam grant-changed feed keeps the DSL rota in step."
     }
   ],
   "keep": [
@@ -249,7 +349,13 @@
     "cache.ts",
     "db.ts",
     "encore.service.ts",
+    "entities.ts",
     "erasure.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "consent-text.test.ts",
+    "video-consent-text.test.ts",
+    "migrations-backfill.test.ts",
     "migrations/1_safety.up.sql",
     "migrations/2_erasure.up.sql",
     "migrations/3_attachments.up.sql",
@@ -257,8 +363,7 @@
     "migrations/5_case_without_athlete.up.sql",
     "migrations/6_consent_text_version.up.sql",
     "migrations/7_athlete_source_seq.up.sql",
-    "migrations/8_emergency_notified.up.sql",
-    "orm.ts",
-    "support-recorder.ts"
-  ]
+    "migrations/8_emergency_notified.up.sql"
+  ],
+  "stubs": []
 }

@@ -141,6 +141,25 @@ export interface AuthData {
    * the session's impersonation record, never from client input.
    */
   actingFor?: ActingFor | null;
+  /**
+   * Present only when the assistant itself is making this call for a member (platform foundations
+   * F24, docs/plans/actor-kind-f24-2026-11-16.md). The AuthData is still the member's own, so the
+   * agent never has more rights than the person; this marker only says how the call was made, so
+   * the audit line reads "the assistant did this for Sara". Valid only for a member principal
+   * (never an authority, never inside an Impersonation Session). Set ONLY by `withAgentActor`
+   * (lib/agent-actor.ts), on the assistant's own server-side call path; never by the authHandler,
+   * which strips it from anything that came off the wire. Absent = the caller is the person.
+   */
+  actor?: AgentActor | null;
+}
+
+/** How the assistant's own tool path made a call for a member (see `AuthData.actor`). */
+export interface AgentActor {
+  kind: "agent";
+  /** The assistant tool that made the call (`book_session`, `send_reminder` ...). */
+  tool: string;
+  /** The member's own user id (`usr_...`): always the same as `AuthData.userID`. */
+  onBehalfOf: string;
 }
 
 /** A roster member's session against the operator session policy (identity/operator-session.ts). */

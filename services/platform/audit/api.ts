@@ -21,6 +21,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { actorKindOfEvent } from "./actor-kind";
 import { idempotencyStore } from "./cache";
 import { chainStatus, verifyTenantChain } from "./chain";
 import { AuditEventRow } from "./entities";
@@ -40,7 +41,9 @@ function revealGrant(a: AuthData): RevealGrant {
 }
 
 function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return redactEvent(e, grant) as AuditEventViewWire;
+  const v = redactEvent(e, grant);
+  // F24: an event sealed before the actor kind existed carries none and reads as "user".
+  return { ...v, actor: { ...v.actor, kind: actorKindOfEvent(v.actor) } } as AuditEventViewWire;
 }
 
 interface AuditLogRequest {

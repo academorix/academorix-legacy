@@ -1,6 +1,7 @@
 import { getAuthData } from "~encore/auth";
 import { middleware } from "encore.dev/api";
 
+import { agentActorRefusal } from "./agent-actor";
 import { coded } from "./errors";
 
 /*
@@ -49,6 +50,10 @@ export const principalGuard = middleware(
     const tags = meta?.api?.tags ?? [];
     if (refusedForPrincipal({ principal: a?.principal, tags }))
       throw coded.notFound("principal_not_allowed", "not found");
+    // F24: an agent marker on an authority principal, or any other claim the rules refuse, is a
+    // second line behind withAgentActor: an agent never acts for an official.
+    const agentWhy = a ? agentActorRefusal(a) : null;
+    if (agentWhy) throw coded.permissionDenied("agent_actor_refused", agentWhy);
     if (refusedForRealmFactor({ factorDue: a?.realmFactorDue, tags }))
       throw coded.failedPrecondition(
         "realm_second_factor_required",

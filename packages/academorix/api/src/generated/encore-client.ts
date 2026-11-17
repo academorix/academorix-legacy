@@ -33581,6 +33581,8 @@ export namespace audit {
             userId: string
             name: string
         } | null
+        kind?: string
+        tool?: string | null
     }
 
     export interface AuditChainStatusWire {

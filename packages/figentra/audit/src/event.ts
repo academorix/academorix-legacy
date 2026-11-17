@@ -7,7 +7,7 @@
  * covered by `contentDigest`; the chain hash covers the header plus that digest,
  * so a redacted copy of the log still verifies link by link.
  */
-import type { Id, Iso, Role } from "@academorix/domain";
+import type { ActorKind, Id, Iso, Role } from "@academorix/domain";
 
 import type { AuditAction, AuditTargetType } from "./actions";
 import type { FieldChange } from "./diff";
@@ -22,6 +22,13 @@ export interface AuditActor {
   role: Role | "system";
   /** Support or a guardian acting for someone else: who they acted for. */
   onBehalfOf?: { userId: Id<"user">; name: string } | null;
+  /**
+   * How the actor acted (F24). Absent reads as `user`, so events sealed before it existed are
+   * unchanged and still verify: the chain hashes the stored event as it is.
+   */
+  kind?: ActorKind;
+  /** For `kind` `agent`: the assistant tool that made the call. */
+  tool?: string | null;
 }
 
 export interface AuditTarget {

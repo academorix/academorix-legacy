@@ -20,6 +20,8 @@ export const PLATFORM_ERROR_CODES = [
   "principal_not_allowed",
   "authority_principal_required",
   "realm_second_factor_required",
+  // agent actor (lib/agent-actor.ts, F24)
+  "agent_actor_refused",
   // shared error factories (services/lib plan-limits, read-only, rate-limit)
   "plan_limit_reached",
   "plan_storage_limit_reached",

@@ -15,6 +15,14 @@ export interface AuditActorV1 {
   /** A role key, or "system" for jobs and webhooks. */
   role: string;
   onBehalfOf: { userId: string; name: string } | null;
+  /**
+   * Who acted (F24): "agent" for the assistant's own call for a member (`onBehalfOf` is the
+   * member), "job" for a scheduled job; absent or "user" = a person. The audit service stores
+   * only a value it knows and reads a missing one as "user", so version 1 stays.
+   */
+  kind?: string;
+  /** For `kind` "agent": the assistant tool that made the call. */
+  tool?: string | null;
 }
 
 export interface AuditTargetV1 {

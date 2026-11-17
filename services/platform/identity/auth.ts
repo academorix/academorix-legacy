@@ -6,6 +6,7 @@ import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
+import { stripWireActor } from "../../lib/agent-actor";
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
 import { holdsStaffRole } from "../../lib/staff-role";
@@ -430,7 +431,10 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
       "identity_invalid_or_missing_credentials",
       "invalid or missing credentials",
     );
-  return authDataFor(id, p.scopePath?.trim() || null, p.tenantHint?.trim() || null);
+  // F24: the agent actor is set only by the assistant's own server-side path, never off the wire.
+  return stripWireActor(
+    await authDataFor(id, p.scopePath?.trim() || null, p.tenantHint?.trim() || null),
+  );
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

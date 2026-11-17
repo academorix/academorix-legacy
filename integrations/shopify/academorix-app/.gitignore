@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.shopify/
+.env
+.env.*
+.dev.vars
+shopify.app.*.toml
+dist/

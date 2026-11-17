@@ -34,8 +34,6 @@ export interface HeroSlide {
   aiLabel: string;
 }
 
-const SLIDE_MS = 6000;
-
 export function HeroCarousel({
   slides,
   label,
@@ -118,7 +116,6 @@ export function HeroCarousel({
                         <i
                           key={`${s.key}-${index}`}
                           data-run={auto.running ? "" : undefined}
-                          style={{ animationDuration: `${SLIDE_MS}ms` }}
                           onAnimationEnd={() => show(index + 1)}
                         />
                       ) : i < index || (i === index && auto.reduced) ? (

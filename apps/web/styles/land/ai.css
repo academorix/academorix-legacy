@@ -16,6 +16,71 @@
      2 px offset), current (tint + mark, never like hover); 140 ms on colour and background only.
    - Reduced motion: no fades between steps, no move of the bars (the canvas draws them still). */
 @layer components {
+  /* ── motion tokens (the journey's whole choreography reads these; the canvas and the scripts mirror
+     the few that JavaScript needs in components/land/sections/ai/motion.ts) ───────────────────── */
+  :root {
+    /* easings: the brand set */
+    --aj-ease-out: var(--ease-burst, cubic-bezier(0.16, 1, 0.3, 1));
+    --aj-ease-enter: var(--ease-enter, ease-out);
+    --aj-ease-press: var(--ease-press, ease-out);
+    --aj-ease-move: var(--ease-move, ease-in-out);
+    --aj-ease-line: linear;
+    --aj-ease-type: steps(18, end);
+    /* fades and moves (the brand durations where one fits; the rest are the journey's own) */
+    --aj-dur-snap: var(--motion-snap, 200ms);
+    --aj-dur-sprint: var(--motion-sprint, 280ms);
+    --aj-dur-sweep: var(--motion-sweep, 420ms);
+    --aj-dur-in: 260ms;
+    --aj-dur-fade: 300ms;
+    --aj-dur-reveal: 320ms;
+    --aj-dur-pop: 360ms;
+    --aj-dur-canvas: 400ms;
+    --aj-dur-rise: 520ms;
+    --aj-dur-grow: 600ms;
+    --aj-dur-slow: 700ms;
+    --aj-dur-scan: 900ms;
+    --aj-dur-track: 2600ms;
+    --aj-dur-play: 6000ms;
+    /* the hero carousel: one slide, and the progress bar that ends it */
+    --aj-dur-slide: 6000ms;
+    /* waits before a piece arrives */
+    --aj-delay-ov: 220ms;
+    --aj-delay-box: 300ms;
+    --aj-delay-late: 400ms;
+    --aj-delay-detect: 900ms;
+    /* sequences: first delay, then the step between items (times the item's own --i) */
+    --aj-lock-base: 600ms;
+    --aj-lock-step: 180ms;
+    --aj-locked-base: 800ms;
+    --aj-locked-dur: 400ms;
+    --aj-never-base: 700ms;
+    --aj-never-step: 200ms;
+    --aj-dot-base: 500ms;
+    --aj-dot-step: 260ms;
+    --aj-check-base: 900ms;
+    --aj-check-step: 700ms;
+    --aj-agent-base: 400ms;
+    --aj-agent-step: 520ms;
+    --aj-switch-base: 400ms;
+    --aj-switch-step: 160ms;
+    --aj-log-base: 400ms;
+    --aj-log-step: 260ms;
+    --aj-weeks-step: 120ms;
+    --aj-marker-delay: 1300ms;
+    --aj-play-delay: 600ms;
+    --aj-trail-base: 300ms;
+    --aj-trail-step: 25ms;
+    /* the draft writes itself, line by line */
+    --aj-draft-1: 500ms;
+    --aj-draft-2: 1200ms;
+    --aj-draft-3: 1900ms;
+    --aj-draft-4: 2700ms;
+    /* the press: pressed, the label goes out, the done label comes in */
+    --aj-press-delay: 3200ms;
+    --aj-press-out-delay: 3450ms;
+    --aj-press-in-delay: 3550ms;
+  }
+
   /* ── hero ─────────────────────────────────────────────────────────────────────────────────── */
   .aj-hero {
     position: relative;
@@ -52,7 +117,7 @@
     height: 100%;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 400ms var(--ease-burst);
+    transition: opacity var(--aj-dur-canvas) var(--aj-ease-out);
   }
   .aj-hero-canvas[data-ready] {
     opacity: 1;
@@ -167,7 +232,7 @@
   }
   .aj-hero-photo {
     opacity: 0;
-    transition: opacity 700ms var(--ease-burst);
+    transition: opacity var(--aj-dur-slow) var(--aj-ease-out);
   }
   .aj-hero-photo[data-current] {
     opacity: 1;
@@ -207,7 +272,7 @@
     outline-offset: 2px;
   }
   .aj-hero-card:not([data-inert]) {
-    animation: aj-rise 520ms var(--ease-burst) both;
+    animation: aj-rise var(--aj-dur-rise) var(--aj-ease-out) both;
   }
   .aj-hero-card-moment {
     display: flex;
@@ -309,7 +374,8 @@
     background: var(--mark);
     transform-origin: left center;
     animation-name: aj-fill;
-    animation-timing-function: linear;
+    animation-duration: var(--aj-dur-slide);
+    animation-timing-function: var(--aj-ease-line);
     animation-fill-mode: both;
     animation-play-state: paused;
   }
@@ -443,11 +509,11 @@
     position: absolute;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 320ms var(--ease-burst);
+    transition: opacity var(--aj-dur-reveal) var(--aj-ease-out);
   }
   .aj-ov[data-shown] {
     opacity: 1;
-    transition-delay: 220ms;
+    transition-delay: var(--aj-delay-ov);
   }
   /* Before the canvas starts (and without JavaScript) the first picture's pieces stand alone. */
   .aj-stage:not([data-ready]) .aj-ov {
@@ -636,7 +702,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.6em;
-    transition: opacity 280ms var(--ease-burst);
+    transition: opacity var(--aj-dur-sprint) var(--aj-ease-out);
   }
   .aj-swap-b {
     position: absolute;
@@ -655,8 +721,8 @@
     border: 1px solid transparent;
     background: var(--surface-secondary);
     transition:
-      border-color 280ms var(--ease-burst),
-      background-color 280ms var(--ease-burst);
+      border-color var(--aj-dur-sprint) var(--aj-ease-out),
+      background-color var(--aj-dur-sprint) var(--aj-ease-out);
   }
   .aj-block[data-focus] {
     border-color: var(--ai-edge-still);
@@ -783,8 +849,8 @@
     transition-delay: 0ms;
   }
   .aj-stage[data-scene="vision-detect"] .aj-frame[data-shown] {
-    transition-duration: 700ms;
-    transition-delay: 900ms;
+    transition-duration: var(--aj-dur-slow);
+    transition-delay: var(--aj-delay-detect);
   }
   .aj-photo {
     object-fit: cover;
@@ -795,7 +861,7 @@
   .aj-blur,
   .aj-kept {
     opacity: 0;
-    transition: opacity 360ms var(--ease-burst);
+    transition: opacity var(--aj-dur-pop) var(--aj-ease-out);
   }
   .aj-blur[data-shown],
   .aj-kept[data-shown] {
@@ -807,14 +873,14 @@
     border-radius: 6px;
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 45%, transparent);
     opacity: 0;
-    transition: opacity 300ms var(--ease-burst);
+    transition: opacity var(--aj-dur-fade) var(--aj-ease-out);
   }
   .aj-box[data-team="navy"] {
     border-style: dashed;
   }
   .aj-box[data-shown] {
     opacity: 1;
-    transition-delay: 300ms;
+    transition-delay: var(--aj-delay-box);
   }
   .aj-box > b {
     position: absolute;
@@ -843,7 +909,7 @@
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 40%, transparent);
     transform: skewX(var(--lean));
     opacity: 0;
-    transition: opacity 200ms var(--ease-burst);
+    transition: opacity var(--aj-dur-snap) var(--aj-ease-out);
   }
   .aj-trail[data-lead] {
     width: 2.2%;
@@ -862,11 +928,11 @@
     bottom: 3.5%;
     inset-inline-start: 2.5%;
     opacity: 0;
-    transition: opacity 300ms var(--ease-burst);
+    transition: opacity var(--aj-dur-fade) var(--aj-ease-out);
   }
   .aj-onframe[data-shown] {
     opacity: 1;
-    transition-delay: 400ms;
+    transition-delay: var(--aj-delay-late);
   }
   .aj-metrics {
     display: flex;
@@ -1033,21 +1099,26 @@
   }
   /* Locks snap shut and take the mark's colour. */
   .aj-stage:not([data-intro]) .aj-never[data-shown] svg {
-    animation: aj-lock 520ms var(--ease-burst) calc(600ms + var(--i, 0) * 180ms) both;
+    animation: aj-lock var(--aj-dur-rise) var(--aj-ease-out)
+      calc(var(--aj-lock-base) + var(--i, 0) * var(--aj-lock-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-never[data-shown] {
-    animation: aj-locked 400ms var(--ease-burst) calc(800ms + var(--i, 0) * 180ms) both;
+    animation: aj-locked var(--aj-locked-dur) var(--aj-ease-out)
+      calc(var(--aj-locked-base) + var(--i, 0) * var(--aj-lock-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-never-list li svg {
-    animation: aj-lock 520ms var(--ease-burst) calc(700ms + var(--i, 0) * 200ms) both;
+    animation: aj-lock var(--aj-dur-rise) var(--aj-ease-out)
+      calc(var(--aj-never-base) + var(--i, 0) * var(--aj-never-step)) both;
   }
   /* The gate's switches come on one after another. */
   .aj-stage:not([data-intro]) .aj-switches .aj-dot {
-    animation: aj-dot-on 300ms var(--ease-burst) calc(500ms + var(--i, 0) * 260ms) both;
+    animation: aj-dot-on var(--aj-dur-fade) var(--aj-ease-out)
+      calc(var(--aj-dot-base) + var(--i, 0) * var(--aj-dot-step)) both;
   }
   /* Each check ticks as the stream passes its post. */
   .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-check {
-    animation: aj-pop 360ms var(--ease-burst) calc(900ms + var(--i, 0) * 700ms) both;
+    animation: aj-pop var(--aj-dur-pop) var(--aj-ease-out)
+      calc(var(--aj-check-base) + var(--i, 0) * var(--aj-check-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-check {
     width: 1.3em;
@@ -1056,43 +1127,45 @@
   }
   /* The agent's steps tick one by one. */
   .aj-stage:not([data-intro]) .aj-row[data-shown] .aj-ok {
-    animation: aj-pop 360ms var(--ease-burst) calc(400ms + var(--i, 0) * 520ms) both;
+    animation: aj-pop var(--aj-dur-pop) var(--aj-ease-out)
+      calc(var(--aj-agent-base) + var(--i, 0) * var(--aj-agent-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-row[data-shown] > span {
-    animation: aj-ink 360ms var(--ease-enter) calc(400ms + var(--i, 0) * 520ms) both;
+    animation: aj-ink var(--aj-dur-pop) var(--aj-ease-enter)
+      calc(var(--aj-agent-base) + var(--i, 0) * var(--aj-agent-step)) both;
   }
   /* The draft writes itself, line by line. */
   .aj-stage:not([data-intro]) .aj-draft[data-shown] > p {
-    animation: aj-type 700ms steps(18, end) both;
+    animation: aj-type var(--aj-dur-slow) var(--aj-ease-type) both;
   }
   .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(1) {
-    animation-delay: 500ms;
+    animation-delay: var(--aj-draft-1);
   }
   .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(2) {
-    animation-delay: 1200ms;
+    animation-delay: var(--aj-draft-2);
   }
   .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(3) {
-    animation-delay: 1900ms;
+    animation-delay: var(--aj-draft-3);
   }
   .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(4) {
-    animation: aj-rise 360ms var(--ease-burst) 2700ms both;
+    animation: aj-rise var(--aj-dur-pop) var(--aj-ease-out) var(--aj-draft-4) both;
   }
   /* The week's attendance bars grow. */
   .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span {
     transform-origin: left center;
-    animation: aj-grow 600ms var(--ease-burst) both;
+    animation: aj-grow var(--aj-dur-grow) var(--aj-ease-out) both;
   }
   [dir="rtl"] .aj-swap[data-alt] .aj-weeks > span {
     transform-origin: right center;
   }
   .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(2) {
-    animation-delay: 120ms;
+    animation-delay: var(--aj-weeks-step);
   }
   .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(3) {
-    animation-delay: 240ms;
+    animation-delay: calc(2 * var(--aj-weeks-step));
   }
   .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(4) {
-    animation-delay: 360ms;
+    animation-delay: calc(3 * var(--aj-weeks-step));
   }
   /* A press: the button is pressed, then says it is done. */
   .aj-stage:not([data-intro]) .aj-press {
@@ -1114,19 +1187,20 @@
   }
   .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press,
   .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press {
-    animation: aj-press 420ms var(--ease-press, ease-out) 3200ms both;
+    animation: aj-press var(--aj-dur-sweep) var(--aj-ease-press) var(--aj-press-delay) both;
   }
   .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press > span:first-child,
   .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press > span:first-child {
-    animation: aj-out 200ms linear 3450ms both;
+    animation: aj-out var(--aj-dur-snap) var(--aj-ease-line) var(--aj-press-out-delay) both;
   }
   .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press > span:last-child,
   .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press > span:last-child {
-    animation: aj-in 260ms linear 3550ms both;
+    animation: aj-in var(--aj-dur-in) var(--aj-ease-line) var(--aj-press-in-delay) both;
   }
   /* Detection boxes follow the players for a moment. */
   .aj-stage:not([data-intro]) .aj-box[data-shown] {
-    animation: aj-track 2600ms ease-in-out 900ms 2 alternate both;
+    animation: aj-track var(--aj-dur-track) var(--aj-ease-move) var(--aj-delay-detect) 2 alternate
+      both;
   }
   .aj-stage:not([data-intro]) .aj-box:nth-child(even)[data-shown] {
     animation-name: aj-track-b;
@@ -1141,21 +1215,24 @@
     border-inline-start: 2px solid var(--mark);
   }
   .aj-stage:not([data-intro]) .aj-playhead[data-shown] > i {
-    animation: aj-play 6000ms linear 600ms both;
+    animation: aj-play var(--aj-dur-play) var(--aj-ease-line) var(--aj-play-delay) both;
   }
   /* Switches flip on, one after another. */
   .aj-stage:not([data-intro]) .aj-switch-row[data-shown] .aj-switch[data-on] {
-    animation: aj-switch-bg 320ms var(--ease-burst) calc(400ms + var(--i, 0) * 160ms) both;
+    animation: aj-switch-bg var(--aj-dur-reveal) var(--aj-ease-out)
+      calc(var(--aj-switch-base) + var(--i, 0) * var(--aj-switch-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-switch-row[data-shown] .aj-switch[data-on] > i {
-    animation: aj-knob 320ms var(--ease-burst) calc(400ms + var(--i, 0) * 160ms) both;
+    animation: aj-knob var(--aj-dur-reveal) var(--aj-ease-out)
+      calc(var(--aj-switch-base) + var(--i, 0) * var(--aj-switch-step)) both;
   }
   /* The access log fills in. */
   .aj-stage:not([data-intro]) .aj-log-line[data-shown] {
-    animation: aj-rise 360ms var(--ease-burst) calc(400ms + var(--i, 0) * 260ms) both;
+    animation: aj-rise var(--aj-dur-pop) var(--aj-ease-out)
+      calc(var(--aj-log-base) + var(--i, 0) * var(--aj-log-step)) both;
   }
   .aj-stage:not([data-intro]) .aj-marker[data-shown] {
-    animation: aj-pop 360ms var(--ease-burst) 1300ms both;
+    animation: aj-pop var(--aj-dur-pop) var(--aj-ease-out) var(--aj-marker-delay) both;
   }
 
   @keyframes aj-lock {
@@ -1339,8 +1416,8 @@
     translate: 0 14px;
     pointer-events: none;
     transition:
-      opacity var(--motion-sweep, 420ms) var(--ease-burst),
-      translate var(--motion-sweep, 420ms) var(--ease-burst);
+      opacity var(--aj-dur-sweep) var(--aj-ease-out),
+      translate var(--aj-dur-sweep) var(--aj-ease-out);
   }
   .sj-block[data-on] {
     opacity: 1;
@@ -1383,7 +1460,7 @@
     box-shadow: 0 0 18px 2px color-mix(in oklab, var(--ai-ink) 45%, transparent);
     opacity: 0;
     pointer-events: none;
-    animation: sj-scan 900ms var(--ease-burst) 1 both;
+    animation: sj-scan var(--aj-dur-scan) var(--aj-ease-out) 1 both;
   }
   @keyframes sj-scan {
     0% {

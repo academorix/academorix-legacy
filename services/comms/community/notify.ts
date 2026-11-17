@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: notify, part of this unit.
+// Boundary: what notify declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   communityAthleteInAudience,
   communityNotice,

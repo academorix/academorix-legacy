@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: support recorder, part of this unit.
+// Boundary: what support-recorder declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { support } from "~encore/clients";
 
 import type { ImpersonationRecorder } from "../../lib/impersonation";

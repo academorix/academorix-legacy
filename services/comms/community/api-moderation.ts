@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: api moderation, part of this unit.
+// Boundary: what api-moderation declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   COMMUNITY_LIMITS,
   communityConsentHolds,

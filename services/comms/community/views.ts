@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: views, part of this unit.
+// Boundary: what views declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   communityAuthorName,
   communityCanComment,

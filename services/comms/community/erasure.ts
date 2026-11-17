@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: erasure, part of this unit.
+// Boundary: what erasure declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 

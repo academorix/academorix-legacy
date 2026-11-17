@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The shared logic without UI: status tones, initials, words from ids, and (next steps) amounts, dates, patterns, safe storage and the small hooks every app wrote for itself. Plain TypeScript in ./model; ./react and ./native adapters only where a store is needed.",
+  "description": "The shared logic without UI: status tones, initials, words from ids, amounts, days, patterns, one safe storage helper and the small hooks every app wrote for itself. Plain TypeScript in ./model; ./react (hooks, web storage) and ./native (phone storage backends) only where a store or a hook is needed.",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "sideEffects": false,
@@ -17,6 +17,16 @@
       "academorix-source": "./src/model/index.ts",
       "types": "./dist/model/index.d.mts",
       "default": "./dist/model/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.mts",
+      "default": "./dist/react/index.mjs"
+    },
+    "./native": {
+      "academorix-source": "./src/native/index.ts",
+      "types": "./dist/native/index.d.mts",
+      "default": "./dist/native/index.mjs"
     }
   },
   "scripts": {
@@ -32,8 +42,20 @@
     "@academorix/domain": "workspace:^"
   },
   "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }

@@ -811,7 +811,7 @@ function PreviewCard({
                 key={`${src}:${attempt}`}
                 className="size-full border-0 bg-background"
                 referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-popups"
+                sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                 src={src}
                 title={w("previewFrame", {
                   page: data.page.title,

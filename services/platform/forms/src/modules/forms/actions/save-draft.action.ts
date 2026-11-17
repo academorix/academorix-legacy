@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `PUT /forms/:key/draft` action (key `draft.save`).
+// Boundary: what save-draft.action declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `PUT /forms/:key/draft` action (key `draft.save`). */

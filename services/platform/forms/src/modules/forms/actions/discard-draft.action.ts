@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Throw the open draft away; the published versions (and their submissions) stay untouched.
+// Boundary: what discard-draft.action declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** Throw the open draft away; the published versions (and their submissions) stay untouched. */

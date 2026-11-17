@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Choose which published form a target (registration, enrolment) asks, or none.
+// Boundary: what assign-form.action declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** Choose which published form a target (registration, enrolment) asks, or none. */

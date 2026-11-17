@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `GET /forms/:key/draft` query (key `draft.get`).
+// Boundary: what get-draft.query declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** The `GET /forms/:key/draft` query (key `draft.get`). */

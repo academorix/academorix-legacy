@@ -24841,5 +24841,21 @@
   "console.setup.requirements.sourceBody": "The list of what your payment provider or the law requires for your academy is not available here yet. This page shows the go-live steps only.",
   "settings.item.requirements": "Requirements",
   "settings.item.requirements.description": "What your academy still needs before it can go live.",
-  "settingsWindow.page.requirements": "Requirements"
+  "settingsWindow.page.requirements": "Requirements",
+  "console.studio.shareRole.open": "Share by role",
+  "console.studio.shareRole.close": "Close",
+  "console.studio.shareRole.save": "Share",
+  "console.studio.shareRole.title": "Share {name}",
+  "console.studio.shareRole.body": "Choose the roles that get this layout. They see it read-only, and each widget shows what their own role may see.",
+  "console.studio.shareRole.roles": "Roles",
+  "console.studio.shareRole.readOnly": "Shared layouts are read-only for these roles. They can still keep their own layout.",
+  "console.studio.shareRole.unavailable.title": "Sharing is not available yet",
+  "console.studio.shareRole.unavailable.body": "The server cannot yet share a dashboard by role. Nothing is shared or saved from this window.",
+  "console.studio.kiosk.open": "Kiosk",
+  "console.studio.kiosk.title": "Dashboard",
+  "console.kiosk.dash.exitTitle": "Leave kiosk",
+  "console.kiosk.dash.exitDescription": "Enter the staff PIN to leave the kiosk.",
+  "console.kiosk.dash.close": "Close",
+  "console.kiosk.dash.noStorage.title": "This browser cannot hold a PIN",
+  "console.kiosk.dash.noStorage.body": "Kiosk mode needs a PIN kept on this device. Allow site storage, or open the console in another browser."
 }

@@ -24841,5 +24841,21 @@
   "console.setup.requirements.sourceBody": "Список того, что требуют платёжный провайдер или закон для вашей академии, пока недоступен. Здесь показаны только шаги запуска.",
   "settings.item.requirements": "Требования",
   "settings.item.requirements.description": "Что ещё нужно вашей академии, чтобы начать работу.",
-  "settingsWindow.page.requirements": "Требования"
+  "settingsWindow.page.requirements": "Требования",
+  "console.studio.shareRole.open": "Поделиться по ролям",
+  "console.studio.shareRole.close": "Закрыть",
+  "console.studio.shareRole.save": "Поделиться",
+  "console.studio.shareRole.title": "Поделиться: {name}",
+  "console.studio.shareRole.body": "Выберите роли, которые получат эту раскладку. Они увидят её только для чтения, а каждый виджет покажет то, что разрешено их роли.",
+  "console.studio.shareRole.roles": "Роли",
+  "console.studio.shareRole.readOnly": "Общие раскладки доступны этим ролям только для чтения. Свою раскладку они сохраняют.",
+  "console.studio.shareRole.unavailable.title": "Совместный доступ пока недоступен",
+  "console.studio.shareRole.unavailable.body": "Сервер пока не умеет делиться панелью по ролям. Из этого окна ничего не передаётся и не сохраняется.",
+  "console.studio.kiosk.open": "Киоск",
+  "console.studio.kiosk.title": "Панель",
+  "console.kiosk.dash.exitTitle": "Выйти из режима киоска",
+  "console.kiosk.dash.exitDescription": "Введите PIN сотрудника, чтобы выйти из режима киоска.",
+  "console.kiosk.dash.close": "Закрыть",
+  "console.kiosk.dash.noStorage.title": "Этот браузер не может хранить PIN",
+  "console.kiosk.dash.noStorage.body": "Для режима киоска нужен PIN, хранящийся на этом устройстве. Разрешите хранение данных сайта или откройте консоль в другом браузере."
 }

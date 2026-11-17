@@ -24841,5 +24841,21 @@
   "console.setup.requirements.sourceBody": "قائمة ما يطلبه مزوّد الدفع أو القانون لأكاديميتك غير متاحة هنا بعد. تعرض هذه الصفحة خطوات بدء التشغيل فقط.",
   "settings.item.requirements": "المتطلبات",
   "settings.item.requirements.description": "ما تحتاجه أكاديميتك قبل أن تبدأ التشغيل.",
-  "settingsWindow.page.requirements": "المتطلبات"
+  "settingsWindow.page.requirements": "المتطلبات",
+  "console.studio.shareRole.open": "المشاركة حسب الدور",
+  "console.studio.shareRole.close": "إغلاق",
+  "console.studio.shareRole.save": "مشاركة",
+  "console.studio.shareRole.title": "مشاركة {name}",
+  "console.studio.shareRole.body": "اختر الأدوار التي تحصل على هذا التخطيط. تراه للقراءة فقط، وتعرض كل أداة ما يحق لدور كل منهم رؤيته.",
+  "console.studio.shareRole.roles": "الأدوار",
+  "console.studio.shareRole.readOnly": "التخطيطات المشتركة للقراءة فقط لهذه الأدوار، ويمكنهم الاحتفاظ بتخطيطهم الخاص.",
+  "console.studio.shareRole.unavailable.title": "المشاركة غير متاحة بعد",
+  "console.studio.shareRole.unavailable.body": "لا يستطيع الخادم مشاركة لوحة بحسب الدور بعد. لا يتم مشاركة أو حفظ أي شيء من هذه النافذة.",
+  "console.studio.kiosk.open": "وضع الشاشة العامة",
+  "console.studio.kiosk.title": "لوحة المعلومات",
+  "console.kiosk.dash.exitTitle": "مغادرة وضع الشاشة العامة",
+  "console.kiosk.dash.exitDescription": "أدخل رمز PIN الخاص بالموظفين لمغادرة وضع الشاشة العامة.",
+  "console.kiosk.dash.close": "إغلاق",
+  "console.kiosk.dash.noStorage.title": "لا يستطيع هذا المتصفح حفظ رمز PIN",
+  "console.kiosk.dash.noStorage.body": "يحتاج وضع الشاشة العامة إلى رمز PIN محفوظ على هذا الجهاز. اسمح بتخزين الموقع أو افتح وحدة التحكم في متصفح آخر."
 }

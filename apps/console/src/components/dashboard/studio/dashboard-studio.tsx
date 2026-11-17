@@ -25,7 +25,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowRotateLeft, Bars, LayoutCellsLarge } from "@gravity-ui/icons";
+import { ArrowRotateLeft, Bars, LayoutCellsLarge, Display } from "@gravity-ui/icons";
 import { Button, Checkbox } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
@@ -39,6 +39,9 @@ import { useT } from "@/lib/i18n";
 import { RowsSkeleton } from "../ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { BackToMyHome, RoleHomeBand, RolePicker, WidgetNoAccess, useRoleHome } from "./role-home";
+import { DashboardKiosk } from "./dashboard-kiosk";
+import { ShareDashboardButton } from "./dashboard-share";
+import { kioskLayout } from "./kiosk-model";
 import { widgetsWithoutAccess } from "./role-home-model";
 
 /*
@@ -103,6 +106,7 @@ export function DashboardStudio({
   const holds = useHolds();
   const user = useEffectiveSettings("user");
   const [open, setOpen] = useState(false);
+  const [kiosk, setKiosk] = useState(false);
   const entry = user.data?.entries.find((e) => e.key === KEY);
   const byId = useMemo(() => new Map(widgets.map((w) => [w.id, w])), [widgets]);
   // Another role's starting layout: the academy default, else the built-in one. Never this
@@ -136,6 +140,20 @@ export function DashboardStudio({
     entry?.overridden ? entry.rowVersion : undefined,
   );
 
+  const renderGrid = (list: readonly DashboardWidgetInstance[]) => (
+    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+      {list.map((w) => (
+        <div key={w.id} className={clsx("min-w-0", SPAN_CLASS[w.span])}>
+          {denied.has(w.id) ? (
+            <WidgetNoAccess label={byId.get(w.id)!.label} />
+          ) : (
+            byId.get(w.id)!.render(resolveWidgetConfig(w.config, byId.get(w.id)!.settings ?? []))
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
   const customize = (
     <>
       <RolePicker />
@@ -151,6 +169,20 @@ export function DashboardStudio({
           {t("console.home.reset")}
         </Button>
       ) : null}
+      {home?.canPick ? (
+        <ShareDashboardButton dashboardTitle={t("console.studio.kiosk.title")} />
+      ) : null}
+      <Button size="sm" variant="secondary" onPress={() => setKiosk(true)}>
+        <Display aria-hidden className="size-4" />
+        {t("console.studio.kiosk.open")}
+      </Button>
+      <DashboardKiosk
+        isOpen={kiosk}
+        title={t("console.studio.kiosk.title")}
+        onClose={() => setKiosk(false)}
+      >
+        {renderGrid(kioskLayout(shown, widgets, (p) => holds(p as never)))}
+      </DashboardKiosk>
       <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
         <LayoutCellsLarge aria-hidden className="size-4" />
         {t("console.studio.customize")}
@@ -184,19 +216,7 @@ export function DashboardStudio({
       {user.isPending ? (
         <RowsSkeleton rows={4} />
       ) : shown.length ? (
-        <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-          {shown.map((w) => (
-            <div key={w.id} className={clsx("min-w-0", SPAN_CLASS[w.span])}>
-              {denied.has(w.id) ? (
-                <WidgetNoAccess label={byId.get(w.id)!.label} />
-              ) : (
-                byId
-                  .get(w.id)!
-                  .render(resolveWidgetConfig(w.config, byId.get(w.id)!.settings ?? []))
-              )}
-            </div>
-          ))}
-        </div>
+        renderGrid(shown)
       ) : (
         <EmptyState
           illustration="empty-schedule"

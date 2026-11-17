@@ -45,32 +45,42 @@ export function FocusModeShell({
   title,
   subtitle,
   kpis,
-  progress,
+  progress = [],
   progressLabel,
   updatedAt,
   empty,
+  children,
+  guardExit,
 }: {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   subtitle?: ReactNode;
   /** A `KpiStrip` of `MetricKpi size="lg"`. */
-  kpis: ReactNode;
-  progress: readonly FocusProgress[];
-  /** The bars' group name ("Sessions today"). */
-  progressLabel: string;
+  kpis?: ReactNode;
+  progress?: readonly FocusProgress[];
+  /** The bars' group name ("Sessions today"). Required when there are bars. */
+  progressLabel?: string;
   /** react-query `dataUpdatedAt` (ms) — shown as "updated 16:42". */
   updatedAt?: number;
   /** Shown instead of the bars when there are none. */
   empty?: ReactNode;
+  /** Body for a screen that is neither KPIs nor bars (a dashboard's widgets, in kiosk mode). */
+  children?: ReactNode;
+  /**
+   * Kiosk: leaving asks first. Esc, the sheet's dismiss and "Exit focus" all call this with the
+   * real `onClose`, which the guard runs only once the PIN was accepted. Without it, leaving is free.
+   */
+  guardExit?: (leave: () => void) => void;
 }) {
   const t = useT();
+  const requestClose = () => (guardExit ? guardExit(onClose) : onClose());
   return (
     <OverlaySheet
       ariaLabel={title}
       isOpen={isOpen}
       size="full"
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && requestClose()}
     >
       <Sheet.Header className="flex flex-row flex-wrap items-start gap-4 border-b border-separator px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 lg:px-10">
         <div className="min-w-0 flex-1">
@@ -82,40 +92,50 @@ export function FocusModeShell({
             </p>
           ) : null}
         </div>
-        <span className="type-caption hidden self-center text-muted md:inline">
-          {t("console.focus.escHint")}
-        </span>
-        <Button variant="secondary" onPress={onClose}>
+        {guardExit ? null : (
+          <span className="type-caption hidden self-center text-muted md:inline">
+            {t("console.focus.escHint")}
+          </span>
+        )}
+        <Button variant="secondary" onPress={requestClose}>
           <Xmark aria-hidden className="size-4" />
           {t("console.layout.exitFocus")}
         </Button>
       </Sheet.Header>
       <Sheet.Body className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6 lg:px-10">
         {kpis}
-        <section aria-label={progressLabel} className="space-y-4">
-          <h3 className="type-title text-muted">{progressLabel}</h3>
-          {progress.length === 0 ? (
-            (empty ?? null)
-          ) : (
-            <ul className="grid gap-x-10 gap-y-5 xl:grid-cols-2">
-              {progress.map((p) => (
-                <li key={p.id}>
-                  <ProgressBar aria-label={p.label} maxValue={100} minValue={0} value={percent(p)}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <Label className="truncate type-body-lg font-semibold">{p.label}</Label>
-                      <span className="type-data type-body-lg tabular-nums">
-                        {p.value}/{p.max}
-                      </span>
-                    </div>
-                    <ProgressBar.Track>
-                      <ProgressBar.Fill />
-                    </ProgressBar.Track>
-                  </ProgressBar>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {children}
+        {progressLabel ? (
+          <section aria-label={progressLabel} className="space-y-4">
+            <h3 className="type-title text-muted">{progressLabel}</h3>
+            {progress.length === 0 ? (
+              (empty ?? null)
+            ) : (
+              <ul className="grid gap-x-10 gap-y-5 xl:grid-cols-2">
+                {progress.map((p) => (
+                  <li key={p.id}>
+                    <ProgressBar
+                      aria-label={p.label}
+                      maxValue={100}
+                      minValue={0}
+                      value={percent(p)}
+                    >
+                      <div className="flex items-baseline justify-between gap-4">
+                        <Label className="truncate type-body-lg font-semibold">{p.label}</Label>
+                        <span className="type-data type-body-lg tabular-nums">
+                          {p.value}/{p.max}
+                        </span>
+                      </div>
+                      <ProgressBar.Track>
+                        <ProgressBar.Fill />
+                      </ProgressBar.Track>
+                    </ProgressBar>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
       </Sheet.Body>
     </OverlaySheet>
   );

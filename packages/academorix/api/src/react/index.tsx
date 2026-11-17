@@ -21,6 +21,12 @@ import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 export { ApiProvider, useApi } from "./api-context";
+export {
+  idempotentWriteOptions,
+  useIdempotentWrite,
+  type IdempotentWriteOptions,
+  type WriteInput,
+} from "./idempotent-write";
 
 export const queryKeys = {
   me: ["me"] as const,

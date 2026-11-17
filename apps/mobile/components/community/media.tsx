@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { ClipPlayer } from "./clip-player";
 import { Image } from "@/components/ui/styled";
 import { useI18n } from "@/lib/i18n";
+import { cachedImageSource } from "@/lib/image-cache";
 import { fullScreenFit } from "@/lib/media-fit";
 
 /**
@@ -76,7 +77,7 @@ export function MediaSlot({
  * A photo: covers the frame; in the full-screen view a photo much wider than the screen (4:5,
  * square, landscape) is shown whole on a dark backdrop instead of losing its sides.
  */
-function ImageSlot({
+export function ImageSlot({
   url,
   label,
   className,
@@ -90,7 +91,7 @@ function ImageSlot({
   const [whole, setWhole] = useState(false);
   return (
     <Image
-      source={{ uri: url }}
+      source={cachedImageSource(url)}
       onLoad={(e: { source: { width: number; height: number } }) =>
         setWhole(adaptive && fullScreenFit(e.source.width, e.source.height) === "contain")
       }

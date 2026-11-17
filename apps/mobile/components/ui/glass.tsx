@@ -9,7 +9,8 @@ import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
  * being there. Content is the same on both.
  */
 
-const glassAvailable = () => {
+/** True where the real liquid-glass effect draws (iOS 26+). */
+export const glassAvailable = () => {
   if (Platform.OS !== "ios") return false;
   try {
     return isGlassEffectAPIAvailable();

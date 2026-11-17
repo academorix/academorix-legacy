@@ -422,3 +422,21 @@ export interface WorkflowTickV1 {
 export const workflowTick = new Topic<WorkflowTickV1>("tenancy-workflow-tick", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `tenancy.realm-host-removed` v1 — an organization or authority host was removed or lost its
+ * verification (sign-in by realm, step a). identity ends every session bound to that host
+ * (custom-host child sessions) and drops its pending one-time codes. Ids and the host only.
+ */
+export interface RealmHostRemovedV1 {
+  version: 1;
+  realmKind: "organization" | "authority";
+  /** acc_… or aut_… */
+  realmId: string;
+  host: string;
+  occurredAt: string;
+}
+
+export const realmHostRemoved = new Topic<RealmHostRemovedV1>("realm-host-removed", {
+  deliveryGuarantee: "at-least-once",
+});

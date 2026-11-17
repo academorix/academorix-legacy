@@ -8,8 +8,9 @@
  */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import type { Cta, SectionBase } from "./core";
+import type { Cta, LinkRef, SectionBase } from "./core";
 import type { IconKey } from "./icons";
+import type { ProductShot } from "./land";
 
 /**
  * Coded product mockups a job can show. One key per mockup, and each key is used on exactly
@@ -71,6 +72,11 @@ export interface SolutionHeroSection extends SectionBase {
   highlights: { icon: IconKey; text: string }[];
   /** Small print under the actions, e.g. "Free for families". */
   note?: string;
+  /**
+   * The screen this person works in (2026-11 design): drawn in its frame on the far side, in
+   * place of the pictogram card, with its caption under it.
+   */
+  shot?: ProductShot;
 }
 
 /** Before → after pairs: each pain sits beside the outcome that replaces it. */
@@ -108,8 +114,11 @@ export interface SolutionStepsSection extends SectionBase {
 export interface ProcurementSection extends SectionBase {
   _type: "procurement";
   items: { title: string; body: string; icon: IconKey }[];
-  /** Checklist shown beside the cards: what to have ready. */
-  checklist?: { heading: string; items: string[] };
+  /**
+   * Checklist shown beside the cards: what to have ready, with an optional line of small print and
+   * a link under it (2026-11 design: "Plans differ by size …", "See pricing").
+   */
+  checklist?: { heading: string; items: string[]; note?: string; link?: LinkRef };
 }
 
 /** Organisation pages: the integrations that work today. */
@@ -128,6 +137,20 @@ export interface SolutionIndexSection extends SectionBase {
   large?: boolean;
   /** Visible "more" label on each card (the whole card is the link). */
   exploreLabel: string;
+  /** A small label over the cards ("By role"), under the section's head. */
+  label?: string;
+  /** Draw the title as a small label and sit close under the section before (home's second grid). */
+  compact?: boolean;
+  /**
+   * Which solution pages, in this order, with a short line, the link's words and a status chip
+   * for each. A page with no document is left out; pages not listed follow in their own order.
+   */
+  cards?: {
+    slug: string;
+    line?: string;
+    linkLabel?: string;
+    status?: "beta" | "coming";
+  }[];
 }
 
 export type SolutionSection =

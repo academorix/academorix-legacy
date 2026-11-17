@@ -201,56 +201,6 @@ function maplibreWorker(): Plugin {
 }
 
 /**
- * HeroUI Pro components → chunk. Heavy, route-specific groups get a named chunk; anything
- * unlisted is left to Rollup (it lands with the routes that import it, or a shared chunk).
- */
-const PRO_GROUP: Readonly<Record<string, string>> = {
-  agenda: "pro-agenda",
-  ...Object.fromEntries(
-    [
-      "area-chart",
-      "bar-chart",
-      "composed-chart",
-      "line-chart",
-      "pie-chart",
-      "radar-chart",
-      "radial-chart",
-      "chart-tooltip",
-      // The analytics kit: KPI imports the area chart (recharts), so it and its parts travel
-      // with the charts — only routes that show figures load them, never the shell.
-      "kpi",
-      "kpi-group",
-      "trend-chip",
-      "number-value",
-      "widget",
-    ].map((c) => [c, "pro-charts"]),
-  ),
-  ...Object.fromEntries(
-    [
-      "chain-of-thought",
-      "chat-attachment",
-      "chat-conversation",
-      "chat-list-view",
-      "chat-loader",
-      "chat-message",
-      "chat-message-actions",
-      "chat-source",
-      "chat-tool",
-      "prompt-input",
-      "prompt-suggestion",
-      "text-shimmer",
-    ].map((c) => [c, "pro-chat"]),
-  ),
-  ...Object.fromEntries(
-    ["rich-text-editor", "markdown", "code-block"].map((c) => [c, "pro-editor"]),
-  ),
-  "data-grid": "pro-data-grid",
-  kanban: "pro-kanban",
-  map: "pro-map",
-  "emoji-picker": "pro-emoji",
-};
-
-/**
  * staging / production builds need their API origin (`VITE_API_URL`): this file refuses to
  * build one without it. Development defaults to the local Encore API at runtime
  * (`resolveApiMode` in @academorix/api — not imported: this file runs in Node before the
@@ -378,16 +328,15 @@ export default defineConfig(({ mode }) => {
             // Match on the package path after the LAST node_modules/ — pnpm's store directory
             // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
             const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);
-            // HeroUI Pro is split by component group, not forced into the kit: the agenda, charts,
-            // chat, data grid… each land in their own chunk and load with the route that uses
-            // them (a Pro component imports the core kit; the kit never imports Pro).
-            // Pro's shared helpers (icons, utils) and the segment control are imported by the shell
-            // too: their own chunk, else Rollup folds them into a group chunk (data grid, agenda)
-            // and the entry has to load that whole chunk to reach them.
+            // HeroUI Pro components get NO named chunk (they land with the routes that import them). Rolldown,
+            // unlike Rollup, pulls the dependencies of a named chunk into it: a `pro-charts`, `pro-map`,
+            // `pro-agenda` or `pro-chat` chunk then swallowed the core kit's Card, Chip, Button, Avatar... the
+            // shell uses, and every screen loaded charts, MapLibre, the agenda and the chat kit whole
+            // (about +440 KiB gzip in the first load, after the 16 Nov upgrade moved the build to Rolldown).
+            // Pro's shared helpers (icons, utils) and the segment control are imported by the shell too:
+            // their own chunk.
             if (/^@heroui-pro\/react\/dist\/(utils\/|components\/(icons\.js|segment\/))/.test(pkg))
               return "pro-core";
-            const pro = /^@heroui-pro\/react\/dist\/components\/([^/]+)/.exec(pkg);
-            if (pro) return PRO_GROUP[pro[1]!] ?? undefined;
             // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
             if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg))
               return "ui-kit";

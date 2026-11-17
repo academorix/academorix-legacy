@@ -3,6 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "../../lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
@@ -13,6 +14,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("notifications", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     readOnlyGuard,

@@ -19,6 +19,8 @@ import { isUniquePerLanguage, languageField } from "./shared";
 import { LIBRARY_DOCUMENT_TYPES, richText } from "./library";
 import { SECTION_TYPES } from "../sections";
 import {
+  bool,
+  iconField,
   num,
   obj,
   objList,
@@ -29,7 +31,13 @@ import {
   typed,
   typedList,
 } from "../helpers";
-import { NAV_GROUP_LAYOUTS, RESOURCE_STATUSES, SOLUTION_KINDS, SPORT_STATUSES } from "../lists";
+import {
+  NAV_BANNER_VISUALS,
+  NAV_GROUP_LAYOUTS,
+  RESOURCE_STATUSES,
+  SOLUTION_KINDS,
+  SPORT_STATUSES,
+} from "../lists";
 import { siteSettings } from "./site-settings";
 import { HELP_DOCUMENT_TYPES } from "./help";
 
@@ -102,16 +110,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
     name: "safety",
     title: "Safety & trust",
     of: [
-      "safetyTracker",
-      "safePickup",
-      "accessLog",
-      "photoConsent",
-      "verifiedCoaches",
       "ratioGuard",
-      "medicalCard",
-      "concernButton",
-      "messagingRules",
-      "emergencyBroadcast",
       "autonomyLadder",
       "dataProtection",
       "safetyHighlight",
@@ -126,7 +125,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
   {
     name: "ai",
     title: "AI",
-    of: ["aiEngine", "aiTeaser"],
+    of: ["aiTeaser"],
   },
   { name: "library", title: "Resource library", of: ["libraryList"] },
   {
@@ -403,9 +402,36 @@ export const navMenu = defineType({
           description:
             "feature (one large volt tile) · tiles · list · numbered (01–06) · sportTiles (motif tiles) · helpTiles",
         }),
-        num("columns", { list: [1, 2] }),
+        num("columns", { list: [1, 2, 3] }),
         typedList("items", "navItem", { required: true }),
         typed("link", "linkRef"),
+        str("tagline", { description: "A product column's one-line pitch under its title." }),
+        str("badge", { description: 'Status of the whole group, e.g. "Beta · by invitation".' }),
+        pictogramField("icon", { description: "Pictogram beside the group's title." }),
+        bool("below", {
+          description:
+            "Drawn under the other groups across the panel (the Solutions menu's For authorities row).",
+        }),
+        obj(
+          "module",
+          [
+            str("title", { required: true }),
+            str("badge", { description: 'Status chip word, e.g. "Module".' }),
+            text("body", { required: true, rows: 2 }),
+            typed("link", "linkRef", { required: true }),
+            str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+            num("seconds", {
+              integer: true,
+              min: 1,
+              description: "Length of the clip, in seconds.",
+            }),
+          ],
+          {
+            title: "Module card",
+            description: "A card under the items (Coach Studio).",
+            collapsed: true,
+          },
+        ),
       ],
       { preview: { select: { title: "title", subtitle: "layout" } } },
     ),
@@ -416,6 +442,71 @@ export const navMenu = defineType({
       of: FEATURED_TYPES.map((t) => defineArrayMember({ type: t.name })),
       validation: (r) => r.max(1),
     }),
+    objList(
+      "banners",
+      "navBanner",
+      [
+        str("key", { required: true }),
+        str("visual", {
+          required: true,
+          list: [...NAV_BANNER_VISUALS, "oversight"],
+          description:
+            "assistant: the AI mark · photo: a library photo · residency: the data map · oversight: the second-product band on night",
+        }),
+        str("photo", { description: "Library photo id when the visual is a photo, e.g. img-037." }),
+        str("title", { required: true }),
+        typed("link", "linkRef", { required: true }),
+        text("body", { rows: 2, description: "One line beside the lockup (the oversight band)." }),
+        str("badge", { description: 'Status chip words, e.g. "Beta · by invitation".' }),
+        str("note", { description: "A short line under the action." }),
+      ],
+      {
+        description: "Picture cards on the far side of the open menu (the 2026-11 header).",
+        preview: { select: { title: "title", subtitle: "visual" } },
+      },
+    ),
+    obj(
+      "feature",
+      [
+        str("title", { required: true }),
+        str("badge", { description: 'Status chip word, e.g. "Module".' }),
+        text("body", { required: true, rows: 2 }),
+        typed("link", "linkRef", { required: true }),
+        str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+        num("seconds", { integer: true, min: 1, description: "Length of the clip, in seconds." }),
+        str("visual", {
+          list: ["photo", "fan"],
+          description:
+            "photo: the library photo (default) · fan: the sport cards of `fan`, fanned out (the Sports menu).",
+        }),
+        strList("fan", {
+          description: "Menu item addresses whose pictograms the fanned cards carry.",
+        }),
+      ],
+      {
+        title: "Feature card",
+        description: "The card on the far side of the columns (the Product menu: Coach Studio).",
+        collapsed: true,
+      },
+    ),
+    objList(
+      "foot",
+      "navFootLink",
+      [
+        str("label", { required: true }),
+        str("href", { required: true }),
+        iconField("glyph", { description: "A UI icon before the words." }),
+        str("latest", {
+          list: ["changelog"],
+          description: "changelog: the newest changelog entry's title and date beside the link.",
+        }),
+      ],
+      {
+        description: "The menu's own footer row of links, under the columns.",
+        preview: { select: { title: "label", subtitle: "href" } },
+      },
+    ),
+    bool("plain", { description: "Plain links: no icon and no one-line job under each title." }),
   ],
   preview: { select: { title: "title", subtitle: "href" } },
 });
@@ -435,8 +526,86 @@ export const navigation = defineType({
     objList(
       "footer",
       "footerColumn",
-      [str("heading", { required: true }), typedList("items", "navItem", { required: true })],
+      [
+        str("heading", { required: true }),
+        typedList("items", "navItem", { required: true }),
+        typedList("extra", "navItem", {
+          description: "Links under a hairline at the column's foot (Pricing, Download).",
+        }),
+      ],
       { required: true, preview: { select: { title: "heading" } } },
+    ),
+    typedList("legal", "navItem", {
+      description: "The legal row's links (Privacy, Terms, Cookies, Delete account).",
+    }),
+    objList(
+      "productBar",
+      "navProductBar",
+      [
+        str("href", {
+          required: true,
+          description: "The page's own address, e.g. /product/payments.",
+        }),
+        str("name", { required: true }),
+        str("group", { required: true, description: "Sibling group key, e.g. money-and-growth." }),
+        str("groupLabel", { required: true }),
+        objList(
+          "siblings",
+          "navBarLink",
+          [
+            str("name", { required: true }),
+            str("href", { required: true }),
+            bool("coming"),
+            str("brief", {
+              description: "One line for the previous / next cards (may carry founding tokens).",
+            }),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "href" } } },
+        ),
+        obj("seeAll", [str("name", { required: true }), str("href", { required: true })], {
+          required: true,
+        }),
+        objList(
+          "topics",
+          "navBarTopic",
+          [
+            str("label", { required: true }),
+            str("id", { description: "Anchor id of the section on the same page." }),
+            str("href", { description: "Another page, instead of an anchor." }),
+            bool("coming"),
+            bool("external"),
+          ],
+          { required: true, preview: { select: { title: "label", subtitle: "id" } } },
+        ),
+        str("menu", {
+          required: true,
+          list: ["product", "solutions", "sports", "pricing", "resources", "company"],
+          description: "The header menu lit on the page.",
+        }),
+        obj("help", [str("href", { required: true })], {
+          description: "The Help Centre article (help.academorix.com).",
+        }),
+        str("brief", { description: "One-line job, for the previous / next cards." }),
+        str("status", {
+          description: 'Status chip words beside the name ("Beta · by invitation").',
+        }),
+        bool("coming", { description: "The page is not on sale yet: the name carries Coming." }),
+        bool("dark", { description: "A page on night." }),
+        bool("topicsProposed", { description: "The topics' words are proposals." }),
+        typed("headerCta", "linkRef", { description: 'Replaces "Book a demo" in the header.' }),
+        typed("barCta", "linkRef", { description: "The lime action of the stuck bar." }),
+        str("lockup", {
+          list: ["oversight", "pay", "studio", "sites", "shop"],
+          description: "Draw the name with a product lockup.",
+        }),
+        str("exploreLabel", {
+          description: 'The sibling group in the previous / next heading ("Keep exploring roles").',
+        }),
+      ],
+      {
+        description: "The product bar of every page that has one (PAGE-TYPES section 3).",
+        preview: { select: { title: "name", subtitle: "href" } },
+      },
     ),
     obj(
       "ctas",

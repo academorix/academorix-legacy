@@ -213,7 +213,7 @@ sequenceDiagram
 - Inside the member:
   - `core` imports no `node:*` module and none of `testing/` or `node/`;
   - `node/` is the only place that may import `node:fs`;
-  - enforced by an `.oxlintrc.json` `no-restricted-imports` override scoped to
+  - enforced by an `.oxlintrc.jsonc` `no-restricted-imports` override scoped to
     `packages/os/connector/src/core/**`.
 
 ## Components

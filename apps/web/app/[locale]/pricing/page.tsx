@@ -1,4 +1,4 @@
-import { pageRoute } from "@/components/marketing/page-route";
+import { pageRoute } from "@/components/land/page-route";
 import { softwareLd } from "@/lib/marketing/seo";
 
 const route = pageRoute("pricing", { jsonLd: softwareLd });

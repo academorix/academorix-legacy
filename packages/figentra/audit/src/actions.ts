@@ -137,6 +137,8 @@ export type AuditTargetType =
   | "ladder"
   | "ladder_challenge"
   | "facility_hire_series"
+  // Venue in 3D: a venue's shape (ADR 0058)
+  | "venue"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -299,6 +301,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder: "Ladder",
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
+  venue: "Venue",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1288,6 +1291,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "facility_hire_series",
     "transition",
     "financial",
+  ),
+  // Venue in 3D: the venue's shape (ADR 0058); records carry versions and counts, never a person
+  "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
+  "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
+  "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
+  "venue.draft_suggested": a(
+    "Venue plan draft suggested by the Assistant",
+    "facilities",
+    "venue",
+    "view",
   ),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),

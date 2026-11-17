@@ -17,6 +17,7 @@ import {
   applyTheme,
   createThemeStorage,
   cssVariables,
+  MANAGED_VARS,
   prePaintRecord,
   prePaintScript,
   type RootLike,
@@ -296,14 +297,41 @@ describe("email palette (4.3, 4.4)", () => {
 });
 
 describe("cssVariables", () => {
-  it("sets every token plus radius and fonts for a branded theme", () => {
+  it("sets every token and the fonts for a branded theme, never the radius (R1-01)", () => {
     const out = computeTheme(
       { ...EMPTY_TENANT_THEME, primary: "#1d4ed8", radius: "lg" },
       null,
       defs,
     );
     const v = cssVariables(out, "light");
-    expect(v["--radius"]).toBe("0.75rem");
+    expect(v["--radius"]).toBeUndefined();
+    expect(v["--field-radius"]).toBeUndefined();
     expect(v["--accent"]).toBe(out.light.accent);
+    // The fill is the card's own colour from roles.css; an inline value would beat it.
+    expect(v["--field-background"]).toBeUndefined();
+    // The edge is a real colour, not a transparent one (the console draws it at 1 px).
+    for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
+      expect(toOklch(v[`--${n}`]!).alpha, n).toBe(1);
+  });
+
+  it("still cleans a radius an older session left inline (both names stay managed)", () => {
+    expect(MANAGED_VARS).toContain("--radius");
+    expect(MANAGED_VARS).toContain("--field-radius");
+    expect(MANAGED_VARS).toContain("--field-background");
+  });
+
+  it("the stored record is version 2; a version 1 record is ignored (storage and pre-paint)", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    expect(prePaintRecord(out).v).toBe(2);
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", { ...prePaintRecord(out), v: 1 } as never);
+    store.setActive("ten_a");
+    expect(store.read("ten_a")).toBeNull();
+    const script = prePaintScript({ prefix: "test", defaultMode: "dark" });
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+    store.write("ten_a", prePaintRecord(out));
+    expect(store.read("ten_a")).not.toBeNull();
+    expect(runPrePaint(script, kv, false).props.size).toBeGreaterThan(0);
   });
 });

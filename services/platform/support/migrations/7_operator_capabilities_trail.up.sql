@@ -40,3 +40,12 @@ CREATE INDEX IF NOT EXISTS operator_tenant_log_subject_idx
   ON operator_tenant_log (subject_key, created_at DESC) WHERE subject_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS operator_tenant_log_operator_idx
   ON operator_tenant_log (operator_user_id, created_at DESC);
+
+-- 3. Passwordless Ops (owner decision 2026-11-13). An operator signs in with a passkey or an
+--    email link plus a second factor; an account with NO second factor may enrol one only while
+--    its roster entry is "invited, not yet enrolled": `enrol_until` is set (now + 7 days) when an
+--    operator with `roster` adds the entry or resets its factors, and cleared the first time the
+--    operator uses Ops with a factor. NULL = an established operator: an account that lost every
+--    factor cannot enrol a new one by email alone and must ask a roster holder. Existing entries
+--    stay NULL (they are established; a roster holder resets them if they have no factor).
+ALTER TABLE operator_roster ADD COLUMN enrol_until timestamptz NULL;

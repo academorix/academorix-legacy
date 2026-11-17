@@ -6,6 +6,7 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * ocr — document processing (row 12.13, ADR 0024): reads a clean platform/files upload (passport,
@@ -16,5 +17,11 @@ import {
  * Product-agnostic (placement test). `humanOnly`: submitting and reviewing are a person's acts.
  */
 export default new Service("ocr", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
 });

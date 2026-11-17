@@ -1,5 +1,5 @@
 /** About-page sections — mirrors `content/schema/about.ts`. */
-import { defineSection, obj, objList, pictogramField, str, strList, text } from "../helpers";
+import { defineSection, obj, objList, pictogramField, str, strList, text, typed } from "../helpers";
 import { SPOT_ILLUSTRATIONS } from "../lists";
 
 export const aboutStory = defineSection(
@@ -13,6 +13,9 @@ export const aboutStory = defineSection(
       description: "A spot illustration from the brand kit (light and dark versions are used).",
     }),
     text("quote", { rows: 2, description: "Optional short line under the illustration." }),
+    str("caption", {
+      description: 'Who says the pull quote, under it ("Why we build Academorix").',
+    }),
   ],
   { requireTitle: true },
 );
@@ -56,6 +59,19 @@ export const aboutCompany = defineSection("aboutCompany", "About: company, regio
       text("body", { required: true }),
       strList("places", { required: true }),
       strList("languages", { required: true, description: "Each in its own script." }),
+      objList(
+        "details",
+        "aboutRegionDetail",
+        [
+          str("label", { required: true }),
+          str("value", { required: true }),
+          str("flag", { list: ["AE", "SA"], description: "A flag drawn before the value." }),
+        ],
+        {
+          description: "Label/value facts drawn instead of the chips (2026-11 design).",
+          preview: { select: { title: "label", subtitle: "value" } },
+        },
+      ),
     ],
     { required: true, title: "Where we operate" },
   ),
@@ -76,6 +92,9 @@ export const aboutCompany = defineSection("aboutCompany", "About: company, regio
         ],
         { required: true, preview: { select: { title: "label", subtitle: "email" } } },
       ),
+      typed("link", "linkRef", {
+        description: 'A quiet link under the addresses ("All the ways to reach us").',
+      }),
     ],
     { required: true, title: "Contact" },
   ),

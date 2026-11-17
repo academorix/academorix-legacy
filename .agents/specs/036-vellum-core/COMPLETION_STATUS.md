@@ -65,7 +65,7 @@
 ## 2. Partially Implemented Tasks
 
 ⚠️ **Task 1: Package Structure** - PARTIAL
-- ✅ Files exist: package.json, tsconfig.json, turbo.json
+- ✅ Files exist: package.json, tsconfig.json, turbo.jsonc
 - ✅ Dependencies correct (no database/ORM/model provider)
 - ❌ **CRITICAL:** Package name is `@figentra/vellum` instead of `@stackra/sdlc`
 - ❌ Test validates the wrong name (line 19: expects `@figentra/vellum`)

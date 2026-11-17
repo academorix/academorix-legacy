@@ -206,6 +206,18 @@ const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
 );
+const VenueBench = named(
+  () => import("@/components/dashboard/venue/venue-bench-view"),
+  "VenueBenchView",
+);
+const VenueEditor = named(
+  () => import("@/components/dashboard/venue/editor/venue-editor-view"),
+  "VenueEditorView",
+);
+const VenueLive = named(
+  () => import("@/components/dashboard/venue/live/venue-live-view"),
+  "VenueLiveView",
+);
 const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
   "BookingsView",
@@ -951,6 +963,15 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
+          { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          {
+            path: "academy/facilities/venue-bench",
+            element: page("nav.item.venue-bench", <VenueBench />),
+          },
+          {
+            path: "academy/facilities/venues/:venueId/edit",
+            element: page("nav.item.venue-editor", <VenueEditor />),
+          },
           {
             path: "schedule/facility-bookings",
             element: page("nav.item.bookings", <FacilityBookings />),

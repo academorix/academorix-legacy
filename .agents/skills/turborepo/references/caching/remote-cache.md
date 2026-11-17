@@ -46,7 +46,7 @@ Get your token from Vercel dashboard → Settings → Tokens.
     TURBO_TEAM: ${{ vars.TURBO_TEAM }}
 ```
 
-## Configuration in turbo.json
+## Configuration in turbo.jsonc
 
 ```json
 {

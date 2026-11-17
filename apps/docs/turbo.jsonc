@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tags": ["app"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", ".source/**"],
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": [".source/**"],
+    },
+  },
+}

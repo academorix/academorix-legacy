@@ -1,0 +1,151 @@
+"use client";
+
+import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+import type { Locale } from "@/lib/i18n/locale";
+
+import { isExternal } from "../kit/link-host";
+import { ExternalMark, SiteLink } from "../kit/link";
+import type { BarWords } from "../sections/founding/announcement";
+import { announcementForPath } from "./announcement-action";
+import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
+import { linksToPage, pageOf } from "./announcement-path";
+
+/** Fired in this tab when the bar is closed (the `storage` event covers other tabs). */
+const CHANGED = "ax:announcement";
+
+function read(): string | null {
+  try {
+    return window.localStorage.getItem(ANNOUNCEMENT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function subscribe(notify: () => void) {
+  window.addEventListener("storage", notify);
+  window.addEventListener(CHANGED, notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener(CHANGED, notify);
+  };
+}
+
+/** Keys closed in this page view when storage is blocked. */
+const closedHere = new Set<string>();
+
+/**
+ * The announcement bar (PAGE-TYPES section 11; `.ld-annc`): the first thing on a page, above the
+ * header, on ink: a lime tag, one sentence, one link and a close button. It scrolls away with the
+ * page and stays closed for the visitor once closed (remembered by the promotion's `dismissKey`, so
+ * a revised promotion shows again).
+ *
+ * The server sends the home page's bar and the site-wide one; this picks by the visitor's path and,
+ * on any other page, asks for that page's own answer once (cached 60 s on the server). Until it
+ * answers, the site-wide bar stays, so nothing flickers; a backend that does not answer changes nothing.
+ *
+ * No layout shift: the server renders it, and a closed one is hidden before first paint by the
+ * inline script that sets `data-annc-off` on `<html>` (CSS hides it); this component then leaves
+ * the markup. On a phone the sentence is visually dropped (still read by screen readers) and the
+ * link carries the message.
+ */
+export function AnnouncementBarView({
+  home,
+  sitewide,
+  locale,
+}: {
+  home: BarWords | null;
+  sitewide: BarWords | null;
+  locale: Locale;
+}) {
+  const path = pageOf(usePathname());
+  const [asked, setAsked] = useState<Record<string, BarWords | null>>({});
+  // A fallback bar is the same on every page: there is no endpoint to ask.
+  const fallback = home?.source === "fallback" || sitewide?.source === "fallback";
+  const ask = path !== "/" && !fallback && !(path in asked);
+
+  useEffect(() => {
+    if (!ask) return;
+    let live = true;
+    announcementForPath(path, locale)
+      .then((answer) => {
+        if (live && answer !== "unavailable") setAsked((a) => ({ ...a, [path]: answer }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [ask, path, locale]);
+
+  const picked = path === "/" ? home : path in asked ? asked[path]! : sitewide;
+  // A bar never shows on the page its own link points at (the founding bar on /founding), whatever
+  // the backend targets say and including the fallback words.
+  const bar = picked && !linksToPage(path, picked.link.href) ? picked : null;
+  const key = bar?.dismissKey ?? null;
+  const hidden = useSyncExternalStore(
+    subscribe,
+    () =>
+      !bar ||
+      closedHere.has(bar.dismissKey) ||
+      read() === bar.dismissKey ||
+      (bar.endsAt !== null && Date.now() > new Date(bar.endsAt).getTime()),
+    () => !bar,
+  );
+
+  // The inline script hid the page's bar for a key it knew; a different bar (another page's own
+  // promotion, a revision) is not closed, so the stylesheet's hiding must go.
+  useEffect(() => {
+    if (!hidden) document.documentElement.removeAttribute(ANNOUNCEMENT_OFF_ATTR);
+  }, [hidden, key]);
+
+  if (!bar || hidden) return null;
+
+  const close = () => {
+    try {
+      window.localStorage.setItem(ANNOUNCEMENT_STORAGE_KEY, bar.dismissKey);
+    } catch {
+      // Storage blocked: closed for this page view only.
+      closedHere.add(bar.dismissKey);
+    }
+    window.dispatchEvent(new Event(CHANGED));
+  };
+
+  return (
+    <div aria-label={bar.label} className="ld-annc dark" role="region">
+      <p className="ld-annc-in">
+        <span className="ld-annc-tag">{bar.tag}</span>
+        <span className="ld-annc-text">
+          {bar.text}
+          {bar.places ? <b> {bar.places}</b> : null}
+        </span>
+        {/* The link says "See the offer" beside the sentence; on a phone the sentence drops and the
+            link carries the message (CSS swaps the two spans). Its name is the label either way. */}
+        <SiteLink
+          aria-label={bar.link.label}
+          className={`ld-more ld-annc-more${isExternal(bar.link.href) ? " is-ext" : ""}`}
+          data-cta="announcement.link"
+          href={bar.link.href}
+          mark={false}
+        >
+          <span className="ld-annc-l-d">{bar.link.label}</span>
+          <span aria-hidden="true" className="ld-annc-l-p">
+            {bar.text}
+          </span>
+          {/* rtl-mirrored: .ld-more svg in land.css / kit-rules.css */}
+          {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
+        </SiteLink>
+      </p>
+      <button
+        aria-label={bar.dismiss}
+        className="ld-annc-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
+        title={bar.dismiss}
+        type="button"
+        onClick={close}
+      >
+        <Xmark aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

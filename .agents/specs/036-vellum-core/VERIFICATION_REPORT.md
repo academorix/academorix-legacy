@@ -13,7 +13,7 @@
 ## 1. Completed Tasks (Source + Tests Exist)
 
 ### Task 1: Package Structure ✓ PARTIAL
-- ✓ package.json, tsconfig.json, turbo.json exist
+- ✓ package.json, tsconfig.json, turbo.jsonc exist
 - ✗ Package name is `@figentra/vellum` instead of `@stackra/sdlc` (spec requirement)
 - ✓ Dependencies correctly include `isomorphic-git`, `fast-check`, `vitest`
 - ✓ No database/ORM dependencies

@@ -17,7 +17,7 @@ const UPDATED = "2026-09-29";
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
-const REGION = "the European Union (Encore Cloud, Ireland region)";
+const REGION = "the United Arab Emirates (Amazon Web Services, UAE region)";
 const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
@@ -119,16 +119,16 @@ const SUB_PROCESSORS = [
   "Resend — delivery of transactional email.",
   "Sanity — content management for our website. No academy data.",
   "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).",
-  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).",
-  "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
+  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.",
+  "Encore Cloud — provisions and deploys the application in our Amazon Web Services account and receives tracing metadata. It stores no academy data.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
   "Expo — delivery of push notifications to the mobile apps.",
   "Footbar — optional wearables integration, only when a guardian consents.",
   "Better Stack — our status page (status.academorix.com).",
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
-  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.",
 ];
 
 const SUB_PROCESSORS_NOTE =
@@ -259,7 +259,7 @@ const TERMS = legal({
         "The Service records a guardian's consent separately for each purpose:",
         CONSENT_PURPOSES,
         "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.",
-        "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.",
+        "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.",
         "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.",
       ],
     },

@@ -2,13 +2,11 @@
 
 import { buttonVariants, cn } from "@heroui/styles";
 
-import { CtaLink } from "@/components/marketing/cta-link";
-import { Display, Eyebrow } from "@/components/marketing/display";
-import { SpeedBar } from "@/components/marketing/speed-bar";
-import { localePath } from "@/lib/i18n/locale";
+import { Actions, Cta } from "@/components/land/kit/cta";
+import { FlowHero } from "@/components/land/sections/flows/flow-hero";
+import { copyLocale, localePath } from "@/lib/i18n/locale";
 
 import { useSiteCopy } from "./site-copy";
-import { SpotIllustration } from "./spot-illustration";
 
 /*
  * Copy for the error boundary. The Arabic strings are a working draft, like the rest of the
@@ -38,47 +36,40 @@ const COPY = {
 /** The route error boundary's page (`app/(en)/error.tsx`, `app/ar/error.tsx`). */
 export function ErrorPage({ reset }: { reset: () => void }) {
   const { locale, settings } = useSiteCopy();
-  const copy = COPY[locale];
+  const copy = COPY[copyLocale(locale)];
   return (
-    <section
-      aria-labelledby="error-heading"
-      className="dark bg-background px-4 pt-20 pb-24 text-foreground sm:px-6 md:pt-28 lg:px-10"
+    <FlowHero
+      eyebrow={copy.eyebrow}
+      illustration="error"
+      lede={copy.body}
       role="alert"
+      size="display"
+      title={copy.title}
+      titleId="error-heading"
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1fr_minmax(0,420px)]">
-        <div className="flex flex-col gap-7">
-          <Eyebrow>{copy.eyebrow}</Eyebrow>
-          <div className="flex gap-4 sm:gap-6">
-            <SpeedBar className="w-3 sm:w-5" />
-            <Display as="h1" id="error-heading" size="xl">
-              {copy.title}
-            </Display>
-          </div>
-          <p className="type-body-lg max-w-[60ch] text-muted">{copy.body}</p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              className={String(
-                cn(
-                  buttonVariants({ variant: "primary", size: "lg" }),
-                  "rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                ) ?? "",
-              )}
-              onClick={reset}
-              type="button"
-            >
-              {copy.retry}
-            </button>
-            <CtaLink
-              href={localePath(settings.notFound.primary.href, locale)}
-              size="lg"
-              variant="secondary"
-            >
-              {settings.notFound.primary.label}
-            </CtaLink>
-          </div>
-        </div>
-        <SpotIllustration className="mx-auto w-full max-w-[280px]" name="error" />
-      </div>
-    </section>
+      <Actions>
+        <button
+          className={String(
+            cn(
+              buttonVariants({ variant: "primary", size: "lg" }),
+              "h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+            ) ?? "",
+          )}
+          data-volt=""
+          onClick={reset}
+          type="button"
+        >
+          {copy.retry}
+        </button>
+        <Cta
+          href={localePath(settings.notFound.primary.href, locale)}
+          size="lg"
+          track="error.home"
+          variant="outline"
+        >
+          {settings.notFound.primary.label}
+        </Cta>
+      </Actions>
+    </FlowHero>
   );
 }

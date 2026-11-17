@@ -1,0 +1,61 @@
+/**
+ * What `/pay/<token>` shows, decided from the two answers the server gives: whether commerce still
+ * resolves the link (`PayLinkView` or nothing) and the `redirect_status` Stripe puts on the return
+ * trip. Pure, no imports of the app, so the node test reads it directly. Nothing here marks an invoice
+ * paid or recomputes a status: the words follow the server's answer; settlement is the signed webhook.
+ *
+ * - `ready`      the link is live: the invoice and the card step.
+ * - `declined`   the link is live and Stripe came back with a failed payment (`requires_payment_method`,
+ *                `failed`): the card step again with the decline line (the card step shows the same line
+ *                itself when `confirmPayment` answers an error without leaving the page).
+ * - `paid`       Stripe says `succeeded`.
+ * - `processing` Stripe says `processing` (the bank is still confirming).
+ * - `gone`       commerce no longer resolves the link: paid, cancelled, expired or replaced all come back
+ *                as one answer, so one state.
+ * - `error`      a `redirect_status` this page does not know: never guessed at, never "paid".
+ */
+export type PayState = "ready" | "declined" | "paid" | "processing" | "gone" | "error";
+
+/** The values of Stripe's `redirect_status` that mean the card was not charged. */
+const NOT_CHARGED = new Set(["requires_payment_method", "failed"]);
+
+/** `redirect_status` as the page receives it (a query value can repeat: the first one counts). */
+export function redirectStatusOf(value: string | string[] | undefined): string | null {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first ? first : null;
+}
+
+export function payState(returned: string | null, linkLive: boolean): PayState {
+  if (returned === "succeeded") return "paid";
+  if (returned === "processing") return "processing";
+  if (returned !== null && !NOT_CHARGED.has(returned)) return "error";
+  if (!linkLive) return "gone";
+  return returned === null ? "ready" : "declined";
+}
+
+/** The two letters of an academy's crest when it has no logo ("Elite Sports Academy" is "ES"). */
+export function crestInitials(name: string): string {
+  const words = name.trim().split(/\s+/u).filter(Boolean);
+  const letters = words.length > 1 ? [words[0], words[1]] : [words[0] ?? ""];
+  return letters
+    .map((w) => Array.from(w)[0] ?? "")
+    .join("")
+    .toLocaleUpperCase("en");
+}
+
+/** The languages Stripe's Payment Element ships words for, by this site's language code. */
+const STRIPE_LOCALE: Record<string, string> = {
+  en: "en",
+  ar: "ar",
+  ru: "ru",
+  fr: "fr",
+  es: "es",
+  de: "de",
+  tr: "tr",
+  fil: "fil",
+  "pt-br": "pt-BR",
+  "zh-hans": "zh",
+};
+
+/** Stripe's own choice (`auto`, the browser's language) for a language it has no words for. */
+export const stripeLocale = (locale: string): string => STRIPE_LOCALE[locale] ?? "auto";

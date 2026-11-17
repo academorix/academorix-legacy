@@ -60,7 +60,10 @@ export const LIBRARY_BY_TYPE_QUERY = defineQuery(`{
     | order(_createdAt asc, _id asc){
       ...,
       "slug": slug.current,
-      "fileUrl": file.asset->url
+      "fileUrl": file.asset->url,
+      _type == "template" => {
+        "files": { "word": files.word.asset->url, "googleDocs": files.googleDocs, "pdf": files.pdf.asset->url }
+      }
     },
   "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])
 }`);
@@ -69,7 +72,10 @@ export const LIBRARY_BY_SLUG_QUERY = defineQuery(`{
   "doc": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language && (_type != "caseStudy" || status == "published")][0]{
     ...,
     "slug": slug.current,
-    "fileUrl": file.asset->url
+    "fileUrl": file.asset->url,
+    _type == "template" => {
+      "files": { "word": files.word.asset->url, "googleDocs": files.googleDocs, "pdf": files.pdf.asset->url }
+    }
   },
   "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])
 }`);

@@ -7,9 +7,9 @@
     "test": "wdio run wdio.conf.mjs"
   },
   "devDependencies": {
-    "@wdio/cli": "9.2.0",
-    "@wdio/local-runner": "9.2.0",
-    "@wdio/mocha-framework": "9.2.0",
-    "@wdio/spec-reporter": "9.2.0"
+    "@wdio/cli": "catalog:",
+    "@wdio/local-runner": "catalog:",
+    "@wdio/mocha-framework": "catalog:",
+    "@wdio/spec-reporter": "catalog:"
   }
 }

@@ -74,7 +74,7 @@ The Indexer Package's `CredentialSource` port is **structurally identical** to t
 | `.agents/rules/secrets.md`                                                  | No credential value in a file, test, fixture or log; no speculative secret-loading convention | Review; `credential-never-rendered` property test       |
 | `.agents/rules/versions.md`                                                 | Catalog references only; no new catalog entry in this spec                                    | `validate-repository.mjs`                               |
 | `.agents/rules/task-vocabulary.md`                                          | The seven task names                                                                          | Turborepo scheduling                                    |
-| `.agents/rules/workspace-layout.md`                                         | Placement, scope `@stackra`, tag `tier:lib`, layer direction                                  | `scaffold.mjs`; `.oxlintrc.json`                        |
+| `.agents/rules/workspace-layout.md`                                         | Placement, scope `@stackra`, tag `tier:lib`, layer direction                                  | `scaffold.mjs`; `.oxlintrc.jsonc`                        |
 
 Three rows depend on review for something a machine could check: criterion 6.8 (a root that binds), criterion 6.10 (a cast past the Port Type), and the ADR-0007 membership. Open Question 2 names the gates that should exist.
 

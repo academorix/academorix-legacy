@@ -2,6 +2,7 @@
  * Russian: the resources hubs. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  "Share by email": "Поделиться по электронной почте",
   "Notes on running a sports academy: planning, safeguarding, families and money.":
     "Заметки об управлении спортивной академией: планирование, защита детей, семьи и финансы.",
   "Blog: notes on running a sports academy": "Блог: заметки об управлении спортивной академией",

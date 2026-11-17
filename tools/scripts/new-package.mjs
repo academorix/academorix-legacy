@@ -3,7 +3,7 @@
 //
 //   node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
 //
-// Writes package.json, tsconfig.json, tsdown.config.ts, vitest.config.ts, turbo.json, README.md, AGENTS.md
+// Writes package.json, tsconfig.json, tsdown.config.ts, vitest.config.ts, turbo.jsonc, README.md, AGENTS.md
 // and src/{index,contracts,core} (+ src/testing with --testing). Refuses to touch an existing directory. Prints what to do next
 // (pnpm install, the workspace glob when the directory is not covered by pnpm-workspace.yaml).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -57,9 +57,9 @@ const pkg = {
     build: "tsdown",
     typecheck: "tsc --noEmit",
     test: "vitest run --passWithNoTests",
-    lint: `oxlint -c ${up}/.oxlintrc.json .`,
-    format: `oxfmt -c ${up}/.oxfmtrc.json .`,
-    "format:check": `oxfmt -c ${up}/.oxfmtrc.json --check .`,
+    lint: `oxlint -c ${up}/.oxlintrc.jsonc .`,
+    format: `oxfmt -c ${up}/.oxfmtrc.jsonc .`,
+    "format:check": `oxfmt -c ${up}/.oxfmtrc.jsonc --check .`,
   },
   devDependencies: { tsdown: "0.15.12", typescript: "~6.0.3", vitest: "^4.1.11" },
 };
@@ -99,7 +99,7 @@ export default defineConfig({
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
 });
 `,
-  "turbo.json":
+  "turbo.jsonc":
     JSON.stringify(
       { $schema: "https://turborepo.com/schema.json", extends: ["//"], tags: ["lib"] },
       null,

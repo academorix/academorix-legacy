@@ -409,7 +409,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
-  (`apps/console/src/styles.css`, gated by `dark-field-borders.test.mjs`). The `status-contrast` test gates every pair.
+  (`packages/figentra/theming/css/roles.css`, gated by the theming package's `field-contrast.test.ts`). The `status-contrast` test gates every pair.
 - **Navigation.** Pressing a group in the sidebar only opens or closes it (accordion, one open); only a page navigates.
   The collapsed rail opens a flyout of links. Language is shown in its own script, never as a flag (a flag is a country).
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
@@ -1555,7 +1555,7 @@ What these rules replace, and when:
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
 | Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
 
-## 5f. Owner decisions on every surface (13 and 14 Nov 2026)
+## 5f. Owner decisions on every surface (13, 14 and 15 Nov 2026)
 
 These hold everywhere unless a row names one surface. Where an older rule above says otherwise, this
 section wins.
@@ -1617,6 +1617,38 @@ section wins.
 - Main navigation: Product · AI (branded) · Solutions (By role, By organisation, By sport) · Pricing ·
   Resources · Company. Right side, utilities only: language · Sign in · Book a demo (the primary button).
   The help chat is a floating launcher at the bottom end corner.
+
+**Every surface (owner, 15 Nov 2026 night)**
+
+These apply to the console, the app, academy sites, the website and emails. Source pages in the brand
+system: `05-motion.md`, `17-interaction-states.md`, `19-frames.md`, `03-type.md`,
+`12-language-and-direction.md` (each has a section dated 15 November).
+
+- **Every code field moves** (MUST). One shared code field per platform: digits arrive 90 ms apart, the
+  caret shows in the next cell, a success wave runs once, a wrong code shakes once. A code that is shown
+  (not typed) arrives once when it comes into view. Reduced motion shows the settled state.
+- **A link that leaves carries the external mark** (MUST): an arrow leaving a box after the words,
+  mirrored right to left, opening a new tab and announced to screen readers. A link that stays inside
+  the product never carries it.
+- **Arrow links** (MUST): on hover and focus only the arrow moves, 4 px; no underline; the arrow is
+  centred on the x-height. A link inside a sentence stays underlined.
+- **One size per row** (MUST): chips in a row share one height (28 px); buttons in a row share one size.
+- **The primary action is lime, never white** (MUST). On the website one lime action is in view at a
+  time.
+- **Numbers** (MUST): a big figure (KPI, score, count, a plan's price on its card) uses the display
+  face, 900 italic, tabular; amounts in tables and sentences use Barlow tabular; codes and references
+  use Geist Mono; digits are Latin in every language by default.
+- **Frames** (MUST where a product frame is shown): a frame in a card stands on the card's body; a frame
+  starts at its own first line; a lifted element is never a device with a bezel; status chips never sit
+  in a browser toolbar.
+- **Arabic** (MUST): an Arabic page is Arabic all the way through, frames and the player card included;
+  the highlight marker is never cut; "from" is translated and placed first.
+
+**Website only (`apps/web`, owner, 15 Nov 2026)**
+- One ground, no grey bands, an inverse stage and a lime closing slab. No boxed page: no lines at the
+  column edges, a fluid column, full-bleed stages.
+- **One exception for the lime glow:** Academorix's own marketing pages may glow in brand lime around
+  the assistant. Product screens keep the assistant to one mark and one edge, as today.
 
 ## 5g. Shared rules every surface follows (14 Nov 2026)
 
@@ -2247,7 +2279,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
   allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Tests: `status-contrast` (every colour pair, both themes, academies), `dark-field-borders` (field edges), the
+- Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
 - Budgets: the console bundle budget on every build and the landing Lighthouse budgets (5g.13).
 - Checklists in the PR body: `docs/standards/console-pr-checklist.md` (console), `docs/standards/staff-mode-pr-checklist.md`

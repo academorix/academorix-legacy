@@ -12,7 +12,6 @@ import {
 import {
   adCookies,
   AnalyticsProvider,
-  ConsentBanner,
   ga4Adapter,
   gclidFromSearch,
   googleAdsAdapter,
@@ -26,8 +25,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
+import { maskPrivatePath } from "@/lib/recognition/private-path";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -80,7 +81,9 @@ function buildAnalytics() {
 }
 
 function PageViews() {
-  useTrackPage(usePathname());
+  // A certificate number or a QR token in the address is a credential: only its route is counted.
+  const path = usePathname();
+  useTrackPage(path ? maskPrivatePath(path) : path);
   return null;
 }
 
@@ -171,18 +174,21 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
       <CtaClicks />
       <AdAttributionCookies />
       {children}
-      <ConsentBanner
-        copy={copy}
+      <LandConsent
+        legacy={{
+          copy,
+          offerAdvertising: OFFER_ADVERTISING,
+          offerReplay: false,
+          policyLink: (
+            <Link
+              className="rounded-(--radius) font-medium whitespace-nowrap text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              href={localePath("/legal/privacy", locale)}
+            >
+              {policyLabel}
+            </Link>
+          ),
+        }}
         offerAdvertising={OFFER_ADVERTISING}
-        offerReplay={false}
-        policyLink={
-          <Link
-            className="rounded-(--radius) font-medium whitespace-nowrap text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            href={localePath("/legal/privacy", locale)}
-          >
-            {policyLabel}
-          </Link>
-        }
       />
     </AnalyticsProvider>
   );

@@ -84,7 +84,7 @@ Package handles its own compilation.
 - Package will be used by non-bundler tools
 - You need maximum compatibility
 
-**Remember:** Add `dist/**` to turbo.json outputs!
+**Remember:** Add `dist/**` to turbo.jsonc outputs!
 
 ## Defining Exports
 
@@ -246,10 +246,10 @@ packages/
 { "@repo/ui": "workspace:*" }  // Wrong for npm/yarn!
 ```
 
-### Missing from turbo.json Outputs
+### Missing from turbo.jsonc Outputs
 
 ```json
-// Package builds to dist/, but turbo.json doesn't know
+// Package builds to dist/, but turbo.jsonc doesn't know
 {
   "tasks": {
     "build": {

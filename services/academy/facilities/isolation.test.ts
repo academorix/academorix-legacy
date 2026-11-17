@@ -4,7 +4,9 @@ import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { at, dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { BlockRow, BookingRow, ProfileRow } from "./entities";
+import { downtown } from "@academorix/venue";
+
+import { BlockRow, BookingRow, ProfileRow, VenueModelRow, VenueVersionRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -152,7 +154,8 @@ describe("facilities isolation", () => {
       em.execute<{ n: string }[]>(
         `SELECT (SELECT COUNT(*) FROM facility_profiles) + (SELECT COUNT(*) FROM facility_blocks)
               + (SELECT COUNT(*) FROM facility_bookings)
-              + (SELECT COUNT(*) FROM facility_hire_series) AS n`,
+              + (SELECT COUNT(*) FROM facility_hire_series)
+              + (SELECT COUNT(*) FROM venue_models) + (SELECT COUNT(*) FROM venue_versions) AS n`,
       ),
     );
     expect(Number(n[0]!.n)).toBe(0);
@@ -229,5 +232,64 @@ describe("facilities isolation", () => {
     ).rejects.toMatchObject({ code: "not_found" });
     const still = await facilities.facilityHireSeries({}, { authData: A.owner });
     expect(still.items.find((s) => s.id === series.id)?.status).toBe("active");
+  });
+
+  it("venue shape (ADR 0058, D6): B can never read, list, draft, publish, restore or count A's venue", async () => {
+    const venueId = A.resources.venue;
+    const saved = await facilities.saveVenueDraft(
+      { idempotencyKey: idem(), venueId, draftVersion: 0, model: downtown },
+      { authData: A.owner },
+    );
+    await facilities.publishVenue(
+      { idempotencyKey: idem(), venueId, draftVersion: saved.draftVersion },
+      { authData: A.owner },
+    );
+    expect(
+      (await facilities.venues({ authData: B.owner })).venues.map((v) => v.venueId),
+    ).not.toContain(venueId);
+    for (const call of [
+      () => facilities.venueModel({ venueId }, { authData: B.owner }),
+      () => facilities.venueModel({ venueId, draft: true }, { authData: B.owner }),
+      () => facilities.venueVersions({ venueId }, { authData: B.owner }),
+      () =>
+        facilities.saveVenueDraft(
+          { idempotencyKey: idem(), venueId, draftVersion: saved.draftVersion, model: downtown },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.publishVenue(
+          { idempotencyKey: idem(), venueId, draftVersion: saved.draftVersion },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.restoreVenueVersion(
+          { idempotencyKey: idem(), venueId, version: 1 },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    // A's own venue is unchanged by B's attempts
+    expect((await facilities.venueModel({ venueId }, { authData: A.owner })).publishedVersion).toBe(
+      1,
+    );
+    const orm = await getOrm();
+    const count = (w: OpsWorld) =>
+      withTenant(orm, w.owner, async (em) => ({
+        models: await em.count(VenueModelRow, {}),
+        versions: await em.count(VenueVersionRow, {}),
+      }));
+    expect(await count(A)).toEqual({ models: 1, versions: 1 });
+    expect(await count(B)).toEqual({ models: 0, versions: 0 });
+  });
+
+  it("venue live (Venue in 3D, L1): B gets not_found for A's venue, with or without a time", async () => {
+    const venueId = A.resources.venue;
+    const mine = await facilities.venueLive({ venueId }, { authData: A.owner });
+    expect(mine.venueId).toBe(venueId);
+    for (const call of [
+      () => facilities.venueLive({ venueId }, { authData: B.owner }),
+      () => facilities.venueLive({ venueId, at: new Date().toISOString() }, { authData: B.owner }),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
   });
 });

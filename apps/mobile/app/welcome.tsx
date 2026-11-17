@@ -2,7 +2,14 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useRef, useState } from "react";
-import { FlatList, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import {
+  FlatList,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+  type ListViewToken,
+} from "react-native";
 import { useReducedMotion } from "@/lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -64,13 +71,10 @@ export default function Welcome() {
     list.current?.scrollToIndex({ index: index + 1, animated: !reduce });
   };
 
-  const onViewable = useCallback(
-    ({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
-      const i = viewableItems[0]?.index;
-      if (typeof i === "number") setIndex(i);
-    },
-    [],
-  );
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+    const i = viewableItems[0]?.index;
+    if (typeof i === "number") setIndex(i);
+  }, []);
 
   return (
     <View

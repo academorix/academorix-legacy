@@ -55,10 +55,11 @@ and own domains: `api.academorix.com`; `*.sites-staging.academorix.com`: `stagin
 must be on a console host (`<name>.academorix.com` or `.online`, one label, or the staging console), never a
 public site host; `admin.js` and `academorix_widgets_is_console_origin()` use the same pattern.
 
-Needs from the API (the connect lane): CORS on those four endpoints for any origin without credentials
-(`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Content-Type`, answer to `OPTIONS`), because
-the caller is a WordPress admin page on the shop's own origin. Without it Connect shows "Academorix could not
-be reached" and the key can still be pasted.
+The caller is a WordPress admin page on the shop's own origin, so the four endpoints must answer any origin without
+credentials (`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Content-Type`, an answer to `OPTIONS`).
+Encore's default `allow_origins_without_credentials` (`*`) does this and `services/encore.app` does not narrow it
+(read in the code, answered by the local API); it has not been confirmed on staging with an `OPTIONS` request to
+`/sites/connect/poll`. Without it Connect shows "Academorix could not be reached" and the key can still be pasted.
 
 States, as the board draws them: Connected card (key masked, this site, connected by when the admin chose to show their name); "This site isn't on the
 key's allowed sites" (also shown locally when the site's address changed since it was connected: `moved`);

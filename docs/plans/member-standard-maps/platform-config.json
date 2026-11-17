@@ -79,7 +79,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Test fixtures for config and for other services' tests: a provisioned academy with owner and parent, a second-factor operator and the services directory locator."
     },
     {

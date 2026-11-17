@@ -1,6 +1,9 @@
 {
   "service": "platform/website",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "site_control",
@@ -216,7 +219,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Shared test setup: operator accounts with capabilities, flag helpers and an outcome helper for the website tests."
     },
     {

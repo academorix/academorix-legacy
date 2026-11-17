@@ -222,7 +222,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Shared test setup: operator accounts with capabilities, grants and tickets for the support tests and for other services' tests."
     },
     {

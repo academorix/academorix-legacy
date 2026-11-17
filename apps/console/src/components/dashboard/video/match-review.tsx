@@ -48,6 +48,7 @@ import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
+import { EventsTimelinePanel } from "./events-timeline";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
 
@@ -155,6 +156,7 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           {m.status === "failed" ? <RetryPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
+          <EventsTimelinePanel match={m} />
           <StudioMomentPanel match={m} />
         </>
       )}

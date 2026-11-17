@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The latest timeline for a session (null before any confirmed fetch).
+// Boundary: what epts-timeline.query declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** The latest timeline for a session (null before any confirmed fetch). */

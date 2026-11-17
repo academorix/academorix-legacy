@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Weekly load per rostered athlete of a team (the coach's load report).
+// Boundary: what team-load.query declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 /** Weekly load per rostered athlete of a team (the coach's load report). */

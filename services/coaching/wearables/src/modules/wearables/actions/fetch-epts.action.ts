@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Confirm a quote (the cost was shown) and queue the paid fetch.
+// Boundary: what fetch-epts.action declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** Confirm a quote (the cost was shown) and queue the paid fetch. */

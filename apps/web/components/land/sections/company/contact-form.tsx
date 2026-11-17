@@ -22,23 +22,16 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId } from "react";
 
-import { HONEYPOT } from "@/lib/forms/schemas";
 import { postForm } from "@/lib/forms/post";
 import { localeOfPath, localePath } from "@/lib/i18n/locale";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { ContactFormCopy, FormCommonCopy, FormServerCopy } from "@/lib/marketing/content";
 
 import { More } from "../../kit/base";
-import {
-  clock,
-  FieldNote,
-  FormBanner,
-  RetryIcon,
-  StateTile,
-  useCountdown,
-} from "../../kit/form-states";
+import { clock, FieldNote, FormBanner, RetryIcon, StateTile } from "../../kit/form-states";
+import { fromAnswer, useLandForm } from "../../kit/use-land-form";
 import { Honeypot } from "../../util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -68,75 +61,16 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
   const titleId = useId();
   const bannerId = useId();
   const st = copy.states;
-  const [values, setValues] = useState<Values>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [done, setDone] = useState<{ values: Values; reference?: string } | null>(null);
-  const [pending, setPending] = useState(false);
-  /** A server error: the words to show under the title (the visitor's text stays below). */
-  const [failure, setFailure] = useState<keyof FormServerCopy | null>(null);
-  /** A rate limit: the seconds the server asked to wait, and a key so a second limit restarts. */
-  const [limit, setLimit] = useState<{ seconds: number; key: number } | null>(null);
-  const [trap, setTrap] = useState("");
-  const successRef = useRef<HTMLDivElement>(null);
-  const left = useCountdown(limit?.seconds ?? null, limit?.key);
-  const limited = limit !== null && left > 0;
-  // The wait is over: the form is ready again (the visitor's text was never lost).
-  useEffect(() => {
-    if (limit && left === 0) setLimit(null);
-  }, [limit, left]);
-
-  const resting = pending || limited;
+  const form = useLandForm<Values, keyof FormServerCopy>({
+    empty: EMPTY,
+    validate: (v) => validate(v, common, copy),
+    post: async (v) => fromAnswer(await postForm("/api/forms/contact", v)),
+  });
+  const { values, errors, submitted, done, pending, failure, trap } = form.state;
+  const { successRef, left, limited, resting } = form;
   const untouched = !submitted && !values.name && !values.email && !values.topic && !values.message;
-
-  const set = <K extends keyof Values>(k: K, val: Values[K]) => {
-    const next = { ...values, [k]: val };
-    setValues(next);
-    if (submitted) setErrors(validate(next, common, copy));
-  };
-
-  const focusFirst = (form: HTMLFormElement, e: Errors) => {
-    const first = Object.keys(e)[0];
-    if (!first) return false;
-    form
-      .querySelector<HTMLElement>(
-        `[data-field="${first}"] input, [data-field="${first}"] textarea, [data-field="${first}"] button`,
-      )
-      ?.focus();
-    return true;
-  };
-
-  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    if (resting) return;
-    const form = ev.currentTarget;
-    setSubmitted(true);
-    setFailure(null);
-    const e = validate(values, common, copy);
-    setErrors(e);
-    if (focusFirst(form, e)) return;
-    setPending(true);
-    const res = await postForm("/api/forms/contact", { ...values, [HONEYPOT]: trap });
-    setPending(false);
-    if (res.kind === "sent" || res.kind === "already") {
-      setDone({ values, reference: res.kind === "sent" ? res.reference : undefined });
-      requestAnimationFrame(() => successRef.current?.focus());
-      return;
-    }
-    if (res.kind === "limit") {
-      setLimit({ seconds: res.retryAfter, key: Date.now() });
-      return;
-    }
-    if (res.kind === "invalid") {
-      const server: Errors = {};
-      for (const [k, v] of Object.entries(res.errors)) server[k as keyof Values] = v;
-      setErrors(server);
-      setFailure("invalid");
-      focusFirst(form, server);
-      return;
-    }
-    setFailure(res.failure);
-  };
+  const set = form.set;
+  const onSubmit = form.submit;
 
   const head = (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -179,17 +113,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         >
           {st.next.label}
         </More>
-        <Button
-          className="self-start rounded-(--radius)"
-          variant="ghost"
-          onPress={() => {
-            setDone(null);
-            setValues(EMPTY);
-            setErrors({});
-            setSubmitted(false);
-            setFailure(null);
-          }}
-        >
+        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -219,7 +143,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
       onSubmit={onSubmit}
     >
       {head}
-      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={trap} onChange={form.setTrap} />
       {limited ? (
         <FormBanner id={bannerId} title={st.limitTitle} tone="limit">
           {st.limitBody}

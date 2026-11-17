@@ -671,21 +671,6 @@ export function FrameError({
   );
 }
 
-/**
- * The spoken half of the new-tab mark (ui.md 5e): put it last inside a link that opens a new tab
- * (the arrow icon is the seen half). `label` is for an icon-only link: the accessible name.
- */
-export function NewTabNote() {
-  const c = useWebsiteT(commonStrings);
-  return <span className="sr-only">({c("newTab")})</span>;
-}
-
-/** An icon-only link's accessible name with the new-tab words. */
-export function useNewTabLabel(): (name: string) => string {
-  const c = useWebsiteT(commonStrings);
-  return (name) => `${name} (${c("newTab")})`;
-}
-
 /** The operator lacks the `website` capability (the server answered `not_found` to a write). */
 export function FrameNoPermission({ onAskOwner }: { onAskOwner?: () => void }) {
   const c = useWebsiteT(commonStrings);

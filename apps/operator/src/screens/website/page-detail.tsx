@@ -17,7 +17,6 @@ import {
 } from "@academorix/api/react";
 import {
   ArrowRotateRight,
-  ArrowUpRightFromSquare,
   Calendar,
   CircleCheck,
   CircleExclamation,
@@ -29,6 +28,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import {
+  Alert,
   Button,
   Description,
   Input,
@@ -87,22 +87,14 @@ import {
 import {
   ContentError,
   ExternalButton,
+  ExternalLink,
   LangPip,
   LangPips,
   NoAccess,
   PageStatusChip,
-  safeHref,
   useContentWords,
 } from "./content-parts";
-import {
-  ActionDialog,
-  FrameEmpty,
-  isNoPermission,
-  NewTabNote,
-  ReadOnlyNote,
-  toastDone,
-  useNewTabLabel,
-} from "./ui";
+import { ActionDialog, FrameEmpty, isNoPermission, ReadOnlyNote, toastDone } from "./ui";
 
 /*
  * Website > Page detail (board OpsWebsitePageDetail): one page of academorix.com. Its sections in
@@ -398,7 +390,6 @@ function SectionChange({ section }: { section: WebsiteSectionRow }) {
 function SectionsCard({ data }: { data: WebsitePageDetail }) {
   const w = useWebsiteT(pageDetailStrings);
   const { p } = useContentWords();
-  const newTabLabel = useNewTabLabel();
   const { page } = data;
   const columns: SummaryColumn<WebsiteSectionRow>[] = [
     {
@@ -437,18 +428,13 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
       id: "open",
       header: <span className="sr-only">{w("colOpen")}</span>,
       cell: (s) => {
-        const href = safeHref(page.editUrl);
-        return href ? (
-          <a
-            aria-label={newTabLabel(w("openSection", { section: s.label }))}
-            className="inline-flex size-8 items-center justify-center rounded-control text-muted hover:bg-surface-secondary hover:text-foreground"
-            href={href}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-          </a>
-        ) : null;
+        return (
+          <ExternalLink
+            href={page.editUrl}
+            label={w("openSection", { section: s.label })}
+            look="icon"
+          />
+        );
       },
     },
   ];
@@ -734,18 +720,9 @@ function PreviewCard({
           <Eye aria-hidden className="size-4" />
           {w("previewTitle")}
         </h2>
-        {liveUrl ? (
-          <a
-            className="inline-flex items-center gap-1 text-sm font-medium text-link"
-            href={liveUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {w("openLive")}
-            <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-            <NewTabNote />
-          </a>
-        ) : null}
+        <ExternalLink href={liveUrl} look="link">
+          {w("openLive")}
+        </ExternalLink>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Segments
@@ -800,17 +777,9 @@ function PreviewCard({
                 <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 {c("retry")}
               </Button>
-              {liveUrl ? (
-                <a
-                  className="button button--secondary button--sm"
-                  href={liveUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {w("openLive")}
-                  <NewTabNote />
-                </a>
-              ) : null}
+              <ExternalLink href={liveUrl} icon={false}>
+                {w("openLive")}
+              </ExternalLink>
             </div>
           </div>
         ) : src ? (
@@ -927,33 +896,32 @@ function FailedCheckBlock({ check, editUrl }: { check: FailedCheck; editUrl: str
   const w = useWebsiteT(pageDetailStrings);
   const { langName } = useContentWords();
   return (
-    <div
-      className={`space-y-2 rounded-surface p-3 text-sm ${
-        check.blocking
-          ? "bg-danger-soft text-danger-soft-foreground"
-          : "bg-warning-soft text-warning-soft-foreground"
-      }`}
+    <Alert
+      className="text-sm"
       role={check.blocking ? "alert" : "status"}
+      status={check.blocking ? "danger" : "warning"}
     >
-      <p className="flex items-center gap-2 font-semibold">
-        {check.blocking ? (
-          <CircleExclamation aria-hidden className="size-4 shrink-0" />
-        ) : (
-          <TriangleExclamation aria-hidden className="size-4 shrink-0" />
-        )}
-        {check.blocking
-          ? w("failedCount", { count: 1 })
-          : w("informCount", { count: check.problems.length })}
-      </p>
-      <ul className="space-y-1">
-        {check.problems.map((pr, i) => (
-          <li key={`${pr.code}:${pr.subject}:${pr.locale ?? ""}:${i}`} dir="auto">
-            {problemText(w, langName, pr)}
-          </li>
-        ))}
-      </ul>
-      {check.blocking ? <ExternalButton href={editUrl}>{w("fixInEditor")}</ExternalButton> : null}
-    </div>
+      <Alert.Indicator />
+      <Alert.Content className="space-y-2">
+        <Alert.Title>
+          {check.blocking
+            ? w("failedCount", { count: 1 })
+            : w("informCount", { count: check.problems.length })}
+        </Alert.Title>
+        <Alert.Description className="space-y-2">
+          <ul className="space-y-1">
+            {check.problems.map((pr, i) => (
+              <li key={`${pr.code}:${pr.subject}:${pr.locale ?? ""}:${i}`} dir="auto">
+                {problemText(w, langName, pr)}
+              </li>
+            ))}
+          </ul>
+          {check.blocking ? (
+            <ExternalButton href={editUrl}>{w("fixInEditor")}</ExternalButton>
+          ) : null}
+        </Alert.Description>
+      </Alert.Content>
+    </Alert>
   );
 }
 

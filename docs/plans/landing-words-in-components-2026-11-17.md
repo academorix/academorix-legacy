@@ -8,7 +8,7 @@ letters, string literals written as JSX children, and literal strings in `aria-l
 same or the previous line. The scan does not read words held in data constants inside a component file; the
 snapshot boundary (`content-boundary.test.mjs`) and review cover those.
 
-First run: 9 findings in 424 files. After triage: 7 marked `words-ok` with a reason, 2 open (below).
+First run: 9 findings in 424 files. After triage: 7 marked `words-ok` with a reason, 2 fixed (the word "net", below).
 
 ## Marked words-ok (not copy)
 
@@ -30,10 +30,10 @@ schema (`lib/marketing/content/schema/land/addons.ts`), the Studio mirror
 `{run.net} {run.netWord}`; the English text is identical. `ar` and `ru` got entries for "net" and for "people"
 (`lib/marketing/content/{ar,ru}/land/addons.ts`; "people" had none, so the line read half English).
 
-Open: the twelve on-demand languages. The translation delta tool lists no string for "net" or "people": a lowercase
-word with no space counts as an identifier, not prose (`isProse` in `lib/marketing/content/translate.ts`), so it is
-never exported and an entry added by hand would count as stale. Those two words stay English in the twelve until the
-tool exports short lowercase words that sit in a `*Word` field (or the fields carry a capitalised word).
+The twelve on-demand languages: a lowercase word with no space counts as an identifier, not prose (`isProse` in
+`lib/marketing/content/translate.ts`), so the translation delta tool would not export "net" or "people". Both are now
+in the reviewed allow-list `apps/web/scripts/land-i18n-display-words.json`, which the export reads, so the delta tool
+lists a string for each and the twelve can translate them.
 
 ## Lint wiring
 

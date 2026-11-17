@@ -51,7 +51,7 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+const noKey = "";
 
 const missingKey = {
   code: "invalid_argument",

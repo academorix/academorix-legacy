@@ -61,7 +61,7 @@ const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+const noKey = "";
 
 const DOB = "2014-03-02";
 const PURPOSE = "Joining our U12 squad next term";

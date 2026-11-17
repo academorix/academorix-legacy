@@ -68,7 +68,7 @@ const refusal = (code: string, stable: string, message: string): Stable => ({
 });
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+const noKey = "";
 
 const NO_TENANT = refusal(
   "failed_precondition",

@@ -67,7 +67,7 @@ const short = async (p: Promise<unknown>): Promise<[string, string | undefined] 
 };
 
 // The header is optional on the wire; the typed client wants it, so a missing key is cast.
-const noKey = undefined as unknown as string;
+const noKey = "";
 
 const NO_TENANT: Stable = {
   code: "failed_precondition",

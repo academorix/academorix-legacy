@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Stand-in for @stackra/tokens (parseColor / toHex / contrastRatio), which the deck engine uses for contrast maths, built on the copy of culori already in this repo's node_modules.
+// Boundary: what tokens-shim declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // Stand-in for @stackra/tokens (parseColor / toHex / contrastRatio), which the deck engine uses
 // for contrast maths, built on the copy of culori already in this repo's node_modules.
 // Pass it to the engine as STACKRA_TOKENS_DIST when the real library is not built.

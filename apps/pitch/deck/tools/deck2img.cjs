@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: deck2img.cjs <deck.html> <outdir>.
+// Boundary: what deck2img declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // deck2img.cjs <deck.html> <outdir>: one 2880x1620 JPEG per slide (stage layout, reduced motion).
 const { chromium } = require(process.env.PW);
 const [src, out] = process.argv.slice(2);

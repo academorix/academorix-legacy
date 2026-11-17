@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: avatar.cjs <photo> <out.png> <left> <top> <width>.
+// Boundary: what avatar declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // avatar.cjs <photo> <out.png> <left> <top> <width>: 800x800 profile picture — portrait on black, volt arc, Academorix badge.
 // The arc and the badge sit inside the circle LinkedIn crops to.
 const { chromium } = require(process.env.PW);

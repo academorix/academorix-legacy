@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: Production head + social previews for the pitch deck (run after sync-from-brand-kit.sh).
+// Boundary: what finalize declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // Production head + social previews for the pitch deck (run after sync-from-brand-kit.sh).
 //   node scripts/finalize.mjs        → rewrites <head> meta in public/{,ar/,ru/}index.html,
 //                                      renders public/og/{en,ar,ru}.png (1200×630) from each cover.

@@ -37,12 +37,6 @@ const stripLocale = (path) => path.replace(PREFIX_RE, "") || "/";
 const statics = redirects.filter((r) => !isPattern(r.source));
 const staticSources = new Set(statics.map((r) => r.source));
 
-// Destinations that are not in the baseline today: the on-demand languages' Twitter card redirects
-// to `/twitter-image`, a route the app does not have (only `opengraph-image` exists). Harmless
-// (no page asks for it), listed here so a new gap is not hidden; remove the entry when the redirect
-// or the route is fixed.
-const KNOWN_GAPS = new Set(["/twitter-image"]);
-
 // Addresses that no longer exist as pages (their redirect entries are asserted below).
 const REMOVED = ["/integrations/intercom", "/pricing/add-ons/operations"];
 
@@ -100,7 +94,6 @@ describe("next.config.mjs redirects", () => {
       .map((r) => pagePath(r.destination))
       // The baseline lists English, Arabic and Russian; the other languages are rendered on demand
       // from the English page.
-      .filter((path) => !KNOWN_GAPS.has(path))
       .filter((path) => !baseline.has(path) && !baseline.has(stripLocale(path)));
     assert.deepEqual([...new Set(unknown)], []);
   });

@@ -84,6 +84,11 @@ do not move or pick them. Everything else is free, including `platform/onboardin
 - `deploy-units`: never edited; `apps/mobile` and `apps/sites` have no `figentra.yaml` yet, shown as `pending`.
 - `platform-foundations` and the build lane: owed the exact fixes for the silent guards they own (event-catalogue webhook lookup, field-classes and measure and addon-facts
   discovery, `ci/scripts/encore-affected.mjs` test pairing and its always-run lists, `.github/workflows/infra-platform.yml` path filter, `services/scripts/test-weights.json` keys).
+**Owner decisions of 17 Nov, later (no change to my work, recorded so the next session knows):** (1) the declaration surface stays `defineX` (`defineAction`, `defineQuery`, `defineService`) with Stackra file kinds and
+field shapes (one action per `<name>.action.ts`, same option names as Stackra `Action({ key, ... })`), so a later move to `extends Action(...)` is a mechanical codemod: that is encore-gen's surface, I only move files. When generated
+`<name>.action.ts` files land under `src/modules/*/actions/`, the client rule still holds for the TYPES in their signatures (declared at the service root, or inline), not for where the `api()` wrapper sits; confirm with a
+`units:wave` run, which compares the client byte for byte. (2) **Branches are deleted only AFTER the check run has passed** (the owner's "branches OK" is given for that moment); nothing is deleted before it and `repo-tidy` only lists branches.
+This lane deletes no branch, tag or worktree.
 **Owed to the owner or another lane (found in step 3):** the root PII row "Support chat transcripts" says Chatwoot but `apps/mobile` wires Intercom (owner decided "Intercom out"
 on 15 Nov); no root PII row for apps/web's pay page, certificate pages and form email; `pnpm catalog:check` already fails on the base (`services/package.json`
 `encore.dev = ^1.58.8`); `apps/pitch` `typecheck` is only `node --check`.

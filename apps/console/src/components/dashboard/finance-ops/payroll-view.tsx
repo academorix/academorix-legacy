@@ -50,6 +50,8 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, percent } from "../format";
 import { notify } from "@/components/platform/notify";
+import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
+import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -379,6 +381,13 @@ export function PayrollView() {
   const prepare = useFinanceCan("payroll.prepare");
   const manage = useFinanceCan("payroll.manage");
   const tab = params.get("tab") ?? "runs";
+  const probe = usePayRuns();
+  if (view.can && probe.isError && isPlanLimitFailure(probe.error))
+    return (
+      <PageShell title={t("console.finance.payroll.title")} variant="list">
+        <UpgradePrompt message={t("console.money.r165.payroll.addOn")} />
+      </PageShell>
+    );
   if (!view.can)
     return (
       <PageShell title={t("console.finance.payroll.title")} variant="list">
@@ -812,6 +821,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
   const markPaid = useMarkPayRunPaid();
   const prepare = usePreparePayRun();
   const remove = useRemovePayAdjustment();
+  const runner = useActionRunner();
   if (q.isError)
     return (
       <ResourceDrawer
@@ -857,17 +867,48 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     }
   };
 
+  // Approving a run posts the accrual and paying it posts the payment: both move money to people,
+  // so both are `money` and the dialog names the total and how many are paid (R1-11).
+  const payActions: ActionDef<PayRunView>[] = [
+    {
+      id: "approve-run",
+      label: t("console.finance.payroll.run.approve"),
+      needs: "one",
+      cost: "money",
+      allowed: r.can.approve,
+      amount: ([x]) => x?.net ?? null,
+      subject: ([x]) =>
+        t("console.money.r165.subject", { number: x?.number ?? "", count: x?.headcount ?? 0 }),
+      done: ([x]) => t("console.finance.payroll.toast.approved", { number: x?.number ?? "" }),
+      run: ([x]) => approve.mutateAsync({ runId: x!.id }),
+    },
+    {
+      id: "mark-run-paid",
+      label: t("console.finance.payroll.run.markPaid"),
+      needs: "one",
+      cost: "money",
+      allowed: r.can.markPaid,
+      amount: ([x]) => x?.net ?? null,
+      subject: ([x]) =>
+        t("console.money.r165.subject", { number: x?.number ?? "", count: x?.headcount ?? 0 }),
+      done: ([x]) => t("console.finance.payroll.toast.paid", { number: x?.number ?? "" }),
+      run: ([x]) => markPaid.mutateAsync({ runId: x!.id }),
+    },
+  ];
+  const place = (actionId: string) =>
+    placeActions(payActions, "record", [r]).find((a) => a.id === actionId);
+  const runPlaced = (actionId: string) => {
+    const placed = place(actionId);
+    if (placed) void runner.run(placed, [r], { spot: "record", anchor: "menu" });
+  };
+
   const primary =
     r.status === "draft"
       ? {
           label: t("console.finance.payroll.run.approve"),
-          isPending: approve.isPending,
+          isPending: runner.stateOf("approve-run") === "working" || approve.isPending,
           isDisabled: !r.can.approve,
-          onPress: () =>
-            void act(
-              () => approve.mutateAsync({ runId: r.id }),
-              t("console.finance.payroll.toast.approved", { number: r.number }),
-            ),
+          onPress: () => runPlaced("approve-run"),
         }
       : r.status === "approved"
         ? r.can.export
@@ -880,12 +921,8 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
         : r.status === "exported" && r.can.markPaid
           ? {
               label: t("console.finance.payroll.run.markPaid"),
-              isPending: markPaid.isPending,
-              onPress: () =>
-                void act(
-                  () => markPaid.mutateAsync({ runId: r.id }),
-                  t("console.finance.payroll.toast.paid", { number: r.number }),
-                ),
+              isPending: runner.stateOf("mark-run-paid") === "working" || markPaid.isPending,
+              onPress: () => runPlaced("mark-run-paid"),
             }
           : undefined;
 
@@ -940,6 +977,7 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
       })}
     >
       <div className="space-y-6">
+        {runner.host}
         {r.status === "draft" && r.can.blocker ? (
           <Notice kind="info">{r.can.blocker}</Notice>
         ) : null}

@@ -25614,5 +25614,13 @@
   "console.money.r169.confirmLine": "المعدود {counted}، المتوقع {expected}.",
   "console.money.r169.confirmMatch": "العدّ يطابق النقد المتوقع.",
   "console.money.r169.confirmDiff": "الفرق {variance}، يُسجَّل بالسبب: {reason}",
-  "console.money.r169.confirmReview": "الفرق {variance} يتجاوز الحد. ينتظر الصندوق اعتماد شخص ثانٍ. السبب: {reason}"
+  "console.money.r169.confirmReview": "الفرق {variance} يتجاوز الحد. ينتظر الصندوق اعتماد شخص ثانٍ. السبب: {reason}",
+  "console.money.r165.subject": "كشف الرواتب {number}، {count, plural, zero {لا أحد} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+  "console.money.r165.payroll.addOn": "الرواتب إضافة مدفوعة وهي غير مشمولة في خطة هذه الأكاديمية. أضفها من سوق التطبيقات أو اختر خطة تتضمنها.",
+  "console.money.r165.receipt.open": "فتح الإيصال",
+  "console.money.r165.receipt.openA11y": "فتح الإيصال {name} في علامة تبويب جديدة",
+  "console.money.r165.approve.title": "الموافقة على المطالبة {number}",
+  "console.money.r165.approve.body": "الموافقة على {amount} لصالح {name}. سيُبلَّغ بالموافقة على مطالبته.",
+  "console.money.r165.approve.done": "تمت الموافقة على المطالبة {number}",
+  "console.money.r165.pay.done": "تم دفع المطالبة {number}"
 }

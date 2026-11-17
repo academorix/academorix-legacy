@@ -11,6 +11,7 @@ import {
 } from "@academorix/api";
 import {
   useDecideExpenses,
+  useFileDownloadUrl,
   useFileUpload,
   useExpenses,
   useFinanceSetup,
@@ -49,6 +50,8 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { FileLinkList } from "@/components/platform/files/file-link-list";
 import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
+import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -234,6 +237,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
           <Paperclip aria-hidden className="size-3.5" />
           <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>
+          <ReceiptScan fileId={e.receipt.fileId as Id<"file">} />
         </span>
       ) : (
         <span className="text-muted">{t("console.finance.expenses.none")}</span>
@@ -722,6 +726,49 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
   );
 }
 
+/** The receipt's scan as an icon and a word; a held-back file says why. */
+function ReceiptScan({ fileId }: { fileId: Id<"file"> }) {
+  const scan = useFileScan(fileId);
+  return <FileScanChip state={scan.state} />;
+}
+
+/** The signed link, only mounted once the file is clean. */
+function ReceiptOpen({ fileId, name }: { fileId: Id<"file">; name: string }) {
+  const t = useT();
+  const url = useFileDownloadUrl(fileId);
+  return url.data ? (
+    <a
+      aria-label={t("console.money.r165.receipt.openA11y", { name })}
+      className="type-small text-accent underline"
+      href={url.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {t("console.money.r165.receipt.open")}
+    </a>
+  ) : null;
+}
+
+/** The receipt in a claim: name, scan state in words, and a link that opens only a clean file. */
+function ReceiptPanel({ receipt }: { receipt: FileRef }) {
+  const t = useT();
+  const scan = useFileScan(receipt.fileId as Id<"file">);
+  const help = fileScanHelpKey(scan.state);
+  return (
+    <div className="space-y-1.5">
+      <p className="inline-flex flex-wrap items-center gap-2">
+        <Paperclip aria-hidden className="size-4" />
+        <span>{receipt.name}</span>
+        <FileScanChip state={scan.state} />
+        {scan.canOpen ? (
+          <ReceiptOpen fileId={receipt.fileId as Id<"file">} name={receipt.name} />
+        ) : null}
+      </p>
+      {help ? <p className="type-small text-muted">{t(help)}</p> : null}
+    </div>
+  );
+}
+
 // --- the page ---------------------------------------------------------------------------------------
 
 export function ExpensesView() {
@@ -836,6 +883,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   const decide = useDecideExpenses();
   const pay = usePayExpenses();
   const [rejecting, setRejecting] = useState(false);
+  const runner = useActionRunner();
   if (q.isError)
     return (
       <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
@@ -855,12 +903,57 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
         <p className="text-muted">{t("console.finance.expenses.detail.notFound")}</p>
       </ResourceDrawer>
     );
-  const approveIt = async () => {
-    const r = await runBulk(
-      () => decide.mutateAsync({ expenseIds: [e.id as ExpenseId], approve: true }),
-      "approved",
-    );
-    return r;
+  // Approving a claim tells the person who submitted it (`people`); paying it moves money to
+  // them or a vendor (`money`); rejecting asks for the reason in its own sheet (R1-11).
+  const claimActions: ActionDef<ExpenseView>[] = [
+    {
+      id: "approve-claim",
+      label: t("console.finance.expenses.action.approve"),
+      needs: "one",
+      cost: "people",
+      allowed: e.status === "submitted" && e.can.decide,
+      audience: () => 1,
+      confirm: ([x]) => ({
+        title: t("console.money.r165.approve.title", { number: x?.number ?? "" }),
+        body: t("console.money.r165.approve.body", {
+          amount: money(x!.total),
+          name: x?.submittedByName ?? "",
+        }),
+        confirmLabel: t("console.finance.expenses.action.approve"),
+        tone: "default",
+      }),
+      done: ([x]) => t("console.money.r165.approve.done", { number: x?.number ?? "" }),
+      run: ([x]) => decide.mutateAsync({ expenseIds: [x!.id as ExpenseId], approve: true }),
+    },
+    {
+      id: "reject-claim",
+      label: t("console.finance.expenses.action.reject"),
+      needs: "one",
+      cost: "people",
+      tone: "danger",
+      collects: true,
+      allowed: e.status === "submitted" && e.can.decide,
+      audience: () => 1,
+      run: () => setRejecting(true),
+    },
+    {
+      id: "pay-claim",
+      label:
+        e.payee.kind === "staff"
+          ? t("console.finance.expenses.action.markReimbursed")
+          : t("console.finance.expenses.action.markPaid"),
+      needs: "one",
+      cost: "money",
+      allowed: e.status === "approved" && e.can.pay,
+      amount: ([x]) => x?.total ?? null,
+      subject: ([x]) => x?.payee.name ?? "",
+      done: ([x]) => t("console.money.r165.pay.done", { number: x?.number ?? "" }),
+      run: ([x]) => pay.mutateAsync({ expenseIds: [x!.id as ExpenseId] }),
+    },
+  ];
+  const runClaim = (actionId: string) => {
+    const placed = placeActions(claimActions, "record", [e]).find((a) => a.id === actionId);
+    if (placed) void runner.run(placed, [e], { spot: "record", anchor: "menu" });
   };
   return (
     <>
@@ -872,7 +965,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
             ? {
                 label: t("console.finance.expenses.action.approve"),
                 isPending: decide.isPending,
-                onPress: () => void approveIt(),
+                onPress: () => runClaim("approve-claim"),
               }
             : e.status === "approved" && e.can.pay
               ? {
@@ -881,11 +974,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
                       ? t("console.finance.expenses.action.markReimbursed")
                       : t("console.finance.expenses.action.markPaid"),
                   isPending: pay.isPending,
-                  onPress: () =>
-                    void runBulk(
-                      () => pay.mutateAsync({ expenseIds: [e.id as ExpenseId] }),
-                      "paid",
-                    ),
+                  onPress: () => runClaim("pay-claim"),
                 }
               : undefined
         }
@@ -895,7 +984,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
                 {
                   label: t("console.finance.expenses.action.reject"),
                   variant: "danger-soft",
-                  onPress: () => setRejecting(true),
+                  onPress: () => runClaim("reject-claim"),
                 },
               ]
             : undefined
@@ -904,6 +993,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
         title={`${e.number} · ${money(e.total)}`}
       >
         <div className="space-y-6">
+          {runner.host}
           {e.status === "submitted" && e.can.blocker ? (
             <Notice kind="warning">{e.can.blocker}</Notice>
           ) : null}
@@ -945,11 +1035,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
           />
           <DrawerSection title={t("console.finance.expenses.detail.receipt")}>
             {e.receipt ? (
-              <p className="inline-flex items-center gap-1.5">
-                <Paperclip aria-hidden className="size-4" />
-                <span>{e.receipt.name}</span>
-                <span className="type-small text-muted">({e.receipt.fileId})</span>
-              </p>
+              <ReceiptPanel receipt={e.receipt} />
             ) : (
               <p className="text-muted">{t("console.finance.expenses.detail.noReceipt")}</p>
             )}

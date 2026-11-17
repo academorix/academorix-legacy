@@ -25614,5 +25614,13 @@
   "console.money.r169.confirmLine": "Посчитано {counted}, ожидалось {expected}.",
   "console.money.r169.confirmMatch": "Пересчёт совпадает с ожидаемой суммой.",
   "console.money.r169.confirmDiff": "Расхождение {variance}, записывается с причиной: {reason}",
-  "console.money.r169.confirmReview": "Расхождение {variance} превышает лимит. Кассу должен подтвердить второй сотрудник. Причина: {reason}"
+  "console.money.r169.confirmReview": "Расхождение {variance} превышает лимит. Кассу должен подтвердить второй сотрудник. Причина: {reason}",
+  "console.money.r165.subject": "Расчёт зарплаты {number}, {count, plural, one {# сотрудник} few {# сотрудника} many {# сотрудников} other {# сотрудника}}",
+  "console.money.r165.payroll.addOn": "Зарплата — платное дополнение, его нет в тарифе этой академии. Подключите его в магазине приложений или выберите тариф, где оно есть.",
+  "console.money.r165.receipt.open": "Открыть чек",
+  "console.money.r165.receipt.openA11y": "Открыть чек {name} в новой вкладке",
+  "console.money.r165.approve.title": "Одобрить заявку {number}",
+  "console.money.r165.approve.body": "Одобрить {amount} для {name}. Сотрудник получит уведомление об одобрении.",
+  "console.money.r165.approve.done": "Заявка {number} одобрена",
+  "console.money.r165.pay.done": "Заявка {number} оплачена"
 }

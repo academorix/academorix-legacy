@@ -25614,5 +25614,13 @@
   "console.money.r169.confirmLine": "Counted {counted}, expected {expected}.",
   "console.money.r169.confirmMatch": "The count matches the expected cash.",
   "console.money.r169.confirmDiff": "Difference {variance}, recorded with the reason: {reason}",
-  "console.money.r169.confirmReview": "Difference {variance} is over the limit. The till waits for a second person to sign it off. Reason: {reason}"
+  "console.money.r169.confirmReview": "Difference {variance} is over the limit. The till waits for a second person to sign it off. Reason: {reason}",
+  "console.money.r165.subject": "Pay run {number}, {count, plural, one {# person} other {# people}}",
+  "console.money.r165.payroll.addOn": "Payroll is an add-on and is not on this academy's plan. Add it from the Apps marketplace or choose a plan that includes it.",
+  "console.money.r165.receipt.open": "Open receipt",
+  "console.money.r165.receipt.openA11y": "Open receipt {name} in a new tab",
+  "console.money.r165.approve.title": "Approve claim {number}",
+  "console.money.r165.approve.body": "Approve {amount} for {name}. They are told the claim was approved.",
+  "console.money.r165.approve.done": "Claim {number} approved",
+  "console.money.r165.pay.done": "Claim {number} paid"
 }

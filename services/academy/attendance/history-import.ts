@@ -19,7 +19,7 @@ import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { MarkRow, RegisterRow, type Register as RegisterEntity } from "./entities";
-import { attendanceHistoryImported } from "./events";
+import { attendanceHistoryImported } from "./src/modules/attendance/events/events.event";
 import { getOrm } from "./orm";
 
 /*

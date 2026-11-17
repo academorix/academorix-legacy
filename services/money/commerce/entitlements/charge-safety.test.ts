@@ -7,7 +7,7 @@ import { commerce, settings, tenancy } from "~encore/clients";
 import type {
   AttendanceCorrectedV1,
   AttendanceRecordedV1,
-} from "../../../academy/attendance/events";
+} from "../../../academy/attendance/src/modules/attendance/events/events.event";
 import type { SessionBookingChangedV1 } from "../../../academy/scheduling/events";
 import { idem } from "../../../lib/testing";
 import { GuardianLinkRow } from "../../../academy/people/entities";

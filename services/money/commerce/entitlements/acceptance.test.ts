@@ -4,7 +4,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
-import type { AttendanceRecordedV1 } from "../../../academy/attendance/events";
+import type { AttendanceRecordedV1 } from "../../../academy/attendance/src/modules/attendance/events/events.event";
 import { idem } from "../../../lib/testing";
 import { systemActor, writeOp } from "../op";
 import { getOrm } from "../orm";

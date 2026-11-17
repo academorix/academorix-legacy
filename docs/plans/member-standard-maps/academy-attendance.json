@@ -11,16 +11,8 @@
       "to": "src/modules/attendance/functions/absence-streak.function.ts"
     },
     {
-      "from": "api.ts",
-      "to": "src/modules/attendance/actions/attendance.action.ts"
-    },
-    {
       "from": "credential-rules.ts",
       "to": "src/modules/attendance/functions/credential-rules.function.ts"
-    },
-    {
-      "from": "credentials.ts",
-      "to": "src/modules/attendance/actions/credentials.action.ts"
     },
     {
       "from": "demo-data.ts",
@@ -31,16 +23,8 @@
       "to": "src/database/seeders/demo-purge.seeder.ts"
     },
     {
-      "from": "entities.ts",
-      "to": "src/modules/attendance/models/entities.model.ts"
-    },
-    {
       "from": "events.ts",
       "to": "src/modules/attendance/events/events.event.ts"
-    },
-    {
-      "from": "history-import.ts",
-      "to": "src/modules/attendance/actions/history-import.action.ts"
     },
     {
       "from": "missed-rule.ts",
@@ -169,6 +153,11 @@
     "migrations/5_mark_observed_at.up.sql",
     "orm.ts",
     "service.declaration.ts",
-    "support-recorder.ts"
-  ]
+    "support-recorder.ts",
+    "entities.ts",
+    "history-import.ts",
+    "api.ts",
+    "credentials.ts"
+  ],
+  "keptAtRootForTheClient": ["entities.ts", "history-import.ts", "api.ts", "credentials.ts"]
 }

@@ -5,7 +5,7 @@ import {
   attendanceHistoryImported,
   attendanceSubmitted,
   type AttendanceHistoryImportedV1,
-} from "../../academy/attendance/events";
+} from "../../academy/attendance/src/modules/attendance/events/events.event";
 import {
   invoiceChanged,
   paymentAttemptRecorded,

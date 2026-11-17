@@ -13,7 +13,7 @@ import { APIError } from "encore.dev/api";
 import { describe, expect, it } from "vitest";
 import { commerce, people, settings, tenancy } from "~encore/clients";
 
-import type { AttendanceRecordedV1 } from "../../../academy/attendance/events";
+import type { AttendanceRecordedV1 } from "../../../academy/attendance/src/modules/attendance/events/events.event";
 import { AthleteRow, GuardianLinkRow } from "../../../academy/people/entities";
 import { getOrm as peopleOrm } from "../../../academy/people/orm";
 import { buildTestWorld, draft, linkFamily, linkedAthletes } from "../../../academy/people/testing";

@@ -10,6 +10,7 @@ import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { DeskPoster } from "@/components/front-desk/desk-poster";
 import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
 import { DeskStats } from "@/components/front-desk/desk-stats";
+import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -151,6 +152,15 @@ function SessionRoster({ s }: { s: ReceptionSession }) {
         <Text className="px-1 font-body text-sm text-muted" testID="frontDesk.offline">
           {t("mobile.offline.needsConnection")}
         </Text>
+      ) : null}
+      {s.arrivals.length === 0 ? (
+        <Empty
+          compact
+          pictogram="athlete"
+          testID="frontDesk.roster.empty"
+          title={t("mobile.desk.state.noArrivalsTitle")}
+          description={t("mobile.desk.state.noArrivalsDescription")}
+        />
       ) : null}
       <View className="gap-3" testID="frontDesk.roster">
         {s.arrivals.map((a) => (

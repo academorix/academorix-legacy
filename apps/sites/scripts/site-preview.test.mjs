@@ -397,6 +397,12 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.doesNotMatch(src, /window\.location\.reload\(\)/);
   assert.match(src, /send\("select", id\)/);
   assert.match(src, /send\("ready"\)/);
+  // Escape inside the frame goes to the console as the bare type (through the same `send`, so the
+  // same one origin): nothing of the key, the target or the page rides with it.
+  assert.match(
+    src,
+    /addEventListener\("keydown", function \(event\) \{\s*if \(event\.key !== "Escape" \|\| event\.defaultPrevented \|\| event\.isComposing\) return;\s*send\("academorix:escape"\);\s*\}\);/,
+  );
   // Co-editing marks (lead decision A3, additive): the console's "editing" message (section id,
   // letter-only initials, the editor's sentence), drawn as text nodes; an empty list clears them.
   assert.match(src, /else if \(data\.type === "editing"\) coedit\(data\.marks\);/);

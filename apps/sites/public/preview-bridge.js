@@ -20,6 +20,10 @@
 //   handle lives 60 s and reloading this address would ask with an expired one)
 //   preview → editor  { source: "academorix-preview", type: "ready" }
 //                     { source: "academorix-preview", type: "select", sectionId }
+//                     { source: "academorix-preview", type: "academorix:escape" }
+//   (an Escape key press made inside the frame: the frame is its own document, so the console never
+//   hears the key there; the editor treats it as its own Escape. No key code, no modifier, no text
+//   and no target: the press itself is all that is sent, to the same one origin as every message)
 (function () {
   "use strict";
 
@@ -164,6 +168,13 @@
     },
     true,
   );
+
+  // Escape inside the frame goes to the editor, nothing else of the key does. A press a menu or
+  // popover of the page already used (it closed, so the event was handled) stays in the page.
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    send("academorix:escape");
+  });
 
   // After a reload: the outline back where it was (the browser has restored the scroll).
   select(remembered());

@@ -13,6 +13,7 @@
 //   ADD CONSTRAINT / CHECK on an existing table every row is validated under a lock (NOT VALID is noted)
 //   CREATE INDEX without CONCURRENTLY on an existing table   blocks writes while it builds
 //   ALTER COLUMN ... DROP NOT NULL              old code may assume the value is there
+//   CREATE TRIGGER / INSERT ... SELECT on an existing table   a trigger fires on every row change; a bulk copy
 //   DROP POLICY                                  row-level security is looser until a replacement is created
 // "Existing table": not created by this file or by an earlier changed file of the same migrations folder.
 // Exit 0 always (advisory), except an un-allowed BLOCK statement. Not wired into CI yet.
@@ -256,6 +257,30 @@ export function analyse(sql, file, known = new Set()) {
       );
     if (
       (m = new RegExp(
+        String.raw`^CREATE (?:OR REPLACE )?(?:CONSTRAINT )?TRIGGER ${NAME}[\s\S]*? ON (${NAME})`,
+        "i",
+      ).exec(t)) &&
+      existing(m[1])
+    )
+      add(
+        s,
+        "WARN",
+        "create-trigger",
+        `creates a trigger on ${unq(m[1])}: it runs on every row change from now on`,
+      );
+    if (
+      (m = new RegExp(String.raw`^INSERT INTO (${NAME})`, "i").exec(t)) &&
+      /\bSELECT\b/i.test(t) &&
+      existing(m[1])
+    )
+      add(
+        s,
+        "WARN",
+        "insert-select",
+        `copies rows into ${unq(m[1])} with INSERT ... SELECT (time grows with the source)${bypass ? " (the file sets app.bypass_rls)" : ""}`,
+      );
+    if (
+      (m = new RegExp(
         String.raw`^CREATE (?:UNIQUE )?INDEX (?!CONCURRENTLY\b)(?:IF NOT EXISTS )?${NAME} ON (?:ONLY )?(${NAME})`,
         "i",
       ).exec(t)) &&
@@ -342,10 +367,22 @@ function main(argv) {
   const read = (f) => readFileSync(existsSync(f) ? f : join(root, f), "utf8");
   const { lines, code, blocked } = report(analyseFiles(files, read));
   for (const l of lines) console.log(l);
-  if (!quiet)
+  if (!quiet) {
+    let from = "";
+    if (!args.includes("--files"))
+      try {
+        const sha = execFileSync("git", ["rev-parse", "--short", base], {
+          cwd: root,
+          encoding: "utf8",
+        }).trim();
+        from = `against ${base} (${sha}): `;
+      } catch {
+        // an unknown ref already failed in the diff above
+      }
     console.log(
-      `check-migration-safety: ${files.length} migration file(s), ${lines.length} risky statement(s), ${blocked} blocked`,
+      `check-migration-safety: ${from}${files.length} migration file(s), ${lines.length} risky statement(s), ${blocked} blocked`,
     );
+  }
   return code;
 }
 

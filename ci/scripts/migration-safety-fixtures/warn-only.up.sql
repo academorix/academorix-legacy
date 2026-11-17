@@ -11,3 +11,6 @@ CREATE INDEX athletes_level_idx ON athletes (level);
 CREATE INDEX CONCURRENTLY athletes_age_idx ON athletes (age);
 ALTER TABLE athletes ALTER COLUMN nickname DROP NOT NULL;
 DROP POLICY IF EXISTS athletes_tenant ON athletes;
+CREATE TRIGGER athletes_bump AFTER UPDATE ON athletes FOR EACH ROW EXECUTE FUNCTION bump();
+INSERT INTO athletes_log (athlete_id) SELECT id FROM athletes;
+INSERT INTO athletes_log (athlete_id) VALUES (1);

@@ -88,6 +88,8 @@
     "catalog:fix": "node tools/scripts/catalogize.mjs",
     "catalog:check": "node tools/scripts/catalogize.mjs --check",
     "check:shared-logic": "node ci/scripts/check-shared-logic.mjs apps packages",
+    "check:pressables": "node ci/scripts/check-pressables.mjs apps/console/src apps/operator/src apps/web/app apps/web/components apps/sites/app apps/sites/components",
+    "check:pressables:test": "node --test ci/scripts/check-pressables.test.mjs",
     "check:shared-logic:test": "node --test ci/scripts/check-shared-logic.test.mjs",
     "check": "turbo run format:check lint typecheck"
   },

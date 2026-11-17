@@ -454,6 +454,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.video_analysis_ready",
+    category: "staff",
+    name: "Video analysis ready",
+    description: "The coach who started it: a match analysis is ready for review. No names",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.video_analysis_failed",
+    category: "staff",
+    name: "Video analysis not finished",
+    description: "The coach who started it: the analysis could not finish. No detail",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "schedule.private_session_update",
     category: "schedule",
     name: "Private session update",
@@ -614,6 +630,14 @@ export const STAFF_TEMPLATE_COPY: Record<
       title: "تم الإبلاغ عن رسالة",
       body: "هناك رسالة مُبلَّغ عنها بانتظار المراجعة.",
     },
+    video_analysis_ready: {
+      title: "تحليل الفيديو جاهز",
+      body: "تحليل المباراة جاهز لمراجعتك.",
+    },
+    video_analysis_failed: {
+      title: "لم يكتمل تحليل الفيديو",
+      body: "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -646,6 +670,14 @@ export const STAFF_TEMPLATE_COPY: Record<
     message_reported: {
       title: "Жалоба на сообщение",
       body: "На сообщение пожаловались: его нужно проверить.",
+    },
+    video_analysis_ready: {
+      title: "Видеоанализ готов",
+      body: "Анализ матча готов к вашей проверке.",
+    },
+    video_analysis_failed: {
+      title: "Видеоанализ не завершён",
+      body: "Не удалось завершить анализ. Откройте матч и повторите попытку.",
     },
   },
 };

@@ -4,6 +4,7 @@ import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { noticeCoach } from "./analysis-notice.function";
 import { authAs } from "../../lib/synthetic-auth";
 import { videoAllowance, type VideoReleaseReason } from "./allowance";
 import type { BatchClient, BatchJobView } from "./batch-client";
@@ -114,21 +115,34 @@ async function settleJob(
   jobId: string,
   outcome: { ok: true } | { ok: false; errorCode: string; reason: VideoReleaseReason },
 ): Promise<void> {
-  const job = await inTenant(tenantId, async (em) => {
+  // `failedNow` is set only when this call moved the job from queued / running to failed (a replay,
+  // the poll after a callback, or a job `ingestResult` already failed, moves nothing and tells
+  // nobody).
+  const settled = await inTenant(tenantId, async (em) => {
     const j = await em.findOne(VideoJobRow, { id: jobId as never });
     if (!j) return null;
+    let failedNow: { matchId: string; fixtureId: string } | null = null;
     if (!outcome.ok && (j.status === "queued" || j.status === "running")) {
       j.status = "failed";
       j.errorCode = outcome.errorCode;
       j.finishedAt = new Date();
       const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
       if (m && m.status === "processing") m.status = "failed";
+      if (m) failedNow = { matchId: m.id as string, fixtureId: m.fixtureId as string };
     }
     j.rosterSnapshot = null;
     await em.flush();
-    return j;
+    return { job: j, failedNow };
   });
-  if (!job) return;
+  if (!settled) return;
+  const { job, failedNow } = settled;
+  if (failedNow)
+    await noticeCoach(starterCaller(tenantId, job), {
+      jobId,
+      outcome: "failed",
+      startedBy: job.startedBy ?? null,
+      ...failedNow,
+    });
   // Whatever the outcome, the job's objects go now (the sweep confirms it later).
   await files.removeVideoJobOutputs({ tenantId, jobId }).catch((e) =>
     warn("video: job outputs not removed yet", {

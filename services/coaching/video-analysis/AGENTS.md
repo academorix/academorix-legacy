@@ -84,6 +84,12 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   reserved after `ai.admitExternal` (switches only for `video.analysis`), settled when the result
   loads, released on failure, timeout or deletion. The fake runner is never metered. Its GPU seconds
   stay on the job for cost tracking; they are never metered into Sidekick credits.
+- **The coach hears when an analysis settles** (`analysis-notice.function.ts`): staff kinds
+  `video_analysis_ready` / `video_analysis_failed` (in-app + push, ids only), sent only to the coach
+  who started the job (`VideoJobRow.startedBy`), once per job and outcome (dedupe key
+  `video-analysis:<job>:<outcome>:<user>`), from `ingestResult` (ready), `failJob` and `settleJob`
+  (failed, only when it moved the job out of queued / running). Best effort, never fails the job.
+  The copy is kind-only: no child, team, opponent, count or error detail.
 - Tenant and scope come from the session; the coach check is competition's answer
   (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
 - **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag

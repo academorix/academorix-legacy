@@ -614,7 +614,10 @@ export function VisitChecklistScreen({ session }: { session: OversightSession })
   const { t, text } = useI18n();
   const { inspectionId = "" } = useParams();
   const view = useVisitView(inspectionId);
-  const pack = useVisitPackView(inspectionId);
+  // The pack is read for the visit's inspector and for the officials who review visits; the others see the older rows.
+  const pack = useVisitPackView(
+    session.can.conductInspections || session.can.reviewVisits ? inspectionId : "",
+  );
   const outbox = useOutbox();
   // An inspector's writes go through the outbox: the page waits until it has read the device's storage.
   const waiting = session.can.conductInspections && !outbox.ready;

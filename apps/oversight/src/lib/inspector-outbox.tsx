@@ -720,7 +720,7 @@ export function useVisitPackView(inspectionId: string): PackView {
       } satisfies KeptVisitPack)
       .catch(() => undefined);
   }, [host, inspectionId, live.data, live.dataUpdatedAt]);
-  return kept(
+  const view = kept(
     live,
     host
       ? kept_ === undefined
@@ -730,6 +730,8 @@ export function useVisitPackView(inspectionId: string): PackView {
           : null
       : null,
   );
+  // No visit named: the read is switched off and there is nothing to wait for (a disabled query stays "pending").
+  return inspectionId ? view : { ...view, isPending: false };
 }
 
 /**

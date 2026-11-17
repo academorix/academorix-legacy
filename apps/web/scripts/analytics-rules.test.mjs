@@ -1,0 +1,464 @@
+/**
+ * Guardrail for AGENTS.md rule 15 (analytics, errors, no third-party script), the parts that can be
+ * checked by reading the sources and by running the tracker in memory:
+ *   1. Every event name the landing sends (`track("x", ...)`, `capture("x", ...)`, the page and screen
+ *      hooks, the consent banner) is in the event catalogue `ACADEMORIX_EVENTS` of `@academorix/analytics`;
+ *      its property keys are declared for that event and none looks like personal data; a literal given
+ *      to an enum property is one of its values. Counts are asserted, so an empty scan cannot pass.
+ *   2. The consent gate holds: with the package's own tracker an analytics provider receives nothing
+ *      before an answer or after a "reject all", and receives events after "accept all"; the landing's
+ *      tracker is built on the catalogue and a consent store, and its page views go through
+ *      `maskPrivatePath`.
+ *   3. Static `data-cta` ids (the `target` of the one delegated `click`) are label-safe: nothing
+ *      `scrubLabel` would redact, no address or number in them.
+ *   4. No `next/script`, `<script src>` or third-party analytics host in `app/` and `components/`
+ *      outside the allow list below (each entry with its reason); every `<script>` and
+ *      `dangerouslySetInnerHTML` is in the allow list too; inline scripts hold no URL.
+ *   5. `@sentry/*` is imported only by `lib/error-reporting.ts`; `Sentry.` and `captureException`
+ *      are not used anywhere else; no component or route handler reports through `console.error`
+ *      except the listed server log lines.
+ *
+ * No network, no browser. Run: `pnpm --filter @academorix/web test`.
+ */
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PKG = resolve(WEB, "../../packages/figentra/analytics/src");
+
+const analytics = await import("@academorix/analytics");
+const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
+const { maskPrivatePath } = await import("../lib/recognition/private-path.ts");
+
+/* ------------------------------------------------------------------------------------ sources */
+
+const SKIP_DIRS = new Set(["node_modules", ".next", ".open-next", ".turbo"]);
+/** Words, not code: the content documents and dictionaries mention "analytics" in sentences. */
+const SKIP_PREFIX = ["lib/marketing/content/", "lib/marketing/live-shots/"];
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name)) continue;
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (/\.(ts|tsx)$/.test(name) && !name.endsWith(".d.ts")) out.push(full);
+  }
+  return out;
+}
+
+/** `{ rel, text }` for every landing source file (app, components, lib, and the root `.ts` files). */
+const FILES = [
+  ...["app", "components", "lib"].flatMap((d) => walk(join(WEB, d))),
+  ...readdirSync(WEB)
+    .filter((n) => /\.tsx?$/.test(n) && !n.endsWith(".d.ts"))
+    .map((n) => join(WEB, n)),
+]
+  .map((full) => ({ rel: relative(WEB, full), text: readFileSync(full, "utf8") }))
+  .filter((f) => !SKIP_PREFIX.some((p) => f.rel.startsWith(p)));
+
+const inDirs = (...dirs) => FILES.filter((f) => dirs.some((d) => f.rel.startsWith(`${d}/`)));
+const line = (text, index) => text.slice(0, index).split("\n").length;
+
+/** The text between the brace at `open` and its match, and the text after the match. */
+function braceBlock(text, open) {
+  let depth = 0;
+  let quote = null;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "{" || c === "(" || c === "[") depth++;
+    else if (c === "}" || c === ")" || c === "]") {
+      depth--;
+      if (depth === 0) return text.slice(open + 1, i);
+    }
+  }
+  return text.slice(open + 1);
+}
+
+/** Depth-one entries of an object literal body: `{ key, literal }` (literal only for string values). */
+function topLevelEntries(body) {
+  const entries = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  const flush = (end) => {
+    const part = body.slice(start, end).trim();
+    start = end + 1;
+    if (!part || part.startsWith("...")) return;
+    const m = /^(?:"([^"]+)"|'([^']+)'|([A-Za-z_$][\w$]*))\s*(?::\s*([\s\S]*))?$/.exec(part);
+    if (!m) return;
+    const key = m[1] ?? m[2] ?? m[3];
+    const value = m[4]?.trim();
+    const lit = value ? /^["']([^"']*)["']$/.exec(value) : null;
+    entries.push({ key, literal: lit ? lit[1] : undefined });
+  };
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if ("{([".includes(c)) depth++;
+    else if ("})]".includes(c)) depth--;
+    else if (c === "," && depth === 0) flush(i);
+  }
+  flush(body.length);
+  return entries;
+}
+
+/* ----------------------------------------------------------------------------- 1. the catalogue */
+
+/** Every `track("name", {...})` / `capture("name", ...)` in the landing's sources. */
+function findCalls() {
+  const calls = [];
+  const re = /(?<![\w$])(?:track|capture)\(\s*(["'`])([^"'`]+)\1\s*(?:,\s*(\{)?)?/g;
+  for (const f of FILES) {
+    for (const m of f.text.matchAll(re)) {
+      const entries = m[3] ? topLevelEntries(braceBlock(f.text, m.index + m[0].length - 1)) : [];
+      calls.push({ name: m[2], file: f.rel, line: line(f.text, m.index), entries });
+    }
+  }
+  return calls;
+}
+
+/** Events sent by a hook or a component of the package rather than by a literal call. */
+function implicitEvents() {
+  const found = new Map();
+  const add = (name, file) => found.set(`${name}@${file}`, { name, file });
+  for (const f of FILES) {
+    if (/\buseTrackPage\(/.test(f.text)) add("page_view", f.rel);
+    if (/\buseTrackScreen\(/.test(f.text)) add("screen_view", f.rel);
+    if (/\.page\(/.test(f.text) && /analytics/i.test(f.text)) add("page_view", f.rel);
+    if (/\b(useConsent|ConsentBanner)\b/.test(f.text)) add("consent_updated", f.rel);
+  }
+  return [...found.values()];
+}
+
+describe("events the landing sends are in the catalogue", () => {
+  const calls = findCalls();
+  const implicit = implicitEvents();
+
+  it("finds the landing's calls (not vacuous)", () => {
+    assert.ok(Object.keys(ACADEMORIX_EVENTS).length > 10, "the catalogue is not empty");
+    assert.ok(calls.length >= 2, `found ${calls.length} literal track calls`);
+    assert.ok(implicit.length >= 2, `found ${implicit.length} hook or banner events`);
+    const names = new Set([...calls.map((c) => c.name), ...implicit.map((i) => i.name)]);
+    for (const known of ["click", "funnel_step", "page_view", "consent_updated"])
+      assert.ok(names.has(known), `the scan sees ${known}`);
+  });
+
+  it("every event name found in source is catalogued", () => {
+    for (const c of calls)
+      assert.ok(
+        c.name in ACADEMORIX_EVENTS,
+        `${c.file}:${c.line} sends "${c.name}", not in the catalogue`,
+      );
+    for (const i of implicit)
+      assert.ok(i.name in ACADEMORIX_EVENTS, `${i.file} sends "${i.name}", not in the catalogue`);
+  });
+
+  it("the package sends consent_updated and the page and screen events itself", () => {
+    const ctx = readFileSync(join(PKG, "react/context.tsx"), "utf8");
+    assert.match(ctx, /track\("consent_updated"/);
+    const tracker = readFileSync(join(PKG, "core/tracker.ts"), "utf8");
+    assert.match(tracker, /send\("page_view"/);
+    assert.match(tracker, /send\("screen_view"/);
+  });
+
+  it("each call's properties are declared for its event, none is personal data, enum literals are values", () => {
+    let checked = 0;
+    for (const c of calls) {
+      const spec = ACADEMORIX_EVENTS[c.name];
+      for (const { key, literal } of c.entries) {
+        const where = `${c.file}:${c.line} ${c.name}.${key}`;
+        assert.ok(key in spec, `${where} is not a declared property`);
+        assert.ok(!PII_KEY_PATTERN.test(key), `${where} looks like personal data`);
+        if (literal !== undefined && spec[key].type === "enum")
+          assert.ok(
+            spec[key].values.includes(literal),
+            `${where}: "${literal}" is not an enum value`,
+          );
+        checked++;
+      }
+    }
+    assert.ok(checked >= 4, `checked ${checked} properties`);
+  });
+
+  it("no call's property block names a value that is a form field, an address, a number or a token", () => {
+    const sensitive =
+      /\b(email|phone|mobile|password|token|message|firstName|lastName|fullName|values)\b/;
+    for (const f of FILES) {
+      for (const m of f.text.matchAll(
+        /(?<![\w$])(?:track|capture)\(\s*["'`][^"'`]+["'`]\s*,\s*(\{)/g,
+      )) {
+        const block = braceBlock(f.text, m.index + m[0].length - 1);
+        assert.ok(
+          !sensitive.test(block),
+          `${f.rel}:${line(f.text, m.index)} passes a sensitive-looking identifier to track()`,
+        );
+      }
+    }
+  });
+});
+
+/* ----------------------------------------------------------------------------- 2. consent gate */
+
+describe("analytics only after consent", () => {
+  const sent = [];
+  const build = () => {
+    const provider = { id: "p", category: "analytics", track: (e) => sent.push(e) };
+    const ads = { id: "a", category: "advertising", track: () => undefined };
+    const consent = analytics.createConsentStore({ storage: analytics.memoryConsentStorage() });
+    sent.length = 0;
+    return {
+      a: analytics.createAnalytics({
+        catalog: ACADEMORIX_EVENTS,
+        adapters: [provider, ads],
+        consent,
+      }),
+      consent,
+    };
+  };
+
+  it("sends nothing before an answer, nothing after reject all, and events after accept all", () => {
+    const { a, consent } = build();
+    a.track("click", { target: "cta.home" });
+    a.page("/pricing");
+    assert.equal(sent.length, 0, "unanswered: nothing is delivered");
+    consent.dispatch({ type: "reject_all" });
+    a.track("click", { target: "cta.home" });
+    assert.equal(sent.length, 0, "rejected: nothing is delivered");
+    consent.dispatch({ type: "accept_all" });
+    a.track("click", { target: "cta.home" });
+    assert.ok(sent.length >= 1, "accepted: events are delivered");
+    assert.equal(sent[0].name, "click");
+  });
+
+  it("an undeclared property and an undeclared event never reach a provider", () => {
+    const { a, consent } = build();
+    consent.dispatch({ type: "accept_all" });
+    a.track("click", { target: "x", email: "a@b.co" });
+    a.track("not_in_the_catalogue", {});
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].props.email, undefined);
+    assert.ok(sent[0].dropped.includes("email"));
+  });
+
+  it("the landing's tracker uses the catalogue and a consent store, and masks private paths", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    assert.match(src, /catalog:\s*ACADEMORIX_EVENTS/);
+    assert.match(src, /consent:\s*createConsentStore\(/);
+    assert.match(src, /replayBlockedRoutes:\s*\[\/\.\*\/\]/, "the landing never records replay");
+    assert.match(src, /useTrackPage\(path \? maskPrivatePath\(path\) : path\)/);
+  });
+
+  it("a certificate number and a QR token never reach analytics as a path", () => {
+    assert.equal(maskPrivatePath("/c/AbC123xyz"), "/c/:token");
+    assert.equal(maskPrivatePath("/ar/check/ELT-2026-0481"), "/ar/check/:number");
+  });
+});
+
+/* ------------------------------------------------------------------------- 3. data-cta targets */
+
+describe("click targets carry no personal data", () => {
+  it("every static data-cta id and track prop is label-safe", () => {
+    const ids = [];
+    for (const f of FILES) {
+      for (const m of f.text.matchAll(/data-cta="([^"]+)"|(?<![\w-])track="([^"]+)"/g)) {
+        const lineText = f.text.split("\n")[line(f.text, m.index) - 1].trim();
+        if (/^(\*|\/\/|\/\*)/.test(lineText)) continue; // a comment that shows the attribute
+        ids.push({ id: m[1] ?? m[2], at: `${f.rel}:${line(f.text, m.index)}` });
+      }
+    }
+    assert.ok(ids.length >= 10, `found ${ids.length} static click ids`);
+    for (const { id, at } of ids) {
+      assert.notEqual(
+        scrubLabel(id),
+        REDACTED,
+        `${at}: "${id}" would be redacted (an address or a number)`,
+      );
+      assert.ok(id.length <= 80, `${at}: "${id}" is longer than a label`);
+      assert.match(id, /^[a-z0-9][a-z0-9._-]*$/i, `${at}: "${id}" is not a stable code`);
+    }
+  });
+});
+
+/* -------------------------------------------------------------------- 4. no third-party script */
+
+/** Files that may render a script, with the reason. A new entry needs an owner decision. */
+const SCRIPT_ALLOW = {
+  "components/land/util/json-ld.tsx":
+    "JSON-LD (application/ld+json): data for search engines, no code, no URL fetched",
+  "components/land/sections/sports/sections.tsx":
+    "JSON-LD (FAQ page) of repo-owned words, `<` escaped",
+  "components/land/shell/announcement-bar.tsx":
+    "inline first-paint script of our own: reads one localStorage key to hide a closed bar; no URL",
+  "components/land/sections/demo/booking.tsx":
+    "inline first-paint script of our own: marks the wrapper with `?plan=` (letters and digits only); no URL",
+  "components/land/kit/live-shot.tsx":
+    "not a script: repo-owned markup of a design shot (scripts and handlers removed at generation), rendered inert",
+  "components/pay/pay-form.tsx":
+    "Stripe.js (`next/script`, https://js.stripe.com/v3/): the payment processor's required library, only on the token pay page, never analytics",
+};
+const SCRIPT_URL_ALLOW = {
+  "components/pay/pay-form.tsx": ["https://js.stripe.com/"],
+};
+/** Hosts of analytics, ad and tracking vendors: never written into app or component code. */
+const THIRD_PARTY_HOSTS =
+  /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|snap\.licdn\.com/i;
+
+describe("no third-party script in app and components", () => {
+  const scoped = inDirs("app", "components");
+
+  it("scans the tree (not vacuous)", () => {
+    assert.ok(scoped.length > 200, `scanned ${scoped.length} files`);
+    assert.ok(
+      scoped.some((f) => /dangerouslySetInnerHTML/.test(f.text)),
+      "the scan sees the JSON-LD helper",
+    );
+  });
+
+  it("a script, next/script or raw HTML only where the allow list says, each with a reason", () => {
+    const hits = new Set();
+    for (const f of scoped) {
+      if (
+        /<script\b|<Script\b|from "next\/script"|dangerouslySetInnerHTML|createElement\(\s*["']script["']\s*\)/.test(
+          f.text,
+        )
+      ) {
+        // The comment in providers.tsx only describes the theme provider's own script.
+        if (f.rel === "app/providers.tsx") continue;
+        hits.add(f.rel);
+      }
+    }
+    for (const rel of hits)
+      assert.ok(
+        rel in SCRIPT_ALLOW,
+        `${rel} renders a script or raw HTML and is not in the allow list`,
+      );
+    for (const rel of Object.keys(SCRIPT_ALLOW)) {
+      assert.ok(
+        hits.has(rel),
+        `${rel} is in the allow list but no longer needs it: remove the entry`,
+      );
+      assert.ok(SCRIPT_ALLOW[rel].length > 20, `${rel} needs a real reason`);
+    }
+  });
+
+  it("next/script and a script src are only the allow-listed ones", () => {
+    const withNextScript = scoped
+      .filter((f) => /from "next\/script"/.test(f.text))
+      .map((f) => f.rel);
+    assert.deepEqual(withNextScript, ["components/pay/pay-form.tsx"]);
+    const pay = scoped.find((f) => f.rel === "components/pay/pay-form.tsx").text;
+    const srcs = [...pay.matchAll(/<Script[^>]*?\bsrc="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(srcs, ["https://js.stripe.com/v3/"]);
+    for (const src of srcs)
+      assert.ok(SCRIPT_URL_ALLOW["components/pay/pay-form.tsx"].some((p) => src.startsWith(p)));
+    for (const f of scoped)
+      assert.ok(!/<script\b[^>]*\bsrc=/.test(f.text), `${f.rel}: a <script src> is not allowed`);
+  });
+
+  it("no analytics, ad or tracking host is written into app, components or lib", () => {
+    for (const f of [...scoped, ...inDirs("lib")]) {
+      const m = THIRD_PARTY_HOSTS.exec(f.text);
+      assert.ok(!m, `${f.rel}:${m ? line(f.text, m.index) : 0} names ${m?.[0]}`);
+    }
+  });
+
+  it("the inline scripts of our own hold no URL", () => {
+    const bar = scoped.find((f) => f.rel === "components/land/shell/announcement-bar.tsx").text;
+    const barScript = bar.slice(
+      bar.indexOf("const hideIfClosed"),
+      bar.indexOf("return (", bar.indexOf("const hideIfClosed")),
+    );
+    assert.ok(barScript.length > 100);
+    assert.doesNotMatch(barScript, /https?:|\/\/[a-z]/i);
+    const booking = scoped.find((f) => f.rel === "components/land/sections/demo/booking.tsx").text;
+    const planScript = /const PLAN_SCRIPT =\s*([^;]+);/.exec(booking)?.[1] ?? "";
+    assert.ok(planScript.length > 50);
+    assert.doesNotMatch(planScript, /https?:|\/\/[a-z]/i);
+  });
+
+  it("every JSON-LD script is application/ld+json and escapes `<`", () => {
+    for (const rel of [
+      "components/land/util/json-ld.tsx",
+      "components/land/sections/sports/sections.tsx",
+    ]) {
+      const text = scoped.find((f) => f.rel === rel).text;
+      assert.match(text, /type="application\/ld\+json"/, rel);
+      assert.match(text, /replace\(\/<\/g, "\\\\u003c"\)/, rel);
+    }
+  });
+});
+
+/* ------------------------------------------------------------------------------ 5. error reports */
+
+describe("errors are reported only through lib/error-reporting.ts", () => {
+  it("only the reporter imports @sentry/* or calls Sentry", () => {
+    const reporter = FILES.find((f) => f.rel === "lib/error-reporting.ts");
+    assert.ok(
+      reporter && /from "@sentry\/react"/.test(reporter.text),
+      "the scan sees the reporter",
+    );
+    assert.match(reporter.text, /captureException/);
+    const others = FILES.filter((f) => f.rel !== "lib/error-reporting.ts");
+    assert.ok(others.length > 200);
+    for (const f of others) {
+      assert.ok(!/@sentry\//.test(f.text), `${f.rel} imports Sentry directly`);
+      assert.ok(!/\bSentry\./.test(f.text), `${f.rel} calls Sentry directly`);
+      assert.ok(
+        !/\b(captureException|captureMessage)\b/.test(f.text),
+        `${f.rel} captures an exception directly`,
+      );
+    }
+  });
+
+  it("the three error boundaries report through reportError", () => {
+    const callers = FILES.filter(
+      (f) => /\breportError\(/.test(f.text) && f.rel !== "lib/error-reporting.ts",
+    ).map((f) => f.rel);
+    for (const rel of [
+      "app/global-error.tsx",
+      "app/[locale]/resources/error.tsx",
+      "components/land/states/route-error.tsx",
+    ])
+      assert.ok(callers.includes(rel), `${rel} reports through reportError`);
+  });
+
+  it("the reporter scrubs the user, the request and private paths", () => {
+    const src = FILES.find((f) => f.rel === "lib/error-reporting.ts").text;
+    assert.match(src, /sendDefaultPii:\s*false/);
+    assert.match(src, /delete event\.user/);
+    assert.match(src, /maskPrivateUrl|maskPrivatePath/);
+    assert.match(src, /tracesSampleRate:\s*0/);
+  });
+
+  it("console.error is not used as reporting in components or pages", () => {
+    // Server log lines (Cloudflare logs, as the reporter's header says), no personal data in them.
+    const allow = {
+      "app/api/revalidate/route.ts": "a failed Sanity revalidate webhook, logged on the server",
+    };
+    for (const f of inDirs("app", "components")) {
+      if (!/console\.error\(/.test(f.text)) continue;
+      assert.ok(f.rel in allow, `${f.rel} uses console.error as reporting`);
+    }
+    for (const rel of Object.keys(allow))
+      assert.ok(
+        FILES.some((f) => f.rel === rel && /console\.error\(/.test(f.text)),
+        `${rel}: stale allow entry`,
+      );
+  });
+});

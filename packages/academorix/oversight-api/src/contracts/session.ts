@@ -270,6 +270,16 @@ export interface Capabilities {
   sitOnAppeals: boolean;
   /** Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain). */
   logCalls: boolean;
+  /**
+   * The office's side of visits: the review queue, a visit's timeline, the exceptions inbox (place
+   * decisions, start approvals, help requests, an immediate measure's second person), bound devices
+   * and rebinds. The supervisor right; `planInspections` does not imply it.
+   */
+  reviewVisits: boolean;
+  /** Plan, extend and reveal mystery visits. Restricted: not implied by `planInspections`. */
+  planMysteryVisits: boolean;
+  /** Decide that a place that appears permanently closed is closed (a licensing officer; never automatic). */
+  decideClosures: boolean;
 }
 
 export interface SessionOfficial {

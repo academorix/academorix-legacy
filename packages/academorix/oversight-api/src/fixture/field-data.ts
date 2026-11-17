@@ -73,7 +73,7 @@ export const PACK_ITEMS: readonly PackItem[] = [
 export const packItem = (key: string) => PACK_ITEMS.find((i) => i.key === key)!;
 
 /** The sample of items a follow-up takes beside the open findings it re-checks. */
-const FOLLOW_UP_SAMPLE: readonly string[] = [
+export const FOLLOW_UP_SAMPLE: readonly string[] = [
   "trade_licence",
   "insurance",
   "background_checks",
@@ -296,7 +296,19 @@ export interface StoredFinding {
   what: string;
   photos: string[];
   photoFileIds?: string[];
+  /** A finding outside the checklist: `itemId` is made up (`extra_<n>`) and the standard is the inspector's pick. */
+  outsideChecklist?: boolean;
+  standardKey?: string;
+  /** The inspector picked "Other": the supervisor places it. */
+  needsPlacing?: boolean;
+  severitySource?: "pack" | "raised";
+  fixedWhileThere?: boolean;
+  academyTold?: boolean;
+  space?: { x: number; y: number };
 }
+
+/** The standard a finding outside the checklist takes until the supervisor places it. */
+export const UNPLACED_STANDARD = "facilities.last_inspection_result";
 
 /** A visit as the demo carried it out. It is laid over the sample world's own state. */
 export interface StoredFieldVisit {
@@ -472,19 +484,19 @@ export function correctiveActions(
     const items = visitItems(visit);
     for (const f of stored!.findings) {
       const it = items.find((i) => i.id === f.itemId);
-      if (!it) continue;
+      if (!it && !f.outsideChecklist) continue;
       raised.push({
         id: `ca_${f.id}`,
         serial: serialOf(raised.length),
         academy: visit.academy,
-        title: `item.${it.key}`,
+        title: it ? `item.${it.key}` : "outside_checklist",
         severity: f.severity,
         raisedOn: LOCAL_TODAY,
         replyBy: addDays(LOCAL_TODAY, REPLY_DAYS[f.severity]),
         status: "waiting",
         seedStatus: null,
         inspector: visit.inspector,
-        standard: it.standard,
+        standard: it ? it.standard : (f.standardKey ?? UNPLACED_STANDARD),
         fromInspection: visit.id,
         what: f.what,
         photos: f.photos,

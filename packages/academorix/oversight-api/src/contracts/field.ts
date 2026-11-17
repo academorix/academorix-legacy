@@ -14,6 +14,11 @@ import type {
 } from "./common";
 import type { ScanState } from "./files";
 import type { InspectionRow } from "./inspections";
+import type { ChecklistPackRef, PlaceKind } from "./checklist-packs";
+import type { Representative } from "./handshake";
+import type { AssuranceLevel, StampPlaceState } from "./presence";
+import type { VisitKind } from "./visit-kinds";
+import type { VisitModeState } from "./visit-mode";
 
 /*
  * INSPECTIONS domain, in the field: an inspector's day as a route, the visit's checklist on the
@@ -67,6 +72,8 @@ export interface RouteStop {
   legBefore?: RouteLeg;
   /** The caller may open the visit's checklist. */
   canOpenChecklist: boolean;
+  /** The visit was taken from this inspector (cannot make it, a conflict, the office): "Reassigned at 10:42". */
+  reassignedAt?: IsoDateTime;
 }
 
 export interface InspectorRoute {
@@ -155,6 +162,23 @@ export interface VisitFinding {
   photoList: readonly VisitPhoto[];
   /** The corrective action it became, once the report was sent. */
   correctiveActionId?: string;
+  /** A finding outside the checklist: `itemId` is a made-up id (`extra_<n>`) and there is no item. */
+  outsideChecklist?: boolean;
+  /** Where the severity came from: the pack's default, or the inspector raised it (never lowered). */
+  severitySource?: "pack" | "raised";
+  fixedWhileThere?: boolean;
+  academyTold?: boolean;
+  /** A pin on the venue's plan, where the academy has one (0 to 1 across and down). */
+  space?: { x: number; y: number };
+  /** The inspector picked "Other" for a finding outside the checklist: the supervisor places it. */
+  needsPlacing?: boolean;
+}
+
+/** The inspector's "I was offered and accepted nothing", or what was offered (role only, short text). */
+export interface IntegrityLine {
+  offered: "none" | "declared";
+  /** 1 to 300 characters, never a person; only with `declared`. */
+  declaration?: string;
 }
 
 export interface VisitReport {
@@ -164,6 +188,14 @@ export interface VisitReport {
   closes: readonly string[];
   signature: "signed" | "declined";
   representativeNote?: string;
+  /** What the academy did at the close: `received`, `declined` or `refused` to sign. */
+  receipt?: "received" | "declined" | "refused";
+  representative?: Representative;
+  /** How strong the proof behind the receipt is: `hand_phone` when signed on the inspector's phone (flagged). */
+  assurance?: AssuranceLevel;
+  integrity?: IntegrityLine;
+  /** The stamp that closed the visit. */
+  closeStampId?: string;
 }
 
 /** How long an academy has to reply to a finding of each severity. */
@@ -205,6 +237,27 @@ export interface VisitChecklist {
   /** Why the caller cannot start it yet, when they could otherwise. */
   startBlocked?: "not_today";
   report?: VisitReport;
+  /** The kind of visit, in the nine of `VISIT_KINDS` (`inspection.kind` is the older vocabulary). */
+  visitKind?: VisitKind;
+  /** The pack snapshot the visit pinned: answers are keyed `(pack.packVersionId, itemId)`. */
+  pack?: ChecklistPackRef;
+  /** Visit mode: not started, active, paused or closed. */
+  mode?: VisitModeState["mode"];
+  /** The proof of presence: whether the lock is on, what the place is, and what the start stamp said. */
+  presence?: {
+    lock: "on" | "off";
+    placeKind: PlaceKind;
+    startAllowed: boolean;
+    stampId?: string;
+    place?: StampPlaceState;
+  };
+  /** The visit was taken from its inspector. */
+  reassignedAt?: IsoDateTime;
+  /** The handshake with the academy at the start and at the close. */
+  handshake?: {
+    start: "not_started" | "confirmed" | "skipped" | "refused";
+    close: "not_started" | "confirmed" | "skipped" | "refused";
+  };
 }
 
 export interface AnswerChecklistItemInput extends Idempotent {
@@ -226,18 +279,53 @@ export interface AnswerChecklistItemInput extends Idempotent {
 
 export interface RecordFindingInput extends Idempotent {
   inspectionId: string;
-  itemId: string;
-  severity: FindingSeverity;
+  /** The item the finding is on. Absent for a finding outside the checklist (then `standardKey` is needed). */
+  itemId?: string;
+  /**
+   * Absent: the pack's severity for the item. When sent with `packVersionId` it can only raise the pack's
+   * (`invalid_argument` at `severity` for a lower one); without `packVersionId` the older rule holds
+   * (the inspector chooses).
+   */
+  severity?: FindingSeverity;
   what: string;
   photos?: readonly string[];
   /** Uploaded photos, as for `AnswerChecklistItemInput`. */
   photoFileIds?: readonly string[];
+  /** The standard a finding outside the checklist belongs to (`OVERSIGHT_TEXT_KEYS.standard`), or `other` for the supervisor to place. */
+  standardKey?: string;
+  /** A pin on the venue's plan, 0 to 1 across and down. */
+  space?: { x: number; y: number };
+  /** "Fixed while I was there". */
+  fixedWhileThere?: boolean;
+  /** "The academy's person was told". */
+  academyTold?: boolean;
+  /** The pack snapshot the visit pinned; another is `failed_precondition` `pack_version_mismatch`. */
+  packVersionId?: string;
+}
+
+export interface StartVisitInput extends Idempotent {
+  inspectionId: string;
+  /** The start stamp (`stampVisit`, kind `start`). With the presence lock on, a start needs one with `startAllowed`. */
+  stampId?: string;
 }
 
 export interface CloseVisitInput extends Idempotent {
   inspectionId: string;
-  signature: "signed" | "declined";
+  /** The older form: `signed` or `declined`. Send `receipt` instead. */
+  signature?: "signed" | "declined";
+  /**
+   * What the academy did at the close: signed "Received", declined, or refused to sign (recorded; it does
+   * not stop the close). One of `signature` and `receipt` is needed.
+   */
+  receipt?: "received" | "declined" | "refused";
+  /** Who stood for the academy, from the close handshake or as given. */
+  representative?: Representative;
   representativeNote?: string;
+  /** The academy signed on the inspector's phone: the weakest form, flagged (`hand_phone`). */
+  handPhone?: boolean;
+  integrity?: IntegrityLine;
+  /** The final proof of place and time. */
+  stampId?: string;
 }
 
 /** The inspector app: the caller's own day. What waits on the phone is the app's own outbox. */
@@ -385,13 +473,19 @@ export interface FieldApi {
   getInspectorHome(): Promise<InspectorHome>;
   /** A visit's checklist. */
   getVisitChecklist(query: { inspectionId: string }): Promise<VisitChecklist>;
-  /** Records the arrival. `failed_precondition` with reason `not_today` or `already_started`. */
-  startVisit(input: { inspectionId: string } & Idempotent): Promise<VisitChecklist>;
+  /**
+   * Records the arrival. `failed_precondition` with reason `not_today`, `already_started` or, with the
+   * presence lock on, `place_not_confirmed`.
+   */
+  startVisit(input: StartVisitInput): Promise<VisitChecklist>;
   /** `failed_precondition` with reason `not_started` or `visit_closed`. */
   answerChecklistItem(input: AnswerChecklistItemInput): Promise<VisitChecklist>;
   /** Records a finding on an item and answers it "not met". */
   recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;
-  /** Closes the visit. `failed_precondition` with reason `items_unanswered`. */
+  /**
+   * Closes the visit. `failed_precondition` with reason `items_unanswered`, `evidence_missing` or
+   * `reason_missing` (`getVisitClosePreview` lists what blocks it).
+   */
   closeVisit(input: CloseVisitInput): Promise<VisitChecklist>;
   /** Corrective actions across the academies in reach. */
   listCorrectiveActions(query?: CorrectiveActionsQuery): Promise<CorrectiveActionsView>;

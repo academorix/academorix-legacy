@@ -97,6 +97,9 @@ const NOTHING = {
   managePlan: false,
   sitOnAppeals: false,
   logCalls: false,
+  reviewVisits: false,
+  planMysteryVisits: false,
+  decideClosures: false,
 };
 
 /** What each role may do. The server's table: a screen reads the answers, never this. */
@@ -180,6 +183,10 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     managePlan: false,
     sitOnAppeals: false,
     logCalls: false,
+    // The supervisor right, the restricted mystery right and the licensing officer's closure decision.
+    reviewVisits: true,
+    planMysteryVisits: true,
+    decideClosures: true,
   },
   inspector: {
     ...NOTHING,

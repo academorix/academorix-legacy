@@ -504,6 +504,14 @@ export const OVERSIGHT_STEP_UP = {
   setProvisioning: "security_setting",
   beginPasskeyRegistration: "security_setting",
   removePasskey: "security_setting",
+  // Inspection spine: a second person's decision, a mystery visit, a correction after the close,
+  // and the binding of a device to an account.
+  approveVisitStart: "approval",
+  planMysteryVisit: "approval",
+  amendVisit: "approval",
+  approveRebind: "approval",
+  beginDeviceBinding: "security_setting",
+  completeDeviceBinding: "security_setting",
 } as const satisfies Partial<Record<keyof OversightCalls, StepUpPurpose>>;
 
 /** Whether a purpose is asked only while the authority's `stepUp.forRecords` is on. */

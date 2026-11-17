@@ -1327,7 +1327,9 @@
    "inputFields": {
     "academyId": true,
     "branchId": true,
-    "kind": true,
+    "kind": false,
+    "visitKind": false,
+    "modules": false,
     "date": true,
     "time": true,
     "inspectorId": true,
@@ -1455,23 +1457,11 @@
    "inputOptional": false,
    "inputFields": {
     "inspectionId": true,
+    "stampId": false,
     "idempotencyKey": true
    },
    "input": {
-    "type": "object",
-    "properties": {
-     "inspectionId": {
-      "type": "string"
-     },
-     "idempotencyKey": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "inspectionId",
-     "idempotencyKey"
-    ],
-    "additionalProperties": false
+    "$ref": "#/$defs/StartVisitInput"
    },
    "output": {
     "$ref": "#/$defs/VisitChecklist"
@@ -1501,11 +1491,16 @@
    "inputOptional": false,
    "inputFields": {
     "inspectionId": true,
-    "itemId": true,
-    "severity": true,
+    "itemId": false,
+    "severity": false,
     "what": true,
     "photos": false,
     "photoFileIds": false,
+    "standardKey": false,
+    "space": false,
+    "fixedWhileThere": false,
+    "academyTold": false,
+    "packVersionId": false,
     "idempotencyKey": true
    },
    "input": {
@@ -1520,8 +1515,13 @@
    "inputOptional": false,
    "inputFields": {
     "inspectionId": true,
-    "signature": true,
+    "signature": false,
+    "receipt": false,
+    "representative": false,
     "representativeNote": false,
+    "handPhone": false,
+    "integrity": false,
+    "stampId": false,
     "idempotencyKey": true
    },
    "input": {
@@ -5856,6 +5856,973 @@
    "output": {
     "$ref": "#/$defs/Delivery"
    }
+  },
+  "listChecklistPacks": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "kind": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListChecklistPacksQuery"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/ChecklistPackSummary"
+    }
+   }
+  },
+  "getChecklistPack": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "packId": true,
+    "version": false
+   },
+   "input": {
+    "$ref": "#/$defs/GetChecklistPackQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/ChecklistPack"
+   }
+  },
+  "listChecklistModules": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "source": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListChecklistModulesQuery"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/ChecklistModule"
+    }
+   }
+  },
+  "getChecklistDiff": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "packId": true,
+    "from": true,
+    "to": true
+   },
+   "input": {
+    "$ref": "#/$defs/GetChecklistDiffQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/ChecklistDiff"
+   }
+  },
+  "getVisitPackProposal": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "academyId": true,
+    "branchId": true,
+    "kind": true,
+    "addModules": false,
+    "removeModules": false
+   },
+   "input": {
+    "$ref": "#/$defs/VisitPackProposalQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitPackProposal"
+   }
+  },
+  "getVisitPack": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "inspectionId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "inspectionId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitPack"
+   }
+  },
+  "drawSample": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "itemKey": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DrawSampleInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SampleDraw"
+   }
+  },
+  "submitItemAnswer": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "itemKey": true,
+    "packVersionId": true,
+    "value": true,
+    "note": false,
+    "evidenceFileIds": false,
+    "seq": true,
+    "capturedAt": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/SubmitItemAnswerInput"
+   },
+   "output": {
+    "$ref": "#/$defs/AnswerResult"
+   }
+  },
+  "attachEvidence": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "itemKey": false,
+    "fileId": true,
+    "sha256": true,
+    "capturedAt": true,
+    "stamp": false,
+    "fromGallery": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/AttachEvidenceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/EvidenceRecord"
+   }
+  },
+  "getVisitClosePreview": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "inspectionId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "inspectionId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitClosePreview"
+   }
+  },
+  "amendVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "itemKey": true,
+    "newValue": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/AmendVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitAmendment"
+   }
+  },
+  "issuePresenceChallenge": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "purpose": true,
+    "inspectionId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/IssuePresenceChallengeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PresenceChallenge"
+   }
+  },
+  "stampVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "kind": true,
+    "challengeId": true,
+    "assertion": true,
+    "place": false,
+    "placeDeclined": false,
+    "method": true,
+    "entrancePhotoFileId": false,
+    "supervisorCode": false,
+    "deviceTime": true,
+    "seq": true,
+    "signals": false,
+    "silent": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/StampVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/StampResult"
+   }
+  },
+  "checkPlace": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "place": true
+   },
+   "input": {
+    "$ref": "#/$defs/CheckPlaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PlaceCheck"
+   }
+  },
+  "confirmPlaceByCode": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "code": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ConfirmPlaceByCodeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PlaceCodeProof"
+   }
+  },
+  "proposeVisitPlace": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "place": true,
+    "signFileId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ProposeVisitPlaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PlaceProposal"
+   }
+  },
+  "decideVisitPlace": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "proposalId": true,
+    "decision": true,
+    "reason": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DecideVisitPlaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PlaceProposal"
+   }
+  },
+  "recordAttemptedVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "gateFileId": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RecordAttemptedVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/AttemptedVisit"
+   }
+  },
+  "reportVisitException": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "kind": true,
+    "evidenceFileId": false,
+    "refusedByRole": false,
+    "nameAsGiven": false,
+    "note": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ReportVisitExceptionInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitException"
+   }
+  },
+  "listVisitExceptions": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "kind": false,
+    "state": false,
+    "inspectorId": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListVisitExceptionsQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_VisitException"
+   }
+  },
+  "decideVisitException": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "exceptionId": true,
+    "decision": true,
+    "reason": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DecideVisitExceptionInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitException"
+   }
+  },
+  "cannotMakeVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "reason": true,
+    "safetyAcknowledged": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/CannotMakeVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/CannotMakeResult"
+   }
+  },
+  "declareConflict": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "kind": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DeclareConflictInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ConflictDeclaration"
+   }
+  },
+  "requestSupervisorApproval": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RequestSupervisorApprovalInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitException"
+   }
+  },
+  "approveVisitStart": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "exceptionId": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ApproveVisitStartInput"
+   },
+   "output": {
+    "$ref": "#/$defs/StartApproval"
+   }
+  },
+  "rescheduleVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "date": true,
+    "time": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RescheduleVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitRescheduled"
+   }
+  },
+  "listBoundDevices": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "scope": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListBoundDevicesQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/BoundDevices"
+   }
+  },
+  "beginDeviceBinding": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "name": true,
+    "kind": true,
+    "platform": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/BeginDeviceBindingInput"
+   },
+   "output": {
+    "$ref": "#/$defs/DeviceBindingChallenge"
+   }
+  },
+  "completeDeviceBinding": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "bindingId": true,
+    "publicKeyId": true,
+    "attestation": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/CompleteDeviceBindingInput"
+   },
+   "output": {
+    "$ref": "#/$defs/BoundDevice"
+   }
+  },
+  "requestRebind": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "deviceId": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RequestRebindInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RebindRequest"
+   }
+  },
+  "approveRebind": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "rebindId": true,
+    "decision": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ApproveRebindInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RebindRequest"
+   }
+  },
+  "recordVisitEvents": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "deviceId": false,
+    "events": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RecordVisitEventsInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RecordVisitEventsResult"
+   }
+  },
+  "pauseVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/PauseVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitModeState"
+   }
+  },
+  "resumeVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ResumeVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitModeState"
+   }
+  },
+  "requestHelp": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "place": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RequestHelpInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HelpRequest"
+   }
+  },
+  "getVisitTimeline": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "inspectionId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "inspectionId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitTimeline"
+   }
+  },
+  "getVisitTime": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "inspectionId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "inspectionId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitTime"
+   }
+  },
+  "getPackTimings": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/PackTimings"
+   }
+  },
+  "reportIncident": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "kind": true,
+    "actionTaken": true,
+    "involved": true,
+    "ageBand": false,
+    "groupKey": false,
+    "at": true,
+    "where": true,
+    "note": false,
+    "statutoryReportMade": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ReportIncidentInput"
+   },
+   "output": {
+    "$ref": "#/$defs/IncidentRecord"
+   }
+  },
+  "listVisitReviews": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "state": false,
+    "flag": false,
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/ListVisitReviewsQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_VisitReview"
+   }
+  },
+  "decideVisitReview": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "reviewId": true,
+    "decision": true,
+    "reason": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DecideVisitReviewInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitReview"
+   }
+  },
+  "getVisitRules": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/VisitRules"
+   }
+  },
+  "saveVisitRules": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "presenceLock": false,
+    "placeMarginMeters": false,
+    "attemptsBeforeNotice": false,
+    "reviewSamplePct": false,
+    "mysteryRevealDays": false,
+    "maxVisitsPerInspectorInARow": false,
+    "reportDays": false,
+    "idempotencyKey": true,
+    "revision": false
+   },
+   "input": {
+    "$ref": "#/$defs/SaveVisitRulesInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitRules"
+   }
+  },
+  "beginHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "phase": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/BeginHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HandshakeSeed"
+   }
+  },
+  "skipHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "inspectionId": true,
+    "phase": true,
+    "reason": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/SkipHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HandshakeSkip"
+   }
+  },
+  "lookupHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "idempotencyKey": true,
+    "code": true
+   },
+   "input": {
+    "$ref": "#/$defs/LookupHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HandshakeLookup"
+   }
+  },
+  "confirmHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "representative": true,
+    "idempotencyKey": true,
+    "code": true
+   },
+   "input": {
+    "$ref": "#/$defs/ConfirmHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HandshakeConfirmation"
+   }
+  },
+  "refuseHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "reason": true,
+    "idempotencyKey": true,
+    "code": true
+   },
+   "input": {
+    "$ref": "#/$defs/RefuseHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/HandshakeRefusal"
+   }
+  },
+  "requestPublicHandshakeCode": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "token": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RequestPublicHandshakeCodeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PublicHandshakeCodeRequested"
+   }
+  },
+  "completePublicHandshake": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "token": true,
+    "code": true,
+    "representative": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/CompletePublicHandshakeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PublicHandshakeResult"
+   }
+  },
+  "getVisitReceipt": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "visitId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "visitId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitReceipt"
+   }
+  },
+  "signReceived": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true,
+    "decision": true,
+    "representative": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/SignReceivedInput"
+   },
+   "output": {
+    "$ref": "#/$defs/VisitReceipt"
+   }
+  },
+  "listMysteryScenarios": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/MysteryScenario"
+    }
+   }
+  },
+  "listMysteryVisits": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/MysteryVisit"
+    }
+   }
+  },
+  "planMysteryVisit": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "academyId": true,
+    "branchId": true,
+    "scenarioKey": true,
+    "window": true,
+    "inspectorId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/PlanMysteryVisitInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MysteryVisit"
+   }
+  },
+  "submitMysteryChecklist": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true,
+    "answers": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/SubmitMysteryChecklistInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MysteryVisit"
+   }
+  },
+  "extendMysteryChecklist": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true,
+    "minutes": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/ExtendMysteryChecklistInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MysteryVisit"
+   }
+  },
+  "revealMystery": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "visitId": {
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "visitId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/MysteryVisit"
+   }
+  },
+  "getMysteryReveal": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/MysteryReveals"
+   }
   }
  },
  "$defs": {
@@ -6758,6 +7725,39 @@
     "summary"
    ],
    "additionalProperties": false
+  },
+  "AcademyFacts": {
+   "type": "object",
+   "properties": {
+    "sports": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SportKey"
+     }
+    },
+    "facilities": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PackFacilityKey"
+     }
+    },
+    "licence": {
+     "type": "string",
+     "enum": [
+      "licensed",
+      "conditions",
+      "expiring",
+      "other"
+     ]
+    }
+   },
+   "required": [
+    "sports",
+    "facilities",
+    "licence"
+   ],
+   "additionalProperties": false,
+   "description": "What the pack is assembled from: the academy's sports, facilities and licence. Facts of a place, never of a child."
   },
   "AcademyFinding": {
    "type": "object",
@@ -8175,6 +9175,17 @@
     "initials"
    ],
    "additionalProperties": false
+  },
+  "AcademyPersonRole": {
+   "type": "string",
+   "enum": [
+    "owner",
+    "security",
+    "other",
+    "manager",
+    "coach",
+    "reception"
+   ]
   },
   "AcademyRef": {
    "type": "object",
@@ -11182,10 +12193,10 @@
   "AgentAvailability": {
    "type": "string",
    "enum": [
+    "offline",
     "available",
     "busy",
-    "away",
-    "offline"
+    "away"
    ],
    "description": "An agent's availability for the queue. `busy` is the server's (an open or wrapping call)."
   },
@@ -12304,6 +13315,35 @@
    ],
    "additionalProperties": false
   },
+  "AmendVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "newValue": {
+     "$ref": "#/$defs/ItemAnswer"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "itemKey",
+    "newValue",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "AnswerBetaInvitationInput": {
    "type": "object",
    "properties": {
@@ -12374,6 +13414,78 @@
     "itemId",
     "answer",
     "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "AnswerResult": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "rejected",
+      "accepted",
+      "duplicate"
+     ]
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "older_than_stored"
+     ],
+     "description": "Why a `rejected` answer was not applied: a newer answer of the item was already stored."
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "number"
+    },
+    "outcome": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "met",
+        "not_met",
+        "not_applicable",
+        "not_seen"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The derived outcome; `null` for a note or a text that has none."
+    },
+    "evidenceMissing": {
+     "type": "boolean",
+     "description": "The pack asks for evidence this answer does not have yet. Closing is blocked until it arrives."
+    },
+    "findingProposed": {
+     "$ref": "#/$defs/FindingProposal"
+    },
+    "register": {
+     "type": "string",
+     "enum": [
+      "revoked",
+      "expired",
+      "unknown",
+      "valid"
+     ],
+     "description": "For a `scan`: what the register says about the code."
+    },
+    "changes": {
+     "type": "number",
+     "description": "How many times this item's answer has changed (each change is kept)."
+    }
+   },
+   "required": [
+    "status",
+    "itemKey",
+    "seq",
+    "outcome",
+    "changes"
    ],
    "additionalProperties": false
   },
@@ -12565,8 +13677,8 @@
     "status": {
      "type": "string",
      "enum": [
-      "waiting",
-      "confirmed"
+      "confirmed",
+      "waiting"
      ]
     },
     "at": {
@@ -12864,9 +13976,9 @@
    "type": "string",
    "enum": [
     "in_progress",
+    "decided",
     "late_waiting",
     "decision_proposed",
-    "decided",
     "declined_late"
    ]
   },
@@ -14073,6 +15185,51 @@
     "recent",
     "delegations",
     "delegate"
+   ],
+   "additionalProperties": false
+  },
+  "ApproveRebindInput": {
+   "type": "object",
+   "properties": {
+    "rebindId": {
+     "type": "string"
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "approve",
+      "decline"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "rebindId",
+    "decision",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ApproveVisitStartInput": {
+   "type": "object",
+   "properties": {
+    "exceptionId": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "exceptionId",
+    "reason",
+    "idempotencyKey"
    ],
    "additionalProperties": false
   },
@@ -15402,6 +16559,78 @@
    ],
    "additionalProperties": false,
    "description": "The child a record is about: a reference, never a name, at any scope."
+  },
+  "AttachEvidenceInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "fileId": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "capturedAt": {
+     "type": "string"
+    },
+    "stamp": {
+     "$ref": "#/$defs/StampRef"
+    },
+    "fromGallery": {
+     "type": "boolean",
+     "description": "The picture came from the gallery, not the camera: flagged for review."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "fileId",
+    "sha256",
+    "capturedAt",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "AttemptedVisit": {
+   "type": "object",
+   "properties": {
+    "attemptId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "attempts": {
+     "type": "number",
+     "description": "Attempts at this academy, counted over the authority's period."
+    },
+    "attemptsBeforeNotice": {
+     "type": "number"
+    },
+    "revisitSuggested": {
+     "type": "boolean"
+    },
+    "noticeSent": {
+     "type": "boolean",
+     "description": "A notice went out because the authority's number of attempts was reached."
+    }
+   },
+   "required": [
+    "attemptId",
+    "inspectionId",
+    "attempts",
+    "attemptsBeforeNotice",
+    "revisitSuggested",
+    "noticeSent"
+   ],
+   "additionalProperties": false
   },
   "AuditAccess": {
    "type": "object",
@@ -17081,6 +18310,50 @@
    ],
    "description": "A safety count for one academy. Everyone outside the authority's safeguarding role receives a\nband around the authority's own floor (`none`, `under` the floor, `atLeast` the floor); the\nsafeguarding role receives the exact count (a count of alerts, never of cases)."
   },
+  "BeginDeviceBindingInput": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/DeviceKind"
+    },
+    "platform": {
+     "$ref": "#/$defs/DevicePlatform"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "platform",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "BeginHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "phase",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "BeginSignInInput": {
    "type": "object",
    "properties": {
@@ -17461,6 +18734,89 @@
     "name",
     "initials",
     "role"
+   ],
+   "additionalProperties": false
+  },
+  "BoundDevice": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/DeviceKind"
+    },
+    "platform": {
+     "$ref": "#/$defs/DevicePlatform"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "ended",
+      "active",
+      "rebind_pending"
+     ]
+    },
+    "boundAt": {
+     "type": "string"
+    },
+    "lastUsedAt": {
+     "type": "string"
+    },
+    "attestation": {
+     "type": "string",
+     "enum": [
+      "not_applicable",
+      "failed",
+      "ok",
+      "unavailable"
+     ],
+     "description": "What the operating system said about the app and the device when it was bound."
+    },
+    "owner": {
+     "$ref": "#/$defs/OfficialRef"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "kind",
+    "platform",
+    "state",
+    "boundAt",
+    "attestation",
+    "owner"
+   ],
+   "additionalProperties": false,
+   "description": "A phone or browser bound to an account: a name and a key id. Never a face, a fingerprint or the key itself."
+  },
+  "BoundDevices": {
+   "type": "object",
+   "properties": {
+    "devices": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/BoundDevice"
+     }
+    },
+    "rebinds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/RebindRequest"
+     }
+    },
+    "canApprove": {
+     "type": "boolean",
+     "description": "The caller may read every official's devices and decide rebinds."
+    }
+   },
+   "required": [
+    "devices",
+    "rebinds",
+    "canApprove"
    ],
    "additionalProperties": false
   },
@@ -18803,10 +20159,75 @@
    "type": "string",
    "enum": [
     "other",
-    "parent_or_guardian",
     "athlete",
+    "parent_or_guardian",
     "public"
    ]
+  },
+  "CannotMakeReason": {
+   "type": "string",
+   "enum": [
+    "weather",
+    "illness",
+    "other",
+    "accident",
+    "breakdown",
+    "family_emergency"
+   ]
+  },
+  "CannotMakeResult": {
+   "type": "object",
+   "properties": {
+    "exceptionId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "returnedToPool": {
+     "type": "boolean"
+    },
+    "routeReplanned": {
+     "type": "boolean",
+     "description": "The day's route was worked out again without the stop."
+    },
+    "at": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "exceptionId",
+    "inspectionId",
+    "returnedToPool",
+    "routeReplanned",
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "CannotMakeVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "reason": {
+     "$ref": "#/$defs/CannotMakeReason"
+    },
+    "safetyAcknowledged": {
+     "type": "boolean",
+     "description": "The safety prompt was shown and answered (\"Are you safe?\")."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "reason",
+    "safetyAcknowledged",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
   },
   "Capabilities": {
    "type": "object",
@@ -18914,6 +20335,18 @@
     "logCalls": {
      "type": "boolean",
      "description": "Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain)."
+    },
+    "reviewVisits": {
+     "type": "boolean",
+     "description": "The office's side of visits: the review queue, a visit's timeline, the exceptions inbox (place\ndecisions, start approvals, help requests, an immediate measure's second person), bound devices\nand rebinds. The supervisor right; `planInspections` does not imply it."
+    },
+    "planMysteryVisits": {
+     "type": "boolean",
+     "description": "Plan, extend and reveal mystery visits. Restricted: not implied by `planInspections`."
+    },
+    "decideClosures": {
+     "type": "boolean",
+     "description": "Decide that a place that appears permanently closed is closed (a licensing officer; never automatic)."
     }
    },
    "required": [
@@ -18943,7 +20376,10 @@
     "setUpOversight",
     "managePlan",
     "sitOnAppeals",
-    "logCalls"
+    "logCalls",
+    "reviewVisits",
+    "planMysteryVisits",
+    "decideClosures"
    ],
    "additionalProperties": false,
    "description": "The server's answers. A screen hides what is false and never works one out from the role."
@@ -20178,6 +21614,15 @@
    ],
    "description": "Who fills a step of a chain: a role, the appeals committee, or a second approver."
   },
+  "ChallengePurpose": {
+   "type": "string",
+   "enum": [
+    "evidence",
+    "close",
+    "start",
+    "handshake"
+   ]
+  },
   "Change": {
    "type": "object",
    "properties": {
@@ -20263,6 +21708,22 @@
     "count.changed"
    ]
   },
+  "CheckPlaceInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "place": {
+     "$ref": "#/$defs/DevicePlace"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "place"
+   ],
+   "additionalProperties": false
+  },
   "ChecklistAnswer": {
    "type": "string",
    "enum": [
@@ -20271,6 +21732,156 @@
     "not_applicable",
     "not_seen"
    ]
+  },
+  "ChecklistDiff": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "from": {
+     "type": "number"
+    },
+    "to": {
+     "type": "number"
+    },
+    "added": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistDiffItem"
+     }
+    },
+    "removed": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistDiffItem"
+     }
+    },
+    "changed": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "moduleKey": {
+        "type": "string"
+       },
+       "fields": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/ChecklistDiffField"
+        }
+       }
+      },
+      "required": [
+       "key",
+       "moduleKey",
+       "fields"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "moduleKey": {
+        "type": "string"
+       },
+       "from": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "to": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "moduleKey",
+       "from",
+       "to"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "pastVisitsRescored": {
+     "const": false,
+     "description": "A visit keeps the version it started with: a past visit is never re-scored."
+    }
+   },
+   "required": [
+    "packId",
+    "from",
+    "to",
+    "added",
+    "removed",
+    "changed",
+    "modules",
+    "pastVisitsRescored"
+   ],
+   "additionalProperties": false
+  },
+  "ChecklistDiffField": {
+   "type": "string",
+   "enum": [
+    "evidence",
+    "standard",
+    "gate",
+    "reply",
+    "text",
+    "type",
+    "severity",
+    "weight",
+    "condition"
+   ]
+  },
+  "ChecklistDiffItem": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "moduleKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "moduleKey"
+   ],
+   "additionalProperties": false
+  },
+  "ChecklistFormVersion": {
+   "type": "object",
+   "properties": {
+    "formKey": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "formKey",
+    "version"
+   ],
+   "additionalProperties": false
   },
   "ChecklistItem": {
    "type": "object",
@@ -20344,6 +21955,693 @@
    ],
    "additionalProperties": false
   },
+  "ChecklistKind": {
+   "type": "string",
+   "enum": [
+    "mystery",
+    "checklist",
+    "module",
+    "self_assessment",
+    "workforce"
+   ],
+   "description": "The kinds of checklist the engine holds (ask A2). Only `checklist`, `module` and `mystery` are\nserved in wave 1; the others are named so the union does not change when they join."
+  },
+  "ChecklistModule": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "description": "`core`, `sport:football`, `facility:pool`, `kind:follow_up`."
+    },
+    "version": {
+     "type": "number"
+    },
+    "source": {
+     "$ref": "#/$defs/ModuleSource"
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "sport": {
+     "type": "string",
+     "enum": [
+      "football",
+      "swimming",
+      "tennis",
+      "basketball",
+      "karate",
+      "volleyball",
+      "handball",
+      "padel",
+      "athletics",
+      "gymnastics",
+      "generic"
+     ]
+    },
+    "facility": {
+     "type": "string",
+     "enum": [
+      "pool",
+      "gym",
+      "transport"
+     ]
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "appliesWhen": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "facility"
+        },
+        "facility": {
+         "$ref": "#/$defs/PackFacilityKey"
+        },
+        "present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "fact",
+        "facility",
+        "present"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "sport"
+        },
+        "sport": {
+         "$ref": "#/$defs/SportKey"
+        }
+       },
+       "required": [
+        "fact",
+        "sport"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "visit_kind"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "follow_up",
+          "renewal",
+          "thematic",
+          "complaint",
+          "routine",
+          "first_licence",
+          "measure_in_force",
+          "closure_day",
+          "mystery"
+         ]
+        }
+       },
+       "required": [
+        "fact",
+        "kind"
+       ],
+       "additionalProperties": false
+      }
+     ],
+     "description": "The module is in a pack only when this holds of the academy and the visit."
+    },
+    "publishedOn": {
+     "type": "string"
+    },
+    "formKey": {
+     "type": "string",
+     "description": "The key the module is held under in the platform's forms engine."
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistPackItem"
+     }
+    }
+   },
+   "required": [
+    "key",
+    "version",
+    "source",
+    "title",
+    "publishedOn",
+    "formKey",
+    "items"
+   ],
+   "additionalProperties": false,
+   "description": "A module: items written once, put into every pack that needs them."
+  },
+  "ChecklistModuleRef": {
+   "type": "object",
+   "properties": {
+    "moduleKey": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "addedBy": {
+     "type": "string",
+     "description": "An official's id: who added the module to this visit's pack (a supervisor's change)."
+    },
+    "removedBy": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "description": "The supervisor's reason for the change."
+    }
+   },
+   "required": [
+    "moduleKey",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "ChecklistPack": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "version": {
+        "type": "number"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "published",
+         "superseded"
+        ]
+       },
+       "publishedOn": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "version",
+       "status",
+       "publishedOn"
+      ],
+      "additionalProperties": false
+     },
+     "description": "Every version of the pack, newest first."
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistPackItem"
+     }
+    },
+    "severityRules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SeverityRule"
+     }
+    },
+    "contentHash": {
+     "type": "string"
+    },
+    "packId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/ChecklistKind"
+    },
+    "visitKind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "follow_up",
+        "renewal",
+        "thematic",
+        "complaint",
+        "routine",
+        "first_licence",
+        "measure_in_force",
+        "closure_day",
+        "mystery"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The kind of visit whose pack this is; `null` for a mystery scenario."
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "version": {
+     "type": "number"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "published",
+      "superseded"
+     ]
+    },
+    "publishedOn": {
+     "type": "string"
+    },
+    "supersededOn": {
+     "type": "string"
+    },
+    "counts": {
+     "type": "object",
+     "properties": {
+      "items": {
+       "type": "number"
+      },
+      "onFile": {
+       "type": "number"
+      },
+      "onSite": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "items",
+      "onFile",
+      "onSite"
+     ],
+     "additionalProperties": false,
+     "description": "Items when every module applies."
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PackModuleSlot"
+     }
+    },
+    "standardsPackVersion": {
+     "type": "string",
+     "description": "The version of the standards pack the items test."
+    }
+   },
+   "required": [
+    "versions",
+    "items",
+    "severityRules",
+    "contentHash",
+    "packId",
+    "kind",
+    "visitKind",
+    "title",
+    "version",
+    "status",
+    "publishedOn",
+    "counts",
+    "modules",
+    "standardsPackVersion"
+   ],
+   "additionalProperties": false
+  },
+  "ChecklistPackItem": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "description": "Stable within a pack; the answer is keyed `(packVersionId, key)`."
+    },
+    "moduleKey": {
+     "type": "string"
+    },
+    "section": {
+     "type": "string",
+     "enum": [
+      "safeguarding",
+      "licensing",
+      "people",
+      "health_safety",
+      "facilities"
+     ]
+    },
+    "text": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "textKey": {
+     "type": "string",
+     "description": "The sample world's wording is a key of the app's catalogue (`oversight.field.item.<key>`)."
+    },
+    "guidance": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "standardKey": {
+     "type": "string",
+     "description": "A key of the standards pack the item tests (`OVERSIGHT_TEXT_KEYS.standard`)."
+    },
+    "clause": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "number",
+      "photo",
+      "count",
+      "note",
+      "date",
+      "on_file",
+      "outcome",
+      "yes_no",
+      "choice",
+      "multi_choice",
+      "text",
+      "video",
+      "voice",
+      "stopwatch",
+      "sample",
+      "scan",
+      "signature"
+     ]
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ItemOption"
+     }
+    },
+    "notMetWhen": {
+     "type": "string",
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "`yes_no`: the answer that counts as \"not met\" (`no` unless the question is asked the other way round)."
+    },
+    "range": {
+     "$ref": "#/$defs/ItemRange"
+    },
+    "pastDateIsNotMet": {
+     "type": "boolean",
+     "description": "`date`: a date in the past counts as \"not met\"."
+    },
+    "countOf": {
+     "type": "string",
+     "enum": [
+      "coaches",
+      "first_aiders",
+      "equipment",
+      "exits",
+      "adults_on_duty"
+     ]
+    },
+    "maxMs": {
+     "type": "number",
+     "description": "`stopwatch`: a time over this many milliseconds counts as \"not met\"."
+    },
+    "sample": {
+     "type": "object",
+     "properties": {
+      "source": {
+       "$ref": "#/$defs/SampleSource"
+      },
+      "size": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "source",
+      "size"
+     ],
+     "additionalProperties": false
+    },
+    "evidence": {
+     "$ref": "#/$defs/EvidenceRule"
+    },
+    "severity": {
+     "$ref": "#/$defs/FindingSeverity"
+    },
+    "replyDays": {
+     "type": "number"
+    },
+    "replyHours": {
+     "type": "number"
+    },
+    "gate": {
+     "type": "boolean",
+     "description": "A gate of the scorecard."
+    },
+    "pillar": {
+     "type": "string",
+     "description": "The pillar of the standards pack (the first part of `standardKey`)."
+    },
+    "weight": {
+     "type": "number",
+     "description": "Its weight inside the pillar."
+    },
+    "onFile": {
+     "type": "boolean",
+     "description": "Answered from records on file before the visit: the inspector confirms or disputes it."
+    },
+    "onFileKey": {
+     "type": "string",
+     "description": "The data key the fact is read from, for an item that is on file."
+    },
+    "condition": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "facility"
+        },
+        "facility": {
+         "$ref": "#/$defs/PackFacilityKey"
+        },
+        "present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "fact",
+        "facility",
+        "present"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "sport"
+        },
+        "sport": {
+         "$ref": "#/$defs/SportKey"
+        }
+       },
+       "required": [
+        "fact",
+        "sport"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "visit_kind"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "follow_up",
+          "renewal",
+          "thematic",
+          "complaint",
+          "routine",
+          "first_licence",
+          "measure_in_force",
+          "closure_day",
+          "mystery"
+         ]
+        }
+       },
+       "required": [
+        "fact",
+        "kind"
+       ],
+       "additionalProperties": false
+      }
+     ],
+     "description": "The item is asked only when the condition holds."
+    }
+   },
+   "required": [
+    "key",
+    "moduleKey",
+    "section",
+    "standardKey",
+    "type",
+    "evidence",
+    "severity",
+    "gate",
+    "pillar",
+    "weight",
+    "onFile"
+   ],
+   "additionalProperties": false,
+   "description": "One question of a pack. The wording is data in every language of the authority (ask A10 for the keys)."
+  },
+  "ChecklistPackRef": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "packVersionId": {
+     "type": "string"
+    },
+    "contentHash": {
+     "type": "string"
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistModuleRef"
+     }
+    },
+    "formVersions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistFormVersion"
+     }
+    }
+   },
+   "required": [
+    "packId",
+    "packVersionId",
+    "contentHash",
+    "modules",
+    "formVersions"
+   ],
+   "additionalProperties": false,
+   "description": "What a visit pins: the assembled snapshot. `packVersionId` and `contentHash` come from the\nmodules' versions and the supervisor's changes, so the same pack always has the same ones."
+  },
+  "ChecklistPackSummary": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/ChecklistKind"
+    },
+    "visitKind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "follow_up",
+        "renewal",
+        "thematic",
+        "complaint",
+        "routine",
+        "first_licence",
+        "measure_in_force",
+        "closure_day",
+        "mystery"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The kind of visit whose pack this is; `null` for a mystery scenario."
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "version": {
+     "type": "number"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "published",
+      "superseded"
+     ]
+    },
+    "publishedOn": {
+     "type": "string"
+    },
+    "supersededOn": {
+     "type": "string"
+    },
+    "counts": {
+     "type": "object",
+     "properties": {
+      "items": {
+       "type": "number"
+      },
+      "onFile": {
+       "type": "number"
+      },
+      "onSite": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "items",
+      "onFile",
+      "onSite"
+     ],
+     "additionalProperties": false,
+     "description": "Items when every module applies."
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PackModuleSlot"
+     }
+    },
+    "standardsPackVersion": {
+     "type": "string",
+     "description": "The version of the standards pack the items test."
+    }
+   },
+   "required": [
+    "packId",
+    "kind",
+    "visitKind",
+    "title",
+    "version",
+    "status",
+    "publishedOn",
+    "counts",
+    "modules",
+    "standardsPackVersion"
+   ],
+   "additionalProperties": false
+  },
   "ChecklistSectionKey": {
    "type": "string",
    "enum": [
@@ -20370,6 +22668,30 @@
     "idempotencyKey"
    ],
    "additionalProperties": false
+  },
+  "CloseMissing": {
+   "type": "object",
+   "properties": {
+    "itemKey": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/CloseMissingKind"
+    }
+   },
+   "required": [
+    "itemKey",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "CloseMissingKind": {
+   "type": "string",
+   "enum": [
+    "unanswered",
+    "evidence_missing",
+    "reason_missing"
+   ]
   },
   "CloseRequestInput": {
    "type": "object",
@@ -20415,10 +22737,34 @@
      "enum": [
       "declined",
       "signed"
-     ]
+     ],
+     "description": "The older form: `signed` or `declined`. Send `receipt` instead."
+    },
+    "receipt": {
+     "type": "string",
+     "enum": [
+      "declined",
+      "refused",
+      "received"
+     ],
+     "description": "What the academy did at the close: signed \"Received\", declined, or refused to sign (recorded; it does\nnot stop the close). One of `signature` and `receipt` is needed."
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
     },
     "representativeNote": {
      "type": "string"
+    },
+    "handPhone": {
+     "type": "boolean",
+     "description": "The academy signed on the inspector's phone: the weakest form, flagged (`hand_phone`)."
+    },
+    "integrity": {
+     "$ref": "#/$defs/IntegrityLine"
+    },
+    "stampId": {
+     "type": "string",
+     "description": "The final proof of place and time."
     },
     "idempotencyKey": {
      "type": "string"
@@ -20426,7 +22772,6 @@
    },
    "required": [
     "inspectionId",
-    "signature",
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -21025,6 +23370,60 @@
     "safety"
    ]
   },
+  "CompleteDeviceBindingInput": {
+   "type": "object",
+   "properties": {
+    "bindingId": {
+     "type": "string"
+    },
+    "publicKeyId": {
+     "type": "string",
+     "description": "The id of the new key; the server stores only this and the public half."
+    },
+    "attestation": {
+     "type": "string",
+     "enum": [
+      "failed",
+      "ok",
+      "unavailable"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "bindingId",
+    "publicKeyId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "CompletePublicHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "token": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string",
+     "description": "The one-time code that was sent to the contact on the licence."
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token",
+    "code",
+    "representative",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "ConfirmAppealDecisionInput": {
    "type": "object",
    "properties": {
@@ -21049,6 +23448,47 @@
    ],
    "additionalProperties": false
   },
+  "ConfirmHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "representative",
+    "idempotencyKey",
+    "code"
+   ],
+   "additionalProperties": false
+  },
+  "ConfirmPlaceByCodeInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string",
+     "description": "The code on the academy's own screen (rotating)."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "code",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "ConfirmVisitInput": {
    "type": "object",
    "properties": {
@@ -21062,6 +23502,31 @@
    "required": [
     "visitId",
     "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ConflictDeclaration": {
+   "type": "object",
+   "properties": {
+    "exceptionId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "at": {
+     "type": "string",
+     "description": "The planner reads it: this inspector is not sent to this academy again."
+    }
+   },
+   "required": [
+    "exceptionId",
+    "inspectionId",
+    "academy",
+    "at"
    ],
    "additionalProperties": false
   },
@@ -21862,8 +24327,8 @@
     "kind": {
      "type": "string",
      "enum": [
-      "accepted",
       "raised",
+      "accepted",
       "reply",
       "asked_again",
       "overdue_alert",
@@ -22834,6 +25299,108 @@
    ],
    "additionalProperties": false
   },
+  "DecideVisitExceptionInput": {
+   "type": "object",
+   "properties": {
+    "exceptionId": {
+     "type": "string"
+    },
+    "decision": {
+     "$ref": "#/$defs/VisitExceptionDecision"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "exceptionId",
+    "decision",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "DecideVisitPlaceInput": {
+   "type": "object",
+   "properties": {
+    "proposalId": {
+     "type": "string"
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "accept",
+      "reject"
+     ]
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "proposalId",
+    "decision",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "DecideVisitReviewInput": {
+   "type": "object",
+   "properties": {
+    "reviewId": {
+     "type": "string"
+    },
+    "decision": {
+     "$ref": "#/$defs/VisitReviewDecision"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters when the decision is not `accepted`; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "reviewId",
+    "decision",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "DeclareConflictInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "financial",
+      "family",
+      "other",
+      "former_employer"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "kind",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "DelegateApprovalsInput": {
    "type": "object",
    "properties": {
@@ -23080,6 +25647,76 @@
     "sent",
     "failed",
     "bounced"
+   ]
+  },
+  "DeviceBindingChallenge": {
+   "type": "object",
+   "properties": {
+    "bindingId": {
+     "type": "string"
+    },
+    "challenge": {
+     "type": "string"
+    },
+    "relyingParty": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    "expiresAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "bindingId",
+    "challenge",
+    "relyingParty",
+    "expiresAt"
+   ],
+   "additionalProperties": false,
+   "description": "The options a device needs to make its key (the shape of a WebAuthn creation request)."
+  },
+  "DeviceKind": {
+   "type": "string",
+   "enum": [
+    "native",
+    "web"
+   ]
+  },
+  "DevicePlace": {
+   "type": "object",
+   "properties": {
+    "at": {
+     "$ref": "#/$defs/LngLat"
+    },
+    "accuracyM": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "at",
+    "accuracyM"
+   ],
+   "additionalProperties": false,
+   "description": "A position at the moment of the event, never kept as a trail."
+  },
+  "DevicePlatform": {
+   "type": "string",
+   "enum": [
+    "web",
+    "ios",
+    "android"
    ]
   },
   "DirectoryAttributeMap": {
@@ -23650,6 +26287,26 @@
     "replaced"
    ]
   },
+  "DrawSampleInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "itemKey",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "DrawnAreaQuery": {
    "type": "object",
    "properties": {
@@ -24115,8 +26772,8 @@
    "type": "string",
    "enum": [
     "ask_again",
-    "approve",
     "reject",
+    "approve",
     "escalate"
    ]
   },
@@ -24905,6 +27562,65 @@
    },
    "additionalProperties": false
   },
+  "EvidenceRecord": {
+   "type": "object",
+   "properties": {
+    "evidenceId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "fileId": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "capturedAt": {
+     "type": "string"
+    },
+    "serverReceivedAt": {
+     "type": "string"
+    },
+    "stampId": {
+     "type": "string"
+    },
+    "fromGallery": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "evidenceId",
+    "inspectionId",
+    "fileId",
+    "sha256",
+    "capturedAt",
+    "serverReceivedAt",
+    "fromGallery"
+   ],
+   "additionalProperties": false
+  },
+  "EvidenceRef": {
+   "type": "object",
+   "properties": {
+    "fileId": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "fileId",
+    "sha256"
+   ],
+   "additionalProperties": false,
+   "description": "A file kept as evidence: the uploaded file and the fingerprint the device took of it."
+  },
   "EvidenceRow": {
    "type": "object",
    "properties": {
@@ -25032,6 +27748,36 @@
    ],
    "additionalProperties": false
   },
+  "EvidenceRule": {
+   "type": "object",
+   "properties": {
+    "when": {
+     "type": "string",
+     "enum": [
+      "never",
+      "always",
+      "when_not_met"
+     ]
+    },
+    "types": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/EvidenceType"
+     }
+    },
+    "max": {
+     "type": "number",
+     "description": "The most files the item holds."
+    }
+   },
+   "required": [
+    "when",
+    "types",
+    "max"
+   ],
+   "additionalProperties": false,
+   "description": "When an item needs evidence, and of what kinds."
+  },
   "EvidenceStatus": {
    "type": "string",
    "enum": [
@@ -25041,6 +27787,14 @@
     "asked_again",
     "escalated",
     "returned_unread"
+   ]
+  },
+  "EvidenceType": {
+   "type": "string",
+   "enum": [
+    "photo",
+    "video",
+    "voice"
    ]
   },
   "EvidenceValue": {
@@ -25322,6 +28076,26 @@
     "ready"
    ]
   },
+  "ExtendMysteryChecklistInput": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "minutes": {
+     "type": "number"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "visitId",
+    "minutes",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "ExtraRole": {
    "type": "string",
    "enum": [
@@ -25565,11 +28339,11 @@
   "FacilityKey": {
    "type": "string",
    "enum": [
+    "pool",
+    "hall",
     "pitches",
     "courts",
     "dojo",
-    "hall",
-    "pool",
     "learner_pool",
     "track",
     "changing_rooms"
@@ -25780,6 +28554,32 @@
    ],
    "additionalProperties": false
   },
+  "FindingProposal": {
+   "type": "object",
+   "properties": {
+    "itemKey": {
+     "type": "string"
+    },
+    "severity": {
+     "$ref": "#/$defs/FindingSeverity"
+    },
+    "replyDays": {
+     "type": "number"
+    },
+    "replyHours": {
+     "type": "number"
+    },
+    "standardKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "itemKey",
+    "severity",
+    "standardKey"
+   ],
+   "additionalProperties": false
+  },
   "FindingSeverity": {
    "type": "string",
    "enum": [
@@ -25890,6 +28690,42 @@
     "pack",
     "evidence",
     "waiting"
+   ],
+   "additionalProperties": false
+  },
+  "GetChecklistDiffQuery": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "from": {
+     "type": "number"
+    },
+    "to": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "packId",
+    "from",
+    "to"
+   ],
+   "additionalProperties": false
+  },
+  "GetChecklistPackQuery": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number",
+     "description": "Absent: the version in force."
+    }
+   },
+   "required": [
+    "packId"
    ],
    "additionalProperties": false
   },
@@ -26571,6 +29407,260 @@
    ],
    "description": "What a chain can be bound to. A fine is one action for a chain the authority adds (the two\nbuilt-in fine chains split it by the amount); a measure and a suspension are two."
   },
+  "HandshakeConfirmation": {
+   "type": "object",
+   "properties": {
+    "handshakeId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "confirmedAt": {
+     "type": "string"
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    }
+   },
+   "required": [
+    "handshakeId",
+    "phase",
+    "confirmedAt",
+    "representative"
+   ],
+   "additionalProperties": false
+  },
+  "HandshakeInspector": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "initials": {
+     "type": "string"
+    },
+    "picture": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "const": "photo"
+        },
+        "seed": {
+         "type": "string",
+         "description": "The person's stable id: the drawn character they get while no photo is approved."
+        },
+        "src": {
+         "type": "string"
+        },
+        "verified": {
+         "type": "boolean",
+         "description": "It is the approved official photo, so the small verified mark is drawn."
+        }
+       },
+       "required": [
+        "kind",
+        "seed",
+        "src",
+        "verified"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "const": "drawn"
+        },
+        "seed": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "kind",
+        "seed"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   },
+   "required": [
+    "name",
+    "initials"
+   ],
+   "additionalProperties": false,
+   "description": "The person the academy sees: name and approved photo (an official's, shown on the academy's screen only)."
+  },
+  "HandshakeLookup": {
+   "type": "object",
+   "properties": {
+    "handshakeId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "inspector": {
+     "$ref": "#/$defs/HandshakeInspector"
+    },
+    "authority": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "shortName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "shortName"
+     ],
+     "additionalProperties": false
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    }
+   },
+   "required": [
+    "handshakeId",
+    "phase",
+    "inspector",
+    "authority",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "HandshakePhase": {
+   "type": "string",
+   "enum": [
+    "close",
+    "start",
+    "reveal"
+   ]
+  },
+  "HandshakeRefusal": {
+   "type": "object",
+   "properties": {
+    "handshakeId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "recordedAs": {
+     "const": "obstruction",
+     "description": "A refusal is recorded as obstruction, like a refused entry; the visit goes on."
+    },
+    "refusedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "handshakeId",
+    "phase",
+    "recordedAs",
+    "refusedAt"
+   ],
+   "additionalProperties": false
+  },
+  "HandshakeRefusalReason": {
+   "type": "string",
+   "enum": [
+    "other",
+    "not_expected",
+    "cannot_verify",
+    "no_one_available"
+   ]
+  },
+  "HandshakeSeed": {
+   "type": "object",
+   "properties": {
+    "handshakeId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "seed": {
+     "type": "string",
+     "description": "The secret the phone derives the code from (`handshakeCodeOf`)."
+    },
+    "rotateSeconds": {
+     "type": "number"
+    },
+    "expiresAt": {
+     "type": "string"
+    },
+    "publicToken": {
+     "type": "string",
+     "description": "The token the public page is opened with, for an academy off Academorix."
+    }
+   },
+   "required": [
+    "handshakeId",
+    "phase",
+    "seed",
+    "rotateSeconds",
+    "expiresAt",
+    "publicToken"
+   ],
+   "additionalProperties": false,
+   "description": "What the inspector's phone needs to show the code and keep it changing. A secret: never cached."
+  },
+  "HandshakeSkip": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "reason": {
+     "$ref": "#/$defs/HandshakeSkipReason"
+    },
+    "recordedAs": {
+     "const": "not_confirmed",
+     "description": "The record says \"not confirmed by the academy\"."
+    },
+    "at": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "phase",
+    "reason",
+    "recordedAs",
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "HandshakeSkipReason": {
+   "type": "string",
+   "enum": [
+    "other",
+    "academy_off_system",
+    "no_one_to_scan",
+    "camera_failed"
+   ]
+  },
   "HeatAreaRow": {
    "type": "object",
    "properties": {
@@ -27149,6 +30239,39 @@
    ],
    "additionalProperties": false
   },
+  "HelpRequest": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string"
+    },
+    "supervisorTold": {
+     "type": "boolean"
+    },
+    "placeShared": {
+     "type": "boolean"
+    },
+    "visitStopped": {
+     "type": "boolean",
+     "description": "The visit stops, with the reason on its record."
+    }
+   },
+   "required": [
+    "id",
+    "inspectionId",
+    "at",
+    "supervisorTold",
+    "placeShared",
+    "visitStopped"
+   ],
+   "additionalProperties": false
+  },
   "HostSurface": {
    "type": "string",
    "enum": [
@@ -27248,6 +30371,30 @@
    "additionalProperties": false,
    "description": "Writes carry an idempotency key; a replay returns the first result."
   },
+  "ImmediateMeasure": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "confirmed",
+      "waiting_duty_officer",
+      "in_force",
+      "lifted"
+     ]
+    },
+    "endsAt": {
+     "type": "string"
+    },
+    "secondPersonDueBy": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "state"
+   ],
+   "additionalProperties": false
+  },
   "ImportBoundariesInput": {
    "type": "object",
    "properties": {
@@ -27289,14 +30436,14 @@
    "type": "string",
    "enum": [
     "late",
+    "duplicate",
     "names_not_accepted",
     "unknown_field",
     "totals_mismatch",
     "wrong_academy",
     "key_revoked",
     "key_expired",
-    "already_reviewed",
-    "duplicate"
+    "already_reviewed"
    ],
    "description": "The codes the import API answers with, in the order the guide lists them."
   },
@@ -27372,6 +30519,91 @@
     "kind",
     "how",
     "academies"
+   ],
+   "additionalProperties": false
+  },
+  "IncidentAction": {
+   "type": "string",
+   "enum": [
+    "first_aid_given",
+    "emergency_called",
+    "activity_stopped",
+    "area_cleared",
+    "academy_told",
+    "left_the_place",
+    "nothing_needed"
+   ]
+  },
+  "IncidentKind": {
+   "type": "string",
+   "enum": [
+    "injury",
+    "fight",
+    "immediate_danger",
+    "child_safety_worry",
+    "threat_to_inspector"
+   ]
+  },
+  "IncidentPlace": {
+   "type": "string",
+   "enum": [
+    "other",
+    "pool",
+    "pitch",
+    "hall",
+    "changing_area",
+    "entrance",
+    "car_park"
+   ]
+  },
+  "IncidentRecord": {
+   "type": "object",
+   "properties": {
+    "incidentId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/IncidentKind"
+    },
+    "at": {
+     "type": "string"
+    },
+    "dutyOfficerAlerted": {
+     "type": "boolean",
+     "description": "An immediate danger alerts the duty officer at once."
+    },
+    "measure": {
+     "$ref": "#/$defs/ImmediateMeasure"
+    },
+    "statutoryReport": {
+     "type": "object",
+     "properties": {
+      "recorded": {
+       "type": "boolean"
+      },
+      "by": {
+       "$ref": "#/$defs/OfficialRef"
+      },
+      "at": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "recorded"
+     ],
+     "additionalProperties": false,
+     "description": "A worry about a child: only that the report was made, by whom and when."
+    }
+   },
+   "required": [
+    "incidentId",
+    "inspectionId",
+    "kind",
+    "at",
+    "dutyOfficerAlerted"
    ],
    "additionalProperties": false
   },
@@ -27696,6 +30928,13 @@
       "$ref": "#/$defs/InspectionKindOption"
      }
     },
+    "visitKinds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitKindOption"
+     },
+     "description": "The nine kinds of visit with the notice rule of each (`kinds` is the older list)."
+    },
     "inspectors": {
      "type": "array",
      "items": {
@@ -27709,6 +30948,14 @@
         "items": {
          "type": "string"
         }
+       },
+       "conflict": {
+        "type": "boolean",
+        "description": "The inspector declared a conflict of interest with this academy: they are not sent."
+       },
+       "inARow": {
+        "type": "number",
+        "description": "How many of this academy's last visits they made in a row (the authority's limit is in `VisitRules`)."
        },
        "visits": {
         "type": "array",
@@ -27885,6 +31132,21 @@
     },
     "kind": {
      "$ref": "#/$defs/InspectionKind"
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "The kind in the nine of `VISIT_KINDS` (`kind` is the older vocabulary, kept for what uses it)."
     },
     "date": {
      "type": "string"
@@ -28237,6 +31499,45 @@
         "type": "string",
         "description": "The corrective action it became, once the report was sent."
        },
+       "outsideChecklist": {
+        "type": "boolean",
+        "description": "A finding outside the checklist: `itemId` is a made-up id (`extra_<n>`) and there is no item."
+       },
+       "severitySource": {
+        "type": "string",
+        "enum": [
+         "pack",
+         "raised"
+        ],
+        "description": "Where the severity came from: the pack's default, or the inspector raised it (never lowered)."
+       },
+       "fixedWhileThere": {
+        "type": "boolean"
+       },
+       "academyTold": {
+        "type": "boolean"
+       },
+       "space": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y"
+        ],
+        "additionalProperties": false,
+        "description": "A pin on the venue's plan, where the academy has one (0 to 1 across and down)."
+       },
+       "needsPlacing": {
+        "type": "boolean",
+        "description": "The inspector picked \"Other\" for a finding outside the checklist: the supervisor places it."
+       },
        "inspectionId": {
         "type": "string"
        },
@@ -28356,6 +31657,27 @@
    ],
    "additionalProperties": false
   },
+  "IntegrityLine": {
+   "type": "object",
+   "properties": {
+    "offered": {
+     "type": "string",
+     "enum": [
+      "none",
+      "declared"
+     ]
+    },
+    "declaration": {
+     "type": "string",
+     "description": "1 to 300 characters, never a person; only with `declared`."
+    }
+   },
+   "required": [
+    "offered"
+   ],
+   "additionalProperties": false,
+   "description": "The inspector's \"I was offered and accepted nothing\", or what was offered (role only, short text)."
+  },
   "InvitationLookup": {
    "anyOf": [
     {
@@ -28473,6 +31795,18 @@
    ],
    "additionalProperties": false
   },
+  "InvolvedRole": {
+   "type": "string",
+   "enum": [
+    "unknown",
+    "staff",
+    "coach",
+    "athlete",
+    "parent",
+    "visitor"
+   ],
+   "description": "Who was involved, by role. A child is only ever \"athlete\", with an age band: never a name or a picture."
+  },
   "IssueCaseStepInput": {
    "type": "object",
    "properties": {
@@ -28541,6 +31875,398 @@
     "fine_reference",
     "close"
    ]
+  },
+  "IssuePresenceChallengeInput": {
+   "type": "object",
+   "properties": {
+    "purpose": {
+     "$ref": "#/$defs/ChallengePurpose"
+    },
+    "inspectionId": {
+     "type": "string",
+     "description": "The visit the proof is for."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "purpose",
+    "inspectionId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ItemAnswer": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "outcome"
+      },
+      "answer": {
+       "$ref": "#/$defs/ChecklistAnswer"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "answer"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "yes_no"
+      },
+      "yes": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "kind",
+      "yes"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "choice"
+      },
+      "optionId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "optionId"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "multi_choice"
+      },
+      "optionIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "optionIds"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "number"
+      },
+      "n": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "n",
+      "unit"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "text"
+      },
+      "text": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "text"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "note"
+      },
+      "text": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "text"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "date"
+      },
+      "date": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "date"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "photo"
+      },
+      "evidence": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/EvidenceRef"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "evidence"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "video"
+      },
+      "evidence": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/EvidenceRef"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "evidence"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "voice"
+      },
+      "evidence": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/EvidenceRef"
+       }
+      },
+      "anotherAdultAgreed": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "kind",
+      "evidence"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "count"
+      },
+      "n": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "kind",
+      "n"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "stopwatch"
+      },
+      "ms": {
+       "type": "number"
+      },
+      "laps": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "ms",
+      "laps"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "sample"
+      },
+      "sampleId": {
+       "type": "string"
+      },
+      "checks": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "ref": {
+          "type": "string"
+         },
+         "outcome": {
+          "$ref": "#/$defs/ChecklistAnswer"
+         }
+        },
+        "required": [
+         "ref",
+         "outcome"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "kind",
+      "sampleId",
+      "checks"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "on_file"
+      },
+      "state": {
+       "type": "string",
+       "enum": [
+        "confirmed",
+        "disputed"
+       ]
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "state"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "scan"
+      },
+      "code": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "code"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "signature"
+      },
+      "received": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "kind",
+      "received"
+     ],
+     "additionalProperties": false
+    }
+   ],
+   "description": "An answer, by type. `outcome` is the classic four; every other type derives its outcome from\nthe item's rules (`@academorix/oversight-api/checklist`). `signature` is the academy's own, on its\nscreen (`signReceived`), never sent by the inspector."
+  },
+  "ItemOption": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "label": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "countsAsNotMet": {
+     "type": "boolean",
+     "description": "The choice counts as \"not met\" by itself."
+    }
+   },
+   "required": [
+    "id",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "ItemRange": {
+   "type": "object",
+   "properties": {
+    "min": {
+     "type": "number"
+    },
+    "max": {
+     "type": "number"
+    },
+    "unit": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "unit"
+   ],
+   "additionalProperties": false
   },
   "JurisdictionProfile": {
    "type": "object",
@@ -29190,6 +32916,20 @@
    },
    "additionalProperties": false
   },
+  "ListBoundDevicesQuery": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string",
+     "enum": [
+      "authority",
+      "mine"
+     ],
+     "description": "`authority`: every official's (needs `can.reviewVisits`); the default is the caller's own."
+    }
+   },
+   "additionalProperties": false
+  },
   "ListChangesQuery": {
    "type": "object",
    "properties": {
@@ -29204,6 +32944,38 @@
    },
    "additionalProperties": false
   },
+  "ListChecklistModulesQuery": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string",
+     "enum": [
+      "facility",
+      "core",
+      "sport",
+      "kind"
+     ],
+     "description": "A source of modules: `core`, `sport`, `facility` or `kind`."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ListChecklistPacksQuery": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "mystery",
+      "checklist",
+      "module",
+      "self_assessment",
+      "workforce"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
   "ListMembersQuery": {
    "type": "object",
    "properties": {
@@ -29211,8 +32983,8 @@
      "type": "string",
      "enum": [
       "suspended",
-      "blocked",
       "active",
+      "blocked",
       "waiting_approval",
       "removal_waiting"
      ],
@@ -29241,6 +33013,74 @@
    },
    "additionalProperties": false,
    "description": "The members of the authority, read a cursor page at a time (`listMembers`)."
+  },
+  "ListVisitExceptionsQuery": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "appears_permanently_closed",
+      "entry_refused",
+      "place_proposal",
+      "attempted_visit",
+      "start_approval",
+      "cannot_make",
+      "conflict",
+      "help_requested",
+      "incident_measure"
+     ]
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "open",
+      "decided"
+     ]
+    },
+    "inspectorId": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ListVisitReviewsQuery": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "waiting",
+      "decided"
+     ]
+    },
+    "flag": {
+     "type": "string",
+     "enum": [
+      "evidence_missing",
+      "off_site_start",
+      "fast_answers",
+      "tamper_signal",
+      "long_out_of_app",
+      "random_sample"
+     ]
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number",
+     "description": "1 to 100; the server's default is 25."
+    }
+   },
+   "additionalProperties": false
   },
   "LiveConnection": {
    "type": "string",
@@ -29458,6 +33298,22 @@
    "required": [
     "description",
     "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "LookupHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "idempotencyKey": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "idempotencyKey",
+    "code"
    ],
    "additionalProperties": false
   },
@@ -31003,6 +34859,51 @@
    ],
    "additionalProperties": false
   },
+  "ModuleChange": {
+   "type": "object",
+   "properties": {
+    "moduleKey": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    }
+   },
+   "required": [
+    "moduleKey",
+    "reason"
+   ],
+   "additionalProperties": false,
+   "description": "A supervisor's change to a visit's pack: a module added or removed, with the reason."
+  },
+  "ModuleChanges": {
+   "type": "object",
+   "properties": {
+    "add": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ModuleChange"
+     }
+    },
+    "remove": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ModuleChange"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "ModuleSource": {
+   "type": "string",
+   "enum": [
+    "facility",
+    "core",
+    "sport",
+    "kind"
+   ]
+  },
   "MySession": {
    "type": "object",
    "properties": {
@@ -31041,6 +34942,224 @@
    ],
    "additionalProperties": false,
    "description": "One of the signed-in official's own sessions (a device they are signed in on)."
+  },
+  "MysteryReveal": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "scenario": {
+     "type": "object",
+     "properties": {
+      "key": {
+       "type": "string"
+      },
+      "title": {
+       "$ref": "#/$defs/LocalizedText"
+      }
+     },
+     "required": [
+      "key",
+      "title"
+     ],
+     "additionalProperties": false
+    },
+    "revealedAt": {
+     "type": "string"
+    },
+    "findings": {
+     "type": "number",
+     "description": "Items of the scenario answered not met: what was found."
+    },
+    "next": {
+     "type": "string",
+     "enum": [
+      "none",
+      "announced_follow_up"
+     ],
+     "description": "What happens by default: an announced follow-up, not a penalty."
+    }
+   },
+   "required": [
+    "visitId",
+    "date",
+    "scenario",
+    "revealedAt",
+    "findings",
+    "next"
+   ],
+   "additionalProperties": false
+  },
+  "MysteryReveals": {
+   "type": "object",
+   "properties": {
+    "reveals": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/MysteryReveal"
+     }
+    }
+   },
+   "required": [
+    "reveals"
+   ],
+   "additionalProperties": false
+  },
+  "MysteryScenario": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "brief": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "items": {
+     "type": "number"
+    },
+    "packId": {
+     "type": "string",
+     "description": "The scenario's pack, from the checklist engine (`getChecklistPack`)."
+    },
+    "version": {
+     "type": "number"
+    },
+    "minutes": {
+     "type": "number",
+     "description": "How long it usually takes, in minutes."
+    }
+   },
+   "required": [
+    "key",
+    "title",
+    "brief",
+    "items",
+    "packId",
+    "version",
+    "minutes"
+   ],
+   "additionalProperties": false
+  },
+  "MysteryState": {
+   "type": "string",
+   "enum": [
+    "planned",
+    "on_site",
+    "checklist_due",
+    "submitted",
+    "window_closed",
+    "revealed"
+   ]
+  },
+  "MysteryVisit": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "branch": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      }
+     },
+     "required": [
+      "id",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    "scenario": {
+     "type": "object",
+     "properties": {
+      "key": {
+       "type": "string"
+      },
+      "title": {
+       "$ref": "#/$defs/LocalizedText"
+      }
+     },
+     "required": [
+      "key",
+      "title"
+     ],
+     "additionalProperties": false
+    },
+    "window": {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "from",
+      "to"
+     ],
+     "additionalProperties": false
+    },
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "plannedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "state": {
+     "$ref": "#/$defs/MysteryState"
+    },
+    "stampedAt": {
+     "type": "string"
+    },
+    "leftAt": {
+     "type": "string"
+    },
+    "checklistDueBy": {
+     "type": "string",
+     "description": "The checklist must be answered by this time."
+    },
+    "submittedAt": {
+     "type": "string"
+    },
+    "findings": {
+     "type": "number",
+     "description": "Items answered not met. They are findings only once revealed."
+    },
+    "revealDueBy": {
+     "type": "string"
+    },
+    "revealedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "academy",
+    "branch",
+    "scenario",
+    "window",
+    "inspector",
+    "plannedBy",
+    "state",
+    "findings"
+   ],
+   "additionalProperties": false
   },
   "NationalDifference": {
    "anyOf": [
@@ -31298,6 +35417,15 @@
    ],
    "additionalProperties": false
   },
+  "NoticeRule": {
+   "type": "string",
+   "enum": [
+    "unannounced",
+    "announced",
+    "either"
+   ],
+   "description": "Whether the academy is told before a visit of a kind."
+  },
   "Office": {
    "type": "object",
    "properties": {
@@ -31404,6 +35532,32 @@
     "call_centre",
     "auditor"
    ]
+  },
+  "OnFileFact": {
+   "type": "object",
+   "properties": {
+    "itemKey": {
+     "type": "string"
+    },
+    "checkedOn": {
+     "type": "string"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "expiring",
+      "missing",
+      "in_date"
+     ]
+    }
+   },
+   "required": [
+    "itemKey",
+    "checkedOn",
+    "state"
+   ],
+   "additionalProperties": false,
+   "description": "What a fact on file stands at, for the item that rests on it. Adults and documents only."
   },
   "OpenCaseInput": {
    "type": "object",
@@ -32682,6 +36836,15 @@
    "additionalProperties": false,
    "description": "One change of a draft against the version in force."
   },
+  "PackFacilityKey": {
+   "type": "string",
+   "enum": [
+    "pool",
+    "gym",
+    "transport"
+   ],
+   "description": "A facility a module can depend on. Only the ones the academy's own records show are present."
+  },
   "PackGroup": {
    "type": "object",
    "properties": {
@@ -32733,6 +36896,110 @@
     "standards"
    ],
    "additionalProperties": false
+  },
+  "PackModuleSlot": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "$ref": "#/$defs/ModuleSource"
+    },
+    "appliesWhen": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "facility"
+        },
+        "facility": {
+         "$ref": "#/$defs/PackFacilityKey"
+        },
+        "present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "fact",
+        "facility",
+        "present"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "sport"
+        },
+        "sport": {
+         "$ref": "#/$defs/SportKey"
+        }
+       },
+       "required": [
+        "fact",
+        "sport"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "visit_kind"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "follow_up",
+          "renewal",
+          "thematic",
+          "complaint",
+          "routine",
+          "first_licence",
+          "measure_in_force",
+          "closure_day",
+          "mystery"
+         ]
+        }
+       },
+       "required": [
+        "fact",
+        "kind"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "removable": {
+     "type": "boolean",
+     "description": "A supervisor may take it out of a visit's pack (with a reason)."
+    },
+    "moduleKey": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "addedBy": {
+     "type": "string",
+     "description": "An official's id: who added the module to this visit's pack (a supervisor's change)."
+    },
+    "removedBy": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "description": "The supervisor's reason for the change."
+    }
+   },
+   "required": [
+    "source",
+    "removable",
+    "moduleKey",
+    "version"
+   ],
+   "additionalProperties": false,
+   "description": "A module of a base pack, and when it applies."
   },
   "PackPublication": {
    "type": "object",
@@ -33203,11 +37470,78 @@
    "type": "string",
    "enum": [
     "awaiting_approval",
-    "draft",
-    "in_force",
     "published",
+    "in_force",
+    "draft",
     "foreign"
    ]
+  },
+  "PackTiming": {
+   "type": "object",
+   "properties": {
+    "packId": {
+     "type": "string"
+    },
+    "visitKind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "follow_up",
+        "renewal",
+        "thematic",
+        "complaint",
+        "routine",
+        "first_licence",
+        "measure_in_force",
+        "closure_day",
+        "mystery"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "items": {
+     "type": "number"
+    },
+    "usualMinutes": {
+     "type": "number",
+     "description": "The usual minutes visits of the pack take."
+    },
+    "visits": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "packId",
+    "visitKind",
+    "items",
+    "usualMinutes",
+    "visits"
+   ],
+   "additionalProperties": false
+  },
+  "PackTimings": {
+   "type": "object",
+   "properties": {
+    "timings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PackTiming"
+     }
+    },
+    "defaultMinutes": {
+     "type": "number",
+     "description": "The default a visit with no timing yet is planned with."
+    }
+   },
+   "required": [
+    "timings",
+    "defaultMinutes"
+   ],
+   "additionalProperties": false
   },
   "Page_AccessOfficial": {
    "type": "object",
@@ -33391,6 +37725,56 @@
      "type": "array",
      "items": {
       "$ref": "#/$defs/SecurityEvent"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
+  "Page_VisitException": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitException"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
+  "Page_VisitReview": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitReview"
      }
     },
     "nextCursor": {
@@ -34822,6 +39206,35 @@
    ],
    "additionalProperties": false
   },
+  "PauseReason": {
+   "type": "string",
+   "enum": [
+    "other",
+    "incident",
+    "break",
+    "office_call"
+   ]
+  },
+  "PauseVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "reason": {
+     "$ref": "#/$defs/PauseReason"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "PendingAction": {
    "type": "object",
    "properties": {
@@ -35768,6 +40181,77 @@
    ],
    "description": "The four states of a step: done, the one open, passed but not finished, not reached."
   },
+  "PlaceCheck": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "at_place",
+      "off_site",
+      "near"
+     ]
+    },
+    "distanceM": {
+     "type": "number"
+    },
+    "marginM": {
+     "type": "number"
+    },
+    "accuracyM": {
+     "type": "number"
+    },
+    "canStart": {
+     "type": "boolean"
+    },
+    "lock": {
+     "type": "string",
+     "enum": [
+      "on",
+      "off"
+     ]
+    },
+    "placeKind": {
+     "$ref": "#/$defs/PlaceKind"
+    },
+    "navigateTo": {
+     "$ref": "#/$defs/LngLat"
+    }
+   },
+   "required": [
+    "state",
+    "distanceM",
+    "marginM",
+    "accuracyM",
+    "canStart",
+    "lock",
+    "placeKind",
+    "navigateTo"
+   ],
+   "additionalProperties": false,
+   "description": "The distance and whether the start is unlocked. Read-only: nothing is recorded."
+  },
+  "PlaceCodeProof": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "confirmedAt": {
+     "type": "string"
+    },
+    "attemptsLeft": {
+     "type": "number",
+     "description": "Attempts left before the code is refused for a while."
+    }
+   },
+   "required": [
+    "inspectionId",
+    "confirmedAt",
+    "attemptsLeft"
+   ],
+   "additionalProperties": false
+  },
   "PlaceEntity": {
    "type": "object",
    "properties": {
@@ -35927,6 +40411,63 @@
    "additionalProperties": false,
    "description": "An office or an area: its figures, its academies and its heat value."
   },
+  "PlaceKind": {
+   "type": "string",
+   "enum": [
+    "fixed",
+    "session",
+    "appointment"
+   ],
+   "description": "What the device needs to check a place offline: the outline, the margin, and what the place is."
+  },
+  "PlaceProposal": {
+   "type": "object",
+   "properties": {
+    "proposalId": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "state": {
+     "$ref": "#/$defs/PlaceProposalState"
+    },
+    "distanceM": {
+     "type": "number",
+     "description": "From the branch on the licence to where the inspector stands."
+    },
+    "finding": {
+     "const": "address_differs",
+     "description": "The finding the system opened (\"address differs from the licence\")."
+    },
+    "proposedAt": {
+     "type": "string"
+    },
+    "decidedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "decidedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "proposalId",
+    "inspectionId",
+    "state",
+    "distanceM",
+    "finding",
+    "proposedAt"
+   ],
+   "additionalProperties": false
+  },
+  "PlaceProposalState": {
+   "type": "string",
+   "enum": [
+    "rejected",
+    "waiting",
+    "accepted"
+   ]
+  },
   "PlanBand": {
    "type": "object",
    "properties": {
@@ -35971,7 +40512,33 @@
      "type": "string"
     },
     "kind": {
-     "$ref": "#/$defs/InspectionKind"
+     "type": "string",
+     "enum": [
+      "planned",
+      "unannounced",
+      "follow_up",
+      "renewal",
+      "thematic"
+     ],
+     "description": "The older kind. Send `visitKind` instead; one of the two is needed (`visitKind` wins)."
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "The kind of visit, in the nine of `VISIT_KINDS`. It picks the checklist: the system proposes the pack\nfrom the academy's facts and the supervisor may change modules with a reason (`modules`). `mystery`\nis `invalid_argument` here (`planMysteryVisit`)."
+    },
+    "modules": {
+     "$ref": "#/$defs/ModuleChanges"
     },
     "date": {
      "type": "string"
@@ -35992,9 +40559,53 @@
    "required": [
     "academyId",
     "branchId",
-    "kind",
     "date",
     "time",
+    "inspectorId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "PlanMysteryVisitInput": {
+   "type": "object",
+   "properties": {
+    "academyId": {
+     "type": "string"
+    },
+    "branchId": {
+     "type": "string"
+    },
+    "scenarioKey": {
+     "type": "string"
+    },
+    "window": {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "from",
+      "to"
+     ],
+     "additionalProperties": false
+    },
+    "inspectorId": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "academyId",
+    "branchId",
+    "scenarioKey",
+    "window",
     "inspectorId",
     "idempotencyKey"
    ],
@@ -36195,6 +40806,15 @@
    ],
    "additionalProperties": false
   },
+  "PlanWarning": {
+   "type": "string",
+   "enum": [
+    "measure_in_force",
+    "branch_closed",
+    "same_inspector_in_a_row"
+   ],
+   "description": "Something the planner should know about a choice that is still allowed."
+  },
   "PlannedInspection": {
    "type": "object",
    "properties": {
@@ -36219,6 +40839,40 @@
     "branchClosed": {
      "type": "boolean",
      "description": "True when the academy marked the branch as closed that day."
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "The kind of visit planned, in the nine of `VISIT_KINDS`."
+    },
+    "pack": {
+     "$ref": "#/$defs/ChecklistPackRef"
+    },
+    "proposedPack": {
+     "$ref": "#/$defs/ChecklistPackRef"
+    },
+    "changedModules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistModuleRef"
+     },
+     "description": "Each change the supervisor made, with who and why."
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PlanWarning"
+     }
     }
    },
    "required": [
@@ -37746,6 +42400,27 @@
    "additionalProperties": false,
    "description": "What the authority will see of the athletes table: suppressed on receipt."
   },
+  "PreIssuedChallenge": {
+   "type": "object",
+   "properties": {
+    "challengeId": {
+     "type": "string"
+    },
+    "challenge": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "challengeId",
+    "challenge",
+    "expiresAt"
+   ],
+   "additionalProperties": false,
+   "description": "A single-use challenge issued with the pack, for a start with no signal (owner question 2, assumed)."
+  },
   "PremisesStatus": {
    "type": "string",
    "enum": [
@@ -37753,6 +42428,36 @@
     "approved",
     "missing"
    ]
+  },
+  "PresenceChallenge": {
+   "type": "object",
+   "properties": {
+    "challengeId": {
+     "type": "string"
+    },
+    "challenge": {
+     "type": "string",
+     "description": "Base64url bytes to sign."
+    },
+    "purpose": {
+     "$ref": "#/$defs/ChallengePurpose"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "challengeId",
+    "challenge",
+    "purpose",
+    "inspectionId",
+    "expiresAt"
+   ],
+   "additionalProperties": false,
+   "description": "A one-time challenge. It works once and for a short time; a replay is `failed_precondition` `challenge_used`."
   },
   "PreviewAlertRuleInput": {
    "type": "object",
@@ -37767,6 +42472,94 @@
    "required": [
     "ruleId",
     "threshold"
+   ],
+   "additionalProperties": false
+  },
+  "ProofStamp": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "method": {
+     "$ref": "#/$defs/StampMethod"
+    },
+    "deviceId": {
+     "type": "string"
+    },
+    "stampId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/StampKind"
+    },
+    "place": {
+     "$ref": "#/$defs/StampPlaceState"
+    },
+    "distanceM": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "From the position to the outline (0 inside it); `null` when no position was given."
+    },
+    "accuracyM": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "flags": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/StampFlag"
+     }
+    },
+    "assurance": {
+     "type": "string",
+     "enum": [
+      "native_attested",
+      "web_passkey",
+      "passcode",
+      "hand_phone"
+     ]
+    },
+    "serverReceivedAt": {
+     "type": "string"
+    },
+    "deviceTime": {
+     "type": "string"
+    },
+    "startAllowed": {
+     "type": "boolean",
+     "description": "A start may go on: at the place or by a code, or the lock is off. `startVisit` refuses without it."
+    },
+    "silent": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "seq",
+    "method",
+    "deviceId",
+    "stampId",
+    "kind",
+    "place",
+    "distanceM",
+    "accuracyM",
+    "flags",
+    "assurance",
+    "serverReceivedAt",
+    "deviceTime",
+    "startAllowed"
    ],
    "additionalProperties": false
   },
@@ -37795,6 +42588,68 @@
     "outcome",
     "reasons",
     "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ProposeVisitPlaceInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "place": {
+     "$ref": "#/$defs/DevicePlace"
+    },
+    "signFileId": {
+     "type": "string",
+     "description": "The photo of the new sign (purpose `visit_photo`)."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "place",
+    "signFileId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ProposedModule": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "source": {
+     "$ref": "#/$defs/ModuleSource"
+    },
+    "title": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "why": {
+     "$ref": "#/$defs/TextRef"
+    },
+    "removable": {
+     "type": "boolean",
+     "description": "A supervisor may remove it (with a reason)."
+    },
+    "items": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "key",
+    "version",
+    "source",
+    "title",
+    "why",
+    "removable",
+    "items"
    ],
    "additionalProperties": false
   },
@@ -37948,6 +42803,72 @@
     "people",
     "last",
     "errors"
+   ],
+   "additionalProperties": false
+  },
+  "PublicHandshakeCodeRequested": {
+   "type": "object",
+   "properties": {
+    "sent": {
+     "const": true
+    },
+    "retryAfterSeconds": {
+     "type": "number",
+     "description": "Seconds before another code may be asked for."
+    }
+   },
+   "required": [
+    "sent",
+    "retryAfterSeconds"
+   ],
+   "additionalProperties": false,
+   "description": "The same answer for every token, known or not: nothing is revealed before the code."
+  },
+  "PublicHandshakeResult": {
+   "type": "object",
+   "properties": {
+    "inspector": {
+     "$ref": "#/$defs/HandshakeInspector"
+    },
+    "authority": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "shortName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "shortName"
+     ],
+     "additionalProperties": false
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "confirmedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspector",
+    "authority",
+    "kind",
+    "confirmedAt"
    ],
    "additionalProperties": false
   },
@@ -38815,6 +43736,89 @@
    "additionalProperties": false,
    "description": "What a reach picker may offer the caller: the offices and areas the caller may give (inside the caller's\nown reach) and the sports, with the kinds the server accepts. Ids only, with each place's own name."
   },
+  "RebindRequest": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "device": {
+     "$ref": "#/$defs/BoundDevice"
+    },
+    "official": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "other",
+      "biometrics_changed",
+      "new_phone",
+      "lost"
+     ]
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "declined",
+      "approved",
+      "waiting"
+     ]
+    },
+    "requestedAt": {
+     "type": "string"
+    },
+    "decidedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "decidedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "device",
+    "official",
+    "reason",
+    "state",
+    "requestedAt"
+   ],
+   "additionalProperties": false
+  },
+  "ReceiptFinding": {
+   "type": "object",
+   "properties": {
+    "findingId": {
+     "type": "string"
+    },
+    "textKey": {
+     "type": "string",
+     "description": "A key of the app's checklist wording (`oversight.field.item.<key>`) or a standard key."
+    },
+    "severity": {
+     "$ref": "#/$defs/FindingSeverity"
+    },
+    "replyBy": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "findingId",
+    "textKey",
+    "severity",
+    "replyBy"
+   ],
+   "additionalProperties": false
+  },
+  "ReceiptState": {
+   "type": "string",
+   "enum": [
+    "declined",
+    "refused",
+    "received",
+    "waiting"
+   ]
+  },
   "RecentApproval": {
    "type": "object",
    "properties": {
@@ -38992,6 +43996,36 @@
    "additionalProperties": false,
    "description": "An adult named on a shared record (staff on duty, who signed off)."
   },
+  "RecordAttemptedVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "gateFileId": {
+     "type": "string",
+     "description": "The photo of the closed gate (purpose `visit_photo`)."
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "locked",
+      "closed_gate",
+      "nobody_there"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "gateFileId",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "RecordFindingInput": {
    "type": "object",
    "properties": {
@@ -38999,10 +44033,17 @@
      "type": "string"
     },
     "itemId": {
-     "type": "string"
+     "type": "string",
+     "description": "The item the finding is on. Absent for a finding outside the checklist (then `standardKey` is needed)."
     },
     "severity": {
-     "$ref": "#/$defs/FindingSeverity"
+     "type": "string",
+     "enum": [
+      "critical",
+      "major",
+      "minor"
+     ],
+     "description": "Absent: the pack's severity for the item. When sent with `packVersionId` it can only raise the pack's\n(`invalid_argument` at `severity` for a lower one); without `packVersionId` the older rule holds\n(the inspector chooses)."
     },
     "what": {
      "type": "string"
@@ -39020,14 +44061,45 @@
      },
      "description": "Uploaded photos, as for `AnswerChecklistItemInput`."
     },
+    "standardKey": {
+     "type": "string",
+     "description": "The standard a finding outside the checklist belongs to (`OVERSIGHT_TEXT_KEYS.standard`), or `other` for the supervisor to place."
+    },
+    "space": {
+     "type": "object",
+     "properties": {
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "x",
+      "y"
+     ],
+     "additionalProperties": false,
+     "description": "A pin on the venue's plan, 0 to 1 across and down."
+    },
+    "fixedWhileThere": {
+     "type": "boolean",
+     "description": "\"Fixed while I was there\"."
+    },
+    "academyTold": {
+     "type": "boolean",
+     "description": "\"The academy's person was told\"."
+    },
+    "packVersionId": {
+     "type": "string",
+     "description": "The pack snapshot the visit pinned; another is `failed_precondition` `pack_version_mismatch`."
+    },
     "idempotencyKey": {
      "type": "string"
     }
    },
    "required": [
     "inspectionId",
-    "itemId",
-    "severity",
     "what",
     "idempotencyKey"
    ],
@@ -39100,6 +44172,54 @@
    ],
    "additionalProperties": false,
    "description": "An adult of the academy named on what it sent (who sent a document, who accepted the link)."
+  },
+  "RecordVisitEventsInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "deviceId": {
+     "type": "string",
+     "description": "The bound device the events come from (`BoundDevice.id`); the caller's only one when absent."
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitEventInput"
+     }
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "events",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "RecordVisitEventsResult": {
+   "type": "object",
+   "properties": {
+    "accepted": {
+     "type": "number"
+    },
+    "duplicates": {
+     "type": "number",
+     "description": "Events already stored for `(device, seq)`: ignored, not an error."
+    },
+    "lastSeq": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "accepted",
+    "duplicates",
+    "lastSeq"
+   ],
+   "additionalProperties": false
   },
   "RedeemBetaCodeInput": {
    "type": "object",
@@ -39340,6 +44460,26 @@
    ],
    "additionalProperties": false,
    "description": "How a mandatory report travels (board CcReferralFlow): the academy reports to the body the law\nnames, and the authority learns only that it happened and whether in time. Counts and times\nonly: no case, child, reporter, body's reply or case id ever leaves the academy."
+  },
+  "RefuseHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "reason": {
+     "$ref": "#/$defs/HandshakeRefusalReason"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "reason",
+    "idempotencyKey",
+    "code"
+   ],
+   "additionalProperties": false
   },
   "RefuseRequestInput": {
    "type": "object",
@@ -40808,6 +45948,70 @@
     "inspections_cases"
    ]
   },
+  "ReportIncidentInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/IncidentKind"
+    },
+    "actionTaken": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/IncidentAction"
+     }
+    },
+    "involved": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/InvolvedRole"
+     }
+    },
+    "ageBand": {
+     "type": "string",
+     "enum": [
+      "u8",
+      "8_11",
+      "12_15",
+      "16_17"
+     ],
+     "description": "Only with an `athlete`."
+    },
+    "groupKey": {
+     "type": "string",
+     "description": "A group key such as `u10`: letters, digits and underscores, at most 12."
+    },
+    "at": {
+     "type": "string"
+    },
+    "where": {
+     "$ref": "#/$defs/IncidentPlace"
+    },
+    "note": {
+     "type": "string",
+     "description": "Up to 300 characters, never a person; **not accepted** for `child_safety_worry`."
+    },
+    "statutoryReportMade": {
+     "type": "boolean",
+     "description": "`child_safety_worry`: the report the law asks for was made (the fact only)."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "kind",
+    "actionTaken",
+    "involved",
+    "at",
+    "where",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "ReportRecipient": {
    "anyOf": [
     {
@@ -41121,6 +46325,57 @@
    ],
    "additionalProperties": false
   },
+  "ReportVisitExceptionInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/ReportedExceptionKind"
+    },
+    "evidenceFileId": {
+     "type": "string",
+     "description": "`appears_permanently_closed`: the picture of the place (purpose `visit_photo`)."
+    },
+    "refusedByRole": {
+     "type": "string",
+     "enum": [
+      "owner",
+      "security",
+      "other",
+      "manager",
+      "coach",
+      "reception"
+     ],
+     "description": "`entry_refused`: who refused, by role."
+    },
+    "nameAsGiven": {
+     "type": "string",
+     "description": "`entry_refused`: the name as given, an adult's, optional. Never a child."
+    },
+    "note": {
+     "type": "string",
+     "description": "Up to 300 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "kind",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ReportedExceptionKind": {
+   "type": "string",
+   "enum": [
+    "appears_permanently_closed",
+    "entry_refused"
+   ]
+  },
   "ReportsCatalogue": {
    "type": "object",
    "properties": {
@@ -41203,6 +46458,23 @@
     "academorix",
     "import"
    ]
+  },
+  "Representative": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "$ref": "#/$defs/AcademyPersonRole"
+    },
+    "displayName": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "role",
+    "displayName"
+   ],
+   "additionalProperties": false,
+   "description": "Who stands for the academy: a role and the name as given. Adults only."
   },
   "RequestBetaAccessInput": {
    "type": "object",
@@ -41571,6 +46843,25 @@
    ],
    "additionalProperties": false
   },
+  "RequestHelpInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "place": {
+     "$ref": "#/$defs/DevicePlace"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "RequestMoreInformationInput": {
    "type": "object",
    "properties": {
@@ -41827,6 +47118,48 @@
    "required": [
     "athleteRef",
     "attendance"
+   ],
+   "additionalProperties": false
+  },
+  "RequestPublicHandshakeCodeInput": {
+   "type": "object",
+   "properties": {
+    "token": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "RequestRebindInput": {
+   "type": "object",
+   "properties": {
+    "deviceId": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "other",
+      "biometrics_changed",
+      "new_phone",
+      "lost"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "deviceId",
+    "reason",
+    "idempotencyKey"
    ],
    "additionalProperties": false
   },
@@ -42117,6 +47450,27 @@
     "refused",
     "ended"
    ]
+  },
+  "RequestSupervisorApprovalInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "description": "10 to 500 characters; never a person."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
   },
   "RequestView": {
    "type": "object",
@@ -43110,6 +48464,56 @@
     "not_yet"
    ]
   },
+  "RescheduleVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "time": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "other",
+      "interrupted",
+      "academy_closed",
+      "inspector_unavailable"
+     ]
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "date",
+    "time",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "ResumeVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "RetentionRow": {
    "type": "object",
    "properties": {
@@ -43133,6 +48537,17 @@
     "after12"
    ],
    "additionalProperties": false
+  },
+  "ReviewFlag": {
+   "type": "string",
+   "enum": [
+    "evidence_missing",
+    "off_site_start",
+    "fast_answers",
+    "tamper_signal",
+    "long_out_of_app",
+    "random_sample"
+   ]
   },
   "RevokeApiKeyInput": {
    "type": "object",
@@ -43359,6 +48774,10 @@
     "canOpenChecklist": {
      "type": "boolean",
      "description": "The caller may open the visit's checklist."
+    },
+    "reassignedAt": {
+     "type": "string",
+     "description": "The visit was taken from this inspector (cannot make it, a conflict, the office): \"Reassigned at 10:42\"."
     }
    },
    "required": [
@@ -43629,9 +49048,9 @@
   "RuleStatus": {
    "type": "string",
    "enum": [
+    "in_force",
     "draft",
-    "upcoming",
-    "in_force"
+    "upcoming"
    ]
   },
   "RuleVersion": {
@@ -44502,6 +49921,47 @@
    ],
    "additionalProperties": false
   },
+  "SampleDraw": {
+   "type": "object",
+   "properties": {
+    "sampleId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "source": {
+     "$ref": "#/$defs/SampleSource"
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "drawnAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "sampleId",
+    "itemKey",
+    "source",
+    "refs",
+    "drawnAt"
+   ],
+   "additionalProperties": false,
+   "description": "The sample the server picked, so it cannot be chosen to look good. A ref is a masked reference of an adult's file."
+  },
+  "SampleSource": {
+   "type": "string",
+   "enum": [
+    "staff_files",
+    "equipment_checks",
+    "session_registers"
+   ],
+   "description": "What a sample is drawn from. Adults' files and equipment checks only."
+  },
   "SaveAlertRuleInput": {
    "type": "object",
    "properties": {
@@ -44769,6 +50229,46 @@
     "gate",
     "grace",
     "why",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "SaveVisitRulesInput": {
+   "type": "object",
+   "properties": {
+    "presenceLock": {
+     "type": "string",
+     "enum": [
+      "on",
+      "off"
+     ]
+    },
+    "placeMarginMeters": {
+     "type": "number"
+    },
+    "attemptsBeforeNotice": {
+     "type": "number"
+    },
+    "reviewSamplePct": {
+     "type": "number"
+    },
+    "mysteryRevealDays": {
+     "type": "number"
+    },
+    "maxVisitsPerInspectorInARow": {
+     "type": "number"
+    },
+    "reportDays": {
+     "type": "number"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "string"
+    }
+   },
+   "required": [
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -46773,9 +52273,9 @@
     "availability": {
      "type": "string",
      "enum": [
+      "offline",
       "available",
-      "away",
-      "offline"
+      "away"
      ],
      "description": "`available`, `away` (a short break: still on the desk) or `offline` (off the desk). `busy` is the\nserver's, never set. An agent who goes `away` or `offline` is offered no calls. While the agent is\non a call the desk answers `busy` whatever was set; the choice is kept for after the call."
     },
@@ -49130,6 +54630,59 @@
    ],
    "description": "One step of a sign-in test, each passed or not, with the reason when not."
   },
+  "SignReceivedInput": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "declined",
+      "received"
+     ],
+     "description": "`received`: saw the findings, not that the academy agrees. `declined`: will not receive."
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "visitId",
+    "decision",
+    "representative",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "SkipHandshakeInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "phase": {
+     "$ref": "#/$defs/HandshakePhase"
+    },
+    "reason": {
+     "$ref": "#/$defs/HandshakeSkipReason"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "phase",
+    "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "SportAgeRow": {
    "type": "object",
    "properties": {
@@ -49228,6 +54781,255 @@
     "medical",
     "front_desk"
    ]
+  },
+  "StampFlag": {
+   "type": "string",
+   "enum": [
+    "off_site",
+    "mock_location",
+    "attestation_failed",
+    "passcode_fallback",
+    "gallery_picture",
+    "offline",
+    "clock_off",
+    "weak_accuracy",
+    "place_declined",
+    "biometrics_changed",
+    "web_assurance"
+   ]
+  },
+  "StampKind": {
+   "type": "string",
+   "enum": [
+    "evidence",
+    "close",
+    "start"
+   ]
+  },
+  "StampMethod": {
+   "type": "string",
+   "enum": [
+    "position",
+    "licence_code",
+    "entrance_photo",
+    "supervisor_code"
+   ],
+   "description": "How the place was shown: the position, the academy's rotating licence code, a photo of the entrance, or a supervisor's code."
+  },
+  "StampPlaceState": {
+   "type": "string",
+   "enum": [
+    "declined",
+    "at_place",
+    "by_code",
+    "off_site"
+   ]
+  },
+  "StampRef": {
+   "type": "object",
+   "properties": {
+    "stampId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "stampId"
+   ],
+   "additionalProperties": false
+  },
+  "StampResult": {
+   "type": "object",
+   "properties": {
+    "stampId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/StampKind"
+    },
+    "place": {
+     "$ref": "#/$defs/StampPlaceState"
+    },
+    "distanceM": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "From the position to the outline (0 inside it); `null` when no position was given."
+    },
+    "accuracyM": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "flags": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/StampFlag"
+     }
+    },
+    "assurance": {
+     "type": "string",
+     "enum": [
+      "native_attested",
+      "web_passkey",
+      "passcode",
+      "hand_phone"
+     ]
+    },
+    "serverReceivedAt": {
+     "type": "string"
+    },
+    "deviceTime": {
+     "type": "string"
+    },
+    "startAllowed": {
+     "type": "boolean",
+     "description": "A start may go on: at the place or by a code, or the lock is off. `startVisit` refuses without it."
+    },
+    "silent": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "stampId",
+    "kind",
+    "place",
+    "distanceM",
+    "accuracyM",
+    "flags",
+    "assurance",
+    "serverReceivedAt",
+    "deviceTime",
+    "startAllowed"
+   ],
+   "additionalProperties": false,
+   "description": "What the server decided from a stamp."
+  },
+  "StampSignals": {
+   "type": "object",
+   "properties": {
+    "mockLocation": {
+     "type": "boolean"
+    },
+    "attestation": {
+     "type": "string",
+     "enum": [
+      "failed",
+      "ok",
+      "unavailable"
+     ]
+    },
+    "passcodeFallback": {
+     "type": "boolean",
+     "description": "Face ID failed and the phone's passcode was used."
+    },
+    "fromGallery": {
+     "type": "boolean",
+     "description": "The picture came from the gallery, not the camera."
+    },
+    "offline": {
+     "type": "boolean",
+     "description": "The challenge was signed with no signal and sent later."
+    },
+    "clockOffsetSeconds": {
+     "type": "number",
+     "description": "The device clock against the last server time it saw, in seconds."
+    },
+    "biometricsChanged": {
+     "type": "boolean",
+     "description": "The faces or fingerprints enrolled on the phone changed since it was bound."
+    }
+   },
+   "additionalProperties": false,
+   "description": "What the phone says about itself. A failed check never blocks: it flags the event for review."
+  },
+  "StampVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/StampKind"
+    },
+    "challengeId": {
+     "type": "string"
+    },
+    "assertion": {
+     "type": "string",
+     "description": "The device's signature of the challenge. The demo's simulated passkey signs with `demoAssertionOf`."
+    },
+    "place": {
+     "$ref": "#/$defs/DevicePlace"
+    },
+    "placeDeclined": {
+     "type": "object",
+     "properties": {
+      "reason": {
+       "type": "string",
+       "enum": [
+        "other",
+        "no_signal",
+        "indoors",
+        "permission_refused"
+       ]
+      }
+     },
+     "required": [
+      "reason"
+     ],
+     "additionalProperties": false,
+     "description": "The phone could not give a place: the reason is kept, the stamp is flagged."
+    },
+    "method": {
+     "$ref": "#/$defs/StampMethod"
+    },
+    "entrancePhotoFileId": {
+     "type": "string",
+     "description": "`entrance_photo`: the uploaded picture of the entrance (purpose `visit_photo`)."
+    },
+    "supervisorCode": {
+     "type": "string",
+     "description": "`supervisor_code`: the one-time code a supervisor's approval gave."
+    },
+    "deviceTime": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "number",
+     "description": "The device's own sequence number; a repeat answers the first result."
+    },
+    "signals": {
+     "$ref": "#/$defs/StampSignals"
+    },
+    "silent": {
+     "type": "boolean",
+     "description": "A mystery visit: no academy-side effect, no handshake."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "kind",
+    "challengeId",
+    "assertion",
+    "method",
+    "deviceTime",
+    "seq",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
   },
   "StandardActivity": {
    "type": "object",
@@ -50383,6 +56185,31 @@
    ],
    "additionalProperties": false
   },
+  "StartApproval": {
+   "type": "object",
+   "properties": {
+    "exceptionId": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string"
+    },
+    "approvedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    }
+   },
+   "required": [
+    "exceptionId",
+    "code",
+    "expiresAt",
+    "approvedBy"
+   ],
+   "additionalProperties": false,
+   "description": "The one-time code a supervisor gives the inspector. It is shown once and works once."
+  },
   "StartAssistantRunInput": {
    "type": "object",
    "properties": {
@@ -50458,6 +56285,26 @@
     "sports",
     "areaId",
     "contactRole",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "StartVisitInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "stampId": {
+     "type": "string",
+     "description": "The start stamp (`stampVisit`, kind `start`). With the presence lock on, a start needs one with `startAllowed`."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -50577,6 +56424,91 @@
    },
    "required": [
     "linkId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "SubmitItemAnswerInput": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "packVersionId": {
+     "type": "string",
+     "description": "The pack snapshot the visit pinned; another is `failed_precondition` `pack_version_mismatch`."
+    },
+    "value": {
+     "$ref": "#/$defs/ItemAnswer"
+    },
+    "note": {
+     "type": "string",
+     "description": "The inspector's own note, 1 to 2000 characters; never a child's name."
+    },
+    "evidenceFileIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Uploaded evidence (purpose `visit_photo`) for an answer that is not itself a picture."
+    },
+    "seq": {
+     "type": "number",
+     "description": "The device's own sequence number: a repeat of one already applied answers `duplicate`."
+    },
+    "capturedAt": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "itemKey",
+    "packVersionId",
+    "value",
+    "seq",
+    "capturedAt",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "SubmitMysteryChecklistInput": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "answers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "itemKey": {
+        "type": "string"
+       },
+       "value": {
+        "$ref": "#/$defs/ItemAnswer"
+       }
+      },
+      "required": [
+       "itemKey",
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "visitId",
+    "answers",
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -50701,6 +56633,35 @@
    ],
    "additionalProperties": false,
    "description": "A sentence the server chose, as a key of the app's catalogue with its values. The server never\nsends wording: the app has the words in every language, and fills the authority's terms in.\nA value is a number, a date or a reference; never a name of a child."
+  },
+  "TimelineEntry": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string",
+     "description": "The device's time."
+    },
+    "receivedAt": {
+     "type": "string",
+     "description": "The server's time when it arrived."
+    },
+    "kind": {
+     "$ref": "#/$defs/VisitEventKind"
+    },
+    "ref": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "receivedAt",
+    "kind"
+   ],
+   "additionalProperties": false
   },
   "TriageOverdue": {
    "type": "object",
@@ -51130,6 +57091,72 @@
    "additionalProperties": false,
    "description": "A value in each of the two versions; `null` where the version has no such standard."
   },
+  "VisitAmendment": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "itemKey": {
+     "type": "string"
+    },
+    "by": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "at": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "from": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "met",
+        "not_met",
+        "not_applicable",
+        "not_seen"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "met",
+        "not_met",
+        "not_applicable",
+        "not_seen"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "inspectionId",
+    "itemKey",
+    "by",
+    "at",
+    "reason",
+    "from",
+    "to"
+   ],
+   "additionalProperties": false
+  },
   "VisitChecklist": {
    "type": "object",
    "properties": {
@@ -51365,6 +57392,104 @@
     },
     "report": {
      "$ref": "#/$defs/VisitReport"
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "The kind of visit, in the nine of `VISIT_KINDS` (`inspection.kind` is the older vocabulary)."
+    },
+    "pack": {
+     "$ref": "#/$defs/ChecklistPackRef"
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "not_started",
+      "paused",
+      "closed",
+      "active"
+     ],
+     "description": "Visit mode: not started, active, paused or closed."
+    },
+    "presence": {
+     "type": "object",
+     "properties": {
+      "lock": {
+       "type": "string",
+       "enum": [
+        "on",
+        "off"
+       ]
+      },
+      "placeKind": {
+       "$ref": "#/$defs/PlaceKind"
+      },
+      "startAllowed": {
+       "type": "boolean"
+      },
+      "stampId": {
+       "type": "string"
+      },
+      "place": {
+       "type": "string",
+       "enum": [
+        "declined",
+        "at_place",
+        "by_code",
+        "off_site"
+       ]
+      }
+     },
+     "required": [
+      "lock",
+      "placeKind",
+      "startAllowed"
+     ],
+     "additionalProperties": false,
+     "description": "The proof of presence: whether the lock is on, what the place is, and what the start stamp said."
+    },
+    "reassignedAt": {
+     "type": "string",
+     "description": "The visit was taken from its inspector."
+    },
+    "handshake": {
+     "type": "object",
+     "properties": {
+      "start": {
+       "type": "string",
+       "enum": [
+        "not_started",
+        "refused",
+        "confirmed",
+        "skipped"
+       ]
+      },
+      "close": {
+       "type": "string",
+       "enum": [
+        "not_started",
+        "refused",
+        "confirmed",
+        "skipped"
+       ]
+      }
+     },
+     "required": [
+      "start",
+      "close"
+     ],
+     "additionalProperties": false,
+     "description": "The handshake with the academy at the start and at the close."
     }
    },
    "required": [
@@ -51380,6 +57505,234 @@
     "canAnswer"
    ],
    "additionalProperties": false
+  },
+  "VisitClosePreview": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "canClose": {
+     "type": "boolean"
+    },
+    "missing": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/CloseMissing"
+     }
+    },
+    "totals": {
+     "type": "object",
+     "properties": {
+      "items": {
+       "type": "number"
+      },
+      "answered": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "items",
+      "answered"
+     ],
+     "additionalProperties": false
+    },
+    "outcomes": {
+     "type": "object"
+    },
+    "findings": {
+     "type": "number"
+    },
+    "integrityRequired": {
+     "type": "boolean",
+     "description": "The close asks for the inspector's integrity line."
+    },
+    "handshake": {
+     "type": "string",
+     "enum": [
+      "not_started",
+      "refused",
+      "confirmed",
+      "skipped"
+     ]
+    }
+   },
+   "required": [
+    "inspectionId",
+    "canClose",
+    "missing",
+    "totals",
+    "outcomes",
+    "findings",
+    "integrityRequired",
+    "handshake"
+   ],
+   "additionalProperties": false,
+   "description": "What blocks the close and what the academy will be shown."
+  },
+  "VisitEventInput": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number",
+     "description": "The device's own sequence number, one more than the last."
+    },
+    "at": {
+     "type": "string",
+     "description": "The device's time of the event."
+    },
+    "kind": {
+     "$ref": "#/$defs/VisitEventKind"
+    },
+    "ref": {
+     "type": "string",
+     "description": "A section key or an item key. Never a person."
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "VisitEventKind": {
+   "type": "string",
+   "enum": [
+    "help_requested",
+    "section_opened",
+    "answer_given",
+    "answer_changed",
+    "evidence_added",
+    "pause",
+    "resume",
+    "app_left",
+    "app_returned"
+   ]
+  },
+  "VisitException": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/VisitExceptionKind"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "at": {
+     "type": "string"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "open",
+      "decided"
+     ]
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "accept",
+      "reject",
+      "confirm",
+      "dismiss",
+      "acknowledge",
+      "lift",
+      "approve"
+     ]
+    },
+    "decidedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "decidedAt": {
+     "type": "string"
+    },
+    "summary": {
+     "$ref": "#/$defs/TextRef"
+    },
+    "counted": {
+     "type": "boolean",
+     "description": "It is counted in the reports of off-site starts and exceptions."
+    },
+    "canDecide": {
+     "type": "boolean",
+     "description": "The caller may decide it (the capability its kind needs, and not their own)."
+    },
+    "detail": {
+     "type": "object",
+     "properties": {
+      "distanceM": {
+       "type": "number"
+      },
+      "refusedByRole": {
+       "type": "string",
+       "enum": [
+        "owner",
+        "security",
+        "other",
+        "manager",
+        "coach",
+        "reception"
+       ]
+      },
+      "attempts": {
+       "type": "number"
+      },
+      "measureEndsAt": {
+       "type": "string"
+      },
+      "secondPersonDueBy": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "inspectionId",
+    "academy",
+    "inspector",
+    "at",
+    "state",
+    "summary",
+    "counted",
+    "canDecide"
+   ],
+   "additionalProperties": false
+  },
+  "VisitExceptionDecision": {
+   "type": "string",
+   "enum": [
+    "confirm",
+    "dismiss",
+    "acknowledge",
+    "lift"
+   ]
+  },
+  "VisitExceptionKind": {
+   "type": "string",
+   "enum": [
+    "appears_permanently_closed",
+    "entry_refused",
+    "place_proposal",
+    "attempted_visit",
+    "start_approval",
+    "cannot_make",
+    "conflict",
+    "help_requested",
+    "incident_measure"
+   ]
   },
   "VisitFinding": {
    "type": "object",
@@ -51417,6 +57770,45 @@
     "correctiveActionId": {
      "type": "string",
      "description": "The corrective action it became, once the report was sent."
+    },
+    "outsideChecklist": {
+     "type": "boolean",
+     "description": "A finding outside the checklist: `itemId` is a made-up id (`extra_<n>`) and there is no item."
+    },
+    "severitySource": {
+     "type": "string",
+     "enum": [
+      "pack",
+      "raised"
+     ],
+     "description": "Where the severity came from: the pack's default, or the inspector raised it (never lowered)."
+    },
+    "fixedWhileThere": {
+     "type": "boolean"
+    },
+    "academyTold": {
+     "type": "boolean"
+    },
+    "space": {
+     "type": "object",
+     "properties": {
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "x",
+      "y"
+     ],
+     "additionalProperties": false,
+     "description": "A pin on the venue's plan, where the academy has one (0 to 1 across and down)."
+    },
+    "needsPlacing": {
+     "type": "boolean",
+     "description": "The inspector picked \"Other\" for a finding outside the checklist: the supervisor places it."
     }
    },
    "required": [
@@ -51428,6 +57820,547 @@
     "replyBy",
     "standardKey",
     "photoList"
+   ],
+   "additionalProperties": false
+  },
+  "VisitKindOption": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "notice": {
+     "$ref": "#/$defs/NoticeRule"
+    },
+    "noticeWorkingDays": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Working days of notice the academy gets; 0 for none, `null` when the kind sets none."
+    },
+    "noticeToAcademy": {
+     "type": "boolean"
+    },
+    "consequenceKey": {
+     "type": "string",
+     "description": "The catalogue key suffix of the line under the kind (`oversight.consequence.<key>`)."
+    }
+   },
+   "required": [
+    "kind",
+    "notice",
+    "noticeWorkingDays",
+    "noticeToAcademy",
+    "consequenceKey"
+   ],
+   "additionalProperties": false,
+   "description": "What a kind of visit means for the academy, in the nine of `VISIT_KINDS` (never `mystery`: it has its own call)."
+  },
+  "VisitModeState": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "not_started",
+      "paused",
+      "closed",
+      "active"
+     ]
+    },
+    "since": {
+     "type": "string"
+    },
+    "pauseReason": {
+     "type": "string",
+     "enum": [
+      "other",
+      "incident",
+      "break",
+      "office_call"
+     ]
+    },
+    "onSiteSeconds": {
+     "type": "number",
+     "description": "On-site seconds, not counting a pause."
+    }
+   },
+   "required": [
+    "inspectionId",
+    "mode",
+    "onSiteSeconds"
+   ],
+   "additionalProperties": false
+  },
+  "VisitPack": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "packRef": {
+     "$ref": "#/$defs/ChecklistPackRef"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/VisitPackItem"
+     }
+    },
+    "onFile": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OnFileFact"
+     }
+    },
+    "place": {
+     "$ref": "#/$defs/VisitPlace"
+    },
+    "challenges": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PreIssuedChallenge"
+     }
+    },
+    "etag": {
+     "type": "string",
+     "description": "Changes when the pack or the facts do; the phone sends it back to ask only for a change."
+    },
+    "pinnedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inspectionId",
+    "kind",
+    "packRef",
+    "items",
+    "onFile",
+    "place",
+    "challenges",
+    "etag",
+    "pinnedAt"
+   ],
+   "additionalProperties": false,
+   "description": "The visit's frozen pack as the phone downloads it, so the whole visit works with no signal."
+  },
+  "VisitPackItem": {
+   "type": "object",
+   "properties": {
+    "recheckOf": {
+     "type": "object",
+     "properties": {
+      "correctiveActionId": {
+       "type": "string"
+      },
+      "severity": {
+       "$ref": "#/$defs/FindingSeverity"
+      },
+      "raisedOn": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "correctiveActionId",
+      "severity",
+      "raisedOn"
+     ],
+     "additionalProperties": false,
+     "description": "A follow-up's item that re-checks an open finding."
+    },
+    "key": {
+     "type": "string",
+     "description": "Stable within a pack; the answer is keyed `(packVersionId, key)`."
+    },
+    "moduleKey": {
+     "type": "string"
+    },
+    "section": {
+     "type": "string",
+     "enum": [
+      "safeguarding",
+      "licensing",
+      "people",
+      "health_safety",
+      "facilities"
+     ]
+    },
+    "text": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "textKey": {
+     "type": "string",
+     "description": "The sample world's wording is a key of the app's catalogue (`oversight.field.item.<key>`)."
+    },
+    "guidance": {
+     "$ref": "#/$defs/LocalizedText"
+    },
+    "standardKey": {
+     "type": "string",
+     "description": "A key of the standards pack the item tests (`OVERSIGHT_TEXT_KEYS.standard`)."
+    },
+    "clause": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "number",
+      "photo",
+      "count",
+      "note",
+      "date",
+      "on_file",
+      "outcome",
+      "yes_no",
+      "choice",
+      "multi_choice",
+      "text",
+      "video",
+      "voice",
+      "stopwatch",
+      "sample",
+      "scan",
+      "signature"
+     ]
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ItemOption"
+     }
+    },
+    "notMetWhen": {
+     "type": "string",
+     "enum": [
+      "yes",
+      "no"
+     ],
+     "description": "`yes_no`: the answer that counts as \"not met\" (`no` unless the question is asked the other way round)."
+    },
+    "range": {
+     "$ref": "#/$defs/ItemRange"
+    },
+    "pastDateIsNotMet": {
+     "type": "boolean",
+     "description": "`date`: a date in the past counts as \"not met\"."
+    },
+    "countOf": {
+     "type": "string",
+     "enum": [
+      "coaches",
+      "first_aiders",
+      "equipment",
+      "exits",
+      "adults_on_duty"
+     ]
+    },
+    "maxMs": {
+     "type": "number",
+     "description": "`stopwatch`: a time over this many milliseconds counts as \"not met\"."
+    },
+    "sample": {
+     "type": "object",
+     "properties": {
+      "source": {
+       "$ref": "#/$defs/SampleSource"
+      },
+      "size": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "source",
+      "size"
+     ],
+     "additionalProperties": false
+    },
+    "evidence": {
+     "$ref": "#/$defs/EvidenceRule"
+    },
+    "severity": {
+     "$ref": "#/$defs/FindingSeverity"
+    },
+    "replyDays": {
+     "type": "number"
+    },
+    "replyHours": {
+     "type": "number"
+    },
+    "gate": {
+     "type": "boolean",
+     "description": "A gate of the scorecard."
+    },
+    "pillar": {
+     "type": "string",
+     "description": "The pillar of the standards pack (the first part of `standardKey`)."
+    },
+    "weight": {
+     "type": "number",
+     "description": "Its weight inside the pillar."
+    },
+    "onFile": {
+     "type": "boolean",
+     "description": "Answered from records on file before the visit: the inspector confirms or disputes it."
+    },
+    "onFileKey": {
+     "type": "string",
+     "description": "The data key the fact is read from, for an item that is on file."
+    },
+    "condition": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "facility"
+        },
+        "facility": {
+         "$ref": "#/$defs/PackFacilityKey"
+        },
+        "present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "fact",
+        "facility",
+        "present"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "sport"
+        },
+        "sport": {
+         "$ref": "#/$defs/SportKey"
+        }
+       },
+       "required": [
+        "fact",
+        "sport"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "fact": {
+         "const": "visit_kind"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "follow_up",
+          "renewal",
+          "thematic",
+          "complaint",
+          "routine",
+          "first_licence",
+          "measure_in_force",
+          "closure_day",
+          "mystery"
+         ]
+        }
+       },
+       "required": [
+        "fact",
+        "kind"
+       ],
+       "additionalProperties": false
+      }
+     ],
+     "description": "The item is asked only when the condition holds."
+    }
+   },
+   "required": [
+    "key",
+    "moduleKey",
+    "section",
+    "standardKey",
+    "type",
+    "evidence",
+    "severity",
+    "gate",
+    "pillar",
+    "weight",
+    "onFile"
+   ],
+   "additionalProperties": false
+  },
+  "VisitPackProposal": {
+   "type": "object",
+   "properties": {
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "notice": {
+     "$ref": "#/$defs/NoticeRule"
+    },
+    "packRef": {
+     "$ref": "#/$defs/ChecklistPackRef"
+    },
+    "facts": {
+     "$ref": "#/$defs/AcademyFacts"
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ProposedModule"
+     }
+    },
+    "addable": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "title": {
+        "$ref": "#/$defs/LocalizedText"
+       },
+       "source": {
+        "$ref": "#/$defs/ModuleSource"
+       }
+      },
+      "required": [
+       "key",
+       "title",
+       "source"
+      ],
+      "additionalProperties": false
+     },
+     "description": "Modules the supervisor could still add."
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ChecklistPackItem"
+     }
+    },
+    "onFile": {
+     "type": "number"
+    },
+    "onSite": {
+     "type": "number"
+    },
+    "rechecks": {
+     "type": "number",
+     "description": "A follow-up re-checks this many open findings besides the items above."
+    },
+    "estMinutes": {
+     "type": "number",
+     "description": "How long the pack takes, in minutes, from the usual time of its items."
+    }
+   },
+   "required": [
+    "academy",
+    "kind",
+    "notice",
+    "packRef",
+    "facts",
+    "modules",
+    "addable",
+    "items",
+    "onFile",
+    "onSite",
+    "rechecks",
+    "estMinutes"
+   ],
+   "additionalProperties": false
+  },
+  "VisitPackProposalQuery": {
+   "type": "object",
+   "properties": {
+    "academyId": {
+     "type": "string"
+    },
+    "branchId": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "addModules": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Modules to preview adding or removing (no reason needed for a preview)."
+    },
+    "removeModules": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "academyId",
+    "branchId",
+    "kind"
    ],
    "additionalProperties": false
   },
@@ -51450,6 +58383,112 @@
    ],
    "additionalProperties": false,
    "description": "One photo kept on an item or a finding. `fileId` is the uploaded file (open it with `createDownload`)\nand is absent for a name a device recorded with no file. `state` is the scan of that file: a photo\nis kept only once `clean`, so it reads `pending` or `rejected` only when the server scans it again\nlater (a file found unsafe after the visit is shown as removed); a name with no file is `clean`."
+  },
+  "VisitPlace": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/$defs/PlaceKind"
+    },
+    "at": {
+     "$ref": "#/$defs/LngLat"
+    },
+    "outline": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/LngLat"
+     },
+     "description": "The branch's outline, a ring of positions."
+    },
+    "marginM": {
+     "type": "number",
+     "description": "Metres beyond the outline that still count as at the place."
+    },
+    "label": {
+     "$ref": "#/$defs/LocalizedText"
+    }
+   },
+   "required": [
+    "kind",
+    "at",
+    "outline",
+    "marginM",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "VisitReceipt": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "date": {
+     "type": "string"
+    },
+    "inspector": {
+     "$ref": "#/$defs/HandshakeInspector"
+    },
+    "startedAt": {
+     "type": "string",
+     "description": "Both sides hold the same times: from the start handshake and the close handshake."
+    },
+    "endedAt": {
+     "type": "string"
+    },
+    "findings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReceiptFinding"
+     }
+    },
+    "state": {
+     "$ref": "#/$defs/ReceiptState"
+    },
+    "receivedAt": {
+     "type": "string"
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    },
+    "assurance": {
+     "type": "string",
+     "enum": [
+      "native_attested",
+      "web_passkey",
+      "passcode",
+      "hand_phone"
+     ]
+    }
+   },
+   "required": [
+    "visitId",
+    "academy",
+    "kind",
+    "date",
+    "inspector",
+    "findings",
+    "state"
+   ],
+   "additionalProperties": false,
+   "description": "The summary on the academy's own screen before the inspector leaves the gate."
   },
   "VisitReport": {
    "type": "object",
@@ -51476,6 +58515,35 @@
     },
     "representativeNote": {
      "type": "string"
+    },
+    "receipt": {
+     "type": "string",
+     "enum": [
+      "declined",
+      "refused",
+      "received"
+     ],
+     "description": "What the academy did at the close: `received`, `declined` or `refused` to sign."
+    },
+    "representative": {
+     "$ref": "#/$defs/Representative"
+    },
+    "assurance": {
+     "type": "string",
+     "enum": [
+      "native_attested",
+      "web_passkey",
+      "passcode",
+      "hand_phone"
+     ],
+     "description": "How strong the proof behind the receipt is: `hand_phone` when signed on the inspector's phone (flagged)."
+    },
+    "integrity": {
+     "$ref": "#/$defs/IntegrityLine"
+    },
+    "closeStampId": {
+     "type": "string",
+     "description": "The stamp that closed the visit."
     }
    },
    "required": [
@@ -51486,12 +58554,365 @@
    ],
    "additionalProperties": false
   },
+  "VisitRescheduled": {
+   "type": "object",
+   "properties": {
+    "inspection": {
+     "$ref": "#/$defs/InspectionRow"
+    },
+    "previous": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string"
+      },
+      "time": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "date",
+      "time"
+     ],
+     "additionalProperties": false
+    },
+    "status": {
+     "$ref": "#/$defs/InspectionStatus"
+    }
+   },
+   "required": [
+    "inspection",
+    "previous",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "VisitReview": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "inspectionId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "closedAt": {
+     "type": "string"
+    },
+    "flags": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReviewFlag"
+     },
+     "description": "Flagged visits come first; `random_sample` is a clean visit picked to be checked too."
+    },
+    "state": {
+     "$ref": "#/$defs/VisitReviewState"
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "accepted",
+      "needs_follow_up",
+      "escalated"
+     ]
+    },
+    "decidedBy": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "decidedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "inspectionId",
+    "academy",
+    "inspector",
+    "closedAt",
+    "flags",
+    "state"
+   ],
+   "additionalProperties": false,
+   "description": "A closed visit the office looks at. The flags never reach the academy."
+  },
+  "VisitReviewDecision": {
+   "type": "string",
+   "enum": [
+    "accepted",
+    "needs_follow_up",
+    "escalated"
+   ]
+  },
+  "VisitReviewState": {
+   "type": "string",
+   "enum": [
+    "waiting",
+    "decided"
+   ]
+  },
+  "VisitRules": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "string"
+    },
+    "presenceLock": {
+     "type": "string",
+     "enum": [
+      "on",
+      "off"
+     ],
+     "description": "The presence lock: `on` refuses a start that is not at the place (owner question 1, behind a flag)."
+    },
+    "placeMarginMeters": {
+     "type": "number",
+     "description": "Metres beyond a branch's outline that still count as at the place (default 150)."
+    },
+    "attemptsBeforeNotice": {
+     "type": "number",
+     "description": "Attempts at one academy before a notice goes out."
+    },
+    "reviewSamplePct": {
+     "type": "number",
+     "description": "The share of clean visits the office reviews, in a hundred (default 10)."
+    },
+    "mysteryRevealDays": {
+     "type": "number",
+     "description": "Days within which the academy is told a mystery visit took place."
+    },
+    "maxVisitsPerInspectorInARow": {
+     "type": "number",
+     "description": "The most visits one inspector makes to one academy in a row (default 2)."
+    },
+    "reportDays": {
+     "type": "number",
+     "description": "Days within which a report goes to the academy."
+    },
+    "mysteryChecklistMinutes": {
+     "type": "number",
+     "description": "Minutes a mystery visit's checklist may be answered after leaving."
+    },
+    "timeAccountingMonths": {
+     "type": "number",
+     "description": "Months the time accounting is kept in detail."
+    },
+    "canEdit": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "revision",
+    "presenceLock",
+    "placeMarginMeters",
+    "attemptsBeforeNotice",
+    "reviewSamplePct",
+    "mysteryRevealDays",
+    "maxVisitsPerInspectorInARow",
+    "reportDays",
+    "mysteryChecklistMinutes",
+    "timeAccountingMonths",
+    "canEdit"
+   ],
+   "additionalProperties": false,
+   "description": "The authority's settings for visits. The values are the authority's own; the defaults are the design lane's recommendation."
+  },
   "VisitTaskState": {
    "type": "string",
    "enum": [
     "open",
     "done"
    ]
+  },
+  "VisitTime": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "startedAt": {
+     "type": "string"
+    },
+    "endedAt": {
+     "type": "string"
+    },
+    "onSiteSeconds": {
+     "type": "number"
+    },
+    "paused": {
+     "type": "boolean"
+    },
+    "timeAccounting": {
+     "type": "object",
+     "properties": {
+      "retentionMonths": {
+       "type": "number"
+      },
+      "keptForReview": {
+       "const": true
+      }
+     },
+     "required": [
+      "retentionMonths",
+      "keptForReview"
+     ],
+     "additionalProperties": false,
+     "description": "The inspector is told what is kept and for how long (owner question 10, assumed: twelve months)."
+    }
+   },
+   "required": [
+    "inspectionId",
+    "onSiteSeconds",
+    "paused",
+    "timeAccounting"
+   ],
+   "additionalProperties": false,
+   "description": "What the inspector reads about their own visit: the time on site, and what the app keeps, in words."
+  },
+  "VisitTimeline": {
+   "type": "object",
+   "properties": {
+    "inspectionId": {
+     "type": "string"
+    },
+    "academy": {
+     "$ref": "#/$defs/AcademyRef"
+    },
+    "inspector": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "complaint",
+      "routine",
+      "first_licence",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ]
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/TimelineEntry"
+     }
+    },
+    "stamps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ProofStamp"
+     }
+    },
+    "pauses": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "reason": {
+        "$ref": "#/$defs/PauseReason"
+       }
+      },
+      "required": [
+       "from",
+       "reason"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "outOfApp": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "seconds": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "from",
+       "seconds"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "analysis": {
+     "type": "object",
+     "properties": {
+      "answers": {
+       "type": "number"
+      },
+      "fastAnswers": {
+       "type": "number",
+       "description": "Answers given in under three seconds with no evidence."
+      },
+      "medianSecondsPerAnswer": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "outOfAppSeconds": {
+       "type": "number"
+      },
+      "onSiteSeconds": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "answers",
+      "fastAnswers",
+      "medianSecondsPerAnswer",
+      "outOfAppSeconds",
+      "onSiteSeconds"
+     ],
+     "additionalProperties": false
+    },
+    "flags": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReviewFlag"
+     }
+    }
+   },
+   "required": [
+    "inspectionId",
+    "academy",
+    "inspector",
+    "visitKind",
+    "entries",
+    "stamps",
+    "pauses",
+    "outOfApp",
+    "analysis",
+    "flags"
+   ],
+   "additionalProperties": false
   },
   "WallView": {
    "type": "object",

@@ -1,4 +1,5 @@
 import type { FindingSeverity, TextRef } from "../contracts/common";
+import type { ProofStamp } from "../contracts/presence";
 import type {
   ChecklistAnswer,
   ChecklistItem,
@@ -18,6 +19,7 @@ import type {
   VisitPhoto,
 } from "../contracts/field";
 import { ApiError } from "../core/errors";
+import { severityRaises, visitKindOf } from "../checklist";
 import { decodeCursor, encodeCursor } from "./paging";
 import { bumpRevision } from "./revisions";
 import { attachFiles, claimFile, fileRef, officialUploader } from "./files";
@@ -33,7 +35,9 @@ import {
   type AcademyKey,
   type LeafSlot,
 } from "./base";
-import { PACK } from "./academies-data";
+import { PACK, STANDARDS } from "./academies-data";
+import { closePreviewOf } from "./packs";
+import { itemsOfPin, peekSpine, pinOf, placeOf, rulesOf, spineOf } from "./spine";
 import { caseIdOf, casesOfAcademy } from "./cases";
 import {
   answerOf,
@@ -44,6 +48,7 @@ import {
   REPLY_DAYS,
   reportSent,
   SEVERITY_RULES,
+  UNPLACED_STANDARD,
   visitItems,
   type CorrectiveStanding,
   type StoredCorrectiveEvent,
@@ -70,6 +75,14 @@ import type { Caller, FixtureRuntime } from "./runtime";
 const NOW_TIME = LOCAL_NOW.slice(11, 16);
 const SEVERITIES = ["critical", "major", "minor"] as const;
 const ANSWERS: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];
+const ACADEMY_ROLES: readonly string[] = [
+  "owner",
+  "manager",
+  "coach",
+  "reception",
+  "security",
+  "other",
+];
 const SECTIONS: readonly ChecklistSectionKey[] = [
   "open_findings",
   "licensing",
@@ -160,6 +173,9 @@ function stops(caller: Caller, rt: FixtureRuntime, visits: readonly InspectionRe
       moved: note?.moved,
       legBefore: leg,
       canOpenChecklist: true,
+      ...(peekSpine(rt, i.id)?.reassignedAt
+        ? { reassignedAt: peekSpine(rt, i.id)!.reassignedAt }
+        : {}),
     };
   });
 }
@@ -205,6 +221,26 @@ function findingsOf(rt: FixtureRuntime, i: InspectionRecord, v: StoredFieldVisit
   const items = visitItems(i);
   return v.findings.flatMap((f) => {
     const it = items.find((x) => x.id === f.itemId);
+    if (!it && f.outsideChecklist)
+      return [
+        {
+          id: f.id,
+          itemId: f.itemId,
+          textKey: "outside_checklist",
+          severity: f.severity,
+          what: f.what,
+          replyBy: addDays(LOCAL_TODAY, REPLY_DAYS[f.severity]),
+          standardKey: f.standardKey ?? UNPLACED_STANDARD,
+          photoList: photoListOf(rt, f.photos, f.photoFileIds),
+          correctiveActionId: reportSent(v) ? `ca_${f.id}` : undefined,
+          outsideChecklist: true,
+          ...(f.severitySource ? { severitySource: f.severitySource } : {}),
+          ...(f.fixedWhileThere !== undefined ? { fixedWhileThere: f.fixedWhileThere } : {}),
+          ...(f.academyTold !== undefined ? { academyTold: f.academyTold } : {}),
+          ...(f.space ? { space: f.space } : {}),
+          ...(f.needsPlacing ? { needsPlacing: true } : {}),
+        },
+      ];
     if (!it) return [];
     return [
       {
@@ -217,6 +253,10 @@ function findingsOf(rt: FixtureRuntime, i: InspectionRecord, v: StoredFieldVisit
         standardKey: it.standard,
         photoList: photoListOf(rt, f.photos, f.photoFileIds),
         correctiveActionId: reportSent(v) ? `ca_${f.id}` : undefined,
+        ...(f.severitySource ? { severitySource: f.severitySource } : {}),
+        ...(f.fixedWhileThere !== undefined ? { fixedWhileThere: f.fixedWhileThere } : {}),
+        ...(f.academyTold !== undefined ? { academyTold: f.academyTold } : {}),
+        ...(f.space ? { space: f.space } : {}),
       },
     ];
   });
@@ -279,6 +319,9 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
   const counts = { met: 0, not_met: 0, not_seen: 0, not_applicable: 0 };
   for (const it of view) if (it.answer) counts[it.answer] += 1;
   const started = Boolean(v.startedAt);
+  const sp = peekSpine(rt, i.id);
+  const rules = rulesOf(rt);
+  const startStamp = sp?.stamps.find((x) => x.stampId === sp.startStampId);
   return {
     inspection: inspectionRow(
       world,
@@ -329,8 +372,37 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
           closes: view.filter((x) => x.recheck && x.answer === "met").map((x) => x.id),
           signature: v.closed.signature,
           representativeNote: v.closed.note,
+          ...(sp?.closure
+            ? {
+                receipt: sp.closure.receipt,
+                ...(sp.closure.representative ? { representative: sp.closure.representative } : {}),
+                assurance: sp.closure.assurance,
+                ...(sp.closure.integrity ? { integrity: sp.closure.integrity } : {}),
+                ...(sp.closure.closeStampId ? { closeStampId: sp.closure.closeStampId } : {}),
+              }
+            : {}),
         }
       : undefined,
+    visitKind: i.visitKind ?? visitKindOf(i.kind),
+    pack: pinOf(rt, caller, i).ref,
+    mode: v.closed
+      ? "closed"
+      : !started
+        ? "not_started"
+        : sp?.pauses.some((x) => x.to === undefined)
+          ? "paused"
+          : "active",
+    presence: {
+      lock: rules.presenceLock,
+      placeKind: placeOf(rt, i, world).kind,
+      startAllowed: rules.presenceLock === "off" || Boolean(startStamp?.startAllowed),
+      ...(startStamp ? { stampId: startStamp.stampId, place: startStamp.place } : {}),
+    },
+    ...(sp?.reassignedAt ? { reassignedAt: sp.reassignedAt } : {}),
+    handshake: {
+      start: sp?.handshake.start ?? "not_started",
+      close: sp?.handshake.close ?? "not_started",
+    },
   };
 }
 
@@ -792,7 +864,22 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
           throw precondition("already_started", "The visit was already started.");
         if (visit.date !== LOCAL_TODAY)
           throw precondition("not_today", "A visit starts on its own day.");
+        // With the presence lock on, a start needs a stamp that says the inspector is at the place (or a way through).
+        const sp = peekSpine(rt, visit.id);
+        let stamp: ProofStamp | undefined;
+        if (input.stampId !== undefined) {
+          stamp = sp?.stamps.find((x) => x.stampId === input.stampId);
+          if (!stamp || stamp.kind !== "start")
+            check(false, "stampId", "Use the start stamp of this visit.");
+        }
+        if (rulesOf(rt).presenceLock === "on" && !stamp?.startAllowed)
+          throw precondition("place_not_confirmed", "Confirm the place before starting the visit.");
         stored(visit.id).startedAt = NOW_TIME;
+        if (stamp) {
+          spineOf(rt, visit.id).startStampId = stamp.stampId;
+          const code = spineOf(rt, visit.id).supervisorCode;
+          if (code && stamp.method === "supervisor_code") code.used = true;
+        }
         return checklist(caller, rt, visit);
       }),
 
@@ -826,26 +913,106 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
       rt.write("recordFinding", input.idempotencyKey, () => {
         const { caller, visit } = myVisit(input.inspectionId);
         open(visit);
-        const it = visitItems(visit).find((x) => x.id === input.itemId);
-        check(Boolean(it), "itemId", "Choose an item of this checklist.");
-        check(SEVERITIES.includes(input.severity), "severity", "Choose a severity.");
+        // On an item, or outside the checklist with the standard it belongs to (or "other").
+        const it =
+          input.itemId === undefined
+            ? undefined
+            : visitItems(visit).find((x) => x.id === input.itemId);
+        if (input.itemId !== undefined)
+          check(Boolean(it), "itemId", "Choose an item of this checklist.");
+        else
+          check(
+            typeof input.standardKey === "string" &&
+              (input.standardKey === "other" || STANDARDS.some((s) => s.key === input.standardKey)),
+            "standardKey",
+            "Choose the standard it belongs to, or other.",
+          );
+        // The pack's severity is the default and the inspector may only raise it (when the pack is named).
+        let severity = input.severity;
+        let severitySource: "pack" | "raised" | undefined;
+        if (input.packVersionId !== undefined) {
+          const pin = pinOf(rt, caller, visit);
+          if (input.packVersionId !== pin.ref.packVersionId)
+            throw precondition(
+              "pack_version_mismatch",
+              "This visit was made with another version of the checklist.",
+            );
+          const packSeverity = itemsOfPin(pin, visit).find((x) => x.key === input.itemId)?.severity;
+          if (severity !== undefined)
+            check(SEVERITIES.includes(severity), "severity", "Choose a severity.");
+          if (packSeverity && severity !== undefined && !severityRaises(packSeverity, severity))
+            throw new ApiError(
+              "invalid_argument",
+              "A severity can only be raised from the checklist's.",
+              [
+                {
+                  field: "severity",
+                  message: "A severity can only be raised from the checklist's.",
+                },
+              ],
+              "severity_below_pack",
+            );
+          severity ??= packSeverity;
+          check(severity !== undefined, "severity", "Choose a severity.");
+          severitySource = packSeverity && severity === packSeverity ? "pack" : "raised";
+        } else {
+          check(
+            severity !== undefined && SEVERITIES.includes(severity),
+            "severity",
+            "Choose a severity.",
+          );
+        }
         const what = text(input.what, "what");
         check(what.length > 0, "what", "Say what you saw.");
+        const space = input.space;
+        if (space !== undefined)
+          check(
+            typeof space.x === "number" &&
+              typeof space.y === "number" &&
+              space.x >= 0 &&
+              space.x <= 1 &&
+              space.y >= 0 &&
+              space.y <= 1,
+            "space",
+            "A pin is 0 to 1 across and down.",
+          );
+        for (const flag of ["fixedWhileThere", "academyTold"] as const)
+          check(
+            input[flag] === undefined || typeof input[flag] === "boolean",
+            flag,
+            "Yes or no is expected.",
+          );
         const uploaded = photoFiles(caller, input.photoFileIds, photos(input.photos));
         const names = uploaded.names;
         const mine = stored(visit.id);
+        const extra = mine.findings.filter((f) => f.outsideChecklist).length + 1;
+        const itemId = it ? it.id : `extra_${extra}`;
         mine.findings = [
-          ...mine.findings.filter((f) => f.itemId !== it!.id),
+          ...mine.findings.filter((f) => f.itemId !== itemId),
           {
-            id: `f_${visit.id}_${it!.id}`,
-            itemId: it!.id,
-            severity: input.severity,
+            id: `f_${visit.id}_${itemId}`,
+            itemId,
+            severity: severity!,
             what,
             photos: names,
             photoFileIds: uploaded.ids,
+            ...(it
+              ? {}
+              : {
+                  outsideChecklist: true,
+                  standardKey:
+                    input.standardKey === "other" ? UNPLACED_STANDARD : input.standardKey,
+                  ...(input.standardKey === "other" ? { needsPlacing: true } : {}),
+                }),
+            ...(severitySource ? { severitySource } : {}),
+            ...(input.fixedWhileThere !== undefined
+              ? { fixedWhileThere: input.fixedWhileThere }
+              : {}),
+            ...(input.academyTold !== undefined ? { academyTold: input.academyTold } : {}),
+            ...(space ? { space } : {}),
           },
         ];
-        mine.answers[it!.id] = { ...mine.answers[it!.id], answer: "not_met" };
+        if (it) mine.answers[it.id] = { ...mine.answers[it.id], answer: "not_met" };
         syncVisitFiles(visit.id);
         return checklist(caller, rt, visit);
       }),
@@ -853,20 +1020,98 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
     closeVisit: (input) =>
       rt.write("closeVisit", input.idempotencyKey, () => {
         const { caller, visit } = myVisit(input.inspectionId);
-        const v = open(visit);
+        open(visit);
+        // What the academy did: the older `signed` / `declined`, or `received`, `declined`, `refused`.
+        const receipt =
+          input.receipt ??
+          (input.signature === "signed"
+            ? "received"
+            : input.signature === "declined"
+              ? "declined"
+              : undefined);
         check(
-          input.signature === "signed" || input.signature === "declined",
-          "signature",
-          "Say whether the academy's representative signed.",
+          receipt === "received" || receipt === "declined" || receipt === "refused",
+          "receipt",
+          "Say whether the academy received it, declined or refused to sign.",
         );
         const note = text(input.representativeNote, "representativeNote");
-        if (visitItems(visit).some((it) => answerOf(v, it) === null))
-          throw precondition("items_unanswered", "Answer every item before closing.");
+        const representative = input.representative;
+        if (representative !== undefined) {
+          check(
+            ACADEMY_ROLES.includes(representative.role),
+            "representative",
+            "Say who stood for the academy.",
+          );
+          const name = text(representative.displayName, "representative");
+          check(
+            name.length > 0 && name.length <= 60,
+            "representative",
+            "A name of at most 60 characters.",
+          );
+        }
+        const integrity = input.integrity;
+        if (integrity !== undefined) {
+          check(
+            integrity.offered === "none" || integrity.offered === "declared",
+            "integrity",
+            "Say whether anything was offered.",
+          );
+          const declaration = text(integrity.declaration, "integrity", 300);
+          check(
+            integrity.offered === "none" ? declaration.length === 0 : declaration.length > 0,
+            "integrity",
+            "Say what was offered, only when something was.",
+          );
+        }
+        const sp = spineOf(rt, visit.id);
+        let closeStamp: ProofStamp | undefined;
+        if (input.stampId !== undefined) {
+          closeStamp = sp.stamps.find((x) => x.stampId === input.stampId);
+          check(closeStamp?.kind === "close", "stampId", "Use the close stamp of this visit.");
+        }
+        const preview = closePreviewOf(rt, caller, visit);
+        const unanswered = preview.missing.find((m) => m.kind === "unanswered");
+        if (unanswered) throw precondition("items_unanswered", "Answer every item before closing.");
+        const evidence = preview.missing.find((m) => m.kind === "evidence_missing");
+        if (evidence)
+          throw precondition("evidence_missing", "An item that is not met needs its evidence.");
+        const reason = preview.missing.find((m) => m.kind === "reason_missing");
+        if (reason)
+          throw precondition("reason_missing", "Say why an item was not seen or does not apply.");
         stored(visit.id).closed = {
           at: NOW_TIME,
-          signature: input.signature,
+          signature: receipt === "received" ? "signed" : "declined",
           note: note || undefined,
         };
+        sp.closure = {
+          receipt: receipt as "received" | "declined" | "refused",
+          ...(representative
+            ? {
+                representative: {
+                  role: representative.role,
+                  displayName: representative.displayName.trim(),
+                },
+              }
+            : {}),
+          // Signed on the inspector's phone is the weakest form; the academy's own screen carries its own.
+          assurance:
+            input.handPhone || sp.receipt?.state !== "received"
+              ? "hand_phone"
+              : sp.receipt.assurance,
+          ...(integrity
+            ? {
+                integrity: {
+                  offered: integrity.offered,
+                  ...(integrity.declaration?.trim()
+                    ? { declaration: integrity.declaration.trim() }
+                    : {}),
+                },
+              }
+            : {}),
+          ...(closeStamp ? { closeStampId: closeStamp.stampId } : {}),
+          closedAtIso: new Date(rt.nowMs()).toISOString(),
+        };
+        if (closeStamp) sp.closeStampId = closeStamp.stampId;
         return checklist(caller, rt, visit);
       }),
 

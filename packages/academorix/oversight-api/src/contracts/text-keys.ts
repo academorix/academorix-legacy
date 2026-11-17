@@ -73,7 +73,18 @@ export const OVERSIGHT_TEXT_KEYS = {
     "training_renewal_overdue",
   ],
   /** `InspectionKindOption.consequenceKey`. */
-  inspectionConsequence: ["planned", "unannounced", "follow_up", "thematic"],
+  inspectionConsequence: [
+    "planned",
+    "unannounced",
+    "follow_up",
+    "thematic",
+    "routine",
+    "first_licence",
+    "renewal",
+    "complaint",
+    "measure_in_force",
+    "closure_day",
+  ],
   /** `InspectionPlanOptions.branches[].closedOn[].reasonKey`. */
   closureReason: ["works"],
   /** `CaseRow.titleKey`, `CaseView.titleKey`. */
@@ -529,6 +540,7 @@ export const OVERSIGHT_TEXT_KEYS = {
   ],
   /** `ChecklistItem.textKey`, `VisitFinding.textKey`, and `CorrectiveActionRow.title` as `item.<key>`. */
   fieldItem: [
+    "outside_checklist",
     "trade_licence",
     "sports_permit",
     "insurance",
@@ -582,6 +594,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "insurance_away_sessions",
     "mats_worn",
     "exit_sign_unlit",
+    "outside_checklist",
   ],
   /** `CorrectiveEntry.text`, `CorrectiveAttachment.name`, `RecheckFinding.reply.text`, a detail's `headline` and `figures`. */
   correctiveText: [
@@ -972,6 +985,32 @@ export const OVERSIGHT_TEXT_KEYS = {
     "replaced_on",
     "published_on_website",
     "last_drill",
+    "visit_pack_changed",
+    "place_decided",
+    "visit_start_approved",
+    "visit_closure_decided",
+    "visit_amended",
+    "device_bound",
+    "rebind_decided",
+    "visit_rules_saved",
+    "restricted_record_changed",
+    "visit_review_decided",
+    "incident_measure_decided",
+    "visit_exception_recorded",
+  ],
+  /** `ProposedModule.why` (`oversight.visit.moduleWhy.<key>`): why the system proposes a module for a visit. */
+  packModuleWhy: ["core", "sport", "facility", "kind", "added_by_supervisor"],
+  /** `VisitException.summary` (`oversight.visitException.<key>`): one sentence per kind of exception. */
+  visitException: [
+    "place_proposal",
+    "attempted_visit",
+    "appears_permanently_closed",
+    "entry_refused",
+    "start_approval",
+    "cannot_make",
+    "conflict",
+    "help_requested",
+    "incident_measure",
   ],
   /** `FacilityBranch.checks.note` (`oversight.facilityCheck.<key>`). */
   facilityCheck: ["pool_logged_daily", "checked_on_visit", "not_seen_yet"],

@@ -1,4 +1,5 @@
 import type { FindingSeverity, InspectionKind, InspectionStatus } from "../contracts/common";
+import type { VisitKind } from "../contracts/visit-kinds";
 import {
   BASE_ACADEMIES,
   CHECKLIST,
@@ -35,6 +36,8 @@ export interface InspectionRecord {
   inspector: OfficialKey;
   status: InspectionStatus;
   findings?: Findings;
+  /** The kind in the nine of `VISIT_KINDS`, for a visit planned with one; the others read it from `kind`. */
+  visitKind?: VisitKind;
   /** False for an unannounced visit: the academy learns of it when the inspector arrives. */
   noticeToAcademy: boolean;
   plannedBy?: OfficialKey;
@@ -52,6 +55,7 @@ export interface StoredInspection {
   date: string;
   time: string;
   inspector: OfficialKey;
+  visitKind?: VisitKind;
   noticeToAcademy: boolean;
   plannedBy: OfficialKey;
   plannedAt: string;
@@ -329,12 +333,15 @@ export function allInspections(state: {
   shows?: { firstRun: boolean };
   /** Visits carried out in the demo (./field-data.ts): started, and closed with a report. */
   fieldVisits?: Record<string, StoredFieldVisit>;
+  /** Visits moved to another day or time (the inspection spine's `rescheduleVisit`). */
+  spine?: { rescheduled?: Record<string, { date: string; time: string }> };
 }): InspectionRecord[] {
   return [
     ...(state.shows?.firstRun ? [] : INSPECTION_SEEDS),
     ...state.plannedInspections.map((p) => ({ ...p, status: "planned" as const })),
   ]
     .map((i) => carriedOut(i, state.fieldVisits?.[i.id]))
+    .map((i) => ({ ...i, ...state.spine?.rescheduled?.[i.id] }))
     .sort(byWhen);
 }
 

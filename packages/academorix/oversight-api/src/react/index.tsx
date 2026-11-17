@@ -121,6 +121,7 @@ export {
   useRiskList,
 } from "./inspections";
 export { useQuickNotes, useSaveQuickNote } from "./quicknote";
+export * from "./inspection-spine";
 export {
   useAddCorrectiveActionToCase,
   useAnswerChecklistItem,

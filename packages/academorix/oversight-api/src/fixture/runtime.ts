@@ -47,6 +47,7 @@ import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredQuickNote } from "./quicknote-data";
+import { freshSpineState, type SpineState } from "./spine-data";
 import type { StoredInspection } from "./inspections-data";
 import { freshAcademySideState, type AcademySideState } from "./academy-side-data";
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
@@ -220,6 +221,11 @@ export interface FixtureState {
    * feed: `fixture/ops-state.ts` (read it through `opsOf`).
    */
   ops: OpsState;
+  /**
+   * The inspection spine: pinned packs, typed answers, the proof of presence, visit mode, the exceptions
+   * inbox, handshakes, incidents, mystery visits, reviews and the rules for visits (`fixture/spine-data.ts`).
+   */
+  spine: SpineState;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -279,6 +285,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   academySide: freshAcademySideState(),
   files: freshFilesState(),
   ops: freshOpsState(),
+  spine: freshSpineState(),
 });
 
 /** The signed-in official and the world as their authority sees it. */

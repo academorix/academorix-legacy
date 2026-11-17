@@ -4,10 +4,23 @@ import type {
   InspectionRow,
   InspectionsApi,
   InspectionsView,
+  PlanWarning,
   RiskLevel,
   RiskRow,
+  VisitKindOption,
 } from "../contracts/inspections";
+import {
+  INSPECTION_ASSUMPTIONS,
+  VISIT_KINDS,
+  VISIT_KIND_RULES,
+  type VisitKind,
+} from "../contracts/visit-kinds";
+import { assemblePack, isPlannableKind, legacyKindOf, visitKindOf } from "../checklist";
 import { ApiError } from "../core/errors";
+import { refuseAPerson } from "./academy-notes";
+import { basePackOf, factsOf, moduleLookup } from "./checklist-packs";
+import { auditVisit, conflictedInspectors, inARowOf, rulesOf } from "./spine";
+import type { StoredPackPin } from "./spine-data";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import {
   ACADEMY_STANDING,
@@ -55,6 +68,17 @@ const KINDS: readonly InspectionKindOption[] = [
   { kind: "follow_up", noticeWorkingDays: 2, noticeToAcademy: true, consequenceKey: "follow_up" },
   { kind: "thematic", noticeWorkingDays: null, noticeToAcademy: true, consequenceKey: "thematic" },
 ];
+
+/** The nine kinds of visit, each with its notice rule, as a supervisor can plan them (never `mystery`). */
+const VISIT_KIND_OPTIONS: readonly VisitKindOption[] = VISIT_KINDS.filter(isPlannableKind).map(
+  (kind): VisitKindOption => ({
+    kind,
+    notice: VISIT_KIND_RULES[kind].notice,
+    noticeWorkingDays: VISIT_KIND_RULES[kind].noticeWorkingDays,
+    noticeToAcademy: VISIT_KIND_RULES[kind].notice !== "unannounced",
+    consequenceKey: kind,
+  }),
+);
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const open = (i: InspectionRecord) => i.status !== "done" && i.status !== "cancelled";
@@ -109,6 +133,7 @@ export function inspectionRow(
     branch,
     officeId: world.officeOf[LEAF_OFFICE[inspectionLeaf(i)]].id,
     kind: i.kind,
+    visitKind: i.visitKind ?? visitKindOf(i.kind),
     date: i.date,
     time: i.time,
     inspector: world.officialRef(i.inspector),
@@ -334,6 +359,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             };
           }),
           kinds: KINDS,
+          visitKinds: VISIT_KIND_OPTIONS,
           inspectors: world.officials
             .filter(
               (o) =>
@@ -343,6 +369,8 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             .map((o) => ({
               inspector: world.officialRef(o.key),
               officeIds: o.officeIds,
+              ...(conflictedInspectors(rt, a.key).has(o.key) ? { conflict: true } : {}),
+              inARow: inARowOf(rt, a.key, o.key),
               visits: all
                 .filter((i) => i.inspector === o.key && open(i) && i.date >= LOCAL_TODAY)
                 .map((i) => ({
@@ -385,8 +413,28 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         checkRevision(rt.state, `plan:${a.key}`, input.revision);
         const branch = a.branches.findIndex((b) => b.id === input.branchId);
         check(branch >= 0, "branchId", "Choose a branch of this academy.");
-        const option = KINDS.find((k) => k.kind === input.kind);
-        check(Boolean(option), "kind", "Choose a kind of visit.");
+        // The kind of visit (nine) picks the pack; the older kind is still accepted and read as one of the nine.
+        let visitKind: VisitKind | undefined;
+        let option: InspectionKindOption | undefined;
+        if (input.visitKind !== undefined) {
+          check(VISIT_KINDS.includes(input.visitKind), "visitKind", "Choose a kind of visit.");
+          check(
+            isPlannableKind(input.visitKind),
+            "visitKind",
+            "A mystery visit is planned with its own call.",
+          );
+          visitKind = input.visitKind;
+          const rule = VISIT_KIND_RULES[visitKind];
+          option = {
+            kind: legacyKindOf(visitKind),
+            noticeWorkingDays: rule.noticeWorkingDays,
+            noticeToAcademy: rule.notice !== "unannounced",
+            consequenceKey: visitKind,
+          };
+        } else {
+          option = KINDS.find((k) => k.kind === input.kind);
+          check(Boolean(option), "kind", "Choose a kind of visit.");
+        }
         check(/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? ""), "date", "A date is required.");
         check(input.date >= LOCAL_TODAY, "date", "The date is in the past.");
         check(/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time ?? ""), "time", "A time is required.");
@@ -408,12 +456,32 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             "no_licence_yet",
           );
         const all = allInspections(rt.state);
+        if (conflictedInspectors(rt, a.key).has(inspector!.key))
+          throw new ApiError(
+            "failed_precondition",
+            "The inspector declared a conflict of interest with this academy.",
+            [],
+            "conflict_of_interest",
+          );
+        const inARow = inARowOf(rt, a.key, inspector!.key);
+        const warnings: PlanWarning[] = [];
+        if (inARow >= rulesOf(rt).maxVisitsPerInspectorInARow) {
+          if (visitKind && INSPECTION_ASSUMPTIONS.inARowEnforced)
+            throw new ApiError(
+              "failed_precondition",
+              "This inspector made the last visits here: choose another.",
+              [],
+              "too_many_in_a_row",
+            );
+          warnings.push("same_inspector_in_a_row");
+        }
         const record: StoredInspection = {
           id: `ins_plan_${rt.state.plannedInspections.length + 1}`,
           serial: nextInspectionSerial(rt.state),
           academy: a.key,
           branch,
-          kind: input.kind as InspectionKind,
+          kind: (visitKind ? legacyKindOf(visitKind) : input.kind) as InspectionKind,
+          ...(visitKind ? { visitKind } : {}),
           date: input.date,
           time: input.time,
           inspector: inspector!.key,
@@ -435,9 +503,61 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
             [],
             "inspector_busy",
           );
+        // The pack is pinned at plan time: the proposal from the academy's facts, and a supervisor's changes with reasons.
+        let pin: StoredPackPin | undefined;
+        if (visitKind) {
+          const changes = input.modules ?? {};
+          for (const list of [changes.add ?? [], changes.remove ?? []])
+            check(Array.isArray(list), "modules", "A list of modules is expected.");
+          for (const c of [...(changes.add ?? []), ...(changes.remove ?? [])])
+            if (typeof c?.reason === "string") refuseAPerson("reason", c.reason);
+          const base = basePackOf(visitKind);
+          const facts = factsOf(a);
+          const slots = base.versions[0]!.slots;
+          const proposed = assemblePack({
+            packId: base.packId,
+            kind: visitKind,
+            slots,
+            lookup: moduleLookup,
+            facts,
+          });
+          const made = assemblePack({
+            packId: base.packId,
+            kind: visitKind,
+            slots,
+            lookup: moduleLookup,
+            facts,
+            add: changes.add,
+            remove: changes.remove,
+            by: official.id,
+          });
+          if (!proposed.ok || !made.ok) {
+            const refusal = made.ok ? undefined : made;
+            throw new ApiError(
+              "invalid_argument",
+              refusal?.message ?? "The pack could not be assembled.",
+              [{ field: refusal?.field ?? "modules", message: refusal?.message ?? "" }],
+              refusal && "refusal" in refusal && refusal.refusal !== "reason_invalid"
+                ? refusal.refusal
+                : undefined,
+            );
+          }
+          pin = {
+            kind: visitKind,
+            ref: made.assembly.ref,
+            proposedRef: proposed.assembly.ref,
+            itemKeys: made.assembly.items.map((i) => i.key),
+            facts,
+            changes: made.assembly.ref.modules.filter((m) => m.addedBy || m.removedBy),
+            pinnedAt: world.now,
+          };
+          rt.state.spine.packs = { ...rt.state.spine.packs, [record.id]: pin };
+        }
         rt.state.plannedInspections = [...rt.state.plannedInspections, record];
         bumpRevision(rt.state, `plan:${a.key}`);
         const now = allInspections(rt.state);
+        if (pin?.changes.length)
+          auditVisit(rt, caller, now.find((i) => i.id === record.id) ?? null, "visit_pack_changed");
         const measure = a.licence.status === "paused" || a.licence.status === "suspended";
         const inCase = casesOfAcademy(caller, a.key, rt.state).find((c) => !c.closed && c.measure);
         return {
@@ -454,6 +574,15 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
           measureInForce: measure,
           addedToCaseId: measure && inCase ? caseIdOf(world, inCase.seed) : undefined,
           branchClosed: closedThatDay(record),
+          ...(pin
+            ? {
+                visitKind: pin.kind,
+                pack: pin.ref,
+                proposedPack: pin.proposedRef,
+                changedModules: pin.changes,
+              }
+            : {}),
+          ...(warnings.length ? { warnings } : {}),
         };
       }),
 

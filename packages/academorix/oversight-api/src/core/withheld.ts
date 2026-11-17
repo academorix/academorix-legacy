@@ -47,6 +47,12 @@ export const WITHHELD_CALLS = [
   "beginPortalSignIn",
   "completePortalSignIn",
   "startSignIn",
+  // The inspection spine: a one-time challenge, a binding's challenge, the seed of the handshake's changing code
+  // (and the public token), and the one-time code of a supervisor's start approval.
+  "issuePresenceChallenge",
+  "beginDeviceBinding",
+  "beginHandshake",
+  "approveVisitStart",
 ] as const satisfies readonly (keyof OversightCalls)[];
 
 export type WithheldCall = (typeof WITHHELD_CALLS)[number];

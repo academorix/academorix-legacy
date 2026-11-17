@@ -36,6 +36,11 @@ import { onboardingFixture } from "./onboarding";
 import { nationalFixture } from "./national";
 import { overviewFixture } from "./overview";
 import { quickNoteFixture } from "./quicknote";
+import { handshakeFixture } from "./handshake";
+import { mysteryFixture } from "./mystery";
+import { packsFixture } from "./packs";
+import { presenceFixture } from "./presence";
+import { visitModeFixture } from "./visit-mode";
 import { participationFixture } from "./participation";
 import { portalFixture } from "./portal";
 import { registerFixture } from "./register";
@@ -72,6 +77,11 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academiesFixture(rt),
     ...inspectionsFixture(rt),
     ...fieldFixture(rt),
+    ...packsFixture(rt),
+    ...presenceFixture(rt),
+    ...visitModeFixture(rt),
+    ...handshakeFixture(rt),
+    ...mysteryFixture(rt),
     ...quickNoteFixture(rt),
     ...casesFixture(rt),
     ...callsFixture(rt),

@@ -345,6 +345,11 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
     async init() {
       const loaded = await deps.store.load();
       // What was on its way when the page closed goes again: its key makes a second send harmless.
+      // Another official's packs, day and sent items go when this one signs in (their unsent items stay).
+      await deps.store
+        .clearOthers(deps.ownerId)
+        .catch(() => deps.onEvent?.({ type: "storage_error" }));
+      // What was on its way when the page closed goes again: its key makes a second send harmless.
       const mine = loaded.items.filter((i) => i.ownerId === deps.ownerId);
       items = purgeSent(resetInterrupted(mine), now());
       const dropped = mine.filter((i) => !items.some((x) => x.id === i.id)).map((i) => i.id);

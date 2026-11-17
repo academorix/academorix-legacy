@@ -1,4 +1,5 @@
 import type { OutboxItem } from "./outbox.ts";
+import { planForeignPurge } from "./outbox-purge.ts";
 import type { PackRecord } from "./visit-pack.ts";
 
 /*
@@ -44,6 +45,11 @@ export interface OutboxStore {
 
   /** Forgets the owner's packs and facts (and the blobs nothing refers to): the sign-out. Items stay. */
   clearOwner(ownerId: string): Promise<void>;
+  /**
+   * Another official signs in on this phone: forgets everyone else's packs and facts, their sent items and the
+   * bytes nothing refers to (`planForeignPurge`). Their unsent items stay: they are never dropped silently.
+   */
+  clearOthers(ownerId: string): Promise<void>;
 }
 
 /** The keys of the small facts. */
@@ -111,6 +117,21 @@ export function createMemoryStore(): OutboxStore {
       for (const k of meta.keys()) if (k.endsWith(`:${ownerId}`)) meta.delete(k);
       const kept = new Set([...items.values()].map((i) => i.id));
       for (const [id, b] of blobs) if (b.ownerId === ownerId && !kept.has(id)) blobs.delete(id);
+    },
+    async clearOthers(ownerId) {
+      const plan = planForeignPurge(
+        {
+          items: [...items.values()],
+          packs: [...packs.values()],
+          metaKeys: [...meta.keys()],
+          blobs: [...blobs.values()],
+        },
+        ownerId,
+      );
+      for (const id of plan.itemIds) items.delete(id);
+      for (const p of plan.packs) packs.delete(packKey(p.ownerId, p.inspectionId));
+      for (const k of plan.metaKeys) meta.delete(k);
+      for (const id of plan.blobIds) blobs.delete(id);
     },
   };
 }

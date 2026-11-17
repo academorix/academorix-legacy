@@ -1,4 +1,5 @@
 import type { OutboxItem } from "./outbox.ts";
+import { planForeignPurge } from "./outbox-purge.ts";
 import type { BlobRecord, OutboxStore } from "./outbox-store.ts";
 import { createMemoryStore } from "./outbox-store.ts";
 import type { PackRecord } from "./visit-pack.ts";
@@ -168,6 +169,27 @@ function idbStore(db: IDBDatabase): OutboxStore {
       const rows = (await request(blobs.getAll())) as BlobRecord[];
       for (const row of rows)
         if (row.ownerId === ownerId && !used.has(row.id)) blobs.delete(row.id);
+      await done(tx);
+    },
+    async clearOthers(ownerId) {
+      const tx = db.transaction(["packs", "meta", "blobs", "items"], "readwrite");
+      const items = tx.objectStore("items");
+      const packs = tx.objectStore("packs");
+      const meta = tx.objectStore("meta");
+      const blobs = tx.objectStore("blobs");
+      const plan = planForeignPurge(
+        {
+          items: (await request(items.getAll())) as OutboxItem[],
+          packs: (await request(packs.getAll())) as PackRecord[],
+          metaKeys: (await request(meta.getAllKeys())) as string[],
+          blobs: (await request(blobs.getAll())) as BlobRecord[],
+        },
+        ownerId,
+      );
+      for (const id of plan.itemIds) items.delete(id);
+      for (const p of plan.packs) packs.delete([p.ownerId, p.inspectionId]);
+      for (const key of plan.metaKeys) meta.delete(key);
+      for (const id of plan.blobIds) blobs.delete(id);
       await done(tx);
     },
   };

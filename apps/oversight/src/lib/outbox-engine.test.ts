@@ -372,3 +372,57 @@ test("one official's items are never sent by another's session", async () => {
   assert.equal(other.sent.length, 0);
   assert.equal(other.engine.getSnapshot().items.length, 0);
 });
+
+const photoPayload = (name: string): OutboxPayload => ({
+  kind: "photo",
+  purpose: "visit_photo",
+  name,
+  type: "image/jpeg",
+  size: 3,
+  sha256: "00",
+});
+
+test("another official's sign-in forgets the previous packs, day and sent items, and keeps what was never sent", async () => {
+  const store = createMemoryStore();
+  const first = await harness({ browserOnline: () => false }, store);
+  const unsent = draft(photoPayload("u.jpg"), { id: "u1" });
+  await first.engine.enqueue({
+    drafts: [unsent],
+    blobs: [{ id: "u1", ownerId: "o1", blob: new Blob(["u"]), sha256: "00" }],
+  });
+  first.engine.dispose();
+  // What the first official's phone also holds: a sent item with its leftover bytes, a pack and the day.
+  await store.putItems([
+    { ...first.engine.getSnapshot().items[0]!, id: "s1", key: "k-sent", state: "sent", seq: 99 },
+  ]);
+  await store.putBlob({ id: "s1", ownerId: "o1", blob: new Blob(["s"]), sha256: "00" });
+  await store.putPack({ ownerId: "o1", inspectionId: "v1" } as never);
+  await store.setMeta("home:o1", { home: {} });
+
+  const second = await harness({ ownerId: "o2", browserOnline: () => false }, store);
+  assert.equal(second.engine.getSnapshot().items.length, 0);
+  const rest = await store.load();
+  assert.deepEqual(
+    rest.items.map((i) => i.id),
+    ["u1"],
+  );
+  assert.notEqual(await store.getBlob("u1"), undefined);
+  assert.equal(await store.getBlob("s1"), undefined);
+  assert.equal(await store.getPack("o1", "v1"), undefined);
+  assert.equal(await store.getMeta("home:o1"), undefined);
+
+  // The first official comes back: the unsent photo is still theirs to send.
+  second.engine.dispose();
+  const back = await harness({}, store);
+  await back.engine.idle();
+  assert.equal(back.sent.length, 1);
+});
+
+test("the same official's own packs and day are kept at sign-in", async () => {
+  const store = createMemoryStore();
+  await store.putPack({ ownerId: "o1", inspectionId: "v1" } as never);
+  await store.setMeta("home:o1", { home: {} });
+  await harness({}, store);
+  assert.notEqual(await store.getPack("o1", "v1"), undefined);
+  assert.notEqual(await store.getMeta("home:o1"), undefined);
+});

@@ -132,6 +132,19 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
     failed: false,
   });
   const running = useRef(false);
+  const engineRef = useRef<OutboxEngine | null>(null);
+
+  // The session ended (idle expiry, a 401, a remote revoke, "sign out everywhere", the person's own sign-out)
+  // and the signed-in app went away: the device forgets the packs, the day and the sent items when nothing is
+  // unsent. Anything unsent stays, for the same official, and still goes after the next sign-in. The effect
+  // has no inputs, so it runs when the host goes, not when the engine is replaced.
+  useEffect(
+    () => () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      void engineRef.current?.purgeDevice().catch(() => undefined);
+    },
+    [],
+  );
 
   // Opens the store and starts the engine; closes it when the official or the app goes away.
   useEffect(() => {
@@ -194,6 +207,7 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
         window.removeEventListener("offline", changed);
         document.removeEventListener("visibilitychange", visible);
       };
+      engineRef.current = engine;
       setOpened({ engine, store, persistent });
     })();
     return () => {

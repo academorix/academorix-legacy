@@ -28,7 +28,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
-import { maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
+import {
+  fbqOptOut,
+  gtagOptOut,
+  guardDestination,
+  type GuardedDestination,
+} from "@/lib/analytics-private-guard";
+import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -39,7 +45,15 @@ import { maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
  * the consent banner is answered; no replay on the landing. The Advertising answer is shared
  * with the console's sign-up through the `amx_ad` / `amx_gclid` cookies on
  * `NEXT_PUBLIC_COOKIE_DOMAIN` (`AdAttributionCookies` below).
+ *
+ * Private paths (`isPrivatePath`: pay, join, share, signing, certificate, check, magic link) load
+ * and fire NO destination: gtag.js, the Meta Pixel and posthog-js read the real address themselves,
+ * so a token in the path would reach them. Every destination adapter is wrapped by
+ * `guardDestination` (`lib/analytics-private-guard.ts`); `PrivatePathGuard` below re-evaluates on
+ * each navigation and forces a full page load when a loaded destination meets a private path.
  */
+const onPrivatePath = () =>
+  typeof window !== "undefined" && isPrivatePath(window.location.pathname);
 const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const googleAdsSignupLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL;
@@ -53,31 +67,79 @@ function buildAnalytics() {
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const adapters: AnalyticsAdapter[] = [];
-  if (gaId) adapters.push(ga4Adapter({ measurementId: gaId }));
-  if (posthogKey) adapters.push(posthogWebAdapter({ apiKey: posthogKey }));
+  const guards: GuardedDestination[] = [];
+  // Every destination goes through the guard: nothing loads or fires on a private path.
+  const destination = (adapter: AnalyticsAdapter, setOptOut?: (off: boolean) => void) => {
+    const guarded = guardDestination(adapter, { isPrivate: onPrivatePath, setOptOut });
+    guards.push(guarded);
+    adapters.push(guarded);
+  };
+  if (gaId) destination(ga4Adapter({ measurementId: gaId }), gtagOptOut([gaId]));
+  if (posthogKey) destination(posthogWebAdapter({ apiKey: posthogKey }));
   if (metaPixelId)
-    adapters.push(
+    destination(
       metaPixelAdapter({
         pixelId: metaPixelId,
         conversion: (e) => (isSignupStart(e) ? "Lead" : null),
       }),
+      fbqOptOut(),
     );
   if (googleAdsId && googleAdsSignupLabel)
-    adapters.push(
+    destination(
       googleAdsAdapter({
         conversionId: googleAdsId,
         conversion: (e) => (isSignupStart(e) ? googleAdsSignupLabel : null),
       }),
+      gtagOptOut([googleAdsId]),
     );
   if (adapters.length === 0 || process.env.NODE_ENV !== "production")
     adapters.push(debugAdapter({ silent: process.env.NODE_ENV === "production" }));
-  return createAnalytics({
+  const analytics = createAnalytics({
     catalog: ACADEMORIX_EVENTS,
     adapters,
     consent: createConsentStore({ storage: localStorageConsent("academorix.landing.consent") }),
     context: { surface: "landing" },
     replayBlockedRoutes: [/.*/], // the landing never records replay
   });
+  return { analytics, guards };
+}
+
+/**
+ * Keeps the destinations off private paths. On every navigation each guard starts its library on a
+ * public path and switches it off on a private one. A library already loaded cannot be stopped
+ * from reading `location.href`, so (1) a plain click on an internal link to a private path is made
+ * a full page load, and (2) a client navigation that still lands on a private path (a router push)
+ * reloads the page. After the load nothing is started there. A private address reached directly
+ * (an email link, a QR code) never starts a destination at all.
+ */
+function PrivatePathGuard({ guards }: { guards: readonly GuardedDestination[] }) {
+  const path = usePathname();
+  useEffect(() => {
+    for (const g of guards) g.sync();
+    if (onPrivatePath() && guards.some((g) => g.started)) window.location.reload();
+  }, [guards, path]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
+      if (!guards.some((g) => g.started)) return;
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      let url: URL;
+      try {
+        url = new URL(a.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin || !isPrivatePath(url.pathname)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      window.location.assign(url.href);
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () => document.removeEventListener("click", onClick, { capture: true });
+  }, [guards]);
+  return null;
 }
 
 function PageViews() {
@@ -168,11 +230,12 @@ export function isSignupHref(href: string): boolean {
 }
 
 export function LandingAnalytics({ children }: { children: ReactNode }) {
-  const [analytics] = useState(buildAnalytics);
+  const [{ analytics, guards }] = useState(buildAnalytics);
   const { locale, settings } = useSiteCopy();
   const { policyLabel, ...copy } = settings.consent;
   return (
     <AnalyticsProvider analytics={analytics}>
+      <PrivatePathGuard guards={guards} />
       <PageViews />
       <CtaClicks />
       <AdAttributionCookies />

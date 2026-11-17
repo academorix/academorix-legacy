@@ -24,6 +24,17 @@ const PRIVATE = new RegExp(
 const MAGIC = /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/auth\/magic)\/?(?=[?#]|$)/i;
 const dropQueryAndHash = (rest: string) => rest.replace(/[?#][\s\S]*$/, "");
 
+/**
+ * Is this address a private one (a credential in the path, or in the query for `/auth/magic`)?
+ * Same patterns as `maskPrivatePath`, so the two can never disagree. A query, a hash, a trailing
+ * slash and a language prefix do not change the answer; `/check` (the form, no number) and
+ * `/pay` alone are public. The landing loads no destination script (GA4, Meta Pixel, Google Ads,
+ * PostHog) while this is true, because those libraries read the real address themselves.
+ */
+export function isPrivatePath(path: string): boolean {
+  return PRIVATE.test(path) || MAGIC.test(path);
+}
+
 export function maskPrivatePath(path: string): string {
   const m = PRIVATE.exec(path);
   if (m) {

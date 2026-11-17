@@ -35,6 +35,8 @@ export interface VideoRunsAcademy {
   open: number;
   gpuSeconds: number;
   credits: number;
+  videosUsed: number;
+  videosHeld: number;
 }
 
 /** One run: what ran, how it ended, how long the GPU held it. */

@@ -16,8 +16,12 @@ export interface VideoRunsAcademyWire {
   open: number;
   /** GPU seconds of the runs that finished or ran (cost tracking; the fake runner reports its own). */
   gpuSeconds: number;
-  /** Credits recorded on the runs (0 while the Video Analytics allowance pays). */
+  /** Credits recorded on the runs (0: a run is paid in Video Analytics videos, not credits). */
   credits: number;
+  /** Videos the allowance paid for in the window: settled runs of a real runner (never the fake). */
+  videosUsed: number;
+  /** Videos held now for runs still open (reserved, settled or given back when the run ends). */
+  videosHeld: number;
 }
 
 /** One run, newest first: what ran, how it ended, how long the GPU held it. */

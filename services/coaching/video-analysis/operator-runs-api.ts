@@ -77,6 +77,11 @@ export const videoOperatorRuns = api(
           open: jobs.filter((j) => j.status === "queued" || j.status === "running").length,
           gpuSeconds: jobs.reduce((n, j) => n + (j.gpuSeconds ?? 0), 0),
           credits: jobs.reduce((n, j) => n + (j.credits ?? 0), 0),
+          // The fake runner is never metered (allowance.ts `allowanceFor`).
+          videosUsed: jobs.filter((j) => j.runner !== "fake" && j.status === "succeeded").length,
+          videosHeld: jobs.filter(
+            (j) => j.runner !== "fake" && (j.status === "queued" || j.status === "running"),
+          ).length,
         };
         academies.push(row);
         for (const j of jobs) {

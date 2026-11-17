@@ -21,6 +21,8 @@ import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT } from "../events";
 import { useAccountEvents } from "../settings-window/account-events";
 
 import { bottomBarSections, moreHolds } from "./bottom-bar-model";
+import { useConsoleLayout } from "./rail/layout-data";
+import { applyLayout } from "./rail/layout-model";
 import { usePanelRegistered, usePanelSlot } from "./panel-slot";
 import { useRailCounts } from "./rail/rail-data";
 import { useCountName } from "./rail/rail-count";
@@ -78,7 +80,12 @@ function PhoneBar(): JSX.Element {
   const countName = useCountName();
   const { pathname, search } = useLocation();
   const { counts, feeds } = useRailCounts(canOpen);
-  const sections = useMemo(() => railSections(buildRail({ canOpen, counts })), [canOpen, counts]);
+  // The person's saved layout (R1-24): the phone bar follows the same section order and hidden pages.
+  const { layout } = useConsoleLayout();
+  const sections = useMemo(
+    () => railSections(applyLayout(buildRail({ canOpen, counts }), layout)),
+    [canOpen, counts, layout],
+  );
   const position = railPosition(pathname, search);
   const bar = bottomBarSections(sections);
   const moreCurrent = moreHolds(sections, position?.sectionId ?? null);

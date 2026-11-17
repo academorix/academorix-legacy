@@ -200,6 +200,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
       { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
+      { id: "videoRuns", to: "/ai/video-runs", labelKey: "ops.nav.videoRuns", icon: "ai" },
     ],
   },
   {

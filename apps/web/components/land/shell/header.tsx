@@ -55,7 +55,7 @@ function useHeaderVolt(pathname: string) {
     const mo = new MutationObserver(read);
     mo.observe(html, { attributes: true, attributeFilter: ["data-pbar-stuck"] });
     return () => mo.disconnect();
-  }, [pathname]);
+  }, []);
   return !others && !barPinned;
 }
 
@@ -222,7 +222,7 @@ export function LandHeader({
     () => () => {
       if (timer.current) clearTimeout(timer.current);
     },
-    [],
+    [timer],
   );
   useEffect(() => {
     if (!open) return;

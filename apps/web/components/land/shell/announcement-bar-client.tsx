@@ -83,7 +83,6 @@ export function AnnouncementBarView({
   // A bar never shows on the page its own link points at (the founding bar on /founding), whatever
   // the backend targets say and including the fallback words.
   const bar = picked && !linksToPage(path, picked.link.href) ? picked : null;
-  const key = bar?.dismissKey ?? null;
   const hidden = useSyncExternalStore(
     subscribe,
     () =>
@@ -98,7 +97,7 @@ export function AnnouncementBarView({
   // promotion, a revision) is not closed, so the stylesheet's hiding must go.
   useEffect(() => {
     if (!hidden) document.documentElement.removeAttribute(ANNOUNCEMENT_OFF_ATTR);
-  }, [hidden, key]);
+  }, [hidden]);
 
   if (!bar || hidden) return null;
 

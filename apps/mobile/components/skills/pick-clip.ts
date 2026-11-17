@@ -1,5 +1,7 @@
 import { SKILL_CLIP_MAX_SECONDS } from "@academorix/domain";
 
+import { assetExtension } from "@/lib/picker-asset";
+
 /*
  * Film or pick a skills challenge clip (AI scope wave 2) with expo-image-picker, already in the
  * app: the camera records at most 60 seconds (`videoMaxDuration`), a picked clip longer than that
@@ -40,8 +42,7 @@ export async function pickSkillClip(source: "camera" | "library"): Promise<PickC
     if (durationS > SKILL_CLIP_MAX_SECONDS + 1) return { ok: false, reason: "too_long" };
     const mime = asset.mimeType === "video/quicktime" ? "video/quicktime" : "video/mp4";
     const blob = await (await fetch(asset.uri)).blob();
-    const name =
-      asset.fileName ?? `skills-${Date.now()}.${mime === "video/quicktime" ? "mov" : "mp4"}`;
+    const name = asset.fileName ?? `skills-${Date.now()}.${assetExtension("clip", mime)}`;
     // Blob.type is read-only: a blob without one is re-wrapped with the clip's type.
     const typed = blob.type ? blob : new Blob([blob], { type: mime });
     const file = Object.assign(typed, { name }) as SkillClip["file"];

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The declaration of the forms service, the one file encore-gen generates the root files from.
+// Boundary: what service.declaration declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineService } from "../../lib/kit/declaration";
 
 /*

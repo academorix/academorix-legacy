@@ -119,6 +119,14 @@ function QueueItem({ reel: r }: { reel: HighlightReelView }) {
           icon={null}
           rowHeight
         />
+        {r.retentionUntil ? (
+          <Pill
+            label={t("mobile.video.highlights.keptUntil", { date: longDate(r.retentionUntil) })}
+            tone="neutral"
+            icon={null}
+            rowHeight
+          />
+        ) : null}
       </View>
       {open ? (
         <Decision reelId={r.id} name={name} onDone={() => setOpen(false)} />

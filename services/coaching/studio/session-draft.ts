@@ -17,12 +17,17 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { specialTerms } from "../../insights/assistant/checks";
 import { boardFacts, type StudioAiOpWire } from "./ai";
-import { linkedAthleteIds } from "./ai-facts";
-import { checkedSessionDraft } from "./session-draft-checks";
+import { linkedAthleteIds } from "./src/modules/ai/functions/ai-facts.function";
+import { checkedSessionDraft } from "./src/modules/ai/functions/session-draft-checks.function";
 import { idempotencyStore } from "./cache";
-import { PlanRow } from "./entities";
+import { PlanRow } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
-import { canEditTeam, requireStaff, teamOr404, validContent } from "./shared";
+import {
+  canEditTeam,
+  requireStaff,
+  teamOr404,
+  validContent,
+} from "./src/modules/boards/services/shared.service";
 import type { BoardContentWire } from "./wire";
 
 /*

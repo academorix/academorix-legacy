@@ -14,9 +14,17 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { FormationRow, type FormationEntity, type FormationShape } from "./entities";
+import {
+  FormationRow,
+  type FormationEntity,
+  type FormationShape,
+} from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
-import { checkVersion, isAcademyEditor, requireStaff } from "./shared";
+import {
+  checkVersion,
+  isAcademyEditor,
+  requireStaff,
+} from "./src/modules/boards/services/shared.service";
 import type { FormationSlotWire, StudioFormationWire } from "./wire";
 
 /*

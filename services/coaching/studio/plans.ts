@@ -7,9 +7,9 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { publishRecordChanged } from "./record-changed";
+import { publishRecordChanged } from "./src/modules/boards/services/publish-record-changed.service";
 import { idempotencyStore } from "./cache";
-import { PlanRow } from "./entities";
+import { PlanRow } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
 import {
   canEditItem,
@@ -22,7 +22,7 @@ import {
   sessionRef,
   teamOr404,
   teams,
-} from "./shared";
+} from "./src/modules/boards/services/shared.service";
 import type { PlanBlockWire, StudioPlanSummaryWire, StudioPlanViewWire } from "./wire";
 
 /** Session plans the caller can read (optionally one team's). */

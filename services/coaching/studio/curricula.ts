@@ -23,7 +23,12 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged as liveChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { CurriculumRow, DrillRow, PlanRow, type CurriculumEntity } from "./entities";
+import {
+  CurriculumRow,
+  DrillRow,
+  PlanRow,
+  type CurriculumEntity,
+} from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
 import {
   canEditTeam,
@@ -32,7 +37,7 @@ import {
   planView,
   requireStaff,
   teamOr404,
-} from "./shared";
+} from "./src/modules/boards/services/shared.service";
 import type {
   CurriculumDrillInfoWire,
   CurriculumSummaryWire,

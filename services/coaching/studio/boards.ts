@@ -13,9 +13,9 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { publishRecordChanged } from "./record-changed";
+import { publishRecordChanged } from "./src/modules/boards/services/publish-record-changed.service";
 import { idempotencyStore } from "./cache";
-import { BoardRow, DrillRow } from "./entities";
+import { BoardRow, DrillRow } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
 import {
   boardAthletes,
@@ -34,7 +34,7 @@ import {
   canReadTeam,
   validContent,
   withAvatars,
-} from "./shared";
+} from "./src/modules/boards/services/shared.service";
 import type {
   BatchSummaryWire,
   BoardContentWire,

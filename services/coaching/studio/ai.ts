@@ -5,9 +5,9 @@ import { ai, safety } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { boardFacts, linkedAthleteIds } from "./ai-facts";
+import { boardFacts, linkedAthleteIds } from "./src/modules/ai/functions/ai-facts.function";
 import { idempotencyStore } from "./cache";
-import { requireStaff, validContent } from "./shared";
+import { requireStaff, validContent } from "./src/modules/boards/services/shared.service";
 import type { BoardContentWire } from "./wire";
 
 /*

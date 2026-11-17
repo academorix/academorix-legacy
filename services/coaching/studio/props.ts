@@ -15,9 +15,9 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { StudioPropRow, type StudioPropEntity } from "./entities";
+import { StudioPropRow, type StudioPropEntity } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
-import { isAcademyEditor, requireStaff } from "./shared";
+import { isAcademyEditor, requireStaff } from "./src/modules/boards/services/shared.service";
 import type { StudioPropWire } from "./wire";
 
 /*

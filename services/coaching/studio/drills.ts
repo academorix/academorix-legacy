@@ -7,7 +7,7 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { BoardRow, DrillRow } from "./entities";
+import { BoardRow, DrillRow } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
 import {
   canEditDrill,
@@ -16,7 +16,7 @@ import {
   drillView,
   isAcademyEditor,
   requireStaff,
-} from "./shared";
+} from "./src/modules/boards/services/shared.service";
 import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
 
 /** Drills the caller can see: their own, the academy library, templates. */

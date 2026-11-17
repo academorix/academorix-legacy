@@ -1,6 +1,9 @@
 {
   "service": "coaching/studio",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "boards",
@@ -47,11 +50,6 @@
   ],
   "moves": [
     {
-      "from": "boards.ts",
-      "to": "src/modules/boards/actions/boards.action.ts",
-      "purpose": "Declares the board endpoints (teams, squad, list, read, versioned save, batch audit report) with the views and the batch-summary gate."
-    },
-    {
       "from": "collab.ts",
       "to": "src/modules/boards/actions/collab.action.ts",
       "purpose": "Declares the internal collaboration endpoints that answer record access, store the Live Board document and list the readers of a record."
@@ -87,44 +85,9 @@
       "purpose": "Declares the private demo purge endpoints: the full wipe, the review academy refresh and the sample-data removal."
     },
     {
-      "from": "drills.ts",
-      "to": "src/modules/library/actions/drills.action.ts",
-      "purpose": "Declares the drill endpoints to list, save and fork drills visible to the caller."
-    },
-    {
-      "from": "curricula.ts",
-      "to": "src/modules/library/actions/curricula.action.ts",
-      "purpose": "Declares the curriculum endpoints to list, read, save, archive and turn a unit into a session plan."
-    },
-    {
-      "from": "plans.ts",
-      "to": "src/modules/planning/actions/plans.action.ts",
-      "purpose": "Declares the session plan endpoints and the helper that links a plan or lineup to its scheduling session."
-    },
-    {
-      "from": "lineups.ts",
-      "to": "src/modules/planning/actions/lineups.action.ts",
-      "purpose": "Declares the match-day lineup endpoints, validated against the sport's formation and pinned to its version."
-    },
-    {
-      "from": "formations.ts",
-      "to": "src/modules/planning/actions/formations.action.ts",
-      "purpose": "Declares the tenant formation endpoints and the resolver that merges the built-in library with the academy's formations."
-    },
-    {
       "from": "sessions.ts",
       "to": "src/modules/planning/actions/sessions.action.ts",
       "purpose": "Declares the archive, session items, session attachment and My role endpoints and the subscription that keeps the coach-safe medical status."
-    },
-    {
-      "from": "props.ts",
-      "to": "src/modules/props/actions/props.action.ts",
-      "purpose": "Declares the prop endpoints and the prop provider seam (local fake only) that makes a GLB from a reference image."
-    },
-    {
-      "from": "event-map.ts",
-      "to": "src/modules/event_maps/actions/event-map.action.ts",
-      "purpose": "Declares the endpoints to tag, void and read shot and event maps for a team or an athlete, with the tally builders."
     },
     {
       "from": "retention.ts",
@@ -142,29 +105,14 @@
       "purpose": "Defines the studio.eventMaps.* setting keys (retention months, purge switch) as data for the Settings Service registry."
     },
     {
-      "from": "ai.ts",
-      "to": "src/modules/ai/actions/ai.action.ts",
-      "purpose": "Declares POST /studio/ai/proposals, which asks the model for board change operations and returns a preview without saving."
-    },
-    {
       "from": "ai-facts.ts",
       "to": "src/modules/ai/functions/ai-facts.function.ts",
       "purpose": "Builds the board as the model sees it, sending a child's name and number only with AI consent and dropping health or safeguarding labels."
     },
     {
-      "from": "session-draft.ts",
-      "to": "src/modules/ai/actions/session-draft.action.ts",
-      "purpose": "Declares POST /studio/ai/session-draft, which proposes a session plan from consented facts and returns it unsaved."
-    },
-    {
       "from": "session-draft-checks.ts",
       "to": "src/modules/ai/functions/session-draft-checks.function.ts",
       "purpose": "Checks the model's session draft text and board operations for special terms, ratings and language, dropping what fails."
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts",
-      "purpose": "Declares the wire types of every Studio response, matching the client contract with ids and unions widened to strings."
     },
     {
       "from": "ai-facts.test.ts",
@@ -245,7 +193,31 @@
     "migrations/3_studio_formations.up.sql",
     "migrations/4_map_events.up.sql",
     "migrations/5_studio_props.up.sql",
-    "migrations/6_curricula.up.sql"
+    "migrations/6_curricula.up.sql",
+    "wire.ts",
+    "formations.ts",
+    "props.ts",
+    "event-map.ts",
+    "curricula.ts",
+    "ai.ts",
+    "boards.ts",
+    "drills.ts",
+    "lineups.ts",
+    "plans.ts",
+    "session-draft.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": [
+    "wire.ts",
+    "formations.ts",
+    "props.ts",
+    "event-map.ts",
+    "curricula.ts",
+    "ai.ts",
+    "boards.ts",
+    "drills.ts",
+    "lineups.ts",
+    "plans.ts",
+    "session-draft.ts"
+  ]
 }

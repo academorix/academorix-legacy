@@ -7,9 +7,9 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { publishRecordChanged } from "./record-changed";
+import { publishRecordChanged } from "./src/modules/boards/services/publish-record-changed.service";
 import { idempotencyStore } from "./cache";
-import { LineupRow, type LineupEntity } from "./entities";
+import { LineupRow, type LineupEntity } from "./src/modules/boards/models/entities.model";
 import { resolveLineupFormation } from "./formations";
 import { getOrm } from "./orm";
 import { linkEvent } from "./plans";
@@ -24,7 +24,7 @@ import {
   squadPlayers,
   teamOr404,
   teams,
-} from "./shared";
+} from "./src/modules/boards/services/shared.service";
 import type {
   LineupContentWire,
   StudioFormationWire,

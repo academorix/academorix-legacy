@@ -18,7 +18,7 @@ import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
 import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
-import studio from "../../coaching/studio/settings-definitions";
+import studio from "../../coaching/studio/src/modules/event_maps/event_maps.settings";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
 import videoAnalysis from "../../coaching/video-analysis/settings-definitions";

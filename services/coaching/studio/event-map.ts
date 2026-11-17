@@ -16,9 +16,14 @@ import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { MapEventRow, type MapEventEntity } from "./entities";
+import { MapEventRow, type MapEventEntity } from "./src/modules/boards/models/entities.model";
 import { getOrm } from "./orm";
-import { canEditTeam, isStaff, requireStaff, teamOr404 } from "./shared";
+import {
+  canEditTeam,
+  isStaff,
+  requireStaff,
+  teamOr404,
+} from "./src/modules/boards/services/shared.service";
 
 /*
  * Shot & event maps (row 12.24): storage and API for two-tap tagging. The model, zones and

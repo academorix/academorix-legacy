@@ -646,7 +646,7 @@ export const CONTRACT_METHODS = {
   incident: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/incidents/:id", encore: ["safety.incident"], idempotent: false, resource: null, sensitive: false },
   incidentAttachmentUrl: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/incidents/:incidentId/attachments/:fileId", encore: ["safety.incidentAttachmentUrl"], idempotent: false, resource: null, sensitive: false },
   incidents: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/incidents", encore: ["safety.incidents"], idempotent: false, resource: null, sensitive: false },
-  intercomIdentity: { part: "SupportApi", service: "support", endpoint: "GET /support/intercom/identity", encore: ["support.intercomIdentity"], idempotent: false, resource: null, sensitive: false },
+  intercomIdentity: { part: "SupportIntercomApi", service: "support", endpoint: "GET /support/intercom/identity", encore: ["support.intercomIdentity"], idempotent: false, resource: null, sensitive: false },
   inviteOperator: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/roster/invite", encore: ["support.inviteOperator"], idempotent: true, resource: null, sensitive: false },
   inviteProspectToTrial: { part: "DevelopmentApi", service: "development", endpoint: "POST /development/scouting/prospects/:prospectId/invite", encore: ["development.inviteProspectToTrial"], idempotent: true, resource: "development", sensitive: false },
   inviteTrialCandidate: { part: "TrialsApi", service: "people", endpoint: "POST /people/trials/candidates", encore: ["people.inviteTrialCandidate"], idempotent: true, resource: "trials", sensitive: false },

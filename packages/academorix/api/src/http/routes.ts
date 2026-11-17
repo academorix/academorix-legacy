@@ -45,6 +45,8 @@ import { STAFF_CUSTOM_ROUTES } from "./routes-staff-custom";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { STUDIO_CUSTOM_ROUTES } from "./routes-studio-custom";
 import { SUPPORT_ROUTES } from "./routes-support";
+import { SUPPORT_CUSTOM_ROUTES } from "./routes-support-custom";
+import { THEMING_ROUTES } from "./routes-theming";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
 import { MARKETING_ROUTES } from "./routes-marketing";
@@ -518,55 +520,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "iam",
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
-  },
-  // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
-  tenantTheme: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/theme",
-    impl: (c) => () => wire(c.enc.tenancy.tenantTheme()),
-  },
-  saveTenantTheme: {
-    service: "tenancy",
-    endpoint: "PATCH /tenancy/theme",
-    impl: (c) => (input) =>
-      wire(
-        c.enc.tenancy.saveTenantTheme({
-          idempotencyKey: input.idempotencyKey,
-          theme: input.theme ? { ...input.theme, logo: { ...input.theme.logo } } : null,
-        }),
-      ),
-  },
-  brandImportPreview: {
-    service: "tenancy",
-    endpoint: "POST /tenancy/branding/import-preview",
-    impl: (c) => (input) =>
-      wire(
-        c.enc.tenancy.brandImportPreview({
-          idempotencyKey: input.idempotencyKey,
-          website: input.website,
-        }),
-      ),
-  },
-  brandImportLogo: {
-    service: "tenancy",
-    endpoint: "POST /tenancy/branding/import-logo",
-    impl: (c) => (input) =>
-      wire(
-        c.enc.tenancy.brandImportLogo({
-          idempotencyKey: input.idempotencyKey,
-          website: input.website,
-        }),
-      ),
-  },
-  myAppearance: {
-    service: "identity",
-    endpoint: "GET /identity/me/appearance",
-    impl: (c) => () => wire(c.enc.identity.myAppearance()),
-  },
-  saveMyAppearance: {
-    service: "identity",
-    endpoint: "PATCH /identity/me/appearance",
-    impl: (c) => (input) => wire(c.enc.identity.saveMyAppearance({ ...input })),
   },
   mySecurity: {
     service: "identity",
@@ -1604,8 +1557,13 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...ASSISTANT_ROUTES,
   ...ONBOARDING_ROUTES,
 
-  // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
+  // Support access + help (spec 046): grants, sessions, operator console, tickets: generated,
+  // tools/scripts/gen-contract-part.mjs; the Intercom identity route is the hand file.
   ...SUPPORT_ROUTES,
+  ...SUPPORT_CUSTOM_ROUTES,
+  // Theming (spec 043): the academy theme, brand import and the member's appearance: generated,
+  // tools/scripts/gen-contract-part.mjs; the three theme draft routes are in routes-marketing-custom.ts.
+  ...THEMING_ROUTES,
   ...WEBSITE_ROUTES,
   ...WEBSITE_CONTENT_ROUTES,
 

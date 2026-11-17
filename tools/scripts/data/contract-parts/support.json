@@ -1,0 +1,2828 @@
+{
+  "domain": "support",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (constants, derived types, two helpers) is the hand file support-runtime.ts, which the generated part re-exports. Intercom (types and intercomIdentity, which the catalogue excludes) is the hand file support-intercom.ts; its route is routes-support-custom.ts.",
+  "part": {
+    "path": "packages/academorix/api/src/support.ts",
+    "interface": "SupportApi",
+    "extends": "SupportIntercomApi",
+    "doc": [
+      "Support access and in-app help (spec 046) - the contract. Served by `services/platform/support`.",
+      "",
+      "  - Support Grants: a member lets Academorix support into their account (`account`), or an",
+      "    Academy Owner into the academy (`academy`), for 1, 4, 24 or 72 hours or 7 days (24 hours",
+      "    by default) with a reason;",
+      "    revocable at any time; special-category data (medical, safeguarding, clinical messages)",
+      "    stays closed unless the grant's Special Allowance opens it.",
+      "  - Impersonation Sessions: an operator enters an active grant from the Operator Console; every",
+      "    request is recorded, payments / payouts / bank details and credentials are refused, and the",
+      "    apps show a non-dismissible banner from `supportSession().actingFor`.",
+      "  - Help: articles per route, the Help Centre, contact-support tickets, and the support chat",
+      "    identity (Chatwoot or Intercom, `support.chat.provider`; allow-listed attributes only).",
+      "",
+      "Tenant, operator and grant never come from the client: the server reads them from the session.",
+      "",
+      "The constants, the derived types and the two helper functions are the hand file",
+      "support-runtime.ts, re-exported from here. The Intercom half (its types and `intercomIdentity`,",
+      "which the catalogue leaves out) is the hand file support-intercom.ts."
+    ],
+    "imports": [
+      "import type { DataRegionId, Iso } from \"@academorix/domain\";",
+      "",
+      "import type { SupportIntercomApi } from \"./support-intercom\";",
+      "import type {",
+      "  AcademyInviteStatus,",
+      "  ChatwootAttributeKey,",
+      "  CountryReviewAction,",
+      "  OperatorChangeSource,",
+      "  SupportGrantHours,",
+      "  SupportTicketCategory,",
+      "  SupportTicketStatus,",
+      "} from \"./support-runtime\";",
+      "",
+      "export * from \"./support-intercom\";",
+      "export * from \"./support-runtime\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-support.ts",
+    "const": "SUPPORT_ROUTES"
+  },
+  "declarations": [
+    {
+      "union": "SupportGrantScope",
+      "values": ["account", "academy"]
+    },
+    {
+      "union": "SupportGrantStatus",
+      "values": ["active", "revoked", "expired"]
+    },
+    {
+      "interface": "SupportPersonRef",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SupportGrant",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "scope",
+          "type": "SupportGrantScope"
+        },
+        {
+          "name": "status",
+          "type": "SupportGrantStatus"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "special",
+          "type": "boolean"
+        },
+        {
+          "name": "hours",
+          "type": "number"
+        },
+        {
+          "name": "grantor",
+          "type": "SupportPersonRef"
+        },
+        {
+          "name": "impersonated",
+          "type": "SupportPersonRef"
+        },
+        {
+          "name": "tenantId",
+          "type": "string | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "endedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "mine",
+          "type": "boolean"
+        },
+        {
+          "name": "canRevoke",
+          "type": "boolean"
+        },
+        {
+          "name": "activity",
+          "type": "{ sessions: number; lastEnteredAt: Iso | null; lastActionAt: Iso | null }"
+        }
+      ]
+    },
+    {
+      "interface": "SupportActivityEntry",
+      "fields": [
+        {
+          "name": "at",
+          "type": "Iso"
+        },
+        {
+          "name": "operatorName",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "service",
+          "type": "string"
+        },
+        {
+          "name": "outcome",
+          "type": "string | null"
+        },
+        {
+          "name": "redacted",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "SupportActivity",
+      "fields": [
+        {
+          "name": "grant",
+          "type": "SupportGrant"
+        },
+        {
+          "name": "sessions",
+          "type": [
+            "readonly {",
+            "  id: string;",
+            "  operatorName: string;",
+            "  startedAt: Iso;",
+            "  endedAt: Iso | null;",
+            "  endReason: string | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "entries",
+          "type": "readonly SupportActivityEntry[]"
+        }
+      ]
+    },
+    {
+      "interface": "SupportActingFor",
+      "doc": "The Acting-For Marker as the apps see it (drives the Impersonation Banner).",
+      "fields": [
+        {
+          "name": "operatorUserId",
+          "type": "string"
+        },
+        {
+          "name": "operatorName",
+          "type": "string"
+        },
+        {
+          "name": "grantId",
+          "type": "string"
+        },
+        {
+          "name": "grantScope",
+          "type": "string"
+        },
+        {
+          "name": "sessionId",
+          "type": "string"
+        },
+        {
+          "name": "special",
+          "type": "boolean"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "memberName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SupportSession",
+      "fields": [
+        {
+          "name": "operator",
+          "type": "boolean"
+        },
+        {
+          "name": "operatorFactor",
+          "type": "boolean",
+          "doc": [
+            "The server's answer to criterion 5.3: this sign-in completed a second factor (TOTP, backup",
+            "code or passkey), so the Operator Console opens. False whenever `operator` is false."
+          ]
+        },
+        {
+          "name": "capabilities",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "self",
+          "type": "{ name: string; email: string | null } | null",
+          "doc": "The operator's own name and sign-in email; null when not an operator or inside a session."
+        },
+        {
+          "name": "actingFor",
+          "type": "SupportActingFor | null"
+        },
+        {
+          "name": "operatorSession",
+          "type": "OperatorSessionState | null",
+          "optional": true,
+          "doc": [
+            "The operator session policy for this session (null when not an operator; absent from an",
+            "older server): `idle` = locked until a second factor is proved again, `expired` = past the",
+            "operator maximum age (sign in again). The server refuses every operator route in both",
+            "states; the Ops app only shows the matching screen and runs its own lock timer."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "OperatorSessionState",
+      "fields": [
+        {
+          "name": "state",
+          "type": "\"active\" | \"idle\" | \"expired\""
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso",
+          "doc": "When the session passes the operator maximum age."
+        },
+        {
+          "name": "idleMinutes",
+          "type": "number",
+          "doc": "The idle timeout in minutes."
+        },
+        {
+          "name": "freshFactor",
+          "type": "boolean",
+          "doc": "A second factor was proved in the last few minutes (a sensitive write would pass now)."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTenant",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "plan",
+          "type": "string | null"
+        },
+        {
+          "name": "planStatus",
+          "type": "string | null"
+        },
+        {
+          "name": "trialEndsAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "country",
+          "type": "string | null",
+          "doc": "ISO 3166-1 alpha-2; null when Academorix provisioned the academy."
+        },
+        {
+          "name": "dataRegion",
+          "type": "DataRegionId",
+          "doc": "The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "live",
+          "type": "boolean | null",
+          "doc": "Whether the academy is live (out of setup mode); null when it could not be read."
+        },
+        {
+          "name": "liveAt",
+          "type": "Iso | null",
+          "doc": "When the academy went live; null in setup, or when it could not be read."
+        },
+        {
+          "name": "usage",
+          "type": "{ branches: number | null; athletes: number | null; staffLogins: number | null }"
+        },
+        {
+          "name": "limits",
+          "type": "{ branches: number | null; athletes: number | null; staffLogins: number | null }",
+          "doc": "The plan's limits; null = unlimited (or no plan record)."
+        },
+        {
+          "name": "noSafeguardingLead",
+          "type": "boolean | null",
+          "doc": [
+            "Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);",
+            "null when the care service could not say. Drives the \"No safeguarding lead\" attention item."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "OperatorOwner",
+      "doc": "An academy owner on the ops console: a name and a masked address only.",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "emailMasked",
+          "type": "string"
+        },
+        {
+          "name": "emailVerified",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorLogEntry",
+      "doc": "A note or an operator action (with its reason) on one academy.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "\"note\" | \"action\""
+        },
+        {
+          "name": "action",
+          "type": "string | null"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "operatorName",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "alias": "OperatorFlagValue",
+      "type": "boolean | number | string | null"
+    },
+    {
+      "interface": "OperatorStaff",
+      "extends": "OperatorOwner",
+      "fields": [
+        {
+          "name": "role",
+          "type": "\"admin\" | \"finance\""
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTenantDetail",
+      "doc": "The ops console's academy page (feedback #62): counts, plan, billing, owners, trail.",
+      "fields": [
+        {
+          "name": "tenant",
+          "type": "OperatorTenant"
+        },
+        {
+          "name": "subscription",
+          "type": "OperatorSubscription | null"
+        },
+        {
+          "name": "payments",
+          "type": "OperatorPayments | null"
+        },
+        {
+          "name": "owners",
+          "type": "readonly OperatorOwner[]"
+        },
+        {
+          "name": "staff",
+          "type": "readonly OperatorStaff[]",
+          "doc": "Admin and finance members (a person holding both appears twice)."
+        },
+        {
+          "name": "flags",
+          "type": "readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[]"
+        },
+        {
+          "name": "grants",
+          "type": "readonly OperatorGrant[]"
+        },
+        {
+          "name": "log",
+          "type": "readonly OperatorLogEntry[]"
+        },
+        {
+          "name": "liveMarkedBy",
+          "type": "{ operatorName: string; at: Iso } | null",
+          "doc": "The operator who marked the academy live from ops; null when it went live another way."
+        },
+        {
+          "name": "offer",
+          "type": "OperatorFoundingOffer | null",
+          "doc": "The founding offer the academy holds (backlog L13), or null without one."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorFoundingOffer",
+      "doc": [
+        "An academy's founding offer as the operator sees it (L13). Amounts are integer minor units for the",
+        "academy's own market (show with `formatMoney`). `notApplicable`: `no_price_for_market` reads \"no",
+        "founding price set for this currency yet\" (the academy is charged list price); `lock_ended` means",
+        "the promised months are over. While `firstCheckoutDone` (a subscription, or a checkout opened in the",
+        "last 24 hours), the offer can't be set or cleared."
+      ],
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "applies",
+          "type": "boolean"
+        },
+        {
+          "name": "notApplicable",
+          "type": "\"no_price_for_market\" | \"lock_ended\" | null"
+        },
+        {
+          "name": "lockedUntil",
+          "type": "Iso | null"
+        },
+        {
+          "name": "monthly",
+          "type": "{ amountMinor: number; currency: string } | null"
+        },
+        {
+          "name": "firstCheckoutDone",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "union": "OperatorLeadStage",
+      "values": ["setup", "exploring", "activated", "lapsed"]
+    },
+    {
+      "interface": "OperatorLead",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "country",
+          "type": "string | null"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "stage",
+          "type": "OperatorLeadStage"
+        },
+        {
+          "name": "planStatus",
+          "type": "string | null"
+        },
+        {
+          "name": "trialEndsAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "athletes",
+          "type": "number | null"
+        },
+        {
+          "name": "staffLogins",
+          "type": "number | null"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorFlag",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "default",
+          "type": "boolean | number | string"
+        },
+        {
+          "name": "override",
+          "type": "OperatorFlagValue"
+        },
+        {
+          "name": "tenantOverridable",
+          "type": "boolean"
+        },
+        {
+          "name": "plans",
+          "type": "readonly string[] | null"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorAnnouncement",
+      "doc": "The platform status: an operational banner (`message`) or maintenance.",
+      "fields": [
+        {
+          "name": "state",
+          "type": "\"operational\" | \"maintenance\""
+        },
+        {
+          "name": "message",
+          "type": "string | null"
+        },
+        {
+          "name": "until",
+          "type": "Iso | null"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorHealthSample",
+      "doc": "One hourly health sample (I3): counts and the platform state word only; null = unknown.",
+      "fields": [
+        {
+          "name": "sampledAt",
+          "type": "Iso"
+        },
+        {
+          "name": "platform",
+          "type": "\"operational\" | \"maintenance\" | null"
+        },
+        {
+          "name": "failedDeliveries",
+          "type": "number | null"
+        },
+        {
+          "name": "overdueQueued",
+          "type": "number | null"
+        },
+        {
+          "name": "failedJobs",
+          "type": "number | null"
+        },
+        {
+          "name": "openTickets",
+          "type": "number | null"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorHealth",
+      "fields": [
+        {
+          "name": "environment",
+          "type": "string"
+        },
+        {
+          "name": "deployId",
+          "type": "string"
+        },
+        {
+          "name": "revision",
+          "type": "string"
+        },
+        {
+          "name": "checkedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "deliveries",
+          "type": [
+            "{",
+            "  failed24h: readonly { channel: string; count: number }[];",
+            "  overdueQueued: number;",
+            "  failedJobs24h: readonly { kind: string; count: number }[];",
+            "} | null"
+          ]
+        },
+        {
+          "name": "platform",
+          "type": "OperatorAnnouncement | null"
+        },
+        {
+          "name": "openTickets",
+          "type": "number | null"
+        },
+        {
+          "name": "reviewSeed",
+          "type": "OperatorReviewSeedRun | null",
+          "doc": "The latest App Store review academy run; null when none ran (or it could not be read)."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorReviewSeedRun",
+      "doc": "One review-academy seed run: progress, each step's summary, and the error (no personal data).",
+      "fields": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "\"queued\" | \"running\" | \"succeeded\" | \"failed\""
+        },
+        {
+          "name": "requestedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "finishedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "currentStep",
+          "type": "string | null"
+        },
+        {
+          "name": "stepsDone",
+          "type": "number"
+        },
+        {
+          "name": "stepsTotal",
+          "type": "number | null"
+        },
+        {
+          "name": "error",
+          "type": "string | null"
+        },
+        {
+          "name": "steps",
+          "type": "readonly { name: string; ok: boolean; detail: string }[]"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTenantActionInput",
+      "doc": "One operator action on an academy: always a reason (10–500 characters, audited).",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorSubscription",
+      "doc": "One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id.",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "plan",
+          "type": "string | null"
+        },
+        {
+          "name": "planStatus",
+          "type": "string | null"
+        },
+        {
+          "name": "trialEndsAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "interval",
+          "type": "string | null"
+        },
+        {
+          "name": "billingStatus",
+          "type": "string | null"
+        },
+        {
+          "name": "currentPeriodEnd",
+          "type": "Iso | null"
+        },
+        {
+          "name": "cancelAtPeriodEnd",
+          "type": "boolean"
+        },
+        {
+          "name": "lastPaymentFailedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "reviewFlag",
+          "type": "string | null",
+          "optional": true,
+          "doc": "`country_mismatch` while ops must review the billing country (row 20.17)."
+        },
+        {
+          "name": "reviewNote",
+          "type": "string | null",
+          "optional": true
+        },
+        {
+          "name": "currency",
+          "type": "string | null",
+          "optional": true,
+          "doc": "The billing currency once quoted; null before the first checkout."
+        },
+        {
+          "name": "billingStartedAt",
+          "type": "Iso | null",
+          "optional": true,
+          "doc": "When the billing record was opened (checkout started); null before checkout."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorGrowthMonth",
+      "doc": "One UTC month of the growth series: counts only, no academy or person.",
+      "fields": [
+        {
+          "name": "month",
+          "type": "string",
+          "doc": "`YYYY-MM`."
+        },
+        {
+          "name": "signups",
+          "type": "number"
+        },
+        {
+          "name": "academies",
+          "type": "number"
+        },
+        {
+          "name": "billingStarted",
+          "type": "number"
+        },
+        {
+          "name": "billedTotal",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorGrowth",
+      "fields": [
+        {
+          "name": "months",
+          "type": "readonly OperatorGrowthMonth[]"
+        },
+        {
+          "name": "earlierSignups",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorRevenueSummary",
+      "doc": "Revenue tiles over customer academies; money in minor units of `currency` (base plan price only).",
+      "fields": [
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "mrrMinor",
+          "type": "number"
+        },
+        {
+          "name": "arrMinor",
+          "type": "number"
+        },
+        {
+          "name": "customers",
+          "type": "number"
+        },
+        {
+          "name": "trialing",
+          "type": "number"
+        },
+        {
+          "name": "trialsEndingSoon",
+          "type": "number"
+        },
+        {
+          "name": "paying",
+          "type": "number"
+        },
+        {
+          "name": "readOnly",
+          "type": "number"
+        },
+        {
+          "name": "pastDue",
+          "type": "number"
+        },
+        {
+          "name": "cancelling",
+          "type": "number"
+        },
+        {
+          "name": "churned",
+          "type": "number",
+          "doc": "Subscriptions that ended (Stripe `canceled` / `incomplete_expired`)."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorFeeTotal",
+      "doc": "Per-currency totals of succeeded direct charges and Academorix's application fees (minor units).",
+      "fields": [
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "charges",
+          "type": "number"
+        },
+        {
+          "name": "chargedMinor",
+          "type": "number"
+        },
+        {
+          "name": "feeMinor",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorPayments",
+      "doc": "One academy's Academorix Pay state (ops console Payments, ADR-0015). No person, no full Stripe id.",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "slug",
+          "type": "string"
+        },
+        {
+          "name": "connectState",
+          "type": "\"not_started\" | \"onboarding\" | \"restricted\" | \"active\""
+        },
+        {
+          "name": "accountRef",
+          "type": "string | null",
+          "doc": "`acct_…1234` (last 4 only)."
+        },
+        {
+          "name": "country",
+          "type": "string | null"
+        },
+        {
+          "name": "chargesEnabled",
+          "type": "boolean"
+        },
+        {
+          "name": "payoutsEnabled",
+          "type": "boolean"
+        },
+        {
+          "name": "currentlyDueCount",
+          "type": "number"
+        },
+        {
+          "name": "fees30d",
+          "type": "readonly OperatorFeeTotal[]",
+          "doc": "Last 30 days; fees gross of refunds."
+        },
+        {
+          "name": "openDisputes",
+          "type": "number"
+        },
+        {
+          "name": "nextEvidenceDueBy",
+          "type": "Iso | null"
+        },
+        {
+          "name": "available",
+          "type": "boolean",
+          "doc": "False when the academy's payments could not be read."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorPaymentsSummary",
+      "fields": [
+        {
+          "name": "academies",
+          "type": "number"
+        },
+        {
+          "name": "active",
+          "type": "number"
+        },
+        {
+          "name": "pending",
+          "type": "number"
+        },
+        {
+          "name": "notStarted",
+          "type": "number"
+        },
+        {
+          "name": "openDisputes",
+          "type": "number"
+        },
+        {
+          "name": "evidenceDueSoon",
+          "type": "number",
+          "doc": "Academies with dispute evidence due within 3 days."
+        },
+        {
+          "name": "fees30d",
+          "type": "readonly OperatorFeeTotal[]"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorBalanceLine",
+      "doc": "One currency of an academy's Stripe balance, as Stripe reports it now.",
+      "fields": [
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "availableMinor",
+          "type": "number",
+          "doc": "Ready to pay out."
+        },
+        {
+          "name": "pendingMinor",
+          "type": "number",
+          "doc": "Charged, not yet settled."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorPayout",
+      "doc": "One payout to the academy's bank: amount, status and dates only.",
+      "fields": [
+        {
+          "name": "ref",
+          "type": "string",
+          "doc": "`po_…1234` (last 4 only)."
+        },
+        {
+          "name": "amountMinor",
+          "type": "number"
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "doc": "Stripe's payout status: paid · pending · in_transit · canceled · failed."
+        },
+        {
+          "name": "arrivalDate",
+          "type": "string",
+          "doc": "`YYYY-MM-DD`: the day the bank should have it."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTenantPayments",
+      "doc": [
+        "One academy's live Stripe balance and recent payouts (ops console, row 20.19). Read-only;",
+        "no bank detail. Each read is recorded in the operator trail."
+      ],
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "connectState",
+          "type": "\"not_started\" | \"onboarding\" | \"restricted\" | \"active\""
+        },
+        {
+          "name": "accountRef",
+          "type": "string | null"
+        },
+        {
+          "name": "payoutsEnabled",
+          "type": "boolean"
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "doc": "False when there is no connected account or Stripe could not be read just now."
+        },
+        {
+          "name": "balances",
+          "type": "readonly OperatorBalanceLine[]"
+        },
+        {
+          "name": "payouts",
+          "type": "readonly OperatorPayout[]",
+          "doc": "Newest first, at most 25."
+        },
+        {
+          "name": "fetchedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorGrant",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "scope",
+          "type": "SupportGrantScope"
+        },
+        {
+          "name": "tenantId",
+          "type": "string | null"
+        },
+        {
+          "name": "tenantName",
+          "type": "string | null"
+        },
+        {
+          "name": "grantorName",
+          "type": "string"
+        },
+        {
+          "name": "impersonatedName",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "special",
+          "type": "boolean"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "EnteredSupportSession",
+      "fields": [
+        {
+          "name": "sessionId",
+          "type": "string"
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "doc": "A bearer credential for the impersonated member: memory / sessionStorage only, never logged."
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "grantId",
+          "type": "string"
+        },
+        {
+          "name": "memberName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "HelpArticle",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "summary",
+          "type": "string | null",
+          "doc": "One line shown under the title; null when the topic has none."
+        },
+        {
+          "name": "url",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "HelpForRoute",
+      "fields": [
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "articles",
+          "type": "readonly HelpArticle[]"
+        },
+        {
+          "name": "helpCentreUrl",
+          "type": "string"
+        },
+        {
+          "name": "searchUrl",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SupportTicketInput",
+      "fields": [
+        {
+          "name": "idempotencyKey",
+          "type": "string"
+        },
+        {
+          "name": "surface",
+          "type": "\"console\" | \"mobile\""
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "SupportTicketCategory"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        },
+        {
+          "name": "appVersion",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "screenshotRef",
+          "type": "string | null",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "interface": "SupportTicket",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "SupportTicketSummary",
+      "doc": "A ticket in \"My requests\" (own; owners / admins also see the academy's).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "SupportTicketStatus"
+        },
+        {
+          "name": "category",
+          "type": "SupportTicketCategory"
+        },
+        {
+          "name": "surface",
+          "type": "string"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "preview",
+          "type": "string",
+          "doc": "First 120 characters of the opening message."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "closedAt",
+          "type": "Iso | null"
+        },
+        {
+          "name": "mine",
+          "type": "boolean"
+        },
+        {
+          "name": "can",
+          "type": "{ reply: boolean; close: boolean }",
+          "doc": "The server's answer - never recomputed on the client."
+        }
+      ]
+    },
+    {
+      "interface": "SupportTicketMessage",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "authorKind",
+          "type": "\"member\" | \"operator\""
+        },
+        {
+          "name": "authorName",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "fileRefs",
+          "type": "readonly string[]",
+          "doc": "platform/files ids, never URLs."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "SupportTicketDetail",
+      "fields": [
+        {
+          "name": "ticket",
+          "type": "SupportTicketSummary"
+        },
+        {
+          "name": "messages",
+          "type": "readonly SupportTicketMessage[]",
+          "doc": "Oldest first; the opening message is the first entry."
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTicket",
+      "extends": "SupportTicketSummary",
+      "doc": "A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client.",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "appVersion",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorRelease",
+      "doc": "One platform's minimum / force-update versions (config's release policy).",
+      "fields": [
+        {
+          "name": "platform",
+          "type": "\"ios\" | \"android\" | \"web\""
+        },
+        {
+          "name": "minimumVersion",
+          "type": "string"
+        },
+        {
+          "name": "forceUpdateBelow",
+          "type": "string"
+        },
+        {
+          "name": "updateUrl",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorCron",
+      "doc": "One Encore cron (ACA-505 Technical ops); `schedule` is `every 5m` or a UTC cron expression.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "schedule",
+          "type": "string"
+        },
+        {
+          "name": "service",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorDeadLetter",
+      "doc": "A dead-lettered delivery (retries exhausted): no recipient, title or body.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "tenantName",
+          "type": "string | null"
+        },
+        {
+          "name": "channel",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "attempts",
+          "type": "number"
+        },
+        {
+          "name": "error",
+          "type": "string | null",
+          "doc": "Provider error with contact details and person ids redacted."
+        },
+        {
+          "name": "failedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorBackgroundJob",
+      "doc": "A background job running or finished in the last 24 hours (no label).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "tenantName",
+          "type": "string | null"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "\"running\" | \"done\" | \"failed\""
+        },
+        {
+          "name": "done",
+          "type": "number"
+        },
+        {
+          "name": "total",
+          "type": "number | null"
+        },
+        {
+          "name": "step",
+          "type": "string | null"
+        },
+        {
+          "name": "error",
+          "type": "string | null"
+        },
+        {
+          "name": "startedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "updatedAt",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorJobs",
+      "fields": [
+        {
+          "name": "deadLetters",
+          "type": "readonly OperatorDeadLetter[] | null",
+          "doc": "null when the notifications service could not be read."
+        },
+        {
+          "name": "jobs",
+          "type": "readonly OperatorBackgroundJob[] | null"
+        },
+        {
+          "name": "crons",
+          "type": "readonly OperatorCron[]"
+        },
+        {
+          "name": "canRetry",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorRosterEntry",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "capabilities",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "addedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "you",
+          "type": "boolean"
+        },
+        {
+          "name": "invitedUntil",
+          "type": "Iso | null",
+          "optional": true,
+          "doc": [
+            "\"Invited, not yet enrolled\" until this time: the operator may set up a first second factor",
+            "after an emailed sign-in. Null = established (or the invite lapsed); absent on an older server."
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "OperatorAcademyInvite",
+      "doc": "An operator-issued academy invite (invite-only sign-up). The code itself is never listed.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "type": "string | null",
+          "doc": "The address the code is bound to; null on an older invite anyone holding the code can use."
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "offer",
+          "type": "string | null",
+          "doc": "The founding offer the invite carries (backlog L13, `FOUNDING_OFFERS` key), or null."
+        },
+        {
+          "name": "createdBy",
+          "type": "string",
+          "doc": "The issuing operator (`usr_…`)."
+        },
+        {
+          "name": "createdAt",
+          "type": "Iso"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "status",
+          "type": "AcademyInviteStatus"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorChange",
+      "doc": [
+        "One Change history line: a flag override change, a platform-scope setting change, a release",
+        "policy or platform status change, or an operator-trail line. `before` / `after` are JSON text",
+        "(masked by the server where the key is sensitive); null = none."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "OperatorChangeSource"
+        },
+        {
+          "name": "action",
+          "type": "string | null"
+        },
+        {
+          "name": "key",
+          "type": "string | null"
+        },
+        {
+          "name": "layer",
+          "type": "string | null"
+        },
+        {
+          "name": "tenantId",
+          "type": "string | null"
+        },
+        {
+          "name": "tenantName",
+          "type": "string | null"
+        },
+        {
+          "name": "subjectUserId",
+          "type": "string | null"
+        },
+        {
+          "name": "actorId",
+          "type": "string | null"
+        },
+        {
+          "name": "actorName",
+          "type": "string"
+        },
+        {
+          "name": "before",
+          "type": "string | null"
+        },
+        {
+          "name": "after",
+          "type": "string | null"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "OperatorChangeQuery",
+      "fields": [
+        {
+          "name": "source",
+          "type": "OperatorChangeSource"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": true,
+          "doc": "A key, or a prefix ending in `*`."
+        },
+        {
+          "name": "tenantId",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "actorId",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "interface": "OperatorTrailEntry",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "\"action\" | \"roster\""
+        },
+        {
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "name": "tenantId",
+          "type": "string | null"
+        },
+        {
+          "name": "tenantName",
+          "type": "string | null"
+        },
+        {
+          "name": "operatorName",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "union": "SupportChatProvider",
+      "values": ["none", "intercom", "chatwoot"],
+      "doc": "Which support chat the platform runs (`support.chat.provider`; \"none\" until an operator picks one)."
+    },
+    {
+      "interface": "ChatwootIdentity",
+      "doc": "Chatwoot widget identity, computed on the server (HMAC identity validation).",
+      "fields": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "doc": "The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`."
+        },
+        {
+          "name": "websiteToken",
+          "type": "string"
+        },
+        {
+          "name": "identifier",
+          "type": "string",
+          "doc": "The member's user id."
+        },
+        {
+          "name": "identifierHash",
+          "type": "string",
+          "doc": "HMAC-SHA256 of the identifier with the inbox's identity validation token."
+        },
+        {
+          "name": "attributes",
+          "type": "Record<ChatwootAttributeKey, string | null>"
+        }
+      ]
+    },
+    {
+      "interface": "SupportChatIdentity",
+      "doc": "`GET /support/chat/identity`: the provider, and for Chatwoot whether / how the widget loads.",
+      "fields": [
+        {
+          "name": "provider",
+          "type": "SupportChatProvider"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "type": "string | null"
+        },
+        {
+          "name": "chatwoot",
+          "type": "ChatwootIdentity | null"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "createSupportGrant",
+      "key": "support.createGrant",
+      "input": [
+        {
+          "name": "scope",
+          "type": "SupportGrantScope"
+        },
+        {
+          "name": "hours",
+          "type": "SupportGrantHours"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "special",
+          "type": "boolean",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "impersonatedUserId",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "SupportGrant"
+    },
+    {
+      "name": "supportGrants",
+      "key": "support.listGrants",
+      "unwrap": "grants",
+      "output": "readonly SupportGrant[]"
+    },
+    {
+      "name": "revokeSupportGrant",
+      "key": "support.revokeGrant",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "SupportGrant"
+    },
+    {
+      "name": "supportGrantActivity",
+      "key": "support.grantActivity",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "SupportActivity"
+    },
+    {
+      "name": "supportSession",
+      "key": "support.supportSession",
+      "output": "SupportSession"
+    },
+    {
+      "name": "operatorTenants",
+      "key": "support.operatorTenants",
+      "unwrap": "tenants",
+      "output": "readonly OperatorTenant[]"
+    },
+    {
+      "name": "operatorGrants",
+      "key": "support.operatorGrants",
+      "unwrap": "grants",
+      "output": "readonly OperatorGrant[]"
+    },
+    {
+      "name": "operatorSubscriptions",
+      "key": "support.operatorSubscriptions",
+      "output": [
+        "{",
+        "    subscriptions: readonly OperatorSubscription[];",
+        "    summary: OperatorRevenueSummary;",
+        "  }"
+      ]
+    },
+    {
+      "name": "operatorGrowth",
+      "key": "support.operatorGrowth",
+      "summary": "sign-ups and billed academies per month (counts).",
+      "output": "OperatorGrowth"
+    },
+    {
+      "name": "operatorPayments",
+      "key": "support.operatorPayments",
+      "output": [
+        "{",
+        "    payments: readonly OperatorPayments[];",
+        "    summary: OperatorPaymentsSummary;",
+        "  }"
+      ]
+    },
+    {
+      "name": "enterSupportGrant",
+      "key": "support.enterGrant",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "EnteredSupportSession"
+    },
+    {
+      "name": "exitSupportSession",
+      "key": "support.exitSession",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ ended: boolean }"
+    },
+    {
+      "name": "suspendAcademy",
+      "key": "support.suspendTenant",
+      "summary": "every call into the academy is refused.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ status: string }"
+    },
+    {
+      "name": "reinstateAcademy",
+      "key": "support.reinstateTenant",
+      "summary": "back to active.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ status: string }"
+    },
+    {
+      "name": "operatorTenant",
+      "key": "support.operatorTenant",
+      "style": "positional",
+      "summary": "one academy's ops page.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorTenantDetail"
+    },
+    {
+      "name": "operatorTenantPayments",
+      "key": "support.operatorTenantPayments",
+      "style": "positional",
+      "summary": "the academy's live Stripe balance and recent payouts. Needs the roster's `support` capability; each read lands in the operator trail.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorTenantPayments"
+    },
+    {
+      "name": "addOperatorNote",
+      "key": "support.addOperatorNote",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorLogEntry"
+    },
+    {
+      "name": "extendAcademyTrial",
+      "key": "support.extendTrial",
+      "params": ["input: OperatorTenantActionInput & { days: number }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "days",
+          "type": "number"
+        }
+      ],
+      "output": "{ trialEndsAt: Iso }"
+    },
+    {
+      "name": "changeAcademyPlan",
+      "key": "support.changeTenantPlan",
+      "params": ["input: OperatorTenantActionInput & { plan: string }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "plan",
+          "type": "string"
+        }
+      ],
+      "output": "{ plan: string }"
+    },
+    {
+      "name": "setAcademyFoundingOffer",
+      "key": "support.setTenantFoundingOffer",
+      "summary": "set (a catalogue key) or clear (null) the founding offer on an academy that has not subscribed yet (L13). Roster `support`, a reason, audited. Refused once the academy subscribed, over the cap or after the deadline (the rule in words). Setting the key it already holds changes nothing (`changed: false`; the lock keeps its start). Never takes a price.",
+      "params": ["input: OperatorTenantActionInput & { offer: string | null }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "offer",
+          "type": "string | null"
+        }
+      ],
+      "output": "{ offer: OperatorFoundingOffer | null; changed: boolean }"
+    },
+    {
+      "name": "applyAcademyCredit",
+      "key": "support.applyTenantCredit",
+      "summary": "A customer-balance credit in the academy's billing currency (minor units).",
+      "params": ["input: OperatorTenantActionInput & { amountMinor: number }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "amountMinor",
+          "type": "number"
+        }
+      ],
+      "output": "{ amountMinor: number; currency: string }"
+    },
+    {
+      "name": "resendOwnerEmail",
+      "key": "support.resendOwnerEmail",
+      "params": ["input: OperatorTenantActionInput & { userId: string }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "userId",
+          "type": "string"
+        }
+      ],
+      "output": "{ sent: boolean }"
+    },
+    {
+      "name": "requestSupportAccess",
+      "key": "support.requestSupportAccess",
+      "params": ["input: OperatorTenantActionInput"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ notified: number }"
+    },
+    {
+      "name": "resolveCountryReview",
+      "key": "support.resolveCountryReview",
+      "summary": "resolve a billing-country review (row 20.17): `clear` drops the flag, `requote` moves the subscription back to the billing country's own price book and drops the flag, `set_country` corrects the pinned billing country (ISO 3166-1 alpha-2; the flag stays until a clear or re-quote). Audited with the reason.",
+      "params": [
+        "input: OperatorTenantActionInput & {\n      action: CountryReviewAction;\n      country?: string;\n    }"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "action",
+          "type": "CountryReviewAction"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "{ priceBook: string | null }"
+    },
+    {
+      "name": "setAcademyFlag",
+      "key": "support.setTenantFlag",
+      "params": ["input: OperatorTenantActionInput & { key: string; value: OperatorFlagValue }"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "OperatorFlagValue"
+        }
+      ],
+      "output": "{ key: string; value: OperatorFlagValue }"
+    },
+    {
+      "name": "operatorLeads",
+      "key": "support.operatorLeads",
+      "unwrap": "leads",
+      "output": "readonly OperatorLead[]"
+    },
+    {
+      "name": "operatorFlags",
+      "key": "support.operatorFlags",
+      "output": "{ flags: readonly OperatorFlag[]; environment: string }"
+    },
+    {
+      "name": "setGlobalFlag",
+      "key": "support.setGlobalFlag",
+      "input": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "OperatorFlagValue"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ key: string; value: OperatorFlagValue }"
+    },
+    {
+      "name": "operatorUserFlags",
+      "key": "support.operatorUserFlags",
+      "style": "positional",
+      "summary": "Roster `platform_config` (read too): the overrides one account has (`usr_…`). Only a key the catalogue marks user-overridable can be set; an unknown account is `not_found`.",
+      "input": [
+        {
+          "name": "userId",
+          "type": "string"
+        }
+      ],
+      "output": [
+        "{",
+        "    userId: string;",
+        "    overrides: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];",
+        "  }"
+      ]
+    },
+    {
+      "name": "setUserFlag",
+      "key": "support.setUserFlag",
+      "input": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "OperatorFlagValue"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ key: string; value: OperatorFlagValue }"
+    },
+    {
+      "name": "operatorAnnouncement",
+      "key": "support.operatorAnnouncement",
+      "output": "OperatorAnnouncement"
+    },
+    {
+      "name": "setAnnouncement",
+      "key": "support.setAnnouncement",
+      "summary": "Roster `platform_config`; a reason (10–500) is kept with the status history.",
+      "params": ["input: OperatorAnnouncement & { idempotencyKey: string; reason: string }"],
+      "input": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "message",
+          "type": "string | null"
+        },
+        {
+          "name": "until",
+          "type": "Iso | null"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorAnnouncement"
+    },
+    {
+      "name": "operatorHealth",
+      "key": "support.operatorHealth",
+      "output": "OperatorHealth"
+    },
+    {
+      "name": "operatorHealthHistory",
+      "key": "support.operatorHealthHistory",
+      "style": "positional",
+      "summary": "The hourly health samples of the last `days` (1–14, default 7), oldest first (I3).",
+      "input": [
+        {
+          "name": "days",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "output": "{ samples: OperatorHealthSample[] }"
+    },
+    {
+      "name": "operatorTickets",
+      "key": "support.operatorTickets",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "summary": "every academy's tickets (roster `support`).",
+      "input": [
+        {
+          "name": "status",
+          "type": "SupportTicketStatus",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "{ items: readonly OperatorTicket[]; nextCursor: string | null }"
+    },
+    {
+      "name": "operatorTicket",
+      "key": "support.operatorTicket",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ ticket: OperatorTicket; messages: readonly SupportTicketMessage[] }"
+    },
+    {
+      "name": "operatorReplyTicket",
+      "key": "support.operatorReply",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        }
+      ],
+      "output": "SupportTicketMessage"
+    },
+    {
+      "name": "operatorResolveTicket",
+      "key": "support.operatorResolveTicket",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorTicket"
+    },
+    {
+      "name": "operatorReleases",
+      "key": "support.operatorReleases",
+      "output": "{ releases: readonly OperatorRelease[]; canEdit: boolean }"
+    },
+    {
+      "name": "setOperatorRelease",
+      "key": "support.setOperatorRelease",
+      "summary": "Roster `releases`; a reason (10–500) is required and lands in the operator trail.",
+      "params": ["input: OperatorRelease & { idempotencyKey: string; reason: string }"],
+      "input": [
+        {
+          "name": "platform",
+          "type": "string"
+        },
+        {
+          "name": "minimumVersion",
+          "type": "string"
+        },
+        {
+          "name": "forceUpdateBelow",
+          "type": "string"
+        },
+        {
+          "name": "updateUrl",
+          "type": "string | null"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "OperatorRelease"
+    },
+    {
+      "name": "operatorRoster",
+      "key": "support.operatorRoster",
+      "summary": "Roster `roster` only.",
+      "unwrap": "operators",
+      "output": "readonly OperatorRosterEntry[]"
+    },
+    {
+      "name": "setOperatorRoster",
+      "key": "support.setOperatorRoster",
+      "input": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "capabilities",
+          "type": "readonly string[]",
+          "expr": "[...i.capabilities]"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ userId: string; capabilities: readonly string[] }"
+    },
+    {
+      "name": "inviteOperator",
+      "key": "support.inviteOperator",
+      "summary": "Roster `roster`: invite an operator by email. The account is created if the address has none and joins the roster \"invited, not yet enrolled\" for 7 days. A reason (10–500) is required.",
+      "input": [
+        {
+          "name": "email",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "capabilities",
+          "type": "readonly string[]",
+          "expr": "[...i.capabilities]"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ userId: string; capabilities: readonly string[]; enrolUntil: Iso | null }"
+    },
+    {
+      "name": "removeOperatorRoster",
+      "key": "support.removeOperatorRoster",
+      "input": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ removed: boolean }"
+    },
+    {
+      "name": "resetOperatorFactor",
+      "key": "support.resetOperatorFactor",
+      "summary": "Roster `roster`: clears another roster member's two-step and passkeys (never your own, never a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in the operator trail.",
+      "input": [
+        {
+          "name": "userId",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }"
+    },
+    {
+      "name": "operatorTrail",
+      "key": "support.operatorTrail",
+      "summary": "Roster `roster` only: operator actions (academy + platform) and roster changes, newest first.",
+      "arg": "{}",
+      "unwrap": "entries",
+      "output": "readonly OperatorTrailEntry[]",
+      "callback": []
+    },
+    {
+      "name": "operatorChangeHistory",
+      "key": "support.operatorChangeHistory",
+      "style": "query",
+      "param": "q",
+      "paramType": "OperatorChangeQuery",
+      "summary": "\"Change history\": what was changed, by whom, why and when, newest first, filtered by key, academy and actor. `sources` are the ones this operator may read (`trail` needs `roster`).",
+      "input": [
+        {
+          "name": "source",
+          "type": "OperatorChangeSource"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "tenantId",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "actorId",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "output": [
+        "{",
+        "    entries: readonly OperatorChange[];",
+        "    sources: readonly OperatorChangeSource[];",
+        "  }"
+      ]
+    },
+    {
+      "name": "markAcademyLive",
+      "key": "support.markAcademyLive",
+      "summary": "Roster `support`; a reason (10–500) is required and lands in the operator trail. Ends setup mode (families start receiving push and email). `changed` is false when it was live already; a sandbox is refused (`failed_precondition`).",
+      "params": ["input: OperatorTenantActionInput"],
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ liveAt: Iso; changed: boolean }"
+    },
+    {
+      "name": "operatorAcademyInvites",
+      "key": "support.operatorAcademyInvites",
+      "summary": "Roster `support`: academy invites, newest first (at most 200).",
+      "unwrap": "invites",
+      "output": "readonly OperatorAcademyInvite[]"
+    },
+    {
+      "name": "issueAcademyInvite",
+      "key": "support.issueAcademyInvite",
+      "summary": "Roster `support`. The code is in this answer only: show it once, never store or log it. The server takes no idempotency key here, so a repeat issues a second code. The founder is also emailed the code; `emailSent` is false when that did not go out (the invite still exists).",
+      "input": [
+        {
+          "name": "email",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "ttlDays",
+          "type": "number",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "language",
+          "type": "\"en\" | \"ar\" | \"ru\"",
+          "optional": true,
+          "doc": "Language of the founder's invitation email (default `en`).",
+          "spread": "notUndefined"
+        },
+        {
+          "name": "offer",
+          "type": "string | null",
+          "optional": true,
+          "doc": "A founding offer key (L13); the academy founded with this invite is charged its price.",
+          "spread": "truthy"
+        }
+      ],
+      "output": "{ invite: OperatorAcademyInvite; code: string; emailSent: boolean }"
+    },
+    {
+      "name": "revokeAcademyInvite",
+      "key": "support.revokeAcademyInvite",
+      "style": "positional",
+      "summary": "Roster `support`; false when the invite was not open any more.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "{ revoked: boolean }"
+    },
+    {
+      "name": "releaseFoundingOfferPlace",
+      "key": "support.releaseFoundingOfferPlace",
+      "summary": "Roster `support`: free the founding offer place held by a redeemed invite whose academy was never created. A reason (10-500) is required and lands in the operator trail; `released` is false when the invite held no place.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ released: boolean }"
+    },
+    {
+      "name": "operatorJobs",
+      "key": "support.operatorJobs",
+      "summary": "Technical ops: background jobs, dead letters and crons (every operator).",
+      "output": "OperatorJobs"
+    },
+    {
+      "name": "operatorRetryDeadLetter",
+      "key": "support.operatorRetryDeadLetter",
+      "summary": "Roster `support`; a reason (10–500) is required and lands in the operator trail.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "output": "{ id: string; status: string }"
+    },
+    {
+      "name": "helpForRoute",
+      "key": "support.help",
+      "style": "query",
+      "param": "q",
+      "input": [
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "HelpForRoute"
+    },
+    {
+      "name": "createSupportTicket",
+      "key": "support.createTicket",
+      "params": ["input: SupportTicketInput"],
+      "input": [
+        {
+          "name": "surface",
+          "type": "\"console\" | \"mobile\""
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "SupportTicketCategory"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        },
+        {
+          "name": "appVersion",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string"
+        },
+        {
+          "name": "screenshotRef",
+          "type": "string | null",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "SupportTicket"
+    },
+    {
+      "name": "supportTickets",
+      "key": "support.listTickets",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "summary": "\"My requests\", newest activity first.",
+      "input": [
+        {
+          "name": "status",
+          "type": "SupportTicketStatus",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "optional": true,
+          "spread": "notUndefined"
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "optional": true,
+          "spread": "notUndefined"
+        }
+      ],
+      "output": "{ items: readonly SupportTicketSummary[]; nextCursor: string | null }"
+    },
+    {
+      "name": "supportTicket",
+      "key": "support.getTicket",
+      "style": "positional",
+      "summary": "the ticket and its thread; another academy's is `not_found`.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "SupportTicketDetail"
+    },
+    {
+      "name": "postSupportTicketMessage",
+      "key": "support.postTicketMessage",
+      "summary": "a closed ticket answers `failed_precondition`.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "type": "string"
+        }
+      ],
+      "output": "SupportTicketMessage"
+    },
+    {
+      "name": "closeSupportTicket",
+      "key": "support.closeTicket",
+      "summary": "idempotent.",
+      "input": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "output": "SupportTicketSummary"
+    },
+    {
+      "name": "supportChatIdentity",
+      "key": "support.supportChatIdentity",
+      "style": "query",
+      "param": "q",
+      "paramOptional": true,
+      "summary": "the chat provider; Chatwoot's identity when it may load.",
+      "arg": "q?.locale !== undefined ? { locale: q.locale } : {}",
+      "input": [
+        {
+          "name": "locale",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "output": "SupportChatIdentity"
+    }
+  ]
+}

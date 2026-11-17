@@ -74,6 +74,13 @@
 //   an unwrapped answer whose `(await call)` fits but `.name,` does not breaks before `.name`
 //                                       (the line a formatter writes), instead of running past 100 columns
 //
+// What F16g changed (support, theming, onboarding):
+//   methods: callback (object style)    the callback's parameter list when it is not `(i)`; `[]` writes
+//                                       `()` for a method with no input whose call still sends a fixed
+//                                       argument (`arg: "{}"`)
+//   methods: inputType, routedIn        unchanged; a contract method with no catalogue row (Intercom is
+//                                       left out of the catalogue) stays in a hand file the part extends
+//
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
 // reported as findings (check id "contract-part"); they never fail the run. A catalogue row that
@@ -471,9 +478,11 @@ function routeEntry(method, row, table) {
   } else {
     const wireFields = method.inputType ? inputFields(table, method) : fields;
     callback =
-      wireFields.length || keyedOnWire || method.contractKey || method.arg !== undefined
-        ? "(i)"
-        : "()";
+      method.callback !== undefined
+        ? `(${method.callback.join(", ")})`
+        : wireFields.length || keyedOnWire || method.contractKey || method.arg !== undefined
+          ? "(i)"
+          : "()";
     // `leading` names the path arguments when they are not `i.<path parameter>` (the contract
     // calls the field `notificationId`, the path says `:id`); the fields they read are not sent again.
     const taken = method.leading ? method.leading.map((l) => /^i\.(\w+)$/.exec(l)?.[1]) : params;

@@ -1,0 +1,402 @@
+{
+  "domain": "onboarding",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue.",
+  "part": {
+    "path": "packages/academorix/api/src/onboarding.ts",
+    "interface": "OnboardingApi",
+    "idempotentType": "Idempotent",
+    "doc": [
+      "Onboarding (spec 045, `services/platform/onboarding`): the personal journey (every member) and the",
+      "academy journey (the founder's first run), resumable on any device, plus \"start with sample",
+      "data\". The service records progress only: a step's settings are written by their owners'",
+      "hooks (each with `stepWriteKey(run, step, record)` as the idempotency key) before the step is",
+      "completed. Tenant and user come from the session."
+    ],
+    "imports": [
+      "import type {",
+      "  ArrivalStepId,",
+      "  JourneyFunnel,",
+      "  JourneyId,",
+      "  RunStatus,",
+      "  SampleSize,",
+      "  SampleStatus,",
+      "  StepId,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";"
+    ]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-onboarding.ts",
+    "const": "ONBOARDING_ROUTES"
+  },
+  "declarations": [
+    {
+      "alias": "AnswerValue",
+      "type": "string | number | boolean | readonly string[] | null"
+    },
+    {
+      "alias": "Answers",
+      "type": "Readonly<Record<string, AnswerValue>>"
+    },
+    {
+      "interface": "OnboardingDraft",
+      "fields": [
+        {
+          "name": "stepId",
+          "type": "StepId"
+        },
+        {
+          "name": "answers",
+          "type": "Answers"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "\"console\" | \"mobile\""
+        }
+      ]
+    },
+    {
+      "interface": "JourneyRunView",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "journey",
+          "type": "JourneyId"
+        },
+        {
+          "name": "status",
+          "type": "RunStatus"
+        },
+        {
+          "name": "currentStep",
+          "type": "StepId | null"
+        },
+        {
+          "name": "lastStep",
+          "type": "StepId | null",
+          "doc": "The step the member last had on screen (resume); null until one is recorded."
+        },
+        {
+          "name": "steps",
+          "type": "readonly StepId[]"
+        },
+        {
+          "name": "completed",
+          "type": "readonly StepId[]"
+        },
+        {
+          "name": "skipped",
+          "type": "readonly StepId[]"
+        },
+        {
+          "name": "answers",
+          "type": "Readonly<Partial<Record<StepId, Answers>>>"
+        },
+        {
+          "name": "draft",
+          "type": "OnboardingDraft | null"
+        },
+        {
+          "name": "deferredAt",
+          "type": "string | null"
+        },
+        {
+          "name": "autoOpen",
+          "type": "boolean",
+          "doc": "Open before the home screen (a new account's run that wasn't put off)."
+        },
+        {
+          "name": "startedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "completedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "JourneySummary",
+      "fields": [
+        {
+          "name": "journey",
+          "type": "JourneyId"
+        },
+        {
+          "name": "runId",
+          "type": "string | null"
+        },
+        {
+          "name": "status",
+          "type": "RunStatus"
+        },
+        {
+          "name": "nextStep",
+          "type": "StepId | null"
+        },
+        {
+          "name": "autoOpen",
+          "type": "boolean"
+        },
+        {
+          "name": "done",
+          "type": "number",
+          "doc": "Finished steps, INCLUDING skipped ones (`completed + skipped`). A skipped step is not done."
+        },
+        {
+          "name": "completed",
+          "type": "number",
+          "doc": "Steps completed (not skipped)."
+        },
+        {
+          "name": "skipped",
+          "type": "number",
+          "doc": "Steps skipped (\"later\")."
+        },
+        {
+          "name": "total",
+          "type": "number"
+        },
+        {
+          "name": "securityReminder",
+          "type": "boolean",
+          "doc": "Security was put off - the settings screen shows a reminder."
+        }
+      ]
+    },
+    {
+      "interface": "SampleDataState",
+      "fields": [
+        {
+          "name": "status",
+          "type": "SampleStatus"
+        },
+        {
+          "name": "size",
+          "type": "Exclude<SampleSize, \"none\"> | null"
+        },
+        {
+          "name": "loadId",
+          "type": "string | null"
+        },
+        {
+          "name": "counts",
+          "type": "Readonly<Record<string, number>>"
+        },
+        {
+          "name": "removedCounts",
+          "type": "Readonly<Record<string, number>> | null"
+        },
+        {
+          "name": "loadedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "removedAt",
+          "type": "string | null"
+        },
+        {
+          "name": "error",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "OnboardingSummary",
+      "fields": [
+        {
+          "name": "personal",
+          "type": "JourneySummary"
+        },
+        {
+          "name": "academy",
+          "type": "JourneySummary | null",
+          "doc": "Null unless the caller may set the academy up."
+        },
+        {
+          "name": "arrival",
+          "type": "JourneySummary & { steps: readonly ArrivalStepId[] }",
+          "doc": [
+            "The app's per-persona first run (spec 057 §6.3): `steps` are the ones the caller's roles call",
+            "for, and `done` / `total` count those only. Auto-opens for a member who has never seen it."
+          ]
+        },
+        {
+          "name": "sample",
+          "type": "SampleDataState"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "onboardingSummary",
+      "key": "onboarding.onboardingSummary",
+      "summary": "both journeys and the sample state (gates, banners, resume).",
+      "output": "OnboardingSummary"
+    },
+    {
+      "name": "startOnboardingRun",
+      "key": "onboarding.startOnboardingRun",
+      "summary": "the caller's run, created `not_started` the first time.",
+      "input": [
+        {
+          "name": "journey",
+          "type": "JourneyId"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "onboardingRun",
+      "key": "onboarding.onboardingRun",
+      "style": "positional",
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "saveOnboardingDraft",
+      "key": "onboarding.saveOnboardingDraft",
+      "summary": "an older envelope than the stored one is ignored.",
+      "params": ["input: Idempotent & { runId: string } & OnboardingDraft"],
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "stepId",
+          "type": "StepId"
+        },
+        {
+          "name": "answers",
+          "type": "Answers",
+          "expr": "i.answers as Record<string, string | number | boolean | string[] | null>"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "\"console\" | \"mobile\""
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "completeOnboardingStep",
+      "key": "onboarding.completeOnboardingStep",
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "stepId",
+          "type": "StepId"
+        },
+        {
+          "name": "answers",
+          "type": "Answers",
+          "expr": "i.answers as Record<string, string | number | boolean | string[] | null>"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "skipOnboardingStep",
+      "key": "onboarding.skipOnboardingStep",
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "stepId",
+          "type": "StepId"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "saveOnboardingPosition",
+      "key": "onboarding.saveOnboardingPosition",
+      "summary": "record the step on screen (resume). Changes `lastStep` only; a complete run ignores it; the step must belong to the run's journey.",
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        },
+        {
+          "name": "step",
+          "type": "StepId"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "finishOnboardingLater",
+      "key": "onboarding.finishOnboardingLater",
+      "input": [
+        {
+          "name": "runId",
+          "type": "string"
+        }
+      ],
+      "output": "JourneyRunView"
+    },
+    {
+      "name": "onboardingSample",
+      "key": "onboarding.onboardingSample",
+      "output": "SampleDataState"
+    },
+    {
+      "name": "loadOnboardingSample",
+      "key": "onboarding.loadOnboardingSample",
+      "summary": "`none` records nothing.",
+      "input": [
+        {
+          "name": "size",
+          "type": "SampleSize"
+        }
+      ],
+      "output": "SampleDataState"
+    },
+    {
+      "name": "removeOnboardingSample",
+      "key": "onboarding.removeOnboardingSample",
+      "output": "SampleDataState"
+    },
+    {
+      "name": "onboardingAnalytics",
+      "key": "onboarding.onboardingAnalytics",
+      "style": "positional",
+      "summary": "the per-step funnel over the academy's runs of one journey (row 12.14). Counts only, never who; owner / admin (`settings.tenant.edit`).",
+      "input": [
+        {
+          "name": "journey",
+          "type": "JourneyId"
+        }
+      ],
+      "output": "JourneyFunnel"
+    }
+  ]
+}

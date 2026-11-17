@@ -12,13 +12,15 @@
   add its route, then run `pnpm --filter @academorix/api gen:contract`. Never list the parts by hand.
 - A part with a table in `tools/scripts/data/contract-parts/<domain>.json` (policies, held invites,
   skills, stories, trial video, video, files, wearables, reports, development, documents,
-  facilities, notifications, marketing, messaging, staff, studio) is generated
+  facilities, notifications, marketing, messaging, staff, studio, support, theming, onboarding) is generated
   with its `src/http/routes-<domain>.ts` by `node tools/scripts/gen-contract-part.mjs <domain>`: edit the
   JSON, never those two files. The hand code beside them is `src/files-runtime.ts`,
   `src/wearables-extra.ts`, `src/reports-runtime.ts`, `src/development-runtime.ts`,
-  `src/notifications-runtime.ts` and the route files `src/http/routes-wearables-custom.ts`,
+  `src/notifications-runtime.ts`, `src/support-runtime.ts`, `src/support-intercom.ts`,
+  `src/theming-runtime.ts` and the route files `src/http/routes-wearables-custom.ts`,
   `routes-documents-custom.ts`, `routes-development-extras.ts`, `routes-marketing-custom.ts`,
-  `routes-messaging-custom.ts`, `routes-staff-custom.ts` and `routes-studio-custom.ts`.
+  `routes-messaging-custom.ts`, `routes-staff-custom.ts`, `routes-studio-custom.ts` and
+  `routes-support-custom.ts` (Intercom: the catalogue leaves it out, delete with `support-intercom.ts`).
 - `@academorix/api/fixture-client` (`createFixtureClient`) is for tests and stories only, with fake data.
 - Recorded responses in `src/http/__recorded__/` are fake data. Never replace them with real ones.
 - The package holds no product literal beyond the Academorix operation contract. Shared

@@ -1180,3 +1180,88 @@ test("the messaging table keeps the attachment uploads in the hand file", () => 
     "no messaging route is left in routes-engage",
   );
 });
+
+// ---- support, theming and onboarding (F16g) -----------------------------------------------------
+test("an object-style method can name its callback parameters, `[]` writes none", () => {
+  const { files } = only([
+    {
+      name: "searchDemos",
+      key: "demo.search",
+      callback: [],
+      arg: "{}",
+      unwrap: "items",
+      output: "DemoId[]",
+    },
+    {
+      name: "plainDemos",
+      key: "demo.search",
+      arg: "{}",
+      output: "DemoId[]",
+    },
+  ]);
+  const text = files[1].text;
+  assert.ok(text.includes("impl: (c) => async () => wire((await c.enc.demo.search({})).items),"));
+  // Without `callback`, an object argument still makes the callback `(i)`.
+  assert.ok(text.includes("impl: (c) => (i) => wire(c.enc.demo.search({})),"));
+});
+
+test("the support, theming and onboarding tables are committed and wired", () => {
+  const real = loadInputs(root);
+  const expected = {
+    support: { count: 61, hand: [] },
+    theming: { count: 9, hand: ["discardThemeDraft", "stageThemeDraft", "themeDraft"] },
+    onboarding: { count: 12, hand: [] },
+  };
+  for (const [domain, want] of Object.entries(expected)) {
+    assert.ok(domains(root).includes(domain), `${domain} has a table`);
+    const table = loadTable(root, domain);
+    assert.equal(table.methods.length, want.count, `${domain} lists every method of its part`);
+    const { files, findings } = build(table, real);
+    assert.deepEqual(
+      table.methods
+        .filter((m) => m.routedIn !== undefined)
+        .map((m) => m.name)
+        .sort(),
+      want.hand,
+      `${domain}: the routes written by hand`,
+    );
+    assert.ok(
+      !findings.some((f) => f.rule === "routed-in-missing"),
+      `${domain}: hand routes exist`,
+    );
+    for (const method of table.methods) {
+      const routed = files[1].text.includes(`\n  ${method.name}: {`);
+      assert.equal(
+        routed,
+        method.routedIn === undefined && method.unrouted !== true,
+        `${domain}.${method.name} has a generated route entry exactly when nothing else serves it`,
+      );
+    }
+  }
+  const routes = readFileSync(resolve(root, "packages/academorix/api/src/http/routes.ts"), "utf8");
+  for (const name of [
+    "SUPPORT_ROUTES",
+    "SUPPORT_CUSTOM_ROUTES",
+    "THEMING_ROUTES",
+    "ONBOARDING_ROUTES",
+  ]) {
+    assert.equal(routes.split(`...${name},`).length - 1, 1, `${name} is spread once`);
+  }
+  // The six theming routes left routes.ts for the generated table.
+  for (const name of ["tenantTheme", "saveTenantTheme", "brandImportPreview", "brandImportLogo"]) {
+    assert.ok(!routes.includes(`\n  ${name}: {`), `${name} is no longer in routes.ts`);
+  }
+});
+
+test("Intercom stays in a hand file the support part extends", () => {
+  const api = resolve(root, "packages/academorix/api/src");
+  const part = readFileSync(resolve(api, "support.ts"), "utf8");
+  assert.ok(part.includes("export interface SupportApi extends SupportIntercomApi {"));
+  const custom = readFileSync(resolve(api, "http/routes-support-custom.ts"), "utf8");
+  assert.ok(custom.includes('\n  intercomIdentity: {\n    service: "support",'));
+  // The catalogue leaves Intercom out, so the generated route table has no entry for it.
+  const routes = readFileSync(resolve(api, "http/routes-support.ts"), "utf8");
+  assert.ok(!routes.includes("intercomIdentity"));
+  const table = loadTable(root, "support");
+  assert.ok(!table.methods.some((m) => m.name === "intercomIdentity"));
+});

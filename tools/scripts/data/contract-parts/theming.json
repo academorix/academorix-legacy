@@ -1,0 +1,278 @@
+{
+  "domain": "theming",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (the Member Config selectors) is the hand file theming-runtime.ts, which the generated part re-exports. The three theme draft methods keep their route entries in routes-marketing-custom.ts (routedIn).",
+  "part": {
+    "path": "packages/academorix/api/src/theming.ts",
+    "interface": "ThemingApi",
+    "doc": [
+      "Spec 043 - the academy theme (tenancy) and the member's appearance (identity).",
+      "",
+      "`GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same",
+      "`UserAppearanceWire`); the endpoints below remain the read / write path for each.",
+      "The appearance is stored as the user-scope settings keys `appearance.mode | .preset |",
+      ".textSize` behind the same endpoints. The academy theme is stored as the tenant-scope settings",
+      "key `branding.theme` (tenancy `theme-store.ts`); `GET/PATCH /tenancy/theme` are its read and write path.",
+      "",
+      "The Member Config selectors (the two cached selectors and `withAcademyTheme`) are the hand file",
+      "theming-runtime.ts, re-exported from here."
+    ],
+    "imports": ["export * from \"./theming-runtime\";"]
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-theming.ts",
+    "const": "THEMING_ROUTES"
+  },
+  "declarations": [
+    {
+      "interface": "TenantThemeInputWire",
+      "doc": "The academy's branding choices (`@academorix/theming` TenantThemeInput, wire-widened).",
+      "fields": [
+        {
+          "name": "logo",
+          "type": "{ light: string | null; dark: string | null }"
+        },
+        {
+          "name": "favicon",
+          "type": "string | null",
+          "optional": true,
+          "doc": "Browser-tab icon (`fil_…` or https); missing/null = the product icon."
+        },
+        {
+          "name": "primary",
+          "type": "string | null"
+        },
+        {
+          "name": "accent",
+          "type": "string | null"
+        },
+        {
+          "name": "radius",
+          "type": "string",
+          "doc": "none | sm | md | lg | full"
+        },
+        {
+          "name": "fontId",
+          "type": "string | null"
+        },
+        {
+          "name": "defaultMode",
+          "type": "string",
+          "doc": "light | dark | system"
+        },
+        {
+          "name": "allowUserMode",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "interface": "TenantThemeView",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string"
+        },
+        {
+          "name": "theme",
+          "type": "TenantThemeInputWire | null",
+          "doc": "null = the Academorix baseline."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "The caller may edit it (owners / admins: `settings.tenant.edit`)."
+        }
+      ]
+    },
+    {
+      "interface": "BrandImportProposalWire",
+      "doc": "A brand read from the academy's public website (plan 2026-11-11 item 12); a proposal only.",
+      "fields": [
+        {
+          "name": "domain",
+          "type": "string",
+          "doc": "The domain the proposal came from."
+        },
+        {
+          "name": "name",
+          "type": "string | null"
+        },
+        {
+          "name": "logoUrl",
+          "type": "string | null",
+          "doc": "https, hosted by the provider. Never fetch it in the browser: `brandImportLogo` copies it."
+        },
+        {
+          "name": "logoDarkUrl",
+          "type": "string | null"
+        },
+        {
+          "name": "colors",
+          "type": "readonly { hex: string; role: \"primary\" | \"secondary\" | \"accent\" | \"other\" }[]"
+        },
+        {
+          "name": "fonts",
+          "type": "readonly { family: string; role: \"heading\" | \"body\" }[]"
+        }
+      ]
+    },
+    {
+      "interface": "UserAppearanceWire",
+      "doc": "A member's Appearance Preference.",
+      "fields": [
+        {
+          "name": "mode",
+          "type": "string",
+          "doc": "light | dark | system"
+        },
+        {
+          "name": "preset",
+          "type": "string",
+          "doc": "`academy` or a Colour Preset's Product Name"
+        },
+        {
+          "name": "textSize",
+          "type": "string",
+          "doc": "sm | md | lg | xl"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "interface": "ThemeDraftView",
+      "doc": "The Website editor's staged brand (`/tenancy/theme/draft`).",
+      "fields": [
+        {
+          "name": "draft",
+          "type": "TenantThemeInputWire | null",
+          "doc": "The staged theme; null = nothing staged (the published brand applies)."
+        },
+        {
+          "name": "baseVersion",
+          "type": "number",
+          "doc": "The published brand's version: sent back with the next stage."
+        },
+        {
+          "name": "canEdit",
+          "type": "boolean",
+          "doc": "This person may change the brand (`settings.tenant.edit` + `academyBranding`)."
+        },
+        {
+          "name": "stale",
+          "type": "boolean",
+          "doc": "The Branding page saved after this draft was staged: Publish would refuse it."
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "tenantTheme",
+      "key": "tenancy.tenantTheme",
+      "summary": "any member of the active academy.",
+      "output": "TenantThemeView"
+    },
+    {
+      "name": "saveTenantTheme",
+      "key": "tenancy.saveTenantTheme",
+      "summary": "owners / admins. `theme: null` resets to the Academorix defaults. A refused theme fails `invalid_argument` with `details.findings[]` ({ code, subject }).",
+      "input": [
+        {
+          "name": "theme",
+          "type": "TenantThemeInputWire | null",
+          "expr": "i.theme ? { ...i.theme, logo: { ...i.theme.logo } } : null"
+        }
+      ],
+      "output": "TenantThemeView"
+    },
+    {
+      "name": "brandImportPreview",
+      "key": "tenancy.brandImportPreview",
+      "summary": "owners / admins. A PROPOSAL of the brand on the academy's public website (name, logos, colours, fonts); nothing is saved. Off unless the operator's `branding.import.contextDev` is on (off: `not_found`). The page applies what the person keeps through `useSaveTenantTheme`.",
+      "input": [
+        {
+          "name": "website",
+          "type": "string",
+          "doc": "\"youracademy.com\" or a full address; only the bare public domain is used."
+        }
+      ],
+      "output": "BrandImportProposalWire"
+    },
+    {
+      "name": "brandImportLogo",
+      "key": "tenancy.brandImportLogo",
+      "summary": "owners / admins. The server copies the website's logo into the academy's own files (a `brand_logo` file, unattached until the theme is saved with it) and answers its id. The browser never opens the provider's logo address (safety #26). Same flag as the preview; `failed_precondition` when the logo can't be copied.",
+      "input": [
+        {
+          "name": "website",
+          "type": "string"
+        }
+      ],
+      "output": "{ fileId: string }"
+    },
+    {
+      "name": "myAppearance",
+      "key": "identity.myAppearance",
+      "summary": "null until the member first saves one.",
+      "output": "{ appearance: UserAppearanceWire | null }"
+    },
+    {
+      "name": "saveMyAppearance",
+      "key": "identity.saveMyAppearance",
+      "summary": "partial; missing fields keep their value.",
+      "arg": "{ ...i }",
+      "input": [
+        {
+          "name": "mode",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "preset",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "textSize",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "output": "{ appearance: UserAppearanceWire | null }"
+    },
+    {
+      "name": "themeDraft",
+      "key": "tenancy.themeDraft",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "summary": "the brand staged in the Website editor (sites-builder §7.2), behind `sites.builder`. The website's editors and the brand's editors may read it.",
+      "output": "ThemeDraftView"
+    },
+    {
+      "name": "stageThemeDraft",
+      "key": "tenancy.stageThemeDraft",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "summary": "stage a brand for the website's next Publish. Brand editors (`settings.tenant.edit` + `academyBranding`); a `baseVersion` the Branding page has moved past answers `aborted`. Audited \"Branding (staged)\".",
+      "input": [
+        {
+          "name": "theme",
+          "type": "TenantThemeInputWire"
+        },
+        {
+          "name": "baseVersion",
+          "type": "number"
+        }
+      ],
+      "output": "ThemeDraftView"
+    },
+    {
+      "name": "discardThemeDraft",
+      "key": "tenancy.discardThemeDraft",
+      "routedIn": "packages/academorix/api/src/http/routes-marketing-custom.ts",
+      "summary": "discard the staged brand.",
+      "output": "ThemeDraftView"
+    }
+  ]
+}

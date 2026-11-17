@@ -13,7 +13,7 @@ import {
 import {
   isApiError,
   isVideoUploadRefusal,
-  newIdempotencyKey,
+  savedIdempotencyKey,
   type VideoIdentities,
   type VideoIdentityView,
   type VideoMatchView,
@@ -181,18 +181,8 @@ const sizeWords = (bytes: number) =>
  */
 const uploadKeyName = (matchId: string, f: File) =>
   `academorix:video-upload:${matchId}:${f.size}:${f.lastModified}`;
-function savedUploadKey(matchId: string, f: File): string {
-  const name = uploadKeyName(matchId, f);
-  try {
-    const saved = globalThis.localStorage?.getItem(name);
-    if (saved) return saved;
-    const fresh = newIdempotencyKey();
-    globalThis.localStorage?.setItem(name, fresh);
-    return fresh;
-  } catch {
-    return newIdempotencyKey();
-  }
-}
+const savedUploadKey = (matchId: string, f: File): string =>
+  savedIdempotencyKey(uploadKeyName(matchId, f));
 function forgetUploadKey(matchId: string, f: File): void {
   try {
     globalThis.localStorage?.removeItem(uploadKeyName(matchId, f));

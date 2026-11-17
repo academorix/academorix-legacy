@@ -358,7 +358,7 @@ export const cancelMatchAnalysis = api(
           }),
         );
         for (const j of local)
-          await allowanceFor(j.runner)
+          await allowanceFor(j.runner as "fake" | "rfdetr" | "batch")
             .release(a, j.id as string, "cancelled")
             .catch(() => undefined);
         await withTenant(await getOrm(), a, async (em) => {

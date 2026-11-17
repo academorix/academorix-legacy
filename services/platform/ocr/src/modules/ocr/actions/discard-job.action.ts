@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `PUT /ocr/jobs/:id/discard` action (key `job.discard`).
+// Boundary: what discard-job.action declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `PUT /ocr/jobs/:id/discard` action (key `job.discard`). */

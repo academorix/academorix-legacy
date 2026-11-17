@@ -11,7 +11,7 @@ import { api, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
-import { stationLookups } from "./cache";
+import { stationLookups } from "./station-cache";
 import { getOrm } from "./orm";
 import {
   boardSessions,

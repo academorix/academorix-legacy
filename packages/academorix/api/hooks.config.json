@@ -14,9 +14,11 @@
     "changes what the caller may see at all: every read is refreshed).",
     "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
     "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
-    "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
+    "hand-written roots a write still refreshes (\"audit\": every write records an audit event).",
+    "\"catalogue\" (optional): docs/api/actions.json; where a row has a resource and invalidations they win over the registry's."
   ],
   "registry": "../../../services/endpoints.json",
+  "catalogue": "../../../docs/api/actions.json",
   "encoreClient": "src/generated/encore-client.ts",
   "outDir": "src/generated",
   "client": { "type": "AcademorixClient", "module": "src/client.ts" },
@@ -135,7 +137,28 @@
     "invites": {
       "resources": ["invites"],
       "legacyInvalidates": ["admin", "audit"],
-      "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
+      "endpoints": {
+        "people.familiesToChase": { "hooks": [{ "gate": true }] },
+        "people.heldInviteCount": {
+          "hooks": [
+            { "name": "useHeldInviteCount", "key": ["invites", "held-count"], "gate": true }
+          ]
+        }
+      }
+    },
+    "policies": {
+      "resources": ["policies"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "tenancy.policies": { "hooks": [{ "name": "usePolicies", "gate": true }] },
+        "tenancy.policyVersions": {
+          "op": "get",
+          "hooks": [{ "name": "usePolicyVersions", "gate": true }]
+        },
+        "tenancy.savePolicyDraft": { "hooks": [{}] },
+        "tenancy.startPolicyFromStarter": { "hooks": [{}] },
+        "tenancy.publishPolicy": { "hooks": [{}] }
+      }
     },
     "regions": {
       "resources": ["regions"],
@@ -1087,6 +1110,149 @@
         "calendar-sync.connectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
+      }
+    },
+    "skills": {
+      "resources": ["skills"],
+      "endpoints": {
+        "video-analysis.skillTeams": {
+          "hooks": [
+            {
+              "name": "useSkillTeams",
+              "key": ["skills", "teams"],
+              "gate": true
+            }
+          ]
+        },
+        "video-analysis.createSkillChallenge": {
+          "hooks": [{}]
+        },
+        "video-analysis.closeSkillChallenge": {
+          "hooks": [{}]
+        },
+        "video-analysis.startSkillAttempt": {
+          "hooks": [{}]
+        },
+        "video-analysis.reviewSkillAttempt": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        },
+        "video-analysis.deleteSkillAttempt": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        }
+      }
+    },
+    "video": {
+      "resources": ["video"],
+      "endpoints": {
+        "video-analysis.myVideoJobs": {
+          "hooks": [
+            {
+              "name": "useMyVideoJobs",
+              "key": ["video", "jobs"],
+              "gate": true,
+              "retry": false
+            }
+          ]
+        },
+        "video-analysis.createVideoMatch": {
+          "hooks": [{}]
+        },
+        "video-analysis.setTrackIdentity": {
+          "hooks": [{}]
+        },
+        "video-analysis.approveMatch": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        },
+        "video-analysis.deleteVideoMatch": {
+          "hooks": [{}]
+        },
+        "video-analysis.setMatchCalibration": {
+          "hooks": [{}]
+        },
+        "video-analysis.openMomentInStudio": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["studio"]
+            }
+          ]
+        }
+      }
+    },
+    "trial-video": {
+      "resources": ["trial-video"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "video-analysis.trialVideoSettings": {
+          "hooks": [
+            {
+              "name": "useTrialVideoSettings",
+              "key": ["trial-video", "settings"],
+              "gate": true,
+              "retry": false
+            }
+          ]
+        },
+        "video-analysis.createTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.setTrialTrack": {
+          "hooks": [{}]
+        },
+        "video-analysis.assessTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.deleteTrialVideo": {
+          "hooks": [{}]
+        },
+        "video-analysis.saveTrialVideoSettings": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "stories": {
+      "resources": ["storyDrafts"],
+      "endpoints": {
+        "assistant.createStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.editStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.approveStoryDraft": {
+          "hooks": [{}]
+        },
+        "assistant.discardStoryDraft": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "wearables": {
+      "resources": ["wearables"],
+      "endpoints": {
+        "wearables.connectFootbar": {
+          "hooks": [{}]
+        },
+        "wearables.confirmFootbarConnect": {
+          "hooks": [{}]
+        },
+        "wearables.disconnectFootbar": {
+          "hooks": [{}]
+        },
+        "wearables.fetchEpts": {
+          "hooks": [{}]
+        }
       }
     }
   }

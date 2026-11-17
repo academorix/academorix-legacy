@@ -9,6 +9,12 @@
 //
 //   export const FIELD_CLASSES = defineFieldClasses({ BookingRow: { customerName: "personal" } });
 //
+// A service is found by its `encore.service.ts`; its entities are read from `entities.ts` at the
+// root and from any `models/*.model.ts` or `src/**` `entities.ts` / `*.model.ts` (so a service that
+// moves its files under src/ or models/ is still read). The generator and --check exit non-zero
+// when fewer than MIN_SERVICES_WITH_ENTITIES services have entities; the repo check reports that
+// as one non-blocking error finding instead.
+//
 // This script reads both with the TypeScript parser (nothing is run) and writes one document:
 // per service, per entity, the class of each field, the fields with no class, and the classes
 // that name a field the entity does not have. A service with no side file is counted only.
@@ -166,13 +172,97 @@ function listDirs(dir) {
     : [];
 }
 
-/** Service keys (`group/name`) that have an `entities.ts`, in code-point order. */
-export function listServices(repoRoot) {
+// Directories never searched for entity declarations: dependencies, generated code, tests.
+const SKIP_DIRS = new Set(["node_modules", "generated", "__generated__", "tests", "__tests__"]);
+const isEntityFile = (n) =>
+  (n === "entities.ts" || n.endsWith("-entities.ts") || n.endsWith(".model.ts")) &&
+  !n.endsWith(".d.ts") &&
+  !n.endsWith(".test.ts") &&
+  !n.endsWith(".spec.ts");
+
+function collectEntityFiles(dir, rel, out) {
+  for (const n of readdirSync(dir).sort(byCodePoint)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) {
+      if (!SKIP_DIRS.has(n)) collectEntityFiles(p, `${rel}/${n}`, out);
+    } else if (isEntityFile(n)) out.push(`${rel}/${n}`);
+  }
+}
+
+/**
+ * The files that may declare entities of one service, repo-relative, in code-point order with the
+ * root `entities.ts` first: `entities.ts` at the root, `models/*.model.ts`, and every
+ * `entities.ts` or `*.model.ts` under `src/` (tests, node_modules and generated code skipped).
+ */
+export function entityFilesOf(repoRoot, key) {
+  const base = `services/${key}`;
+  const out = [];
+  if (existsSync(join(repoRoot, base, "entities.ts"))) out.push(`${base}/entities.ts`);
+  // A service may split its entities into `<topic>-entities.ts` files beside entities.ts.
+  if (existsSync(join(repoRoot, base)))
+    for (const n of readdirSync(join(repoRoot, base)).sort(byCodePoint))
+      if (
+        n.endsWith("-entities.ts") &&
+        isEntityFile(n) &&
+        statSync(join(repoRoot, base, n)).isFile()
+      )
+        out.push(`${base}/${n}`);
+  const models = join(repoRoot, base, "models");
+  if (existsSync(models) && statSync(models).isDirectory())
+    for (const n of readdirSync(models).sort(byCodePoint))
+      if (n.endsWith(".model.ts") && isEntityFile(n) && statSync(join(models, n)).isFile())
+        out.push(`${base}/models/${n}`);
+  const src = join(repoRoot, base, "src");
+  if (existsSync(src) && statSync(src).isDirectory()) {
+    const found = [];
+    collectEntityFiles(src, `${base}/src`, found);
+    out.push(...found);
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * Every service (`group/name`) found by its `encore.service.ts` (or a root `entities.ts`), with the
+ * files that declare its entities: [{ key, entityFiles }]. A service that has the first and none of
+ * the second is returned with an empty list. Code-point order.
+ */
+export function discoverServices(repoRoot) {
   const out = [];
   for (const g of listDirs(join(repoRoot, "services")))
-    for (const n of listDirs(join(repoRoot, "services", g)))
-      if (existsSync(join(repoRoot, "services", g, n, "entities.ts"))) out.push(`${g}/${n}`);
+    for (const n of listDirs(join(repoRoot, "services", g))) {
+      const dir = join(repoRoot, "services", g, n);
+      if (!existsSync(join(dir, "encore.service.ts")) && !existsSync(join(dir, "entities.ts")))
+        continue;
+      out.push({ key: `${g}/${n}`, entityFiles: entityFilesOf(repoRoot, `${g}/${n}`) });
+    }
   return out;
+}
+
+/** Service keys that have at least one entity file, in code-point order. */
+export function listServices(repoRoot) {
+  return discoverServices(repoRoot)
+    .filter((s) => s.entityFiles.length)
+    .map((s) => s.key);
+}
+
+// The floor: how many services with entities the generator must find. Below it, something moved
+// or broke and the privacy guards (the AI allow-list rule above all) would silently stop firing.
+// Raise it when a service is added; lowering it needs a person's decision.
+export const MIN_SERVICES_WITH_ENTITIES = 39;
+
+/** Services in the document that have at least one entity. */
+export function servicesWithEntities(doc) {
+  let n = 0;
+  for (const s of Object.values(doc.services))
+    if ((s.file === null ? s.entities : Object.keys(s.entities).length) > 0) n += 1;
+  return n;
+}
+
+/** A message when the document has fewer services with entities than the floor, else null. */
+export function floorProblem(doc, floor = MIN_SERVICES_WITH_ENTITIES) {
+  const found = servicesWithEntities(doc);
+  if (found >= floor) return null;
+  return `field classes found entities in ${found} services, fewer than the floor of ${floor}: a service's files may have moved. Check discovery in tools/scripts/field-classes.mjs (encore.service.ts, entities.ts, models/*.model.ts, src/**); lower MIN_SERVICES_WITH_ENTITIES only if services were removed on purpose.`;
 }
 
 const read = (repoRoot, rel) => {
@@ -183,7 +273,8 @@ const read = (repoRoot, rel) => {
 // ---- the document ------------------------------------------------------------------------------
 /**
  * Build the document from in-memory inputs.
- * `services`: [{ key, entitiesText, classesText | null }]
+ * `services`: [{ key, entityFiles: [{ path, text }] | entitiesText, classesText | null }]
+ * (`entitiesText` alone stands for the one file `services/<key>/entities.ts`).
  */
 export function buildDocument(ts, services) {
   const doc = {
@@ -204,7 +295,10 @@ export function buildDocument(ts, services) {
   };
   const problems = [];
   for (const s of [...services].sort((a, b) => byCodePoint(a.key, b.key))) {
-    const ents = readEntities(ts, `services/${s.key}/entities.ts`, s.entitiesText);
+    const files = s.entityFiles ?? [
+      { path: `services/${s.key}/entities.ts`, text: s.entitiesText ?? "" },
+    ];
+    const ents = files.flatMap((f) => readEntities(ts, f.path, f.text));
     const fieldTotal = ents.reduce((n, e) => n + e.fields.length, 0);
     doc.summary.services += 1;
     doc.summary.entities += ents.length;
@@ -257,7 +351,10 @@ export function render(doc) {
 export function buildFromDisk(repoRoot = root, ts = loadTypeScript(repoRoot)) {
   const services = listServices(repoRoot).map((key) => ({
     key,
-    entitiesText: read(repoRoot, `services/${key}/entities.ts`),
+    entityFiles: entityFilesOf(repoRoot, key).map((path) => ({
+      path,
+      text: read(repoRoot, path) ?? "",
+    })),
     classesText: read(repoRoot, `services/${key}/field-classes.ts`),
   }));
   return buildDocument(ts, services);
@@ -607,10 +704,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = join(root, FIELD_CLASSES_PATH);
   const { doc, findings } = await analyse();
   const out = render(doc);
+  const belowFloor = floorProblem(doc);
   if (argv.includes("--report")) {
+    if (belowFloor) console.error(belowFloor);
     console.log(JSON.stringify(doc.summary, null, 1));
     console.log(countsTable(doc, findings));
     process.exit(report(findings, { argv }));
+  } else if (belowFloor) {
+    // Never write or bless a document made from a tree the tool can no longer read.
+    console.error(belowFloor);
+    process.exit(1);
   } else if (argv.includes("--check")) {
     const cur = existsSync(target) ? readFileSync(target, "utf8") : "";
     if (cur !== out) {

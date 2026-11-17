@@ -1,30 +1,21 @@
-import type { EndpointSpec } from "../endpoint-registry";
-import type { PolicyKind } from "../policies";
-import { useEndpointQuery } from "./endpoint-hooks";
 import { usePageWrite } from "./page-write";
 
 /*
  * Settings → Policies (terms, refund, privacy): drafts, published versions and the starter text.
  * Every write refreshes "policies" (the list and each kind's versions share the root).
+ *
+ * Generated (F15): the two reads and the save, start-from-starter and publish writes come from
+ * `generated/hooks/policies.ts` (`pnpm gen:hooks`); this file keeps the names screens import.
+ * `useDiscardPolicyDraft` stays hand-written: `DELETE /policies/:kind/draft` has no idempotency
+ * key yet, and the registry rejects a write without one. It moves when the service adds one.
  */
 
-const LIST: EndpointSpec = { resource: "policies", op: "list", method: "GET" };
-const VERSIONS: EndpointSpec = {
-  resource: "policies",
-  op: "list",
-  method: "GET",
-  params: ["kind"],
-};
+export {
+  usePolicies,
+  usePolicyVersions,
+  usePublishPolicyMutation as usePublishPolicy,
+  useSavePolicyDraftMutation as useSavePolicyDraft,
+  useStartPolicyFromStarterMutation as useStartPolicyFromStarter,
+} from "../generated/hooks/policies";
 
-/** Every policy kind's draft and latest published version (`GET /policies`). */
-export const usePolicies = (enabled = true) =>
-  useEndpointQuery(LIST, { list: true }, (api) => api.policies(), { enabled });
-
-/** Published versions of one kind, newest first (`GET /policies/:kind/versions`). */
-export const usePolicyVersions = (kind: PolicyKind, enabled = true) =>
-  useEndpointQuery(VERSIONS, { kind }, (api) => api.policyVersions(kind), { enabled });
-
-export const useSavePolicyDraft = () => usePageWrite("savePolicyDraft", ["policies"]);
 export const useDiscardPolicyDraft = () => usePageWrite("discardPolicyDraft", ["policies"]);
-export const useStartPolicyFromStarter = () => usePageWrite("startPolicyFromStarter", ["policies"]);
-export const usePublishPolicy = () => usePageWrite("publishPolicy", ["policies"]);

@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "On: the coach's board by handle and a clean instruction become an Open in Coach Studio action",
+      "covers": ["chat:my_boards"],
       "persona": "staff",
       "studioOn": true,
       "question": "Add a 4v4 rondo to my pressing board",

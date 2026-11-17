@@ -71,6 +71,13 @@
   MCP server needs the connector token of a live, unexpired, unrevoked grant
   (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
   shown once and stored only as its SHA-256; never log, audit or return it again.
+- Agent actor (F24, `lib/agent-actor.ts`): every write tool calls the other service with
+  `withAgentActor(a, "<tool name from names.ts>")` (the member's own AuthData plus `actor`), and
+  `auditToolWrite` and `audited` publish `assistant.tool_executed` the same way, so the line reads
+  as an agent line (kind, tool, on behalf of the member). The MCP writes go through `runBooking`
+  and `runCancel`, so they carry it too. A new write tool does the same. Read-only tools keep the
+  plain AuthData. An Impersonation Session or an authority refuses (`agent_actor_refused`), and the
+  tool answers with that message. The actor holds ids and a tool name only; never add text to it.
 
 ## PII
 

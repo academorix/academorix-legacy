@@ -2,6 +2,7 @@ import { RecordHandle } from "@academorix/domain";
 import { development, people, scheduling } from "~encore/clients";
 import { z } from "zod";
 
+import { withAgentActor } from "../../../../lib/agent-actor";
 import type { AuthData } from "../../../../lib/auth-data";
 import { assertAiConsent } from "../../ai-consent";
 import { assertConfirmed, writeKey } from "../../confirmations";
@@ -106,6 +107,8 @@ export function athleteTools(a: Caller): AgentTool[] {
         const channel = confirmed.binding.channel;
         const athleteId = await self(); // minors + consent again at the write
         const key = writeKey(token, channel);
+        // The write is the assistant's, made for the member with the member's own rights.
+        const agent = withAgentActor(a, "goal_checkin");
         const goalId = String(subject.goalId);
         const value = typeof subject.value === "number" ? subject.value : null;
         const note = String(subject.note ?? "");
@@ -117,7 +120,7 @@ export function athleteTools(a: Caller): AgentTool[] {
             value,
             note: note || null,
           },
-          { authData: a },
+          { authData: agent },
         );
         await auditToolWrite(a, {
           tool: "goal_checkin",

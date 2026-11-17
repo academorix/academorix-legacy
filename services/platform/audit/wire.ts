@@ -10,6 +10,10 @@ export interface AuditActorWire {
   name: string;
   role: string;
   onBehalfOf?: { userId: string; name: string } | null;
+  /** user | agent | service | system | job; old events carry none and read as "user". */
+  kind?: string;
+  /** For an agent: the assistant tool that made the call. */
+  tool?: string | null;
 }
 
 export interface AuditTargetWire {

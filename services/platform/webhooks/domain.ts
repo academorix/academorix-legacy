@@ -1,8 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { BlockList, isIP } from "node:net";
 
+import { declaredCatalog, type DeclaredEventRow } from "./declared-events";
+
 /*
- * Outbound webhooks — the pure part (ADR 0022): the public event catalog, the mappers from our
+ * Outbound webhooks — the pure part (ADR 0022): the public event catalog (built from
+ * `declared-events.ts`, the one list of which topics become public events), the mappers from our
  * pub/sub events to catalog payloads, Standard Webhooks signing, endpoint URL rules and the retry
  * budget. No Encore import, so it is unit-tested directly.
  *
@@ -10,16 +13,9 @@ import { BlockList, isIP } from "node:net";
  * medical or safeguarding data. An integrator reads details through the API with its own key.
  */
 
-export const WEBHOOK_EVENTS = [
-  { type: "athlete.registered", group: "people" },
-  { type: "invoice.issued", group: "billing" },
-  { type: "invoice.paid", group: "billing" },
-  { type: "invoice.voided", group: "billing" },
-  { type: "attendance.submitted", group: "attendance" },
-  { type: "webhook.test", group: "webhooks" },
-] as const;
+export const WEBHOOK_EVENTS: readonly DeclaredEventRow[] = declaredCatalog();
 
-export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]["type"];
+export type WebhookEventType = DeclaredEventRow["type"];
 
 const TYPES = new Set<string>(WEBHOOK_EVENTS.map((e) => e.type));
 export const isEventType = (v: string): v is WebhookEventType => TYPES.has(v);

@@ -4,6 +4,7 @@
   "cases": [
     {
       "name": "A figure from the tool result, a record list, an unresolved figure dropped",
+      "covers": ["chat:my_schedule"],
       "persona": "staff",
       "question": "Who is coming today?",
       "steps": [
@@ -44,6 +45,7 @@
     },
     {
       "name": "Money from the tool's raw result in minor units, not the formatted text",
+      "covers": ["chat:billing_overview"],
       "question": "What do I owe?",
       "steps": [
         { "calls": [{ "name": "billing_overview", "input": {} }] },

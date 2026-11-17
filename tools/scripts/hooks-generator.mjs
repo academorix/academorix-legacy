@@ -21,6 +21,9 @@
  *
  *   node tools/scripts/hooks-generator.mjs <hooks.config.json>            write
  *   node tools/scripts/hooks-generator.mjs <hooks.config.json> --check    fail on drift, write nothing
+ *
+ * Resource and invalidations come from the action catalogue (`docs/api/actions.json`, the config's
+ * optional "catalogue" path) for every row that has them, and from the registry otherwise.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -201,6 +204,12 @@ function readTypes(body) {
     const from = m.index + m[0].length;
     if (m[1] === "interface") {
       types[m[2]] = body.slice(from, closeOf(body, body.indexOf("{", from - 1)));
+    } else if (body[from] === "{") {
+      // an object alias, or a union or intersection of object members: each `{ ... }` read whole
+      let end = closeOf(body, from);
+      for (let next; (next = /^\s*[|&]\s*\{/.exec(body.slice(end)));)
+        end = closeOf(body, end + next[0].length - 1);
+      types[m[2]] = body.slice(from, end);
     } else {
       // an alias runs to the next declaration at namespace level (or the namespace's end)
       const rest = body.slice(from);
@@ -1012,6 +1021,36 @@ function emitFixtures(d, client, paths) {
 // Run
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Resource and invalidations from the action catalogue (`docs/api/actions.json`, F1), where a row
+ * has them; the registry's own values stay for every other entry. A row counts when its `key` is a
+ * registry name and its `resource` is not null; its `invalidates` count when the list is not empty.
+ * Returns a new registry (the input is not changed) and the entries where the catalogue changed a
+ * value, which a healthy repository keeps empty (the catalogue is generated from the registry).
+ */
+export function overlayCatalogue(registry, catalogue) {
+  const rows = new Map();
+  for (const row of catalogue?.actions ?? []) rows.set(row.key, row);
+  const out = {};
+  const changed = [];
+  for (const [name, entry] of Object.entries(registry)) {
+    const row = rows.get(name);
+    if (!row || row.resource == null) {
+      out[name] = entry;
+      continue;
+    }
+    const next = { ...entry, resource: row.resource };
+    if (Array.isArray(row.invalidates) && row.invalidates.length > 0)
+      next.invalidates = [...row.invalidates];
+    const same =
+      next.resource === entry.resource &&
+      JSON.stringify(next.invalidates ?? []) === JSON.stringify(entry.invalidates ?? []);
+    if (!same) changed.push(name);
+    out[name] = next;
+  }
+  return { registry: out, changed: changed.sort() };
+}
+
 export function generate(configPath) {
   const configFile = resolve(configPath);
   const configDir = dirname(configFile);
@@ -1022,7 +1061,17 @@ export function generate(configPath) {
 
   const registryFile = at(config.registry);
   const clientFile = at(config.encoreClient);
-  const registry = JSON.parse(readFileSync(registryFile, "utf8"));
+  let registry = JSON.parse(readFileSync(registryFile, "utf8"));
+  // Optional: `"catalogue": "<path to actions.json>"`. A missing file is the old behaviour.
+  let catalogueChanged = [];
+  if (config.catalogue && existsSync(at(config.catalogue))) {
+    const overlaid = overlayCatalogue(
+      registry,
+      JSON.parse(readFileSync(at(config.catalogue), "utf8")),
+    );
+    registry = overlaid.registry;
+    catalogueChanged = overlaid.changed;
+  }
   const client = parseEncoreClient(readFileSync(clientFile, "utf8"));
   const model = buildModel({ registry, client, config });
 
@@ -1049,7 +1098,7 @@ export function generate(configPath) {
       "",
     ].join("\n"),
   });
-  return { files, model, paths, label };
+  return { files, model, paths, label, catalogueChanged };
 }
 
 function main(argv) {
@@ -1066,7 +1115,9 @@ function main(argv) {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);
   }
-  const { files, model, paths, label } = result;
+  const { files, model, paths, label, catalogueChanged } = result;
+  for (const name of catalogueChanged)
+    console.warn(`hooks-generator: the catalogue changes resource or invalidates of ${name}`);
   const expected = new Set(files.map((f) => f.file));
   // Files a previous run wrote for a domain that has since left the config.
   const orphans = [];

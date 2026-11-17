@@ -10,9 +10,11 @@ import {
   type FieldChange,
   type FieldClass,
 } from "@academorix/audit";
+import type { ActorKind } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { sealedActorOf } from "./actor-kind";
 import { AuditEventRow, AuditHead } from "./entities";
 import type { AuditRecordedV1 } from "./events";
 import { getOrm } from "./orm";
@@ -25,7 +27,7 @@ import type { AuditChainStatusWire } from "./wire";
 
 const CLASSES = new Set<FieldClass>(["public", "internal", "pii", "special"]);
 
-function toDraft(msg: AuditRecordedV1): AuditDraft {
+function toDraft(msg: AuditRecordedV1): AuditDraft & { actorKind: ActorKind | null } {
   if (!isAuditAction(msg.action)) throw new Error(`unknown audit action "${msg.action}"`);
   const changes: FieldChange[] = msg.changes.map((c) => ({
     field: c.field,
@@ -33,10 +35,13 @@ function toDraft(msg: AuditRecordedV1): AuditDraft {
     after: c.after === undefined ? undefined : toAuditValue(c.after),
     class: CLASSES.has(c.class as FieldClass) ? (c.class as FieldClass) : "internal",
   }));
+  // F24: only a known actor kind is sealed; anything else is dropped, never trusted.
+  const { actor, actorKind } = sealedActorOf(msg.actor);
   return {
+    actorKind,
     tenantId: msg.tenantId,
     scopePath: msg.scopePath,
-    actor: msg.actor as AuditDraft["actor"],
+    actor: actor as AuditDraft["actor"],
     action: msg.action,
     target: msg.target as AuditDraft["target"],
     changes,
@@ -57,7 +62,7 @@ export interface AppendResult {
 
 /** Seal one event onto its tenant's chain (idempotent on dedupeKey). */
 export async function appendAuditEvent(msg: AuditRecordedV1): Promise<AppendResult> {
-  const draft = toDraft(msg);
+  const { actorKind, ...draft } = toDraft(msg);
   const orm = await getOrm();
   return withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
     const tenantUuid = fromPublicId("tenant", msg.tenantId);
@@ -101,6 +106,7 @@ export async function appendAuditEvent(msg: AuditRecordedV1): Promise<AppendResu
       targetId: sealed.target.id,
       athleteId: sealed.target.athleteId ?? null,
       actorUserId: sealed.actor.userId,
+      actorKind,
       scopePath: sealed.scopePath,
       event: sealed,
       hash: sealed.hash,

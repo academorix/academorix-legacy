@@ -20,11 +20,11 @@
 //                                                `unresolvedSubscriptions` with `topic: null`
 //   new CronJob("name", {...})                   `schedule` / `every` when written as a literal
 //
-// Public webhook event types (`webhookEvents`): the webhooks service maps owners' topics to its
-// public events in two places. Each subscription in its dispatch file calls a `fromXxx` mapper,
-// and each mapper in domain.ts names the event types it can return (directly, or through a
-// const table such as INVOICE_KINDS). Both are read, so `invoice-changed` lists the three
-// invoice events. `webhook.test` is sent by an endpoint, not from a topic, so it is on none.
+// Public webhook event types (`webhookEvents`): the webhooks service declares which topics become
+// public events in services/platform/webhooks/declared-events.ts (topic name -> eventTypes,
+// mapper, since). That file is read as text, so `invoice-changed` lists the three invoice events.
+// A declared topic that no service declares is an error (the declaration drifted from the code).
+// `webhook.test` is sent by an endpoint, not from a topic, so it is on none.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,41 +139,39 @@ export function readImports(source) {
 
 // ---- the webhook mapping -------------------------------------------------------------------
 
-/** Event types of WEBHOOK_EVENTS in a webhooks domain file. */
-function webhookTypes(domain) {
-  const at = domain.indexOf("WEBHOOK_EVENTS");
-  const open = at < 0 ? -1 : domain.indexOf("[", at);
-  const close = open < 0 ? -1 : matchingClose(domain, open);
-  if (close < 0) return new Set();
-  return new Set([...domain.slice(open, close).matchAll(/type:\s*"([^"]+)"/g)].map((m) => m[1]));
-}
-
-/** mapper name -> event types it can return, read from the mapper bodies of a domain file. */
-export function mapperEvents(domain) {
-  const types = webhookTypes(domain);
-  const tables = new Map(); // const NAME = { ... } -> its string literals that are event types
-  for (const m of domain.matchAll(/^(?:export\s+)?const\s+(\w+)\s*=\s*\{/gm)) {
-    const open = domain.indexOf("{", m.index + m[0].length - 1);
-    const close = matchingClose(domain, open);
-    if (close < 0) continue;
-    const lits = [...domain.slice(open, close).matchAll(/"([^"]+)"/g)]
-      .map((x) => x[1])
-      .filter((x) => types.has(x));
-    if (lits.length) tables.set(m[1], lits);
-  }
+/**
+ * The declaration of a webhooks service's `declared-events.ts`: topic name -> { eventTypes,
+ * mapper, since }. Read as text: the object `DECLARED_WEBHOOK_EVENTS`, one `"topic": { ... }` row
+ * per topic, each with a literal `eventTypes` list of `{ type: "x.y", ... }`.
+ */
+export function declaredWebhookEvents(text) {
+  const source = blankCommentLines(text);
+  const at = source.indexOf("DECLARED_WEBHOOK_EVENTS");
+  const open = at < 0 ? -1 : source.indexOf("{", source.indexOf("=", at));
+  const close = open < 0 ? -1 : matchingClose(source, open);
   const out = new Map();
-  for (const m of domain.matchAll(/^export function (from\w+)\s*\(/gm)) {
-    const params = domain.indexOf("(", m.index + m[0].length - 1);
-    const paramsEnd = matchingClose(domain, params);
-    const bodyOpen = paramsEnd < 0 ? -1 : domain.indexOf("{", paramsEnd);
-    const bodyEnd = bodyOpen < 0 ? -1 : matchingClose(domain, bodyOpen);
-    if (bodyEnd < 0) continue;
-    const body = domain.slice(bodyOpen, bodyEnd);
-    const found = new Set();
-    for (const x of body.matchAll(/"([^"]+)"/g)) if (types.has(x[1])) found.add(x[1]);
-    for (const [table, lits] of tables)
-      if (new RegExp(`\\b${table}\\b`).test(body)) for (const l of lits) found.add(l);
-    out.set(m[1], [...found].sort(byCodePoint));
+  if (close < 0) return out;
+  const body = source.slice(open + 1, close);
+  const row = /"([^"]+)"\s*:\s*\{/g;
+  let m;
+  while ((m = row.exec(body))) {
+    const rowOpen = m.index + m[0].length - 1;
+    const rowClose = matchingClose(body, rowOpen);
+    if (rowClose < 0) break;
+    const inner = body.slice(rowOpen, rowClose);
+    row.lastIndex = rowClose;
+    const list = /eventTypes:\s*\[/.exec(inner);
+    const listOpen = list ? list.index + list[0].length - 1 : -1;
+    const listClose = listOpen < 0 ? -1 : matchingClose(inner, listOpen);
+    const eventTypes =
+      listClose < 0
+        ? []
+        : [...inner.slice(listOpen, listClose).matchAll(/\btype:\s*"([^"]+)"/g)].map((x) => x[1]);
+    out.set(m[1], {
+      eventTypes,
+      mapper: /\bmapper:\s*"([^"]+)"/.exec(inner)?.[1] ?? null,
+      since: Number(/\bsince:\s*(\d+)/.exec(inner)?.[1] ?? 0) || null,
+    });
   }
   return out;
 }
@@ -284,7 +282,6 @@ export function buildCatalogue({ files }) {
   // Subscriptions and cron jobs.
   const unresolved = [];
   const cronJobs = [];
-  const subRecords = [];
   for (const f of sorted) {
     if (f.text.includes("new Subscription(")) {
       for (const s of readSubscriptions(f.text)) {
@@ -292,7 +289,6 @@ export function buildCatalogue({ files }) {
         const row = { name: s.name, service: serviceOf(f.path), source: f.path };
         if (topic) {
           topic.subscriptions.push(row);
-          subRecords.push({ topic, args: s.args, file: f.path });
         } else {
           unresolved.push({ ...row, topic: null, topicRef: s.topicRef });
         }
@@ -310,20 +306,18 @@ export function buildCatalogue({ files }) {
     }
   }
 
-  // Webhook event types: subscription handlers of the webhooks service call a `fromXxx` mapper.
-  const mappers = new Map();
-  for (const rec of subRecords) {
-    if (serviceOf(rec.file) !== "webhooks") continue;
-    const domainPath = `${posix.dirname(rec.file)}/domain.ts`;
-    if (!textOf.has(domainPath)) continue;
-    if (!mappers.has(domainPath)) mappers.set(domainPath, mapperEvents(textOf.get(domainPath)));
-    const events = mappers.get(domainPath);
-    for (const m of rec.args.matchAll(/\b(from\w+)\(/g)) {
-      const types = events.get(m[1]);
-      if (types)
-        rec.topic.webhookEvents = [...new Set([...rec.topic.webhookEvents, ...types])].sort(
-          byCodePoint,
+  // Webhook event types: the webhooks service declares them (declared-events.ts).
+  for (const f of sorted) {
+    if (!f.path.endsWith("/declared-events.ts") || serviceOf(f.path) !== "webhooks") continue;
+    for (const [name, d] of declaredWebhookEvents(f.text)) {
+      const topic = topics.get(name);
+      if (!topic)
+        throw new Error(
+          `${f.path} declares webhook events for topic ${name}, which does not exist`,
         );
+      topic.webhookEvents = [...new Set([...topic.webhookEvents, ...d.eventTypes])].sort(
+        byCodePoint,
+      );
     }
   }
 

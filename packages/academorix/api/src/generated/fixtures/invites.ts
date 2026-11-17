@@ -52,6 +52,13 @@ export const familiesToChaseFixture: Res<people.ServiceClient, "familiesToChase"
   ],
 };
 
+/** `GET /people/invites/held-count` (people.heldInviteCount) */
+export const heldInviteCountFixture: Res<people.ServiceClient, "heldInviteCount"> = {
+  held: 1,
+  canSend: false,
+  live: false,
+};
+
 /** `PUT /people/invites/:id/resend` (people.resendFamilyInvite) */
 export const resendFamilyInviteFixture: Res<people.ServiceClient, "resendFamilyInvite"> = {
   id: "id",
@@ -92,6 +99,7 @@ export const revokeFamilyInviteFixture: Res<people.ServiceClient, "revokeFamilyI
 export const invitesFixtures = {
   "people.confirmFamilyInviteOnPaper": { method: "PUT", path: "/people/invites/:id/paper", response: confirmFamilyInviteOnPaperFixture },
   "people.familiesToChase": { method: "GET", path: "/people/invites/to-chase", response: familiesToChaseFixture },
+  "people.heldInviteCount": { method: "GET", path: "/people/invites/held-count", response: heldInviteCountFixture },
   "people.resendFamilyInvite": { method: "PUT", path: "/people/invites/:id/resend", response: resendFamilyInviteFixture },
   "people.revokeFamilyInvite": { method: "PUT", path: "/people/invites/:id/revoke", response: revokeFamilyInviteFixture },
 } as const;

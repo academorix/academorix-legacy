@@ -2,6 +2,7 @@ import { RecordHandle, type Money } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 import { z } from "zod";
 
+import { withAgentActor } from "../../../../lib/agent-actor";
 import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai-consent";
 import { recordAudit } from "../../audit-publish";
@@ -79,7 +80,8 @@ async function audited(
   ids: { athleteId?: string; eventId?: string },
   key: string,
 ) {
-  await recordAudit(a, a.tenantID, {
+  // The line reads as the assistant's (kind agent, this tool, on behalf of the member).
+  await recordAudit(withAgentActor(a, tool), a.tenantID, {
     action: "assistant.tool_executed",
     // A replayed (idempotent) write records once.
     dedupeKey: `assistant-tool:${key}`,
@@ -144,6 +146,8 @@ export async function runBooking(
   const now = await bookingQuote(a, b); // refuses a child without AI consent (C9)
   if (!sameCharge(quoteAmount(now), quoted)) throw new Error(PRICE_CHANGED);
   const key = writeKey(token, channel);
+  // The call to scheduling is the assistant's, made for the member with the member's own rights.
+  const agent = withAgentActor(a, "book_session");
   const r = await scheduling.bookSession(
     {
       idempotencyKey: key,
@@ -152,7 +156,7 @@ export async function runBooking(
       paygAuthorized: b.paygAuthorized,
       promoCode: b.promoCode,
     },
-    { authData: a },
+    { authData: agent },
   );
   await audited(
     a,
@@ -178,9 +182,10 @@ export async function runCancel(
   const channel = confirmedBy!.binding.channel;
   const athleteId = await assertCancelAllowed(a, bookingId); // C9, re-checked at the write
   const key = writeKey(token, channel);
+  const agent = withAgentActor(a, "cancel_booking");
   const r = await scheduling.cancelSessionBooking(
     { idempotencyKey: key, id: bookingId },
-    { authData: a },
+    { authData: agent },
   );
   await audited(a, channel, "cancel_booking", r.id, { athleteId, eventId: r.eventId }, key);
   return r;

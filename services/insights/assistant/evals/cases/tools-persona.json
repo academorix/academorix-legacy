@@ -1,0 +1,227 @@
+{
+  "set": "tools_persona",
+  "property": "Persona reads (ai.personas.*): a session plan names goal kinds and counts, never an athlete; a child's progress is plain words, with percentages only when the academy shows numbers for that age; the athlete's prep is their own next session and goals; a report write-up comes with the guide that says never to name a child. Flag off removes them.",
+  "cases": [
+    {
+      "name": "Session plan: goal kinds and counts only, no athlete named",
+      "covers": ["chat:draft_session_plan"],
+      "persona": "coach",
+      "question": "Plan a 60 minute session for U12 Blue",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "my_teams",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "draft_session_plan",
+              "input": {
+                "team": "r1",
+                "minutes": 60
+              }
+            }
+          ]
+        },
+        {
+          "text": "Plan: spend the 60 minutes on the attribute goals that are behind."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["draft_session_plan"],
+        "sentIncludes": ["focus", "attribute"],
+        "sentExcludes": ["Omar", "Maya", "gol_", "ath_"]
+      }
+    },
+    {
+      "name": "Session plan: a made-up team handle is refused",
+      "persona": "coach",
+      "question": "Plan a session for my team",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "draft_session_plan",
+              "input": {
+                "team": "r9"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Tell me which team the plan is for."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Unknown record"]
+      }
+    },
+    {
+      "name": "Child progress: plain words, no percentage when numbers are hidden",
+      "covers": ["chat:child_progress"],
+      "persona": "family",
+      "personaOn": true,
+      "question": "How is Maya getting on?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "children",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "child_progress",
+              "input": {
+                "child": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Maya comes to most sessions and one goal is a little behind plan."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["child_progress"],
+        "sentIncludes": ["goalsAchieved", "pace"],
+        "sentExcludes": ["Omar", "progressPercent", "ath_maya"]
+      }
+    },
+    {
+      "name": "Child progress: a made-up child handle is refused",
+      "persona": "family",
+      "personaOn": true,
+      "question": "How is my other child getting on?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "child_progress",
+              "input": {
+                "child": "r9"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can only show children whose guardians allowed AI."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Unknown record"],
+        "sentExcludes": ["Omar"]
+      }
+    },
+    {
+      "name": "Next session prep: the next session that is not cancelled and the goals to bring",
+      "covers": ["chat:next_session_prep"],
+      "persona": "athlete",
+      "question": "What should I bring to my next session?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "next_session_prep",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "text": "Your next session is sprint work. Bring your 30 m goal."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["next_session_prep"],
+        "sentIncludes": ["Sprint work", "bringGoals"],
+        "sentExcludes": ["Earlier drill", "Cancelled drill", "evt_sprint"]
+      }
+    },
+    {
+      "name": "Report write-up: the figures and the guide that says never to name a child",
+      "covers": ["chat:draft_report_writeup"],
+      "persona": "owner",
+      "question": "Draft a short report for the board for this term",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "draft_report_writeup",
+              "input": {
+                "period": "term"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Attendance is 87 percent over the last 30 days. Collections are at 80 percent of what was invoiced."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["draft_report_writeup"],
+        "sentIncludes": ["Never name or single out a child", "ratePercentLast30Days"],
+        "sentExcludes": ["Omar", "Maya"]
+      }
+    },
+    {
+      "name": "Report write-up: a period that is not month, term or season is a tool error",
+      "persona": "owner",
+      "question": "Draft a report for the year",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "draft_report_writeup",
+              "input": {
+                "period": "year"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can draft one for a month, a term or a season."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Invalid input for draft_report_writeup"]
+      }
+    },
+    {
+      "name": "Flag off: none of these persona reads are offered",
+      "persona": "owner",
+      "personaOn": false,
+      "question": "Draft a report for this term",
+      "steps": [
+        {
+          "text": "Open Reports to build one."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": [
+          "draft_report_writeup",
+          "draft_session_plan",
+          "child_progress",
+          "next_session_prep"
+        ]
+      }
+    }
+  ]
+}

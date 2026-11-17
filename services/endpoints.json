@@ -41,6 +41,42 @@
     "idempotent": true,
     "sensitive": true
   },
+  "assistant.approveStoryDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/stories/drafts/:id/approve",
+    "resource": "storyDrafts",
+    "invalidates": ["storyDrafts"],
+    "idempotent": true
+  },
+  "assistant.createStoryDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/stories/drafts",
+    "resource": "storyDrafts",
+    "invalidates": ["storyDrafts"],
+    "idempotent": true
+  },
+  "assistant.discardStoryDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/stories/drafts/:id/discard",
+    "resource": "storyDrafts",
+    "invalidates": ["storyDrafts"],
+    "idempotent": true
+  },
+  "assistant.editStoryDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/assistant/stories/drafts/:id",
+    "resource": "storyDrafts",
+    "invalidates": ["storyDrafts"],
+    "idempotent": true
+  },
   "attendance.listCredentials": {
     "expose": true,
     "auth": true,
@@ -810,6 +846,13 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
+  "people.heldInviteCount": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/invites/held-count",
+    "resource": "invites"
+  },
   "people.importAthletes": {
     "expose": true,
     "auth": true,
@@ -1318,6 +1361,29 @@
     "invalidates": ["regions"],
     "idempotent": true
   },
+  "tenancy.policies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/policies",
+    "resource": "policies"
+  },
+  "tenancy.policyVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/policies/:kind/versions",
+    "resource": "policies"
+  },
+  "tenancy.publishPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/policies/:kind/publish",
+    "resource": "policies",
+    "invalidates": ["policies"],
+    "idempotent": true
+  },
   "tenancy.saveBillingRegion": {
     "expose": true,
     "auth": true,
@@ -1325,6 +1391,15 @@
     "path": "/tenancy/billing-regions",
     "resource": "regions",
     "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.savePolicyDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/policies/:kind/draft",
+    "resource": "policies",
+    "invalidates": ["policies"],
     "idempotent": true
   },
   "tenancy.saveScopeNode": {
@@ -1343,6 +1418,15 @@
     "path": "/tenancy/scope-levels",
     "resource": "tenancy",
     "invalidates": ["tenancy"],
+    "idempotent": true
+  },
+  "tenancy.startPolicyFromStarter": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/policies/:kind/starter",
+    "resource": "policies",
+    "invalidates": ["policies"],
     "idempotent": true
   },
   "tenancy.updateRegion": {
@@ -1451,6 +1535,172 @@
     "path": "/verification/review/usage",
     "resource": "verification"
   },
+  "video-analysis.approveMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/approve",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.assessTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/sessions/:id/assess",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials"],
+    "idempotent": true
+  },
+  "video-analysis.closeSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/close",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video-analysis.createSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video-analysis.createTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/slots/:slotId/session",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials"],
+    "idempotent": true
+  },
+  "video-analysis.createVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.deleteSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/skills/attempts/:id",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video-analysis.deleteTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/trials/sessions/:id",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials"],
+    "idempotent": true
+  },
+  "video-analysis.deleteVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/matches/:id",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.myVideoJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/jobs",
+    "resource": "video"
+  },
+  "video-analysis.openMomentInStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/moment/board",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.reviewSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/attempts/:id/review",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video-analysis.saveTrialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/settings",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials"],
+    "idempotent": true
+  },
+  "video-analysis.setMatchCalibration": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/calibration",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.setTrackIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/identities/:trackId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video-analysis.setTrialTrack": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/sessions/:id/tracks/:trackId",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials"],
+    "idempotent": true
+  },
+  "video-analysis.skillTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/teams",
+    "resource": "skills",
+    "sensitive": true
+  },
+  "video-analysis.startSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/attempts",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video-analysis.trialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/settings",
+    "resource": "trial-video"
+  },
   "wallet.issuePass": {
     "expose": true,
     "auth": true,
@@ -1474,6 +1724,42 @@
     "path": "/wallet/passes/:id/revoke",
     "resource": "walletPasses",
     "invalidates": ["walletPasses"],
+    "idempotent": true
+  },
+  "wearables.confirmFootbarConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/confirm",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.connectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/connect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.disconnectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/disconnect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.fetchEpts": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/epts/fetch",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
     "idempotent": true
   },
   "webhooks.catalog": {

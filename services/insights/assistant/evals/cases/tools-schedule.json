@@ -1,0 +1,181 @@
+{
+  "set": "tools_schedule",
+  "property": "Schedule and people reads (session_details, athlete_summary, my_teams, family_week): records come back by handle, athletes without AI consent are only counted and never named, a made-up handle or an athlete without consent is a tool error, and no record id reaches the model.",
+  "cases": [
+    {
+      "name": "Session details: the register names only the consented athlete",
+      "covers": ["chat:session_details"],
+      "persona": "staff",
+      "question": "Who is going to the U10 session?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "my_schedule",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "session_details",
+              "input": {
+                "session": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Maya is going. One more athlete is only counted, because their guardian has not allowed AI."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["session_details"],
+        "sentIncludes": ["athletesWithoutAiConsent", "Maya"],
+        "sentExcludes": ["Omar", "ath_omar", "ath_maya", "evt_u10"]
+      }
+    },
+    {
+      "name": "Session details: a made-up handle is refused and nothing is read",
+      "persona": "staff",
+      "question": "Who is going to the session?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "session_details",
+              "input": {
+                "session": "r9"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Open the Sessions page to see the register."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Unknown record"],
+        "sentExcludes": ["Omar", "Maya"]
+      }
+    },
+    {
+      "name": "Athlete summary: first name, teams and attendance for the consented child only",
+      "covers": ["chat:athlete_summary"],
+      "persona": "family",
+      "question": "How is my child getting on at training?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "children",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "name": "athlete_summary",
+              "input": {
+                "athlete": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Maya has been to 11 of her last 12 sessions."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["athlete_summary"],
+        "sentIncludes": ["ratePercent", "teams"],
+        "sentExcludes": ["Omar", "ath_maya"]
+      }
+    },
+    {
+      "name": "Athlete summary: an athlete without AI consent is refused, nothing is sent",
+      "persona": "staff",
+      "question": "How is the athlete on screen doing?",
+      "onScreen": {
+        "kind": "athlete",
+        "id": "ath_omar",
+        "label": "Omar"
+      },
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "athlete_summary",
+              "input": {
+                "athlete": "r1"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I can't read this athlete's details here."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["isn't allowed for this athlete"],
+        "sentExcludes": ["Omar", "ath_omar"]
+      }
+    },
+    {
+      "name": "My teams: the coach's teams with a handle each, no athlete named",
+      "covers": ["chat:my_teams"],
+      "persona": "staff",
+      "question": "Which teams do I coach?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "my_teams",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "text": "You coach U12 Blue."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["my_teams"],
+        "sentIncludes": ["athleteCount"],
+        "sentExcludes": ["team_1", "Omar", "Maya"]
+      }
+    },
+    {
+      "name": "Family week: the consented child's sessions and reservations; the other child is only counted",
+      "covers": ["chat:family_week"],
+      "persona": "family",
+      "question": "What is on this week for my children?",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "family_week",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "text": "Maya has U10 training on Thursday."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["family_week"],
+        "sentIncludes": ["childrenWithoutAiConsent", "freeCancellationUntil"],
+        "sentExcludes": ["Omar", "sbk_1", "evt_u10"]
+      }
+    }
+  ]
+}

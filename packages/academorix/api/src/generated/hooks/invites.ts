@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * invites: hooks for 4 registry endpoint(s). Tenant and scope are never parameters
+ * invites: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -21,6 +21,10 @@ export const useConfirmFamilyInviteOnPaperMutation = () =>
 /** `GET /people/invites/to-chase` (people.familiesToChase). Idle while `enabled` is false. */
 export const useFamiliesToChase = (enabled = true) =>
   useEndpointQuery(E.familiesToChase, {}, (api) => api.familiesToChase(), { enabled });
+
+/** `GET /people/invites/held-count` (people.heldInviteCount). Idle while `enabled` is false. */
+export const useHeldInviteCount = (enabled = true) =>
+  useEndpointQuery(E.heldInviteCount, {}, (api) => api.heldInviteCount(), { enabled });
 
 /** `PUT /people/invites/:id/resend` (people.resendFamilyInvite); the idempotency key is added here. Refreshes: invites, admin, audit. */
 export const useResendFamilyInviteMutation = () =>

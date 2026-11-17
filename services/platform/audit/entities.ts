@@ -19,6 +19,8 @@ export const AuditEventRow = defineEntity({
     targetId: p.text(),
     athleteId: p.text().nullable(),
     actorUserId: p.text().nullable(),
+    /** user | agent | service | system | job (F24); null on rows sealed before it, read as user. */
+    actorKind: p.text().nullable(),
     scopePath: ltree(),
     event: p.json<AuditEvent>(),
     hash: p.text(),

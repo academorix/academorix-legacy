@@ -6,8 +6,8 @@ import {
   buildCatalogue,
   catalogueFindings,
   compareHandTable,
+  declaredWebhookEvents,
   handTableNames,
-  mapperEvents,
   readCronJobs,
   readImports,
   readSubscriptions,
@@ -40,21 +40,24 @@ export const loose = new Topic<NoVersion>(
 );
 `;
 
-const WEBHOOK_DOMAIN = `
-export const WEBHOOK_EVENTS = [
-  { type: "athlete.registered", group: "people" },
-  { type: "invoice.issued", group: "billing" },
-  { type: "invoice.paid", group: "billing" },
-  { type: "webhook.test", group: "webhooks" },
-] as const;
-const INVOICE_KINDS = { issued: "invoice.issued", paid: "invoice.paid" } as const;
-export function fromAthleteRegistered(m: { a: { b: string } }): WebhookEvent {
-  return { type: "athlete.registered", key: "x" };
-}
-export function fromInvoiceChanged(m: { kind: string }): WebhookEvent | null {
-  const type = INVOICE_KINDS[m.kind as keyof typeof INVOICE_KINDS];
-  return type ? { type } : null;
-}
+const WEBHOOK_DECLARED = `
+// "ignored-topic": { eventTypes: [{ type: "no.no", group: "x" }] } is a comment
+export const DECLARED_WEBHOOK_EVENTS = {
+  "athlete-registered": {
+    eventTypes: [{ type: "athlete.registered", group: "people" }],
+    mapper: "fromAthleteRegistered",
+    since: 1,
+  },
+  "invoice-changed": {
+    eventTypes: [
+      { type: "invoice.issued", group: "billing" },
+      { type: "invoice.paid", group: "billing" },
+    ],
+    mapper: "fromInvoiceChanged",
+    since: 2,
+  },
+} as const;
+export const TEST_WEBHOOK_EVENT = { type: "webhook.test", group: "webhooks" } as const;
 `;
 
 const FILES = [
@@ -77,7 +80,7 @@ export const _i = new Subscription(invoiceChanged, "webhooks-invoice-changed", {
 });
 `,
   },
-  { path: "services/webhooks/domain.ts", text: WEBHOOK_DOMAIN },
+  { path: "services/webhooks/declared-events.ts", text: WEBHOOK_DECLARED },
   // invoice-changed is declared in a service file, not an events.ts
   {
     path: "services/people/billing.ts",
@@ -157,10 +160,34 @@ test("readImports finds named, aliased, namespace and re-exports", () => {
   assert.deepEqual(i.stars, ["./w"]);
 });
 
-test("mapperEvents reads direct literals and const tables", () => {
-  const m = mapperEvents(WEBHOOK_DOMAIN);
-  assert.deepEqual(m.get("fromAthleteRegistered"), ["athlete.registered"]);
-  assert.deepEqual(m.get("fromInvoiceChanged"), ["invoice.issued", "invoice.paid"]);
+test("declaredWebhookEvents reads topic rows, event types, mapper and since", () => {
+  const m = declaredWebhookEvents(WEBHOOK_DECLARED);
+  assert.deepEqual([...m.keys()], ["athlete-registered", "invoice-changed"]);
+  assert.deepEqual(m.get("athlete-registered"), {
+    eventTypes: ["athlete.registered"],
+    mapper: "fromAthleteRegistered",
+    since: 1,
+  });
+  assert.deepEqual(m.get("invoice-changed"), {
+    eventTypes: ["invoice.issued", "invoice.paid"],
+    mapper: "fromInvoiceChanged",
+    since: 2,
+  });
+  assert.equal(declaredWebhookEvents("export const X = {};").size, 0);
+});
+
+test("a declaration for a topic that does not exist is an error", () => {
+  const bad = `export const DECLARED_WEBHOOK_EVENTS = { "no-such-topic": { eventTypes: [{ type: "a.b", group: "g" }], mapper: "fromX", since: 1 } } as const;`;
+  assert.throws(
+    () =>
+      buildCatalogue({
+        files: [
+          service("webhooks", "webhooks"),
+          { path: "services/webhooks/declared-events.ts", text: bad },
+        ],
+      }),
+    /no-such-topic/,
+  );
 });
 
 const doc = buildCatalogue({ files: FILES });
@@ -205,7 +232,7 @@ test("an unresolvable reference is kept, not guessed; comments are ignored", () 
   ]);
 });
 
-test("webhook event types come from the mappers the subscriptions call", () => {
+test("webhook event types come from the webhooks declaration", () => {
   const by = Object.fromEntries(doc.topics.map((t) => [t.topic, t.webhookEvents]));
   assert.deepEqual(by["athlete-registered"], ["athlete.registered"]);
   assert.deepEqual(by["invoice-changed"], ["invoice.issued", "invoice.paid"]);

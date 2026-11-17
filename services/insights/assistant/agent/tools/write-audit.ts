@@ -1,3 +1,4 @@
+import { withAgentActor } from "../../../../lib/agent-actor";
 import type { AuthData } from "../../../../lib/auth-data";
 import { recordAudit } from "../../audit-publish";
 import type { ConfirmChannel } from "../../confirmations";
@@ -20,7 +21,9 @@ export async function auditToolWrite(
     counts?: Record<string, number>;
   },
 ): Promise<void> {
-  await recordAudit(a, a.tenantID, {
+  // The line reads as the assistant's: kind agent, this tool, on behalf of the member. An
+  // Impersonation Session or an authority refuses here (withAgentActor throws) and nothing is written.
+  await recordAudit(withAgentActor(a, o.tool), a.tenantID, {
     action: "assistant.tool_executed",
     dedupeKey: `assistant-tool:${o.key}`,
     scopePath: a.grantedPaths[0]?.split(".")[0] ?? "academy",

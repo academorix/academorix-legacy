@@ -2,6 +2,7 @@ import { RecordHandle } from "@academorix/domain";
 import { attendance, development, messaging, people, studio, tenancy } from "~encore/clients";
 import { z } from "zod";
 
+import { withAgentActor } from "../../../../lib/agent-actor";
 import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai-consent";
 import { logAiAccess } from "../../ai-access-log";
@@ -202,6 +203,8 @@ export function coachTools(a: Caller, opts: { studio?: boolean } = {}): AgentToo
       const now = await recipients(athleteId);
       if (now.join(",") !== [...userIds].sort().join(",")) throw new Error(RECIPIENTS_CHANGED);
       const key = writeKey(token, channel);
+      // The write is the assistant's, made for the member with the member's own rights.
+      const agent = withAgentActor(a, "send_guardian_note");
       const t = await messaging.startThread(
         {
           idempotencyKey: key,
@@ -210,7 +213,7 @@ export function coachTools(a: Caller, opts: { studio?: boolean } = {}): AgentToo
           athleteId,
           body: String(subject.text),
         },
-        { authData: a },
+        { authData: agent },
       );
       await auditToolWrite(a, {
         tool: "send_guardian_note",

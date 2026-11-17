@@ -7,11 +7,20 @@
  * longer a tenant-owned table, so the list can't go stale.
  */
 /**
- * The academy community stays off in the demo world. Only the App Review academy on production
- * gets it (C-12), with sample content posted by hand by staff: nothing seeds community content.
+ * The academy community is not part of the base run: the module is off by default in production,
+ * and it opens only where an academy has a safeguarding lead. The demo TOP-UP (mode `top-up`,
+ * lib/seed/top-up.ts, tenancy/demo-topup-community.ts) fills the tables below that say so, for
+ * Elite, through the community's own endpoints; its own count (`TOP_UP_FILLED_TABLES`) requires them.
  */
-const COMMUNITY_OFF =
-  "module off by default (spec 055, flag `community`): every endpoint refuses while off; the App Review academy's content is posted by hand (C-12), never seeded";
+const COMMUNITY_TOP_UP =
+  "filled only by the demo top-up (mode top-up, lib/seed/top-up.ts), not by the base run: the community is off by default in production and opens only where an academy has a safeguarding lead; the top-up posts as the demo people";
+
+/** The tables of match video analysis: the top-up runs one match through the local fake runner. */
+const VIDEO_TOP_UP =
+  "filled only by the demo top-up (mode top-up, lib/seed/top-up.ts): one match analysed end to end by the local fake runner; the base run analyses no match";
+
+const videoTables = (tables: readonly string[], why: string): Record<string, string> =>
+  Object.fromEntries(tables.map((t) => [`video-analysis.${t}`, why]));
 
 export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
   "calendar-sync.calendar_prefs":
@@ -30,20 +39,66 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "a production CSID from ZATCA onboarding needs a Fatoora portal OTP and a network call outside local / test",
   "commerce.zatca_submissions":
     "clearance / reporting needs the onboarded ZATCA credentials (see commerce.zatca_credentials)",
-  "community.athlete_facts": COMMUNITY_OFF,
-  "community.blocks": COMMUNITY_OFF,
-  "community.clip_uploads": COMMUNITY_OFF,
-  "community.comments": COMMUNITY_OFF,
-  "community.external_publications": COMMUNITY_OFF,
-  "community.follows": COMMUNITY_OFF,
-  "community.live_sessions": COMMUNITY_OFF,
-  "community.moderation_actions": COMMUNITY_OFF,
-  "community.post_versions": COMMUNITY_OFF,
-  "community.posts": COMMUNITY_OFF,
-  "community.reactions": COMMUNITY_OFF,
-  "community.reports": COMMUNITY_OFF,
-  "community.rules_acceptances": COMMUNITY_OFF,
-  "community.story_views": COMMUNITY_OFF,
+  "community.athlete_facts": COMMUNITY_TOP_UP,
+  "community.blocks": "the top-up blocks nobody: a demo has no falling-out to show",
+  "community.clip_uploads":
+    "a clip needs the video provider (the Cloudflare Stream secret); the demo posts text only",
+  "community.comments": COMMUNITY_TOP_UP,
+  "community.external_publications":
+    "a send to the academy's own Buffer channel: off by default (decision CD-22) and needs the academy's token; never sent from a demo",
+  "community.follows": COMMUNITY_TOP_UP,
+  "community.live_sessions":
+    "a live stream needs the video provider (the Cloudflare Stream secret); not in the demo",
+  "community.moderation_actions":
+    "the top-up leaves its one held comment waiting in the moderator's queue; nobody acts on it",
+  "community.post_versions": "an edit of a post: the top-up never edits (it never updates a row)",
+  "community.posts": COMMUNITY_TOP_UP,
+  "community.reactions": COMMUNITY_TOP_UP,
+  "community.reports":
+    "a report opens a safeguarding case; never seeded, so the demo's cases stay the care area's",
+  "community.rules_acceptances": COMMUNITY_TOP_UP,
+  "community.story_views": "stories need a photo or a clip; the demo posts text only",
+  ...videoTables(
+    [
+      "video_matches",
+      "video_jobs",
+      "video_track_identities",
+      "video_events",
+      "video_player_metrics",
+    ],
+    VIDEO_TOP_UP,
+  ),
+  ...videoTables(
+    ["video_track_heatmaps"],
+    "filled by the demo top-up while the player-stats flag is on (on in staging), not by the base run",
+  ),
+  ...videoTables(
+    ["video_track_paths"],
+    "filled by the demo top-up while the Coach Studio moment flag is on (on in staging), not by the base run",
+  ),
+  ...videoTables(
+    ["video_venue_calibrations"],
+    "a coach's pitch calibration of a venue (flag video.analysis.calibration): a coach taps landmarks on a frame; not part of the demo",
+  ),
+  ...videoTables(
+    ["video_highlight_reels", "video_highlight_clips", "video_highlight_people"],
+    "a highlight reel is cut after an approved match from a clip provider; the top-up stops its match at review",
+  ),
+  ...videoTables(
+    [
+      "video_trial_sessions",
+      "video_trial_tracks",
+      "video_trial_metrics",
+      "video_trial_assessments",
+      "video_trial_clips",
+      "video_trial_settings",
+    ],
+    "trial-day assessment (flag video.trialDay) needs a trial player's own phone video; not part of the demo",
+  ),
+  ...videoTables(
+    ["skill_challenges", "skill_attempts"],
+    "a skills-challenge attempt is a phone clip scored by a GPU job; not part of the demo",
+  ),
   "development.card_settings":
     "legacy: the card-number age limit moved to the Settings service (the player-card hide-age key, row 2.8); nothing writes this table any more, the move reads it once",
   "development.card_avatars":

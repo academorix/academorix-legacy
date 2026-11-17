@@ -27,6 +27,11 @@
  *
  * A refused seed or wipe answers `not_found`, as if the endpoint did not exist.
  *
+ * TOP-UP (`mode: "top-up"`, ./top-up.ts): fills only the services added after the world was loaded, for
+ * the academies that exist. It is allowed exactly where `seedAllowed` says (the demo world's own rule: the
+ * same environments, the same `not_found` refusal, the same SeedKey); it never wipes and is never admitted
+ * in production.
+ *
  * THE ONE PRODUCTION EXCEPTION — the App Store review academy (`review`, ./review-world.ts):
  * `reviewSeedAllowed` admits it everywhere the demo world may live AND in production, through
  * `POST /ops/seed-demo` with `{ "mode": "review" }` only (SeedKey required). It creates or

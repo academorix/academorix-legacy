@@ -110,6 +110,25 @@ export function ApprovalSent({
 }
 
 /**
+ * An approval waits on the record this page is about (`pendingApprovalId`): the page says so and
+ * links to the approval itself, not to the inbox. `what` names the held action in the page's own
+ * words ("A change to this standard").
+ */
+export function ApprovalPendingNotice({ approvalId, what }: { approvalId: string; what: string }) {
+  const { t } = useI18n();
+  return (
+    <Notice kind="info" role="status" title={t("oversight.approvals.pending.title")}>
+      <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span>{what}</span>
+        <ActionLink href={approvalHref(approvalId)}>
+          {t("oversight.approvals.sent.link")}
+        </ActionLink>
+      </span>
+    </Notice>
+  );
+}
+
+/**
  * Steps asked for and waiting, on a case's page: not in the timeline, the ladder, the register or
  * the fine until the chain approves (`CaseView.pendingSteps`). At most one at a time.
  */

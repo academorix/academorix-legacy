@@ -243,7 +243,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
                   <CaseStepChip step={view.ladderStep} />
                 ) : null}
                 <CaseStepChip step={view.step} />
-                {view.pendingSteps.length > 0 ? <ApprovalStateChip state="pending" /> : null}
+                {view.pendingApprovalId !== null ? <ApprovalStateChip state="pending" /> : null}
                 {view.measure ? <span>{words.measure(view.measure)}</span> : null}
                 {view.nextDeadline ? <DeadlineLine deadline={view.nextDeadline} /> : null}
               </div>

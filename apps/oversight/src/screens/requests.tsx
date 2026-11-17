@@ -2,6 +2,7 @@ import type { OversightSession, RequestRow, RequestTab } from "@academorix/overs
 import { Button } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ApprovalStateChip } from "@/components/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { Panel } from "@/components/kit";
@@ -100,6 +101,7 @@ function useColumns(): ResourceColumn<RequestRow>[] {
       cell: (r) => (
         <span className="flex max-w-52 flex-col items-start gap-1">
           <RequestStatusChip status={r.status} />
+          {r.pendingApprovalId ? <ApprovalStateChip state="pending" /> : null}
           <span className="text-xs text-muted">
             {r.status === "awaiting_approval"
               ? t("oversight.requests.line.academyNext")

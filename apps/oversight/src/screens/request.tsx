@@ -11,7 +11,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { ApprovalSent } from "@/components/approval-kit";
+import { ApprovalPendingNotice, ApprovalSent, approvalHref } from "@/components/approval-kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ActionLink } from "@/components/pressable";
 import { Ltr, OfficialLine } from "@/components/case-kit";
@@ -211,7 +211,16 @@ function Decision({ r }: { r: RequestEntity }) {
           }
         >
           {problem === "approval_pending" ? (
-            <ActionLink href="/approvals">{t("oversight.approvals.openInbox")}</ActionLink>
+            // The request's own approval, when the page knows it; the inbox only when it does not.
+            <ActionLink
+              href={r.pendingApprovalId ? approvalHref(r.pendingApprovalId) : "/approvals"}
+            >
+              {t(
+                r.pendingApprovalId
+                  ? "oversight.approvals.sent.link"
+                  : "oversight.approvals.openInbox",
+              )}
+            </ActionLink>
           ) : null}
         </Notice>
       ) : null}
@@ -346,6 +355,13 @@ export function RequestScreen({ session }: { session: OversightSession }) {
           </p>
         </div>
       </header>
+
+      {r.pendingApprovalId ? (
+        <ApprovalPendingNotice
+          approvalId={r.pendingApprovalId}
+          what={t("oversight.approvals.pending.request")}
+        />
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">

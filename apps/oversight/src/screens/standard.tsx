@@ -10,6 +10,7 @@ import { Button } from "@heroui/react";
 import { useParams } from "react-router";
 
 import { RequirementChip } from "@/components/academy-kit";
+import { ApprovalPendingNotice } from "@/components/approval-kit";
 import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
@@ -427,6 +428,13 @@ export function StandardScreen({ session }: { session: OversightSession }) {
           </p>
         </div>
       </header>
+
+      {view.pendingApprovalId ? (
+        <ApprovalPendingNotice
+          approvalId={view.pendingApprovalId}
+          what={t("oversight.approvals.pending.standard")}
+        />
+      ) : null}
 
       {change && view.draft ? (
         <Notice

@@ -65,6 +65,20 @@ export function scopeCount(
   return scope === "mine" ? counts.mine : scope === "requested" ? counts.requested : counts.pending;
 }
 
+/**
+ * The server's count for a state tab of the chosen scope (`counts.states`), every state's number added
+ * up for the "Any" tab; `undefined` before the first answer. The numbers do not follow the state the
+ * list is narrowed to, so every tab keeps its own.
+ */
+export function stateCount(
+  counts: { states: Readonly<Record<ApprovalState, number>> } | undefined,
+  state: ApprovalState | null,
+): number | undefined {
+  if (!counts) return undefined;
+  if (state !== null) return counts.states[state];
+  return Object.values(counts.states).reduce((sum, n) => sum + n, 0);
+}
+
 /* -------------------------------------------------------------------------------- steps */
 
 /**

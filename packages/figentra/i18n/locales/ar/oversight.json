@@ -8007,5 +8007,8 @@
   "oversight.registration.reportsThrough": "طريقة إرسال أرقامها",
   "oversight.registration.reportsThrough.hint": "إذا تركته فارغًا تُرسل الأكاديمية أرقامها عبر البوابة. وتستطيع الأكاديمية تغييره لاحقًا.",
   "oversight.registration.error.field.reportsThrough": "اختر طريقة إرسال الأرقام أو اتركه فارغًا.",
-  "oversight.application.reportsThrough": "ترسل أرقامها عبر"
+  "oversight.application.reportsThrough": "ترسل أرقامها عبر",
+  "oversight.approvals.pending.title": "بانتظار الموافقة",
+  "oversight.approvals.pending.request": "هناك موافقة على هذا الطلب بانتظار القرار. يبقى الطلب كما هو إلى أن يقرر المعتمِدون.",
+  "oversight.approvals.pending.standard": "هناك تغيير على هذا المعيار بانتظار الموافقة. يبقى المعيار كما هو إلى أن يقرر المعتمِدون."
 }

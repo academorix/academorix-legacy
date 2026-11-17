@@ -25,6 +25,7 @@ import {
   nextStep,
   scopeCount,
   scopesFor,
+  stateCount,
   stateTabsFor,
 } from "@/lib/approvals";
 import { useRouteSheet } from "@/lib/drawer";
@@ -262,12 +263,31 @@ export function ApprovalsScreen({ session }: { session: OversightSession }) {
             >
               <Tabs.ListContainer className="max-w-full overflow-x-auto">
                 <Tabs.List aria-label={t("oversight.approvals.state.label")}>
-                  {stateTabs.map((s) => (
-                    <Tabs.Tab key={s ?? "any"} id={s ?? "any"}>
-                      {stateWord(s)}
-                      <Tabs.Indicator />
-                    </Tabs.Tab>
-                  ))}
+                  {stateTabs.map((s) => {
+                    const count = stateCount(counts, s);
+                    return (
+                      <Tabs.Tab
+                        key={s ?? "any"}
+                        aria-label={
+                          count === undefined
+                            ? stateWord(s)
+                            : t("oversight.approvals.scope.count", {
+                                scope: stateWord(s),
+                                count: n(count),
+                              })
+                        }
+                        id={s ?? "any"}
+                      >
+                        {stateWord(s)}
+                        {count !== undefined ? (
+                          <span aria-hidden className="ms-1.5 text-muted tabular-nums">
+                            {n(count)}
+                          </span>
+                        ) : null}
+                        <Tabs.Indicator />
+                      </Tabs.Tab>
+                    );
+                  })}
                 </Tabs.List>
               </Tabs.ListContainer>
               <Tabs.Panel className="px-0 pt-4" id={view.state ?? "any"}>

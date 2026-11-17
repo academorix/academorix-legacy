@@ -13,6 +13,7 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { ApprovalStateChip } from "@/components/approval-kit";
 import { CaseOpenSheet } from "@/components/case-open-sheet";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu";
@@ -115,6 +116,7 @@ function useColumns(): ResourceColumn<CaseRow>[] {
             <CaseStepChip step={row.ladderStep} />
           ) : null}
           <CaseStepChip step={row.step} />
+          {row.approvalPending ? <ApprovalStateChip state="pending" /> : null}
           {row.measure ? (
             <span className="text-xs text-muted">{words.measure(row.measure)}</span>
           ) : null}

@@ -8007,5 +8007,8 @@
   "oversight.registration.reportsThrough": "How it sends its figures",
   "oversight.registration.reportsThrough.hint": "If you leave this empty the academy reports through the portal. The academy can change it later.",
   "oversight.registration.error.field.reportsThrough": "Choose how it sends its figures, or leave it empty.",
-  "oversight.application.reportsThrough": "Sends its figures through"
+  "oversight.application.reportsThrough": "Sends its figures through",
+  "oversight.approvals.pending.title": "Waiting for approval",
+  "oversight.approvals.pending.request": "An approval for this request is waiting. The request stays as it is until the approvers decide.",
+  "oversight.approvals.pending.standard": "A change to this standard is waiting for approval. The standard stays as it is until the approvers decide."
 }

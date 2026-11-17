@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
+import { ApprovalStateChip } from "@/components/approval-kit";
 import { StartRegistrationSheet } from "@/components/start-registration-sheet";
 import { BulkBar } from "@/components/bulk-bar";
 import { GateChip, Ltr } from "@/components/case-kit";
@@ -173,6 +174,11 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
               {row.place ? `${text(row.place)} · ` : ""}
               {names.office(row.officeId)}
             </span>
+            {row.approvalPending ? (
+              <span className="mt-1 block">
+                <ApprovalStateChip state="pending" />
+              </span>
+            ) : null}
           </span>
         </span>
       ),

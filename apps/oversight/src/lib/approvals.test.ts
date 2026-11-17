@@ -14,6 +14,7 @@ import {
   nextStep,
   ruleLinesOf,
   scopeCount,
+  stateCount,
   scopesFor,
   stateTabsFor,
   stepStatus,
@@ -190,4 +191,13 @@ test("what a decision did is read from the approval the server answered", () => 
   // An answer that shows it ended another way (the replay of an older decision) is only "closed".
   assert.equal(decisionOutcome({ state: "withdrawn", steps }), "closed");
   assert.equal(decisionOutcome({ state: "approved", steps }), "closed");
+});
+
+test("a state tab's count is the server's, and the Any tab adds every state", () => {
+  const counts = { states: { pending: 2, approved: 5, declined: 1, withdrawn: 0, expired: 3 } };
+  assert.equal(stateCount(counts, "pending"), 2);
+  assert.equal(stateCount(counts, "expired"), 3);
+  assert.equal(stateCount(counts, null), 11);
+  assert.equal(stateCount(undefined, "pending"), undefined);
+  assert.equal(stateCount(undefined, null), undefined);
 });

@@ -286,18 +286,15 @@ describe("the real bucket's seam over an in-memory S3", () => {
     const have = new Set([1, 2, 3, 4, 5, 6, 7, 20, 48]);
     for (const p of first.parts.filter((x) => have.has(x.partNumber)))
       expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
-    // Part 3 arrived with the wrong size: it is asked for again.
-    await fake.putPart(first.parts[2]!.url, 7);
+    // A part of the wrong size is refused at the door (its length is signed): it can't overwrite part 3.
+    expect(await fake.putPart(first.parts[2]!.url, 7)).toBe(403);
 
     fake.clock += 2 * 3600 * 1000; // the first links expired: fresh ones
     const again = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: SIZE });
     expect(again.uploadId).toBe(first.uploadId);
     expect(fake.uploads.size).toBe(2);
-    const missing = Array.from({ length: 48 }, (_, i) => i + 1).filter(
-      (n) => !have.has(n) || n === 3,
-    );
+    const missing = Array.from({ length: 48 }, (_, i) => i + 1).filter((n) => !have.has(n));
     expect(again.parts.map((p) => p.partNumber)).toEqual(missing);
-    expect(again.parts.find((p) => p.partNumber === 3)!.sizeBytes).toBe(64 * MIB);
     for (const p of again.parts) expect(p.url).not.toBe(first.parts[p.partNumber - 1]!.url);
     expect(await fake.putPart(again.parts[0]!.url, again.parts[0]!.sizeBytes)).toBe(200);
   });
@@ -511,7 +508,8 @@ describe("through the files endpoints", () => {
     setVideoStorageForTests(storageOver(fake));
     const as = { authData: w.headCoach };
     const ownerId = newPublicId("videoMatch");
-    const size = 3 * GIB - 1000;
+    // 2 GiB - 1000: the largest video `files.size_bytes` (32 bits) holds, 32 parts of 64 MiB.
+    const size = 2 * GIB - 1000;
     const before = Date.now();
     const up = await files.requestVideoUpload(
       { ownerId, name: "u10 vs sharks.mp4", mime: "video/mp4", sizeBytes: size },
@@ -519,13 +517,13 @@ describe("through the files endpoints", () => {
     );
     expect(up.file.status).toBe("pending");
     expect(up.partSize).toBe(64 * MIB);
-    expect(up.parts).toHaveLength(48);
+    expect(up.parts).toHaveLength(32);
     // The expiry is the real lifetime of the links: 60 minutes, not the local fake's 15.
     const ttl = (Date.parse(up.expiresAt) - before) / 1000;
     expect(ttl).toBeGreaterThan(3600 - 10);
     expect(ttl).toBeLessThanOrEqual(3600 + 10);
     // Half the parts arrive; the app is closed; a fresh set of links asks for the other half only.
-    for (const p of up.parts.slice(0, 24)) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
+    for (const p of up.parts.slice(0, 16)) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
     expect(await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, as))).toBe(
       "failed_precondition",
     );
@@ -533,7 +531,7 @@ describe("through the files endpoints", () => {
     expect(again.pending).toBe(true);
     expect(again.uploadId).toBe(up.uploadId);
     expect(again.parts.map((p) => p.partNumber)).toEqual(
-      Array.from({ length: 24 }, (_, i) => i + 25),
+      Array.from({ length: 16 }, (_, i) => i + 17),
     );
     for (const p of again.parts) expect(await fake.putPart(p.url, p.sizeBytes)).toBe(200);
     const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
@@ -561,7 +559,22 @@ describe("through the files endpoints", () => {
     expect(await rowsOf(ownerId)).toBe(0);
   });
 
-  it("tenant erasure sweeps the academy's video prefixes in the real bucket; closed, it logs and goes on", async () => {
+  it("a video over 2 GB is refused plainly (the size column is 32 bits) and leaves no row", async () => {
+    setVideoStorageForTests(storageOver(newFake()));
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId, name: "big.mp4", mime: "video/mp4", sizeBytes: 3 * GIB },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(await rowsOf(ownerId)).toBe(0);
+  });
+
+  it("tenant erasure sweeps the academy's video prefixes in the real bucket, switch on or off; with no bucket it logs and goes on", async () => {
     const t = newPublicId("tenant");
     const uuid = fromPublicId("tenant", t);
     const other = tenantUuid();
@@ -579,12 +592,13 @@ describe("through the files endpoints", () => {
     const mine = [keyFor(uuid), keyFor(uuid, "skills")];
     const theirs = keyFor(other);
     for (const k of [...mine, theirs]) fake.objects.set(k, { size: 1, etag: "x" });
-    // Closed: nothing is deleted and the pass still finishes (the closed bucket holds nothing).
-    setVideoStorageForTests(storageOver(fake, { privacySigned: false }));
+    // No bucket set up here: nothing is deleted and the pass still finishes (there is nothing to erase).
+    setVideoStorageForTests(storageOver(fake, { target: null }));
     await onTenantErasure(msg("due"));
     expect(fake.objects.size).toBe(3);
-    // Open: this academy's prefixes go, the other academy's video stays.
-    setVideoStorageForTests(storageOver(fake));
+    // The privacy switch off does not stop an erasure: this academy's prefixes go, the other
+    // academy's video stays.
+    setVideoStorageForTests(storageOver(fake, { privacySigned: false }));
     await onTenantErasure(msg("due"));
     expect([...fake.objects.keys()]).toEqual([theirs]);
   });

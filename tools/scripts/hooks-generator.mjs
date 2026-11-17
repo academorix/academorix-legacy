@@ -204,6 +204,12 @@ function readTypes(body) {
     const from = m.index + m[0].length;
     if (m[1] === "interface") {
       types[m[2]] = body.slice(from, closeOf(body, body.indexOf("{", from - 1)));
+    } else if (body[from] === "{") {
+      // an object alias, or a union or intersection of object members: each `{ ... }` read whole
+      let end = closeOf(body, from);
+      for (let next; (next = /^\s*[|&]\s*\{/.exec(body.slice(end)));)
+        end = closeOf(body, end + next[0].length - 1);
+      types[m[2]] = body.slice(from, end);
     } else {
       // an alias runs to the next declaration at namespace level (or the namespace's end)
       const rest = body.slice(from);

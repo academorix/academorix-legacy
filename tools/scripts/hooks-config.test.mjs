@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { overlayCatalogue } from "./hooks-generator.mjs";
+import { overlayCatalogue, parseEncoreClient, parseType } from "./hooks-generator.mjs";
 
 const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
 
@@ -92,4 +92,31 @@ test("overlayCatalogue falls back to the registry for a missing row, a null reso
   assert.deepEqual(out, registry);
   assert.deepEqual(changed, []);
   assert.deepEqual(overlayCatalogue(registry, undefined).registry, registry);
+});
+
+test("an object alias, and a union of object members over several lines, are read whole", () => {
+  const client = [
+    "export namespace wearables {",
+    "    export type SessionMatchWire = {",
+    '        kind: "event"',
+    "        eventId: string",
+    "    } | {",
+    '        kind: "own_training"',
+    "    }",
+    "",
+    "    export type One = {",
+    "        a: string",
+    "    }",
+    "",
+    "    export interface SessionsQuery {",
+    "        teamId?: string",
+    "    }",
+    "}",
+    "",
+  ].join("\n");
+  const types = parseEncoreClient(client).services.wearables.types;
+  const union = parseType(types.SessionMatchWire);
+  assert.equal(union.k, "union");
+  assert.equal(union.of.length, 2);
+  assert.equal(parseType(types.One).k, "obj");
 });

@@ -15,7 +15,7 @@
  *
  * Children appear by first name only; staff are the sample cast.
  */
-import { TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";

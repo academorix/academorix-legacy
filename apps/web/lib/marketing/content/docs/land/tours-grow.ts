@@ -28,7 +28,7 @@ import {
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";

@@ -13,7 +13,8 @@
  * Prices, allowances, the trial, the sport and language counts come from code, never typed.
  * Shots are captured from the v43 boards (`scripts/land-shot.mjs`) into `public/shots/home/`.
  */
-import { ACADEMY_PLAN_IDS, REGISTRY_SPORTS, TRIAL_DAYS } from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, TRIAL_DAYS } from "../../../plan-facts";
+import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { LOCALES } from "../../../../i18n/locale";
 import { price } from "../../../prices/tokens";

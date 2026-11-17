@@ -28,7 +28,7 @@ import {
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceToken } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";

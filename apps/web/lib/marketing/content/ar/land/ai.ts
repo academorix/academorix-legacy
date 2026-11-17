@@ -14,7 +14,7 @@ import {
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";

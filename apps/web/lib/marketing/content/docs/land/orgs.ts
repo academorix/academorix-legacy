@@ -13,7 +13,7 @@
  * The trust wording (the security section) is being rewritten by the design lane: it carries the
  * board's current words, in one place, so it is easy to replace.
  */
-import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, ADD_ONS, PLAN_CATALOGUE } from "@academorix/domain";
+import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, ADD_ONS, PLAN_CATALOGUE } from "../../../plan-facts";
 
 import { defaultDataRegion } from "../../../residency";
 import { price } from "../../../prices/tokens";

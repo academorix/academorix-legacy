@@ -2,7 +2,8 @@
  * Core `page` documents: home, the sports index, hubs (resources, legal) and company pages.
  * Area pages (safety, trust, AI, pricing) live in their own files.
  */
-import { ACADEMY_PLANS, REGISTRY_SPORTS, TRIAL_DAYS, TRIAL_PLAN } from "@academorix/domain";
+import { ACADEMY_PLANS, TRIAL_DAYS, TRIAL_PLAN } from "../../plan-facts";
+import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";

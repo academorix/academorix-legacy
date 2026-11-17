@@ -16,7 +16,7 @@ import {
   DEFAULT_PRICE_BOOK,
   PRICE_BOOK_VERSIONS,
   TRIAL_DAYS,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type {

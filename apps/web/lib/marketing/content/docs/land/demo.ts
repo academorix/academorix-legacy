@@ -10,7 +10,7 @@
  * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
  * page keeps the boards' own fallback, today's email flow.
  */
-import { TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";

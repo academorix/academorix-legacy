@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Turborepo package configuration of services (the one Encore app): extends the root turbo.jsonc and declares the unit's tags (`tier:service` is the tier tag of the unit standard; the plain tag is the one root boundaries read).
+// Boundary: task overrides for this unit only; the shared tasks live in the root turbo.jsonc.
+// Runtime: node
+// Governing contract: .claude/worktrees/MEMBER-STANDARD.md (section 4)
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
-  "tags": ["service"],
+  "tags": ["service", "tier:service"],
   "tasks": {
     "test": { "cache": false },
     "gen:client": { "cache": false },
-    "gen:client:check": { "cache": false }
-  }
+    "gen:client:check": { "cache": false },
+  },
 }

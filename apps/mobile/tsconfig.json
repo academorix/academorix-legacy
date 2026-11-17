@@ -1,12 +1,8 @@
+// Expo app: role preset plus this app's own path and include (tools/typescript-config/README.md).
 {
-  "extends": "expo/tsconfig.base",
+  "extends": "../../tools/typescript-config/expo-app.json",
   "compilerOptions": {
-    "strict": true,
-    "customConditions": ["academorix-source", "react-native"],
-    "noUncheckedIndexedAccess": true,
-    "paths": {
-      "@/*": ["./*"]
-    }
+    "paths": { "@/*": ["./*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "uniwind-types.d.ts"]
 }

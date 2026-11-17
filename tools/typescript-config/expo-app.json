@@ -1,0 +1,31 @@
+// Academorix file contract:
+// Purpose: Role preset for the Expo app (mobile): Expo's own base options written out, plus today's strictness and source condition.
+// Boundary: Inlines expo/tsconfig.base because a preset in this folder cannot extend a package this folder does not install; the app keeps its own include and @/* path.
+// Runtime: Read by the TypeScript compiler and editors when a member's tsconfig.json extends it; never run.
+// Governing contract: .claude/worktrees/MEMBER-STANDARD.md
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "esModuleInterop": true,
+    "jsx": "react-jsx",
+    "lib": ["DOM", "ESNext"],
+    "module": "preserve",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "customConditions": ["academorix-source", "react-native"],
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "target": "ESNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "exclude": [
+    "${configDir}/node_modules",
+    "${configDir}/babel.config.js",
+    "${configDir}/metro.config.js",
+    "${configDir}/jest.config.js",
+    "${configDir}/android",
+    "${configDir}/ios"
+  ]
+}

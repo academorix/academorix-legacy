@@ -311,9 +311,18 @@ export function planMove({
     }
   }
   const stringPaths = findStringPaths({ repo, moves });
+  // A moved file that lists or resolves its own folder reads a different place afterwards; imports cannot fix that, a person must.
+  const folderReaders = [...moves.keys()]
+    .filter((f) =>
+      /\breaddirSync\b|\b__dirname\b|\bimport\.meta\.(?:url|dirname)\b/.test(
+        readFileSync(f, "utf8"),
+      ),
+    )
+    .map((f) => posix(relative(repo, f)));
   return {
     unitDir,
     stringPaths,
+    folderReaders,
     moves: [...moves].map(([from, v]) => ({ from, to: v.to })),
     edits,
     blocked,
@@ -329,6 +338,7 @@ export function planMove({
       blockedReferences: blocked.length,
       unresolvedInMovedFiles: unresolved.length,
       stringPaths: stringPaths.reduce((n, f) => n + f.count, 0),
+      folderReaders: folderReaders.length,
     },
   };
 }

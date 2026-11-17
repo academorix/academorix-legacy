@@ -1,0 +1,162 @@
+{
+  "service": "platform/config",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "bootstrap",
+      "summary": "Composes and serves the two payloads every client reads first, the public bootstrap and the signed-in member config, with ETag validation, branding hints and a secret sentinel; the two GET endpoints stay in api.ts at the service root because api.test.ts reads that file's text by path.",
+      "pii": ["Academy name, slug, logo, brand colour"]
+    },
+    {
+      "name": "flags",
+      "summary": "Owns feature-flag overrides over the coded catalogue, release policy and platform status, with their operator endpoints, change history, topic and settings keys.",
+      "pii": ["User ids on user-level overrides", "Operator user ids, change reasons"]
+    },
+    {
+      "name": "health",
+      "summary": "Answers the public uptime probe and the deep database and jobs-heartbeat check.",
+      "pii": []
+    }
+  ],
+  "moves": [
+    {
+      "from": "compose.ts",
+      "to": "src/modules/bootstrap/functions/compose.function.ts",
+      "purpose": "Composes the bootstrap and member-config payloads from injected owner sources, with a 2 s deadline per owner and per-section unavailable markers."
+    },
+    {
+      "from": "hints.ts",
+      "to": "src/modules/bootstrap/functions/hints.function.ts",
+      "purpose": "Picks and resolves the pre-sign-in branding hint (invite or workspace slug), maps a profile to public branding and applies the per-address hint rate limit."
+    },
+    {
+      "from": "etag.ts",
+      "to": "src/modules/bootstrap/functions/etag.function.ts",
+      "purpose": "Builds the canonical JSON of a config payload, its strong ETag (generatedAt excluded) and the If-None-Match 304 decision."
+    },
+    {
+      "from": "sentinel.ts",
+      "to": "src/modules/bootstrap/functions/secret-sentinel.function.ts",
+      "purpose": "Scans every payload for secret-shaped values or declared secret names and refuses the response, logging only the field path."
+    },
+    {
+      "from": "store.ts",
+      "to": "src/modules/flags/services/store.service.ts",
+      "purpose": "Reads and writes flag overrides, release policies, platform status and change history through SQL, and layers effective flags for a caller."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/flags/models/entities.model.ts",
+      "purpose": "Declares the ORM entity schemas of config's tables (release policies, status, global, tenant and user overrides, override history) so entities and migrations are proven equal."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/flags/events/flag-override-changed.event.ts",
+      "purpose": "Declares the flag-override-changed topic and its v1 message shape."
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/flags/actions/internal.action.ts",
+      "purpose": "Holds the operator and internal service endpoints: flag override set and list, release policy, platform status, capability and module reads, ops state and change history."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/flags/flags.settings.ts",
+      "purpose": "Declares the setting keys modules.<key>, platform.status and platform.release.policy for the Settings Service."
+    },
+    {
+      "from": "health.ts",
+      "to": "src/modules/health/queries/health.query.ts",
+      "purpose": "Serves the public GET /health uptime probe and the public GET /health/deep database and jobs-heartbeat check."
+    },
+    {
+      "from": "deep-health.ts",
+      "to": "src/modules/health/functions/deep-health.function.ts",
+      "purpose": "Turns the database and jobs probes into the deep-health answer and holds its 15 s in-memory cache."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Test fixtures for config and for other services' tests: a provisioned academy with owner and parent, a second-factor operator and the services directory locator."
+    },
+    {
+      "from": "compose.test.ts",
+      "to": "src/modules/bootstrap/functions/__tests__/compose.function.test.ts",
+      "purpose": "Tests composition of the bootstrap and member payloads, deadlines and unavailable sections."
+    },
+    {
+      "from": "hints.test.ts",
+      "to": "src/modules/bootstrap/functions/__tests__/hints.function.test.ts",
+      "purpose": "Tests branding hint selection, resolution and the per-address hint rate limit."
+    },
+    {
+      "from": "etag.test.ts",
+      "to": "src/modules/bootstrap/functions/__tests__/etag.function.test.ts",
+      "purpose": "Tests canonical JSON, ETag equality and the 304 decision."
+    },
+    {
+      "from": "capabilities.test.ts",
+      "to": "src/__tests__/capabilities.test.ts",
+      "purpose": "Tests, through the generated client, that the capability, module and platform-capability read endpoints layer an academy's and a user's overrides over the catalogue defaults."
+    },
+    {
+      "from": "history.test.ts",
+      "to": "src/modules/flags/actions/__tests__/internal.action.test.ts",
+      "purpose": "Tests the operator write endpoints in the actions file: override writes and their validation, the append-only change history, release policy and platform status."
+    },
+    {
+      "from": "module-flag-store.test.ts",
+      "to": "src/__tests__/module-flag-store.test.ts",
+      "purpose": "Tests, through the generated client, that module switches read as off while the flag store is unreachable, so a gated module fails closed."
+    },
+    {
+      "from": "flag-env.test.ts",
+      "to": "src/modules/flags/services/__tests__/store.service.test.ts",
+      "purpose": "Tests which catalogue environment the store resolves for each deployment environment name and type, and the AI kill switch default there."
+    },
+    {
+      "from": "deep-health.test.ts",
+      "to": "src/modules/health/functions/__tests__/deep-health.function.test.ts",
+      "purpose": "Tests the deep-health decision, jobs freshness and the 15 s cache."
+    },
+    {
+      "from": "health.test.ts",
+      "to": "src/modules/health/queries/__tests__/health.query.test.ts",
+      "purpose": "Tests the health endpoint module loads and answers."
+    },
+    {
+      "from": "flags.test.ts",
+      "to": "src/__tests__/flags.test.ts",
+      "purpose": "Tests effective flag layering across global, tenant and user overrides through the member config."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy never reads or writes another academy's tenant overrides."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure deletes the academy's overrides and leaves platform tables."
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "api.test.ts",
+    "catalog-coverage.test.ts",
+    "sentinel.test.ts",
+    "migrations.test.ts",
+    "migrations/1_config.up.sql",
+    "migrations/2_platform_change_history.up.sql"
+  ],
+  "stubs": []
+}

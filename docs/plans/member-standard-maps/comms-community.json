@@ -1,0 +1,358 @@
+{
+  "service": "comms/community",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "feed",
+      "summary": "Posts, 24-hour stories, comments with one level of replies, emoji reactions, follows, blocks and rules acceptance for the academy's members-only community, with the read-time visibility, photo-consent, signed-media and name-masking rules, rate limits and fixed-wording notifications.",
+      "pii": [
+        "Post / story text, author name, audience, tagged athlete ids",
+        "Photos (file slots), clip and replay references",
+        "Comment text, author name",
+        "Reactions (member, emoji)",
+        "Blocks, follows, story views, rules acceptance",
+        "Previous versions of an edited post",
+        "Issued clip uploads"
+      ]
+    },
+    {
+      "name": "moderation",
+      "summary": "Reports, the moderation queue and decisions, and the safeguarding lead's logged oversight reads, with the rule for when an item is still under review and the system hand-off of every child-safety report or escalation to a safeguarding case.",
+      "pii": [
+        "Reports (reporter, reason, note, safety concern reference)",
+        "Moderation trail (actor, action, reason)"
+      ]
+    },
+    {
+      "name": "live",
+      "summary": "Live sessions behind the video-provider interface (preflight, start, watch, end, pause under child-safety review, replay) and the Cloudflare Stream adapter, the fake and the provider registry (ADR 0034).",
+      "pii": ["Live session (title, starter, camera confirmation: who + when + count)"]
+    },
+    {
+      "name": "external_publishing",
+      "summary": "Sharing one staff post's text to the academy's own public social channels through Buffer (CD-22): status, the per-post check of every refusal, publish, the list of sends, and the records kept after a send (take-down marks, the durable take-down notice, resolving a send nobody answered).",
+      "pii": ["Posts shared to social channels", "The academy's Buffer API key"]
+    },
+    {
+      "name": "realtime",
+      "summary": "The ids-only community stream (GET /community/stream): per-connection viewer snapshot, the hub that decides who hears which notice with the same visibility rule as the lists, the notice builders, and the community-fanout topic with its relay subscription.",
+      "pii": []
+    },
+    {
+      "name": "access",
+      "summary": "Whether the community may run for the caller: the module-flag gate (30 s cache, fails closed), the release-gate readiness check (moderation contact and a safeguarding lead), the request context (staff, guardian or athlete, age, reach, blocks) and the cached community.* settings read.",
+      "pii": []
+    },
+    {
+      "name": "data_lifecycle",
+      "summary": "What happens without a member asking: the athlete-facts copy and its ordering, photo and Consent Centre consent withdrawal holds, leavers, switch-off purge, stale-live endings, hourly purges (stories, removed media, retention, replays), account erasure, the 15-minute reconcile jobs, and the demo-data endpoints that count and wipe this service's rows.",
+      "pii": ["Athlete facts (name, date of birth"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api-posts.ts",
+      "to": "src/modules/feed/actions/posts.action.ts",
+      "purpose": "Declares the home, feed, post, stories and taggable-athletes reads and the create, edit, delete, story-view and clip-upload-request writes, whole in one file."
+    },
+    {
+      "from": "api-social.ts",
+      "to": "src/modules/feed/actions/social.action.ts",
+      "purpose": "Declares the comment list, add and delete, reaction, follow, block and rules-acceptance endpoints, whole in one file."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/feed/models/entities.model.ts",
+      "purpose": "Defines the MikroORM entities for posts, comments, reactions, follows, blocks, story views, rules acceptances, athlete facts, moderation actions, reports, live sessions, post versions, external publications and clip uploads, and their inferred types."
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/feed/services/views.service.ts",
+      "purpose": "Turns post, comment and reaction rows into wire views: visibility, read-time photo-consent check, signed media, masked names and author-hidden review reasons."
+    },
+    {
+      "from": "targets.ts",
+      "to": "src/modules/feed/services/targets.service.ts",
+      "purpose": "Resolves the post, comment or live session a comment, reaction or report points at, as the caller may see it, and answers not_found for anything they cannot."
+    },
+    {
+      "from": "notify.ts",
+      "to": "src/modules/feed/services/notify.service.ts",
+      "purpose": "Sends community notifications with fixed wording per kind and ids only, resolves current followers, and never fails the write it follows."
+    },
+    {
+      "from": "rate.ts",
+      "to": "src/modules/feed/services/rate.service.ts",
+      "purpose": "Counts per-member bursts of posts, comments, reactions and reports and refuses the excess with resource_exhausted, off under encore test unless a test switches it on."
+    },
+    {
+      "from": "api-moderation.ts",
+      "to": "src/modules/moderation/actions/moderation.action.ts",
+      "purpose": "Declares the report, moderation queue, moderation decision and safeguarding-lead oversight endpoints, whole in one file."
+    },
+    {
+      "from": "review.ts",
+      "to": "src/modules/moderation/services/review.service.ts",
+      "purpose": "Reads whether an item is still under review (an open report, a child-safety hold or an escalation no decision has closed) and whether its author may be told why."
+    },
+    {
+      "from": "concerns.ts",
+      "to": "src/modules/moderation/services/concerns.service.ts",
+      "purpose": "Hands every child-safety report or escalation to the safeguarding service as the system with ids only, and re-raises the ones that failed."
+    },
+    {
+      "from": "api-live.ts",
+      "to": "src/modules/live/actions/live-sessions.action.ts",
+      "purpose": "Declares the live-session list, detail, preflight, start and end endpoints, whole in one file."
+    },
+    {
+      "from": "video/provider.ts",
+      "to": "src/modules/live/drivers/video-provider.driver.ts",
+      "purpose": "Defines the VideoProvider interface and its types for clip uploads, live streams, playback tokens and replays."
+    },
+    {
+      "from": "video/cloudflare.ts",
+      "to": "src/modules/live/drivers/cloudflare-stream.driver.ts",
+      "purpose": "Implements the video provider on Cloudflare Stream: direct creator uploads, live inputs with automatic recording, signed playback tokens and recording deletion."
+    },
+    {
+      "from": "video/fake.ts",
+      "to": "src/modules/live/drivers/fake-video.driver.ts",
+      "purpose": "Implements a deterministic video provider with a call log and no network, for tests and a developer's machine."
+    },
+    {
+      "from": "video/registry.ts",
+      "to": "src/modules/live/services/video-registry.service.ts",
+      "purpose": "Chooses the video provider (Cloudflare Stream, the fake, or none) from the CloudflareStream secret, the platform flag and the environment."
+    },
+    {
+      "from": "api-external.ts",
+      "to": "src/modules/external_publishing/actions/external.action.ts",
+      "purpose": "Declares the external-publishing status, per-post check, publish and list-of-sends endpoints, whole in one file."
+    },
+    {
+      "from": "external-records.ts",
+      "to": "src/modules/external_publishing/services/external-records.service.ts",
+      "purpose": "Keeps the records of posts handed to social channels after the send: marks them for take-down, sends the durable take-down notice to owners and admins, and resolves a send nobody answered."
+    },
+    {
+      "from": "external/provider.ts",
+      "to": "src/modules/external_publishing/drivers/external-publisher.driver.ts",
+      "purpose": "Defines the ExternalPublisher interface and its text-only channel and failure types."
+    },
+    {
+      "from": "external/buffer.ts",
+      "to": "src/modules/external_publishing/drivers/buffer.driver.ts",
+      "purpose": "Implements the external publisher on Buffer's GraphQL API with an injected fetch, text only, using the academy's own token passed per call."
+    },
+    {
+      "from": "external/fake.ts",
+      "to": "src/modules/external_publishing/drivers/fake-external.driver.ts",
+      "purpose": "Implements a fake external publisher that reaches nothing and remembers what it was handed, for tests and a developer's machine."
+    },
+    {
+      "from": "external/registry.ts",
+      "to": "src/modules/external_publishing/services/external-registry.service.ts",
+      "purpose": "Chooses the external publisher (fake or Buffer) and reads the academy's write-only Buffer token per request through the settings service."
+    },
+    {
+      "from": "stream.ts",
+      "to": "src/modules/realtime/queries/community-stream.query.ts",
+      "purpose": "Declares the GET /community/stream streaming endpoint that sends ids-only frames to each connection for items its viewer may see."
+    },
+    {
+      "from": "hub.ts",
+      "to": "src/modules/realtime/services/community-hub.service.ts",
+      "purpose": "Holds this instance's community connections per tenant and delivers a notice only to connections whose viewer may see the item, transport-free."
+    },
+    {
+      "from": "fanout.ts",
+      "to": "src/modules/realtime/listeners/community-fanout.listener.ts",
+      "purpose": "Holds this instance's hub and relay, subscribes to community-fanout to write each notice into the shared-cache room log every instance tails, and exports announce(), which tells open streams about committed changes without ever failing the write."
+    },
+    {
+      "from": "signals.ts",
+      "to": "src/modules/realtime/functions/signals.function.ts",
+      "purpose": "Builds the post, comment, reaction and live notices with only what the hub needs to decide who may hear them."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/realtime/events/community-fanout.event.ts",
+      "purpose": "Declares the community-fanout topic, the cross-instance hop for community realtime notices, internal to this service."
+    },
+    {
+      "from": "realtime-testing.ts",
+      "to": "src/contracts/testing/realtime.testing.ts",
+      "purpose": "Test helper with a fake relay that delivers synchronously so the hub can be driven without Encore, a cache or a topic."
+    },
+    {
+      "from": "gate.ts",
+      "to": "src/modules/access/services/gate.service.ts",
+      "purpose": "Reads the community module flag per tenant and user (cached 30 s, off when config is unreachable) and provides gatedCaller() for every exposed handler."
+    },
+    {
+      "from": "readiness.ts",
+      "to": "src/modules/access/actions/readiness.action.ts",
+      "purpose": "Declares the readiness endpoints that report whether a moderation contact and a safeguarding lead exist before members can post, for the console and for the operator's switch-on."
+    },
+    {
+      "from": "context.ts",
+      "to": "src/modules/access/services/context.service.ts",
+      "purpose": "Builds what every request knows about its caller (staff, guardian or athlete, age, reach, blocks) from AuthData, safety's care read model and athlete_facts, and the run() wrapper that applies the gate and the view permission."
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/access/listeners/settings-read.listener.ts",
+      "purpose": "Reads community.* Effective Values with the request's AuthData, caches them per tenant and drops the cache on settings-changed."
+    },
+    {
+      "from": "lifecycle.ts",
+      "to": "src/modules/data_lifecycle/actions/data-lifecycle.action.ts",
+      "purpose": "Declares the two internal reconcile and purge endpoints, the subscriptions for athlete, enrolment, consent, flag, grant and account-erasure events and the consent-reconcile and purge cron jobs, with their handlers, whole in one file."
+    },
+    {
+      "from": "athlete-order.ts",
+      "to": "src/modules/data_lifecycle/functions/athlete-order.function.ts",
+      "purpose": "Decides whether a snapshot of an athlete's facts is full, withdraw-only or ignored against what is on file."
+    },
+    {
+      "from": "holds.ts",
+      "to": "src/modules/data_lifecycle/functions/holds.function.ts",
+      "purpose": "Puts a published post on hold because consent is gone and gives its media a purge window."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/data_lifecycle/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/data_lifecycle/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe this service's rows for the demo reset, refresh the review academy's rows and remove registered sample data."
+    },
+    {
+      "from": "test-world.ts",
+      "to": "src/contracts/testing/test-world.testing.ts",
+      "purpose": "Test world for community: the care world plus the athlete facts community keeps, fed through people.athlete-updated, tests only."
+    },
+    {
+      "from": "clips.test.ts",
+      "to": "src/__tests__/clips.test.ts",
+      "purpose": "Tests clip references and that uploaded clips are never orphaned at the provider."
+    },
+    {
+      "from": "community.test.ts",
+      "to": "src/__tests__/community.test.ts",
+      "purpose": "Tests audiences, who may post, the photo-consent gate, comments, reactions, reports, blocks and moderation end to end."
+    },
+    {
+      "from": "consent.test.ts",
+      "to": "src/modules/data_lifecycle/actions/__tests__/data-lifecycle.action.test.ts",
+      "purpose": "Tests photo consent, the Consent Centre and lost or out-of-order consent events."
+    },
+    {
+      "from": "edits.test.ts",
+      "to": "src/modules/feed/actions/__tests__/posts.action.test.ts",
+      "purpose": "Tests editing a post and the versions it keeps."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests account erasure keeping evidence and minors' comments, and tenant erasure."
+    },
+    {
+      "from": "external.test.ts",
+      "to": "src/modules/external_publishing/actions/__tests__/external.action.test.ts",
+      "purpose": "Tests the external publishing switch, who may send, sending, take-downs and the durable notice."
+    },
+    {
+      "from": "external/buffer.test.ts",
+      "to": "src/modules/external_publishing/drivers/__tests__/buffer.driver.test.ts",
+      "purpose": "Tests the Buffer adapter's channels and createPost calls."
+    },
+    {
+      "from": "follows.test.ts",
+      "to": "src/modules/feed/services/__tests__/notify.service.test.ts",
+      "purpose": "Tests that followers are checked when a notice is sent."
+    },
+    {
+      "from": "gate.test.ts",
+      "to": "src/modules/access/services/__tests__/gate.service.test.ts",
+      "purpose": "Tests the module flag gate on every endpoint, an unreadable flag store, and the athlete-facts copy when switched off."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy never sees another's community data."
+    },
+    {
+      "from": "live.test.ts",
+      "to": "src/modules/live/actions/__tests__/live-sessions.action.test.ts",
+      "purpose": "Tests live sessions, the pause under a child-safety report and a stream under review kept as evidence."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests the community migrations."
+    },
+    {
+      "from": "moderation.test.ts",
+      "to": "src/modules/moderation/actions/__tests__/moderation.action.test.ts",
+      "purpose": "Tests child-safety holds, reviews staying open, the safeguarding lead's notice and who hears a decision."
+    },
+    {
+      "from": "readiness.test.ts",
+      "to": "src/modules/access/actions/__tests__/readiness.action.test.ts",
+      "purpose": "Tests the community release gate."
+    },
+    {
+      "from": "realtime.test.ts",
+      "to": "src/modules/realtime/services/__tests__/community-hub.service.test.ts",
+      "purpose": "Tests the community hub, closing a tenant and realtime through the endpoints."
+    },
+    {
+      "from": "retention.test.ts",
+      "to": "src/__tests__/retention.test.ts",
+      "purpose": "Tests that evidence is kept and media goes on time."
+    },
+    {
+      "from": "video/cloudflare.test.ts",
+      "to": "src/modules/live/drivers/__tests__/cloudflare-stream.driver.test.ts",
+      "purpose": "Tests the CloudflareStream secret and the Cloudflare Stream adapter."
+    },
+    {
+      "from": "video/registry.test.ts",
+      "to": "src/modules/live/services/__tests__/video-registry.service.test.ts",
+      "purpose": "Tests how the video provider is chosen and when video is available."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "settings-definitions.ts",
+    "migrations/10_live_review.up.sql",
+    "migrations/11_external_publishing.up.sql",
+    "migrations/12_external_publications_durable.up.sql",
+    "migrations/13_live_no_replay.up.sql",
+    "migrations/14_post_versions_oversight.up.sql",
+    "migrations/15_athlete_facts_source_seq.up.sql",
+    "migrations/1_community.up.sql",
+    "migrations/2_sport_key.up.sql",
+    "migrations/3_consent_centre.up.sql",
+    "migrations/4_clip_uploads.up.sql",
+    "migrations/5_post_versions.up.sql",
+    "migrations/6_team_paths.up.sql",
+    "migrations/7_live_pause.up.sql",
+    "migrations/8_review_closure.up.sql",
+    "migrations/9_team_enrolments.up.sql"
+  ],
+  "stubs": []
+}

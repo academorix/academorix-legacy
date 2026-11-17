@@ -58,6 +58,7 @@ import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
@@ -596,7 +597,15 @@ export function VenueBenchView() {
         ) : null}
 
         <div className="relative flex min-h-0 flex-1">
-          {!model ? (
+          {!model && academyId && (venues.isError || shape.isError) ? (
+            // a failed load is not "not set up": say so and offer the retry
+            <div className="flex flex-1 items-center justify-center p-8">
+              <ErrorState
+                error={venues.isError ? venues.error : shape.error}
+                onRetry={() => void (venues.isError ? venues.refetch() : shape.refetch())}
+              />
+            </div>
+          ) : !model ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
               <p className="type-heading-sm">
                 {academyId && shape.isLoading

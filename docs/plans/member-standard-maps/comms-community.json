@@ -54,24 +54,9 @@
   ],
   "moves": [
     {
-      "from": "api-posts.ts",
-      "to": "src/modules/feed/actions/posts.action.ts",
-      "purpose": "Declares the home, feed, post, stories and taggable-athletes reads and the create, edit, delete, story-view and clip-upload-request writes, whole in one file."
-    },
-    {
-      "from": "api-social.ts",
-      "to": "src/modules/feed/actions/social.action.ts",
-      "purpose": "Declares the comment list, add and delete, reaction, follow, block and rules-acceptance endpoints, whole in one file."
-    },
-    {
       "from": "entities.ts",
       "to": "src/modules/feed/models/entities.model.ts",
       "purpose": "Defines the MikroORM entities for posts, comments, reactions, follows, blocks, story views, rules acceptances, athlete facts, moderation actions, reports, live sessions, post versions, external publications and clip uploads, and their inferred types."
-    },
-    {
-      "from": "views.ts",
-      "to": "src/modules/feed/services/views.service.ts",
-      "purpose": "Turns post, comment and reaction rows into wire views: visibility, read-time photo-consent check, signed media, masked names and author-hidden review reasons."
     },
     {
       "from": "targets.ts",
@@ -79,19 +64,9 @@
       "purpose": "Resolves the post, comment or live session a comment, reaction or report points at, as the caller may see it, and answers not_found for anything they cannot."
     },
     {
-      "from": "notify.ts",
-      "to": "src/modules/feed/services/notify.service.ts",
-      "purpose": "Sends community notifications with fixed wording per kind and ids only, resolves current followers, and never fails the write it follows."
-    },
-    {
       "from": "rate.ts",
       "to": "src/modules/feed/services/rate.service.ts",
       "purpose": "Counts per-member bursts of posts, comments, reactions and reports and refuses the excess with resource_exhausted, off under encore test unless a test switches it on."
-    },
-    {
-      "from": "api-moderation.ts",
-      "to": "src/modules/moderation/actions/moderation.action.ts",
-      "purpose": "Declares the report, moderation queue, moderation decision and safeguarding-lead oversight endpoints, whole in one file."
     },
     {
       "from": "review.ts",
@@ -102,11 +77,6 @@
       "from": "concerns.ts",
       "to": "src/modules/moderation/services/concerns.service.ts",
       "purpose": "Hands every child-safety report or escalation to the safeguarding service as the system with ids only, and re-raises the ones that failed."
-    },
-    {
-      "from": "api-live.ts",
-      "to": "src/modules/live/actions/live-sessions.action.ts",
-      "purpose": "Declares the live-session list, detail, preflight, start and end endpoints, whole in one file."
     },
     {
       "from": "video/provider.ts",
@@ -127,11 +97,6 @@
       "from": "video/registry.ts",
       "to": "src/modules/live/services/video-registry.service.ts",
       "purpose": "Chooses the video provider (Cloudflare Stream, the fake, or none) from the CloudflareStream secret, the platform flag and the environment."
-    },
-    {
-      "from": "api-external.ts",
-      "to": "src/modules/external_publishing/actions/external.action.ts",
-      "purpose": "Declares the external-publishing status, per-post check, publish and list-of-sends endpoints, whole in one file."
     },
     {
       "from": "external-records.ts",
@@ -164,11 +129,6 @@
       "purpose": "Declares the GET /community/stream streaming endpoint that sends ids-only frames to each connection for items its viewer may see."
     },
     {
-      "from": "hub.ts",
-      "to": "src/modules/realtime/services/community-hub.service.ts",
-      "purpose": "Holds this instance's community connections per tenant and delivers a notice only to connections whose viewer may see the item, transport-free."
-    },
-    {
       "from": "fanout.ts",
       "to": "src/modules/realtime/listeners/community-fanout.listener.ts",
       "purpose": "Holds this instance's hub and relay, subscribes to community-fanout to write each notice into the shared-cache room log every instance tails, and exports announce(), which tells open streams about committed changes without ever failing the write."
@@ -182,11 +142,6 @@
       "from": "events.ts",
       "to": "src/modules/realtime/events/community-fanout.event.ts",
       "purpose": "Declares the community-fanout topic, the cross-instance hop for community realtime notices, internal to this service."
-    },
-    {
-      "from": "realtime-testing.ts",
-      "to": "src/contracts/testing/realtime.testing.ts",
-      "purpose": "Test helper with a fake relay that delivers synchronously so the hub can be driven without Encore, a cache or a topic."
     },
     {
       "from": "gate.ts",
@@ -352,7 +307,27 @@
     "migrations/6_team_paths.up.sql",
     "migrations/7_live_pause.up.sql",
     "migrations/8_review_closure.up.sql",
-    "migrations/9_team_enrolments.up.sql"
+    "migrations/9_team_enrolments.up.sql",
+    "api-posts.ts",
+    "api-social.ts",
+    "views.ts",
+    "api-live.ts",
+    "api-moderation.ts",
+    "realtime-testing.ts",
+    "hub.ts",
+    "notify.ts",
+    "api-external.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": [
+    "api-posts.ts",
+    "api-social.ts",
+    "views.ts",
+    "api-live.ts",
+    "api-moderation.ts",
+    "realtime-testing.ts",
+    "hub.ts",
+    "notify.ts",
+    "api-external.ts"
+  ]
 }

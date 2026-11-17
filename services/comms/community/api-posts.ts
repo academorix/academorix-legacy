@@ -43,7 +43,7 @@ import {
   type Em,
   consentFor,
   consentKindOf,
-} from "./context";
+} from "./src/modules/access/services/context.service";
 import {
   AthleteFactRow,
   ClipUploadRow,
@@ -53,13 +53,16 @@ import {
   StoryViewRow,
   type MediaJson,
   type Post,
-} from "./entities";
-import { announce } from "./fanout";
+} from "./src/modules/feed/models/entities.model";
+import { announce } from "./src/modules/realtime/listeners/community-fanout.listener";
 import type { CommunityEvent } from "./hub";
-import { markTakeDown, sendTakeDownNotices } from "./external-records";
+import {
+  markTakeDown,
+  sendTakeDownNotices,
+} from "./src/modules/external_publishing/services/external-records.service";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
-import { postEvent } from "./signals";
-import { countWrite } from "./rate";
+import { postEvent } from "./src/modules/realtime/functions/signals.function";
+import { countWrite } from "./src/modules/feed/services/rate.service";
 import {
   MEDIA_PURPOSE,
   postViews,
@@ -68,9 +71,12 @@ import {
   type AudienceWire,
   type PostWire,
 } from "./views";
-import { VIDEO_OFF, videoProvider } from "./video/registry";
-import { externalPublishingAvailable, gatedCaller } from "./gate";
-import { reviewOf, underReview } from "./review";
+import { VIDEO_OFF, videoProvider } from "./src/modules/live/services/video-registry.service";
+import {
+  externalPublishingAvailable,
+  gatedCaller,
+} from "./src/modules/access/services/gate.service";
+import { reviewOf, underReview } from "./src/modules/moderation/services/review.service";
 
 /*
  * Posts, status posts, shares, stories, the feed and the story rail. Tenant, user and reach come

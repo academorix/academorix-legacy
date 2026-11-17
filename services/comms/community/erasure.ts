@@ -13,9 +13,9 @@ import {
 } from "../../platform/tenancy/events";
 import { withTenant } from "@academorix/db";
 
-import { LiveRow, PostRow, ClipUploadRow } from "./entities";
+import { LiveRow, PostRow, ClipUploadRow } from "./src/modules/feed/models/entities.model";
 import { getOrm } from "./orm";
-import { videoCleanupProvider } from "./video/registry";
+import { videoCleanupProvider } from "./src/modules/live/services/video-registry.service";
 
 /*
  * community's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete

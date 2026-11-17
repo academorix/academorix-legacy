@@ -12,8 +12,15 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
-import { canModerate, staffAllowed, tagFacts, type Ctx, type Em, consentFor } from "./context";
-import { holdForConsent } from "./holds";
+import {
+  canModerate,
+  staffAllowed,
+  tagFacts,
+  type Ctx,
+  type Em,
+  consentFor,
+} from "./src/modules/access/services/context.service";
+import { holdForConsent } from "./src/modules/data_lifecycle/functions/holds.function";
 import {
   CommentRow,
   PostRow,
@@ -22,9 +29,12 @@ import {
   type Comment,
   type MediaJson,
   type Post,
-} from "./entities";
-import { authorReasonHidden, childSafetyReviewed } from "./review";
-import { videoProvider } from "./video/registry";
+} from "./src/modules/feed/models/entities.model";
+import {
+  authorReasonHidden,
+  childSafetyReviewed,
+} from "./src/modules/moderation/services/review.service";
+import { videoProvider } from "./src/modules/live/services/video-registry.service";
 
 /*
  * Rows → what a member is told. Every list goes through `postViews`, which applies the

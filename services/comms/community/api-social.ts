@@ -19,14 +19,26 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idemScope, idempotencyStore } from "./cache";
-import { resolveAudience, run, type Ctx, type Em } from "./context";
-import { BlockRow, CommentRow, FollowRow, ReactionRow, RulesRow, type Comment } from "./entities";
-import { announce } from "./fanout";
+import {
+  resolveAudience,
+  run,
+  type Ctx,
+  type Em,
+} from "./src/modules/access/services/context.service";
+import {
+  BlockRow,
+  CommentRow,
+  FollowRow,
+  ReactionRow,
+  RulesRow,
+  type Comment,
+} from "./src/modules/feed/models/entities.model";
+import { announce } from "./src/modules/realtime/listeners/community-fanout.listener";
 import type { CommunityEvent } from "./hub";
 import { moderatorIds, sendNotices, type Notice } from "./notify";
-import { onItemEvent } from "./signals";
-import { countWrite } from "./rate";
-import { memberTarget, parentOf } from "./targets";
+import { onItemEvent } from "./src/modules/realtime/functions/signals.function";
+import { countWrite } from "./src/modules/feed/services/rate.service";
+import { memberTarget, parentOf } from "./src/modules/feed/services/targets.service";
 import {
   commentsOf,
   commentViews,
@@ -35,8 +47,8 @@ import {
   type CommentWire,
   type ReactionWire,
 } from "./views";
-import { gatedCaller } from "./gate";
-import { reviewOf, underReview } from "./review";
+import { gatedCaller } from "./src/modules/access/services/gate.service";
+import { reviewOf, underReview } from "./src/modules/moderation/services/review.service";
 import { requireReady } from "./api-posts";
 
 /*

@@ -7,9 +7,9 @@ import { error, warn } from "encore.dev/log";
 import { iam, notifications, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import type { Em } from "./context";
+import type { Em } from "./src/modules/access/services/context.service";
 import { authAs } from "../../lib/synthetic-auth";
-import { AthleteFactRow, FollowRow } from "./entities";
+import { AthleteFactRow, FollowRow } from "./src/modules/feed/models/entities.model";
 
 /*
  * Community notifications (spec 055 Req 8): fixed wording per kind (`communityNotice`), ids in

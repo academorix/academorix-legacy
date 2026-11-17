@@ -21,8 +21,19 @@ import { removeComment } from "./api-social";
 import { removePost } from "./api-posts";
 import { recordAudit } from "./audit-publish";
 import { idemScope, idempotencyStore } from "./cache";
-import { escalationSummary, handOffConcern, reportSummary } from "./concerns";
-import { canModerate, run, tagFacts, type Ctx, type Em, consentFor } from "./context";
+import {
+  escalationSummary,
+  handOffConcern,
+  reportSummary,
+} from "./src/modules/moderation/services/concerns.service";
+import {
+  canModerate,
+  run,
+  tagFacts,
+  type Ctx,
+  type Em,
+  consentFor,
+} from "./src/modules/access/services/context.service";
 import {
   CommentRow,
   LiveRow,
@@ -34,15 +45,27 @@ import {
   type Live,
   type Post,
   type Report,
-} from "./entities";
-import { announce } from "./fanout";
+} from "./src/modules/feed/models/entities.model";
+import { announce } from "./src/modules/realtime/listeners/community-fanout.listener";
 import type { CommunityEvent } from "./hub";
-import { markTakeDown, sendTakeDownNotices } from "./external-records";
+import {
+  markTakeDown,
+  sendTakeDownNotices,
+} from "./src/modules/external_publishing/services/external-records.service";
 import { moderatorIds, safetyRecipients, sendNotices, type Notice } from "./notify";
-import { liveEvidenceHeld, openEscalations, reviewOf, underReview } from "./review";
-import { liveEvent, onItemEvent, postEvent } from "./signals";
-import { countWrite } from "./rate";
-import { memberTarget } from "./targets";
+import {
+  liveEvidenceHeld,
+  openEscalations,
+  reviewOf,
+  underReview,
+} from "./src/modules/moderation/services/review.service";
+import {
+  liveEvent,
+  onItemEvent,
+  postEvent,
+} from "./src/modules/realtime/functions/signals.function";
+import { countWrite } from "./src/modules/feed/services/rate.service";
+import { memberTarget } from "./src/modules/feed/services/targets.service";
 import {
   audienceOf,
   commentsOf,
@@ -53,8 +76,8 @@ import {
   type CommentWire,
   type PostWire,
 } from "./views";
-import { videoCleanupProvider } from "./video/registry";
-import { gatedCaller } from "./gate";
+import { videoCleanupProvider } from "./src/modules/live/services/video-registry.service";
+import { gatedCaller } from "./src/modules/access/services/gate.service";
 
 /*
  * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit

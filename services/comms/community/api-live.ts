@@ -21,19 +21,28 @@ import {
   staffAllowed,
   type Ctx,
   type Em,
-} from "./context";
-import { AthleteFactRow, LiveRow, ReactionRow, type Live } from "./entities";
-import { announce } from "./fanout";
+} from "./src/modules/access/services/context.service";
+import {
+  AthleteFactRow,
+  LiveRow,
+  ReactionRow,
+  type Live,
+} from "./src/modules/feed/models/entities.model";
+import { announce } from "./src/modules/realtime/listeners/community-fanout.listener";
 import type { CommunityEvent } from "./hub";
 import { followersOf, sendNotices, type Notice } from "./notify";
-import { countWrite } from "./rate";
-import { liveEvent } from "./signals";
-import { memberLive, visibleLive } from "./targets";
+import { countWrite } from "./src/modules/feed/services/rate.service";
+import { liveEvent } from "./src/modules/realtime/functions/signals.function";
+import { memberLive, visibleLive } from "./src/modules/feed/services/targets.service";
 import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
-import { VIDEO_OFF, videoCleanupProvider, videoProvider } from "./video/registry";
-import { gatedCaller } from "./gate";
+import {
+  VIDEO_OFF,
+  videoCleanupProvider,
+  videoProvider,
+} from "./src/modules/live/services/video-registry.service";
+import { gatedCaller } from "./src/modules/access/services/gate.service";
 import { requireReady } from "./api-posts";
-import { isAcademyOwner, liveEvidenceHeld } from "./review";
+import { isAcademyOwner, liveEvidenceHeld } from "./src/modules/moderation/services/review.service";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider

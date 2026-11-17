@@ -23,31 +23,42 @@ import { idempotent } from "../../lib/idempotency";
 import { requireReady } from "./api-posts";
 import { recordAudit } from "./audit-publish";
 import { idemScope, idempotencyStore } from "./cache";
-import { run, tagFacts, type Caller, type Ctx, type Em } from "./context";
+import {
+  run,
+  tagFacts,
+  type Caller,
+  type Ctx,
+  type Em,
+} from "./src/modules/access/services/context.service";
 import {
   AthleteFactRow,
   ExternalPublicationRow,
   PostRow,
   type ExternalPublication,
   type Post,
-} from "./entities";
+} from "./src/modules/feed/models/entities.model";
 import {
   EXTERNAL_FAILURE_TEXT,
   EXTERNAL_UNCONFIRMED_TEXT,
   ExternalPublishError,
   type ExternalChannel,
   type ExternalPublishFailure,
-} from "./external/provider";
+} from "./src/modules/external_publishing/drivers/external-publisher.driver";
 import {
   externalChannels,
   externalPublisher,
   externalToken,
   externalTokenStatus,
-} from "./external/registry";
-import { EXTERNAL_UNAVAILABLE, externalPublishingAvailable, gatedCaller, MODULE_OFF } from "./gate";
+} from "./src/modules/external_publishing/services/external-registry.service";
+import {
+  EXTERNAL_UNAVAILABLE,
+  externalPublishingAvailable,
+  gatedCaller,
+  MODULE_OFF,
+} from "./src/modules/access/services/gate.service";
 import { getOrm } from "./orm";
-import { countWrite } from "./rate";
-import { reviewOf, underReview } from "./review";
+import { countWrite } from "./src/modules/feed/services/rate.service";
+import { reviewOf, underReview } from "./src/modules/moderation/services/review.service";
 import { visiblePost } from "./views";
 
 /*

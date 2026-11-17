@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: curricula, part of this unit.
+// Boundary: what curricula declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   checkCurriculum,
   curriculumFits,

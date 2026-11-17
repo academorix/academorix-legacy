@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: studio wire types — the client contract (`@academorix/api` studio.ts) with branded ids and literal unions widened to strings.
+// Boundary: what wire declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 /*
  * studio wire types — the client contract (`@academorix/api` studio.ts) with branded ids and
  * literal unions widened to strings. Board content is the versioned board schema: its shape is

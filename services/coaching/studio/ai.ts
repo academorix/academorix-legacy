@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: ai, part of this unit.
+// Boundary: what ai declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { applyAiOps, STUDIO_AI_TOOL_NAME, studioAiToolInputSchema } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { ai, safety } from "~encore/clients";

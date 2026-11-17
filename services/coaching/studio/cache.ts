@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: cache, part of this unit.
+// Boundary: what cache declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: boards, part of this unit.
+// Boundary: what boards declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   MAX_BATCH_SUMMARIES,

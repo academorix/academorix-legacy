@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: drills, part of this unit.
+// Boundary: what drills declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { filterDrills, forkDrill, validateDrillDraft, type DrillQuery } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";

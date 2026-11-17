@@ -1,15 +1,19 @@
 import type { ChildSummary } from "@academorix/api";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { Text, View } from "react-native";
+import { useCSSVariable } from "uniwind";
 
+import { programmeTone } from "@/components/brand/programme-tone";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { SportSurface } from "@/components/brand/sport-surface";
 import { MEMBERSHIP } from "@/components/status";
-import { Avatar } from "@/components/ui/avatar";
+import { CountUp } from "@/components/ui/count-up";
+import { leanSkew } from "@/components/ui/lean";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { Face } from "@/components/ui/staff-avatar";
 import { Eyebrow } from "@/components/ui/typography";
-import { AttendanceRing } from "@/components/viz/attendance-ring";
 import { primarySportKey, sportTheme } from "@/lib/sport-theme";
 import { useI18n } from "@/lib/i18n";
 
@@ -23,8 +27,14 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
   const pct = attendanceRate === null ? null : Math.round(attendanceRate);
   // Each child carries their own sport's surface (their first team's sport); palette unchanged.
   const theme = sportTheme(t, primarySportKey(enrollments));
+  // The programme stripe and the attendance ring wear the child's first team's programme tone.
+  const tone = programmeTone(sports[0]);
+  const toneColour = useCSSVariable(tone.colorVar);
+  const accent = useCSSVariable("--color-accent");
+  const ringColour =
+    typeof toneColour === "string" ? toneColour : typeof accent === "string" ? accent : "";
   return (
-    <PressableFeedback
+    <PressableScale
       testID={`home.child.${athlete.id}`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.family.childCard.a11y", {
@@ -38,12 +48,19 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
       })}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: athlete.id } })}
       style={width ? { width } : undefined}
-      className="gap-3 overflow-hidden rounded-md border border-border bg-surface p-4"
+      className="gap-3 overflow-hidden rounded-lg border border-border bg-surface py-4 pe-4 ps-6"
     >
       <SportSurface pattern={theme.pattern} opacity={0.6} />
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className={`absolute inset-y-0 start-1.5 w-1.5 ${tone.stripe}`}
+        style={{ transform: [{ skewX: leanSkew() }] }}
+      />
       <View className="flex-row items-center gap-3">
-        <Avatar
-          role="athlete"
+        <Face
+          kind="athlete"
           firstName={athlete.firstName}
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}
@@ -79,11 +96,22 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
         )}
         {pct !== null ? (
           <View className="items-center gap-1">
-            <AttendanceRing rate={pct} size={56} />
+            <ProgressRing
+              value={pct}
+              color={ringColour}
+              size={64}
+              label={t("mobile.header.attendance")}
+              testID={`home.child.${athlete.id}.attendance`}
+            >
+              <View className="flex-row items-baseline">
+                <CountUp value={pct} className="text-xl leading-6" />
+                <Text className="font-body-bold text-xs text-muted">%</Text>
+              </View>
+            </ProgressRing>
             <Eyebrow>{t("mobile.header.attendance")}</Eyebrow>
           </View>
         ) : null}
       </View>
-    </PressableFeedback>
+    </PressableScale>
   );
 }

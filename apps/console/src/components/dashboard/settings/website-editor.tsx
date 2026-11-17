@@ -34,6 +34,7 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { LifecycleChip, notify } from "@/components/platform";
 import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
 import { useI18n } from "@/lib/i18n";
@@ -590,10 +591,7 @@ function PageEditor({
         </Dropdown>
       </div>
 
-      <details>
-        <summary className="type-small cursor-pointer text-muted">
-          {t("console.settings.website.pageSeo")}
-        </summary>
+      <InlineDisclosure label={t("console.settings.website.pageSeo")}>
         <div className="pt-3">
           <SeoFields
             lang={lang}
@@ -601,7 +599,7 @@ function PageEditor({
             onChange={(seo) => onChange({ ...page, seo })}
           />
         </div>
-      </details>
+      </InlineDisclosure>
     </div>
   );
 }

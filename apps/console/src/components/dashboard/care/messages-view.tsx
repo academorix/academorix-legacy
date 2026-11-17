@@ -33,6 +33,7 @@ import {
   ShieldCheck,
 } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label } from "@heroui/react";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
@@ -792,10 +793,10 @@ function EditHistory({ m }: { m: MessageView }) {
   const tr = useT();
   const when = useWhen();
   return (
-    <details className="type-small rounded-control border border-border bg-background px-2 py-1">
-      <summary className="cursor-pointer text-muted">
-        {tr("console.care.care.messages.editHistory", { count: m.revisions.length })}
-      </summary>
+    <InlineDisclosure
+      className="type-small rounded-control border border-border bg-background px-2 py-1"
+      label={tr("console.care.care.messages.editHistory", { count: m.revisions.length })}
+    >
       <ol className="mt-1 space-y-1">
         {m.revisions.map((r, i) => (
           <li key={`${r.at}-${i}`}>
@@ -810,7 +811,7 @@ function EditHistory({ m }: { m: MessageView }) {
           </li>
         ))}
       </ol>
-    </details>
+    </InlineDisclosure>
   );
 }
 

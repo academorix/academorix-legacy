@@ -42,7 +42,7 @@ export function StoryStrip() {
                     })
                   : t("console.community.story.openSeen", { audience: g.audience.label })
               }
-              className="flex w-20 flex-col items-center gap-1 rounded-control p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="flex w-20 flex-col items-center gap-1 rounded-control p-1 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               type="button"
               onClick={() => setOpen(g)}
             >

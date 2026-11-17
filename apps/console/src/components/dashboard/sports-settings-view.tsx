@@ -195,7 +195,7 @@ function SportListItem({
       <button
         aria-current={selected ? "true" : undefined}
         aria-label={row.name}
-        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onPick}
       >

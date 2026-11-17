@@ -1,3 +1,4 @@
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useReport, useReportCatalog, useSaveReport, useSavedReports } from "@academorix/api/react";
 import {
@@ -178,14 +179,16 @@ export function ReportView() {
             </KpiStrip>
             <Panel title={r.title}>
               <ReportChart currency={currency} data={r.data} />
-              <details className="mt-4 type-small" open={r.data.key === "enrollment_funnel"}>
-                <summary className="type-small cursor-pointer text-muted select-none print:hidden">
-                  {t("console.ops.reports.showAsTable")}
-                </summary>
+              <InlineDisclosure
+                className="mt-4 type-small"
+                defaultExpanded={r.data.key === "enrollment_funnel"}
+                label={t("console.ops.reports.showAsTable")}
+                triggerClassName="text-muted print:hidden"
+              >
                 <div className="mt-2">
                   <ReportDataTable caption={r.title} table={r.table} />
                 </div>
-              </details>
+              </InlineDisclosure>
             </Panel>
             {r.data.key === "arrears" ? (
               <Panel

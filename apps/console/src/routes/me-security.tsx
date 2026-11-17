@@ -612,7 +612,7 @@ function SessionsCard() {
             return (
               <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
                   onClick={() => setSelected(s.sessionId)}
                 >

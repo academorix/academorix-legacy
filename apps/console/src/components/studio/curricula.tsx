@@ -166,7 +166,7 @@ export function CurriculaRoute() {
               <Card key={c.id} className="p-0">
                 <button
                   aria-pressed={openId === c.id}
-                  className="w-full rounded-control p-4 text-start focus-visible:outline-2 data-[open=true]:bg-surface-secondary"
+                  className="w-full rounded-control p-4 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus data-[open=true]:bg-surface-secondary"
                   data-open={openId === c.id}
                   type="button"
                   onClick={() => setOpenId(c.id)}

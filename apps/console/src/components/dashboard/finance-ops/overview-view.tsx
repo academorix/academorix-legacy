@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { StatusChip } from "@/components/platform/status";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
@@ -752,11 +753,8 @@ function PnlTable({
   );
   if (visible) return table;
   return (
-    <details className="mt-2 type-small">
-      <summary className="type-small cursor-pointer text-muted select-none">
-        {t("console.finance.overview.showTable")}
-      </summary>
+    <InlineDisclosure className="mt-2 type-small" label={t("console.finance.overview.showTable")}>
       {table}
-    </details>
+    </InlineDisclosure>
   );
 }

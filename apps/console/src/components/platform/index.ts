@@ -59,7 +59,7 @@ export {
 } from "./choice-cards";
 export { MultiChoiceCards, type MultiChoiceOption } from "./multi-choice-cards";
 export { SwatchPicker } from "./swatch-picker";
-export { DisclosureSection } from "./disclosure-section";
+export { DisclosureSection, InlineDisclosure } from "./disclosure-section";
 export { StepProgress, type StepProgressStatus, type StepProgressStep } from "./step-progress";
 export {
   AttentionChip,

@@ -15,6 +15,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -242,14 +243,14 @@ export function ChartWithTable({
   return (
     <div>
       {chart}
-      <details className="mt-3 type-small print:hidden">
-        <summary className="type-small cursor-pointer text-muted select-none">
-          {t("console.ops.reports.showAsTable")}
-        </summary>
+      <InlineDisclosure
+        className="mt-3 type-small print:hidden"
+        label={t("console.ops.reports.showAsTable")}
+      >
         <div className="mt-2">
           <ReportDataTable caption={caption} table={table} />
         </div>
-      </details>
+      </InlineDisclosure>
     </div>
   );
 }

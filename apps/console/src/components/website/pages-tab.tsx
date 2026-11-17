@@ -161,7 +161,7 @@ function FrameRow({
     <button
       aria-current={isSelected ? "true" : undefined}
       className={clsx(
-        "flex min-h-10 items-center gap-2 rounded-control border bg-surface-secondary px-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus",
+        "flex min-h-10 items-center gap-2 rounded-control border bg-surface-secondary px-2 text-start outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus",
         isSelected ? "border-mark" : "border-transparent",
       )}
       type="button"
@@ -209,7 +209,7 @@ function PageRow({
     >
       <button
         aria-current={isOpen ? "page" : undefined}
-        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-2 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onOpen}
       >

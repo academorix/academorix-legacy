@@ -1565,6 +1565,7 @@ function AthleteCard({
       className={clsx(
         "flex items-start gap-3 px-4 py-3",
         tile && "rounded-surface border border-separator bg-surface",
+        "transition-colors hover:bg-surface-secondary focus-within:bg-surface-secondary",
         isSelected && "bg-surface-secondary",
       )}
     >

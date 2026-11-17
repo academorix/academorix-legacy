@@ -1525,6 +1525,7 @@ const CardRow = React.memo(function CardRow<T>({
       className={clsx(
         "flex items-start gap-3 px-4 py-3",
         tile && "rounded-surface border border-separator bg-surface",
+        onView && "transition-colors hover:bg-surface-secondary focus-within:bg-surface-secondary",
         isSelected && "bg-surface-secondary",
         "[content-visibility:auto] [contain-intrinsic-size:auto_76px]",
       )}

@@ -4,6 +4,7 @@ import { Component, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { reportError } from "@/lib/error-reporting";
+import { InlineDisclosure } from "./disclosure-section";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -39,8 +40,11 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
           <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("console.state.retry")}
         </Button>
-        <details className="type-small text-start">
-          <summary className="cursor-pointer text-muted">{t("console.routeError.details")}</summary>
+        <InlineDisclosure
+          className="type-small text-start"
+          headingLevel={2}
+          label={t("console.routeError.details")}
+        >
           <pre
             className="mt-2 max-h-48 overflow-auto rounded-surface bg-surface-secondary p-3 type-caption"
             dir="ltr"
@@ -48,7 +52,7 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
             {error.message}
             {error.stack ? `\n\n${error.stack}` : ""}
           </pre>
-        </details>
+        </InlineDisclosure>
       </div>
     </div>
   );

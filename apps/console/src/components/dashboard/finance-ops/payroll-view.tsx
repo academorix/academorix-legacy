@@ -1,4 +1,4 @@
-import { ResourceKpis, SummaryTable, Notice } from "@/components/platform";
+import { DisclosureSection, ResourceKpis, SummaryTable, Notice } from "@/components/platform";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { StatusChip } from "@/components/platform/status";
 import { CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
@@ -446,28 +446,31 @@ function PayslipCard({
   const t = useT();
   const m = (n: number) => formatMoney({ amountMinor: n, currency: slip.currency });
   return (
-    <details className="rounded-surface border border-separator">
-      <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2">
-        <span className="min-w-0">
-          <span className="font-semibold">{slip.staff.name}</span>
-          <span className="type-small block text-muted">
-            {slip.staff.title} · {slip.branch.name}
-            {slip.bank
-              ? ` · ${slip.bank.ibanMasked}`
-              : ` · ${t("console.finance.payroll.slip.noBank")}`}
+    <DisclosureSection
+      title={
+        <span className="flex w-full min-w-0 items-center justify-between gap-3">
+          <span className="min-w-0 text-start">
+            <span className="font-semibold">{slip.staff.name}</span>
+            <span className="type-small block text-muted">
+              {slip.staff.title} · {slip.branch.name}
+              {slip.bank
+                ? ` · ${slip.bank.ibanMasked}`
+                : ` · ${t("console.finance.payroll.slip.noBank")}`}
+            </span>
+          </span>
+          <span className="flex items-center gap-2">
+            {slip.warnings.length ? (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
+                tone="warning"
+              />
+            ) : null}
+            <span className="type-data font-semibold">{money(slip.net)}</span>
           </span>
         </span>
-        <span className="flex items-center gap-2">
-          {slip.warnings.length ? (
-            <StatusChip
-              icon={TriangleExclamation}
-              label={t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
-              tone="warning"
-            />
-          ) : null}
-          <span className="type-data font-semibold">{money(slip.net)}</span>
-        </span>
-      </summary>
+      }
+    >
       <div className="space-y-3 border-t border-separator px-3 py-3">
         <SummaryTable
           caption={t("console.finance.payroll.slip.caption", { name: slip.staff.name })}
@@ -561,7 +564,7 @@ function PayslipCard({
           </ul>
         ) : null}
       </div>
-    </details>
+    </DisclosureSection>
   );
 }
 

@@ -264,7 +264,7 @@ function LegacyConnectorsPage() {
                   ) : (
                     <button
                       aria-label={t("console.settings.connectors.open", { name: c.name })}
-                      className="flex h-full w-full flex-col gap-2 rounded-inherit p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="flex h-full w-full flex-col gap-2 rounded-inherit p-4 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
                       type="button"
                       onClick={() => void navigate(`/settings/integrations/${c.id}`)}
                     >

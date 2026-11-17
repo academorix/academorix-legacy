@@ -111,7 +111,7 @@ export function SettingsPageHeader({
               ) : null}
               {openHelp ? (
                 <button
-                  className="rounded-control text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="rounded-control text-link underline outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-focus"
                   type="button"
                   onClick={() => openHelp({ page: help })}
                 >

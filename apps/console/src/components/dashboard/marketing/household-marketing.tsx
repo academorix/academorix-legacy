@@ -22,6 +22,7 @@ import { useNavigate } from "react-router";
 
 import { useCanOpen } from "@/lib/access";
 import { useI18n, useT } from "@/lib/i18n";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { notify } from "@/components/platform/notify";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -243,10 +244,11 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       )}
 
       {view.history.length ? (
-        <details className="type-small">
-          <summary className="cursor-pointer font-medium">
-            {t("marketing.consent.history", { count: view.history.length })}
-          </summary>
+        <InlineDisclosure
+          className="type-small"
+          label={t("marketing.consent.history", { count: view.history.length })}
+          triggerClassName="font-medium"
+        >
           <ol className="mt-2 space-y-1.5">
             {view.history.map((h) => (
               <li key={h.id} className="type-small">
@@ -262,7 +264,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
               </li>
             ))}
           </ol>
-        </details>
+        </InlineDisclosure>
       ) : null}
     </div>
   );

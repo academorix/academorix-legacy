@@ -231,7 +231,7 @@ function SectionRow({
       )}
       <button
         aria-current={isSelected ? "true" : undefined}
-        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-control px-1 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onSelect}
       >

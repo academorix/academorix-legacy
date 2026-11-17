@@ -53,3 +53,45 @@ export function DisclosureSection({
     </Disclosure>
   );
 }
+
+/*
+ * InlineDisclosure — a quiet "Show as table" style toggle: a text trigger with a turning chevron
+ * and the content under it, no border. Replaces the raw `<details>/<summary>`: HeroUI
+ * `Disclosure` gives the real button (`aria-expanded`, `aria-controls`), the focus ring and the
+ * keyboard handling. Controlled or `defaultExpanded`.
+ */
+export function InlineDisclosure({
+  label,
+  defaultExpanded,
+  headingLevel = 3,
+  triggerClassName,
+  children,
+  className,
+}: {
+  label: ReactNode;
+  defaultExpanded?: boolean;
+  headingLevel?: 2 | 3 | 4;
+  /** Extra classes for the trigger text (colour, weight). Defaults to muted. */
+  triggerClassName?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Disclosure className={className} defaultExpanded={defaultExpanded}>
+      <Disclosure.Heading level={headingLevel}>
+        <Disclosure.Trigger
+          className={clsx(
+            "inline-flex min-h-6 items-center gap-1 rounded-control type-small hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus",
+            triggerClassName ?? "text-muted",
+          )}
+        >
+          <Disclosure.Indicator className="ms-0 size-3.5" />
+          {label}
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="p-0">{children}</Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
+  );
+}

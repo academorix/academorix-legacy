@@ -37,6 +37,7 @@ export const CHECKS = [
   { id: "flag-expiry", module: "./checks/flag-expiry.mjs" },
   { id: "id-types", module: "./checks/id-types.mjs" },
   { id: "measures", module: "./checks/measures.mjs" },
+  { id: "product-boundaries", module: "./checks/product-boundaries.mjs" },
   { id: "queries-guard", command: ["node", "tools/scripts/guard-queries.mjs"] },
   { id: "service-shape", module: "./checks/service-shape.mjs" },
   { id: "structure", command: ["node", "tools/scripts/check-package-shape.mjs"] },

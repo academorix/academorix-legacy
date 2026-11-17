@@ -29,6 +29,7 @@
     "docs/api/*.json",
     "docs/privacy/*.json",
     "policy/cast-baseline.json",
+    "policy/product-crossings-baseline.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
     "apps/console/index.html",

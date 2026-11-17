@@ -1,0 +1,20 @@
+{
+  "$comment": [
+    "Input of tools/scripts/product-boundaries.mjs (platform foundations, F12 part b): which product owns a",
+    "path inside a deploy unit. This is the INTERIM map until the move gives each product its own folder",
+    "(services/<product>, packages/<product>, see PRODUCT-BOUNDARIES.md section 5): services/ is one unit,",
+    "so its runway file cannot say which folder is Venue or Vision. A `product` key in a unit's runway file",
+    "wins where both exist. A path in no area, and in no unit with a product, is the kernel and Academorix core.",
+    "Longest prefix wins. Every product named here must be in the root runway file's `products` list (rule P2)."
+  ],
+  "version": 1,
+  "areas": [
+    { "prefix": "services/academy/facilities", "product": "venue" },
+    { "prefix": "packages/academorix/venue", "product": "venue" },
+    { "prefix": "services/coaching/video-analysis", "product": "vision" },
+    { "prefix": "workers/video-analysis", "product": "vision" },
+    { "prefix": "infra/video-analysis", "product": "vision" },
+    { "prefix": "apps/oversight", "product": "oversight" },
+    { "prefix": "packages/academorix/oversight-api", "product": "oversight" }
+  ]
+}

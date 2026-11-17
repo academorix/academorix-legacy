@@ -1,0 +1,165 @@
+{
+  "$comment": [
+    "Today's product crossings (tools/scripts/product-boundaries.mjs, F12 part b). A crossing listed here is reported as info;",
+    "a crossing not listed is new and a warning. The list may only shrink: fix a crossing, then run",
+    "`node tools/scripts/product-boundaries.mjs --write-baseline`. Never add a row by hand to hide a new crossing."
+  ],
+  "version": 1,
+  "crossings": [
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/describe-model.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/describe-panel.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/editor-aside.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/editor-library.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/editor-plan.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/kind-label.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/place.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/properties-panel.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/types.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/underlay-panel.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/use-venue-describe.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/use-venue-editor.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/editor/venue-editor-view.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/live-3d-pane.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/live-3d-pane.tsx",
+      "target": "venue:packages/academorix/venue/scene"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/live-aside.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/live-list.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/live-state.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/venue-live-view.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/live/venue-live-view.tsx",
+      "target": "venue:packages/academorix/venue/scene"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/venue-3d-pane.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/venue-3d-pane.tsx",
+      "target": "venue:packages/academorix/venue/scene"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/venue-bench-view.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/venue-bench-view.tsx",
+      "target": "venue:packages/academorix/venue/scene"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "apps/console/src/components/dashboard/venue/venue-plan.tsx",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "packages/academorix/api/src/facilities.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "services/platform/settings/definitions.ts",
+      "target": "venue:services/academy/facilities/settings-definitions"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "services/platform/settings/definitions.ts",
+      "target": "vision:services/coaching/video-analysis/settings-definitions"
+    },
+    {
+      "rule": "core-imports-product",
+      "path": "services/platform/tenancy/demo-world-operations.ts",
+      "target": "venue:packages/academorix/venue"
+    },
+    {
+      "rule": "payment-outside-seam",
+      "path": "services/money/commerce/api-connect.ts",
+      "target": "stripe-http"
+    },
+    {
+      "rule": "payment-outside-seam",
+      "path": "services/platform/tenancy/billing-provider.ts",
+      "target": "stripe-http"
+    }
+  ]
+}

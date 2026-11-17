@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { getOrm } from "./orm";
 import { PROVIDERS } from "./provider-catalogue";
 import { codeCeiling } from "./status-rule";
+import { isTestKey } from "./test-world";
 
 /** The ten sports with an `#ai-and-analysis` topic chip on their page (seeded Coming by migration 1). */
 const SPORTS = [
@@ -106,10 +107,18 @@ describe("website migrations", () => {
     await withGlobal(await getOrm(), async (em) => {
       const c = em.getConnection();
       const providers = await c.execute<{ key: string }[]>(`SELECT key FROM website_providers`);
-      expect(providers.map((p) => p.key).sort()).toEqual(PROVIDERS.map((p) => p.key).sort());
-      const chips = await c.execute<{ key: string; status: string }[]>(
-        `SELECT key, status FROM website_status_chips`,
-      );
+      // Test-only rows (zz-test-...) of other files come and go while this runs; the seeded ones are read.
+      expect(
+        providers
+          .map((p) => p.key)
+          .filter((k) => !isTestKey(k))
+          .sort(),
+      ).toEqual(PROVIDERS.map((p) => p.key).sort());
+      const chips = (
+        await c.execute<{ key: string; status: string }[]>(
+          `SELECT key, status FROM website_status_chips`,
+        )
+      ).filter((chip) => !isTestKey(chip.key));
       expect(chips.length).toBeGreaterThan(40);
       for (const chip of chips)
         if (codeCeiling(chip.key) === "coming") expect(chip.status, chip.key).toBe("coming");

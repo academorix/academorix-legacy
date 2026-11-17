@@ -10,7 +10,13 @@ import { LOCALES } from "./content-rule";
 import { fakeContent, resetFakeContent, type ContentStore } from "./content-store";
 import type { NavDoc } from "./content-structure";
 import { getOrm } from "./orm";
-import { REASON, restoreChip, websiteWorld, type WebsiteWorld } from "./test-world";
+import {
+  REASON,
+  deleteTestChip,
+  insertTestChip,
+  websiteWorld,
+  type WebsiteWorld,
+} from "./test-world";
 
 /*
  * The content bridge (Pages, Page detail, Structure, Redirects, Activity, fallbacks), on the in-memory
@@ -1005,23 +1011,24 @@ describe("website content bridge", () => {
     });
 
     it("includes what the other parts of the website service recorded (status, promotions...)", async () => {
+      // A chip of this test's own: the seeded Shop chip is read by other files in parallel.
+      const key = await insertTestChip("activity", "live", "page");
       try {
         await website.setWebsiteStatus(
-          { key: "/product/shop", status: "coming", reason: REASON, idempotencyKey: idem() },
+          { key, status: "coming", reason: REASON, idempotencyKey: idem() },
           { authData: W.a },
         );
         const act = await website.websiteActivity(
           { type: "status", since: "24h" },
           { authData: W.reader },
         );
-        expect(act.entries[0]).toMatchObject({
+        expect(act.entries.find((e) => e.subject === key)).toMatchObject({
           type: "status",
-          subject: "/product/shop",
+          subject: key,
           action: "set",
         });
       } finally {
-        // The chip is seeded Live (migration 5); other test files read the seed.
-        await restoreChip("/product/shop", "live");
+        await deleteTestChip(key);
       }
     });
 

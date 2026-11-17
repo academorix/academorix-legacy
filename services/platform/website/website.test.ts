@@ -1,15 +1,19 @@
-import { CODE_CATALOGUE_BOOK, offerPriceFor } from "@academorix/domain";
+import { ADD_ONS, CODE_CATALOGUE_BOOK, offerPriceFor } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { support, tenancy, website } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { formatFixed } from "./catalogue-wire";
+import { ADD_ON_CHIPS, OWNER_LIVE_OVERRIDES } from "./status-rule";
 import {
   REASON,
+  deleteTestChip,
+  insertTestChip,
+  isTestKey,
   isoFromNow,
   outcome,
-  restoreResendProvider,
   websiteWorld,
+  withTestProvider,
   type WebsiteWorld,
 } from "./test-world";
 
@@ -17,6 +21,10 @@ import {
  * Website control, Encore tests: the operator capability, the two-operator rule, step-up, the
  * promotions state machine, one live bar per page, placeholders on the public endpoint, status chips,
  * providers, public shapes (no operator ids) and the operator trail.
+ *
+ * Encore runs the test files in parallel on one database, so no test here edits a seeded row: the
+ * tests that change a chip use a chip of their own (`insertTestChip`) and the tests that edit a provider
+ * use a test-only provider (`withTestProvider`), both removed at the end. The seeded rows are only read.
  */
 
 const NOT_FOUND = "not_found/website_not_found";
@@ -579,65 +587,81 @@ describe("website control", () => {
         status: "beta_invite",
         note: {},
       });
-      expect(pub.statuses).toHaveLength(statuses.length);
+      // Test-only chips (other files, other tests) come and go while this runs: compare the seeded ones.
+      expect(pub.statuses.filter((c) => !isTestKey(c.key))).toHaveLength(
+        statuses.filter((c) => !isTestKey(c.key)).length,
+      );
       expect(JSON.stringify(pub)).not.toMatch(/changedBy|reason/);
     });
 
     it("setting a chip needs `website`, a fresh factor and a reason; the history keeps who and why", async () => {
-      const set = (a = W.a, over: Record<string, unknown> = {}) =>
-        website.setWebsiteStatus(
-          {
-            idempotencyKey: idem(),
-            key: "/oversight",
-            status: "beta_invite",
-            reason: REASON,
-            ...over,
-          },
-          { authData: a },
+      // A chip of this test's own: the seeded chips are never edited (parallel files read them).
+      const key = await insertTestChip("set", "beta_invite");
+      try {
+        const set = (a = W.a, over: Record<string, unknown> = {}) =>
+          website.setWebsiteStatus(
+            { idempotencyKey: idem(), key, status: "beta_invite", reason: REASON, ...over },
+            { authData: a },
+          );
+        expect(await outcome(set(W.stale))).toBe(STEP_UP);
+        expect(await outcome(set(W.a, { reason: "no" }))).toBe(
+          "invalid_argument/operator_reason_must_be_characters",
         );
-      expect(await outcome(set(W.stale))).toBe(STEP_UP);
-      expect(await outcome(set(W.a, { reason: "no" }))).toBe(
-        "invalid_argument/operator_reason_must_be_characters",
-      );
-      expect(await outcome(set(W.a, { status: "ready" }))).toBe(
-        "invalid_argument/website_status_invalid",
-      );
-      expect(await outcome(set(W.a, { key: "/nope" }))).toBe(NOT_FOUND);
-      expect(await outcome(set(W.a, { notes: { en: "x".repeat(201) } }))).toBe(
-        "invalid_argument/website_status_invalid",
-      );
-      const r = await set(W.a, {
-        status: "live",
-        notes: { en: "Open to every authority", ar: "مفتوح" },
-        reason: "Oversight opened to all authorities",
-      });
-      expect(r.status).toBe("live");
-      expect(r.changedBy).toBe(W.a.userID);
-      expect(
-        (await website.publicWebsiteStatuses()).statuses.find((s) => s.key === "/oversight")!.note
-          .en,
-      ).toBe("Open to every authority");
-      const h = await website.websiteStatusHistory({ key: "/oversight" }, { authData: W.reader });
-      expect(h.changes[0]).toMatchObject({
-        action: "set",
-        from: "beta_invite",
-        to: "live",
-        reason: "Oversight opened to all authorities",
-        fields: ["status", "notes"],
-      });
-      expect(JSON.stringify(h)).not.toContain("Open to every authority");
-      await set(W.a, { reason: "Back to beta by invitation as before", notes: {} });
+        expect(await outcome(set(W.a, { status: "ready" }))).toBe(
+          "invalid_argument/website_status_invalid",
+        );
+        expect(await outcome(set(W.a, { key: "/nope" }))).toBe(NOT_FOUND);
+        expect(await outcome(set(W.a, { notes: { en: "x".repeat(201) } }))).toBe(
+          "invalid_argument/website_status_invalid",
+        );
+        const r = await set(W.a, {
+          status: "live",
+          notes: { en: "Open to every authority", ar: "مفتوح" },
+          reason: "Oversight opened to all authorities",
+        });
+        expect(r.status).toBe("live");
+        expect(r.changedBy).toBe(W.a.userID);
+        expect(
+          (await website.publicWebsiteStatuses()).statuses.find((s) => s.key === key)!.note.en,
+        ).toBe("Open to every authority");
+        const h = await website.websiteStatusHistory({ key }, { authData: W.reader });
+        expect(h.changes[0]).toMatchObject({
+          action: "set",
+          from: "beta_invite",
+          to: "live",
+          reason: "Oversight opened to all authorities",
+          fields: ["status", "notes"],
+        });
+        expect(JSON.stringify(h)).not.toContain("Open to every authority");
+      } finally {
+        await deleteTestChip(key);
+      }
     });
 
-    // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
-    // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
-    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one, so OWNER_LIVE_OVERRIDES takes each
-    // one out of the ceiling and no real chip is refused today. The refusal itself is proven on pure
-    // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
-    // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
-    // the status is put back to the seeded Live at the end.
-    it("an operator may set an owner-overridden add-on chip Live, because no ceiling applies to it", async () => {
-      const key = "/product/marketing#ads";
+    // The wiring from the rule to the error code (status.ts): a chip whose add-on the code marks as not
+    // built can only be Coming, and the endpoint answers failed_precondition/website_status_not_built and
+    // leaves the stored status alone. Every real add-on chip is an owner override today, so no real chip
+    // is refused; this test gives a chip of its own a ceiling the same way the real ones get theirs: its
+    // key is added to ADD_ON_CHIPS (in this file's copy of the module) for a priced add-on the code does
+    // not sell yet. The rule itself is proven on pure inputs in status-rule.test.ts.
+    describe("a chip with a code ceiling", () => {
+      const NOT_BUILT = "failed_precondition/website_status_not_built";
+      const notSold = Object.entries(ADD_ONS).find(
+        ([, a]) => a.launchState === "soon" || a.launchState === "after_launch",
+      )?.[0];
+      const chips = ADD_ON_CHIPS as Record<string, string>;
+      const overrides = OWNER_LIVE_OVERRIDES as Record<string, { addOn: string | null }>;
+      let key: string;
+      beforeAll(async () => {
+        if (!notSold) throw new Error("the price book has no add-on that is not on sale");
+        key = await insertTestChip("ceiling", "coming");
+        chips[key] = notSold;
+      });
+      afterAll(async () => {
+        delete chips[key];
+        delete overrides[key];
+        await deleteTestChip(key);
+      });
       const set = (status: "live" | "beta_invite" | "coming") =>
         outcome(
           website.setWebsiteStatus(
@@ -645,21 +669,48 @@ describe("website control", () => {
             { authData: W.a },
           ),
         );
-      const { statuses } = await website.websiteStatuses({ authData: W.reader });
-      expect(statuses.find((c) => c.key === key)?.codeCeiling).toBeNull();
-      try {
+      const stored = async () =>
+        (await website.websiteStatuses({ authData: W.reader })).statuses.find(
+          (c) => c.key === key,
+        )!;
+
+      it("is refused Live and Beta with failed_precondition/website_status_not_built, and the stored status does not change", async () => {
+        expect((await stored()).codeCeiling).toBe("coming");
+        expect(await set("live")).toBe(NOT_BUILT);
+        expect(await set("beta_invite")).toBe(NOT_BUILT);
+        const after = await stored();
+        expect(after.status).toBe("coming");
+        expect(after.changedBy).toBeNull();
+        expect(
+          (await website.websiteStatusHistory({ key }, { authData: W.reader })).changes,
+        ).toHaveLength(0);
+        // Coming is always allowed.
         expect(await set("coming")).toBe("ok");
+      });
+
+      it("an owner override takes the ceiling away: the same chip then accepts every status", async () => {
+        overrides[key] = { addOn: notSold! };
+        expect((await stored()).codeCeiling).toBeNull();
         expect(await set("beta_invite")).toBe("ok");
         expect(await set("live")).toBe("ok");
-      } finally {
-        await set("live");
-      }
+        expect((await stored()).status).toBe("live");
+      });
     });
   });
 
   describe("providers", () => {
-    // The editing test sets Resend's location and wording; put the seeded row back for other files.
-    afterAll(restoreResendProvider);
+    // The editing tests use test-only providers (never a seeded row), unregistered and deleted at the end.
+    const edited = withTestProvider("edit");
+    // A provider the code locks as a subprocessor, through the same SUBPROCESSOR_FROM_CODE path as Unifonic.
+    const locked = withTestProvider("locked", {
+      value: true,
+      lock: "from_code",
+      evidence: "Test evidence: managed account",
+    });
+    afterAll(async () => {
+      await edited.cleanup();
+      await locked.cleanup();
+    });
 
     it("lists the product status from the code (locked) and the gaps against the owner's rules", async () => {
       const r = await website.websiteProviders({ authData: W.reader });
@@ -717,7 +768,7 @@ describe("website control", () => {
     it("editing site fields: wording, show on site, subprocessor facts; the product status cannot be written", async () => {
       const set = (over: Record<string, unknown>, a = W.a) =>
         website.setWebsiteProvider(
-          { idempotencyKey: idem(), key: "resend", reason: REASON, ...over },
+          { idempotencyKey: idem(), key: edited.key, reason: REASON, ...over },
           { authData: a },
         );
       expect(await outcome(set({ showOnSite: true }, W.stale))).toBe(STEP_UP);
@@ -725,16 +776,21 @@ describe("website control", () => {
       expect(await outcome(set({ wording: { en: "x".repeat(81) } }))).toBe(
         "invalid_argument/website_provider_invalid",
       );
-      // Resend is a subprocessor with no location in the seed: clearing the location is refused.
-      expect(await outcome(set({ processingLocation: "" }))).toBe(
-        "invalid_argument/website_provider_invalid",
-      );
+      // A subprocessor needs a processing location: clearing it is refused.
+      expect(
+        await outcome(
+          set({ subprocessor: true, processingLocation: "", purpose: { en: "Sends email" } }),
+        ),
+      ).toBe("invalid_argument/website_provider_invalid");
       const r = await set({
+        showOnSite: true,
         wording: { en: "Resend", ar: "ريسند" },
+        subprocessor: true,
         processingLocation: "United States",
+        purpose: { en: "Sends email" },
       });
       expect(r.processingLocation).toBe("United States");
-      expect(r.productStatus).toBe("live"); // from the code (Resend is our own provider), untouched
+      expect(r.productStatus).toBe("live"); // from the code (the test provider declares live), untouched
       expect(r.changedBy).toBe(W.a.userID);
       expect(
         await outcome(
@@ -744,10 +800,36 @@ describe("website control", () => {
           ),
         ),
       ).toBe(NOT_FOUND);
-      const h = await website.websiteProviderHistory({ key: "resend" }, { authData: W.a });
+      const h = await website.websiteProviderHistory({ key: edited.key }, { authData: W.a });
       expect(h.changes[0]!.fields).toEqual(
         expect.arrayContaining(["wording", "processingLocation"]),
       );
+    });
+
+    it("a provider the code locks as a subprocessor keeps its flag: refused, and the row does not change", async () => {
+      const set = (subprocessor: boolean) =>
+        website.setWebsiteProvider(
+          {
+            idempotencyKey: idem(),
+            key: locked.key,
+            reason: REASON,
+            subprocessor,
+            processingLocation: "UAE",
+            purpose: { en: "Support chat" },
+          },
+          { authData: W.a },
+        );
+      expect(await outcome(set(false))).toBe("invalid_argument/website_provider_invalid");
+      const row = (await website.websiteProviders({ authData: W.reader })).providers.find(
+        (p) => p.key === locked.key,
+      )!;
+      expect(row).toMatchObject({
+        subprocessor: true,
+        subprocessorLock: "from_code",
+        processingLocation: null,
+        changedBy: null,
+      });
+      expect(await outcome(set(true))).toBe("ok");
     });
 
     it("a locked subprocessor flag cannot be changed (Unifonic and Twilio are subprocessors), and there is no intercom provider", async () => {
@@ -791,9 +873,10 @@ describe("website control", () => {
         expect(all.some((p) => p.key === hidden)).toBe(false);
       expect(all.find((p) => p.key === "stripe")!.status).toBe("live");
       expect(all.find((p) => p.key === "quickbooks")!.status).toBe("coming");
-      const resend = all.find((p) => p.key === "resend")!;
-      expect(resend.wording.ar).toBe("ريسند");
-      expect(resend.wording.ru).toBe("Resend");
+      // The wording edited above, on the test-only provider.
+      const shown = all.find((p) => p.key === edited.key)!;
+      expect(shown.wording.ar).toBe("ريسند");
+      expect(shown.wording.ru).toBe("Resend");
       expect(all.some((p) => p.key === "intercom")).toBe(false);
       expect(JSON.stringify(pub)).not.toMatch(/changedBy|changedAt|reason/);
       expect(JSON.stringify(pub)).not.toContain(W.a.userID);

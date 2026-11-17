@@ -17,6 +17,7 @@ import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
+import { VideoReviewEntry } from "@/components/video/review-entry";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -77,6 +78,7 @@ export default function MatchSummaryScreen() {
               eyebrow={mine[0]?.teamName ?? t("mobile.match.summary.title")}
               title={t("mobile.match.summary.poster")}
             />
+            {r.canApprove ? <VideoReviewEntry fixtureId={fixtureId} /> : null}
             {r.canApprove ? (
               <Rise index={1}>
                 <Card className="gap-3">

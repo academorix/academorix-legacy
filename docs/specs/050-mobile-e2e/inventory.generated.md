@@ -54,7 +54,7 @@
 | `/community/share` | CommunityHome, CommunityPost | community | CreatePost, SetReaction |
 | `/community/story` | CommunityFollows, CommunityHome, CommunityStories, ViewStory | community | DeletePost, SetBlock, SetFollow, SetReaction |
 | `/community` | CommunityFeed, CommunityFollows, CommunityHome, CommunityStories, LiveSessions | community | DeletePost, SetBlock, SetFollow, SetReaction |
-| `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture, Flag | competition | CancelFixture, CreateShareLink |
+| `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture, Flag, VideoMatches | competition | CancelFixture, CreateShareLink |
 | `/competition/ladders/[ladderId]` | ChallengeLadderPlayer, Ladder, WithdrawLadderChallenge | competition | — |
 | `/competition/ladders` | Ladders | competition | — |
 | `/competition/table/[competitionId]` | Competition | competition | — |
@@ -109,7 +109,7 @@
 | `/match/[fixtureId]/highlights` | FixtureHighlights, Flag, PlayHighlight | competition | — |
 | `/match/[fixtureId]/live` | EffectiveSettings, Flag, MatchLive, StaffPhoto | competition | SaveSetting |
 | `/match/[fixtureId]/mode` | AssistantRun, Fixture, Flag, MatchEventLog, StaffPhoto, SyncMatchEvents, VoidMatchEvent | competition | ConfirmFullTime |
-| `/match/[fixtureId]/summary` | DiscardMatchReport, Flag, GenerateMatchReports, MatchReports | competition | ApproveMatchReport |
+| `/match/[fixtureId]/summary` | DiscardMatchReport, Flag, GenerateMatchReports, MatchReports, VideoMatches | competition | ApproveMatchReport |
 | `/match/[fixtureId]/video-results` | AssistantAvailability, Flag, MatchCalibration, MatchIdentities, MatchMoment, OpenMomentInStudio, StaffPhoto, VideoMatches | competition | SetTrackIdentity |
 | `/match/[fixtureId]/video-summary` | Flag, StaffPhoto, VideoSummary | competition | — |
 | `/match/highlights-queue` | Flag, HighlightQueue, HighlightReview, PlayHighlight, StaffPhoto | competition | ApproveHighlight, RejectHighlight |

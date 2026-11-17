@@ -18,6 +18,7 @@ import { useToast } from "@/lib/toast";
 import { MatchShare } from "@/components/competition/match-share";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { HeroPoster } from "@/components/ui/hero-poster";
+import { VideoReviewEntry } from "@/components/video/review-entry";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -54,6 +55,7 @@ export default function FixtureScreen() {
                 : f.competitionName
             }
           />
+          {f.canManage ? <VideoReviewEntry fixtureId={f.id} /> : null}
           <Rise index={1} className="gap-3">
             {f.venue ? (
               <View className="flex-row items-center gap-2 px-1">

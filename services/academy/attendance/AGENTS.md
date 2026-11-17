@@ -43,6 +43,22 @@
   and session for staff. A mark without `recordedAt` keeps last-write-wins.
 - Consumes `session-changed` from scheduling to create/update sheets.
 
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs academy/attendance` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `audit-publish.ts`, `support-recorder.ts` and `erasure.ts`; `--check` exits 1 when one is stale, missing or edited by
+  hand. **Never edit those seven files**: change the declaration and run the command.
+- No endpoint is generated: all 24 `api(` exports stay hand-written where they are (`api.ts`, `credentials.ts`,
+  `history-import.ts`, `missed.ts`, `demo-data.ts`, `demo-purge.ts`) and are listed under `handWritten`, so a new
+  undeclared endpoint fails `--check`. Why: the register and credential writes use `durable()` (a row of this service's
+  own database, taken under an advisory lock and committed with the write; replays work for days), not the cache
+  `idempotent()` the wrapper writes; they read scheduling / people / settings BEFORE the key is looked at and decide the
+  permission from what scheduling answered; and `services/lib/read-only.test.ts` pins the file of each tagged endpoint.
+  `order.test.ts` pins the order of the writes, the topics and the audit lines.
+- The topics and their payload types stay in `events.ts`. The gate tap debounce keyspace (`attendance/tap/...`) lives in
+  `tap-debounce.ts`, not in the generated `cache.ts`, which holds only `idempotencyStore`.
+
 ## PII
 
 | Data                                                         | Table                  | Class    | Notes                                                                                                                                                                                                                                            |

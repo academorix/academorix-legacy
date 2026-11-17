@@ -7,13 +7,19 @@ import { posix } from "node:path";
 import { finding } from "../findings.mjs";
 import {
   ACTION_KEYS,
+  AFTER_COMMIT_KEYS,
   AUDIT_KEYS,
+  BEFORE_KEYS,
   DATABASE_ACCESS,
+  DURATION,
+  ERASURE_KEYS,
+  FINISH_KEYS,
   FORBIDDEN_REQUEST_FIELDS,
   GENERATOR_VERSION,
   GLOBAL_TYPES,
   HTTP_KEYS,
   HTTP_METHODS,
+  HTTP_TAGS,
   IDEMPOTENCY_KEYS,
   IMPERSONATION_TOKEN,
   MIDDLEWARES,
@@ -466,7 +472,32 @@ export function validateDeclaration(d, ctx) {
       no("shape", "erasure", 'erasure must be { mode: "standard", summary } or { mode: "hand" }');
     else if (e.mode === "standard" && (!isStr(e.summary) || e.summary.includes("*/")))
       no("shape", "erasure.summary", "erasure.summary must be the block comment text");
+    // an unknown key is refused: it would be ignored by the writer, and a service would believe it
+    // had declared something. `name`: the word reported to tenancy and the subscription's prefix when
+    // it is not the Encore service name (front-desk reports "front-desk", its service is "frontdesk").
+    if (isObj(e)) {
+      for (const k of Object.keys(e))
+        if (!ERASURE_KEYS.includes(k))
+          no("shape", `erasure.${k}`, `erasure.${k} cannot be declared`);
+      if (
+        e.name !== undefined &&
+        (e.mode !== "standard" || !isStr(e.name) || !/^[a-z][a-z0-9-]*$/.test(e.name))
+      )
+        no(
+          "shape",
+          "erasure.name",
+          'erasure.name is a lower-case word (dashes allowed) and goes with mode "standard"',
+        );
+    }
   }
+
+  // edgeProof: the block that registers the proof of the client IP our own Workers forward
+  if (d.edgeProof !== undefined && d.edgeProof !== true)
+    no(
+      "shape",
+      "edgeProof",
+      "edgeProof is true or absent (the block names the secret EdgeWorkerSharedSecret and never a value)",
+    );
 
   // gate (A): a named function the wrapper calls first, before the session is read
   if (d.gate !== undefined) {
@@ -546,18 +577,32 @@ export function validateDeclaration(d, ctx) {
         if (!isStr(s.name) || !isStr(s.export)) no("shape", p, "name and export are required");
         checkRef(`${p}.topic`, s.topic, ["export", "file"], ["export", "file"]);
         checkRef(`${p}.handler`, s.handler, ["export", "file"], ["export", "file"]);
-        // `retryPolicy: { maxRetries }`: written as `new Subscription(..., { retryPolicy })`; the
-        // surface reads it, so a subscription that sets it today must declare it.
+        // `retryPolicy: { minBackoff?, maxBackoff?, maxRetries }`: written as `new Subscription(...,
+        // { retryPolicy })` in that order; the surface reads it, so a subscription that sets it today
+        // must declare it. The backoffs are durations of one unit ("30s", "10m", "1h").
         if (s.retryPolicy !== undefined) {
           const rp = s.retryPolicy;
           if (!isObj(rp) || Object.keys(rp).some((k) => !RETRY_POLICY_KEYS.includes(k)))
-            no("shape", `${p}.retryPolicy`, "retryPolicy is { maxRetries: <whole number> }");
-          else if (!Number.isInteger(rp.maxRetries) || rp.maxRetries < 0)
             no(
               "shape",
-              `${p}.retryPolicy.maxRetries`,
-              "retryPolicy.maxRetries must be a whole number, 0 or more",
+              `${p}.retryPolicy`,
+              "retryPolicy is { minBackoff?: <duration>, maxBackoff?: <duration>, maxRetries: <whole number> }",
             );
+          else {
+            if (!Number.isInteger(rp.maxRetries) || rp.maxRetries < 0)
+              no(
+                "shape",
+                `${p}.retryPolicy.maxRetries`,
+                "retryPolicy.maxRetries must be a whole number, 0 or more",
+              );
+            for (const k of ["minBackoff", "maxBackoff"])
+              if (rp[k] !== undefined && !(typeof rp[k] === "string" && DURATION.test(rp[k])))
+                no(
+                  "shape",
+                  `${p}.retryPolicy.${k}`,
+                  `retryPolicy.${k} must be a duration such as "30s", "10m" or "1h"`,
+                );
+          }
         }
       });
       (g.crons ?? []).forEach((c, i) => {
@@ -601,13 +646,7 @@ export function validateDeclaration(d, ctx) {
     const allowed = e.kind === "action" ? ACTION_KEYS : QUERY_KEYS;
     for (const k of Object.keys(e))
       if (!allowed.includes(k))
-        no(
-          "shape",
-          `${p}.${k}`,
-          k === "finish"
-            ? `${e.kind} "${e.name}": finish is for a write (it runs inside the replay of an action)`
-            : `${e.kind} "${e.name}": unknown key "${k}"`,
-        );
+        no("shape", `${p}.${k}`, `${e.kind} "${e.name}": unknown key "${k}"`);
     const label = `${e.kind} ${e.name ?? `#${i}`}`;
     if (!isStr(e.name) || !IDENT.test(e.name))
       no("shape", `${p}.name`, `${label}: name must be an identifier`);
@@ -631,6 +670,20 @@ export function validateDeclaration(d, ctx) {
             `${p}.http.${k}`,
             `${label}: http.${k} is refused until a service needs it (then it is added with a test)`,
           );
+      // `tags`: only the three owner-reviewed words, each once; they decide who may call the
+      // endpoint while the academy is read-only or suspended and inside a support session.
+      if (
+        h.tags !== undefined &&
+        (!Array.isArray(h.tags) ||
+          h.tags.length === 0 ||
+          h.tags.some((t) => !HTTP_TAGS.includes(t)) ||
+          new Set(h.tags).size !== h.tags.length)
+      )
+        no(
+          "G4",
+          `${p}.http.tags`,
+          `${label}: http.tags is a non-empty list of ${HTTP_TAGS.join(", ")}, each at most once`,
+        );
       if (h.expose !== true || h.auth !== true)
         no("G4", `${p}.http`, `${label}: only expose: true, auth: true is generated`);
       if (!HTTP_METHODS.includes(h.method))
@@ -665,6 +718,30 @@ export function validateDeclaration(d, ctx) {
         if (!PERMISSION_KEYS.includes(k))
           no("shape", `${p}.permission.${k}`, `${label}: unknown key "${k}" in permission`);
       const sc = perm.scope;
+      // `or`: either of these keys is enough (a read open to two roles); a refusal carries the
+      // service's own stable code of the FIRST key. The check is `can(a, key, null)` for each, so it
+      // goes only with `scope: null` (a grant anywhere in the tree), a query, and no duplicate.
+      if (perm.or !== undefined) {
+        if (
+          !Array.isArray(perm.or) ||
+          perm.or.length === 0 ||
+          perm.or.some((k) => !isStr(k) || !/^[a-z][\w.-]*$/.test(k)) ||
+          new Set([perm.key, ...perm.or]).size !== perm.or.length + 1
+        )
+          no(
+            "shape",
+            `${p}.permission.or`,
+            `${label}: permission.or is a non-empty list of other permission keys, each once`,
+          );
+        if (sc !== null)
+          no(
+            "shape",
+            `${p}.permission.or`,
+            `${label}: permission.or goes with scope: null (the check is a grant anywhere in the tree)`,
+          );
+        if (e.kind !== "query")
+          no("shape", `${p}.permission.or`, `${label}: permission.or is for a read`);
+      }
       // `"anyGranted"`: the permission is held on ANY granted path, answered with the service's
       // own stable code `<service>_missing_permission_<key>` (the wrapper derives both).
       if (sc === SCOPE_ANY_GRANTED) {
@@ -787,13 +864,82 @@ export function validateDeclaration(d, ctx) {
           `${p}.prepare.phase`,
           `${label}: prepare.phase is "beforePermission" or absent (found ${JSON.stringify(e.prepare.phase)})`,
         );
-      if (e.request === null)
-        no("shape", `${p}.prepare`, `${label}: prepare reads the request, but request is null`);
+      // `caller`: the function takes the session's AuthData first, `prepare(a, req)` (`prepare(a)`
+      // when there is no request); `async`: the wrapper awaits it (it may call another service,
+      // which is still before the connection is used). Both are `true` or absent.
+      if (isObj(e.prepare))
+        for (const k of ["caller", "async"])
+          if (e.prepare[k] !== undefined && e.prepare[k] !== true)
+            no("shape", `${p}.prepare.${k}`, `${label}: prepare.${k} is true or absent`);
+      // without `caller` the function reads the request alone, so there must be one
+      if (e.request === null && !(isObj(e.prepare) && e.prepare.caller === true))
+        no(
+          "shape",
+          `${p}.prepare`,
+          `${label}: prepare reads the request, but request is null (a prepare that takes the caller, prepare.caller, may have none)`,
+        );
     }
-    // `finish` (a write only): runs after the transaction and the audit step, inside the replay;
-    // its answer is the response, and it may throw (the transaction has committed by then).
-    if (e.finish !== undefined && e.kind === "action")
-      checkRef(`${p}.finish`, e.finish, ["file", "export"], ["file", "export"]);
+    // `finish`: runs after the transaction closed. A write: after the audit step, inside the
+    // replay, so its answer is the response and may throw (the commit is done, nothing is stored).
+    // A read: after the transaction, outside it (names from other services, filters by scope).
+    // `finish(out)`; `caller` adds the AuthData after it, `request` adds the request after that.
+    if (e.finish !== undefined) {
+      checkRef(`${p}.finish`, e.finish, FINISH_KEYS, ["file", "export"]);
+      if (isObj(e.finish))
+        for (const k of ["caller", "request"])
+          if (e.finish[k] !== undefined && e.finish[k] !== true)
+            no("shape", `${p}.finish.${k}`, `${label}: finish.${k} is true or absent`);
+      if (isObj(e.finish) && e.finish.request === true && e.request === null)
+        no(
+          "shape",
+          `${p}.finish.request`,
+          `${label}: finish.request needs a request, and it has none`,
+        );
+    }
+    // `db: false` (a read only): the handler opens no transaction, so the wrapper writes no `getOrm()`
+    // and no `withTenant`: `handler({ a }, req?, prepared?)`. For a read that never used the database.
+    if (e.db !== undefined) {
+      if (e.kind !== "query" || e.db !== false)
+        no("shape", `${p}.db`, `${label}: db is false on a read, or absent`);
+      else if (e.finish !== undefined)
+        no(
+          "shape",
+          `${p}.db`,
+          `${label}: a read with db: false has no transaction to finish after; drop finish`,
+        );
+    }
+    // `before` (a write only): an async step INSIDE the replay, first, ahead of `getOrm`: a call to
+    // another service whose answer the transaction needs. `before(a, req)`; its answer is the
+    // handler's argument after `prepared`.
+    if (e.before !== undefined && e.kind === "action") {
+      checkRef(`${p}.before`, e.before, BEFORE_KEYS, ["file", "export"]);
+      const helper = isObj(e.before) ? e.before.export : null;
+      if (isStr(helper) && WRAPPER_LOCALS.has(helper))
+        no(
+          "shape",
+          `${p}.before.export`,
+          `${label}: before cannot be called ${helper} (a name the generated wrapper uses)`,
+        );
+    }
+    // `afterCommit` (a write that audits): `afterCommit(a, req, out)` runs after the transaction and
+    // BEFORE the audit line, inside the replay: a publish or a delete that happens between the
+    // commit and the audit today. A write with `audit: null` has no such step to keep.
+    if (e.afterCommit !== undefined && e.kind === "action") {
+      checkRef(`${p}.afterCommit`, e.afterCommit, AFTER_COMMIT_KEYS, ["file", "export"]);
+      const helper = isObj(e.afterCommit) ? e.afterCommit.export : null;
+      if (isStr(helper) && WRAPPER_LOCALS.has(helper))
+        no(
+          "shape",
+          `${p}.afterCommit.export`,
+          `${label}: afterCommit cannot be called ${helper} (a name the generated wrapper uses)`,
+        );
+      if (e.audit === null)
+        no(
+          "shape",
+          `${p}.afterCommit`,
+          `${label}: afterCommit sits between the commit and the audit line; a write with audit: null has none, keep the step in the handler or finish`,
+        );
+    }
     checkRef(`${p}.handler`, e.handler, ["file", "export"], ["file", "export"]);
     // request and response text (G6, G10)
     if (e.request !== null && !isStr(e.request))
@@ -905,6 +1051,9 @@ export function validateFolder(d, ctx) {
       needExport(`endpoints.${i}.handler`, e.handler, `${e.kind} ${e.name} handler`);
       if (e.prepare) needExport(`endpoints.${i}.prepare`, e.prepare, `${e.kind} ${e.name} prepare`);
       if (e.finish) needExport(`endpoints.${i}.finish`, e.finish, `${e.kind} ${e.name} finish`);
+      if (e.before) needExport(`endpoints.${i}.before`, e.before, `${e.kind} ${e.name} before`);
+      if (e.afterCommit)
+        needExport(`endpoints.${i}.afterCommit`, e.afterCommit, `${e.kind} ${e.name} afterCommit`);
       const helper =
         isObj(e.permission) && isObj(e.permission.scope) ? e.permission.scope.from : null;
       if (helper)

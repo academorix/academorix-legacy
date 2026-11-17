@@ -32,3 +32,25 @@ export function finishThing(out: ThingWire): ThingWire {
 export function prepareThingDraft(req: ThingDraftWire): string {
   return req.name.trim();
 }
+
+/** A prepare that takes the caller and may call another service (awaited). */
+export async function prepareThingForCaller(a: AuthData, req?: { name: string }): Promise<string> {
+  return `${a.tenantID}:${req?.name ?? ""}`;
+}
+
+/** Runs inside the replay, before the database is opened. */
+export async function beforeThing(a: AuthData, _req: ThingDraftWire): Promise<string> {
+  return a.tenantID;
+}
+
+/** Runs after the commit and before the audit line. */
+export async function afterThingCommit(
+  _a: AuthData,
+  _req: ThingDraftWire,
+  _out: ThingWire,
+): Promise<void> {}
+
+/** A finish that also takes the caller and the request. */
+export function finishThingFor(out: ThingWire, _a: AuthData, _req: unknown): ThingWire {
+  return out;
+}

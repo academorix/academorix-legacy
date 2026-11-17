@@ -156,16 +156,16 @@ proof and its run id are in the job log and summary.
 **It is off, and stays off until the owner turns it on.** `ci.yml` uses the remote cache only when the repository
 variable **`TURBO_REMOTE_CACHE`** is exactly `true` **and** the secrets `TURBO_API` and `TURBO_TEAM` exist. Any of
 the three missing means the local cache only, so secrets arriving through the Infisical sync do not switch it on
-by themselves. Nothing else in the repository configures a remote cache for `verify` (`turbo.json` has no
+by themselves. Nothing else in the repository configures a remote cache for `verify` (`turbo.jsonc` has no
 `remoteCache` block).
 
 **Two preconditions before setting `TURBO_REMOTE_CACHE=true`:**
 
-1. **The remote cache signature is on.** `remoteCache.signature: true` in `turbo.json`, and
+1. **The remote cache signature is on.** `remoteCache.signature: true` in `turbo.jsonc`, and
    `TURBO_REMOTE_CACHE_SIGNATURE_KEY` set as a repository secret (value set by a human) and passed to the
    `verify` job. Turbo then signs every artifact it uploads (HMAC) and refuses one whose signature does not
    match, so an object changed in the bucket, or uploaded by anything without the key, is a cache miss, not a
-   replayed result. Neither is in place today: it is a small change to `turbo.json` and `ci.yml`, made in the
+   replayed result. Neither is in place today: it is a small change to `turbo.jsonc` and `ci.yml`, made in the
    same pull request that proves the server.
 2. **The gates of `main` do not read the remote cache.** A pull request into `main` and a push to `main` must
    build and test the tree themselves. `ci.yml` already does this: a pull request into `main` uses the local
@@ -208,7 +208,7 @@ Stack for the CDK app on `feat/infra-platform` (account and region per the data-
 | Auth in front of it | it has one kind of token, so put an authorizer in front (API Gateway Lambda authorizer, or a small proxy): `GET` / `HEAD` artifact routes accept the read token or a write token; `PUT` / `POST` artifact routes accept a write token only; `POST /ci/token` does the OIDC exchange above |
 | IAM | the server's role: `s3:GetObject`, `s3:PutObject` on `arn:aws:s3:::<bucket>/*` and `s3:ListBucket` on the bucket; the authorizer needs none |
 | Secrets | Infisical `/ci`: `TURBO_API` (the server URL), `TURBO_TEAM` (e.g. `team_academorix`), `TURBO_READ_TOKEN`; synced to the repository's Actions secrets. The write-token signing key stays server-side only |
-| Required before enabling (precondition 1) | `TURBO_REMOTE_CACHE_SIGNATURE_KEY` with `remoteCache.signature: true` in `turbo.json` (HMAC-signed artifacts; detects tampering in the bucket) |
+| Required before enabling (precondition 1) | `TURBO_REMOTE_CACHE_SIGNATURE_KEY` with `remoteCache.signature: true` in `turbo.jsonc` (HMAC-signed artifacts; detects tampering in the bucket) |
 | Switch | repository variable `TURBO_REMOTE_CACHE` = `true`, set by the owner last, after both preconditions |
 
 Fork pull requests get no secrets and no remote cache.

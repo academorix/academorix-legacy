@@ -1,6 +1,8 @@
 import * as Sentry from "@sentry/react";
 import type { ErrorEvent } from "@sentry/react";
 
+import { maskPrivatePath, maskPrivateUrl } from "./recognition/private-path";
+
 /*
  * Browser error reporting for the landing site (backlog 1.3), same rules as the console and the
  * app (docs/adr/0008-sentry-mobile-errors.md). `NEXT_PUBLIC_SENTRY_DSN` is public configuration
@@ -16,7 +18,8 @@ const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? "";
 /** Whether this build reports to Sentry. */
 export const errorReportingConfigured = DSN.length > 0;
 
-const stripQuery = (url: string) => url.split(/[?#]/)[0] ?? url;
+/** The address without its query, hash or the credential in it (a certificate number, a QR token). */
+const stripQuery = (url: string) => maskPrivateUrl(url);
 
 /** Drop everything that can identify a person from an event. Exported for the unit test. */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
@@ -28,6 +31,8 @@ export function scrubEvent<T extends ErrorEvent>(event: T): T {
     delete event.request.query_string;
     if (event.request.url) event.request.url = stripQuery(event.request.url);
   }
+  // The transaction name is the route; mask it too in case it was taken from the address.
+  if (event.transaction) event.transaction = maskPrivatePath(event.transaction);
   return event;
 }
 

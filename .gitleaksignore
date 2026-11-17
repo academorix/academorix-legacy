@@ -1,0 +1,6 @@
+# Stackra file contract (neutral preset, adopted 16 Nov 2026 by owner decision):
+# Purpose: gitleaks findings the owner accepted, by fingerprint, each with a reason in a comment above it.
+# Boundary: no secret values, ever.
+# Runtime: node
+# Governing contract: Stackra ADR 0526 (root layout), ADR 0528 (the neutral template)
+# (none)

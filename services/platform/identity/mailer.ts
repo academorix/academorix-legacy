@@ -34,6 +34,7 @@ import { isLocal } from "./secrets";
 export type AuthEmailKind =
   | "verify_email"
   | "magic_link"
+  | "operator_sign_in"
   | "account_exists"
   | "reset_password"
   | "new_sign_in"
@@ -48,6 +49,15 @@ export type AuthEmailKind =
 export type AuthEmail =
   | { kind: "verify_email"; to: string; url: string; firstName?: string | null }
   | { kind: "magic_link"; to: string; url: string }
+  | {
+      /** Passwordless Ops (operator-sign-in.ts): a one-time link and a six-digit code. */
+      kind: "operator_sign_in";
+      to: string;
+      url: string;
+      /** A credential, like the link: never logged. */
+      code: string;
+      expiresInMinutes: number;
+    }
   | { kind: "account_exists"; to: string; url: string }
   | { kind: "reset_password"; to: string; url: string }
   | {
@@ -120,6 +130,8 @@ function formatDevice(d: DeviceLabel, locale: EmailLocale): string {
 interface OutboxEntry {
   kind: AuthEmailKind;
   url: string;
+  /** The Ops sign-in email's code (local / test only, like the link). */
+  code?: string;
   at: number;
 }
 
@@ -323,6 +335,13 @@ export function renderAuthEmail(
       });
     case "magic_link":
       return renderEmail("magic-link", { url: input.url, academy, locale });
+    case "operator_sign_in":
+      return renderEmail("operator-sign-in", {
+        url: input.url,
+        code: input.code,
+        expiresInMinutes: input.expiresInMinutes,
+        locale,
+      });
     case "account_exists":
       return renderEmail("account-exists", {
         signInUrl: input.url,
@@ -394,7 +413,13 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
   const url = "url" in input ? input.url : null;
-  if (isLocal() && url) devOutbox.set(email, { kind: input.kind, url, at: Date.now() });
+  if (isLocal() && url)
+    devOutbox.set(email, {
+      kind: input.kind,
+      url,
+      ...(input.kind === "operator_sign_in" ? { code: input.code } : {}),
+      at: Date.now(),
+    });
   try {
     const locale = input.locale ? emailLocale(input.locale) : await localeFor(email);
     const academy = ACADEMY_FRAMED_KINDS.includes(input.kind)

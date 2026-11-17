@@ -34,17 +34,28 @@ test.describe("demo booking", () => {
     await choose(page, /Your role/, "Owner or director");
     await choose(page, /Academy size/, "Fewer than 50 athletes");
     await choose(page, /Country/, "United Arab Emirates");
+    // Sports is a multiple-choice picker: the options are a listbox, the picker shows the choice.
+    await form.getByRole("button", { name: /Sports you run/ }).click();
+    await page.getByRole("option", { name: "Football" }).click();
+    await page.keyboard.press("Escape");
+    await expect(form.getByRole("button", { name: /Sports you run/ })).toContainText(/1 selected/);
     // HeroUI checkboxes: the visual control covers the input, so press the label like a person.
-    await form.getByText("Football", { exact: true }).click();
     await form.getByText(/may contact me about this demo/).click();
-    await expect(form.getByRole("checkbox", { name: "Football" })).toBeChecked();
+    await expect(
+      form.getByRole("checkbox", { name: /may contact me about this demo/ }),
+    ).toBeChecked();
     await form.getByRole("button", { name: "Book my demo" }).click();
 
     await expect(page.getByRole("heading", { name: "Thanks, E2E" })).toBeVisible();
     expect(posts).toHaveLength(1);
     expect(posts[0]).toMatchObject({
       kind: "demo",
-      body: { name: "E2E Test", email: "e2e@example.com", academy: "E2E Academy" },
+      body: {
+        name: "E2E Test",
+        email: "e2e@example.com",
+        academy: "E2E Academy",
+        sports: ["football"],
+      },
     });
   });
 
@@ -86,12 +97,17 @@ test.describe("newsletter signup", () => {
 });
 
 test.describe("contact page", () => {
-  // The contact page routes people (sales, families, privacy, safeguarding); it has no form.
+  // The contact page routes people (sales, families, privacy, safeguarding) in "Ways to reach us";
+  // each route is a card with its own links ("Sales and demos" is the card's heading).
   test("sales and demos lead to the demo form", async ({ page }) => {
     await openLanding(page, "/contact");
     await declineConsent(page);
 
-    await page.getByRole("link", { name: "Sales and demos" }).click();
+    const sales = page
+      .getByRole("region", { name: "Ways to reach us" })
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Sales and demos" }) });
+    await sales.getByRole("link", { name: "Book a demo" }).click();
     await expect(page).toHaveURL(/\/demo$/);
     await expect(demoForm(page).getByRole("button", { name: "Book my demo" })).toBeVisible();
   });

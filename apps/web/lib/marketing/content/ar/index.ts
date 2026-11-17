@@ -14,6 +14,7 @@
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";
 
 import * as ai from "./ai";
+import { LAND_PARTS } from "./land";
 import * as landing from "./landing";
 import * as legal from "./legal";
 import * as navigation from "./navigation";
@@ -47,6 +48,7 @@ const PARTS = [
   resources,
   legal,
   landing,
+  ...LAND_PARTS,
 ];
 
 /** The merged Arabic dictionary. A later part never silently overrides an earlier one (the seed checks). */

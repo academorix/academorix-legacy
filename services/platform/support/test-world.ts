@@ -70,6 +70,7 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
       capabilities: ["support", "roster", "platform_config", "billing"],
       addedBy: null,
       addedAt: new Date(),
+      enrolUntil: null,
     });
     await em.flush();
   });
@@ -122,6 +123,7 @@ export async function operatorWithCapabilities(
       capabilities,
       addedBy: null,
       addedAt: new Date(),
+      enrolUntil: null,
     });
     await em.flush();
   });

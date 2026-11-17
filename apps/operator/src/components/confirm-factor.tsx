@@ -139,6 +139,7 @@ export function ConfirmFactor({
               <Label htmlFor="ops-confirm-otp">{t("ops.confirm.code")}</Label>
               <CodeField
                 grouped
+                autoFocus
                 id="ops-confirm-otp"
                 invalid={Boolean(error)}
                 value={code}

@@ -27,12 +27,12 @@ import type {
   SiteImageView,
   SiteLinkPictureView,
   TeamSiteView,
-} from "../website";
+} from "../site-revamp";
 import { useApi } from "./api-context";
 
 /*
- * The academy website revamp's hooks (sites revamp, 15 Nov 2026), over `WebsiteApi`
- * (src/website.ts). Moved here from the console's local `*-api.tsx` files under the same names, so
+ * The academy website revamp's hooks (sites revamp, 15 Nov 2026), over `SiteRevampApi`
+ * (src/site-revamp.ts). Moved here from the console's local `*-api.tsx` files under the same names, so
  * a screen swaps its import only. The server checks `sites.builder` / `sites.widgets` and the
  * permission on every call; these hooks never decide either.
  *

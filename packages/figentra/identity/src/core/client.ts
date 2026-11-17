@@ -81,6 +81,21 @@ export interface IdentityClient {
   /** The console's side: redeems a handoff token for this browser's session cookie. */
   redeemConsoleHandoff(token: string): Promise<void>;
   /**
+   * Passwordless sign-in to the staff console (Ops): ask for the sign-in email. It carries a
+   * one-time link and a six-digit code, both bound to this browser through `challenge` (the
+   * SHA-256, base64url, of a verifier the browser keeps). The answer is the same for every
+   * address; nothing says whether an email was sent.
+   */
+  requestOperatorSignIn(input: {
+    email: string;
+    challenge: string;
+    locale?: string;
+  }): Promise<{ expiresInSeconds: number; resendInSeconds: number }>;
+  /** Finish that sign-in with the emailed link's token, from the browser that asked. */
+  operatorSignInWithLink(input: { token: string; verifier: string }): Promise<void>;
+  /** … or with the emailed code, typed into the tab that asked. */
+  operatorSignInWithCode(input: { email: string; code: string; verifier: string }): Promise<void>;
+  /**
    * Sign-in on an academy's custom domain (ADR 0014 §4): a one-time code (60 s, single use) for
    * `host`, bound to the custom host's PKCE `codeChallenge`. A host that isn't a verified domain
    * of an academy the caller belongs to rejects with `not_found`.
@@ -138,8 +153,11 @@ export interface IdentityClient {
   listPasskeys(): Promise<readonly PasskeySummary[]>;
   removePasskey(id: string): Promise<void>;
 
-  /** Starts TOTP enrolment; the password re-proves identity. */
-  enrollTwoFactor(input: { password: string }): Promise<TwoFactorEnrollment>;
+  /**
+   * Starts TOTP enrolment; the password re-proves identity. An account with no password (it
+   * signs in with a passkey or an emailed link) omits it.
+   */
+  enrollTwoFactor(input: { password?: string }): Promise<TwoFactorEnrollment>;
   /**
    * Activates the enrolment started by `enrollTwoFactor` with the first code from the
    * authenticator (spec 044, 6.2). Until then two-step verification is not on.

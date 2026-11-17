@@ -61,7 +61,8 @@ export const WATCH_DAYS = 14;
 /** How long a live domain that needs attention keeps serving before it goes back to Added. */
 export const GRACE_DAYS = 7;
 
-export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
+/** `taken`: an organization or authority holds the host (sign-in by realm, realms.ts). */
+export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken";
 /**
  * What a domain serves: the academy's console (ADR-0014), its public website (ADR-0021) or its
  * organisation's hub page (`hub`, sites revamp; managed by org-site-hub-domains.ts, never by the
@@ -447,13 +448,25 @@ export async function refreshDomain(
     ]);
   const [before] = await withTenant(orm, tenant, one);
   if (!before) return null;
-  const { problem, foundCname } = await inspectDomain(
+  const { problem: found, foundCname } = await inspectDomain(
     before.hostname,
     before.verification_token,
     before.purpose === "console" ? deps.target : targetOf(before.purpose),
     deps.resolver,
   );
-  const status = problem ? "pending" : "verified";
+  let problem: DomainProblem | null = found;
+  // A console domain an organization or authority already holds stays pending (`taken`): read
+  // first, before any certificate is ordered, and again under the host's lock below.
+  if (!problem && before.purpose === "console") {
+    const [held] = await withTenant(orm, tenant, (em) =>
+      em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      ),
+    );
+    if (held) problem = "taken";
+  }
+  let status: "pending" | "verified" = problem ? "pending" : "verified";
   const cert: Certificate = problem
     ? {
         cfHostnameId: before.cf_hostname_id,
@@ -466,6 +479,21 @@ export async function refreshDomain(
   const stamp = (flag: boolean | null, at: Date | null) =>
     flag === null ? at : flag ? (at ?? new Date()) : null;
   const [after] = await withTenant(orm, tenant, async (em) => {
+    // A console domain an organization or authority already verified stays pending (`taken`),
+    // checked under the host's lock shared with realms.ts verifyRealmHost.
+    if (status === "verified" && before.purpose === "console") {
+      await em.execute(`SELECT pg_advisory_xact_lock(hashtext(?))`, [
+        `tenancy:host:${before.hostname}`,
+      ]);
+      const [held] = await em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      );
+      if (held) {
+        status = "pending";
+        problem = "taken";
+      }
+    }
     await em.execute(
       `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
          verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
@@ -490,7 +518,7 @@ export async function refreshDomain(
       ],
     );
     // The daily health sweep's due-row marker: a live domain is due (now, once, when it goes live);
-    // anything else is not (finding 87, migration 49).
+    // anything else is not (finding 87, migration 50).
     await em.execute(
       `UPDATE custom_domain_index SET health_due_at = CASE WHEN ? THEN COALESCE(health_due_at, now()) ELSE NULL END
         WHERE domain_id = ?`,

@@ -4,79 +4,17 @@
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/brand/ai.css";
+@import "@academorix/brand/illustrations.css";
 @import "@academorix/theming/theme.css";
+/* Corner roles, the one field look and the component layer (packages/figentra/theming, R1-01). */
+@import "@academorix/theming/roles.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * The Ops board kit (docs/standards/ui.md "Radius roles", "One field look"; boards OpsWordCatalogue and
- * OpsStarterTemplates). The shared theme's fields are borderless fills and its parts are pill-round,
- * the boards draw a 1 px edge on every field, 4 px controls and 6 px surfaces: the roles screens write
- * (`rounded-control`, `rounded-surface`) get their value here, fields sit on the board's field fill
- * with its grey edge (foreground on hover, focus colour on focus), the night grounds are the boards'
- * (one step lighter), and the HeroUI parts that draw their own corner take the role's. Chips (state)
- * and filter pills stay full.
- */
 @theme inline {
-  --radius-control: 4px;
-  --radius-surface: 6px;
   --color-mark: var(--mark);
-}
-:root {
-  --field-radius: 4px;
-  --field-border-width: 1px;
-}
-:root:not(.dark):not([data-theme="dark"]) {
-  --field-background: oklch(1 0 0);
-  --field-placeholder: oklch(0.5 0.01 120);
-  --field-border: oklch(0.58 0.008 120);
-  --field-border-hover: var(--foreground);
-  --field-border-focus: var(--focus);
-}
-.dark,
-[data-theme="dark"] {
-  /* The boards' night grounds: one step lighter surfaces, fields on the surface, a grey edge. */
-  --surface: oklch(0.215 0.008 125);
-  --surface-secondary: oklch(0.255 0.008 125);
-  --surface-tertiary: oklch(0.295 0.008 125);
-  --overlay: oklch(0.235 0.008 125);
-  --muted: oklch(0.76 0.005 125);
-  --default: oklch(0.32 0.008 125);
-  --border: oklch(0.39 0.008 125);
-  --separator: oklch(0.3 0.008 125);
-  --accent-soft: oklch(0.32 0.07 130);
-  --success-soft: oklch(0.32 0.05 178);
-  --success-soft-foreground: oklch(0.97 0.002 125);
-  --warning-soft: oklch(0.32 0.05 70);
-  --warning-soft-foreground: oklch(0.97 0.002 125);
-  --danger-soft: oklch(0.32 0.05 25);
-  --danger-soft-foreground: oklch(0.97 0.002 125);
-  --field-background: oklch(0.215 0.008 125);
-  --field-placeholder: oklch(0.67 0.005 125);
-  --field-border: oklch(0.58 0.006 125);
-  --field-border-hover: var(--foreground);
-  --field-border-focus: var(--accent);
-}
-@layer components {
-  /* No resize grip on a text area (a text that is long by nature, like a policy, sets `resize-y`). */
-  textarea {
-    resize: none;
-  }
-  .button,
-  .toggle-button {
-    border-radius: var(--radius-control);
-  }
-  /* The accent button wears the keyline (graphite on paper, volt on night), as the boards draw it. */
-  .button--primary {
-    box-shadow: 0 0 0 1.5px var(--keyline);
-  }
-  .card,
-  .popover,
-  .dropdown__popover {
-    border-radius: var(--radius-surface);
-  }
 }
 
 /* Self-hosted Barlow (main.tsx) behind the brand's font variables, as in the console. */

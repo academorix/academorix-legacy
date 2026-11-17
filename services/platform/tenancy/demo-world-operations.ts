@@ -8,6 +8,12 @@ import {
   tenancy,
 } from "~encore/clients";
 
+import {
+  downtown as downtownShape,
+  marina as marinaShape,
+  type VenueModel,
+} from "@academorix/venue";
+
 import { DEMO_RESOURCES, demoResourceOf, demoVenueOf } from "../../lib/seed/demo-world";
 import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import type { SessionDraftWire } from "../../academy/scheduling/wire";
@@ -235,6 +241,102 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
         owner,
       );
     return `${made} spaces, facility profile/settings/hire/block`;
+  });
+
+  // --- 1b. venue shapes (Venue in 3D, ADR 0058) ----------------------------------------------------
+  // Two venue resources with the demo spaces under them, each with a published shape drawn from the
+  // package's samples and linked to those spaces. Court 2 stays unplaced on purpose (D8: "not placed yet").
+  await block("venue-shapes", async () => {
+    const branchOf = (name: string) => teams.find((t) => t.branch?.name === name)?.branch?.scopeId;
+    const plans: {
+      venue: string;
+      branch: string | undefined;
+      model: VenueModel;
+      links: Record<string, string>;
+    }[] = [
+      {
+        venue: "Downtown Sports Park",
+        branch: branchOf("Downtown Sports Park"),
+        model: downtownShape,
+        links: { "pitch-1": "pitch-1", "pitch-2": "pitch-2", "court-1": "court-t" },
+      },
+      {
+        venue: "Marina Aquatics Centre",
+        branch: branchOf("Marina Aquatics Centre"),
+        model: marinaShape,
+        links: { "pool-25": "pool" },
+      },
+    ];
+    let published = 0;
+    for (const plan of plans) {
+      if (!plan.branch) continue;
+      const known = (await scheduling.resources({}, owner)).items;
+      let venue = known.find(
+        (r) => r.kind === "venue" && r.name === plan.venue && r.branchScopeId === plan.branch,
+      );
+      venue ??= await scheduling.saveResource(
+        {
+          idempotencyKey: ctx.key("ops-venue", plan.venue),
+          kind: "venue",
+          name: plan.venue,
+          branchScopeId: plan.branch,
+          shared: false,
+        },
+        owner,
+      );
+      const links: Record<string, string> = {};
+      for (const [resourceKey, shapeId] of Object.entries(plan.links)) {
+        const id = resourceIds.get(resourceKey);
+        const r =
+          known.find((x) => x.id === id) ??
+          (await scheduling.resources({}, owner)).items.find((x) => x.id === id);
+        if (!r) continue;
+        if (r.parentId !== venue.id)
+          await scheduling.saveResource(
+            {
+              idempotencyKey: ctx.key("ops-venue-parent", resourceKey),
+              id: r.id,
+              kind: r.kind,
+              name: r.name,
+              branchScopeId: r.branchScopeId,
+              parentId: venue.id,
+              capacity: r.capacity,
+              shared: r.shared,
+              sportKeys: r.sportKeys,
+            },
+            owner,
+          );
+        links[shapeId] = r.id;
+      }
+      const now = await facilities.venueModel({ venueId: venue.id }, owner);
+      if (now.status === "published") continue;
+      const model: VenueModel = {
+        ...plan.model,
+        spaces: plan.model.spaces.map((s) =>
+          links[s.id] ? { ...s, resourceId: links[s.id]! } : s,
+        ),
+      };
+      const draft = await facilities.saveVenueDraft(
+        {
+          idempotencyKey: ctx.key("ops-venue-draft", plan.venue),
+          venueId: venue.id,
+          draftVersion: now.draftVersion,
+          model,
+        },
+        owner,
+      );
+      await facilities.publishVenue(
+        {
+          idempotencyKey: ctx.key("ops-venue-publish", plan.venue),
+          venueId: venue.id,
+          draftVersion: draft.draftVersion,
+          note: "Drawn by the demo seed",
+        },
+        owner,
+      );
+      published++;
+    }
+    return `${published} venue shapes published`;
   });
 
   // --- 2. the season calendar ------------------------------------------------------------------

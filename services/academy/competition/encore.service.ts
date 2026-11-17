@@ -3,6 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "../../lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * competition — competitions (league, cup, gala, tournament), generated fixtures, results
@@ -12,6 +13,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("competition", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     readOnlyGuard,

@@ -45,7 +45,7 @@ import { academySlugHeld } from "./workspace-slug";
  *                                                a slug host, or null
  *   POST /internal/tenancy/org-hub-facts         a listed academy's sports and branch towns
  *
- * Storage: `org_site_hubs` (migration 45), account-owned under RLS like business_entities. The
+ * Storage: `org_site_hubs` (migration 46), account-owned under RLS like business_entities. The
  * caller's organisation role comes from `account_members` by their own user id, never from input;
  * the row is read and written acting in ONE academy of the organisation (RLS through that
  * academy's account: an account-wide policy for the organisation's own row, and no policy across
@@ -274,7 +274,9 @@ export const saveOrgSiteHub = api(
           const orm = await getOrm();
           // The namespace is shared with academy workspaces (`<slug>.<apex>`).
           // An academy's current slug AND an old slug still inside its 90-day redirect window.
-          const academyHolds = await withGlobal(orm, (em) => academySlugHeld(em, input.slug));
+          const academyHolds = await withGlobal(orm, (em) =>
+            academySlugHeld(em, input.slug, undefined, new Date(), { ignoreOrganizations: true }),
+          );
           if (academyHolds)
             throw coded.alreadyExists(
               "tenancy_slug_taken",

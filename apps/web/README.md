@@ -3,16 +3,40 @@
 The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers through OpenNext
 (`wrangler.jsonc`, not deployed yet).
 
+**Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
+frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
+[`components/land/README.md`](components/land/README.md); the UI standard is `docs/standards/ui.md`. The decisions
+behind the architecture are ADRs 0050 (architecture and delivery), 0051 (fifteen languages), 0052 (generated live-shot
+frames) and 0053 (website control from Ops).
+
 ```bash
 pnpm --filter @academorix/web dev          # http://localhost:3100
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
 pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
+pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs
+pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations
 ```
 
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `app/[locale]/` | one route tree for all fifteen languages (English unprefixed through a rewrite); `app/api/` route handlers |
+| `components/land/` | the 2026-11 design: `kit/` (parts), `shell/` (header, menus, footer), `sections/<area>/`, `states/`, `brand/`, `util/` |
+| `lib/marketing/content/` | the content loader, types, the English snapshot (seed and test data), Arabic and Russian dictionaries, the loader of the twelve on-demand dictionaries |
+| `lib/marketing/prices/` | price tokens, the price table and the one money function |
+| `lib/marketing/live-shots/` | generated product frames (never edited by hand) |
+| `lib/website/` | the public website endpoints (prices, promotions, status, providers), cached 60 s, with a fallback report |
+| `lib/i18n/locale.ts` | the fifteen locales, URL prefixes, Beta flags |
+| `styles/` | `globals.css` (brand tokens, then the marketing layer `land.css` and `land/<area>.css`), `fonts.css` |
+| `public/i18n/` | dictionaries of the twelve on-demand languages (static assets) |
+| `scripts/` | generators (`land-*.mjs`), guards and node tests |
+
 `smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
-fetches `/`, `/pricing`, `/ar`, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and a missing page, and
-fails when one does not answer as expected. It needs no network and deploys nothing;
+fetches `/`, `/pricing`, `/ar`, two on-demand languages (`/hi`, `/ur/pricing`) and a dictionary asset
+(`/i18n/de.json`), `/robots.txt`, `/sitemap.xml`, `/llms.txt` and a missing page, and fails when one does not
+answer as expected. It needs no network and deploys nothing;
 `tools/scripts/deploy-frontends.sh` runs it between the build and the deploy. It exists because a
 bundle can build cleanly and still answer 500 on every page (`next` 16.4.1 with
 `@opennextjs/cloudflare` 1.20.11 did: keep the two on versions OpenNext supports together — its
@@ -40,7 +64,7 @@ environment's secret store).
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | public | optional ownership tags for Google Search Console (`google-site-verification`) and Bing Webmaster Tools (`msvalidate.01`), rendered in every page's `<head>` (`lib/marketing/verification.ts`). Unset: no tag. Not needed when the domain is verified by DNS TXT | the string each tool shows, set by a human (production only) |
 | `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_APP_ENV` / `NEXT_PUBLIC_APP_VERSION` | public | browser error reporting with no personal data (`lib/error-reporting.ts`); unset DSN: nothing is sent. `NEXT_PUBLIC_APP_ENV` names the Sentry environment, `NEXT_PUBLIC_APP_VERSION` the release | the `academorix-web` project DSN (Sentry EU org); `staging` / `production`; a version or commit sha |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`            | public | Stripe publishable key for the hosted invoice pay page `/pay/<token>` (row 2.59; the Payment Element runs on the academy's connected account). Unset: the page shows the amount and "card payments aren't set up" | set by a human (`pk_test_…` on staging) |
-| `ACADEMORIX_API_URL`                            | server | the Encore origin for public share links (`GET /public/shares/:token`) and the form fallback (`POST /public/marketing/website-leads`: a submission Resend could not send is kept there and its email retried) | the API origin                                      |
+| `ACADEMORIX_API_URL`                            | server | the Encore origin for the public website endpoints (`/website/public/*`: prices, promotions, status chips, providers, redirects; `lib/website`, cached 60 s; unset: the code price book is drawn), public share links (`GET /public/shares/:token`) and the form fallback (`POST /public/marketing/website-leads`: a submission Resend could not send is kept there and its email retried) | the API origin                                      |
 | `ACADEMORIX_APP_ENV`                            | server | `staging` / `production`: the demo-share fallback is off — without an API origin every share resolves to nothing, never a demo card | `staging` / `production`                            |
 | `CRM_HANDOFF`                                   | server | `on`: after emailing a demo / DPA lead, hand it to the API (`emailed: true`, with the edge proof) for the Twenty CRM (`marketing.crm.twenty`). Unset / anything else: nothing extra is sent. Set it only for the AWS (UAE) environments after cutover, and only with `EDGE_WORKER_SHARED_SECRET` set (the API drops a hand-off without the proof) | unset (Infisical `/ci`, per environment) |
 | `LEADS_TO` / `LEADS_FROM`                       | server | team inbox and verified sender for the demo / waitlist forms                                                                        | `hello@academorix.com` / a verified sender          |

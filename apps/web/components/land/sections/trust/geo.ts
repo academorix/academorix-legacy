@@ -1,0 +1,85 @@
+/**
+ * The geometry of the residency map (in the 1200 × 643 space of `world.ts`): where each place sits,
+ * its label side and arc, and the phone's crop. Plain data, shared by the server sections and the
+ * map's client island.
+ */
+import type { TrustPlace, TrustPlaceKind } from "@/lib/marketing/content";
+
+/** The flags the map uses (`country-flag-icons`), by ISO code. */
+export type FlagCode = "AE" | "US" | "EU" | "SA";
+
+/** Which side of its point a map label sits on (geography: physical, never mirrored). */
+export type LabelSide = "l" | "r" | "b";
+
+export interface Geo {
+  x: number;
+  y: number;
+  side: LabelSide;
+  /** The label's side on a phone, where it differs (the crop is narrow). */
+  phoneSide?: LabelSide;
+  /** The control point of the arc from "Your academy" (a quadratic curve); no arc without it. */
+  curve?: readonly [number, number];
+  /** Where an AI arc's pill sits, clear of the labels (the curve's middle when unset). */
+  pill?: readonly [number, number];
+}
+
+/** "Your academy": where every arc starts. */
+export const HOME = { x: 912, y: 452.9 } as const;
+
+/** The map's size in its own units (the outline in `world.ts` is drawn in this space). */
+export const MAP_W = 1200;
+export const MAP_H = 643;
+
+/** The crop shown on a phone (the Gulf and Europe); a place outside it gets a chip at the edge. */
+export const PHONE_VIEW = { x0: 540, y0: 80, w: 470, h: 402 } as const;
+
+export const GEO: Record<string, Geo> = {
+  uae: { x: 873.6, y: 345, side: "b", curve: [905, 420] },
+  ksa: { x: 828, y: 348, side: "l" },
+  "us-ai": { x: 141.6, y: 262.4, side: "r", curve: [600, -160], pill: [563, 99] },
+  "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [703, 380] },
+  "us-subs": { x: 196, y: 336, side: "r" },
+  "eu-subs": { x: 629, y: 219, side: "l", phoneSide: "r" },
+  "eu-region": { x: 677, y: 197, side: "r" },
+};
+
+export const FLAG: Record<string, FlagCode> = {
+  uae: "AE",
+  ksa: "SA",
+  "us-ai": "US",
+  "se-ai": "EU",
+  "us-subs": "US",
+  "eu-subs": "EU",
+  "eu-region": "EU",
+};
+
+/** A place with what code adds to its words. */
+export interface ResolvedPlace extends TrustPlace {
+  kind: TrustPlaceKind;
+  flag?: FlagCode;
+  geo?: Geo;
+  /** The data region's cloud region ("me-central-1"), set in a code face inside `where`. */
+  code?: string;
+  /** The pill's spot on an AI arc (the middle of the curve). */
+  pill?: { x: number; y: number };
+}
+
+/** The middle of the quadratic curve from `HOME` through `c` to `p`. */
+export function midpoint(p: { x: number; y: number }, c: readonly [number, number]) {
+  return {
+    x: 0.25 * HOME.x + 0.5 * c[0] + 0.25 * p.x,
+    y: 0.25 * HOME.y + 0.5 * c[1] + 0.25 * p.y,
+  };
+}
+
+/** The arc path from "Your academy" to a place, in map units. */
+export function arcPath(geo: Geo): string | null {
+  if (!geo.curve) return null;
+  return `M${HOME.x} ${HOME.y}Q${geo.curve[0]} ${geo.curve[1]} ${geo.x} ${geo.y}`;
+}
+
+/** Whether a point is outside the phone's crop (it then gets a chip at the edge). */
+export function offPhone(p: { x: number; y: number }): boolean {
+  const { x0, y0, w, h } = PHONE_VIEW;
+  return p.x < x0 || p.x > x0 + w || p.y < y0 || p.y > y0 + h;
+}

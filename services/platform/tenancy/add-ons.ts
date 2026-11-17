@@ -11,7 +11,7 @@ import { getOrm } from "./orm";
 /*
  * The add-ons an academy has (the Apps marketplace's priced add-ons, `ADD_ONS` in the domain's
  * pricing-catalogue.ts; ADR 0047 §5 step 2, "an active purchase"): which are running and since
- * when. Storage: `tenant_add_ons` (migration 46), one row per stretch, RLS per academy.
+ * when. Storage: `tenant_add_ons` (migration 47), one row per stretch, RLS per academy.
  *
  *   GET  /tenancy/add-ons                       the caller's academy (staff who can see academy
  *                                               settings or edit the website): every catalogue

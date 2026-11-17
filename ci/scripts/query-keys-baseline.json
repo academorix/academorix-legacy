@@ -76,5 +76,6 @@
   "packages/academorix/api/src/react/tours-device.tsx": 4,
   "packages/academorix/api/src/react/tours.ts": 3,
   "packages/academorix/api/src/react/wearables.tsx": 2,
-  "packages/academorix/api/src/react/workflows.tsx": 2
+  "packages/academorix/api/src/react/workflows.tsx": 2,
+  "packages/academorix/oversight-api/src/react/hooks.ts": 4
 }

@@ -1,6 +1,12 @@
 import type { MetadataRoute } from "next";
 
-import { LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  ASSET_LOCALES,
+  LOCALES,
+  PRERENDERED_LOCALES,
+  localePath,
+  type Locale,
+} from "@/lib/i18n/locale";
 import {
   COLLECTIONS,
   getAll,
@@ -28,6 +34,8 @@ interface Entry {
   docs: Partial<Record<Locale, AnyDoc | LibraryDoc>>;
   changeFrequency: "weekly" | "monthly";
   priority: number;
+  /** A resource-library document: the on-demand languages stand in English for these (noindex). */
+  library?: boolean;
 }
 
 /**
@@ -54,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.set(path, entry);
   };
 
-  for (const locale of LOCALES) {
+  for (const locale of PRERENDERED_LOCALES) {
     const docs = (await Promise.all(DOC_TYPES.map((t) => getAll(t, locale)))).flat() as AnyDoc[];
     for (const d of docs) {
       const path = pathOf(d);
@@ -69,9 +77,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!def.detail) continue;
       for (const d of (await getLibrary(def.type, locale)) as LibraryDoc[]) {
         if (def.kind && (d as PostDoc).kind !== def.kind) continue;
-        add(locale, libraryPath(d), d, { changeFrequency: "monthly", priority: 0.5 });
+        add(locale, libraryPath(d), d, {
+          changeFrequency: "monthly",
+          priority: 0.5,
+          library: true,
+        });
       }
     }
+  }
+
+  // The twelve on-demand languages have each page translated from their dictionary, so a page is
+  // listed in them whenever its English document is (`indexableLocales` drops legal documents, whose
+  // translations are drafts). Their documents are not read one by one: the English one stands for
+  // them (its date, its indexing). Library documents are English stand-ins there: not listed.
+  for (const entry of entries.values()) {
+    const en = entry.docs.en;
+    if (!en || entry.library) continue;
+    for (const locale of ASSET_LOCALES) entry.docs[locale] = en;
   }
 
   // The facts page (`/about/facts`) is built from the documents above, not a document itself:

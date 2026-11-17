@@ -1,0 +1,81 @@
+{
+  "name": "@academorix/oversight-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed client contract, React hooks, demo fixture adapter and HTTP stub for Academorix Oversight (the authorities' command centre).",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react/index.tsx",
+      "types": "./dist/react/index.d.mts",
+      "default": "./dist/react/index.mjs"
+    },
+    "./fixture": {
+      "academorix-source": "./src/fixture/index.ts",
+      "types": "./dist/fixture/index.d.mts",
+      "default": "./dist/fixture/index.mjs"
+    },
+    "./approvals": {
+      "academorix-source": "./src/approvals/index.ts",
+      "types": "./dist/approvals/index.d.mts",
+      "default": "./dist/approvals/index.mjs"
+    },
+    "./privacy": {
+      "academorix-source": "./src/privacy/index.ts",
+      "types": "./dist/privacy/index.d.mts",
+      "default": "./dist/privacy/index.mjs"
+    },
+    "./http": {
+      "academorix-source": "./src/http/index.ts",
+      "types": "./dist/http/index.d.mts",
+      "default": "./dist/http/index.mjs"
+    },
+    "./http/mock-server": {
+      "academorix-source": "./src/http/mock-server.ts",
+      "types": "./dist/http/mock-server.d.mts",
+      "default": "./dist/http/mock-server.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gen:spec": "node --experimental-strip-types scripts/gen-spec.ts",
+    "gen:spec:check": "node --experimental-strip-types scripts/gen-spec.ts --check",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node ../../../ci/scripts/check-query-keys.mjs src",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/domain": "workspace:^"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

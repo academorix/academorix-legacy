@@ -43,7 +43,12 @@ export type HealthDecision =
   | { kind: "attention_still"; problem: HealthProblem; found: string | null }
   | { kind: "demote"; problem: HealthProblem; found: string | null };
 
-export type HealthProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "certificate_failed";
+export type HealthProblem =
+  | "txt_missing"
+  | "txt_mismatch"
+  | "not_routed"
+  | "taken"
+  | "certificate_failed";
 
 export function decideHealth(
   row: Pick<DomainRow, "attention_since" | "grace_until">,
@@ -190,7 +195,7 @@ export interface HealthCursor {
 
 /**
  * One page of the live domains whose daily look is due at `now`, after `cursor` (a pair on
- * `(health_due_at, domain_id)`; migration 49 and its partial index). Exported for tests.
+ * `(health_due_at, domain_id)`; migration 50 and its partial index). Exported for tests.
  */
 export async function dueHealthDomains(
   now: Date,

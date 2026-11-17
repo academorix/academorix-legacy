@@ -97,7 +97,7 @@ Vercel automatically:
 
 ## Build Command
 
-Vercel auto-detects `turbo run build` when `turbo.json` exists at root.
+Vercel auto-detects `turbo run build` when `turbo.jsonc` exists at root.
 
 Override if needed:
 

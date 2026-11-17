@@ -5,11 +5,9 @@ import {
   EMPTY_TENANT_THEME,
   missingScripts,
   previewTheme,
-  RADIUS_STEP_IDS,
   type Finding,
   type FindingSubject,
   type ModePreference,
-  type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
 import { useTenant } from "@academorix/tenancy";
@@ -231,19 +229,6 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
 
           <SettingsCard title={t("theming.branding.shape.title")}>
             <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="type-small font-medium">{t("theming.branding.radius")}</p>
-                <ViewSegment<RadiusStep>
-                  ariaLabel={t("theming.branding.radius")}
-                  options={RADIUS_STEP_IDS.map((r) => ({
-                    id: r,
-                    label: t(`theming.branding.radius.${r}`),
-                    isDisabled: !canEdit,
-                  }))}
-                  value={draft.radius}
-                  onChange={(radius) => set({ radius })}
-                />
-              </div>
               <EnumCombobox
                 errorMessage={
                   at("fontId").length ? t("theming.finding.BRAND_TENANT_FONT_UNKNOWN") : undefined

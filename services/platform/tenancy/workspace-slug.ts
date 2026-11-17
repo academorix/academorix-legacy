@@ -38,31 +38,58 @@ export interface WorkspaceSlugChange {
  * inside its redirect window; or by an organisation hub (published or only saved: the hub page
  * is served at `<slug>.<sites apex>`, the same namespace). Sign-up, provisioning, this change
  * and the hub's own save all ask the same question. Hub rows of other organisations are hidden
- * by RLS, so the hub side reads them through the slug lookup policy (migration 48): one
+ * by RLS, so the hub side reads them through the slug lookup policy (migration 49): one
  * column, one address.
  */
+/** Serialise every write to the shared slug namespace until the transaction ends. */
+export async function lockSlugNamespace(em: EntityManager): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtext('tenancy:slug-namespace'))`);
+}
+
 export async function slugHeld(
   em: EntityManager,
   slug: string,
   exceptId?: string,
   now = new Date(),
+  opts: { ignoreOrganizations?: boolean; readOnly?: boolean } = {},
 ): Promise<boolean> {
-  return (await academySlugHeld(em, slug, exceptId, now)) || (await hubSlugHeld(em, slug));
+  // One namespace for academies and organizations (realms.ts): every check that leads to a write
+  // runs in the writing transaction, so this lock serialises sign-up, provisioning, an academy's
+  // address change and an organization's address change until that transaction ends.
+  // A read-only availability check (sign-up typing) takes no lock.
+  if (!opts.readOnly) await lockSlugNamespace(em);
+  if (await academySlugHeld(em, slug, exceptId, now, opts)) return true;
+  // An organisation hub is an organisation's: a check that leaves organisations out leaves hubs out.
+  if (opts.ignoreOrganizations) return false;
+  return hubSlugHeld(em, slug);
 }
 
-/** An academy holds the address now, or inside its redirect window (the hub save asks only this). */
+/**
+ * An academy holds the address now, or inside its redirect window; and unless `ignoreOrganizations`,
+ * an organization account does (the hub save asks this with organizations left out: a hub's
+ * address is its own organization's).
+ */
 export async function academySlugHeld(
   em: EntityManager,
   slug: string,
   exceptId?: string,
   now = new Date(),
+  opts: { ignoreOrganizations?: boolean } = {},
 ): Promise<boolean> {
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,
     $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: now } }],
   });
-  return row !== null;
+  if (row !== null) return true;
+  if (opts.ignoreOrganizations) return false;
+  // Sign-in by realm: an organization's address shares the one-label namespace (realms.ts).
+  const [org] = await em.execute<{ id: string }[]>(
+    `SELECT id FROM accounts
+      WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > ?) LIMIT 1`,
+    [slug, slug, now],
+  );
+  return org !== undefined;
 }
 
 /** An organisation hub, published or saved, has the address (any organisation's). */

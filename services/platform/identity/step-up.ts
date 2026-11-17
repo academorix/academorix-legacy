@@ -14,6 +14,7 @@ import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { lockOperatorSession } from "./operator-session";
 import { isLocal } from "./secrets";
+import { recordSecurityEvent } from "./security-events-store";
 
 /*
  * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
@@ -118,7 +119,7 @@ interface StepUpRequest {
 }
 
 export const stepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up" },
+  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up", tags: ["personal"] },
   async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
     guard(async () => {
       const a = caller();
@@ -173,11 +174,23 @@ export const stepUp = api(
               await stepUpCodes.delete({ user: a.userID });
               const at = await stamp(a.sessionID!, uid, "email_code", true);
               await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
+              await recordSecurityEvent({
+                action: "step_up.succeeded",
+                actorId: a.userID,
+                realm: a.realm ?? null,
+                details: { factor: "email_code" },
+              });
               return { confirmedAt: at };
             }
             const attempts = pending.attempts + 1;
             if (attempts >= STEP_UP_CODE_ATTEMPTS) await stepUpCodes.delete({ user: a.userID });
             else await stepUpCodes.set({ user: a.userID }, { ...pending, attempts });
+            await recordSecurityEvent({
+              action: "step_up.failed",
+              actorId: a.userID,
+              realm: a.realm ?? null,
+              details: { factor: "email_code" },
+            });
             if (!row.totp)
               throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
@@ -189,9 +202,22 @@ export const stepUp = api(
             if (factor === "totp") await getAuth().api.verifyTOTP({ headers, body: { code } });
             else await getAuth().api.verifyBackupCode({ headers, body: { code } });
           } catch {
+            await recordSecurityEvent({
+              action: "step_up.failed",
+              actorId: a.userID,
+              realm: a.realm ?? null,
+              details: { factor },
+            });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          return { confirmedAt: await stamp(a.sessionID!, uid, factor, false) };
+          const confirmedAt = await stamp(a.sessionID!, uid, factor, false);
+          await recordSecurityEvent({
+            action: "step_up.succeeded",
+            actorId: a.userID,
+            realm: a.realm ?? null,
+            details: { factor },
+          });
+          return { confirmedAt };
         },
       );
     }),
@@ -240,7 +266,13 @@ export interface SendStepUpCodeResponse {
  * refused (permission_denied: an operator confirms with the authenticator or a passkey).
  */
 export const sendStepUpCode = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up/code" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/step-up/code",
+    tags: ["personal"],
+  },
   async (req: SendStepUpCodeRequest): Promise<SendStepUpCodeResponse> =>
     guard(async () => {
       const a = caller();

@@ -1,5 +1,0 @@
-import { pageRoute } from "@/components/marketing/page-route";
-
-const route = pageRoute("features");
-export const generateMetadata = route.generateMetadata;
-export default route.Page;

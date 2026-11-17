@@ -491,7 +491,7 @@ describe("custom domains: what the check found, health and the watch window", ()
       { manual: true },
     );
     expect(stageOf(live!.after)).toBe("live");
-    // Going live puts the domain on the daily sweep's due list (finding 87, migration 49).
+    // Going live puts the domain on the daily sweep's due list (finding 87, migration 50).
     const dueAt = async () =>
       (
         await withGlobal(await getOrm(), (em) =>

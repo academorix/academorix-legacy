@@ -150,6 +150,8 @@ export const OperatorRosterRow = defineEntity({
     capabilities: textArray(),
     addedBy: publicIdRef("user").nullable(),
     addedAt: ts(),
+    /** "Invited, not yet enrolled" until this time (may enrol a first factor); null = established. */
+    enrolUntil: ts().nullable(),
   },
 });
 

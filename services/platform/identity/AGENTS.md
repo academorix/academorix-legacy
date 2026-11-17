@@ -31,6 +31,16 @@
 - Second factors a session can carry: `totp`, `backup_code`, `passkey` and `email_code` (a code emailed to the
   member's own address for a step-up; see the PII row). `email_code` is offered only to a member with no enrolled
   factor and is never an enrolled factor.
+- **Sign-in by realm** (`docs/plans/signin-by-realm-2026-11-16.md`). A session minted on a realm's
+  own host (custom-host-sign-in.ts) names its realm. One bound to an authority is an **authority
+  principal** (`AuthData.principal = "authority"`, `authority`): no tenant, grants or scope, never
+  operator authority, `X-Tenant-Hint` / `X-Scope-Path` ignored, rebuilt from `authority_members`
+  on every request (a removal or suspension ends it at once). `lib/principal-guard.ts`, mounted by
+  every service (`lib/principal-guard.test.ts` pins it), refuses it on every authenticated exposed
+  endpoint not tagged `authority` or `personal`; Oversight endpoints use `authorityCaller()`. Tag
+  an endpoint `personal` only when it is the person's own account and reads no academy data.
+  `authority_members` / `authority_invitations` are global by design; every read filters on the
+  caller's own user id or on the authority of the caller's principal.
 
 ## PII
 

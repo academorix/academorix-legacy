@@ -66,7 +66,7 @@ test("prefetch: viewport prefetch on the header only (the main menu and the logo
   );
   // the phone menu's and the footer's name lines never prefetch
   assert.equal(frame.match(/<NameLine bar ctx=\{ctx\} \/>/g).length, 1);
-  assert.equal(frame.match(/<NameLine ctx=\{ctx\} \/>/g).length, 1);
+  assert.equal(frame.match(/<NameLine ctx=\{ctx\}(?: up)? \/>/g).length, 1);
   assert.match(frame, /className="st-nav"[\s\S]*?<SiteLink[^>]*prefetch=\{MENU_PREFETCH\}/);
   // the client keeps a prefetched page for the minute the site's own copy is reused, nothing more
   assert.match(read("next.config.mjs"), /staleTimes: \{ dynamic: 0, static: 60 \}/);

@@ -1,0 +1,533 @@
+import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
+import { useStartVisit, useVisitChecklist } from "@academorix/oversight-api/react";
+import { ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
+import { Button, ProgressBar } from "@heroui/react";
+import { useState } from "react";
+import { useParams } from "react-router";
+
+import {
+  ClosedReport,
+  CloseForm,
+  FindingForm,
+  ItemCard,
+  OfflineStrip,
+  PhotoStep,
+  SeverityChip,
+  useAddItemPhoto,
+  useFieldError,
+  useFieldWords,
+} from "@/components/field-kit";
+import {
+  BandChip,
+  LicenceChip,
+  OrgTile,
+  Panel,
+  PersonAvatar,
+  QueryState,
+  ToneChip,
+} from "@/components/kit";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { Notice } from "@/components/notice";
+import { OverlaySheet } from "@/components/overlay";
+import { Pressable } from "@/components/pressable";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { useNames } from "@/lib/names";
+import { notify } from "@/lib/notify";
+import { Code } from "@/components/public-layout";
+
+/*
+ * The inspector's tablet (design canvas, boards CcTabletChecklist and CcTabletFindingP1 / P2):
+ * before the visit, who meets the inspector and what is re-checked; during it, the checklist by
+ * section with the four answers; then a finding, a photo of the place and closing the visit.
+ * Nothing about a child is on the checklist. Who may answer is the server's (`canAnswer`): any
+ * other official in reach reads the same visit without the controls.
+ */
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+
+/** The device's own panel: what it holds while there is no connection. */
+function DevicePanel({ checklist }: { checklist: VisitChecklist }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const d = checklist.device;
+  return (
+    <Panel
+      aside={
+        <span className="text-xs text-muted">
+          {t("oversight.field.device.downloaded", { time: d.downloadedAt })}
+        </span>
+      }
+      title={t("oversight.field.device.ready")}
+    >
+      <div className="space-y-2 text-sm">
+        <p>
+          {t("oversight.field.device.holds", {
+            visits: n(d.visits),
+            items: n(d.items),
+            findings: n(d.openFindings),
+            documents: n(d.documents),
+          })}
+        </p>
+        <p className="flex items-start gap-1.5 text-muted">
+          <Lock aria-hidden className="mt-1 size-3.5 shrink-0" />
+          {t("oversight.field.device.noChildren")}
+        </p>
+        <p className="text-muted">{t("oversight.field.device.staff")}</p>
+      </div>
+    </Panel>
+  );
+}
+
+/** The academy's head on the visit: its tile, licence, band and where the visit is. */
+function VisitHead({ checklist }: { checklist: VisitChecklist }) {
+  const { text } = useI18n();
+  const { date } = useFmt();
+  const names = useNames();
+  const words = useFieldWords();
+  const visit = checklist.inspection;
+  const licence = checklist.academy.licence;
+  return (
+    <div className="flex flex-wrap items-start gap-3">
+      <OrgTile initials={initialsOf(visit.academy.name.en)} size="lg" />
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <LicenceChip status={licence.status} />
+          {licence.validTo ? (
+            <span className="text-xs text-muted">{date(licence.validTo)}</span>
+          ) : null}
+          <BandChip band={checklist.academy.band} score={checklist.academy.score} />
+          <ToneChip icon={ListCheck} label={words.kind(visit.kind)} tone="default" />
+        </div>
+        <p className="text-sm text-muted">
+          {[text(visit.branch.name), names.area(visit.branch.areaId)].filter(Boolean).join(" · ")}
+          {" · "}
+          <Code>{licence.number}</Code>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Before the visit starts (board CcTabletChecklist, the first screen). */
+function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
+  const { t, text } = useI18n();
+  const { date, longDate, n } = useFmt();
+  const words = useFieldWords();
+  const message = useFieldError();
+  const start = useStartVisit();
+  const visit = checklist.inspection;
+  const rechecks = checklist.sections
+    .flatMap((s) => s.items)
+    .filter((i) => i.recheck !== undefined);
+  const contact = checklist.contact;
+  const { items, fromRecords, openFindings } = checklist.totals;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <DevicePanel checklist={checklist} />
+      <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
+        <VisitHead checklist={checklist} />
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <h2 className="type-section-title">{t("oversight.field.contact.title")}</h2>
+            {contact ? (
+              <div className="flex items-center gap-2.5">
+                <PersonAvatar person={contact} />
+                <span className="min-w-0 text-sm">
+                  <span className="block font-medium">{text(contact.name)}</span>
+                  <span className="block text-xs text-muted">
+                    {t("oversight.field.contact.owner")}
+                    {contact.phone ? (
+                      <>
+                        {" · "}
+                        <bdi dir="ltr">{contact.phone}</bdi>
+                      </>
+                    ) : null}
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <p className="text-sm text-muted">{t("oversight.field.contact.none")}</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <h2 className="type-section-title">{t("oversight.field.visit.title")}</h2>
+            <p className="text-sm">
+              <span className="font-semibold" dir="ltr">
+                {visit.time}
+              </span>
+              {checklist.moved
+                ? ` · ${t("oversight.field.visit.moved", { from: checklist.moved.from })}`
+                : ` · ${longDate(visit.date)}`}
+            </p>
+            <p className="text-xs text-muted">
+              {checklist.academyToldOn
+                ? checklist.noticeWorkingDays !== undefined
+                  ? t("oversight.field.visit.told", {
+                      date: date(checklist.academyToldOn),
+                      days: checklist.noticeWorkingDays,
+                    })
+                  : t("oversight.field.visit.toldPlain", { date: date(checklist.academyToldOn) })
+                : t("oversight.field.visit.notTold")}
+            </p>
+          </div>
+        </div>
+
+        {rechecks.length ? (
+          <div className="space-y-2">
+            <h2 className="type-section-title flex items-center gap-2">
+              {t("oversight.field.recheck.title")}
+              <span className="text-muted">{n(rechecks.length)}</span>
+            </h2>
+            <ul className="divide-y divide-separator text-sm">
+              {rechecks.map((i) =>
+                i.recheck ? (
+                  <li key={i.id} className="space-y-1 py-2.5">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <SeverityChip severity={i.recheck.severity} />
+                      <span className="font-medium">{words.item(i.textKey)}</span>
+                    </p>
+                    <p className="text-xs text-muted">
+                      {t("oversight.field.recheck.raised", {
+                        date: date(i.recheck.raisedOn),
+                        replyBy: date(i.recheck.replyBy),
+                      })}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {i.recheck.reply
+                        ? t("oversight.field.recheck.reply", {
+                            date: date(i.recheck.reply.on),
+                            text: words.story(i.recheck.reply.text),
+                          })
+                        : t("oversight.field.recheck.noReply")}
+                    </p>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="space-y-1">
+          <h2 className="type-section-title">
+            {t("oversight.field.checklist.title", { count: items })}
+          </h2>
+          {openFindings > 0 ? (
+            <p className="text-sm">
+              {t("oversight.field.checklist.split", {
+                findings: openFindings,
+                sample: items - openFindings,
+              })}
+            </p>
+          ) : null}
+          <p className="text-sm text-muted">
+            {t("oversight.field.checklist.fromRecords", { count: n(fromRecords) })}
+          </p>
+        </div>
+
+        {checklist.canAnswer ? (
+          <div className="space-y-2">
+            {checklist.startBlocked ? (
+              <Notice
+                kind="info"
+                role="note"
+                title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
+              />
+            ) : null}
+            <Button
+              fullWidth
+              isDisabled={checklist.startBlocked !== undefined}
+              isPending={start.isPending}
+              variant="primary"
+              onPress={() =>
+                start.mutate(
+                  { inspectionId: visit.id },
+                  {
+                    onError: (error) =>
+                      notify.error(message(error, t("oversight.field.start.failed"))),
+                  },
+                )
+              }
+            >
+              {t("oversight.field.start")}
+            </Button>
+            <p className="text-xs text-muted">
+              {contact
+                ? t("oversight.field.start.note", { name: text(contact.name) })
+                : t("oversight.field.start.noteNoContact")}
+            </p>
+          </div>
+        ) : (
+          <Notice kind="info" role="note" title={t("oversight.field.readOnly")} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+type Open =
+  | { kind: "finding"; itemId: string | null }
+  | { kind: "photo"; itemId: string }
+  | { kind: "close" }
+  | null;
+
+/** The checklist during the visit (board CcTabletChecklist, the second screen). */
+function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
+  const { t, text } = useI18n();
+  const { n, pct } = useFmt();
+  const words = useFieldWords();
+  const visit = checklist.inspection;
+  const [open, setOpen] = useState<Open>(null);
+  const [dirty, setDirty] = useState(false);
+  const addPhoto = useAddItemPhoto(visit.id);
+  const { items, answered } = checklist.totals;
+  const left = items - answered;
+  const canAnswer = checklist.canAnswer;
+  const all = checklist.sections.flatMap((s) => s.items);
+  const close = () => {
+    setOpen(null);
+    setDirty(false);
+  };
+  const photoItem = open?.kind === "photo" ? all.find((i) => i.id === open.itemId) : undefined;
+
+  return (
+    <div className="space-y-4">
+      <OfflineStrip device={checklist.device} />
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-surface">
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm text-muted">
+            {t("oversight.field.startedLine", {
+              kind: words.kind(visit.kind),
+              time: checklist.startedAt ?? visit.time,
+              name: text(visit.inspector.name),
+            })}
+          </p>
+          <ProgressBar
+            aria-label={t("oversight.field.progress.label")}
+            className="w-64 max-w-full"
+            maxValue={items}
+            size="sm"
+            value={answered}
+          >
+            <span className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-semibold">
+                {t("oversight.field.progress", { answered: n(answered), items: n(items) })}
+              </span>
+              <span className="text-muted">{pct(items ? (answered / items) * 100 : 0)}</span>
+            </span>
+            <ProgressBar.Track>
+              <ProgressBar.Fill />
+            </ProgressBar.Track>
+          </ProgressBar>
+        </div>
+        {canAnswer ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => setOpen({ kind: "finding", itemId: null })}
+          >
+            <TriangleExclamation aria-hidden className="size-4" />
+            {t("oversight.field.finding.record")}
+          </Button>
+        ) : null}
+      </section>
+
+      {canAnswer ? null : <Notice kind="info" role="note" title={t("oversight.field.readOnly")} />}
+
+      <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
+          <nav
+            aria-label={t("oversight.field.sections.label")}
+            className="flex flex-col gap-1 rounded-surface bg-surface p-1.5 shadow-surface"
+          >
+            {checklist.sections.map((s) => (
+              <Pressable
+                key={s.key}
+                className="flex min-h-10 items-center justify-between gap-3 rounded-control px-2.5 text-sm"
+                look="row"
+                onPress={() =>
+                  document
+                    .getElementById(`section-${s.key}`)
+                    ?.scrollIntoView({ block: "start", behavior: "auto" })
+                }
+              >
+                <span className="min-w-0 font-medium wrap-break-word">{words.section(s.key)}</span>
+                <span className="shrink-0 text-xs text-muted">
+                  {t("oversight.field.section.count", {
+                    answered: n(s.items.filter((i) => i.answer !== null).length),
+                    items: n(s.items.length),
+                  })}
+                </span>
+              </Pressable>
+            ))}
+          </nav>
+          <p className="text-xs text-muted">{t("oversight.field.photosOnly")}</p>
+        </aside>
+
+        <div className="space-y-4">
+          {checklist.sections.map((s) => (
+            <section
+              key={s.key}
+              className="scroll-mt-24 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
+              id={`section-${s.key}`}
+            >
+              <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="type-section-title">{words.section(s.key)}</h2>
+                <span className="text-sm text-muted">
+                  {t("oversight.field.section.count", {
+                    answered: n(s.items.filter((i) => i.answer !== null).length),
+                    items: n(s.items.length),
+                  })}
+                </span>
+              </header>
+              <ul className="divide-y divide-separator">
+                {s.items.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    canAnswer={canAnswer}
+                    inspectionId={visit.id}
+                    item={item}
+                    onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
+                    onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+
+          {canAnswer ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface bg-surface p-4 shadow-surface">
+              <p className="text-sm text-muted" role="status">
+                {left > 0
+                  ? t("oversight.field.left", { count: left })
+                  : t("oversight.field.allAnswered", { count: n(items) })}
+              </p>
+              <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "close" })}>
+                {t("oversight.field.review")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {open?.kind === "finding" ? (
+        <FindingForm
+          checklist={checklist}
+          frame={(body, footer) => (
+            <OverlaySheet
+              dirty={dirty}
+              footer={footer}
+              kicker={text(visit.academy.name)}
+              title={t("oversight.field.finding.record")}
+              onClose={close}
+            >
+              {body}
+            </OverlaySheet>
+          )}
+          itemId={open.itemId}
+          onCancel={close}
+          onDirty={setDirty}
+          onDone={close}
+        />
+      ) : null}
+      {open?.kind === "photo" && photoItem ? (
+        <OverlaySheet
+          kicker={words.item(photoItem.textKey)}
+          title={t("oversight.field.photo.add")}
+          onClose={close}
+        >
+          <PhotoStep
+            inspectionId={visit.id}
+            onBack={close}
+            onSaved={(fileName) => addPhoto(photoItem, fileName, close)}
+          />
+        </OverlaySheet>
+      ) : null}
+      {open?.kind === "close" ? (
+        <CloseForm
+          checklist={checklist}
+          frame={(body, footer) => (
+            <OverlaySheet
+              dirty={dirty}
+              footer={footer}
+              title={t("oversight.field.close.title")}
+              width="standard"
+              onClose={close}
+            >
+              {body}
+            </OverlaySheet>
+          )}
+          onCancel={close}
+          onDirty={setDirty}
+          onDone={close}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function AfterVisit({ checklist }: { checklist: VisitChecklist }) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-4">
+      <OfflineStrip device={checklist.device} />
+      <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
+        <VisitHead checklist={checklist} />
+        <ClosedReport checklist={checklist} />
+      </section>
+      <Panel title={t("oversight.field.title")}>
+        <ul className="divide-y divide-separator">
+          {checklist.sections
+            .flatMap((s) => s.items)
+            .map((item) => (
+              <ItemCard
+                key={item.id}
+                canAnswer={false}
+                inspectionId={checklist.inspection.id}
+                item={item}
+                onAddPhoto={() => {}}
+                onRecordFinding={() => {}}
+              />
+            ))}
+        </ul>
+      </Panel>
+    </div>
+  );
+}
+
+export function VisitChecklistScreen(_props: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const { inspectionId = "" } = useParams();
+  const checklist = useVisitChecklist(inspectionId || null);
+  return (
+    <PageShell variant="list">
+      <SubPageHeader
+        fallback="/inspections/route"
+        title={
+          checklist.data ? text(checklist.data.inspection.academy.name) : t("oversight.field.title")
+        }
+      />
+      <QueryState query={checklist} rows={8}>
+        {(data) =>
+          data.state === "not_started" ? (
+            <BeforeVisit checklist={data} />
+          ) : data.state === "in_progress" ? (
+            <DuringVisit checklist={data} />
+          ) : (
+            <AfterVisit checklist={data} />
+          )
+        }
+      </QueryState>
+    </PageShell>
+  );
+}

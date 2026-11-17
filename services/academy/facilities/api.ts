@@ -262,7 +262,7 @@ function profileOf(p: Profile): FacilityProfile {
   };
 }
 
-function blockOf(b: Block): FacilityBlock {
+export function blockOf(b: Block): FacilityBlock {
   return {
     id: b.id as Id<"facilityBlock">,
     resourceId: b.resourceId as Id<"resource">,

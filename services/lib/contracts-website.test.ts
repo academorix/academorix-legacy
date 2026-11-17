@@ -15,7 +15,7 @@ import type { SiteEditorV2Wire } from "../comms/marketing/site-v2";
 
 /*
  * Contract drift check for the website revamp (type level, like contracts-marketing.test.ts):
- * each `WebsiteApi` / `MarketingApi` read model the console uses must fit the wire type its
+ * each `SiteRevampApi` / `MarketingApi` read model the console uses must fit the wire type its
  * endpoint returns, field for field. (The domain-typed wires, news, drafts, schedule, widget keys,
  * saved widgets and the organisation hub, are the same type on both sides.)
  */

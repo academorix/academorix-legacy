@@ -1,0 +1,63 @@
+# 0050 — API catalogue from code; `defineEndpoint` with `run` for new endpoints
+
+- Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Built state in `STATE.md`.
+- Date: 2026-11-16
+- Deciders: the owner (path A in full); Claude (design)
+- Supersedes: ADR 0019 (`defineEndpoint()` and one registry emitted by encore-compose); ADR 0018 in part (the
+  hooks generator reads the catalogue, not a hand-kept registry)
+- Sources: `.claude/worktrees/STACKRA-DECISION-2026-11-15.md` section 5, `STACKRA-STUDY-2026-11-15.md` sections 4
+  and 5, `STACKRA-LEARNINGS-2026-11-15.md` section 7 (local files of the main checkout)
+- Plan: `docs/plans/platform-foundations-2026-11-16.md` (items F1, F2, F13, F14)
+
+## Context
+
+ADR 0019 planned one declaration per endpoint (`defineEndpoint`) and a compose step that would emit the
+literal `api()` calls and `services/endpoints.json`. Compose was never built. On 16 Nov 2026 `defineEndpoint`
+has 0 uses, `services/endpoints.json` holds 184 hand rows for 1,843 endpoints, and every exposed write repeats
+the same ceremony by hand (`guard`, `tenantCaller`, the permission check, `idempotent`, `withTenant`,
+`recordAudit`, the live announce).
+
+What is wanted from a registry (permission, risk, idempotency, audit, resource, tool, schemas, one row per
+endpoint) can be read from the code that exists. Three studies of the sister framework Stackra agreed: keep the
+hand-written Encore backend, depend on nothing from Stackra, and rebuild its manifest idea in our own code.
+
+## Decision
+
+1. **One committed catalogue, extracted from code.** `tools/scripts/action-catalogue.mjs` writes
+   `docs/api/actions.json`, one row per endpoint, from `tests/e2e/api/inventory.json` (the wire facts) and the
+   handlers' source (permission, audit action, idempotency, live announce, guards). Field names follow
+   Stackra's manifest where they mean the same thing: `key`, `permission`, `risk`, `actors`, `idempotency`,
+   `endpoint`, `tool { name, default: false }`, `input`, `output`. `--check` keeps it fresh.
+2. **Compose and the hand registry are withdrawn.** No step generates Encore code from a manifest. The 184 rows
+   of `services/endpoints.json` keep feeding `resource` and `invalidates` until the hooks generator reads both
+   from the catalogue; then the file is retired.
+3. **`defineEndpoint` with `run(declaration, req)` is the form for new endpoints** (this changes the decision
+   study's wording "`defineEndpoint()` is withdrawn": the third study reconciles it as "extract for old code,
+   declare for new"). A declaration names method, path, permission, risk, actors, idempotency, audit action,
+   app key, live and tool; `run` applies the steps in one order: caller and tenant, permission (before the
+   idempotency replay), the app gate (ADR 0053), idempotency, `withTenant`, the handler, audit, live announce,
+   typed failure to `APIError`. The literal `api()` call stays in the service, generated or written next to
+   the declaration, so Encore's static parser, the typed client and tracing are untouched.
+4. **A compatibility check guards the wire** (`tools/scripts/api-compat.mjs`): a removed endpoint, a changed
+   method or path, a removed or retyped field, a new required request field, a response field made optional or
+   nullable, a narrowed request enum. It compares with `docs/api/baseline/release.json` (the last release) or
+   any git ref. Every converted service is proven by zero wire differences.
+5. **Report-only first.** The catalogue's findings and the compatibility check never fail a run until the
+   build lane decides they block.
+
+## Consequences
+
+- The client, the hooks generator, the AI tool table (ADR 0054) and the permission catalogue read one file.
+- A permission or audit action the reader cannot see (a computed key) shows as `permissionSource: dynamic`;
+  the share is printed by `pnpm api:catalogue --report` and watched.
+- Existing endpoints move onto `run` one service per pull request, money, safety and identity last.
+
+## Rejected
+
+- Generating Encore code from a manifest (Stackra's `gen`, our compose): the spike did not pass, and it would
+  put a generator between the team and 297,907 lines that work today.
+- Keeping `services/endpoints.json` by hand: 184 of 1,843 rows after a month.
+
+## Revival trigger
+
+The four tests of the decision study (section 5.3), looked at again on 15 Dec 2026, are written in `STATE.md`.

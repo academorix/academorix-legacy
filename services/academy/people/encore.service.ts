@@ -6,6 +6,7 @@ import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 import { readAppSecret } from "../../lib/secrets";
+import { principalGuard } from "../../lib/principal-guard";
 
 /*
  * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
@@ -22,6 +23,7 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  */
 export default new Service("people", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     retryAfterHeader,

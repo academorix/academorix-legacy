@@ -47,9 +47,12 @@ export async function withOfferLock<T>(key: string, fn: (tx: GrantTx) => Promise
   }
 }
 
-/** Academies holding the offer plus open offer invites, leaving out the caller's own row. */
+/**
+ * Academies holding the offer plus open offer invites, leaving out the caller's own row. A reader: the cap check
+ * passes its locked transaction, a plain count (`foundingPlaces`) passes `db`.
+ */
 export async function offersHeld(
-  tx: GrantTx,
+  tx: Pick<GrantTx, "queryRow">,
   key: string,
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
 ): Promise<number> {

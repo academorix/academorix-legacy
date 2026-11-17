@@ -12,6 +12,10 @@ await smokeMain("landing", {
     { path: "/", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
     { path: "/pricing", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
     { path: "/ar", expect: answers(200, '<html dir="rtl" lang="ar"', "<h1") },
+    // On-demand languages: rendered at request time, their dictionary read from the ASSETS binding.
+    { path: "/hi", expect: answers(200, '<html dir="ltr" lang="hi"', "<h1") },
+    { path: "/ur/pricing", expect: answers(200, '<html dir="rtl" lang="ur"', "<h1") },
+    { path: "/i18n/de.json", expect: answers(200, '"strings"') },
     { path: "/robots.txt", expect: answers(200, "User-Agent") },
     { path: "/sitemap.xml", expect: answers(200, "<urlset") },
     { path: "/llms.txt", expect: answers(200, "# Academorix") },

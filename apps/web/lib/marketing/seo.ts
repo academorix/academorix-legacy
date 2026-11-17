@@ -2,7 +2,14 @@ import { MARKET_CURRENCY } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { stegaClean } from "next-sanity";
 
-import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
+import {
+  ASSET_LOCALES,
+  LOCALE_META,
+  LOCALES,
+  PRERENDERED_LOCALES,
+  localePath,
+  type Locale,
+} from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
 import type {
@@ -48,30 +55,39 @@ export function shareImage(image: SanityImageRef | undefined) {
   };
 }
 
+export { languageAlternates } from "./share-meta";
+
 /**
- * `hreflang` alternates for a base (English) path: every locale the page is indexable in
- * (default: all) plus `x-default`.
+ * The locales a content document is indexable in. English, Arabic and Russian are read (the
+ * dataset may have its own document, or the English one stands in); every other language has the
+ * page, translated from its dictionary, whenever the English page is indexable (the same rule as
+ * a non-base legal document: `docIndexing`). The result follows the `LOCALES` order.
  */
-export function languageAlternates(
-  path: string,
-  locales: readonly Locale[] = LOCALES,
-): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const l of locales) out[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(path, l));
-  out["x-default"] = absoluteUrl(path);
-  return out;
-}
-
-/** The locales a content document is indexable in (its own page in each locale, read once). */
 export async function docLocales(doc: AnyDoc): Promise<Locale[]> {
-  const docs = await Promise.all(LOCALES.map((l) => getPage(doc._type, doc.slug, l)));
-  return indexableLocales(Object.fromEntries(LOCALES.map((l, i) => [l, docs[i]])), LOCALES);
+  const own = PRERENDERED_LOCALES;
+  const docs = await Promise.all(own.map((l) => getPage(doc._type, doc.slug, l)));
+  const found = indexableLocales(
+    Object.fromEntries(own.map((l, i) => [l, docs[i]])),
+    own as readonly Locale[],
+  );
+  const en = docs[own.indexOf("en")];
+  const dictionary = en
+    ? ASSET_LOCALES.filter((l) => found.includes("en") && !docIndexing(en, l).noIndex)
+    : [];
+  return LOCALES.filter((l) => found.includes(l) || dictionary.includes(l));
 }
 
-/** The locales a resource-library document is indexable in. */
+/**
+ * The locales a resource-library document is indexable in: the three whose documents exist. The
+ * other languages stand in English for library documents (noindex), so hreflang names none.
+ */
 export async function libraryLocales(doc: LibraryDoc): Promise<Locale[]> {
-  const docs = await Promise.all(LOCALES.map((l) => getLibraryEntry(doc._type, doc.slug, l)));
-  return indexableLocales(Object.fromEntries(LOCALES.map((l, i) => [l, docs[i]])), LOCALES);
+  const own = PRERENDERED_LOCALES;
+  const docs = await Promise.all(own.map((l) => getLibraryEntry(doc._type, doc.slug, l)));
+  return indexableLocales(
+    Object.fromEntries(own.map((l, i) => [l, docs[i]])),
+    own as readonly Locale[],
+  );
 }
 
 const APP_STORE_ID = "6818081943";
@@ -217,7 +233,7 @@ export async function pricingCountries(): Promise<string[]> {
  * Currency of the JSON-LD offers: the locale's default display currency (the footer picker's
  * default in `components/marketing/preferences/currency.ts` — USD on English pages, AED on /ar).
  */
-const LD_CURRENCY: Record<Locale, "USD" | "AED"> = { en: "USD", ar: "AED", ru: "USD" };
+const LD_CURRENCY: Partial<Record<Locale, "USD" | "AED">> = { en: "USD", ar: "AED", ru: "USD" };
 
 /** The pricing page's plans as schema.org offers, in the locale's default currency, per month. */
 export async function pricingOffers(locale: Locale) {
@@ -226,7 +242,7 @@ export async function pricingOffers(locale: Locale) {
     (s): s is PricingPlansSection => s._type === "pricingPlans",
   );
   const plans = (section?.plans ?? []).map((p) => ({ ...p, name: stegaClean(p.name) }));
-  return offersLd(plans, LD_CURRENCY[locale], absoluteUrl(localePath("/pricing", locale)));
+  return offersLd(plans, LD_CURRENCY[locale] ?? "USD", absoluteUrl(localePath("/pricing", locale)));
 }
 
 /**

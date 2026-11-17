@@ -1,0 +1,239 @@
+import type { MySession, OversightSession } from "@academorix/oversight-api";
+import {
+  useAuthorityPrincipal,
+  useMySessions,
+  useRevokeSession,
+  useSignOut,
+  useSignOutEverywhere,
+} from "@academorix/oversight-api/react";
+import { Display, Smartphone } from "@gravity-ui/icons";
+import { Button, Chip } from "@heroui/react";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+
+import { Loading } from "@/components/kit";
+import { ErrorState } from "@/components/kit-console/error-state";
+import { OverlayConfirm } from "@/components/overlay";
+import { dataMode } from "@/lib/backend";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
+
+/*
+ * Your devices (Settings, for every official): where this account is signed in to this authority, this
+ * device marked, and the three ways to end one (spec 7.8.6): this session, one other, every other. The
+ * API records each as `session.revoked`. A session is named by an opaque id, never a token: the page
+ * never holds a credential (apps/oversight/worker/sessions.ts). "This sign-in" says who the identity
+ * service says you are here: role, administrator, reach.
+ */
+
+const KIND = { desktop: Display, phone: Smartphone, tablet: Smartphone } as const;
+
+function YouCard({ session }: { session: OversightSession }) {
+  const { t, td } = useI18n();
+  const principal = useAuthorityPrincipal();
+  const me = principal.data?.authority;
+  if (!me) return null;
+  const reach = me.allReach
+    ? t("oversight.auth.devices.you.fullReach")
+    : [...me.officeIds, ...me.areaIds].length
+      ? t("oversight.auth.devices.you.reach", { list: [...me.officeIds, ...me.areaIds].join(", ") })
+      : t("oversight.auth.devices.you.noReach");
+  return (
+    <section
+      aria-labelledby="devices-you"
+      className="space-y-2 rounded-surface border border-separator p-4"
+      data-testid="principal"
+    >
+      <h3 className="text-sm font-semibold" id="devices-you">
+        {t("oversight.auth.devices.you.title")}
+      </h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium" data-testid="principal-role">
+          {td(`oversight.role.${me.role}`, me.role)}
+        </span>
+        {me.admin ? (
+          <Chip size="sm" variant="soft">
+            {t("oversight.auth.devices.you.admin")}
+          </Chip>
+        ) : null}
+        <span className="text-muted" data-testid="principal-reach" dir="auto">
+          {reach}
+        </span>
+      </div>
+      <p className="text-sm text-muted">{session.authority.shortName}</p>
+    </section>
+  );
+}
+
+function Row({
+  s,
+  now,
+  onEnd,
+  pending,
+}: {
+  s: MySession;
+  now: string;
+  onEnd: (id: string) => void;
+  pending: boolean;
+}) {
+  const { t } = useI18n();
+  const fmt = useFmt();
+  const Glyph = KIND[s.device.kind];
+  const unknown = s.device.browser === "Unknown" && s.device.os === "Unknown";
+  return (
+    <li
+      className="flex flex-wrap items-center gap-3 rounded-surface border border-separator p-3"
+      data-current={s.current}
+      data-testid="device"
+    >
+      <Glyph aria-hidden className="size-5 shrink-0 text-muted" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          <span>
+            {unknown
+              ? t("oversight.auth.devices.unknown")
+              : t("oversight.auth.devices.on", { browser: s.device.browser, system: s.device.os })}
+          </span>
+          {s.current ? (
+            <Chip color="accent" size="sm" variant="soft">
+              {t("oversight.auth.devices.thisDevice")}
+            </Chip>
+          ) : null}
+        </p>
+        <p className="text-sm text-muted">
+          {t(`oversight.auth.devices.method.${s.method}`)} ·{" "}
+          {t("oversight.auth.devices.signedIn", { date: fmt.date(s.signedInAt) })} ·{" "}
+          {t("oversight.auth.devices.lastActive", { ago: fmt.ago(s.lastSeenAt, now) })}
+        </p>
+        <p className="text-xs text-muted">
+          {t("oversight.auth.devices.ends", { date: fmt.date(s.expiresAt) })}
+        </p>
+      </div>
+      {s.current ? null : (
+        <Button isPending={pending} size="sm" variant="secondary" onPress={() => onEnd(s.id)}>
+          {t("oversight.auth.devices.end")}
+        </Button>
+      )}
+    </li>
+  );
+}
+
+export function DevicesSection({ session }: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const navigate = useNavigate();
+  const sessions = useMySessions();
+  const revoke = useRevokeSession();
+  const others = useSignOutEverywhere();
+  const { signOut } = useSignOut();
+  const [confirm, setConfirm] = useState(false);
+  const [ending, setEnding] = useState<string | null>(null);
+  const now = session.auth.serverNow;
+
+  const failed = () => notify.error(t("oversight.auth.devices.failed"));
+  const list = sessions.data ?? [];
+  const rest = list.filter((s) => !s.current);
+
+  return (
+    <div className="space-y-5" data-testid="devices">
+      <header className="space-y-1">
+        <h2 className="type-section-title">{t("oversight.auth.devices.title")}</h2>
+        <p className="text-muted">
+          {t("oversight.auth.devices.intro", { authority: text(session.authority.name) })}
+        </p>
+      </header>
+      <YouCard session={session} />
+      {sessions.isPending ? (
+        <Loading rows={3} />
+      ) : sessions.isError ? (
+        <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />
+      ) : (
+        <>
+          <ul className="space-y-2">
+            {list
+              .filter((s) => s.current)
+              .map((s) => (
+                <Row key={s.id} now={now} pending={false} s={s} onEnd={() => undefined} />
+              ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                void signOut().then(
+                  () => navigate(dataMode === "http" ? "/signed-out" : "/"),
+                  failed,
+                )
+              }
+            >
+              {t("oversight.auth.devices.signOut")}
+            </Button>
+          </div>
+          <section aria-labelledby="devices-others" className="space-y-2">
+            <h3 className="text-sm font-semibold" id="devices-others">
+              {t("oversight.auth.devices.others")}
+            </h3>
+            {rest.length === 0 ? (
+              <p className="text-sm text-muted" data-testid="devices-none">
+                {t("oversight.auth.devices.none")}
+              </p>
+            ) : (
+              <>
+                <ul className="space-y-2">
+                  {rest.map((s) => (
+                    <Row
+                      key={s.id}
+                      now={now}
+                      pending={ending === s.id}
+                      s={s}
+                      onEnd={(id) => {
+                        setEnding(id);
+                        revoke.mutate(
+                          { token: id },
+                          {
+                            onSuccess: () => notify.success(t("oversight.auth.devices.ended")),
+                            onError: failed,
+                            onSettled: () => setEnding(null),
+                          },
+                        );
+                      }}
+                    />
+                  ))}
+                </ul>
+                <Button size="sm" variant="danger-soft" onPress={() => setConfirm(true)}>
+                  {t("oversight.auth.devices.signOutOthers")}
+                </Button>
+              </>
+            )}
+          </section>
+        </>
+      )}
+      <OverlayConfirm
+        body={t("oversight.auth.devices.others.body")}
+        confirmLabel={t("oversight.auth.devices.others.confirm")}
+        isOpen={confirm}
+        isPending={others.isPending}
+        title={t("oversight.auth.devices.others.title")}
+        tone="danger"
+        onCancel={() => setConfirm(false)}
+        onConfirm={() =>
+          others.mutate(
+            {},
+            {
+              onSuccess: () => {
+                setConfirm(false);
+                notify.success(t("oversight.auth.devices.othersEnded"));
+                void sessions.refetch();
+              },
+              onError: () => {
+                setConfirm(false);
+                failed();
+              },
+            },
+          )
+        }
+      />
+    </div>
+  );
+}

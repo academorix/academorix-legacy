@@ -1,0 +1,59 @@
+/**
+ * The shape guard of the content loader (`./index.ts`). Pure: no I/O, no component imports.
+ *
+ * Until the redesigned seed is imported, the Sanity dataset holds page-builder documents in the
+ * OLD shape (a home page of `personaHero` / `safetyHighlight`, a safety page of `safetyTracker`
+ * …). The landing's section registry no longer draws those types, so such a document would render
+ * blank. A dataset document is therefore used only when `isRenderableDoc` says the landing can
+ * draw it; otherwise the loader serves the snapshot document of the same type and slug, as it does
+ * for a document the dataset lacks. Documents already in the new shape are untouched.
+ */
+import { RENDERABLE_SECTION_TYPE_LIST } from "./renderable-sections";
+
+/**
+ * Every section `_type` the landing can draw. Generated from the registry's source
+ * (`scripts/gen-section-types.mjs`), checked for drift by `scripts/content-shape-guard.test.mjs`.
+ */
+export const RENDERABLE_SECTION_TYPES: ReadonlySet<string> = new Set(RENDERABLE_SECTION_TYPE_LIST);
+
+/** The minimal document shape the guard reads. */
+export interface ShapeDoc {
+  slug?: string;
+  sections?: readonly { _type: string }[] | null;
+}
+
+/** The section `_type`s of `doc` the landing cannot draw (empty when it can draw them all). */
+export function unknownSectionTypes(doc: ShapeDoc): string[] {
+  const unknown = new Set<string>();
+  for (const s of doc.sections ?? [])
+    if (!RENDERABLE_SECTION_TYPES.has(s._type)) unknown.add(s._type);
+  return [...unknown];
+}
+
+/**
+ * True when the dataset document `doc` (of page-builder type `type`: page, sport, solution,
+ * resource, legal) can be served:
+ *   1. every section `_type` is one the landing can draw; and
+ *   2. when `redesign` (the snapshot's own redesign document for the same type and slug) is given,
+ *      the page opens with the same section type as it. Every redesign page opens with its own hero;
+ *      an old page built only from shared types (`hero`, `linkGrid`, `pricingPlans` …) passes rule 1
+ *      but is not the redesign's structure.
+ */
+export function isRenderableDoc(doc: ShapeDoc, type: string, redesign?: ShapeDoc | null): boolean {
+  void type;
+  if (unknownSectionTypes(doc).length > 0) return false;
+  const first = redesign?.sections?.[0]?._type;
+  return !first || doc.sections?.[0]?._type === first;
+}
+
+const warned = new Set<string>();
+
+/** Logs once per `type/slug` (value-free): the dataset document is in the old shape. */
+export function warnOldShape(type: string, slug: string): void {
+  const key = `${type}/${slug}`;
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(
+    `[content] dataset document ${key} has sections this landing cannot draw; serving the snapshot until the seed is imported`,
+  );
+}

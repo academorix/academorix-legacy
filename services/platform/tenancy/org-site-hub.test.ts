@@ -219,7 +219,7 @@ describe("organisation hub page", () => {
 
   it("the address namespace is shared both ways: a hub's address is held against an academy, an academy's old address against a hub", async () => {
     // Hub -> academy: sign-up, an address change and a new academy all see the hub's address, though
-    // RLS hides the row from every other organisation (the slug lookup policy, migration 48).
+    // RLS hides the row from every other organisation (the slug lookup policy, migration 49).
     expect(await tenancy.workspaceSlugAvailability({ slug })).toMatchObject({
       available: false,
       reason: "taken",

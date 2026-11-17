@@ -11,6 +11,7 @@ const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
 import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag
@@ -22,4 +23,6 @@ import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
  * No read-only guard: the read endpoints are reads, and the only writes are operator endpoints
  * (`expose: false`) that act on the platform, not on an academy's data.
  */
-export default new Service("config", { middlewares: [readOnlyAuthExposed, readOnlyAuthInternal] });
+export default new Service("config", {
+  middlewares: [principalGuard, readOnlyAuthExposed, readOnlyAuthInternal],
+});

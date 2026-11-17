@@ -1,302 +1,630 @@
 /**
- * The academy website revamp (sites revamp, 15 Nov 2026): the Website editor's news posts, the
- * Assistant's drafts and scheduled publishing, the booking form settings, publishable widget keys
- * and saved widgets, the site's pictures, the coaches' own answers, a preview of a document that is
- * not saved, the Results switches of a team, and an organisation's website hub.
+ * Website control (Ops > Website) — the contract. Served by `services/platform/website`.
  *
- * Served by `marketing` (`/marketing/site/…`), `competition` (`/competition/…/site`) and `tenancy`
- * (`/organizations/:id/website-hub`). Tenant and scope always come from the session; every write
- * carries an idempotency key. Views carry the server's decisions (`canManage`, `editable`,
- * `canEdit`), so no screen recomputes a permission.
+ *   - Promotions: announcement bars, pricing callouts and page banners with words per language,
+ *     targets, a schedule, a priority and a live number source. A state machine with a second
+ *     operator's approval. The public read answers what to show on a page now.
+ *   - Status chips: Live · Beta by invitation · Coming per page / topic, with a reason and history.
+ *   - Providers: the product's own status (locked, from the code) and the site's wording and
+ *     subprocessor facts.
+ *   - The price catalogue: the public read (price book per currency, two-decimal strings per
+ *     language) and the operator's versioned record (draft, approval, effective date, Stripe dry run).
+ *
+ * Reads: every operator. Writes: the roster capability `website`; approving, pausing, ending,
+ * scheduling and setting a status or provider need a fresh second factor and a reason (10–500).
+ * Operators never come from the client; the public reads need no sign-in.
  */
-import type {
-  Iso,
-  OrgHubSaveInput,
-  OrgHubSettingsWire,
-  SavedWidgetKind,
-  SavedWidgetSettings,
-  SavedWidgetsWire,
-  SavedWidgetWire,
-  SiteAssistantDraftListWire,
-  SiteAssistantDraftWire,
-  SiteDocumentV2,
-  SiteFormSettings,
-  SiteImagePeople,
-  SiteLocale,
-  SiteNewsListWire,
-  SiteNewsPostInput,
-  SiteNewsPostWire,
-  SiteScheduleViewWire,
-  SiteSocialService,
-  SiteVideoService,
-  WidgetCheckWire,
-  WidgetConnectionWire,
-  WidgetConnectPreviewWire,
-  WidgetKeyKind,
-  WidgetKeysWire,
-  WidgetKeyWire,
-  WidgetUsageWire,
-} from "@academorix/domain";
-
-import type { Idempotent } from "./idempotency";
-import type { SitePreviewView } from "./marketing";
-
-// ───────────────────────────── the site's pictures ─────────────────────────────
-
-/** A picture's widths: being checked and made, ready, or failed (the file service's answer). */
-export type SiteImageState = "checking" | "ready" | "failed";
-
-/** A picture registered for the website (`services/comms/marketing/site-images.ts`). */
-export interface SiteImageView {
-  /** `img_…`: what the draft names. */
-  key: string;
-  people: SiteImagePeople;
-  /** The athletes tagged (`ath_…`); editors only, never public. */
-  athletes: readonly string[];
-  width: number | null;
-  height: number | null;
-  state: SiteImageState;
-  removed: "unused" | "withdrawn" | null;
-  /** "Checked at save: N of M" for a picture of athletes; null when none is tagged. */
-  consent: { shown: number; tagged: number } | null;
-}
-
-export interface SiteImageDeclarationInput {
-  people: SiteImagePeople;
-  /** Every athlete in the picture when `people` is "athletes" (at most 40). */
-  athletes?: readonly string[];
-}
-
-// ───────────────────────────── link blocks and downloads (wave 3f) ─────────────────────────────
 
 /**
- * The picture of a video or post block, copied by the server into the site's pictures
- * (`site-links.ts`): put `image.key` in the section's `image` with its description.
+ * The languages whose WORDS an editor writes in Ops (promotion copy, status notes, provider wording,
+ * header button labels): English, Arabic and Russian. Every other site language shows the English
+ * words there (`asLocale` in the service, `copyLocale` on the landing); it never throws.
  */
-export interface SiteLinkPictureView {
-  image: SiteImageView;
-  /** The link's service: "youtube" | "vimeo" | "instagram" | "facebook" | "x" | "tiktok" | "linkedin". */
-  service: SiteVideoService | SiteSocialService;
-  /** The video's title as its service gives it (a suggestion for the block's title), or null. */
-  title: string | null;
+export type WebsiteLocale = "en" | "ar" | "ru";
+
+/**
+ * The languages of the site, in the landing's order (`apps/web/lib/i18n/locale.ts` `LOCALES`). The
+ * language of a page document equals the URL prefix (`/hi/pricing` is `language: "hi"`; English is
+ * unprefixed). Page-level status in Ops (Pages, page detail, structure, activity, publish and schedule)
+ * covers all of them.
+ */
+export type WebsiteContentLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-hans"
+  | "fr"
+  | "es"
+  | "pt-br"
+  | "de"
+  | "tr";
+
+export interface WebsiteLocaleInfo {
+  id: WebsiteContentLocale;
+  /** A native reader has not read this language yet (the site shows a "Beta" chip). */
+  beta: boolean;
 }
 
-/** A website PDF (a download section's file, `site-downloads.ts`). */
-export interface SiteDownloadView {
-  /** `dl_…`: what the draft names. */
+/**
+ * THE shared list of site languages. `services/platform/website/locales.ts` mirrors it (a test reads both
+ * files and fails on any difference), `apps/web/lib/i18n/locale.ts` `LOCALE_META` carries the same `beta`
+ * flags, and Ops reads it from here. Every language except English and Arabic is Beta.
+ */
+export const WEBSITE_LOCALES: readonly WebsiteLocaleInfo[] = [
+  { id: "en", beta: false },
+  { id: "ar", beta: false },
+  { id: "hi", beta: true },
+  { id: "ur", beta: true },
+  { id: "bn", beta: true },
+  { id: "ml", beta: true },
+  { id: "fil", beta: true },
+  { id: "fa", beta: true },
+  { id: "ru", beta: true },
+  { id: "zh-hans", beta: true },
+  { id: "fr", beta: true },
+  { id: "es", beta: true },
+  { id: "pt-br", beta: true },
+  { id: "de", beta: true },
+  { id: "tr", beta: true },
+];
+
+/** The page-level language ids, in order. */
+export const WEBSITE_LOCALE_IDS: readonly WebsiteContentLocale[] = WEBSITE_LOCALES.map((l) => l.id);
+
+export const isWebsiteContentLocale = (v: unknown): v is WebsiteContentLocale =>
+  typeof v === "string" && (WEBSITE_LOCALE_IDS as readonly string[]).includes(v);
+
+/** Which words a language reads where editors write only en, ar and ru: its own, else English. */
+export const wordingLocaleOf = (v: unknown): WebsiteLocale => (v === "ar" || v === "ru" ? v : "en");
+export type PromotionKind = "announcement_bar" | "pricing_callout" | "page_banner";
+export type PromotionLiveSource = "none" | "founding_places_left";
+/** Stored states. */
+export type PromotionState = "draft" | "submitted" | "approved" | "rejected" | "paused" | "ended";
+/** What it is doing now: scheduled and live come from the clock. */
+export type PromotionShownState = PromotionState | "scheduled" | "live";
+export type WebsiteCurrency = "AED" | "SAR" | "USD";
+
+export interface PromotionCopyLocale {
+  /** The lime tag (at most 24 characters). */
+  tag?: string;
+  /** The sentence; placeholders `{price}` `{list}` `{months}` `{plan}` `{places}` `{placesLeft}`. */
+  text?: string;
+  linkLabel?: string;
+  dismissLabel?: string;
+  ariaLabel?: string;
+}
+export type PromotionCopy = Partial<Record<WebsiteLocale, PromotionCopyLocale>>;
+
+export interface PromotionTargets {
+  mode: "all" | "groups" | "paths";
+  /** Path groups, e.g. `/product` (the page and everything under it). */
+  groups: string[];
+  paths: string[];
+  excludePaths: string[];
+}
+
+export interface WebsitePromotion {
+  id: string;
   key: string;
-  /** The file name the visitor saves. */
+  revision: number;
+  revisionOf: string | null;
   name: string;
-  /** The size once scanned clean; null before. */
-  bytes: number | null;
-  state: "checking" | "ready" | "failed";
-  /** Deleted after 30 days unused. */
-  removed: boolean;
-  /** When the PDF was added (ISO instant) and by whom (a name as identity has it now; null when unknown). */
-  addedAt: Iso;
-  addedByName: string | null;
-  /** When it was removed from the website (ISO instant) and by whom; null while it is in use. */
-  removedAt: Iso | null;
-  removedByName: string | null;
+  kind: PromotionKind;
+  copy: PromotionCopy;
+  linkHref: string;
+  targets: PromotionTargets;
+  startsAt: string | null;
+  endsAt: string | null;
+  priority: number;
+  liveSource: PromotionLiveSource;
+  offerKey: string;
+  state: PromotionState;
+  shownState: PromotionShownState;
+  missingLocales: WebsiteLocale[];
+  rejectionReason: string | null;
+  supersededAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  pausedAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  /** Announcement bars only: whether it wins where bars overlap, and which it overlaps. */
+  clash: { winning: boolean; clashesWith: string[] } | null;
+  /** The viewer may approve it now (holds `website`, it is submitted, and they did not submit it). */
+  canApprove: boolean;
 }
 
-// ───────────────────────────── booking forms ─────────────────────────────
+export interface WebsitePromotionInput {
+  name?: string;
+  kind?: PromotionKind;
+  copy?: PromotionCopy;
+  linkHref?: string;
+  targets?: PromotionTargets;
+  /** ISO 8601. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /** 0–1000; the highest announcement bar wins a page. */
+  priority?: number;
+  liveSource?: PromotionLiveSource;
+  offerKey?: string;
+}
 
-export interface SiteFormProgramme {
-  ref: string;
+export interface WebsitePromotionQuery {
+  /** A stored state, or `scheduled` / `live`. */
+  state?: PromotionShownState;
+  kind?: PromotionKind;
+  /** Only promotions that target this page path. */
+  path?: string;
+  q?: string;
+}
+
+export interface WebsiteChange {
+  id: string;
+  action: string;
+  from: string | null;
+  to: string | null;
+  /** Field names only, never values. */
+  fields: string[];
+  version: number | null;
+  reason: string | null;
+  actorUserId: string;
+  at: string;
+}
+
+// --- public reads --------------------------------------------------------------------------------
+
+export interface PublicPromotion {
+  key: string;
+  kind: PromotionKind;
+  priority: number;
+  /** The language the words are in (English where the asked one has none). */
+  locale: WebsiteLocale;
+  tag: string;
+  /** Placeholders already filled on the server. */
+  text: string;
+  linkLabel: string;
+  href: string;
+  dismissLabel: string;
+  ariaLabel: string;
+  endsAt: string | null;
+  /** Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one. */
+  dismissKey: string;
+}
+
+export interface PublicPromotions {
+  path: string;
+  locale: WebsiteLocale;
+  generatedAt: string;
+  promotions: PublicPromotion[];
+  cacheControl: string;
+}
+
+export interface AmountWire {
+  /** Integer minor units. */
+  amountMinor: number;
+  /** Two decimals, per language: "AED 449.00". */
+  formatted: Record<WebsiteLocale, string>;
+}
+export type AmountsWire = Partial<Record<WebsiteCurrency, AmountWire>>;
+
+export interface CatalogueWirePlan {
+  id: string;
+  priceFrom: boolean;
+  monthly: AmountsWire | null;
+  /** What a yearly period is charged. */
+  yearly: AmountsWire | null;
+  annualMonthsCharged: number;
+  capacity: {
+    athletes: number;
+    athleteTolerancePct: number;
+    academies: number;
+    branches: number | null;
+    staffLogins: number | null;
+  };
+  athleteOverage: AmountsWire | null;
+  allowances: Record<string, number>;
+  includedAddOns: string[];
+  payFeeBps: number;
+  support: { level: string; hoursEst: number; words: string };
+  minimumTermMonths: number;
+}
+
+export interface CatalogueWireAddOnOnPlan {
+  /** included · price · contract · not_sold */
+  kind: string;
+  amount?: AmountsWire | null;
+  setup?: AmountsWire | null;
+  includedUnits?: number | null;
+  quantity?: number | null;
+  perUnit?: AmountsWire | null;
+}
+
+export interface CatalogueWireAddOn {
+  id: string;
+  name: string;
+  kind: string;
+  billing: string;
+  minimumPlan: string | null;
+  /** live = on sale now; soon / after_launch = not on sale yet. */
+  launchState: string;
+  perPlan: Record<string, CatalogueWireAddOnOnPlan>;
+}
+
+export interface PublicCatalogue {
+  version: number;
+  decidedOn: string | null;
+  /** `code` (the price book in code) or `record` (an approved version). */
+  source: string;
+  effectiveAt: string | null;
+  currencies: string[];
+  locales: string[];
+  plans: CatalogueWirePlan[];
+  addOns: CatalogueWireAddOn[];
+  packs: {
+    id: string;
+    meter: string;
+    units: number;
+    billing: string;
+    prices: AmountsWire | null;
+  }[];
+  usage: {
+    key: string;
+    unit: string;
+    per: number;
+    allowance: string | null;
+    overage: AmountsWire | null;
+  }[];
+  trial: {
+    days: number;
+    plan: string;
+    cardNeeded: boolean;
+    messagesHeld: boolean;
+    athletesHardStop: number | null;
+    allowances: Record<string, number>;
+  };
+  foundingOffers: {
+    key: string;
+    plan: string;
+    monthly: AmountsWire | null;
+    list: AmountsWire | null;
+    lockMonths: number;
+    maxGrants: number;
+    grantableUntil: string;
+    /** Only a number the founding count returned; null = show none. */
+    placesLeft: number | null;
+  }[];
+  cacheControl: string;
+}
+
+export type WebsiteStatus = "live" | "beta_invite" | "coming";
+
+export interface PublicStatus {
+  key: string;
+  kind: "page" | "topic";
+  status: WebsiteStatus;
+  note: Partial<Record<WebsiteLocale, string>>;
+}
+
+export interface PublicProvider {
+  key: string;
+  name: string;
+  wording: Record<WebsiteLocale, string>;
+  /** The product's own status (locked). */
+  status: "live" | "coming";
+  subprocessor: boolean;
+  processingLocation: string | null;
+  purpose: Partial<Record<WebsiteLocale, string>>;
+}
+export interface PublicProviderGroup {
+  group: string;
+  providers: PublicProvider[];
+}
+
+// --- status chips and providers ------------------------------------------------------------------
+
+export interface WebsiteStatusChip {
+  key: string;
   label: string;
-  place: string | null;
-  trialDates: number;
-  full: boolean;
+  kind: "page" | "topic";
+  status: WebsiteStatus;
+  notes: Partial<Record<WebsiteLocale, string>>;
+  /** `coming` when the product code says it is not built: the chip cannot be set higher. */
+  codeCeiling: "coming" | null;
+  changedBy: string | null;
+  changedAt: string;
+  reason: string | null;
 }
 
-export interface SiteFormPerson {
-  userId: string;
+export interface WebsiteProvider {
+  key: string;
   name: string;
+  group: string;
+  productStatus: "live" | "coming";
+  /** `integrations:<id>` or `declared in code`. */
+  statusSource: string;
+  ownerRule: "live" | "coming" | "never_shown" | null;
+  /** The code's status differs from the owner's rule (the code wins). */
+  disagreesWithOwner: boolean;
+  showOnSite: boolean;
+  wording: Partial<Record<WebsiteLocale, string>>;
+  /** The effective flag: locked where `subprocessorLock` is set. */
+  subprocessor: boolean;
+  /** `never` (Intercom and the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio). */
+  subprocessorLock: "never" | "from_code" | null;
+  subprocessorEvidence: string | null;
+  processingLocation: string | null;
+  purpose: Partial<Record<WebsiteLocale, string>>;
+  changedBy: string | null;
+  changedAt: string | null;
 }
 
-/** `GET /marketing/site/forms` (canvas EditorForms). */
-export interface SiteFormSettingsView {
-  settings: SiteFormSettings;
-  smsReady: boolean;
-  /** The verified text message provider (`unifonic`, `twilio`), or null. */
-  smsProvider: string | null;
-  programmes: readonly SiteFormProgramme[];
-  /**
-   * True when the academy's registration form is on (Settings, Forms): a Register form section needs
-   * it, the panel says "Register needs your registration form" otherwise.
-   */
-  registerReady: boolean;
-  /** "Enrolment team · 3": the members who work leads. */
-  team: readonly SiteFormPerson[];
-  /** "Add someone": staff who may get the notice. */
-  people: readonly SiteFormPerson[];
-  updatedAt: Iso | null;
+export interface WebsiteProviderInput {
+  showOnSite?: boolean;
+  wording?: Partial<Record<WebsiteLocale, string>>;
+  subprocessor?: boolean;
+  processingLocation?: string | null;
+  purpose?: Partial<Record<WebsiteLocale, string>>;
 }
 
-// ───────────────────────────── results (competition) ─────────────────────────────
+// --- the versioned price catalogue ---------------------------------------------------------------
 
-/** One team as the Results section and the team's page see it. */
-export interface TeamSiteView {
-  teamId: string;
-  name: string;
-  sportKey: string;
-  ageGroup: string;
-  showResults: boolean;
-  /** Always true for an under-9 team (it cannot be turned off). */
-  hideScores: boolean;
-  underNine: boolean;
-  competition: string | null;
-  format: string | null;
-  matches: number;
-  editable: boolean;
-  updatedAt: Iso | null;
-  /** The coach who enters the score (head coach first); null when none. */
-  coach: { userId: string; name: string } | null;
+export type CatalogueVersionState = "draft" | "submitted" | "rejected" | "approved" | "scheduled";
+
+export interface CatalogueVersion {
+  version: number;
+  state: CatalogueVersionState;
+  /** scheduled · current · superseded come from the clock. */
+  shownState: CatalogueVersionState | "current" | "superseded";
+  basedOn: number | null;
+  note: string | null;
+  effectiveAt: string | null;
+  rejectionReason: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  scheduledBy: string | null;
+  scheduledAt: string | null;
+  canApprove: boolean;
 }
 
-// ───────────────────────────── coaches ─────────────────────────────
+export interface CatalogueOverview {
+  /** `billing.catalogue.fromRecord`: off = the code price book is read everywhere. */
+  flagOn: boolean;
+  inForce: { source: "code" | "record"; version: number; effectiveAt: string | null };
+  codeVersion: number;
+  /** False until an operator imports version 1. */
+  imported: boolean;
+  currentVersion: number | null;
+  versions: CatalogueVersion[];
+  /** Prices change at 00:00 on the 1st of a month in this zone (Asia/Dubai). */
+  timeZone: string;
+  minNoticeDays: number;
+  /** The earliest effective date the editor may offer. */
+  earliestEffectiveAt: string;
+  subscribersKeep: string[];
+  canEdit: boolean;
+}
 
-/** A chosen coach's own answer to "Show me on the academy website" (the editor's chips). */
-export interface SiteCoachAnswer {
-  ref: string;
-  /** true "Shown", false "Said no", null "Asked, waiting". */
-  shows: boolean | null;
-  answeredAt: Iso | null;
+export interface WebsitePlaceholderPreview {
+  offerKey: string;
+  locale: string;
+  currency: string;
+  /** A placeholder with no value is absent: the sentence holding it is dropped on the site. */
+  values: Record<string, string>;
+  placesLeft: number | null;
+  source: string;
+  version: number;
+}
+
+export interface CatalogueCheck {
+  key: "complete" | "governance" | "charged" | "stripe" | "effective_date" | "second_operator";
+  label: string;
+  ok: boolean;
+  /** Waiting (no date yet, not approved yet, or the catalogue does not parse): blocks publish. */
+  pending: boolean;
+  problems: string[];
+}
+
+export interface CatalogueVersionChecks {
+  version: number;
+  /** The six publish checks, in board order. */
+  checks: CatalogueCheck[];
+  canPublish: boolean;
+  effectiveAt: string | null;
+  /** What current subscribers keep when a version takes effect. */
+  subscribersKeep: string[];
+}
+
+export interface CatalogueVersionDetail {
+  version: CatalogueVersion;
+  /** The whole catalogue: plans, addOns, packs, meters, trial, foundingOffers. */
+  content: unknown;
+  problems: string[];
+}
+
+export interface CatalogueKeyChange {
+  key: string;
+  before: unknown;
+  after: unknown;
+}
+
+export interface CatalogueStripeDryRun {
+  dryRun: true;
+  version: number;
+  comparedWith: number | null;
+  comparedWithSource: "record" | "code" | null;
+  total: number;
+  unchanged: number;
+  create: number;
+  meters: number;
+  items: {
+    lookupKey: string;
+    object: string;
+    currency: string | null;
+    interval: string | null;
+    unitAmountMinor: number | null;
+    action: "create" | "reuse";
+    previousAmountMinor: number | null;
+  }[];
 }
 
 export interface WebsiteApi {
-  // news posts (canvas SiteNewsMore, `site-news.ts`)
-  listSiteNews(): Promise<SiteNewsListWire>;
-  siteNewsPost(id: string): Promise<SiteNewsPostWire>;
-  createSiteNews(input: Idempotent & { post: SiteNewsPostInput }): Promise<SiteNewsPostWire>;
-  saveSiteNews(
-    input: Idempotent & { id: string; version: number; post: SiteNewsPostInput },
-  ): Promise<SiteNewsPostWire>;
-  /** Publish now, or at `at` (a schedule within a year). */
-  publishSiteNews(
-    input: Idempotent & { id: string; version: number; at: string | null },
-  ): Promise<SiteNewsPostWire>;
-  unpublishSiteNews(input: Idempotent & { id: string; version: number }): Promise<SiteNewsPostWire>;
-  deleteSiteNews(input: Idempotent & { id: string }): Promise<{ deleted: boolean }>;
-
-  // the Assistant's drafts (canvas EditorAssistant, `site-assistant.ts`)
-  siteAssistantDrafts(): Promise<SiteAssistantDraftListWire>;
-  draftSiteSection(
-    input: Idempotent & { pageId: string; sectionId: string; locale: SiteLocale; ask: string },
-  ): Promise<SiteAssistantDraftWire>;
-  draftSiteTranslation(
-    input: Idempotent & { pageId: string; locale: SiteLocale },
-  ): Promise<SiteAssistantDraftWire>;
-  placeSiteDraft(input: Idempotent & { id: string }): Promise<SiteAssistantDraftWire>;
-  approveSiteDraft(
-    input: Idempotent & { id: string; readerLocale: string | null },
-  ): Promise<SiteAssistantDraftWire>;
-  discardSiteDraft(input: Idempotent & { id: string }): Promise<SiteAssistantDraftWire>;
-
-  // scheduled publishing (canvas EditorSchedule, `site-schedule.ts`)
-  siteSchedule(): Promise<SiteScheduleViewWire>;
-  setSiteSchedule(
-    input: Idempotent & { runAt: string; version: number },
-  ): Promise<SiteScheduleViewWire>;
-  includeInSiteSchedule(input: Idempotent & { version: number }): Promise<SiteScheduleViewWire>;
-  cancelSiteSchedule(input: Idempotent): Promise<SiteScheduleViewWire>;
-  restoreSiteSchedule(input: Idempotent & { id: string }): Promise<SiteScheduleViewWire>;
-
-  // booking form settings (canvas EditorForms, `site-forms.ts`)
-  siteFormSettings(): Promise<SiteFormSettingsView>;
-  /** A PUT of the whole settings: naturally idempotent (the server takes no key). */
-  saveSiteFormSettings(settings: SiteFormSettings): Promise<SiteFormSettingsView>;
-
-  // publishable widget keys, Check my site and usage (canvas EmbedKeys / EmbedUsage)
-  listWidgetKeys(): Promise<WidgetKeysWire>;
-  createWidgetKey(
-    input: Idempotent & { name: string; kind: WidgetKeyKind; sites: readonly string[] },
-  ): Promise<WidgetKeyWire>;
-  /** Add or remove one allowed site. */
-  changeWidgetKeySites(
-    input: Idempotent & { id: string; add: string | null; remove: string | null },
-  ): Promise<WidgetKeyWire>;
-  rotateWidgetKey(input: Idempotent & { id: string; grace: boolean }): Promise<WidgetKeyWire>;
-  /** Needs a fresh second factor (`step_up_required`): retry with the same key after it. */
-  revokeWidgetKey(
-    input: Idempotent & { id: string; reason: string | null },
-  ): Promise<WidgetKeysWire>;
-  dismissWidgetHost(input: Idempotent & { id: string; host: string }): Promise<WidgetKeyWire>;
-  checkWidgetPage(url: string): Promise<WidgetCheckWire>;
-  widgetUsage(days: 7 | 30): Promise<WidgetUsageWire>;
-
-  // connecting a WordPress plugin or a Shopify app (boards EmbedWordPress / EmbedShopify,
-  // `site-widget-connect.ts`, integrations/CONNECT-CONTRACT.md): the approval page and Disconnect
-  /** What the approval page asks before Allow (read-only; the code in the address is the capability). */
-  previewWidgetConnect(code: string): Promise<WidgetConnectPreviewWire>;
-  /** Allow: a new key whose allowed site is the shop's address (or the shop's existing connection). */
-  approveWidgetConnect(
-    input: Idempotent & { code: string; showApproverName?: boolean },
-  ): Promise<WidgetConnectionWire>;
-  /** Cancel: the plugin's poll then reads "declined". */
-  declineWidgetConnect(input: Idempotent & { code: string }): Promise<{ declined: boolean }>;
-  /** Remove the shop's address from the key it made (a key left with no site is stopped). */
-  disconnectWidgetConnection(input: Idempotent & { id: string }): Promise<WidgetKeysWire>;
-
-  // saved widgets (canvas EmbedSetup step 6, the Widgets tab, `site-widgets.ts`)
-  listSavedWidgets(): Promise<SavedWidgetsWire>;
-  createSavedWidget(
-    input: Idempotent & { name: string; widget: SavedWidgetKind; settings: SavedWidgetSettings },
-  ): Promise<SavedWidgetWire>;
-  saveSavedWidget(
-    input: Idempotent & {
-      id: string;
-      name: string;
-      widget: SavedWidgetKind;
-      settings: SavedWidgetSettings;
-    },
-  ): Promise<SavedWidgetWire>;
-  deleteSavedWidget(input: Idempotent & { id: string }): Promise<{ deleted: boolean }>;
-
-  // the site's pictures (content contract §2, `site-images.ts`)
-  listSiteImages(): Promise<{ images: readonly SiteImageView[] }>;
-  /** Register an uploaded `site_image` file (the caller's own upload) for the website. */
-  registerSiteImage(
-    input: Idempotent & SiteImageDeclarationInput & { fileId: string },
-  ): Promise<SiteImageView>;
-  updateSiteImage(
-    input: Idempotent & SiteImageDeclarationInput & { key: string },
-  ): Promise<SiteImageView>;
-  /** A 5-minute link to one width of a picture, for the editor's own thumbnails. */
-  siteImagePreviewUrl(key: string, width: number): Promise<{ url: string; expiresAt: Iso }>;
-  /**
-   * Copy the picture of a video (YouTube, Vimeo) or social post link into the site's pictures,
-   * with who is in it; the same link again reuses the copy (`failed_precondition` when the
-   * service gives no picture: upload one instead).
-   */
-  copySiteLinkPicture(
-    input: Idempotent & SiteImageDeclarationInput & { kind: "video" | "social"; url: string },
-  ): Promise<SiteLinkPictureView>;
-
-  // the site's PDFs (download sections, `site-downloads.ts`)
-  listSiteDownloads(): Promise<{ downloads: readonly SiteDownloadView[] }>;
-  /** Register an uploaded `site_download` PDF (the caller's own upload) with the name visitors save. */
-  registerSiteDownload(
-    input: Idempotent & { fileId: string; name: string },
-  ): Promise<SiteDownloadView>;
-
-  // the chosen coaches' own answers (the CoachConsent chips)
-  siteCoachAnswers(refs: readonly string[]): Promise<{ answers: readonly SiteCoachAnswer[] }>;
-
-  /** A frame handle for a document that is NOT saved (Start's template preview; 5 minutes). */
-  mintSitePreviewDocument(token: string, document: SiteDocumentV2): Promise<SitePreviewView>;
-
-  // results: a team's two website switches (decision 06-E, canvas EditorResults)
-  siteResultTeams(): Promise<{ teams: readonly TeamSiteView[] }>;
-  teamSite(teamId: string): Promise<TeamSiteView>;
-  saveTeamSite(
-    input: Idempotent & { teamId: string; showResults: boolean; hideScores: boolean },
-  ): Promise<TeamSiteView>;
-
-  // an organisation's website hub (board SiteOrgHub)
-  orgSiteHub(organizationId: string): Promise<OrgHubSettingsWire>;
-  saveOrgSiteHub(
-    input: Idempotent & OrgHubSaveInput & { organizationId: string },
-  ): Promise<OrgHubSettingsWire>;
+  // promotions (operator)
+  websitePromotions(q?: WebsitePromotionQuery): Promise<{
+    promotions: WebsitePromotion[];
+    clashes: { winnerId: string; loserIds: string[] }[];
+    canEdit: boolean;
+  }>;
+  websitePromotion(id: string): Promise<WebsitePromotion>;
+  websitePromotionHistory(id: string): Promise<{ key: string; changes: WebsiteChange[] }>;
+  /** What `{price}` `{months}` `{placesLeft}` … resolve to right now (the editor's live preview). */
+  websitePlaceholders(q?: {
+    offerKey?: string;
+    locale?: WebsiteLocale;
+    currency?: WebsiteCurrency;
+  }): Promise<WebsitePlaceholderPreview>;
+  createWebsitePromotion(
+    input: WebsitePromotionInput & { idempotencyKey: string; key: string },
+  ): Promise<WebsitePromotion>;
+  /** Editing a live promotion makes (or reuses) a draft revision: `newRevision`. */
+  updateWebsitePromotion(
+    input: WebsitePromotionInput & { idempotencyKey: string; id: string },
+  ): Promise<{ promotion: WebsitePromotion; newRevision: boolean }>;
+  submitWebsitePromotion(input: { idempotencyKey: string; id: string }): Promise<WebsitePromotion>;
+  /** A different operator than the submitter; fresh second factor; reason 10–500. */
+  approveWebsitePromotion(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<WebsitePromotion>;
+  rejectWebsitePromotion(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<WebsitePromotion>;
+  pauseWebsitePromotion(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<WebsitePromotion>;
+  resumeWebsitePromotion(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<WebsitePromotion>;
+  endWebsitePromotion(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<WebsitePromotion>;
+  // status chips (operator)
+  websiteStatuses(): Promise<{ statuses: WebsiteStatusChip[]; canEdit: boolean }>;
+  setWebsiteStatus(input: {
+    idempotencyKey: string;
+    key: string;
+    status: WebsiteStatus;
+    notes?: Partial<Record<WebsiteLocale, string>>;
+    reason: string;
+  }): Promise<WebsiteStatusChip>;
+  websiteStatusHistory(q?: {
+    key?: string;
+  }): Promise<{ changes: (WebsiteChange & { key: string })[] }>;
+  // providers (operator)
+  websiteProviders(): Promise<{
+    groups: string[];
+    providers: WebsiteProvider[];
+    disagreements: { key: string; code: "live" | "coming"; owner: string }[];
+    canEdit: boolean;
+  }>;
+  setWebsiteProvider(
+    input: WebsiteProviderInput & { idempotencyKey: string; key: string; reason: string },
+  ): Promise<WebsiteProvider>;
+  websiteProviderHistory(q?: {
+    key?: string;
+  }): Promise<{ changes: (WebsiteChange & { key: string })[] }>;
+  // price catalogue (operator)
+  websiteCatalogue(): Promise<CatalogueOverview>;
+  websiteCatalogueVersion(version: number): Promise<CatalogueVersionDetail>;
+  importWebsiteCatalogue(input: {
+    idempotencyKey: string;
+    note?: string;
+  }): Promise<CatalogueVersion>;
+  createWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    basedOn?: number;
+    note?: string;
+  }): Promise<CatalogueVersion>;
+  /** Send `set` (existing keys by dotted path) or `content` (the whole catalogue), and / or `note`. */
+  updateWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    version: number;
+    note?: string | null;
+    content?: unknown;
+    set?: Record<string, unknown>;
+  }): Promise<{ version: CatalogueVersion; changedKeys: string[]; problems: string[] }>;
+  websiteCatalogueDiff(input: { version: number; against?: number }): Promise<{
+    version: number;
+    against: { version: number; source: "record" | "code" };
+    changes: CatalogueKeyChange[];
+  }>;
+  /** The six publish checks; send `effectiveAt` to judge a date before choosing it. */
+  websiteCatalogueChecks(input: {
+    version: number;
+    effectiveAt?: string;
+  }): Promise<CatalogueVersionChecks>;
+  websiteCatalogueValidate(
+    version: number,
+  ): Promise<{ version: number; ok: boolean; problems: string[] }>;
+  /** A report only: nothing calls Stripe. */
+  websiteCatalogueStripeDryRun(version: number): Promise<CatalogueStripeDryRun>;
+  submitWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    version: number;
+  }): Promise<CatalogueVersion>;
+  approveWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    version: number;
+    reason: string;
+  }): Promise<CatalogueVersion>;
+  rejectWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    version: number;
+    reason: string;
+  }): Promise<CatalogueVersion>;
+  scheduleWebsiteCatalogueVersion(input: {
+    idempotencyKey: string;
+    version: number;
+    effectiveAt: string;
+    reason: string;
+  }): Promise<CatalogueVersion>;
+  cancelWebsiteCatalogueSchedule(input: {
+    idempotencyKey: string;
+    version: number;
+    reason: string;
+  }): Promise<CatalogueVersion>;
+  websiteCatalogueHistory(q?: { version?: number }): Promise<{ changes: WebsiteChange[] }>;
+  // public reads (no sign-in)
+  publicWebsitePromotions(q: {
+    path: string;
+    locale?: WebsiteLocale;
+    currency?: WebsiteCurrency;
+  }): Promise<PublicPromotions>;
+  publicWebsiteCatalogue(): Promise<PublicCatalogue>;
+  publicWebsiteStatuses(): Promise<{ statuses: PublicStatus[]; cacheControl: string }>;
+  publicWebsiteProviders(): Promise<{ groups: PublicProviderGroup[]; cacheControl: string }>;
 }

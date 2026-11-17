@@ -1,0 +1,1007 @@
+/* The one player card (PAGE-TYPES 15), ported from the Player Card Lab
+   (academorix-design-canvases/labs/player-card-lab.src.html). One drawing sized by --w: everything
+   inside is in em (1em = the card's width / 20), so it scales as one piece. The ground is the
+   sport's colour (--s deep, --s1 the light behind the athlete, --s2 the floor); the frame and the
+   finish are the tier's metal. The light is --mx / --my (0 to 100, where the light is) and --ang,
+   set by the card's island; without JavaScript the card rests lit from the upper end corner.
+   The card is artwork: its sport colours and metals are the lab's palette and look the same on a
+   light and a dark page. Lime is never on a card. */
+@layer components {
+  .pc {
+    --w: 320px;
+    --mx: 62;
+    --my: 36;
+    --ang: 120;
+    --light: 0.85;
+    --k: 1;
+    --bx: calc(var(--mx) * 1.5% - 25%);
+    --ew: 0.13em;
+    --belt: transparent;
+    --plate: rgb(9 11 8 / 0.8);
+    --plate-ink: #fff;
+    --night: #090b08;
+    position: relative;
+    flex: none;
+    width: var(--w);
+    aspect-ratio: 5 / 7;
+    font-size: calc(var(--w) / 20);
+    font-family: var(--font-sans);
+    perspective: calc(var(--w) * 3.4);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* the sport's ground: deep, the light behind the athlete, the floor (white text 4.5:1 or better) */
+  :is(.pc, .pc-tone)[data-sport="football"] {
+    --s: #8f5d00;
+    --s1: #e0a425;
+    --s2: #3f2800;
+  }
+  :is(.pc, .pc-tone)[data-sport="basketball"] {
+    --s: #b34700;
+    --s1: #f6842e;
+    --s2: #4f1f00;
+  }
+  :is(.pc, .pc-tone)[data-sport="tennis"] {
+    --s: #2f6f1f;
+    --s1: #6cbc43;
+    --s2: #123209;
+  }
+  :is(.pc, .pc-tone)[data-sport="volleyball"] {
+    --s: #5b2a9e;
+    --s1: #a070e6;
+    --s2: #250e48;
+  }
+  :is(.pc, .pc-tone)[data-sport="handball"] {
+    --s: #475569;
+    --s1: #9bb0cc;
+    --s2: #161d27;
+  }
+  :is(.pc, .pc-tone)[data-sport="padel"] {
+    --s: #0b7a50;
+    --s1: #3ecf94;
+    --s2: #04301f;
+  }
+  :is(.pc, .pc-tone)[data-sport="swimming"] {
+    --s: #0b5ea8;
+    --s1: #45a6f0;
+    --s2: #03264a;
+  }
+  :is(.pc, .pc-tone)[data-sport="athletics"] {
+    --s: #b3261e;
+    --s1: #f2654a;
+    --s2: #4e0c08;
+  }
+  :is(.pc, .pc-tone)[data-sport="gymnastics"] {
+    --s: #a3195b;
+    --s1: #ea5c9a;
+    --s2: #470827;
+  }
+  :is(.pc, .pc-tone)[data-sport="karate"] {
+    --s: #0f6466;
+    --s1: #38b0ad;
+    --s2: #042c2d;
+  }
+  :is(.pc, .pc-tone)[data-sport="generic"] {
+    --s: #3d4a3a;
+    --s1: #8fa58a;
+    --s2: #141a13;
+  }
+  /* tiers are metals; the finish comes with the metal. Bronze pressed, Silver chrome edge, Gold speed
+     foil, Elite amber on night with speed foil, no tier a chalk hairline */
+  :is(.pc, .pc-metal)[data-tier="bronze"] {
+    --e: #c98d4f;
+    --ed: #5e3714;
+    --f1: #8a5424;
+    --f2: #d39a5c;
+    --f3: #f6d2a6;
+    --fl: #f3c590;
+    --pe: #d39a5c;
+    --ew: 0.24em;
+  }
+  :is(.pc, .pc-metal)[data-tier="silver"] {
+    --e: #d9dbd5;
+    --ed: #5d605a;
+    --f1: #8e9189;
+    --f2: #d9dbd5;
+    --f3: #fff;
+    --fl: #eceee9;
+    --pe: #d9dbd5;
+    --ew: 0.26em;
+  }
+  :is(.pc, .pc-metal)[data-tier="gold"] {
+    --e: #f2bd4a;
+    --ed: #8f600c;
+    --f1: #d8961b;
+    --f2: #ffd97d;
+    --f3: #fff7df;
+    --fl: #ffd97d;
+    --pe: #ffd97d;
+    --ew: 0.28em;
+  }
+  :is(.pc, .pc-metal)[data-tier="elite"] {
+    --e: #ffd97d;
+    --ed: #a67512;
+    --f1: #d8961b;
+    --f2: #ffd97d;
+    --f3: #fff7df;
+    --fl: #ffd97d;
+    --pe: #090b08;
+    --ew: 0.14em;
+    --plate: #ffd97d;
+    --plate-ink: #090b08;
+  }
+  :is(.pc, .pc-metal)[data-tier="none"] {
+    --e: rgb(255 255 255 / 0.62);
+    --ed: rgb(255 255 255 / 0.3);
+    --fl: #fff;
+    --pe: #fff;
+    --ew: 0.08em;
+  }
+
+  /* ── the drawn parts (generated from the lab's drawing code) ── */
+  /* surfaces: the sport's lines and the three speed bars, white at 17% (bars 55% of that) */
+  .pc[data-pat="pitch"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28228%20150%29%20rotate%28-12%29%20scale%281.9%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2060h72v120h-72z%20M12%2092h24v56h-24z%20M396%2060h72v120h-72z%20M444%2092h24v56h-24z%20M84%2096a36%2036%200%200%201%200%2048M396%2096a36%2036%200%200%200%200%2048%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28228%20150%29%20rotate%28-12%29%20scale%281.9%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2060h72v120h-72z%20M12%2092h24v56h-24z%20M396%2060h72v120h-72z%20M444%2092h24v56h-24z%20M84%2096a36%2036%200%200%201%200%2048M396%2096a36%2036%200%200%200%200%2048%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="lanes"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28170%20140%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M12%2024h456%20M12%2072h456%20M12%20120h456%20M12%20168h456%20M12%20216h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%228%208%22%2F%3E%3Cpath%20d%3D%22M60%2048h360M60%2040v16M420%2040v16M60%2096h360M60%2088v16M420%2088v16M60%20144h360M60%20136v16M420%20136v16M60%20192h360M60%20184v16M420%20184v16%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28170%20140%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M12%2024h456%20M12%2072h456%20M12%20120h456%20M12%20168h456%20M12%20216h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%228%208%22%2F%3E%3Cpath%20d%3D%22M60%2048h360M60%2040v16M420%2040v16M60%2096h360M60%2088v16M420%2088v16M60%20144h360M60%20136v16M420%20136v16M60%20192h360M60%20184v16M420%20184v16%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="tennisCourt"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.75%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M12%2039h456%20M12%20201h456%20M126%2039v162%20M354%2039v162%20M126%20120h228%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M240%204v232%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%205%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.75%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M12%2039h456%20M12%20201h456%20M126%2039v162%20M354%2039v162%20M126%20120h228%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M240%204v232%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%205%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="basketballCourt"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28210%20150%29%20rotate%28-12%29%20scale%281.8%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2084h96v72h-96z%20M372%2084h96v72h-96z%20M108%20120a36%2036%200%200%201%200%200%20M108%2084a36%2036%200%200%201%200%2072%20M372%2084a36%2036%200%200%200%200%2072%20M12%2030h40a110%20110%200%200%201%200%20180h-40%20M468%2030h-40a110%20110%200%200%200%200%20180h40%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28210%20150%29%20rotate%28-12%29%20scale%281.8%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2084h96v72h-96z%20M372%2084h96v72h-96z%20M108%20120a36%2036%200%200%201%200%200%20M108%2084a36%2036%200%200%201%200%2072%20M372%2084a36%2036%200%200%200%200%2072%20M12%2030h40a110%20110%200%200%201%200%20180h-40%20M468%2030h-40a110%20110%200%200%200%200%20180h40%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="mat"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28180%20150%29%20rotate%28-12%29%20scale%281.45%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.085%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2048h192v144h-192z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28180%20150%29%20rotate%28-12%29%20scale%281.45%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2048h192v144h-192z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="track"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M120%2012h240a108%20108%200%200%201%200%20216h-240a108%20108%200%200%201%200-216z%20M120%2042h240a78%2078%200%200%201%200%20156h-240a78%2078%200%200%201%200-156z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M120%2027h240a93%2093%200%200%201%200%20186h-240a93%2093%200%200%201%200-186z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.102%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M300%2012v30%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.136%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M120%2012h240a108%20108%200%200%201%200%20216h-240a108%20108%200%200%201%200-216z%20M120%2042h240a78%2078%200%200%201%200%20156h-240a78%2078%200%200%201%200-156z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M120%2027h240a93%2093%200%200%201%200%20186h-240a93%2093%200%200%201%200-186z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M300%2012v30%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="floor"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.5%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M132%2012h216v216h-216z%20M12%2060h96M12%20180h96M372%20120h96%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2024h192v192h-192z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%206%22%2F%3E%3Cpath%20d%3D%22M144%2024l192%20192M336%2024L144%20216%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.085%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.5%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M132%2012h216v216h-216z%20M12%2060h96M12%20180h96M372%20120h96%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2024h192v192h-192z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%206%22%2F%3E%3Cpath%20d%3D%22M144%2024l192%20192M336%2024L144%20216%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-pat="grid"] {
+    --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28190%20150%29%20rotate%28-12%29%20scale%281.6%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%221.5%209%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28190%20150%29%20rotate%28-12%29%20scale%281.6%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%221.5%209%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  /* the frame's outline with its notches (one to four), cut in the top edge on the lean */
+  .pc[data-notch="0"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-notch="1"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-notch="2"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-notch="3"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%20M226.76%200H235.76L233%2013H224Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .pc[data-notch="4"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%20M226.76%200H235.76L233%2013H224Z%20M245.76%200H254.76L252%2013H243Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  /* right to left: the notches sit on the mirrored side */
+  [dir="rtl"] .pc[data-notch="1"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28320%200%29%20scale%28-1%201%29%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  [dir="rtl"] .pc[data-notch="2"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28320%200%29%20scale%28-1%201%29%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  [dir="rtl"] .pc[data-notch="3"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28320%200%29%20scale%28-1%201%29%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%20M226.76%200H235.76L233%2013H224Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  [dir="rtl"] .pc[data-notch="4"] {
+    --cut: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28320%200%29%20scale%28-1%201%29%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M14%200H306A14%2014%200%200%201%20320%2014V434A14%2014%200%200%201%20306%20448H14A14%2014%200%200%201%200%20434V14A14%2014%200%200%201%2014%200Z%20M188.76%200H197.76L195%2013H186Z%20M207.76%200H216.76L214%2013H205Z%20M226.76%200H235.76L233%2013H224Z%20M245.76%200H254.76L252%2013H243Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .pc {
+    --crest: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.5l8%202.6v6.2c0%204.9-3.3%208.3-8%2010.4-4.7-2.1-8-5.5-8-10.4V5.1z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22M9.2%2015.5l2.2-7h1.2l2.2%207M10%2013.3h4%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E");
+    --verified: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M8%2012.2l2.8%202.8L16%209.6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fmask%3E%3Cpath%20mask%3D%22url%28%23m%29%22%20fill%3D%22%23000%22%20d%3D%22M12%202l8%202.7v6.5c0%205-3.4%208.5-8%2010.8-4.6-2.3-8-5.8-8-10.8V4.7z%22%2F%3E%3C%2Fsvg%3E");
+  }
+
+  /* ── the layers ── */
+  .pc-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    border-radius: 0.9em;
+    background: transparent;
+    appearance: none;
+  }
+  .pc-hit:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .pc-tilt,
+  .pc-flip {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .pc-tilt {
+    transform: rotateX(calc((50 - var(--my)) * 0.2deg * var(--k)))
+      rotateY(calc((var(--mx) - 50) * 0.24deg * var(--k)));
+    transition: scale var(--motion-quick) var(--ease-press);
+  }
+  /* pressed: the card sinks 2% and comes back (burst) */
+  .pc:has(.pc-hit:active) .pc-tilt {
+    scale: 0.98;
+  }
+  .pc-flip {
+    transition: transform 700ms var(--ease-sweep);
+  }
+  .pc.is-back .pc-flip {
+    transform: rotateY(180deg);
+  }
+  .pc-shadow {
+    position: absolute;
+    inset: 4% 3% -2% 3%;
+    border-radius: 1em;
+    background: #000;
+    filter: blur(1.1em);
+    opacity: 0.42;
+    transform: translateZ(-1.5em)
+      translate(calc((50 - var(--mx)) * 0.05em), calc((50 - var(--my)) * 0.05em + 0.9em));
+  }
+  .pc-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .pc-back {
+    transform: rotateY(180deg);
+  }
+  .pc-in {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0.9em;
+    background: var(--s);
+    color: #fff;
+    -webkit-mask: var(--cut) center / 100% 100% no-repeat;
+    mask: var(--cut) center / 100% 100% no-repeat;
+  }
+  .pc-in > * {
+    position: absolute;
+  }
+  .pc-ground {
+    inset: 0;
+    background:
+      radial-gradient(
+        48% 40% at 72% 30%,
+        color-mix(in oklab, var(--s1) 80%, transparent),
+        transparent 100%
+      ),
+      radial-gradient(
+        90% 70% at 70% 26%,
+        color-mix(in oklab, var(--s1) 34%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(168deg, var(--s) 0%, var(--s) 48%, var(--s2) 100%);
+  }
+  [dir="rtl"] .pc-ground {
+    background:
+      radial-gradient(
+        48% 40% at 28% 30%,
+        color-mix(in oklab, var(--s1) 80%, transparent),
+        transparent 100%
+      ),
+      radial-gradient(
+        90% 70% at 30% 26%,
+        color-mix(in oklab, var(--s1) 34%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(192deg, var(--s) 0%, var(--s) 48%, var(--s2) 100%);
+  }
+  .pc-low {
+    inset-inline: 0;
+    top: 71%;
+    bottom: 0;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--s2) 70%, transparent), var(--s2));
+  }
+  .pc-pat {
+    inset: 0;
+    background: var(--pat) center / 100% 100% no-repeat;
+  }
+  .pc-foil {
+    display: none;
+    inset: 0;
+    opacity: var(--light);
+    -webkit-mask: var(--foilmask) center / 100% 100% no-repeat;
+    mask: var(--foilmask) center / 100% 100% no-repeat;
+    background:
+      linear-gradient(
+        102deg,
+        transparent calc(var(--bx) - 30%),
+        var(--f2) calc(var(--bx) - 9%),
+        var(--f3) var(--bx),
+        var(--f2) calc(var(--bx) + 8%),
+        transparent calc(var(--bx) + 30%)
+      ),
+      linear-gradient(
+        102deg,
+        color-mix(in oklab, var(--f1) 55%, transparent),
+        color-mix(in oklab, var(--f2) 55%, transparent) 35%,
+        color-mix(in oklab, var(--f1) 55%, transparent) 70%,
+        color-mix(in oklab, var(--f2) 55%, transparent)
+      );
+    background-size:
+      100% 100%,
+      220% 100%;
+    background-position:
+      0 0,
+      calc(var(--mx) * 1%) 0;
+  }
+  /* right to left: the printed surface and its foil mirror (the light stays where the pointer is) */
+  [dir="rtl"] :is(.pc-pat, .pc-foil) {
+    transform: scaleX(-1);
+  }
+  /* the echo: the same face again, larger, faint, faded into the ground on the athlete's side */
+  .pc-echo {
+    inset-inline: 0;
+    top: 0;
+    height: 64%;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0.34;
+    mix-blend-mode: luminosity;
+    -webkit-mask: radial-gradient(56% 62% at 74% 40%, #000 35%, transparent 100%);
+    mask: radial-gradient(56% 62% at 74% 40%, #000 35%, transparent 100%);
+  }
+  [dir="rtl"] .pc-echo {
+    -webkit-mask: radial-gradient(56% 62% at 26% 40%, #000 35%, transparent 100%);
+    mask: radial-gradient(56% 62% at 26% 40%, #000 35%, transparent 100%);
+  }
+  .pc-echo > *,
+  .pc-port > * {
+    position: absolute;
+  }
+  .pc-echo > * {
+    transform: translate(calc((var(--mx) - 50) * -0.02em), calc((var(--my) - 50) * -0.012em));
+  }
+  .pc-echo img {
+    top: var(--et, -8%);
+    inset-inline-start: var(--el, 30%);
+    width: auto;
+    max-width: none;
+    height: var(--eh, 190%);
+    filter: grayscale(1) contrast(1.15) brightness(1.15);
+  }
+  .pc-fig {
+    top: 2.65em;
+    inset-inline-start: 1em;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 0.8;
+  }
+  .pc-fig b {
+    display: inline-block;
+    padding-inline-end: 0.12em;
+    color: #fff;
+    font: italic 900 6.4em / 0.84 var(--font-display);
+    letter-spacing: -0.01em;
+    text-shadow: 0 0.03em 0.12em rgb(0 0 0 / 0.18);
+  }
+  .pc[data-fig="time"] .pc-fig {
+    top: 3em;
+  }
+  .pc[data-fig="time"] .pc-fig b {
+    font-size: 3.3em;
+  }
+  .pc-fig small {
+    display: block;
+    max-width: 8.2em;
+    margin-top: 0.9em;
+    color: rgb(255 255 255 / 0.86);
+    font: 600 0.6em / 1.35 var(--font-sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .pc-tier {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32em;
+    margin-top: 0.7em;
+    padding: 0.24em 0.46em 0.22em;
+    border: 1px solid var(--fl);
+    background: rgb(0 0 0 / 0.18);
+    color: var(--fl);
+    font: italic 800 0.8em / 1 var(--font-display);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pc-tier i,
+  .pc-plate i {
+    display: inline-flex;
+    flex: none;
+  }
+  .pc-tier i {
+    gap: 0.12em;
+  }
+  .pc-tier i s {
+    display: block;
+    width: 0.2em;
+    height: 0.72em;
+    background: var(--fl);
+    transform: skewX(var(--lean));
+  }
+  .pc-port {
+    inset-inline: 0;
+    top: 0;
+    height: 64%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .pc-port > * {
+    transform: translate(calc((var(--mx) - 50) * 0.014em), calc((var(--my) - 50) * 0.009em));
+  }
+  /* the athlete stands large and is blended into the ground: graded, lit by the sport's light,
+     faded at the feet. One placement for a photo and a character alike. */
+  .pc-port img {
+    top: var(--pt, 6%);
+    inset-inline-start: var(--pl, 38%);
+    width: auto;
+    max-width: none;
+    height: var(--ph, 108%);
+    -webkit-mask: linear-gradient(180deg, #000 60%, transparent 86%);
+    mask: linear-gradient(180deg, #000 60%, transparent 86%);
+    filter: saturate(0.92) contrast(1.04)
+      drop-shadow(0 0 0.9em color-mix(in oklab, var(--s1) 70%, transparent))
+      drop-shadow(0 0.4em 0.5em rgb(0 0 0 / 0.28));
+  }
+  .pc-head {
+    top: 0.95em;
+    inset-inline: 1em;
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+  }
+  .pc-head .pc-ic {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    color: #fff;
+  }
+  .pc-sport {
+    color: #fff;
+    font: 700 0.64em / 1 var(--font-sans);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  /* the Academorix A on its shield sits on the card; the kit carries the academy's own crest */
+  .pc-crest {
+    flex: none;
+    width: 1.55em;
+    height: 1.55em;
+    margin-inline-start: auto;
+    background: var(--fl);
+    -webkit-mask: var(--crest) center / contain no-repeat;
+    mask: var(--crest) center / contain no-repeat;
+  }
+  .pc-plate {
+    inset-inline: 0;
+    top: 62%;
+    height: 9.2%;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0 1em;
+    background: var(--plate);
+    color: var(--plate-ink);
+    box-shadow:
+      inset 0 1px 0 var(--e),
+      inset 0 -1px 0 var(--e);
+  }
+  .pc-plate i {
+    gap: 0.16em;
+  }
+  .pc-plate i s {
+    display: block;
+    width: 0.26em;
+    height: 1.1em;
+    background: var(--pe);
+    transform: skewX(var(--lean));
+  }
+  .pc-plate b {
+    font: italic 900 1.75em / 1 var(--font-display);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pc-plate em {
+    margin-inline-start: auto;
+    font: 700 0.6em / 1 var(--font-sans);
+    font-style: normal;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.86;
+  }
+  .pc-belt {
+    inset-inline: 0;
+    top: calc(62% - 0.34em);
+    height: 0.34em;
+    background: var(--belt);
+  }
+  .pc-stats {
+    inset-inline: 1em;
+    top: 74.5%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.55em 0.6em;
+  }
+  .pc-stats[data-n="4"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pc-stats > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.32em;
+    white-space: nowrap;
+  }
+  .pc-stats b {
+    color: #fff;
+    font: italic 800 1.6em / 1 var(--font-display);
+  }
+  .pc-stats span {
+    color: rgb(255 255 255 / 0.8);
+    font: 600 0.56em / 1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  /* layouts from the sport's card config: rating (the grid), ladder, stat line; lane, level,
+     PB board and belt are the grid */
+  .pc-stats[data-layout="ladder"] {
+    top: 75%;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0 0.5em;
+  }
+  .pc-stats[data-layout="ladder"] > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3em;
+  }
+  .pc-stats[data-layout="ladder"] b {
+    font-size: 1.95em;
+  }
+  .pc-stats[data-layout="ladder"] i {
+    position: relative;
+    display: block;
+    align-self: stretch;
+    height: 0.2em;
+    margin-bottom: 0.15em;
+    background: rgb(255 255 255 / 0.2);
+  }
+  .pc-stats[data-layout="ladder"] i::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--v);
+    background: var(--fl);
+  }
+  .pc-stats[data-layout="statline"] {
+    top: 73%;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5em 0.3em;
+  }
+  .pc-stats[data-layout="statline"] > div b {
+    font-size: 1.4em;
+  }
+  .pc-stats .pc-ln {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4em;
+    margin: 0;
+    padding-top: 0.5em;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .pc-stats .pc-ln i {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3em;
+    font-style: normal;
+  }
+  .pc-stats .pc-ln b {
+    font-size: 1.15em;
+  }
+  .pc-foot {
+    inset-inline: 1.15em;
+    bottom: 1em;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6em;
+    padding-top: 0.32em;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    color: rgb(255 255 255 / 0.82);
+    font: 500 1em / 1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .pc-foot span {
+    font-size: 0.56em;
+  }
+  .pc-sheen {
+    display: none;
+    inset: 0;
+    pointer-events: none;
+  }
+  .pc-key {
+    inset: 0.5em;
+    border: 1px solid color-mix(in oklab, var(--e) 50%, transparent);
+    border-radius: 0.5em;
+    pointer-events: none;
+  }
+  .pc-frame,
+  .pc-frame2 {
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .pc-frame {
+    inset: 0;
+    padding: var(--ew);
+    border-radius: 0.9em;
+    background: var(--e);
+  }
+  .pc-frame2 {
+    display: none;
+  }
+  .pc-grain {
+    inset: 0;
+    opacity: 0.08;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  }
+
+  /* pressed (bronze): a struck edge, no moving light */
+  .pc[data-tier="bronze"] .pc-frame {
+    background: linear-gradient(
+      150deg,
+      var(--f3),
+      var(--e) 22%,
+      var(--ed) 55%,
+      var(--e) 80%,
+      var(--f2)
+    );
+  }
+  .pc[data-tier="bronze"] .pc-key {
+    border-color: rgb(0 0 0 / 0.32);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  .pc[data-tier="bronze"] .pc-fig b {
+    text-shadow:
+      0 -1px 0 rgb(0 0 0 / 0.4),
+      0 1px 0 rgb(255 255 255 / 0.22);
+  }
+  /* chrome edge (silver), and the moving metal edge of gold and elite */
+  .pc:is([data-tier="silver"], [data-tier="gold"], [data-tier="elite"]) .pc-frame {
+    background: conic-gradient(
+      from calc(var(--ang) * 1deg),
+      var(--f3),
+      var(--e) 8%,
+      var(--ed) 30%,
+      var(--e) 50%,
+      var(--ed) 70%,
+      var(--e) 92%,
+      var(--f3)
+    );
+  }
+  .pc[data-tier="silver"] .pc-sheen {
+    display: block;
+    mix-blend-mode: soft-light;
+    opacity: calc(var(--light) * 0.3);
+    background: linear-gradient(
+      102deg,
+      transparent calc(var(--bx) - 20%),
+      rgb(255 255 255 / 0.7) var(--bx),
+      transparent calc(var(--bx) + 12%)
+    );
+  }
+  /* speed foil (gold, elite): the light lights the printed lines, the speed bars and the big figure */
+  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-foil {
+    display: block;
+  }
+  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-sheen {
+    display: block;
+    mix-blend-mode: soft-light;
+    opacity: calc(var(--light) * 0.9);
+    background: linear-gradient(
+      102deg,
+      transparent calc(var(--bx) - 26%),
+      color-mix(in oklab, var(--f3) 55%, transparent) calc(var(--bx) - 3%),
+      color-mix(in oklab, var(--f3) 85%, transparent) var(--bx),
+      transparent calc(var(--bx) + 14%)
+    );
+  }
+  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-front .pc-fig b {
+    background: linear-gradient(100deg, #fff 0 43%, var(--f2) 49%, #fff 55% 100%);
+    background-size: 340% 100%;
+    background-position: calc(100% - var(--mx) * 1%) 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+  }
+  /* elite: an amber edge, a night band inside it, an amber line inside that */
+  .pc[data-tier="elite"] .pc-frame2 {
+    display: block;
+    inset: var(--ew);
+    padding: 0.3em;
+    border-radius: 0.8em;
+    background: var(--night);
+  }
+  .pc[data-tier="elite"] .pc-key {
+    inset: 0.56em;
+    border-color: var(--e);
+  }
+  .pc[data-tier="elite"] .pc-plate em {
+    opacity: 1;
+  }
+
+  /* ── the back: what the family reads ── */
+  .pc-bk {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85em;
+    padding: 1.3em 1.2em 1.1em;
+  }
+  .pc-bk h4 {
+    margin: 0;
+    font: italic 900 1.9em / 1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .pc-bk .pc-sub,
+  .pc-bk .pc-lab {
+    color: rgb(255 255 255 / 0.84);
+    font: 600 0.6em / 1 var(--font-sans);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .pc-bk .pc-sub {
+    margin-top: 0.5em;
+  }
+  .pc-bk .pc-lab {
+    margin-bottom: 0.55em;
+    font-size: 0.58em;
+  }
+  .pc-bk .pc-li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8em;
+    padding: 0.36em 0;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    font-size: 0.78em;
+  }
+  .pc-bk .pc-li b {
+    font: italic 800 1.15em / 1 var(--font-display);
+  }
+  .pc-bk .pc-quote {
+    font-size: 0.8em;
+    line-height: 1.4;
+  }
+  .pc-bk .pc-bar {
+    position: relative;
+    height: 0.42em;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.2);
+  }
+  .pc-bk .pc-bar i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    background: var(--fl);
+  }
+  .pc-bk .pc-ok {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: auto;
+    color: rgb(255 255 255 / 0.9);
+    font-size: 0.68em;
+  }
+  .pc-bk .pc-ok i {
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+    background: var(--fl);
+    -webkit-mask: var(--verified) center / contain no-repeat;
+    mask: var(--verified) center / contain no-repeat;
+  }
+
+  /* ── sizes: parts drop out in a fixed order, the drawing is never redrawn ── */
+  .pc[data-size="s"]
+    :is(
+      .pc-stats,
+      .pc-foot,
+      .pc-fig small,
+      .pc-fig .pc-tier,
+      .pc-sport,
+      .pc-key,
+      .pc-low,
+      .pc-plate em,
+      .pc-echo
+    ) {
+    display: none;
+  }
+  .pc[data-size="s"] {
+    --ew: 0.3em;
+  }
+  .pc[data-size="s"] .pc-port {
+    height: 84%;
+  }
+  .pc[data-size="s"] .pc-plate {
+    top: 80%;
+    height: 20%;
+  }
+  .pc[data-size="s"] .pc-plate b {
+    font-size: 2.6em;
+  }
+  .pc[data-size="s"] .pc-belt {
+    top: calc(80% - 0.5em);
+    height: 0.5em;
+  }
+  .pc[data-size="s"] .pc-head .pc-ic {
+    width: 2em;
+    height: 2em;
+  }
+  .pc[data-size="s"] .pc-crest {
+    width: 2.4em;
+    height: 2.4em;
+  }
+  .pc[data-size="s"] .pc-fig {
+    top: 3.9em;
+  }
+  .pc[data-size="s"] .pc-fig b {
+    font-size: 7.4em;
+  }
+  .pc[data-size="s"][data-fig="time"] .pc-fig b {
+    font-size: 4em;
+  }
+
+  /* ── the tier-up wipe: three slanted bars in the new metal cross the card, the tier changes under them ── */
+  .pc-wipebox {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    border-radius: 0.9em;
+    pointer-events: none;
+  }
+  .pc-wipe {
+    position: absolute;
+    inset: -4% -30%;
+    display: flex;
+    gap: 6%;
+    transform: skewX(var(--lean)) translateX(-140%);
+  }
+  .pc-wipe s {
+    flex: 1;
+    background: var(--fl);
+  }
+  .pc.is-wiping .pc-wipe {
+    animation: pc-wipe 900ms var(--ease-sweep) both;
+  }
+  [dir="rtl"] .pc.is-wiping .pc-wipe {
+    animation-name: pc-wipe-rtl;
+  }
+  /* the second half: the new card arrives under bars already half way across */
+  .pc[data-wipe="in"] .pc-wipe {
+    animation-delay: -450ms;
+  }
+
+  /* ── a tier's metal as a swatch (the tier ladder): the frame's metal, its notches, its name ── */
+  .pc-metal {
+    --night: #090b08;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    height: 120px;
+    padding: 10px 12px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(150deg, var(--f3) 0%, var(--e) 30%, var(--ed) 100%);
+    color: var(--night);
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ed) 60%, transparent);
+  }
+  .pc-metal[data-tier="elite"] {
+    background: var(--night);
+    color: var(--e);
+    box-shadow:
+      inset 0 0 0 2px var(--e),
+      inset 0 0 0 5px var(--night),
+      inset 0 0 0 6px var(--e);
+  }
+  .pc-metal i {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .pc-metal i s {
+    display: block;
+    width: 4px;
+    height: 14px;
+    background: currentColor;
+    transform: skewX(var(--lean));
+  }
+  .pc-metal b {
+    font: italic 800 20px / 1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  :lang(ar) .pc-metal b {
+    font-style: normal;
+    text-transform: none;
+  }
+
+  /* Arabic: the display face is upright and never upper-cased */
+  :lang(ar) .pc :is(.pc-fig b, .pc-tier, .pc-plate b, .pc-bk h4, .pc-bk .pc-li b, .pc-stats b) {
+    font-style: normal;
+    text-transform: none;
+  }
+  :lang(ar)
+    .pc
+    :is(.pc-sport, .pc-fig small, .pc-stats span, .pc-plate em, .pc-bk .pc-sub, .pc-bk .pc-lab) {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pc-tilt {
+      transform: none;
+      transition: none;
+    }
+    .pc:has(.pc-hit:active) .pc-tilt {
+      scale: none;
+    }
+    .pc-flip {
+      transition: none;
+    }
+    .pc.is-wiping .pc-wipe {
+      animation: none;
+    }
+  }
+}
+
+@keyframes pc-wipe {
+  from {
+    transform: skewX(-12deg) translateX(-140%);
+  }
+  to {
+    transform: skewX(-12deg) translateX(140%);
+  }
+}
+@keyframes pc-wipe-rtl {
+  from {
+    transform: skewX(-12deg) translateX(140%);
+  }
+  to {
+    transform: skewX(-12deg) translateX(-140%);
+  }
+}

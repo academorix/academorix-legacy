@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { renderNativeThemeCss, renderWebThemeCss } from "../src/build/theme-css";
+import { renderNativeThemeCss, renderWebRolesCss, renderWebThemeCss } from "../src/build/theme-css";
 import {
   BASE_RADIUS,
   BRAND_PRIMITIVES,
@@ -32,6 +32,10 @@ describe("one semantic theme for every app (drift)", () => {
     expect(read("../css/native.css")).toBe(renderNativeThemeCss());
   });
 
+  it("css/roles.css (console + Ops) is the generator's output", () => {
+    expect(read("../css/roles.css")).toBe(renderWebRolesCss());
+  });
+
   it("web and native carry the same value for every token in both modes", () => {
     const web = read("../css/theme.css");
     const native = read("../css/native.css");
@@ -53,9 +57,20 @@ describe("one semantic theme for every app (drift)", () => {
   it("the apps consume the generated files", () => {
     for (const f of [
       "../../../../apps/console/src/styles.css",
+      "../../../../apps/operator/src/styles.css",
       "../../../../apps/web/styles/globals.css",
     ])
       expect(read(f), f).toContain('@import "@academorix/theming/theme.css";');
+    // The console and Ops import roles.css straight after theme.css (only comments between);
+    // the landing does not import it (R1-01: the landing keeps its own corners and fields).
+    for (const f of [
+      "../../../../apps/console/src/styles.css",
+      "../../../../apps/operator/src/styles.css",
+    ])
+      expect(read(f), f).toMatch(
+        /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
+      );
+    expect(read("../../../../apps/web/styles/globals.css")).not.toContain("theming/roles.css");
     expect(read("../../../../apps/mobile/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );
@@ -73,7 +88,7 @@ describe("one semantic theme for every app (drift)", () => {
   });
 });
 
-describe("borderless filled fields (owner request)", () => {
+describe("filled fields: the fill stays apart from the page and the card (landing and app draw no edge)", () => {
   const r = rng(43);
   const themes = [
     { name: "baseline", out: computeTheme(null, null, defs) },
@@ -89,10 +104,8 @@ describe("borderless filled fields (owner request)", () => {
 
   for (const { name, out } of themes)
     for (const mode of MODES)
-      it(`${name} · ${mode}: no field border, fill ΔL ≥ 0.06 from page and card, ring ≥ 3:1`, () => {
+      it(`${name} · ${mode}: fill ΔL ≥ 0.06 from page and card, ring ≥ 3:1`, () => {
         const t = out[mode];
-        for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
-          expect(toOklch(t[n]).alpha, n).toBe(0);
         const field = toOklch(t["field-background"]);
         for (const g of ["background", "surface"] as const)
           expect(Math.abs(field.l - toOklch(t[g]).l), g).toBeGreaterThanOrEqual(

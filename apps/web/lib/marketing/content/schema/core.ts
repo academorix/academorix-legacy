@@ -10,6 +10,8 @@
 import type { PictogramName } from "@academorix/brand/pictograms";
 
 import type { IconKey } from "./icons";
+import type { PhotoRef, ProductShot } from "./land";
+import type { DemoBookingCopy } from "./land/demo";
 
 export interface Seo {
   title: string;
@@ -84,6 +86,12 @@ export interface HeroSection extends SectionBase {
   pattern?: PatternKey;
   /** Which illustrative mockup to show on the right. */
   visual?: "none" | "phoneCoach" | "phoneFamily" | "phoneAthlete" | "pictogram";
+  /** A product shot beside the words (the 2026-11 design); it replaces `visual`. */
+  shot?: ProductShot;
+  /** A library photo beside the words; with a `shot` too, the photo sits behind it. */
+  photo?: PhotoRef;
+  /** One quiet line under the actions ("The trial needs no card."). */
+  note?: string;
 }
 
 export interface FactsSection extends SectionBase {
@@ -132,6 +140,8 @@ export interface CtaSection extends SectionBase {
   body: string;
   primary: Cta;
   secondary?: Cta;
+  /** One fine line under the actions ("The trial needs no card."). */
+  fine?: string;
 }
 
 /** One block of running text. Paragraphs render first, then the bullets. */
@@ -233,6 +243,8 @@ export interface DemoBookingSection extends SectionBase {
   body: string;
   expectTitle: string;
   expect: string[];
+  /** The 2026-11 design's words around the form (next steps, done and failed states). */
+  booking?: DemoBookingCopy;
 }
 
 /**

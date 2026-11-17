@@ -14,12 +14,27 @@ import { useI18n } from "@/lib/i18n";
 
 export type PreviewMode = "light" | "dark";
 
-/** Every variable for a mode — baseline included, so the preview never inherits :root. */
-export function frameVars(output: ThemeOutput, mode: PreviewMode): CSSProperties {
+/**
+ * Every variable for a mode — baseline included, so the preview never inherits :root.
+ *
+ * Corners: the console and Ops draw them by role from css/roles.css, so a console-looking sample
+ * inherits the roles and writes none. Only a sample of the mobile app (`appCorners`) still writes
+ * the academy's stored corner step, because the app reads it (the console no longer does).
+ * The field fill is the card's own colour here too, as in roles.css: it follows this frame's
+ * `--surface`, not the console's.
+ */
+export function frameVars(
+  output: ThemeOutput,
+  mode: PreviewMode,
+  appCorners = false,
+): CSSProperties {
   const vars: Record<string, string> = {};
   for (const n of TOKEN_NAMES) vars[`--${n}`] = output[mode][n];
-  vars["--radius"] = output.radius.radius;
-  vars["--field-radius"] = output.radius.fieldRadius;
+  vars["--field-background"] = "var(--surface)";
+  if (appCorners) {
+    vars["--radius"] = output.radius.radius;
+    vars["--field-radius"] = output.radius.fieldRadius;
+  }
   vars["--font-sans"] = output.fonts.sans;
   vars["--font-display"] = output.fonts.display;
   vars["--font-arabic"] = output.fonts.arabic;
@@ -32,10 +47,13 @@ export function Frame({
   mode,
   label,
   className,
+  appCorners = false,
   children,
 }: {
   output: ThemeOutput;
   mode: PreviewMode;
+  /** A sample of the mobile app: draws the academy's stored corner step (the app reads it). */
+  appCorners?: boolean;
   /** Visible caption above the sample; omit when the tab already names it. */
   label?: string;
   className?: string;
@@ -53,7 +71,10 @@ export function Frame({
           className,
         )}
         dir={rtl ? "rtl" : "ltr"}
-        style={{ ...frameVars(output, mode), borderRadius: "calc(var(--radius) * 2)" }}
+        style={{
+          ...frameVars(output, mode, appCorners),
+          borderRadius: appCorners ? "calc(var(--radius) * 2)" : "var(--radius-surface-size)",
+        }}
       >
         {children}
       </div>
@@ -61,7 +82,7 @@ export function Frame({
   );
 }
 
-/** A status chip. Status is never colour alone (3.5): a glyph and a word ride along. */
+/** A status chip: a pill. Status is never colour alone (3.5): a glyph and a word ride along. */
 export function Chip({ tone, children }: { tone: "success" | "danger"; children: ReactNode }) {
   return (
     <span
@@ -71,7 +92,7 @@ export function Chip({ tone, children }: { tone: "success" | "danger"; children:
           ? "bg-success-soft text-success-soft-foreground"
           : "bg-danger-soft text-danger-soft-foreground",
       )}
-      style={{ borderRadius: "var(--radius)" }}
+      style={{ borderRadius: "var(--radius-pill)" }}
     >
       <span aria-hidden>{tone === "success" ? "✓" : "!"}</span>
       {children}

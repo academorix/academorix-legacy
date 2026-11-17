@@ -27,7 +27,7 @@ Based on task type, read from `references/<topic>/`:
 
 | Task                 | Files to Read                                           |
 | -------------------- | ------------------------------------------------------- |
-| Configure turbo.json | `configuration/RULE.md` + `configuration/tasks.md`      |
+| Configure turbo.jsonc | `configuration/RULE.md` + `configuration/tasks.md`      |
 | Debug cache issues   | `caching/gotchas.md`                                    |
 | Set up remote cache  | `caching/remote-cache.md`                               |
 | Filter packages      | `filtering/RULE.md` + `filtering/patterns.md`           |
@@ -43,7 +43,7 @@ Apply Turborepo-specific patterns from references to complete the user's request
 
 1. **Prefer package tasks over Root Tasks.** Root Tasks (`//#taskname`) are only for tasks that truly cannot exist in packages, such as Vitest Projects' `//#test`, repo-wide release scripts, or tooling that does not invoke `turbo` itself.
 2. Add scripts to each relevant package's `package.json` (e.g., `apps/web/package.json`, `packages/ui/package.json`)
-3. Register the task in root `turbo.json`
+3. Register the task in root `turbo.jsonc`
 4. Root `package.json` only contains `turbo run <task>` - never actual task logic, unless defining a valid Root Task exception
 
 **Other things to verify:**

@@ -1,5 +1,6 @@
 import {
   academiesInReach,
+  emailDomainAllowed,
   isOrgRole,
   memberChangeProblem,
   orgCan,
@@ -44,6 +45,7 @@ import { orgMemberNotice } from "./org-member-notices";
 import { readRollup } from "./rollups";
 import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
+import { profileOf } from "./realms";
 import type {
   AcademyRollupWire,
   OrganizationHomeWire,
@@ -597,6 +599,13 @@ export const addOrganizationMember = api(
         },
         async () => {
           const { me } = await membership(a, req.id, "manage_members");
+          // Sign-in by realm, step e: the organization's invitation domains, when it set some.
+          const { policy } = await profileOf("organization", fromPublicId("account", req.id));
+          if (!emailDomainAllowed(policy, email))
+            throw coded.failedPrecondition(
+              "tenancy_member_email_domain_refused",
+              "this organization adds addresses of its own domains only",
+            );
           const members = await organizationMembers(req.id);
           const owners = members.filter((m) => m.role === "owner").length;
           const problem = memberChangeProblem({

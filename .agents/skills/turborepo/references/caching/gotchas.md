@@ -106,7 +106,7 @@ Installing/updating packages changes the global hash.
 
 Any file in the package (or in `inputs`) triggers a miss.
 
-### turbo.json Changed
+### turbo.jsonc Changed
 
 Config changes invalidate the global hash.
 

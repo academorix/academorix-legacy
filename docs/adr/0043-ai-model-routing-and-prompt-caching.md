@@ -1,6 +1,7 @@
 # 0043 — Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags
 
 - Status: Proposed
+- See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
 - Builds on: ADR 0007 (AI engine; Claude API amendment; `ai.step`), `docs/AI.md` §2.7 and §3,

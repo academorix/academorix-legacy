@@ -35,8 +35,10 @@ import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
-import { MARKETING_ROUTES } from "./routes-marketing";
 import { WEBSITE_ROUTES } from "./routes-website";
+import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
+import { MARKETING_ROUTES } from "./routes-marketing";
+import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
 import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
 import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
 import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
@@ -809,6 +811,46 @@ export const HTTP_ROUTES: HttpRoutes = {
           values: { ...i.values },
         }),
       ),
+  },
+  venues: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues",
+    impl: (c) => () => wire(c.enc.facilities.venues()),
+  },
+  venueModel: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/model",
+    impl: (c) => (q) => wire(c.enc.facilities.venueModel(q.venueId, { draft: q.draft ?? false })),
+  },
+  venueVersions: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/versions",
+    impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueLive: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/live",
+    impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
+  },
+  saveVenueDraft: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/draft",
+    impl: (c) => (i) => wire(c.enc.facilities.saveVenueDraft(i.venueId, w(i))),
+  },
+  publishVenue: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/publish",
+    impl: (c) => (i) => wire(c.enc.facilities.publishVenue(i.venueId, w(i))),
+  },
+  restoreVenueVersion: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/versions/:version/restore",
+    impl: (c) => (i) => wire(c.enc.facilities.restoreVenueVersion(i.venueId, i.version, w(i))),
+  },
+  draftVenueFromText: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/draft-from-text",
+    impl: (c) => (i) => wire(c.enc.facilities.draftVenueFromText(i.venueId, w(i))),
   },
   facilityDay: {
     service: "facilities",
@@ -1732,6 +1774,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
   ...SUPPORT_ROUTES,
+  ...WEBSITE_ROUTES,
+  ...WEBSITE_CONTENT_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,
@@ -1744,7 +1788,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // History import for a migrating academy: sessions, attendance, held invites, bulk season.
   ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
-  ...WEBSITE_ROUTES,
+  ...SITE_REVAMP_ROUTES,
   ...OPS_WEBSITE_ROUTES,
   ...SITE_OFFERS_ROUTES,
   ...SITE_TEAMS_ROUTES,

@@ -7,6 +7,7 @@ import {
 } from "@academorix/venue/scene";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { liveSignature } from "../wall/wall-state";
 import { layoutChips, type ChipForm, type ChipSize } from "./chip-layout";
 
 /*
@@ -127,11 +128,14 @@ export default function Live3DPane(p: Live3DPaneProps) {
     if (v && p.place) v.setPlace({ pin: p.model.plot.pin, ...p.place });
   }, [p.place?.date, p.place?.utcOffset, p.model]);
 
-  // what is on: outlines, floodlights and the chips' words
+  // what is on: outlines, floodlights and the chips' words. The page polls every few seconds and most answers say the
+  // same thing: the signature (statuses, lines, counts, lit spaces; not the moment) skips the rebuild and the
+  // three forced layouts a rebuild costs when nothing changed.
+  const liveSig = liveSignature(p.live);
   useEffect(() => {
     view.current?.setLive(p.live);
     buildChips();
-  }, [p.live, p.detailOf]);
+  }, [liveSig, p.detailOf]);
 
   useEffect(() => view.current?.setTime(p.hour), [p.hour]);
   useEffect(() => view.current?.setQuality(p.quality), [p.quality]);

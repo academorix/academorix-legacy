@@ -673,7 +673,7 @@ Details the server must honour:
   the floor is `tooFew`.
 - **A person is never named.** A nomination is a reference; the name is in the federation's registration
   system, reached through its own link (the screen's "Open in registration").
-- Exports of these tables go through `recordReportExport` with the report's id and carry the same marks as
+- Exports of these tables go through `requestExport` with the report's id (the server makes the file) and carry the same marks as
   the screen; there is no unsuppressed export.
 
 ### CALLS (`VITE_OVERSIGHT_DATA_CALLS`)
@@ -1509,9 +1509,9 @@ sections' counts differ from the board's; the visit of 18 Nov, its four tasks (t
 closure day that appears only when a visit falls on it. Every other academy has what the sample world
 says of it: its requirements from the pack's standing, its visits, corrective actions and requests;
 the figures shared are the first academy's board numbers with the academy's own staff counts.
-Nothing is uploaded: a file chosen on the device is a name (the extension is checked) and a photo with
-a person in it is refused by its name, as on the inspector's tablet; the officials see the reply's
-words and the kinds of its files. Sending a requirement does not reach the authority's evidence queue,
+A file is uploaded through the files calls (`createUpload`, the bytes, `completeUpload`) and named by its `fileId`;
+a photo with a person in it is refused by the scan (`photo_refused`), as on the inspector's tablet; the officials see the
+reply's words and the kinds of its files. Sending a requirement does not reach the authority's evidence queue,
 and an academy's asking to move a visit changes no visit: both are kept for the academy's page only.
 A reply to a finding, a shared, refused or withdrawn record and an accepted link do change the
 officials' screens (corrective actions, requests, the pilot's links). The federation's link starts
@@ -2139,7 +2139,7 @@ Every export of a list or figure screen and every report of the catalogue can be
 as a file. The file is built from the very rows the screen shows, after the same cut to the caller's
 reach and the same suppression, so it can never hold more than the screen: a cut count is the words
 "Fewer than 6" (the authority's floor) in the file, never a number, and no file holds a reference to a
-child. `recordReportExport` (a file made on the device) is **deprecated**; the screens move to `requestExport`.
+child. `recordReportExport` (a file made on the device) is **deprecated**; the app no longer calls it (every export is `requestExport`).
 
 | Method | Route | Write | Notes |
 | --- | --- | --- | --- |

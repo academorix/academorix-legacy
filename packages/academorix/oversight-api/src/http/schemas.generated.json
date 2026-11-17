@@ -20048,7 +20048,7 @@
      "items": {
       "type": "string"
      },
-     "description": "The uploaded files behind `photos` (open one with `createDownload`)."
+     "description": "The uploaded files behind `photos` (open one with `createDownload`). Their names are the last\nentries of `photos`, in this order; the names before them have no file behind them."
     },
     "recheck": {
      "$ref": "#/$defs/RecheckFinding"

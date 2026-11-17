@@ -75,9 +75,15 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
    from aggregated hexagons in a response, never from points for people. Every map has the same
    controls, alive pins and selected state (rule 15); `/map` is a work surface.
-10. **Nothing loads from another address** except the map's tile host. `public/_headers` carries
-    the Content-Security-Policy: no inline script (the before-paint script is `public/boot.js`),
-    no other host. A new outside host is added there and in the README, or not used.
+10. **Nothing loads from another address** except the map's tile host and, for the bytes of a file (a signed
+    URL), the object store's host (the placeholder `OBJECT_STORE_HOST` in `public/_headers`, filled at deploy).
+    `public/_headers` carries the Content-Security-Policy: no inline script (the before-paint script is
+    `public/boot.js`), no other host. A new outside host is added there and in the README, or not used.
+10a. **Files and exports.** A file a person sends is `FileUpload` and the write names it by `fileId`; a file the
+    server makes is an export job (`useExportRun`); a stored file opens through a link asked for on the press
+    (`useSignedLink` / `OpenFileButton`: new tab, `noopener`, never cached, a new link per press). No screen builds a
+    file, calls `fetch`, keeps a URL or reads a name out of a file; a file's name or column is never echoed back from a
+    refusal (`lib/portal-import.ts`). A refused write is said in the catalogue's words (`lib/write-failure.ts`).
 11. **Numbers inside a message** come from the formatter too: `{thousand}` and `{minCount}` are
     filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
 12. **Deploy is prepared, not done.** `wrangler.jsonc` has the authority-host Worker (`worker/`, README "The
@@ -253,22 +259,43 @@ beta behaves today, so a reader is not surprised.
   academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
   of a refused request records a reference and sends nothing.
 - **Operations.** The call desk reads the old `desk.call`: its open call is always open and it has no telephony (the vendor is
-  undecided; the contract is vendor-neutral). The map rules page (no key state), the boundaries page (the older inspect/import pair), "Add an academy"
+  undecided; the contract is vendor-neutral). The map rules page (no key state), "Add an academy"
   (the deprecated sample applicant, no applications list), the portal (no cases list, appeal form or typed field errors), the
   Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
   not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
   through the academy's own Academorix sign-in (hand-off). (21.3)
 - **Exports.** Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare,
-  corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one
-  in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut
-  or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file; reports
-  print with `window.print()`. The overview's Bands chart has its own menu (`components/figure-menu.tsx`). A sensitive export's
-  step-up (`reauth_required`) is documented, not enforced. (21.3)
-- **Files.** The logo slots, boundary import, appeal documents, the inspector's photo and quick note, the academy's document
-  and finding photo and the portal CSV send a file name, not a `fileId`; nothing is uploaded or stored; an evidence or academy
-  document opens as a sample page through a recorded signed link that the fixture only answers (no viewer, no file reader);
-  the crest is a path under `/crests`, not a signed URL; the DropZone states (type and size first, progress, scan, "Try again",
-  ui.md 5g.6) are not drawn; the schedule sheet and the reminder and invitation screens show no delivery state or retry. (21.3)
+  corrective actions, safeguarding, rulebook, officials and roles, approval chains, the plan's contract summary; Cases' own
+  catalogue report) asks the server for the file: an export job (`useExportRun` in `components/export-run.tsx` over
+  `useExportJob`, state words in `lib/export-job.ts`). The server builds it from the rows the screen shows, cut to the
+  official's reach and suppressed as the screen is ("Fewer than 6"), writes one line in the exports log and one in the audit log,
+  and the file is saved through its signed link (a new link on every press, never kept; `lib/save-file.ts`). `ExportMenu` passes
+  the screen's own filters (`filters`, the surface's keys of `EXPORT_SURFACES`). The status sheet says where it stands in words
+  (asking, queued, making, ready with the file, failed with its reason, refused for a small count, stopped, gone after 24 hours)
+  and offers Stop, Download, Try again or Make it again. A sensitive surface (safeguarding, officials and roles) answers
+  `reauth_required` while the step-up is stale: `useExportJob.start` bypasses the mutation cache, so `useExportRun` opens the
+  step-up sheet itself and the person presses Export again (the same intent is sent). "Print or save as PDF" asks for the PDF job
+  first and then opens the print page made from the screen's table (`components/print-sheet.tsx`); the reports, the minister's
+  report, the map's export sheet and Participation use `useExportRun` the same way. The overview's Bands chart has its own menu
+  (`components/figure-menu.tsx`); its "Download as CSV" and the other figures' make the surface's whole file (there is no
+  per-figure surface but `export_bands`). `downloadText` and `recordReportExport` are gone from app code
+  (`lib/no-local-export.test.ts` fails if they come back). The one file still made on the device is the academy side's log of
+  openings (`lib/csv.ts` and `saveBlob`): an academy session cannot call `requestExport`. (21.3)
+- **Files.** Every file a person sends goes through the one upload control (`components/file-upload.tsx` over
+  `useOversightUpload`: type and size first, progress, the scan, a plain reason, Cancel, Try again that resumes, Remove) and the
+  write names it by its `fileId`: the brand logos (`settings-brand-logo.tsx`, previews from a blob of the file's own bytes through
+  `useFilePreview`), the boundary import job (`settings-boundaries.tsx`: `useStartBoundaryImport`, the job polled only while
+  `reading`, findings by shape with the shapes as rows, name column and projection, repair, apply on the job's revision, discard
+  asks first; the old sample-file button is gone because a job needs a real file), an academy's requirement document, an
+  appeal's documents (up to five), the inspector's visit photos and quick-note photo (`PhotoStep`, camera first, the board's
+  "Photo deleted" panel on `photo_refused`), the academy's finding reply (photos of the place and documents) and the portal's
+  CSV (`lib/portal-import.ts`: typed field errors with row and column, a column that could hold a person never echoed back).
+  An evidence or academy document opens through its opening's `fileId`: `OpenFileButton` / `useSignedLink`
+  (`components/signed-link.tsx`, `lib/signed-link.ts`) asks `createDownload` on the press and opens a new tab with `noopener`; the
+  demo's object store has no address a browser opens, so there the bytes are fetched into a blob; the link is never cached
+  and an ended one gets "Open again". `public/_headers` names the object-store host as the placeholder `OBJECT_STORE_HOST`
+  for the deploy to fill (the authority host's `worker/headers.ts` needs the same host at deploy). The crest is still a path
+  under `/crests`, not a signed URL; the schedule sheet and the reminder and invitation screens show no delivery state or retry. (21.3)
 - **Languages.** Only English and Arabic are written; the other thirteen languages of the profile (both sample authorities list
   all fifteen) show English until the translation run adds their catalogues and they reach 90% coverage, then they appear in the
   picker marked Beta. Until then every screen works in all fifteen (direction, type, digits, dates, plurals) with English words,
@@ -287,13 +314,13 @@ beta behaves today, so a reader is not surprised.
   the map. What the demo did not build: no spec change (the contract is unchanged); the bottom sheet's drag is
   tried with a mouse and keys, not on a real phone; a sheet-and-pins pass on a real phone is owner step 21.12.
 - **Brand.** The brand is the sample authorities' colour, heading face and initials, edited in Settings with a live preview. The
-  logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from its own memory in the preview, the
-  email and the report letterhead, and the draft keeps only its name and size (nothing is uploaded or stored), so the mark is
-  the one to three letters again after a reload; emails and PDF letterheads are drawn only as previews. (21.10)
+  logo is an uploaded SVG or PNG (light, dark, tab icon: `FileUpload`, scanned by the server) kept in the draft by its `fileId`;
+  the preview, the email and the report letterhead draw it from the file's own bytes (a blob made through a signed link, never
+  the link), so it survives a reload; emails and PDF letterheads are drawn only as previews. (21.10)
 - **Settings** is one window over the page (`?settings=<section>`, `components/settings/window.tsx`), opened from the rail foot
   and the account menu, never a rail section. Officials and roles, approvals and the audit log read the server's answers;
-  sign-in and directory, connections and boundaries run on the fixture: no real directory, other system or file reader exists
-  (a chosen GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The auditor's start page is
+  sign-in and directory, connections and boundaries run on the fixture: no real directory or other system exists
+  (a boundary file is uploaded and read by the fixture: GeoJSON for real, a zipped shapefile gets the board's sample findings). The auditor's start page is
   `/audit`. **Sign-in and directory** (`screens/settings-sign-in.tsx`, blocks in `components/settings/sso-*.tsx`, rules in
   `lib/directory-form.ts` and `lib/sign-in-policy.ts`) reads `getDirectoryConnection` and `getSignInSettings`: one form connects
   SAML (the certificate is PEM text read from a chosen file with the File API on the device, never uploaded; empty keeps the
@@ -324,8 +351,8 @@ beta behaves today, so a reader is not surprised.
   recorded choice, the federation's registration system is a link to an invented address. A committee member opens an appeal
   without the cases section; no inbox leads them there yet.
 - **Reports.** Every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`)
-  drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is
-  no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing
+  drawn from `getReport`; printing asks the server for the PDF first (an export job) and then opens the print page, a CSV or a
+  workbook is the server's file saved when it is ready. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing
   is ever sent, and the demo's reset clears every one.
 - **Search.** The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or Ctrl K,
   Escape closes) searches academies by name, place or licence number from the register (read only, inside reach) and lists the
@@ -337,17 +364,18 @@ beta behaves today, so a reader is not surprised.
   sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at ..." until Reset demo data. "Ask for a
   location" (an academy with no branch location, in an area's drawer) is recorded (who and when) and the academy's row says so
   until Reset demo data; the academy's portal does not list the ask.
-- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) run on the fixture: there is no camera (a photo
-  is the file name of a place, checked by the fixture for a person), no storage on the device (the offline switch in the app's
+- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) run on the fixture: a photo is taken with the device's
+  camera or chosen as a file and uploaded (`PhotoStep`; the fixture's scan refuses one whose name or tag marks a person; the web
+  does not mark a gallery pick, the mobile app will), no storage on the device (the offline switch in the app's
   Account tab is kept by the fixture) and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone
   (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place
-  checked like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The
+  uploaded and scanned like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The
   tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of
   CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane. (21.4)
 - **Beta pages and the academy's side.** The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
   sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
-  (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only its name, the passkey step is
+  (`/portal/api`) run on the fixture: no code is sent anywhere, the passkey step is
   a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md` section 5). The beta gate is a demo
   flag, off until the demo menu switches it on.
 

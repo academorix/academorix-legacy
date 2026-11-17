@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `POST /webhooks/endpoints/:id/test` action (key `send_test.run`).
+// Boundary: what send-test.action declares and nothing the rest of the webhooks module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `POST /webhooks/endpoints/:id/test` action (key `send_test.run`). */

@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The `POST /webhooks/deliveries/:id/replay` action (key `replay_delivery.run`).
+// Boundary: what replay-delivery.action declares and nothing the rest of the webhooks module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
 /** The `POST /webhooks/deliveries/:id/replay` action (key `replay_delivery.run`). */

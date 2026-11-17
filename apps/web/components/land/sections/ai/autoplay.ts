@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * When a carousel on the AI page may move on by itself (docs/standards/ui.md, Carousels): never under
+ * When a carousel on the AI page may move on by itself (docs/standards/ui.md 5g.11, Carousels): never under
  * reduced motion, and never while keyboard focus is inside it, it is off screen, the tab is hidden or
  * the person pressed Pause (a tap on a phone counts as Pause). A mouse resting over it does not stop
  * it (owner, 15 Nov: the progress must keep moving); a click on a tab or step is a choice, not a pause. The progress bar of the current tab is a CSS animation
@@ -24,7 +24,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     const onMotion = () => setReduced(mq.matches);
     onMotion();
     mq.addEventListener("change", onMotion);
-    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2); a scroll does not.
+    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2, phone layouts); a scroll does not.
     let down: { x: number; y: number } | null = null;
     const touch = (e: PointerEvent) => {
       down = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };

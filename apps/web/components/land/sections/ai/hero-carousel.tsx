@@ -4,8 +4,9 @@
  * The hero's sport carousel: one session photo per sport, each dissolving into the brand's bars,
  * with one thing Academorix AI prepared for that sport on a card over the photo. Tabs name the
  * sports (arrow keys move between them) and carry the progress bar; it moves on every 6 s and pauses
- * on hover, focus, off screen, a hidden tab or the Pause button; under reduced motion it stays on
- * the first sport with manual tabs (docs/standards/ui.md, Carousels). The box never changes size.
+ * on keyboard focus, off screen, a hidden tab or the Pause button (a mouse resting over it does not
+ * stop it, owner 15 Nov); under reduced motion it stays on the first sport with manual tabs
+ * (docs/standards/ui.md 5g.11, Carousels). The box never changes size.
  *
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
  */

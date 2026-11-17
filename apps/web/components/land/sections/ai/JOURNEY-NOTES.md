@@ -235,11 +235,11 @@ progress bar. What changed:
 - **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
   each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
   (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
-  exists (at most six, docs/standards/ui.md Carousels). Each slide pairs the photo with one real AI
+  exists (at most six, docs/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
-  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on hover, focus, off
-  screen, a hidden tab or the Pause button; reduced motion shows the first sport with manual tabs.
+  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, off
+  screen, a hidden tab or the Pause button (a mouse resting over it does not stop it, owner 15 Nov); reduced motion shows the first sport with manual tabs.
   The bars re-form from each new photo. The h1 stays the same on every slide. Only the slide shown
   and the next are loaded; the first is the largest paint.
 - **The journey becomes "Academorix AI at work": six cases** (`case-player.tsx`): the data engine,

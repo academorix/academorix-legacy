@@ -1,56 +1,28 @@
-# runway.yaml: the deploy description of the backend, as it is TODAY (plan docs/plans/deploy-units-2026-11-16.md).
+# runway.yaml (version 2): what the backend needs; version 1's facts sit under `legacy:` while backend.yml still does the work.
 # Purpose: one Encore app (id academorix-xt52) with 45 services; backend.yml tests it and rolls it out through the Encore API.
 # Scope: the whole services/ folder is ONE deploy unit; services/figentra.yaml stays beside it unchanged.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../ci/schemas/runway.schema.json
-version: 1
+# yaml-language-server: $schema=../ci/schemas/runway.v2.schema.json
+version: 2
 unit: backend
-kind: encore-app
+kind: encore-service-group
 owner:
   lane: build-lane
 
 paths:
   own: [services]
-  triggers:
-    - services/**
-    - packages/academorix/api/**
-    - packages/academorix/brand/**
-    - packages/academorix/domain/**
-    - packages/academorix/emails/**
-    - packages/academorix/footbar/**
-    - packages/academorix/venue/**
-    - packages/figentra/audit/**
-    - packages/figentra/backend-kit/**
-    - packages/figentra/collaboration/**
-    - packages/figentra/db/**
-    - packages/figentra/forms/**
-    - packages/figentra/iam/**
-    - packages/figentra/identity/**
-    - packages/figentra/pdf/**
-    - packages/figentra/settings/**
-    - packages/figentra/theming/**
-    - packages/figentra/workflows/**
+  # What the workspace closure does not give: lockfile, the workflow, its action and the two scripts it calls.
+  extra:
     - pnpm-lock.yaml
     - .github/workflows/backend.yml
     - .github/actions/encore-cli/**
     - tools/scripts/wait-for-revision.sh
     - tools/scripts/provider-smoke.mjs
 
-build:
-  command: cd services && encore test
-  note: CI runs no build step for Encore. backend.yml runs `encore test` in shards (the app id in encore.app is blanked for the run), then the deploy job calls the rollout API (POST /api/apps/academorix-xt52/envs/<env>/rollouts with the commit sha and skip_tests true). Typecheck needs `encore gen wrappers`, which the package script runs.
-
-checks:
-  - pnpm --filter @academorix/backend typecheck
-  - pnpm --filter @academorix/backend lint
-  - pnpm --filter @academorix/backend test
-  - pnpm --filter @academorix/backend format:check
-  - pnpm --filter @academorix/backend gen:client:check
-
-deploy:
-  by: workflow
-  workflows: [backend.yml]
+ci:
+  # e2e: e2e.yml (browser journeys against a local backend) and api-e2e.yml (manual API sweep). The preview is Encore's own and is not a stage.
+  stages: [typecheck, lint, test, format, e2e]
 
 environments:
   dev:
@@ -58,118 +30,63 @@ environments:
     target: Encore env named by the variable DEV_ENCORE_ENV (its own env, never staging or prod)
     hosts: ["<env>-academorix-xt52.encr.app"]
     approval: none
+    account: encore-cloud
+    data: none
   preview:
     trigger: pull request, made by Encore's own GitHub integration (no workflow in this repository creates it)
     target: Encore env pr<N>
     hosts: ["pr<N>-academorix-xt52.encr.app"]
     approval: none
+    account: encore-cloud
+    data: none
   staging:
     trigger: push to main, or workflow_dispatch env=staging (backend.yml; tests first, rollout by sha with skip_tests)
     target: Encore env staging, or the variable STAGING_ENCORE_ENV
     hosts: [staging.api.academorix.com]
     approval: none
+    account: encore-cloud
+    state: legacy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    data: none
   staging-aws:
     trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws
     target: Encore env staging-aws
     hosts: [api.academorix.online]
     approval: none
+    account: ks
     region: me-central-1
+    data: none
   production:
     trigger: workflow_dispatch env=prod on main only (also the rollback path with an input sha); after approve-production
     target: Encore env prod, or the variable PROD_ENCORE_ENV (prod or prod-aws only)
     hosts: [api.academorix.com]
     approval: approve-production
+    account: encore-cloud
+    state: legacy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    data: special
+  production-aws:
+    trigger: the same production run when the variable PROD_ENCORE_ENV is prod-aws (backend.yml accepts prod or prod-aws only)
+    target: Encore env prod-aws
+    hosts: ["prod-aws-academorix-xt52.encr.app"]
+    approval: approve-production
+    account: ks
+    region: me-central-1
+    data: special
+
+# Encore provisions all four from the code (services/**/db.ts, bucket.ts, cache, topics); a unit never declares them, this is for the record.
+needs:
+  - { kind: postgres, provided-by: encore }
+  - { kind: redis, provided-by: encore }
+  - { kind: pubsub, provided-by: encore }
+  - { kind: object-storage, provided-by: encore }
 
 secrets:
+  # The 86 Encore secret() names are read from services/ (`secrets.derived`), set by a human through Infisical and
+  # tools/scripts/secrets/sync-to-encore.sh. Checked 17 Nov 2026 with a grep of secret(" in services/: all 86 names the
+  # version 1 file listed are Encore secret()s, so nothing is left for `runtime`.
+  derived: [encore]
   ci: [ENCORE_CLIENT_ID, ENCORE_CLIENT_SECRET, SEED_KEY]
-  # Encore secret() names in services/ (86), set by a human through Infisical and tools/scripts/secrets/sync-to-encore.sh.
-  runtime:
-    - AnthropicApiKey
-    - AppleClientSecret
-    - AppleSignInKeyId
-    - AppleSignInPrivateKey
-    - AppleTeamId
-    - AppleWalletCertificate
-    - AppleWalletPassTypeId
-    - AppleWalletPrivateKey
-    - AppleWalletTeamId
-    - AppleWalletWwdrCertificate
-    - BedrockApiKey
-    - BetterAuthApiKey
-    - BetterAuthSecret
-    - CalendarTokenEncryptionKey
-    - ChatwootIdentityValidationToken
-    - CloudflareApiToken
-    - CloudflareStream
-    - ContextDevApiKey
-    - DemoAccountPassword
-    - DiditApiKey
-    - DiditKybWorkflowId
-    - DiditKycWorkflowId
-    - DiditWebhookSecret
-    - EdgeWorkerSharedSecret
-    - ExpoAccessToken
-    - FootbarClientSecret
-    - FootbarTokenEncryptionKey
-    - FootbarWebhookPathToken
-    - Ga4MeasurementProtocolSecret
-    - GoogleAdsDeveloperToken
-    - GoogleAdsOAuthClientSecret
-    - GoogleAdsRefreshToken
-    - GoogleCalendarClientSecret
-    - GoogleClientSecret
-    - GoogleWalletIssuerId
-    - GoogleWalletPrivateKey
-    - GoogleWalletServiceAccountEmail
-    - IntercomIdentitySecret
-    - LeadUnsubscribeSigningKey
-    - MetaConversionsApiToken
-    - MicrosoftCalendarClientSecret
-    - MicrosoftClientSecret
-    - OcrAwsAccessKeyId
-    - OcrAwsSecretAccessKey
-    - PickupCodePepper
-    - ProviderCredentialKey
-    - RecordQrSigningKey
-    - ResendApiKey
-    - ResendWebhookSecret
-    - SanityOpsToken
-    - ScanAwsAccessKeyId
-    - ScanAwsSecretAccessKey
-    - SeedKey
-    - SesAccessKeyId
-    - SesSecretAccessKey
-    - SettingsEnvelopeKey
-    - ShortLinkSigningKey
-    - SitesRevalidateToken
-    - SlackOpsWebhook
-    - SsoSecretKeyring
-    - StripeBillingWebhookSecret
-    - StripeConnectClientId
-    - StripeConnectWebhookSecret
-    - StripeSecretKey
-    - StripeTestConnectWebhookSecret
-    - StripeTestSecretKey
-    - StripeTestWebhookSecret
-    - StripeWebhookSecret
-    - TwentyApiKey
-    - TwentyBaseUrl
-    - TwilioAccountSid
-    - TwilioApiKeySecret
-    - TwilioApiKeySid
-    - TwilioAuthToken
-    - TwilioVerifyServiceSid
-    - UaePassClientId
-    - UaePassClientSecret
-    - UnifonicAppSid
-    - UnifonicWebhookSecret
-    - VideoWorkerCallbackSecret
-    - WebhookSecretKeyring
-    - WebPushVapidPrivateKey
-    - WhatsAppAccessToken
-    - WhatsAppAppSecret
-    - WhatsAppWebhookVerifyToken
-    - ZatcaCredentialKey
 
 variables:
   - DEV_ENCORE_ENV
@@ -186,6 +103,50 @@ health:
   path: /health
   today: backend.yml follows the rollout to completion; when Encore says the revision is not serving yet, tools/scripts/wait-for-revision.sh polls /health until its revision equals the commit. On staging, provider-smoke.mjs then calls /config/bootstrap and /identity/lookup.
 
+backup:
+  # Only what docs/runbooks/backups-and-restore.md states (checked 18 Oct 2026 with the Encore Cloud MCP) for the Encore Cloud environments.
+  what: Postgres (33 databases at the 18 Oct check) as Neon branches in Encore's own Neon account, restorable to a point in time from the WAL; object storage care-files is NOT versioned and NOT backed up; cache and pub/sub are not backed up (rebuildable, or drained at-least-once)
+  every: continuous (Neon WAL); the history window is 1 day by default and the runbook's target for prod is 7 days, the value actually set is not read
+  restore-tested: never
+
+legacy:
+  build:
+    command: cd services && encore test
+    note: CI runs no build step for Encore. backend.yml runs `encore test` in shards (the app id in encore.app is blanked for the run), then the deploy job calls the rollout API (POST /api/apps/academorix-xt52/envs/<env>/rollouts with the commit sha and skip_tests true). Typecheck needs `encore gen wrappers`, which the package script runs.
+  checks:
+    - pnpm --filter @academorix/backend typecheck
+    - pnpm --filter @academorix/backend lint
+    - pnpm --filter @academorix/backend test
+    - pnpm --filter @academorix/backend format:check
+    - pnpm --filter @academorix/backend gen:client:check
+  deploy:
+    by: workflow
+    workflows: [backend.yml]
+  triggers:
+      - services/**
+      - packages/academorix/api/**
+      - packages/academorix/brand/**
+      - packages/academorix/domain/**
+      - packages/academorix/emails/**
+      - packages/academorix/footbar/**
+      - packages/academorix/venue/**
+      - packages/figentra/audit/**
+      - packages/figentra/backend-kit/**
+      - packages/figentra/collaboration/**
+      - packages/figentra/db/**
+      - packages/figentra/forms/**
+      - packages/figentra/iam/**
+      - packages/figentra/identity/**
+      - packages/figentra/pdf/**
+      - packages/figentra/settings/**
+      - packages/figentra/theming/**
+      - packages/figentra/workflows/**
+      - pnpm-lock.yaml
+      - .github/workflows/backend.yml
+      - .github/actions/encore-cli/**
+      - tools/scripts/wait-for-revision.sh
+      - tools/scripts/provider-smoke.mjs
+
 notes:
   - "The owner lane is PROPOSED for every unit: no CODEOWNERS file exists (the manifests cite one), so the owner confirms each lane."
   - services/figentra.yaml names health /identity/status; no code serves it. The code and backend.yml use /health (services/platform/config/health.ts).
@@ -193,3 +154,8 @@ notes:
   - paths.triggers lists what the backend is BUILT from. backend.yml's push filter is wider on purpose, it also runs on apps/**, docs/**, tools/**, tests/**, ci/scripts/** and package.json files, because Encore tests read catalogs, locales and fixtures there (and every frontend change therefore triggers a full suite and a staging rollout today). A switch of backend.yml to this plan must either add those test-data globs here or keep the test selection (ci/scripts/encore-affected.mjs) on its own filter.
   - Encore's own push-to-deploy is off; the rollout API call in backend.yml is the only CI path. tools/scripts/deploy-backend.sh makes the same call by hand (literal envs staging and prod, typed commit prefix, no approval issue).
   - backend.yml's push paths include apps/** and docs/**, so a frontend change on main also runs the full Encore suite and a staging rollout. ci.yml verify is the second gate on the same commit.
+  - "Version 2 migration (17 Nov 2026): environments staging and production are the Encore Cloud ones (account encore-cloud, state legacy, no region: services/figentra.yaml says me-central-1 for them but backend.yml deploys Encore Cloud's own environments there, whose region no file states, so the check warns D1 until the owner confirms it); staging-aws and production-aws are the KS ones (me-central-1). production-aws did not exist in version 1: it is the prod-aws value of PROD_ENCORE_ENV that backend.yml accepts, and its host is Encore's own URL by the file's naming pattern (backend.yml: api.academorix.com does not point at prod-aws yet)."
+  - "data: staging holds test data only (none); production and production-aws hold the real thing (special: medical, safeguarding). dev and preview are none: seeded demo data."
+  - "backup is stated for the Encore Cloud environments only. No file in the repository states what Encore keeps for the AWS (-aws) environments' databases, so nothing is claimed for them; the owner or the Encore docs confirm it."
+  - "secrets.runtime is left out on purpose: every one of the 86 names was checked against a grep of secret(\" in services/ and all are Encore secret()s, so secrets.derived covers them. sinks.encore is left out: the sync script reads the same names from the code."
+  - "Shadow mode (17 Nov): what Encore tests read outside services/ and the packages, found by grep (the test-data globs the note above says a switch must add or keep on its own filter): apps/web/lib/i18n/locale.ts (services/platform/website/locales.test.ts), apps/web/lib/marketing/content/** and apps/docs/content/docs/** (services/insights/assistant/public-help-corpus.test.ts, services/scripts/help-articles.ts), apps/console/src/** and apps/mobile/** (services/platform/iam/catalog-coverage.test.ts), docs/domain-connect/** (services/platform/tenancy/domain-connect.test.ts), tests/e2e/preview/support/signing.ts (services/lib/provider-mode.test.ts), and ci/scripts/encore-affected.mjs (the test selection). They are test inputs, not build inputs, so they are NOT in paths.extra: the plan does not run the backend's test stage for them, backend.yml does. The shadow report lists the backend as plan-narrower, expected (`files of web: the workflow filter is wider than the unit`), for every change under apps/, docs/, tests/, tools/ and ci/scripts/. Lint helpers outside the folder (tools/scripts/event-versions.mjs, guard-queries.mjs, ci/scripts/check-ai-deps.mjs) and the settings generator's tools/scripts/ts-resolve.mjs are not build inputs either."

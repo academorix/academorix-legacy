@@ -100,7 +100,7 @@ export function LastResort({
       ) : null}
       <p className="ld-actions">
         <a
-          className="inline-flex h-12 items-center rounded-(--radius) bg-accent px-5 text-base font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex h-12 items-center rounded-(--radius) bg-accent px-5 text-base font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)] hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           href={home}
         >
           {w.home}

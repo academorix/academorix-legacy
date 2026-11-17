@@ -53,6 +53,7 @@ export function StateSearch({
       <kbd aria-hidden="true" className="st-search-key">
         {copy.key}
       </kbd>
+      {/* states: screen-reader-only submit, never shown */}
       <button className="sr-only" type="submit">
         {copy.submit}
       </button>

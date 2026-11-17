@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, ChevronDown } from "@gravity-ui/icons";
 import { Drawer, Label, ListBox, Select } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useId, useState, type Key, type ReactNode } from "react";
@@ -26,9 +25,9 @@ export interface PickerOption {
 }
 
 /**
- * A preference picker (footer language and currency): a HeroUI `Select` — a React Aria listbox
- * popover, so it is keyboard- and screen-reader-accessible — dressed as a white rounded pill
- * (flag, label, chevron) that opens a panel of flag rows with a check on the selected one.
+ * A preference picker (footer language and currency): a HeroUI `Select` (a React Aria listbox
+ * popover, so it is keyboard- and screen-reader-accessible) with the library's own trigger, panel and
+ * rows (flag, label, and the library's check at the end of the chosen row).
  * The panel prefers to open upward: the pickers sit at the bottom of the page and of the mobile
  * menu; React Aria flips it when there is no room. At phone width (below 768 px) nothing floats:
  * the same rows open as a bottom sheet (the kit's drawer: native dim, handle, close button, safe-area
@@ -61,13 +60,9 @@ export function PreferencePicker({
   const [open, setOpen] = useState(false);
   const headingId = useId();
   const { land } = useSiteCopy().settings;
-  const rowClass = cn(
-    // Labels start-aligned, the check at the end of the row (mirrors in right-to-left).
-    "min-h-11 justify-start gap-3 rounded-(--radius) px-3 py-2 text-start",
-    // Selected carries its mark (tint + check); hovered only the lighter surface.
-    "data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-  );
-  const row = (o: PickerOption, isSelected: boolean, slot: boolean) => (
+  // The row is the library's own (corner, tint, hover and the check come from the library and the shared
+  // layer); only the phone sheet keeps a 44 px touch target.
+  const row = (o: PickerOption) => (
     <>
       {o.flag ? <Flag code={o.flag} /> : null}
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
@@ -82,15 +77,7 @@ export function PreferencePicker({
           </>
         ) : null}
       </span>
-      {slot ? (
-        // In the sheet the check has its own reserved slot at the row end: a Beta chip never meets it
-        // and the chips of the rows line up whether or not a row is the chosen one.
-        <span className="grid size-4 shrink-0 place-items-center">
-          {isSelected ? <Check aria-hidden className="size-4 text-mark" /> : null}
-        </span>
-      ) : isSelected ? (
-        <Check aria-hidden className="ms-auto size-4 shrink-0 text-mark" />
-      ) : null}
+      <ListBox.ItemIndicator />
     </>
   );
   return (
@@ -106,14 +93,7 @@ export function PreferencePicker({
         }}
       >
         <Label className="sr-only">{label}</Label>
-        <Select.Trigger
-          className={cn(
-            "h-11 min-h-11 items-center gap-2 rounded-(--radius) border border-field-border bg-field-background py-0 ps-3 pe-2.5 text-sm font-semibold text-foreground md:h-9 md:min-h-9",
-            "hover:border-foreground/25 data-[hovered=true]:bg-surface",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus",
-          )}
-          id={id}
-        >
+        <Select.Trigger id={id}>
           <Select.Value className="flex items-center gap-2 text-sm">
             {() =>
               current ? (
@@ -126,13 +106,10 @@ export function PreferencePicker({
               ) : null
             }
           </Select.Value>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" />
+          <Select.Indicator />
         </Select.Trigger>
         <Select.Popover
-          className={cn(
-            "w-72 max-w-[calc(100vw-2rem)] rounded-(--radius-lg) bg-overlay p-0 text-foreground shadow-(--overlay-shadow)",
-            popoverClassName,
-          )}
+          className={cn("w-72 max-w-[calc(100vw-2rem)]", popoverClassName)}
           // A select opens below its field (4px) and flips above near the bottom of the screen.
           offset={4}
           placement="bottom start"
@@ -143,11 +120,10 @@ export function PreferencePicker({
           >
             {label}
           </p>
-          {/* Stacked items never touch: 4px gap, 6px panel padding, each row its own corners. */}
-          <ListBox className="flex flex-col gap-1 p-1.5 [&>*+*]:mt-0">
+          <ListBox>
             {options.map((o) => (
-              <ListBox.Item key={o.id} className={rowClass} id={o.id} textValue={o.textValue}>
-                {({ isSelected }) => row(o, isSelected, false)}
+              <ListBox.Item key={o.id} id={o.id} textValue={o.textValue}>
+                {row(o)}
               </ListBox.Item>
             ))}
           </ListBox>
@@ -166,7 +142,6 @@ export function PreferencePicker({
             <Drawer.Body className="min-h-0 flex-1 overflow-y-auto p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               <ListBox
                 aria-labelledby={headingId}
-                className="flex flex-col gap-1 p-1.5 [&>*+*]:mt-0"
                 disallowEmptySelection
                 selectedKeys={new Set([current?.id ?? ""])}
                 selectionMode="single"
@@ -179,8 +154,8 @@ export function PreferencePicker({
                 }}
               >
                 {options.map((o) => (
-                  <ListBox.Item key={o.id} className={rowClass} id={o.id} textValue={o.textValue}>
-                    {({ isSelected }) => row(o, isSelected, true)}
+                  <ListBox.Item key={o.id} className="min-h-11" id={o.id} textValue={o.textValue}>
+                    {row(o)}
                   </ListBox.Item>
                 ))}
               </ListBox>

@@ -4,26 +4,33 @@ import { BadgeCheck } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { programmeTone } from "@/components/brand/programme-tone";
 import { cachedImageSource, imageCacheKey } from "@/lib/image-cache";
 import { useT } from "@/lib/i18n";
 
 import { Icon } from "./icon";
-import { RoleAvatar } from "./role-avatar";
+import { InitialsTile, RoleAvatar } from "./role-avatar";
 import { Image } from "./styled";
 
 /**
- * Our four size tokens. HeroUI's Avatar has three (40/48/64), so the box is pinned here and the
+ * Our size tokens. HeroUI's Avatar has three (40/48/64), so the box is pinned here and the
  * library size only picks the fallback's base type scale. `mark` is the verified mark's size
  * (docs/standards/ui.md "Staff official photos": 12 px under 40 px, 16 px above).
+ * The kit's four face sizes are `xs` 24, `sm` 32, `base` 40 and `lg` 64; `md` (44, a row's
+ * leading face) and `xl` (96, a profile header) stay for the callers that already use them.
  */
 const SIZES = {
+  xs: { hero: "sm", box: "size-6", px: 24, mark: 12 },
   sm: { hero: "sm", box: "size-8", px: 32, mark: 12 },
+  base: { hero: "md", box: "size-10", px: 40, mark: 16 },
   md: { hero: "md", box: "size-11", px: 44, mark: 16 },
   lg: { hero: "lg", box: "size-16", px: 64, mark: 16 },
   xl: { hero: "lg", box: "size-24", px: 96, mark: 16 },
 } as const;
 
 export type AvatarSize = keyof typeof SIZES;
+/** The kit's four face sizes (24 / 32 / 40 / 64). */
+export type FaceSize = Extract<AvatarSize, "xs" | "sm" | "base" | "lg">;
 
 export interface AvatarProps {
   firstName: string;
@@ -57,6 +64,19 @@ export interface AvatarProps {
    * rounded square; `StaffAvatar` passes `circle` so a staff member keeps one shape either way.
    */
   shape?: AvatarShape;
+  /**
+   * What shows without a photo. `character` (default) is the drawn character; `initials` is the
+   * person's initials on a programme-toned tile (a household member, or an athlete whose
+   * character is not shown). A photo always wins over both.
+   */
+  face?: "character" | "initials";
+  /** Up to two letters for the initials tile; default from the name. */
+  initials?: string | null;
+  /**
+   * A sport key or a programme name: gives the face a thin ring in that programme's tone and
+   * tints the initials tile. Leave out for no ring (the default, and what every caller has today).
+   */
+  programme?: string | null;
 }
 
 /**
@@ -79,6 +99,9 @@ export function Avatar({
   verified = false,
   photoCachePolicy,
   shape,
+  face = "character",
+  initials,
+  programme,
 }: AvatarProps) {
   const t = useT();
   const s = SIZES[size];
@@ -88,7 +111,37 @@ export function Avatar({
   // across a renewal and goes the moment a load fails.
   const photoKey = photoUrl ? (imageCacheKey(photoUrl) ?? photoUrl) : null;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  if (!photoUrl) return <RoleAvatar name={label} {...art} shape={shape} className={s.box} />;
+  // A ring only where a programme is given. The initials tile takes the programme, else the sport.
+  const ringTone = programme ? programmeTone(programme).ring : null;
+  if (!photoUrl) {
+    // TODO(P3): once `AvatarConfig` has a `character` field and the athlete character asset set
+    // lands (the 32-key map, docs/plans/mobile-revamp-map-2026-11-16.md P3), an athlete's face is
+    // that character on the kit tile, here. Until then the drawn character (RoleAvatar) shows.
+    const initialsShape = shape ?? (role === "athlete" ? "squircle" : "circle");
+    const bare =
+      face === "initials" ? (
+        <InitialsTile
+          name={label}
+          initials={initials}
+          programme={programme ?? sportKey}
+          shape={initialsShape}
+          size={s.px}
+        />
+      ) : (
+        <RoleAvatar name={label} {...art} shape={shape} className={s.box} />
+      );
+    if (!ringTone) return face === "initials" ? <View className={s.box}>{bare}</View> : bare;
+    return (
+      <View className={s.box}>
+        {bare}
+        <FaceRing
+          ring={ringTone}
+          shape={face === "initials" ? initialsShape : (shape ?? "squircle")}
+          px={s.px}
+        />
+      </View>
+    );
+  }
   const marked = verified && loadedKey === photoKey;
   return (
     <View className={s.box}>
@@ -114,8 +167,22 @@ export function Avatar({
           <RoleAvatar name={label} {...art} shape="circle" className="size-full" decorative />
         </HeroAvatar.Fallback>
       </HeroAvatar>
+      {ringTone ? <FaceRing ring={ringTone} shape="circle" px={s.px} /> : null}
       {marked ? <VerifiedMark size={s.mark} /> : null}
     </View>
+  );
+}
+
+/** A thin programme-toned ring over a face. Decorative; the name and the tag carry the meaning. */
+function FaceRing({ ring, shape, px }: { ring: string; shape: AvatarShape; px: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className={`absolute inset-0 border-2 ${ring}`}
+      style={{ borderRadius: shape === "circle" ? px / 2 : px * 0.15 }}
+    />
   );
 }
 

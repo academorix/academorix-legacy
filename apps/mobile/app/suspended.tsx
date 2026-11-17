@@ -20,7 +20,7 @@ export default function AcademySuspended() {
   const academy = me.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.name;
 
   return (
-    <AuthFrame gap="gap-6">
+    <AuthFrame gap="gap-6" calm>
       <View className="gap-4 pt-6" testID="academy.suspended">
         <View className="items-center">
           <Illustration name="error" width={120} />

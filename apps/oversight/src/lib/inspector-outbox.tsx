@@ -49,6 +49,7 @@ import {
   type FindingTarget,
   type DraftSet,
   type PickedPhoto,
+  type StampLink,
 } from "./outbox-draft.ts";
 import { createOutboxEngine, type EngineSnapshot, type OutboxEngine } from "./outbox-engine.ts";
 import { openOutboxStore } from "./outbox-idb.ts";
@@ -409,7 +410,8 @@ export async function pickedPhoto(file: File): Promise<PickedPhoto> {
 }
 
 export interface VisitWrites {
-  start(checklist: VisitChecklist, key?: string): Promise<OutboxItem[]>;
+  /** The arrival; with the presence lock on it carries the stamp (taken while online, or kept on the phone and sent first). */
+  start(checklist: VisitChecklist, key?: string, stamp?: StampLink): Promise<OutboxItem[]>;
   answer(
     checklist: VisitChecklist,
     item: ChecklistItem,
@@ -437,7 +439,7 @@ export interface VisitWrites {
   evidence(
     checklist: VisitChecklist,
     item: ChecklistPackItem,
-    input: { photo: PickedPhoto; key: string },
+    input: { photo: PickedPhoto; key: string; stamp?: StampLink },
   ): Promise<OutboxItem[]>;
   finding(
     checklist: VisitChecklist,
@@ -458,6 +460,7 @@ export interface VisitWrites {
       representativeNote?: string;
       integrity?: IntegrityLine;
       key: string;
+      stamp?: StampLink;
     },
   ): Promise<OutboxItem[]>;
   note(
@@ -474,7 +477,7 @@ export function useVisitWrites(): VisitWrites | null {
     const env: DraftEnv = { ownerId: host.ownerId, newId: freshKey };
     const put = (set: DraftSet) => host.engine.enqueue(set);
     return {
-      start: (c, key = freshKey()) => put(startDraft(env, c, key)),
+      start: (c, key = freshKey(), stamp) => put(startDraft(env, c, key, stamp)),
       answer: (c, item, input) =>
         put(answerDraft(env, c, item, { ...input, key: input.key ?? freshKey() })),
       answerTyped: async (c, item, input) => {

@@ -96,7 +96,12 @@ export function classifySendError(
       // The visit is not the caller's any more (cancelled, or given to another inspector).
       return { kind: "final", reason: "visit_gone", ...(requestId ? { requestId } : {}) };
     case "permission_denied":
-      return { kind: "final", reason: "permission_denied", ...(requestId ? { requestId } : {}) };
+      // A stamp whose proof does not match says so in its own word (the device or the key is not the one bound).
+      return {
+        kind: "final",
+        reason: reason === "assertion_invalid" ? reason : "permission_denied",
+        ...(requestId ? { requestId } : {}),
+      };
     case "invalid_argument":
       return { kind: "final", reason: reason ?? "invalid", ...(requestId ? { requestId } : {}) };
     default:

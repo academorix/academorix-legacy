@@ -9,7 +9,7 @@ import type {
   VisitChecklist,
 } from "@academorix/oversight-api";
 
-import type { OutboxDraft, OutboxSubject, PhotoPurpose } from "./outbox.ts";
+import type { OutboxDraft, OutboxSubject, PhotoPurpose, StampPayload } from "./outbox.ts";
 import type { BlobRecord } from "./outbox-store.ts";
 import { photoWrite } from "./visit-photos.ts";
 
@@ -106,16 +106,67 @@ function withPhotos(
   return { drafts, blobs };
 }
 
-export function startDraft(env: DraftEnv, checklist: VisitChecklist, key: string): DraftSet {
+/** What a stamp kept on the phone is made of (the outbox's `StampPayload` without its outcome). */
+export type StampInput = Omit<StampPayload, "kind" | "outcome">;
+
+/**
+ * The proof that goes with a start, a picture or the close: taken while online (the id of the stamp the server
+ * answered) or kept on the phone (the stamp is an item of its own, sent first, and the call names its outcome).
+ */
+export type StampLink = { stampId: string } | { queued: StampInput };
+
+/** The key of the stamp item that belongs to the item with this key: the same intent, so a repeat is the same stamp. */
+export const stampKeyOf = (key: string): string => `${key}:stamp`;
+
+/** The stamp item of a call (`start`, `evidence` or `close`): in the lane before the call, under its own derived key. */
+export function stampDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  key: string,
+  input: StampInput,
+): OutboxDraft {
+  return {
+    id: env.newId(),
+    ownerId: env.ownerId,
+    inspectionId: checklist.inspection.id,
+    key: stampKeyOf(key),
+    subject: subjectOf(checklist),
+    payload: { kind: "stamp", ...input },
+  };
+}
+
+/** What the call's own payload says of its stamp, and the stamp item to put before it when it is kept on the phone. */
+function stampParts(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  key: string,
+  link: StampLink | undefined,
+): { before: OutboxDraft[]; fields: { stampId?: string; stampKey?: string } } {
+  if (!link) return { before: [], fields: {} };
+  if ("stampId" in link) return { before: [], fields: { stampId: link.stampId } };
+  return {
+    before: [stampDraft(env, checklist, key, link.queued)],
+    fields: { stampKey: stampKeyOf(key) },
+  };
+}
+
+export function startDraft(
+  env: DraftEnv,
+  checklist: VisitChecklist,
+  key: string,
+  stamp?: StampLink,
+): DraftSet {
+  const { before, fields } = stampParts(env, checklist, key, stamp);
   return {
     drafts: [
+      ...before,
       {
         id: env.newId(),
         ownerId: env.ownerId,
         inspectionId: checklist.inspection.id,
         key,
         subject: subjectOf(checklist),
-        payload: { kind: "start" },
+        payload: { kind: "start", ...fields },
       },
     ],
     blobs: [],
@@ -203,17 +254,19 @@ export function evidenceDraft(
   env: DraftEnv,
   checklist: VisitChecklist,
   item: ChecklistPackItem,
-  input: { photo: PickedPhoto; key: string },
+  input: { photo: PickedPhoto; key: string; stamp?: StampLink },
 ): DraftSet {
+  const { before, fields } = stampParts(env, checklist, input.key, input.stamp);
   const parent: OutboxDraft = {
     id: env.newId(),
     ownerId: env.ownerId,
     inspectionId: checklist.inspection.id,
     key: input.key,
     subject: subjectOfPackItem(checklist, item),
-    payload: { kind: "evidence", itemKey: item.key },
+    payload: { kind: "evidence", itemKey: item.key, ...fields },
   };
-  return withPhotos(env, parent, [input.photo], "visit_photo");
+  const set = withPhotos(env, parent, [input.photo], "visit_photo");
+  return { drafts: [...before, ...set.drafts], blobs: set.blobs };
 }
 
 export function findingDraft(
@@ -257,10 +310,13 @@ export function closeDraft(
     representativeNote?: string;
     integrity?: IntegrityLine;
     key: string;
+    stamp?: StampLink;
   },
 ): DraftSet {
+  const { before, fields } = stampParts(env, checklist, input.key, input.stamp);
   return {
     drafts: [
+      ...before,
       {
         id: env.newId(),
         ownerId: env.ownerId,
@@ -272,6 +328,7 @@ export function closeDraft(
           signature: input.signature,
           ...(input.representativeNote ? { representativeNote: input.representativeNote } : {}),
           ...(input.integrity ? { integrity: input.integrity } : {}),
+          ...fields,
         },
       },
     ],

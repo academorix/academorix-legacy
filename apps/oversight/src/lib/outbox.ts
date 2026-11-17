@@ -1,9 +1,14 @@
 import type {
   ChecklistAnswer,
+  DevicePlace,
   FindingSeverity,
   IntegrityLine,
   ItemAnswer,
   LocalizedText,
+  StampFlag,
+  StampKind,
+  StampPlaceState,
+  StampSignals,
 } from "@academorix/oversight-api";
 
 /*
@@ -36,6 +41,7 @@ import type {
  */
 
 export type OutboxKind =
+  | "stamp"
   | "start"
   | "answer"
   | "typed"
@@ -59,8 +65,46 @@ export interface OutboxSubject {
 
 export type PhotoPurpose = "visit_photo" | "quick_note_photo";
 
+/**
+ * What the server decided from a stamp that was sent: the id the call that follows names, and the three words
+ * the screen says (where the phone was, whether the start may go on, what looked wrong).
+ */
+export interface StampOutcome {
+  stampId: string;
+  place: StampPlaceState;
+  startAllowed: boolean;
+  flags: readonly StampFlag[];
+}
+
+/**
+ * The proof of a start, a picture or the close that comes before the call it is for (`PRESENCE-AND-PROOF.md`): the
+ * challenge that was issued for this visit (the pack's pre-issued one when there was no signal), the bound device,
+ * the place read at the moment, and the device's own time and sequence (the item's `capturedAt` and `seq`). The
+ * assertion is NOT here: it is made when the stamp is sent (`passkey.ts`), so no signature is ever kept on the phone.
+ */
+export interface StampPayload {
+  kind: "stamp";
+  stampKind: StampKind;
+  challengeId: string;
+  challenge: string;
+  deviceId: string;
+  place?: DevicePlace;
+  /** The phone could not give a place: why. The stamp is flagged, never lost. */
+  placeDeclined?: { reason: "no_signal" | "indoors" | "permission_refused" | "other" };
+  signals?: StampSignals;
+  /** What the server decided, once the stamp is sent. */
+  outcome?: StampOutcome;
+}
+
 export type OutboxPayload =
-  | { kind: "start" }
+  | StampPayload
+  | {
+      kind: "start";
+      /** A stamp taken while online (`stampVisit` answered): the start names it. */
+      stampId?: string;
+      /** The key of the stamp item waiting before this one (a start with no signal): its outcome names the stamp. */
+      stampKey?: string;
+    }
   | {
       kind: "answer";
       itemId: string;
@@ -89,6 +133,9 @@ export type OutboxPayload =
       /** A picture put on an item as evidence (`attachEvidence`): the photo item under this one is the file. */
       kind: "evidence";
       itemKey: string;
+      /** The stamp taken with the picture: its id (taken while online) or the key of the stamp item before this one. */
+      stampId?: string;
+      stampKey?: string;
     }
   | {
       kind: "finding";
@@ -107,6 +154,9 @@ export type OutboxPayload =
       representativeNote?: string;
       /** The inspector's integrity line, asked at the close. */
       integrity?: IntegrityLine;
+      /** The close stamp: its id (taken while online) or the key of the stamp item before this one. */
+      stampId?: string;
+      stampKey?: string;
     }
   | { kind: "note"; text: string }
   | {
@@ -420,7 +470,13 @@ export function canRetry(item: OutboxItem): boolean {
     reason === "evidence_required" ||
     reason === "pack_version_mismatch" ||
     reason === "older_than_stored" ||
-    reason === "severity_below_pack"
+    reason === "severity_below_pack" ||
+    // A stamp the server refused for good: its challenge, its device or its proof are not going to change.
+    reason === "challenge_used" ||
+    reason === "challenge_expired" ||
+    reason === "device_not_bound" ||
+    reason === "assertion_invalid" ||
+    reason === "place_not_confirmed"
   );
 }
 

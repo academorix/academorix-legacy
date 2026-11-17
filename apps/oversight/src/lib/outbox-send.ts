@@ -8,12 +8,14 @@ import type {
   OversightApi,
   RecordFindingInput,
   SaveQuickNoteInput,
+  StampVisitInput,
   SubmitItemAnswerInput,
 } from "@academorix/oversight-api";
 
 import { childrenOf, photoFileIds, type OutboxItem } from "./outbox.ts";
 import type { EngineDeps, SendResult } from "./outbox-engine.ts";
 import type { OutboxStore } from "./outbox-store.ts";
+import { signChallenge } from "./passkey.ts";
 
 /*
  * What each kind of outbox item says to the contract, with no React (the node test runs this file as it
@@ -29,6 +31,7 @@ import type { OutboxStore } from "./outbox-store.ts";
 
 export type SendApi = Pick<
   OversightApi,
+  | "stampVisit"
   | "startVisit"
   | "answerChecklistItem"
   | "submitItemAnswer"
@@ -105,7 +108,11 @@ export function withEvidence(value: ItemAnswer, refs: readonly EvidenceRef[]): I
 }
 
 export type WriteCall =
-  | { call: "startVisit"; input: { inspectionId: string; idempotencyKey: string } }
+  | { call: "stampVisit"; input: StampVisitInput }
+  | {
+      call: "startVisit";
+      input: { inspectionId: string; stampId?: string; idempotencyKey: string };
+    }
   | { call: "answerChecklistItem"; input: AnswerChecklistItemInput }
   | { call: "submitItemAnswer"; input: SubmitItemAnswerInput }
   | { call: "attachEvidence"; input: AttachEvidenceInput }
@@ -113,14 +120,65 @@ export type WriteCall =
   | { call: "closeVisit"; input: CloseVisitInput }
   | { call: "saveQuickNote"; input: SaveQuickNoteInput };
 
-/** The call an item stands for (not a photo: a photo is an upload). Pure. */
-export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteCall | null {
+/** A stamp sent this long after it was taken is a stamp made with no signal (the server does not read the delay as a wrong clock). */
+export const LATE_STAMP_MS = 30_000;
+
+/**
+ * The stamp a call names: the id of one taken while online, or the outcome of the stamp item waiting before it
+ * (sent by the time the call's turn comes, since a lane is sent in order; a discarded or failed stamp names none and
+ * the server answers for itself: with the lock on, a start without a stamp is `place_not_confirmed`).
+ */
+export function stampIdOf(
+  items: readonly OutboxItem[],
+  link: { stampId?: string; stampKey?: string },
+): string | undefined {
+  if (link.stampId) return link.stampId;
+  if (!link.stampKey) return undefined;
+  const stamp = items.find((i) => i.key === link.stampKey && i.payload.kind === "stamp");
+  return stamp?.payload.kind === "stamp" ? stamp.payload.outcome?.stampId : undefined;
+}
+
+/**
+ * The call an item stands for (not a photo: a photo is an upload). Pure but for `now`, which only tells a stamp that
+ * waited on the phone from one sent at once. The assertion of a stamp is made here, at the moment it is sent, and is
+ * never stored (`passkey.ts`).
+ */
+export function writeFor(
+  item: OutboxItem,
+  items: readonly OutboxItem[],
+  now: number = Date.now(),
+): WriteCall | null {
   const p = item.payload;
   const idempotencyKey = item.key;
   const inspectionId = item.inspectionId;
   switch (p.kind) {
-    case "start":
-      return { call: "startVisit", input: { inspectionId, idempotencyKey } };
+    case "stamp": {
+      const late = item.attempts > 1 || now - item.createdAt > LATE_STAMP_MS;
+      return {
+        call: "stampVisit",
+        input: {
+          inspectionId,
+          kind: p.stampKind,
+          challengeId: p.challengeId,
+          assertion: signChallenge({ challenge: p.challenge, deviceId: p.deviceId }),
+          method: "position",
+          ...(p.place ? { place: p.place } : {}),
+          ...(p.placeDeclined ? { placeDeclined: p.placeDeclined } : {}),
+          // The device's own time and sequence, as they were when the stamp was taken.
+          deviceTime: item.capturedAt,
+          seq: item.seq,
+          signals: { ...p.signals, ...(late ? { offline: true } : {}) },
+          idempotencyKey,
+        },
+      };
+    }
+    case "start": {
+      const stampId = stampIdOf(items, p);
+      return {
+        call: "startVisit",
+        input: { inspectionId, ...(stampId ? { stampId } : {}), idempotencyKey },
+      };
+    }
     case "answer":
       return {
         call: "answerChecklistItem",
@@ -152,6 +210,7 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
       const [first] = photoRefs(items, item.id);
       // The picture did not arrive (the check refused it): there is nothing to put on the item.
       if (!first) return null;
+      const stampId = stampIdOf(items, p);
       return {
         call: "attachEvidence",
         input: {
@@ -160,6 +219,7 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
           fileId: first.fileId,
           sha256: first.sha256,
           capturedAt: first.capturedAt,
+          ...(stampId ? { stamp: { stampId } } : {}),
           idempotencyKey,
         },
       };
@@ -179,7 +239,8 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
           idempotencyKey,
         },
       };
-    case "close":
+    case "close": {
+      const stampId = stampIdOf(items, p);
       return {
         call: "closeVisit",
         input: {
@@ -187,9 +248,11 @@ export function writeFor(item: OutboxItem, items: readonly OutboxItem[]): WriteC
           signature: p.signature,
           ...(p.representativeNote ? { representativeNote: p.representativeNote } : {}),
           ...(p.integrity ? { integrity: p.integrity } : {}),
+          ...(stampId ? { stampId } : {}),
           idempotencyKey,
         },
       };
+    }
     case "note": {
       const [first] = photoFileIds(items, item.id);
       return {
@@ -234,6 +297,23 @@ export function createSender(deps: SenderDeps): EngineDeps["send"] {
     if (!write) return;
     const options = { signal };
     switch (write.call) {
+      case "stampVisit": {
+        const result = await deps.api.stampVisit(write.input, options);
+        if (item.payload.kind !== "stamp") return;
+        // What the server decided stays on the item: the call that follows names the stamp, and the Outbox says
+        // where the phone was and whether the start could go on.
+        return {
+          payload: {
+            ...item.payload,
+            outcome: {
+              stampId: result.stampId,
+              place: result.place,
+              startAllowed: result.startAllowed,
+              flags: result.flags,
+            },
+          },
+        };
+      }
       case "startVisit":
         await deps.api.startVisit(write.input, options);
         return;

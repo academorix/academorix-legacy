@@ -82,6 +82,17 @@ describe("createSafeStore", () => {
     expect(store.get("k", { fallback: 0 })).toBe(0);
   });
 
+  it("clears only its own prefix, and only when it has one and the backend can list", () => {
+    const backend = memoryBackend({ "a.x": "1", "a.y": "2", "b.x": "3" });
+    expect(createSafeStore(backend, { prefix: "a." }).clear()).toBe(true);
+    expect(backend.keys!()).toEqual(["b.x"]);
+    expect(createSafeStore(backend).clear()).toBe(false);
+    expect(backend.keys!()).toEqual(["b.x"]);
+    const blind: SyncBackend = { ...backend, keys: undefined };
+    expect(createSafeStore(blind, { prefix: "b." }).clear()).toBe(false);
+    expect(createSafeStore(throwing, { prefix: "b." }).clear()).toBe(false);
+  });
+
   it("keeps two prefixes apart", () => {
     const backend = memoryBackend();
     const a = createSafeStore(backend, { prefix: "a." });
@@ -124,6 +135,18 @@ describe("createAsyncSafeStore", () => {
     expect(await store.set("k", 1)).toBe(false);
     expect(await store.setString("k", "v")).toBe(false);
     expect(await store.remove("k")).toBe(false);
+  });
+
+  it("clears its prefix when the backend can list its keys", async () => {
+    const backend = { ...asyncMemory() };
+    const withKeys: AsyncBackend = { ...backend, keys: async () => [...backend.map.keys()] };
+    const store = createAsyncSafeStore(withKeys, { prefix: "app." });
+    await store.set("a", 1);
+    backend.map.set("other.k", "x");
+    expect(await store.clear()).toBe(true);
+    expect([...backend.map.keys()]).toEqual(["other.k"]);
+    expect(await createAsyncSafeStore(backend, { prefix: "app." }).clear()).toBe(false);
+    expect(await createAsyncSafeStore(failing, { prefix: "app." }).clear()).toBe(false);
   });
 
   it("checks the stored value with the validator", async () => {

@@ -14,12 +14,16 @@ export interface SyncBackend {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** Every key the backend holds; without it a store cannot `clear`. */
+  keys?(): string[];
 }
 
 export interface AsyncBackend {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
+  /** Every key the backend holds; without it a store cannot `clear`. */
+  keys?(): Promise<string[]>;
 }
 
 export interface SafeStoreOptions {
@@ -46,6 +50,12 @@ export interface SafeStore {
   set(key: string, value: unknown): boolean;
   /** Removes a key; false when storage refused. */
   remove(key: string): boolean;
+  /**
+   * Removes every key under this store's prefix (for sign-out: anything personal a screen kept).
+   * False, and nothing removed, when the store has no prefix (it would clear the whole storage),
+   * the backend cannot list its keys, or storage refused.
+   */
+  clear(): boolean;
 }
 
 export interface AsyncSafeStore {
@@ -54,6 +64,8 @@ export interface AsyncSafeStore {
   setString(key: string, value: string): Promise<boolean>;
   set(key: string, value: unknown): Promise<boolean>;
   remove(key: string): Promise<boolean>;
+  /** As `SafeStore.clear`. */
+  clear(): Promise<boolean>;
 }
 
 function parse<T>(raw: string | null, { fallback, validate }: ReadOptions<T>): T {
@@ -109,6 +121,16 @@ export function createSafeStore(backend: SyncBackend, options: SafeStoreOptions 
         return false;
       }
     },
+    clear: () => {
+      const prefix = options.prefix;
+      if (!prefix || !backend.keys) return false;
+      try {
+        for (const key of backend.keys()) if (key.startsWith(prefix)) backend.removeItem(key);
+        return true;
+      } catch {
+        return false;
+      }
+    },
   };
 }
 
@@ -148,6 +170,18 @@ export function createAsyncSafeStore(
         return false;
       }
     },
+    clear: async () => {
+      const prefix = options.prefix;
+      if (!prefix || !backend.keys) return false;
+      try {
+        for (const key of await backend.keys()) {
+          if (key.startsWith(prefix)) await backend.removeItem(key);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
   };
 }
 
@@ -158,5 +192,6 @@ export function memoryBackend(initial: Record<string, string> = {}): SyncBackend
     getItem: (key) => map.get(key) ?? null,
     setItem: (key, value) => void map.set(key, value),
     removeItem: (key) => void map.delete(key),
+    keys: () => [...map.keys()],
   };
 }

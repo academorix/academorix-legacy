@@ -19,6 +19,12 @@ export function webStorageBackend(kind: "local" | "session"): SyncBackend {
     getItem: (key) => storage().getItem(key),
     setItem: (key, value) => storage().setItem(key, value),
     removeItem: (key) => storage().removeItem(key),
+    keys: () => {
+      const st = storage();
+      return Array.from({ length: st.length }, (_, i) => st.key(i)).filter(
+        (key): key is string => key !== null,
+      );
+    },
   };
 }
 

@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
+import { router } from "expo-router";
 import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
@@ -17,6 +18,7 @@ import { groupedCellClass } from "@/lib/list";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
+import { ERROR_COPY, errorKind } from "./error-kind";
 import { FlashList } from "./styled";
 import { firstPending, queryView } from "./query-view";
 
@@ -179,11 +181,19 @@ function ListGapWide() {
   return <View className="h-6" />;
 }
 
-/** Loading skeleton / error / not-found handling for a query, then renders `children(data)`. */
+/**
+ * Loading skeleton / error / not-found handling for a query, then renders `children(data)`.
+ *
+ * A failed load follows docs/standards/ui.md section 5 (what, why, action): `title` names what did not
+ * load ("Couldn't load the schedule"; the generic one when a screen passes none), one of the shared
+ * descriptions is chosen by the kind of failure (components/ui/error-kind.ts), and the action is
+ * "Try again", or, when trying again cannot help (not allowed, not found), a way back.
+ */
 export function QueryState<T>({
   query,
   children,
   skeleton,
+  title,
 }: {
   query: {
     data: T | undefined;
@@ -194,21 +204,14 @@ export function QueryState<T>({
   };
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;
+  /** What did not load, as a sentence ("Couldn't load the schedule"). */
+  title?: string;
 }) {
   const t = useT();
-  const view = queryView(query, useIsOnline());
+  const online = useIsOnline();
+  const view = queryView(query, online);
   if (view === "data") return <>{children(query.data as T)}</>;
   if (view === "loading") return skeleton ?? <ListSkeleton />;
-  // React Query resumes paused fetches on reconnect, so no retry button here.
-  if (view === "offline")
-    return (
-      <Empty
-        testID="state.offline"
-        icon={WifiOff}
-        title={t("mobile.queryState.offline.title")}
-        description={t("mobile.queryState.offline.description")}
-      />
-    );
   // Switched off or not built: a fact about this build, not a fault — no retry.
   if (view === "notAvailable")
     return (
@@ -219,28 +222,38 @@ export function QueryState<T>({
         description={t("mobile.queryState.notAvailable.description")}
       />
     );
-  if (view === "notFound")
-    return (
-      <Empty
-        testID="state.notFound"
-        icon={SearchX}
-        title={t("mobile.queryState.notFound.title")}
-        description={t("mobile.queryState.notFound.description")}
-      />
-    );
-  const message =
-    query.error instanceof Error ? query.error.message : t("mobile.labels.rsvp.toast.genericError");
+  const kind = view === "offline" ? "network" : errorKind(query.error, online);
+  const copy = ERROR_COPY[kind];
+  const heading =
+    title ??
+    (view === "offline"
+      ? t("mobile.queryState.offline.title")
+      : kind === "notFound"
+        ? t("mobile.queryState.notFound.title")
+        : t("mobile.queryState.error.title"));
+  const description = t(copy.descriptionKey);
+  const retry = copy.action === "retry";
   return (
     <View className="flex-1" accessibilityRole="alert">
-      <Announce text={`${t("mobile.queryState.error.title")}. ${message}`} />
+      <Announce text={`${heading}. ${description}`} />
       <Empty
-        testID="state.error"
-        actionTestID="state.retry"
-        icon={CloudOff}
-        title={t("mobile.queryState.error.title")}
-        description={message}
-        actionLabel={t("mobile.queryState.retry")}
-        onAction={() => void query.refetch()}
+        testID={
+          view === "offline"
+            ? "state.offline"
+            : kind === "notFound"
+              ? "state.notFound"
+              : "state.error"
+        }
+        actionTestID={retry ? "state.retry" : "state.back"}
+        icon={view === "offline" ? WifiOff : kind === "notFound" ? SearchX : CloudOff}
+        title={heading}
+        description={description}
+        actionLabel={retry ? t("mobile.queryState.retry") : t("mobile.queryState.back")}
+        onAction={
+          retry
+            ? () => void query.refetch()
+            : () => (router.canGoBack() ? router.back() : router.replace("/"))
+        }
       />
     </View>
   );
@@ -256,14 +269,17 @@ export function QueryState<T>({
 export function QueryPending({
   query,
   rows,
+  title,
 }: {
   query: UseQueryResult<unknown> | readonly UseQueryResult<unknown>[];
   rows?: number;
+  /** What did not load, as a sentence; see `QueryState`. */
+  title?: string;
 }) {
   const pending = firstPending(([] as UseQueryResult<unknown>[]).concat(query));
   const skeleton = <ListSkeleton rows={rows} />;
   return (
-    <QueryState query={pending} skeleton={skeleton}>
+    <QueryState query={pending} skeleton={skeleton} {...(title !== undefined ? { title } : {})}>
       {() => skeleton}
     </QueryState>
   );

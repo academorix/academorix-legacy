@@ -491,3 +491,163 @@ describe("Section: the hand-built sections replaced in batch 2 draw the markup t
     );
   });
 });
+
+// The call sites themselves. The tests above pass hand-copied props; this one reads the real
+// source of each adopted section with the TypeScript parser and requires the props it passes to
+// `Section` to be exactly the ones listed here, so an edit to a call site (a tone mapping, a class
+// order) fails until the expected markup above is checked again.
+const callSites = (file) => {
+  const src = ts.createSourceFile(
+    file,
+    readFileSync(resolve(root, file), "utf8"),
+    ts.ScriptTarget.ES2022,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const found = [];
+  let fn = "";
+  const visit = (node) => {
+    const outer = fn;
+    if (ts.isFunctionDeclaration(node) && node.name) fn = node.name.text;
+    const el = ts.isJsxElement(node)
+      ? node.openingElement
+      : ts.isJsxSelfClosingElement(node)
+        ? node
+        : null;
+    if (el && el.tagName.getText(src) === "Section") {
+      const props = {};
+      for (const a of el.attributes.properties) {
+        if (!ts.isJsxAttribute(a)) {
+          props["..."] = a.getText(src);
+          continue;
+        }
+        const v = a.initializer;
+        props[a.name.getText(src)] = !v
+          ? "true"
+          : ts.isJsxExpression(v)
+            ? (v.expression?.getText(src) ?? "").replace(/\s+/g, " ")
+            : v.getText(src);
+      }
+      found.push({ ...props, fn });
+    }
+    ts.forEachChild(node, visit);
+    fn = outer;
+  };
+  visit(src);
+  return found;
+};
+
+describe("Section: the real call sites of batch 2 pass the props the tests above use", () => {
+  const S = "components/land/sections/";
+  const sites = [
+    [
+      "home capabilities, first section",
+      "home/capabilities.tsx",
+      { bare: "true", head: "false", id: "id", labelledBy: "`${id}-heading`" },
+      "id",
+      "HomeCapabilities",
+    ],
+    [
+      "home capabilities, night section",
+      "home/capabilities.tsx",
+      {
+        bare: "true",
+        head: "false",
+        id: "second.anchor",
+        labelledBy: "`${second.anchor}-heading`",
+        tight: "true",
+        tone: '"night"',
+        wrapClassName: '"home-cap-os"',
+      },
+      "second.anchor",
+      "HomeCapabilities",
+    ],
+    [
+      "home data band",
+      "home/bands.tsx",
+      {
+        bare: "true",
+        head: "false",
+        id: "id",
+        labelledBy: "`${id}-heading`",
+        tight: "true",
+        tone: 'section.tone === "muted" ? "muted" : undefined',
+      },
+      "id",
+      "HomeDataBand",
+    ],
+    [
+      "library related",
+      "library/entry-parts.tsx",
+      { bare: "true", head: "false", id: '"related"', labelledBy: '"rs-rl"', tight: "true" },
+      '"related"',
+    ],
+    [
+      "template how",
+      "library/template.tsx",
+      {
+        bare: "true",
+        className: '"pt-0!"',
+        head: "false",
+        id: '"how"',
+        labelledBy: '"how-heading"',
+        tight: "true",
+      },
+      '"how"',
+    ],
+    [
+      "template use",
+      "library/template.tsx",
+      {
+        bare: "true",
+        className: '"overflow-hidden"',
+        head: "false",
+        id: '"use"',
+        labelledBy: '"use-heading"',
+        tone: '"muted"',
+        wrapClassName: '"rs-useit"',
+      },
+      '"use"',
+    ],
+    [
+      "apps hub devices",
+      "apps/hub.tsx",
+      {
+        bare: "true",
+        head: "false",
+        id: "devicesId",
+        labelledBy: "`${devicesId}-heading`",
+        tight: "true",
+        wrapClassName: '"flex flex-col gap-8"',
+      },
+      "devicesId",
+    ],
+    [
+      "coach-studio kinds",
+      "coach-studio/kinds.tsx",
+      {
+        bare: "true",
+        className: 'cn("csl-kinds-sec", TONE[section.tone ?? "default"])',
+        head: "false",
+        id: "id",
+        labelledBy: "`${id}-heading`",
+        tight: "true",
+        wrapClassName: '"flex flex-col gap-12 max-[899px]:gap-8"',
+      },
+      "id",
+      "StudioKinds",
+    ],
+  ];
+
+  for (const [name, file, expected, id, fn] of sites) {
+    it(name, () => {
+      const hits = callSites(S + file)
+        .filter((p) => p.id === id && (!fn || p.fn === fn))
+        .map(({ fn: _fn, ...props }) => props);
+      const key = (p) => JSON.stringify(Object.entries(p).sort(([a], [b]) => (a < b ? -1 : 1)));
+      // two sites may share the id text `id` (capabilities, data band live in different files)
+      assert.equal(hits.length, 1, `${file}: one Section with id=${id}`);
+      assert.equal(key(hits[0]), key(expected));
+    });
+  }
+});

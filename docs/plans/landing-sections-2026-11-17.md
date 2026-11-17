@@ -40,7 +40,7 @@ lede) is exactly kit `Head` with `eyebrow`, `title`, `mark`, `lede`, `id`. Left 
 
 | Warning | Change | Commit |
 | --- | --- | --- |
-| `react/capitalized-calls` (3) | async function `relatedFor` in `util/related-products.tsx`; `modules/end`, `orgs/next`, `oversight/next` await it. `RelatedFor` stays, a thin component over it, so the eight JSX callers do not change | `9f2210cbe` |
+| `react/capitalized-calls` (3) | async function `relatedFor` in `util/related-products.tsx`; `modules/end`, `orgs/next`, `oversight/next` await it. `RelatedFor` stays, a thin component over it, so the nine JSX callers (pricing, roles, white-label, tours-grow, ai, coach-studio, sports, safety, trust) do not change; the commit message of `9f2210cbe` says eight, nine is right | `9f2210cbe` |
 | `react/style-prop-object` (3) | prop `look` replaces `style` on `MarkTitle` (5 callers) and `DocCard` / `cardMeta`. The content field `markStyle` is unchanged | `2143bc171` |
 | `react/immutability` (1) | playbook `firstOpen` is `per.findIndex((p) => !p.complete)` after the map | `046e676e5` |
 
@@ -50,12 +50,12 @@ Proof: snapshot of 13 routes (en and ar, 52 files) taken with the change reverte
 ## Checks run
 
 `typecheck` (apps/web), `check-states` (329 files), `check-words` (424), `check-rtl` (1419), `heading-structure` and
-`internal-links` tests (run with `--experimental-transform-types`, as the package does), `land-section.test.mjs` 19 of 19.
+`internal-links` tests (run with `--experimental-transform-types`, as the package does), `land-section.test.mjs` 27 of 27 (8 of them read the real call sites of batch 2 with the TypeScript parser and pin their props).
 Shadow sweep (1440 and 390) on `/download`, `/product/coach-studio`, `/resources/templates/term-plan`, `/resources/guides/term-planning-playbook`, `/enterprise`, `/product/schedule`: swept 12, unswept 0, findings 0.
 
 ## Doc lines for F3 (AGENTS.md and the READMEs, not edited here)
 
 - `util/related-products.tsx` exports `relatedFor` (awaited by a section that wraps or replaces the row) and `RelatedFor`
-  (the component, `<RelatedFor path locale />`); the README line at `components/land/README.md:509` still reads correctly.
+  (the component, `<RelatedFor path locale />`); the related-row line of `components/land/README.md` still reads correctly.
 - `MarkTitle` and `DocCard` take `look`, never `style` (a `style` prop on our own components trips `react/style-prop-object`).
 - Kit `Section` is now used by the home capabilities, data band, library related, template how and use, hub devices and Kinds.

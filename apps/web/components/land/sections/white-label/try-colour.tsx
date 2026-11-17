@@ -1,9 +1,10 @@
 "use client";
 
 import { contrastRatio, parseColor } from "@academorix/theming";
-import { Check, CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { ColorSwatchPicker } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { WlColour, WlMockSite, WlTrySection } from "@/lib/marketing/content";
 
@@ -13,6 +14,21 @@ import { MiniSite } from "./mock";
 
 /** WCAG 2.2 AA for text: the bar the theming package's contrast gate holds every text pair to. */
 const AA_TEXT = 4.5;
+
+/**
+ * The swatches' own colours (an invented academy's skin, the white-label page's one allowed colour
+ * literal): the picker's colour type reads hex, and the programme tokens are oklch. Each is its
+ * token converted to sRGB (`scripts/try-colour.test.mjs` holds them within one step of the tokens);
+ * the preview below still paints from the tokens (`--wl-c`).
+ */
+const SWATCH: Record<WlColour, string> = {
+  team: "#019f68",
+  aquatic: "#2e97ca",
+  individual: "#e6803a",
+  academic: "#4d57b7",
+  combat: "#b6303e",
+  elite: "#2d2f29",
+};
 
 type Ratios = Partial<Record<WlColour, { white: number; dark: number }>>;
 
@@ -65,7 +81,7 @@ function Bold({ text, mark }: { text: string; mark: string }) {
 }
 
 /**
- * Try your colour: a radio group of academy colours, the contrast check for the one picked, and the
+ * Try your colour: a library colour swatch picker of academy colours, the contrast check for the one picked, and the
  * academy site in that colour with the text colour the check chose. Saves nothing.
  */
 export function TryColour({
@@ -87,7 +103,6 @@ export function TryColour({
   alt: string;
   site: WlMockSite;
 }) {
-  const name = useId();
   const [picked, setPicked] = useState<WlColour>(initial);
   const [ratios, setRatios] = useState<Ratios | null>(null);
 
@@ -107,37 +122,24 @@ export function TryColour({
       <div className="flex min-w-0 flex-col gap-5">
         <fieldset className="m-0 flex flex-col border-0 p-0">
           <legend className="ld-label mb-3 text-muted">{legend}</legend>
-          <div className="grid grid-cols-3 gap-1.5 max-[420px]:grid-cols-2">
-            {colours.map((c) => {
-              const on = c.key === picked;
-              return (
-                <label
-                  key={c.key}
-                  className={cn(
-                    `wl-c-${c.key}`,
-                    "flex flex-col gap-2 rounded-(--radius-lg) bg-surface p-1.5 pb-2 text-sm shadow-(--surface-shadow) transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                    on
-                      ? "font-semibold ring-2 ring-foreground"
-                      : "hover:bg-surface-secondary active:bg-surface-tertiary",
-                  )}
-                >
-                  <input
-                    checked={on}
-                    className="sr-only"
-                    name={name}
-                    type="radio"
-                    value={c.key}
-                    onChange={() => setPicked(c.key)}
-                  />
-                  <span aria-hidden="true" className="h-8 rounded-(--radius) bg-(--wl-c)" />
-                  <span className="flex items-center justify-between gap-1 px-1">
-                    {c.label}
-                    {on ? <Check aria-hidden="true" className="size-3.5" /> : null}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <ColorSwatchPicker
+            aria-label={legend}
+            className="gap-3"
+            size="xl"
+            value={SWATCH[picked]}
+            onChange={(c) => {
+              const hex = c.toString("hex");
+              const key = colours.find((k) => SWATCH[k.key] === hex)?.key;
+              if (key) setPicked(key);
+            }}
+          >
+            {colours.map((c) => (
+              <ColorSwatchPicker.Item key={c.key} color={SWATCH[c.key]}>
+                <ColorSwatchPicker.Swatch aria-label={c.label} />
+                <ColorSwatchPicker.Indicator />
+              </ColorSwatchPicker.Item>
+            ))}
+          </ColorSwatchPicker>
         </fieldset>
 
         <div

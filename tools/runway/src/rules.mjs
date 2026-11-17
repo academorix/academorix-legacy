@@ -442,11 +442,11 @@ function checkTriggers(abs, u, warn) {
     return;
   }
   const mine = new Set(legacy);
-  // A folder glob inside another folder glob of the other side is covered, not different
-  // (the desktop shell's `apps/console/src-tauri/**` sits inside the old `apps/console/**`).
-  const covers = (set, g) =>
-    set.has(g) ||
-    (g.endsWith("/**") && [...set].some((h) => h.endsWith("/**") && g.startsWith(h.slice(0, -2))));
+  // A folder glob nested with a folder glob of the other side, either way round, is covered, not different
+  // (the desktop shell's `apps/console/src-tauri/**` sits inside the old `apps/console/**`; the old `apps/**`
+  // holds the derived `apps/app/**`).
+  const nested = (a, b) => a.endsWith("/**") && b.endsWith("/**") && a.startsWith(b.slice(0, -2));
+  const covers = (set, g) => set.has(g) || [...set].some((h) => nested(g, h) || nested(h, g));
   const onlyLegacy = [...mine].filter((g) => !covers(derived, g));
   const onlyDerived = [...derived].filter((g) => !covers(mine, g));
   if (onlyLegacy.length || onlyDerived.length)

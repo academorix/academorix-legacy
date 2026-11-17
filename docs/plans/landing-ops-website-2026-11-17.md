@@ -16,6 +16,12 @@ Source: `docs/plans/landing-triage-2026-11-17.md` section 2, F6 (T11 to T15). No
 
 Checks: operator typecheck clean; the new test file run alone (5 pass); oxlint shows no new warnings; oxfmt run.
 
+## Review follow-ups
+
+- Failed-check list: it sits directly in `Alert.Content` with the title (not in the muted `Alert.Description`), so it keeps the foreground colour.
+- `screen-rules.test.ts` parses the screens with `typescript` (every quoting of `target`, `window.open`, any raw `<a` outside `ExternalLink`, a soft-tinted notice box, a soft tint in any failed-check function) and has negative fixtures.
+- `safeHref` and the links out. `ExternalLink` runs every address through `safeHref` (moved to `lib/website/links.ts`, re-exported from `content-parts.tsx`; same pattern as before). The overview link already went through it. The live link and "open live" in the preview pane were not filtered at the anchor before, but their address is built from `previewOrigin` only after `isSafeOrigin` (the same pattern), so nothing that opened before is refused now. `safeHref` accepts `https://` anywhere and `http://localhost`; it refuses a relative path (`/x`, `//host`; it never accepted one, the links out are absolute addresses), `javascript:`, `data:`, `blob:`, `file:`, `http://` on any other host (also `http://localhost.example.test`) and a missing value. `lib/website/links.test.ts` pins this (https and localhost pass; the rest give `null`).
+
 ## Left
 
 - T14 (use the shared `Loading`, `LoadError`, `Empty`, `ReasonDialog` instead of `FrameEmpty`, `FrameError`, `ActionDialog`): not done, on purpose. The shared ones live in `apps/operator/src/ui.tsx` (other lanes' file), speak only the `ops.*` catalogue (en, ar, ru) and cannot say a title with a sentence, what did not load, the server's line, a Health link, an optional or absent reason or a step-up note. Moving 13 screens onto them means either widening the shared components or moving the Website words into the shared catalogues (the same job as review BLOCK 2, triage X21). Rule 10 in AGENTS.md records the reason and forbids a third set. Needs the owner or the Ops lane to choose.

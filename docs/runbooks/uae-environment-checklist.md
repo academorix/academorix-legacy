@@ -249,3 +249,274 @@ single largest saving: decide it before or right after the first deploy (step 12
   Encore's defaults, because each environment gets its own Multi-AZ database server, replicated caches,
   load balancer and NAT gateway.
 
+## Overview and run order
+
+| Step | What | Where | Time | Run after |
+| --- | --- | --- | --- | --- |
+| 1 | Tools, account and region check | your Mac | 10 min | — |
+| 2 | CDK bootstrap with the permissions boundary | your Mac | 15 min | 1 |
+| 3 | CI sign-in roles (GitHub OIDC) | Infisical, your Mac | 15 min | 2 |
+| 4 | Security baseline and alerts (the first CI deploy) | your Mac, GitHub | 45 min + your `/approve` | 3 |
+| 5 | Upload virus scan | your Mac, AWS console, Infisical | 20 min | 4 |
+| 6 | Budgets | your Mac | 5 min | 4 |
+| 7 | Status page | your Mac | 10 min | 4 (runs only after 9 and 10) |
+| 8.1, 8.2 | Ops database, then the Chatwoot, Twenty and GlitchTip apps | your Mac, GitHub | 60 min + your `/approve` | 4 |
+| 8.3 | First logins | browser, your Mac | 30 min | **10** |
+| 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4 |
+| 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
+| 11 | GitHub Environments and variables for the Encore deploys | GitHub | 15 min | — |
+| 12 | First Encore deploy of `staging-aws`, then `prod-aws` | Infisical, your Mac, GitHub, Encore | 2 h + your `/approve` | 5, 9, 11 |
+| 13 | Final checks | your Mac, browser | 20 min | all |
+
+The stacks for the status page and the ops apps are created in steps 4 and 8 **with zero running tasks**.
+They start only after their secrets are filled (step 9), their tunnels exist (step 10) and, for the ops apps,
+Cloudflare Access protects them (step 10). That is why the first logins (8.3) come after step 10.
+
+## Step 1. Tools, account and region check
+
+Time: 10 minutes · Profile: `ks-admin` · Region: me-central-1
+
+```bash
+git switch main && git pull --ff-only
+git ls-tree --name-only HEAD infra/platform/scripts/bootstrap.sh .github/workflows/infra-platform.yml
+aws --version; pnpm --version; gh auth status; infisical --version; encore version; session-manager-plugin --version
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws sts get-caller-identity --query Account --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws account get-region-opt-status --region-name me-central-1 --query RegionOptStatus --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws s3api list-buckets --query "Buckets[?starts_with(Name, 'academorix-scan-')].Name" --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-users --query "Users[?starts_with(UserName, 'academorix-')].UserName" --output text
+```
+
+**What you should see**
+
+- `git ls-tree` prints both paths: the infrastructure code and its workflow are on `main`.
+- Each tool prints a version; `gh auth status` shows you signed in with admin rights on
+  `academorix/academorix-legacy`.
+- `393764321955`, then `ENABLED` or `ENABLED_BY_DEFAULT`.
+- The bucket list is empty. The user list shows none of `academorix-files-scanner-staging-aws`,
+  `academorix-files-scanner-prod-aws` or `academorix-bedrock` (other `academorix-*` users, such as an SES user,
+  are fine).
+
+**If it fails**
+
+- `git ls-tree` prints nothing: the infrastructure code is not on `main` yet (see Gaps, G1). Stop here; the
+  deploy roles only trust `infra-platform.yml` on `main`.
+- A tool is missing: install it (`brew install awscli gh infisical`, `brew install --cask session-manager-plugin`,
+  the Encore CLI from encore.dev, `pnpm` as the repository's `packageManager`).
+- Another account number: your `ks-admin` profile points at the wrong account. Fix `~/.aws/config`.
+- `DISABLED`: AWS console → account menu (top right) → **Account** → **AWS Regions** → **Middle East (UAE)** →
+  **Enable**. Wait until it shows *Enabled*, then run the block again.
+- A leftover bucket or user is listed: remove it as `infra-platform.md` §1.4 says (empty and delete the
+  bucket, remove its GuardDuty Malware Protection, delete the user's access keys and the user). Otherwise the
+  first deploy stops with "already exists".
+
+## Step 2. CDK bootstrap with the repository's permissions boundary
+
+Time: 15 minutes · Profile: `ks-admin` · Region: me-central-1 (the script also bootstraps CDK in eu-west-1
+and us-east-1 for the status page and the budgets; no data goes there)
+
+```bash
+pnpm install
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy AWS_REGION=me-central-1 \
+  ALERT_EMAIL=<the address for infra alerts> bash infra/platform/scripts/bootstrap.sh
+```
+
+`infra/platform/scripts/bootstrap.sh` checks the account and region, creates the IAM policies
+`academorix-cdk-boundary` (`infra/platform/bootstrap/permissions-boundary.json`) and `academorix-cdk-execution`
+(`infra/platform/bootstrap/cdk-execution-policy.json`), runs `cdk bootstrap` in the three regions with the
+second one instead of AdministratorAccess, writes the alert email to SSM `/academorix/infra/alert-email`,
+records account-wide services that already exist, and finally deploys `AcademorixInfraCi` (the CI roles,
+step 3). It is safe to run again and prints no secret.
+
+**What you should see**
+
+- `== IAM policy academorix-cdk-boundary`, `== IAM policy academorix-cdk-execution`.
+- `== cdk bootstrap me-central-1`, then `eu-west-1`, then `us-east-1`, each ending without an error.
+- `== roles named Academorix* / academorix-* without the boundary` followed by `none`.
+- `== account-wide services that already exist`: nothing, or a line per GuardDuty detector, Access Analyzer,
+  Config recorder or multi-region trail that already existed (the security stack will not create a second).
+- Possibly `== reusing the existing GitHub OIDC provider …` (the video worker made one).
+- `!! The repository's OIDC subject does not include job_workflow_ref yet` is expected the first time; step 3
+  fixes it.
+- `== deploy AcademorixInfraCi`: CDK lists the IAM changes and asks for `y`. Read them (three roles named
+  `academorix-infra-*`, all with the boundary) and answer `y`. The script ends with
+  `Done. CI now deploys everything else`.
+
+**If it fails**
+
+- `These credentials are for account …`: the wrong profile; back to step 1.
+- `Enable me-central-1 first`: step 1, region.
+- `!! … role(s) above use our name prefixes without the boundary`: another CDK app's roles (today the video
+  worker, `infra/video-analysis`). It does not stop this setup, but that app must set
+  `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` and redeploy
+  (`infra-platform.md` §2). Ask for that change; don't edit the roles by hand.
+- `cdk bootstrap` or `cdk deploy` stops with a CloudFormation error: copy the error (it holds no secret) and
+  send it. Running the script again is safe.
+
+## Step 3. CI sign-in roles (GitHub OIDC)
+
+Time: 15 minutes · Profile: `ks-admin` (the last line only) · Region: me-central-1
+
+**First, Infisical** (the CI vault signs in with the same GitHub OIDC subject, so change it before the
+repository setting):
+
+1. <https://eu.infisical.com> → your organization → **Access Control** → **Identities**.
+2. Open the identity behind the repository variable `INFISICAL_IDENTITY_ID` → **Authentication** →
+   **OIDC Auth** → **Edit**.
+3. If **Subject** is an exact subject such as
+   `repo:academorix@298895523/academorix-legacy@1394036842:ref:refs/heads/main`, change it to the pattern
+   `repo:academorix@298895523/academorix-legacy@1394036842:*`. Or move the check to a bound claim
+   (`repository` = `academorix/academorix-legacy`). **Save**.
+4. Any other AWS role trusting this repository (the video worker's `academorix-video-ci-*`) must also use the
+   immutable prefix and pin its own workflow (`infra-platform.md` §3, item 2). Ask for that change now.
+
+**Then the repository setting and the checks:**
+
+```bash
+gh api -X PUT repos/academorix/academorix-legacy/actions/oidc/customization/sub \
+  -F use_default=false -F use_immutable_subject=true \
+  -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
+gh api repos/academorix/academorix-legacy/actions/oidc/customization/sub
+gh api repos/academorix/academorix-legacy/environments --jq '.environments[].name'
+gh variable get PRODUCTION_APPROVERS --repo academorix/academorix-legacy
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-roles --query "Roles[?starts_with(RoleName, 'academorix-infra-')].RoleName" --output text
+```
+
+**What you should see**
+
+- The second command lists `repo`, `context` and `job_workflow_ref` with `use_default: false`. If it shows a
+  subject prefix, it must be exactly `repo:academorix@298895523/academorix-legacy@1394036842`, the
+  `DEFAULT_GITHUB_SUB_PREFIX` the roles trust (`infra/platform/src/config.ts`).
+- The environments include `staging` and `production` (the infra workflow deploys in them).
+- `PRODUCTION_APPROVERS` holds your GitHub login. Without it production never deploys.
+- `academorix-infra-plan`, `academorix-infra-deploy-staging`, `academorix-infra-deploy-production`.
+
+Deploy jobs then sign in with a subject like
+`repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`.
+`infra/platform/scripts/oidc-subject.sh` runs inside CI only: every AWS job prints its claims in the step
+"OIDC subject", so a mismatch shows at once. You don't run it.
+
+**If it fails**
+
+- The subject prefix differs (owner or repository id changed, for example after the move to the
+  `academorix` organization): stop. The roles trust the old ids; this needs a code change of
+  `DEFAULT_GITHUB_SUB_PREFIX` and a new run of step 2 (Gaps, G2).
+- A CI run that reads the vault fails after the change: the Infisical subject in part one still names the old
+  exact subject. Fix it there.
+- `staging` or `production` missing: create them in step 11 first (GitHub → **Settings** → **Environments**
+  → **New environment**).
+- `PRODUCTION_APPROVERS` not found: GitHub → **Settings** → **Secrets and variables** → **Actions** →
+  **Variables** → **New repository variable** → name `PRODUCTION_APPROVERS`, value your login → **Add variable**.
+- To undo the repository setting: the same `PUT` with `-F use_default=true`.
+
+## Step 4. Security baseline and alerts (the first CI deploy)
+
+Time: 45 minutes plus your `/approve` · Profile: `ks-admin` · Region: me-central-1
+
+Nobody deploys stacks by hand: this step starts the `infra-platform` workflow, which deploys every default
+stack. Before it runs, tell upload-scan discovery that `prod-aws` has no buckets yet, or the run fails
+(`scripts/discover-encore-buckets.sh` refuses an unscanned production bucket).
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
+  --name /academorix/infra/production/encore-upload-buckets --type String --value none --overwrite
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy
+gh run list --repo academorix/academorix-legacy --workflow infra-platform.yml --limit 3
+# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
+  --stack-name AcademorixSecurity --query 'Stacks[0].StackStatus' --output text
+```
+
+If the merge that put `infra/platform` on `main` already started an `infra-platform` run, skip the
+`gh workflow run` line and use that run (one run per commit; a second one waits).
+
+**What you should see**
+
+- Jobs `test`, then `deploy staging` (`AcademorixUploadScan-staging`), then `approve production` opens an issue
+  labelled `production-approval`, assigned to you.
+- After your `/approve`, `deploy production` deploys, in order: `AcademorixInfraCi`, `AcademorixSecurity`,
+  `AcademorixBudgets`, `AcademorixRegistry`, `AcademorixUploadScan-production`, `AcademorixStatus`,
+  `AcademorixCiCache`. The run summary lists each one as *deployed*. The ops stacks and
+  `AcademorixBedrockAccess` are left out (step 8; the pilot has no Bedrock user).
+- The last command prints `CREATE_COMPLETE`.
+- An email "AWS Notification - Subscription Confirmation" for `academorix-infra-alerts`: click
+  **Confirm subscription**. All alerts (root use, console login without MFA, IAM changes, GuardDuty findings,
+  malware found, Config non-compliance, budgets, database alarms) come to this address.
+
+**If it fails**
+
+- "Configure AWS credentials" fails: step 3. Compare the job's "OIDC subject" output with the roles' trust.
+- "no Encore prod-aws bucket for 'care-files'": the SSM pin is missing or misspelled; run the first command
+  again.
+- A stack says "already exists": a leftover from step 1.
+- A GuardDuty detector, Access Analyzer, Config recorder or trail conflict: run step 2 again (it records the
+  existing one in `/academorix/infra/security/<flag>`), then re-run the workflow.
+- `approve production` fails: `/deny`, no answer in 24 hours, or `PRODUCTION_APPROVERS` empty. Re-run the
+  workflow to ask again.
+- One stack failed: the others still deploy; the summary names the failed one. Send its error.
+
+## Step 5. Upload virus scan
+
+Time: 20 minutes for staging, the same for production in step 12 · Profile: `ks-admin` · Region: me-central-1
+
+`AcademorixUploadScan-<stage>` holds the scan-staging bucket `academorix-scan-<staging|prod>-aws`, GuardDuty
+Malware Protection on it and on Encore's `care-files` bucket (once Encore has made it), the threat alert, and
+the IAM user `academorix-files-scanner-<staging|prod>-aws` without a key. You make the key and give it to Encore.
+
+1. AWS console → **IAM** → **Users** → `academorix-files-scanner-staging-aws` → **Security credentials** →
+   **Create access key** → *Application running outside AWS* → **Create access key** → copy both values once.
+2. <https://eu.infisical.com> → project **academorix-legacy** → environment **Staging** → folder
+   `/services/backend` → set `ScanAwsAccessKeyId` and `ScanAwsSecretAccessKey`.
+3. Run:
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
+  --stack-name AcademorixUploadScan-staging --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
+  --stack-name AcademorixUploadScan-production --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm get-parameter --region me-central-1 \
+  --name /academorix/infra/staging/protected-upload-buckets --query Parameter.Value --output text
+bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey
+```
+
+**What you should see**
+
+- `ScanStagingBucket academorix-scan-staging-aws`, `ScanUserName academorix-files-scanner-staging-aws`,
+  `ProtectedEncoreBuckets none`; the same with `prod` for production.
+- `none-discovered` until Encore has made `staging-aws`'s `care-files` bucket (step 12). The next
+  `infra-platform` run after that finds it and protects it.
+- The sync names the two secrets it set for `staging-aws`, without values.
+
+Production: the same with `academorix-files-scanner-prod-aws`, Infisical **Production**, and
+`bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey`
+(in step 12, before the `prod-aws` deploy). Rotate the keys every 90 days (`infra-platform.md` §7).
+
+**If it fails**
+
+- `Stack … does not exist`: step 4 did not finish. Look at its run summary.
+- The sync says `encore CLI not found` or asks you to sign in: install the Encore CLI and run `encore auth login`.
+- The sync says the app has no id: run it from the repository root of an up-to-date `main`.
+
+## Step 6. Budgets
+
+Time: 5 minutes · Profile: `ks-admin` · Region: us-east-1 (AWS Budgets lives there; it holds no data)
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budgets --region us-east-1 \
+  --account-id 393764321955 --query 'Budgets[].[BudgetName,BudgetLimit.Amount]' --output text
+```
+
+**What you should see** (the defaults in `infra/platform/src/config.ts`, US$ a month):
+`academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
+`academorix-status 40`, `academorix-ci-cache 40`, `academorix-video-worker 150`, `academorix-bedrock 200`.
+Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast.
+
+Note: the account budget (1,500) is below the Encore defaults in cost (b) plus cost (a). Right-size Encore in
+step 12, or ask for a higher `budget.account` in code.
+
+**If it fails**
+
+- A component budget reads US$0 for a day: the `component` tag is not yet active for cost allocation. AWS
+  console → **Billing and Cost Management** → **Cost allocation tags** → tick `component`, `env`, `app` →
+  **Activate** (the stack also tries this itself once AWS has seen the tags).
+- No budgets listed: `AcademorixBudgets` failed in step 4; read that run's summary.
+

@@ -24,6 +24,8 @@ A module of the platform/verification service.
 | `getCase` | query | `GET /verification/cases/:id` | `member` |
 | `myCases` | query | `GET /verification/mine` | `member` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 No row of the service's `AGENTS.md` PII table is assigned to this module by its map; see that table for the service as a whole.

@@ -167,7 +167,7 @@ export function checkSecretsOffline({ root, units = [], rootFile = null } = {}) 
           error(
             "SEC1",
             b.file,
-            `${name} is listed by ${first} and by ${b.label} in the same Infisical folder ${folder}; one folder holds one value per name, so keep it in one place`,
+            `${name} is listed by ${[first, b.label].sort().join(" and by ")} in the same Infisical folder ${folder}; one folder holds one value per name, so keep it in one place`,
           );
         else owners.set(name, b.label);
         byFolder.set(folder, owners);

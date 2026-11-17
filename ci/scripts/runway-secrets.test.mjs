@@ -142,7 +142,7 @@ test("SEC1: a malformed name, a name twice in a list, and a name shared in one f
   const msgs = r.errors.map((e) => e.message);
   assert.ok(msgs.some((m) => m.includes('"9bad-name"') && m.includes("not a secret name")));
   assert.ok(msgs.some((m) => m.includes("CLOUDFLARE_API_TOKEN is listed twice")));
-  assert.ok(msgs.some((m) => m.includes("Shared is listed by web and by console")));
+  assert.ok(msgs.some((m) => m.includes("Shared is listed by console and by web")));
   assert.ok(r.errors.every((e) => e.id === "SEC1"));
 });
 

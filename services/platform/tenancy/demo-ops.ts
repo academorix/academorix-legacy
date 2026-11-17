@@ -106,6 +106,7 @@ export type OpsAction = DemoRunMode | "status";
 export function opsAllowed(env: SeedEnvironment, action: OpsAction): boolean {
   if (action === "reset") return resetAllowed(env);
   if (action === "review" || action === "status") return reviewSeedAllowed(env);
+  // `seed` and `top-up`: exactly where the demo world may live, never production.
   return seedAllowed(env, "demo");
 }
 
@@ -135,6 +136,7 @@ async function admit(action: OpsAction, presented: string | undefined): Promise<
 export function seedModeOf(mode: string | undefined): DemoRunMode | null {
   if (mode === undefined || mode === "seed") return "seed";
   if (mode === "review") return "review";
+  if (mode === "top-up") return "top-up";
   return null;
 }
 
@@ -233,7 +235,8 @@ interface OpsSeedRequest {
 interface OpsSeedDemoRequest extends OpsSeedRequest {
   /**
    * `seed` (default): the demo world — never in production. `review`: create or refresh the App
-   * Store review academy only — the one mode production accepts.
+   * Store review academy only — the one mode production accepts. `top-up`: fill only the services
+   * added after the world was loaded, for the academies that exist (never a wipe, never production).
    */
   mode?: string;
 }
@@ -251,13 +254,21 @@ export const seedDemo = api(
     // An unknown mode is checked as `seed`: production answers not_found before saying more.
     await admit(mode ?? "seed", req.seedKey);
     if (!mode)
-      throw coded.invalidArgument("tenancy_mode_is_seed_or_review", 'mode is "seed" or "review"');
+      throw coded.invalidArgument(
+        "tenancy_mode_is_seed_or_review",
+        'mode is "seed", "top-up" or "review"',
+      );
     return idempotent(
       idempotencyStore,
       {
         tenant: null,
         actor: "-", // public, guarded by X-Seed-Key: nobody is signed in
-        op: mode === "review" ? "ops-seed-review" : "ops-seed-demo",
+        op:
+          mode === "review"
+            ? "ops-seed-review"
+            : mode === "top-up"
+              ? "ops-seed-top-up"
+              : "ops-seed-demo",
         key: req.idempotencyKey,
       },
       () => enqueue(mode),

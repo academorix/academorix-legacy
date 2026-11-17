@@ -270,7 +270,7 @@ export interface DemoSeedRequestedV1 {
   version: 1;
   runId: string;
   /** `review`: the App Store review academy only (tenancy/review-run.ts) — production too. */
-  mode: "seed" | "reset" | "review";
+  mode: "seed" | "reset" | "review" | "top-up";
   requestedAt: string;
   /** Which step of the run this message runs (tenancy/demo-ops.ts); absent = the first. */
   step?: number;

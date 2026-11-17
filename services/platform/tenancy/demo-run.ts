@@ -29,6 +29,7 @@ import {
   scheduling,
   structure,
   studio,
+  video_analysis,
   wearables,
 } from "~encore/clients";
 
@@ -65,6 +66,7 @@ import { seedMoney } from "./demo-world-money";
 import { seedOperations, seedPrivateCoaching } from "./demo-world-operations";
 import { seedPlatform, seedPlatformExtras } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
+import { runTopUpStep, topUpSteps } from "./demo-topup";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { coded } from "../../lib/errors";
@@ -248,6 +250,12 @@ export const SERVICES: readonly ServiceDemoData[] = [
     purgeSample: (r) => studio.purgeSample(r),
   },
   {
+    name: "video-analysis",
+    coverage: (r) => video_analysis.demoCoverage(r),
+    purgeAll: (r) => video_analysis.purgeAll(r),
+    purgeSample: (r) => video_analysis.purgeSample(r),
+  },
+  {
     name: "wearables",
     coverage: (r) => wearables.demoCoverage(r),
     purgeAll: (r) => wearables.purgeAll(r),
@@ -283,7 +291,7 @@ const demoTenantSlugs = (): string[] =>
   (demoSlugs ??= buildDemoWorld().tenancy.tenants.map((t) => t.slug));
 
 /** The demo tenants of this database (slug of the demo world + the demo flag). */
-async function demoTenants(): Promise<{ id: string; slug: string; accountId: string }[]> {
+export async function demoTenants(): Promise<{ id: string; slug: string; accountId: string }[]> {
   const slugs = demoTenantSlugs();
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) => em.find(TenantRow, { slug: { $in: slugs } }));
@@ -398,6 +406,8 @@ const stepNamesByMode = new Map<DemoRunMode, readonly string[]>();
  */
 export function demoStepNames(mode: Exclude<DemoRunMode, "review">): string[] {
   // Every delivery asks for the list (tenancy/demo-ops.ts): built once per mode and process.
+  // A top-up creates no academy and runs none of the base steps (tenancy/demo-topup.ts).
+  if (mode === "top-up") return topUpSteps(demoTenantSlugs());
   let names = stepNamesByMode.get(mode);
   if (!names) {
     names = [
@@ -430,6 +440,7 @@ export async function runDemoStep(
   opts: { beat?: () => Promise<void> } = {},
 ): Promise<DemoRunState> {
   assertDemoSeedAllowed();
+  if (name.startsWith("topup.")) return runTopUpStep(name, prior, { demoTenants, beat: opts.beat });
   const state = prior ?? newState();
   const { steps } = state;
   const tenantIds = state.tenants.map((t) => t.tenantId);
@@ -565,8 +576,8 @@ export const runDemoSeed = api(
   { expose: false, method: "POST", path: "/internal/tenancy/demo/run" },
   async (req: { mode: DemoRunMode }): Promise<DemoRunResult> => {
     assertDemoSeedAllowed();
-    if (req.mode !== "seed" && req.mode !== "reset")
-      throw coded.invalidArgument("tenancy_mode_is_seed_or_reset", "mode is seed or reset");
+    if (req.mode !== "seed" && req.mode !== "reset" && req.mode !== "top-up")
+      throw coded.invalidArgument("tenancy_mode_is_seed_or_reset", "mode is seed, reset or top-up");
     return runDemoWorld(req.mode, { password: null, useDemoPasswordSecret: true });
   },
 );
@@ -578,6 +589,8 @@ interface SeedWorldRequest {
   reset?: boolean;
   /** With `reset`: this environment's name (`local` for `encore run`). */
   confirm?: string;
+  /** Fill only the services added after the world was loaded (a top-up); never with `reset`. */
+  topUp?: boolean;
 }
 
 /**
@@ -600,7 +613,12 @@ export const seedWorld = api(
         "tenancy_reset_wipes_every_app_table_confirm",
         "a reset wipes every app table: confirm with this environment's name",
       );
-    return runDemoWorld(req.reset ? "reset" : "seed", {
+    if (req.topUp && req.reset)
+      throw coded.invalidArgument(
+        "tenancy_mode_is_seed_or_reset",
+        "a top-up never wipes: ask for a top-up or a reset, not both",
+      );
+    return runDemoWorld(req.topUp ? "top-up" : req.reset ? "reset" : "seed", {
       password: req.demoPassword ?? null,
       useDemoPasswordSecret: false,
     });

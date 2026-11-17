@@ -120,13 +120,18 @@ const staffCsv = [
 ].join("\n");
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function until<T>(read: () => Promise<T>, done: (v: T) => boolean, what: string): Promise<T> {
+async function until<T>(
+  read: () => Promise<T>,
+  done: (v: T) => boolean,
+  what: string,
+  explain?: (v: T) => string,
+): Promise<T> {
   let v = await read();
   for (let i = 0; i < 600 && !done(v); i++) {
     await sleep(200);
     v = await read();
   }
-  if (!done(v)) throw new Error(`timed out waiting for ${what}`);
+  if (!done(v)) throw new Error(`timed out waiting for ${what}${explain ? `: ${explain(v)}` : ""}`);
   return v;
 }
 
@@ -271,6 +276,7 @@ describe("Oryx rehearsal: the four imports end to end", () => {
         r.report.valid === PLAYERS ||
         !r.report.rows.some((x) => x.errors.some((e) => e.field === "team")),
       "people to know the six teams",
+      (r) => JSON.stringify(r.report.rows.slice(0, 3).map((x) => x.errors)),
     );
     console.log(
       "ORYX-REHEARSAL athletes dry run:",

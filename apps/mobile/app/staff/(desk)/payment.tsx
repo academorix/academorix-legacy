@@ -78,9 +78,25 @@ export default function DeskPaymentScreen() {
   const paymentsOn = useFlag("frontDesk.mobilePayments");
   const allowed = paymentsOn && payPerm && deskActionAllowed(policy, "payments");
   const [search, setSearch] = useState("");
-  const [payer, setPayer] = useState<{ id: Id<"user">; name: string } | null>(
-    params.payerUserId ? { id: params.payerUserId as Id<"user">, name: params.name ?? "" } : null,
+  // The payer chosen on this screen (null = cleared). A payer named by the route (from the walk-in screen)
+  // is shown only once the server's own payer search lists that id, and with the server's name: a link
+  // cannot put a made-up name on the card. Until then the staff member searches as usual.
+  const [picked, setPicked] = useState<{ id: Id<"user">; name: string } | null | undefined>(
+    undefined,
   );
+  const routePayerQ = useAdminPayers({
+    q: params.payerUserId ? params.name?.trim() || undefined : undefined,
+    limit: 20,
+  });
+  const routePayer = params.payerUserId
+    ? routePayerQ.data?.find((p) => p.userId === params.payerUserId)
+    : undefined;
+  const payer =
+    picked !== undefined
+      ? picked
+      : routePayer
+        ? { id: routePayer.userId, name: routePayer.name }
+        : null;
   const payers = useAdminPayers({ q: search.trim() || undefined, limit: 20 });
   if (!allowed)
     return (
@@ -132,7 +148,7 @@ export default function DeskPaymentScreen() {
                   variant="secondary"
                   accessibilityLabel={t("mobile.desk.payment.changePayer")}
                   testID="desk.payment.changePayer"
-                  onPress={() => setPayer(null)}
+                  onPress={() => setPicked(null)}
                 >
                   <Button.Label className="font-body-semibold">
                     {t("mobile.desk.payment.changePayer")}
@@ -147,7 +163,7 @@ export default function DeskPaymentScreen() {
             onSearch={setSearch}
             rows={payers.data ?? []}
             loading={payers.isPending}
-            onPick={(p) => setPayer({ id: p.userId, name: p.name })}
+            onPick={(p) => setPicked({ id: p.userId, name: p.name })}
           />
         )}
         {payer ? (

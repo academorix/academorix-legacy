@@ -2,14 +2,17 @@
  * Behaviour pin for the resources hub's search and filters (`useHubFilter`,
  * components/land/sections/library/hub-controls.tsx). The filter from the address, the slot for the
  * empty state and the counts used to be set by effects that set state (oxlint
- * react/set-state-in-effect). They are now read while rendering once the page is on the client
- * (`useMounted`: false in the server and hydrating render, so the markup matches) and counted from
- * the cards already drawn; the effect only hides and shows cards. The old component logic is copied
- * here word for word; both run on scripts/lib/hook-harness.mjs against the same fake page and the
- * same typing, filter presses and addresses, and what the component would draw (filter, empty,
- * counts, slot) and what the page shows (hidden cards and sections) are compared after each step,
- * with the first render. The new code is cut out of the source; `useMounted` is a stand-in that is
- * false for the first render and true after the first effect, as a hydrating client is.
+ * react/set-state-in-effect). They are now read while rendering once the page is in the DOM
+ * (`useSlotReady`, a useSyncExternalStore: false in the server and hydrating render, so the markup
+ * matches, and false in the first render of a client-side navigation, where the page is in the DOM
+ * only after that render has committed) and counted from the cards already drawn; the effect only
+ * hides and shows cards. The old component logic is copied here word for word; both run on
+ * scripts/lib/hook-harness.mjs against the same fake page and the same typing, filter presses and
+ * addresses, for a hydrating client and for a client-side navigation, and what the component would
+ * draw (filter, empty, counts, slot, first render) and what the page shows (hidden cards and
+ * sections) are compared after each step. The new code is cut out of the source;
+ * `useSyncExternalStore` is a stand-in that returns the server snapshot while hydrating and checks
+ * the client snapshot again after commit, as React does.
  */
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
@@ -19,16 +22,32 @@ import { loadFunction, mount, react } from "./lib/hook-harness.mjs";
 const FILE = "components/land/sections/library/hub-controls.tsx";
 const KINDS = ["articles", "playbooks", "templates"];
 
-const useMounted = () => {
-  const [m, set] = react.useState(false);
-  react.useEffect(() => set(true), []);
-  return m;
+/**
+ * How the client comes to the page. "hydrate": the server's page is already in the DOM and React
+ * renders the server snapshot first. "navigate": a client-side navigation into the hub, where the
+ * first render is a client one and the cards and the slot are only in the DOM once it has committed.
+ */
+let mode = "hydrate";
+/** useSyncExternalStore as React runs it: the snapshot of the render, checked again after commit. */
+const useSyncExternalStore = (_subscribe, get, getServer) => {
+  const first = react.useRef(true);
+  const [, force] = react.useState(0);
+  const value = first.current && mode === "hydrate" ? getServer() : get();
+  react.useEffect(() => {
+    first.current = false;
+    if (!Object.is(get(), value)) force((n) => n + 1);
+  });
+  return value;
 };
 
 const scan = loadFunction(FILE, "scan", {});
 const apply = loadFunction(FILE, "apply", { scan });
+const useSlotReady = loadFunction(FILE, "useSlotReady", {
+  useSyncExternalStore,
+  subscribe: () => () => {},
+});
 const useNew = loadFunction(FILE, "useHubFilter", {
-  useMounted,
+  useSlotReady,
   useState: react.useState,
   useMemo: react.useMemo,
   useEffect: react.useEffect,
@@ -96,6 +115,7 @@ const CARDS = [
 ];
 function fakePage(search) {
   const hidden = new Set();
+  const page = { present: mode === "hydrate" };
   const mark = (id) => ({
     toggleAttribute(name, force) {
       assert.equal(name, "data-rs-hidden");
@@ -117,10 +137,10 @@ function fakePage(search) {
   const slot = { id: "rs-empty-slot" };
   globalThis.window = { location: { search } };
   globalThis.document = {
-    querySelectorAll: (sel) => (sel === "[data-rs-item]" ? items : secs),
-    getElementById: (id) => (id === "rs-empty-slot" ? slot : null),
+    querySelectorAll: (sel) => (!page.present ? [] : sel === "[data-rs-item]" ? items : secs),
+    getElementById: (id) => (page.present && id === "rs-empty-slot" ? slot : null),
   };
-  return { hidden, slot };
+  return Object.assign(page, { hidden, slot });
 }
 
 const counts = { articles: 2, playbooks: 1, templates: 2 };
@@ -131,6 +151,8 @@ function run(hook, steps, search = "") {
   let latest;
   const root = mount(() => {
     latest = hook(counts);
+    // a navigation's cards and slot are in the DOM by the time the render has committed
+    page.present = true;
     firstRender.push({
       kind: latest.kind,
       empty: latest.empty,
@@ -168,14 +190,23 @@ function run(hook, steps, search = "") {
 }
 
 describe("the resources hub's filters and search", () => {
-  const same = (name, steps, search) =>
-    it(name, () => {
-      const was = run(useOld, steps, search);
-      const now = run(useNew, steps, search);
-      assert.deepEqual(now, was);
-    });
+  afterEach(() => {
+    mode = "hydrate";
+  });
+
+  const same = (name, steps, search) => {
+    for (const how of ["hydrate", "navigate"]) {
+      it(`${name} (${how})`, () => {
+        mode = how;
+        const was = run(useOld, steps, search);
+        const now = run(useNew, steps, search);
+        assert.deepEqual(now, was);
+      });
+    }
+  };
 
   it("the first render is the server's: all, not empty, the given counts, no slot", () => {
+    mode = "hydrate";
     const first = run(useNew, [], "?type=playbooks").first;
     assert.deepEqual(first, { kind: "all", empty: false, found: counts, slot: null });
   });
@@ -214,4 +245,40 @@ describe("the resources hub's filters and search", () => {
     [(e) => e.choose("all"), (e) => e.rerender(), (e) => e.type("form")],
     "?type=templates",
   );
+});
+
+describe("a client-side navigation into the hub", () => {
+  it("finds the cards and the empty slot once the page has committed, and shows the empty filter", () => {
+    mode = "navigate";
+    // `?type=playbooks` with a search that finds nothing: the empty state must be drawn at once
+    const page = fakePage("?type=templates");
+    let latest;
+    const root = mount(() => {
+      latest = useNew(counts);
+      page.present = true;
+      return latest;
+    });
+    assert.equal(latest.slot, page.slot);
+    assert.deepEqual(latest.found, counts);
+    assert.equal(latest.empty, false);
+    latest.setQuery("zzz");
+    root.flush();
+    assert.equal(latest.empty, true);
+    assert.equal(latest.slot, page.slot);
+  });
+
+  it("is told the slot in the first client render only if it is already there", () => {
+    mode = "navigate";
+    const page = fakePage("");
+    page.present = false;
+    const seen = [];
+    mount(() => {
+      const r = useNew(counts);
+      seen.push([r.slot === page.slot, r.empty]);
+      page.present = true;
+      return r;
+    });
+    assert.deepEqual(seen[0], [false, false], "nothing is read before the DOM is there");
+    assert.deepEqual(seen.at(-1), [true, false]);
+  });
 });

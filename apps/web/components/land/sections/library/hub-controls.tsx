@@ -13,12 +13,10 @@
  */
 import { ArrowRight, FileText, Magnifier, Xmark } from "@gravity-ui/icons";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { fill } from "@/lib/marketing/copy";
-
-import { useMounted } from "../../util/use-mounted";
 
 type Kind = "all" | "articles" | "playbooks" | "templates";
 type Counts = Record<Exclude<Kind, "all">, number>;
@@ -75,24 +73,39 @@ function apply(kind: Kind, query: string) {
   }
 }
 
+const subscribe = () => () => {};
+
 /**
- * The filter, the search and what they find. The address's filter is read once the page is on the
- * client (`useMounted`: false in the server and hydrating render, so the markup matches), the
- * slot for the empty state is found then, and the counts come from the cards already drawn.
+ * True once the hub's page (its empty-state slot, and the cards beside it) is in the DOM. False in
+ * the server and hydrating render, so the markup matches, and false in the first render of a
+ * client-side navigation, where the page is only in the DOM after that render has committed:
+ * React reads the snapshot again after commit and renders once more.
+ */
+function useSlotReady() {
+  return useSyncExternalStore(
+    subscribe,
+    () => document.getElementById("rs-empty-slot") !== null,
+    () => false,
+  );
+}
+
+/**
+ * The filter, the search and what they find. Once the page is in the DOM the address's filter is
+ * read, the slot for the empty state is found, and the counts come from the cards already drawn.
  */
 function useHubFilter(counts: Counts) {
-  const mounted = useMounted();
+  const ready = useSlotReady();
   const [kind, setKind] = useState<Kind>("all");
   const [query, setQuery] = useState("");
   const [addressRead, setAddressRead] = useState(false);
   // Open on the address's filter (`?type=`), once.
-  if (mounted && !addressRead) {
+  if (ready && !addressRead) {
     setAddressRead(true);
     const t = new URLSearchParams(window.location.search).get("type");
     if (t && (KINDS as readonly string[]).includes(t)) setKind(t as Kind);
   }
-  const slot = mounted ? document.getElementById("rs-empty-slot") : null;
-  const tally = useMemo(() => (mounted ? scan(kind, query) : null), [mounted, kind, query]);
+  const slot = ready ? document.getElementById("rs-empty-slot") : null;
+  const tally = useMemo(() => (ready ? scan(kind, query) : null), [ready, kind, query]);
 
   // Hide what the filter and the query rule out; leave the page as drawn when the component goes.
   useEffect(() => {

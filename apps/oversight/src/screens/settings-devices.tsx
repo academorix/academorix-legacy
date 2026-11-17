@@ -14,10 +14,12 @@ import { useNavigate } from "react-router";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { OverlayConfirm } from "@/components/overlay";
+import { ActionLink } from "@/components/pressable";
 import { dataMode } from "@/lib/backend";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { settingsHref } from "@/lib/settings-window";
 
 /*
  * Your devices (Settings, for every official): where this account is signed in to this authority, this
@@ -129,6 +131,8 @@ export function DevicesSection({ session }: { session: OversightSession }) {
   const [confirm, setConfirm] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
   const now = session.auth.serverNow;
+  // An administrator reads the security log; the identity service says whether the caller is one.
+  const administrator = useAuthorityPrincipal().data?.authority.admin === true;
 
   const failed = () => notify.error(t("oversight.auth.devices.failed"));
   const list = sessions.data ?? [];
@@ -143,6 +147,14 @@ export function DevicesSection({ session }: { session: OversightSession }) {
         </p>
       </header>
       <YouCard session={session} />
+      {administrator ? (
+        <p className="text-sm" data-testid="security-log-link">
+          <ActionLink href={settingsHref("security")}>
+            {t("oversight.auth.devices.securityLog")}
+          </ActionLink>{" "}
+          <span className="text-muted">{t("oversight.auth.devices.securityLogHint")}</span>
+        </p>
+      ) : null}
       {sessions.isPending ? (
         <Loading rows={3} />
       ) : sessions.isError ? (

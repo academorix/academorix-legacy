@@ -32,7 +32,18 @@ test("every official has their own devices; the rest follow the server's capabil
     }) as unknown as Parameters<typeof settingsSectionsFor>[0];
   assert.deepEqual(settingsSectionsFor(can({ sections: [] })), ["devices"]);
   assert.deepEqual(settingsSectionsFor(can({})), ["devices"]);
-  assert.deepEqual(settingsSectionsFor(can({ viewAudit: true })), ["audit", "devices"]);
+  assert.deepEqual(settingsSectionsFor(can({ viewAudit: true })), ["audit", "security", "devices"]);
+  // Keys are the settings manager's; the security log is read by the audit or the settings role (the page then
+  // asks the identity service whether the caller administers the authority).
+  assert.deepEqual(settingsSectionsFor(can({ manageSettings: true })), [
+    "sign-in",
+    "brand",
+    "connections",
+    "api-keys",
+    "boundaries",
+    "security",
+    "devices",
+  ]);
   assert.deepEqual(
     settingsSectionsFor(
       can({ viewAccess: true, manageSettings: true, viewAudit: true, managePlan: true }),
@@ -43,8 +54,10 @@ test("every official has their own devices; the rest follow the server's capabil
       "sign-in",
       "brand",
       "connections",
+      "api-keys",
       "boundaries",
       "audit",
+      "security",
       "plan",
       "devices",
     ],

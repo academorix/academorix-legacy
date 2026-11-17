@@ -1,5 +1,6 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import {
+  Code,
   CreditCard,
   Gear,
   Key,
@@ -10,6 +11,7 @@ import {
   Persons,
   PlugConnection,
   ShieldCheck,
+  ShieldKeyhole,
   Smartphone,
 } from "@gravity-ui/icons";
 import { Input, Label, TextField } from "@heroui/react";
@@ -64,6 +66,12 @@ const ConnectionsSection = lazy(async () => ({
 const BoundariesSection = lazy(async () => ({
   default: (await import("@/screens/settings-boundaries")).BoundariesSection,
 }));
+const ApiKeysSection = lazy(async () => ({
+  default: (await import("@/screens/settings-api-keys")).ApiKeysSection,
+}));
+const SecuritySection = lazy(async () => ({
+  default: (await import("@/screens/settings-security")).SecuritySection,
+}));
 const AuditSection = lazy(async () => ({
   default: (await import("@/screens/settings-audit")).AuditSection,
 }));
@@ -97,8 +105,10 @@ const SECTIONS: Record<SettingsSection, { labelKey: AppKey; icon: Icon }> = {
   "sign-in": { labelKey: "oversight.settings.nav.signIn", icon: Key },
   brand: { labelKey: "oversight.settings.nav.brand", icon: Palette },
   connections: { labelKey: "oversight.settings.nav.connections", icon: PlugConnection },
+  "api-keys": { labelKey: "oversight.settings.nav.apiKeys", icon: Code },
   boundaries: { labelKey: "oversight.settings.nav.boundaries", icon: Layers },
   audit: { labelKey: "oversight.settings.nav.audit", icon: ShieldCheck },
+  security: { labelKey: "oversight.settings.nav.security", icon: ShieldKeyhole },
   plan: { labelKey: "oversight.settings.nav.plan", icon: CreditCard },
   devices: { labelKey: "oversight.settings.nav.devices", icon: Smartphone },
 };
@@ -115,10 +125,14 @@ function Section({ section, session }: { section: SettingsSection; session: Over
       return <BrandSection session={session} />;
     case "connections":
       return <ConnectionsSection session={session} />;
+    case "api-keys":
+      return <ApiKeysSection session={session} />;
     case "boundaries":
       return <BoundariesSection session={session} />;
     case "audit":
       return <AuditSection session={session} />;
+    case "security":
+      return <SecuritySection session={session} />;
     case "plan":
       return <PlanSection session={session} />;
     case "devices":

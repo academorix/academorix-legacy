@@ -1,7 +1,14 @@
 # @academorix/web (the landing)
 
 The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers through OpenNext
-(`wrangler.jsonc`, not deployed yet).
+(`wrangler.jsonc`).
+
+**Status.** The Worker is `academorix-web` (`academorix.com`, `www.academorix.com`); `wrangler.jsonc` also declares
+`staging` (`staging.academorix.com`), `staging-aws` (`academorix.online`) and `dev` (`academorix-web-dev` on
+workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `tools/scripts/deploy-frontends.sh`
+(staging on a push to `main`, dev on a green push to `integrate/launch`, production through the `production` GitHub
+environment after the owner's approval; `previews.yml` per pull request). Deploy is the build lane's: nobody else
+runs it or starts the workflow. Which URL shows what: `docs/staging.md`, `docs/runbooks/review-loop.md`.
 
 **Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
 frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
@@ -10,11 +17,12 @@ behind the architecture are ADRs 0050 (architecture and delivery), 0051 (fifteen
 frames) and 0053 (website control from Ops).
 
 ```bash
-pnpm --filter @academorix/web dev          # http://localhost:3100
+pnpm --filter @academorix/web dev          # the Next dev server (on the build box use the lane's port range, `lane ports`)
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
 pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
-pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs
+pnpm --filter @academorix/web typecheck    # tsc --noEmit
+pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs (two chains; the second runs through scripts/run-node-tests.mjs)
 pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations
 ```
 
@@ -31,7 +39,14 @@ pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, c
 | `lib/i18n/locale.ts` | the fifteen locales, URL prefixes, Beta flags |
 | `styles/` | `globals.css` (brand tokens, then the marketing layer `land.css` and `land/<area>.css`), `fonts.css` |
 | `public/i18n/` | dictionaries of the twelve on-demand languages (static assets) |
-| `scripts/` | generators (`land-*.mjs`), guards and node tests |
+| `scripts/` | generators (`land-*.mjs`, `gen-section-types.mjs`, `gen-og-assets.mjs`), guards and node tests; see the list below |
+
+Scripts worth knowing (details and arguments in `AGENTS.md`):
+
+- `scripts/shadow-sweep.mjs`: finds product-frame shadows that a clipping box cuts (needs a running server and Chromium; section "Shadow sweep").
+- `scripts/land-i18n-missing.mjs` and `scripts/land-i18n-assemble.mjs`: export the strings a language still lacks and build `public/i18n/<code>.json` from a translation run (never edit that folder by hand; section "Languages tooling").
+- `scripts/gen-section-types.mjs`: regenerates the renderable section types (`lib/marketing/content/shape.ts`) after a section component is added or removed; `content-shape-guard.test.mjs` fails when it is stale.
+- `scripts/run-node-tests.mjs`: the runner the second chain of `test` uses.
 
 `smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
 fetches `/`, `/pricing`, `/ar`, two on-demand languages (`/hi`, `/ur/pricing`) and a dictionary asset

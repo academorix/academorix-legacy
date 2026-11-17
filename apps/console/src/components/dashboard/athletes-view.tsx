@@ -8,9 +8,12 @@ import {
   useBulkUpdateAthletes,
   useStartThread,
   useLoadRecordRefs,
+  useUpdateAthlete,
 } from "@academorix/api/react";
 import {
   ATHLETE_STATUS_ACTIONS,
+  type AthleteStatus,
+  type Athlete,
   formatMoney,
   fullName,
   sport,
@@ -73,14 +76,19 @@ import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
 import {
+  BoardView,
   BulkActionBar,
+  CalendarView,
   downloadCsv,
+  EditableCell,
   GroupHeading,
   GroupMenu,
   groupRows,
   LayoutControl,
   orderRowActions,
+  readLayoutPref,
   readListAddress,
+  resolveLayout,
   ResourcePageHeader,
   ROW_QUICK_REVEAL,
   RowQuick,
@@ -91,7 +99,12 @@ import {
   useListKeys,
   ViewTabs,
   withDisplayIdColumn,
+  writeLayoutPref,
+  splitName,
+  sanitizeLayoutPref,
+  type InPlaceEdit,
   type ListLayout,
+  type ListLayouts,
   type ResourceColumn,
   FilterBar,
 } from "./crud";
@@ -123,6 +136,17 @@ import { useAllOfLevel } from "@academorix/tenancy";
  */
 
 const PAGE_SIZE = 25;
+/** The layouts Athletes declares (R1-34): a board by status and a calendar by the day they joined. */
+const OFFERED_LAYOUTS: readonly ListLayout[] = ["table", "cards", "board", "calendar"];
+const savedLayout = (): ListLayout =>
+  sanitizeLayoutPref(readLayoutPref("athletes"), OFFERED_LAYOUTS) ?? "table";
+const BOARD_STATUSES: readonly AthleteStatus[] = ["active", "suspended", "archived"];
+/** The status action that lands an athlete in each board column. */
+const ACTION_INTO: Record<AthleteStatus, AthleteStatusAction> = {
+  active: "reactivate",
+  suspended: "suspend",
+  archived: "archive",
+};
 /** `bulkUpdateAthletes` takes at most this many ids per call. */
 const BULK_MAX = 200;
 
@@ -334,7 +358,42 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
 export function AthletesView() {
   const t = useT();
   const allOf = useAllOfLevel();
-  const COLUMNS = useMemo(() => makeColumns(t), [t]);
+  // In-place edit (R1-34): the name, through the profile's own update (it carries the version, so
+  // a colleague's change is never overwritten). Reversible: Undo puts the old name back.
+  const updateAthlete = useUpdateAthlete();
+  const canEditInPlace = useAllowed("athletes", "edit");
+  const updateMutate = updateAthlete.mutateAsync;
+  const nameEdit = useMemo<InPlaceEdit<AdminAthleteRow>>(
+    () => ({
+      cost: "reversible",
+      maxLength: 120,
+      value: (r) => fullName(r.athlete),
+      label: (r) => t("console.lists.r134.athleteNameOf", { name: fullName(r.athlete) }),
+      validate: (v) => (v.trim() ? null : t("console.lists.r134.nameRequired")),
+      done: (v) => t("console.lists.r134.nameChanged", { name: v }),
+      save: (r, v) => {
+        const n = splitName(v, r.athlete);
+        if (!n) return Promise.reject(new Error(t("console.lists.r134.nameRequired")));
+        return updateMutate({
+          athleteId: r.athlete.id as Id<"athlete">,
+          patch: { firstName: n.firstName, lastName: n.lastName },
+          expectedVersion: r.athlete.version,
+        });
+      },
+      undo: (r, _previous, saved) =>
+        updateMutate({
+          athleteId: r.athlete.id as Id<"athlete">,
+          patch: { firstName: r.athlete.firstName, lastName: r.athlete.lastName },
+          expectedVersion: (saved as Athlete).version,
+        }),
+    }),
+    [t, updateMutate],
+  );
+  const COLUMNS = useMemo(
+    () =>
+      makeColumns(t).map((c) => (c.id === "name" && canEditInPlace ? { ...c, edit: nameEdit } : c)),
+    [t, canEditInPlace, nameEdit],
+  );
   const loadRefs = useLoadRecordRefs();
   // CSV exports carry each athlete's display id (the import reads it back).
   const exportCsv = async (name: string, list: readonly AdminAthleteRow[]) => {
@@ -365,7 +424,7 @@ export function AthletesView() {
   const v2 = useShellV2();
   const filterIds = Object.keys(NO_FILTERS);
   const firstTab = BUILT_IN_VIEWS[0]!.id;
-  const [initial] = useState(() => (v2 ? readListAddress(filterIds) : null));
+  const [initial] = useState(() => (v2 ? readListAddress(filterIds, savedLayout()) : null));
   const [filters, setFilters] = useState<AthleteFilters>(() => {
     if (!initial) return NO_FILTERS;
     // A link with only `?view=` (no filters beside it) opens that view's own filters.
@@ -381,7 +440,13 @@ export function AthletesView() {
   });
   const [text, setText] = useState(initial?.search ?? "");
   const [tab, setTab] = useState(initial?.view ?? firstTab);
-  const [layout, setLayout] = useState<ListLayout>(initial?.layout ?? "table");
+  const [layout, setLayout] = useState<ListLayout>(
+    resolveLayout(initial?.layout ?? savedLayout(), OFFERED_LAYOUTS),
+  );
+  const chooseLayout = (next: ListLayout) => {
+    setLayout(next);
+    writeLayoutPref("athletes", next);
+  };
   const [group, setGroup] = useState<string | null>(initial?.group ?? null);
   const q = useDebounced(text.trim(), 250);
 
@@ -440,6 +505,7 @@ export function AthletesView() {
   const setFilter = (k: keyof AthleteFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
   useListAddress({
     enabled: v2,
+    fallbackLayout: savedLayout(),
     filterIds,
     value: {
       search: text.trim(),
@@ -708,6 +774,66 @@ export function AthletesView() {
     },
   ];
   useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
+  // Board and calendar (R1-34). A card moves only through the list's own status actions (reversible,
+  // each with its reason dialog) run by the action runner; with no right to change status the board
+  // is read-only.
+  const layouts: ListLayouts<AdminAthleteRow> = {
+    board: {
+      groupBy: "status",
+      columns: BOARD_STATUSES.map((s) => ({
+        id: s,
+        label: t(ATHLETE_STATUS[s].label),
+        tone:
+          s === "active"
+            ? ("success" as const)
+            : s === "suspended"
+              ? ("warning" as const)
+              : ("default" as const),
+      })),
+      columnOf: (r) => r.athlete.status,
+      title: (r) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <Photo row={r} size="size-6" />
+          <span className="truncate">{fullName(r.athlete)}</span>
+        </span>
+      ),
+      textValue: (r) => fullName(r.athlete),
+      facts: [
+        (r) =>
+          r.teams.length
+            ? r.teams.map((x) => x.name).join(", ")
+            : t("console.athletes.eligibility.notPlaced"),
+        (r) => t(eligibilityLabel(r.eligibility)),
+      ],
+      move: canStatus
+        ? {
+            cost: "reversible",
+            canMove: (r, to) => {
+              const action = ACTION_INTO[to as AthleteStatus];
+              return action && ATHLETE_STATUS_ACTIONS[r.athlete.status].includes(action)
+                ? null
+                : t("console.lists.r134.athleteMoveBlocked", {
+                    from: t(ATHLETE_STATUS[r.athlete.status].label),
+                    to: t(
+                      ATHLETE_STATUS[to as AthleteStatus]?.label ?? ATHLETE_STATUS.active.label,
+                    ),
+                  });
+            },
+            run: (r, to) => {
+              const placed = placeActions(actionDefs, "row", [r]).find(
+                (p) => p.id === ACTION_INTO[to as AthleteStatus],
+              );
+              return placed ? runner.run(placed, [r], { spot: "row" }) : undefined;
+            },
+          }
+        : undefined,
+    },
+    calendar: {
+      dateField: "joined",
+      dateOf: (r) => r.athlete.joinedOn,
+      title: (r) => fullName(r.athlete),
+    },
+  };
   const pageActions = placeActions(actionDefs, "page");
   const registerAction = pageActions.find((p) => p.id === "register");
   const secondaryActions = pageActions.filter((p) => p.id !== "register");
@@ -868,6 +994,8 @@ export function AthletesView() {
 
   // New anatomy: Table or Cards on a wide screen (phones are always cards), optionally grouped.
   const showTable = desktop && (!v2 || layout === "table");
+  const showBoard = v2 && desktop && layout === "board";
+  const showCalendar = v2 && desktop && layout === "calendar";
   const groupColumn = v2 && group ? COLUMNS.find((c) => c.id === group && c.group) : undefined;
   const groups =
     groupColumn && rows
@@ -900,7 +1028,16 @@ export function AthletesView() {
       width: groups ? (c.width ?? c.minWidth ?? 160) : c.width,
       minWidth: c.minWidth,
       cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row: AdminAthleteRow) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+      cell: (row: AdminAthleteRow) => {
+        const shown = c.cell ? c.cell(row) : (c.value?.(row) ?? "—");
+        return c.edit ? (
+          <EditableCell edit={c.edit} row={row}>
+            {shown}
+          </EditableCell>
+        ) : (
+          shown
+        );
+      },
     }));
     grid.push({
       id: "__actions",
@@ -1005,6 +1142,26 @@ export function AthletesView() {
           </EmptyState.Content>
         ) : null}
       </EmptyState>
+    );
+  } else if (showBoard) {
+    body = (
+      <BoardView<AdminAthleteRow>
+        ariaLabel={t("console.athletes.list.title")}
+        board={layouts.board!}
+        getRowId={(r) => r.athlete.id}
+        rows={rows}
+        onOpen={open}
+      />
+    );
+  } else if (showCalendar) {
+    body = (
+      <CalendarView<AdminAthleteRow>
+        ariaLabel={t("console.athletes.list.title")}
+        calendar={layouts.calendar!}
+        getRowId={(r) => r.athlete.id}
+        rows={rows}
+        onOpen={open}
+      />
     );
   } else if (showTable) {
     body = groups ? (
@@ -1121,7 +1278,9 @@ export function AthletesView() {
                 onSave={saveTabView}
                 onUpdate={updateTabView}
               />
-              {desktop ? <LayoutControl value={layout} onChange={setLayout} /> : null}
+              {desktop ? (
+                <LayoutControl layouts={OFFERED_LAYOUTS} value={layout} onChange={chooseLayout} />
+              ) : null}
             </div>
           ) : (
             <SavedViewsMenu

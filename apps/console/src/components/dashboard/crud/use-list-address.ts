@@ -33,6 +33,8 @@ const same = (a: ListAddress, b: ListAddress) =>
 export function parseListAddress(
   params: URLSearchParams,
   filterIds: readonly string[],
+  /** The layout when the address names none: the person's saved one (R1-34), else Table. */
+  fallbackLayout: ListLayout = "table",
 ): ListAddress {
   const u = readUrlState(params, filterIds);
   const x = readListUrl(params);
@@ -40,15 +42,18 @@ export function parseListAddress(
     search: u.search,
     filters: u.filters,
     view: x.view,
-    layout: x.layout ?? "table",
+    layout: x.layout ?? fallbackLayout,
     group: x.group,
   };
 }
 
 /** The list's first state, read from the address as it is now. */
-export function readListAddress(filterIds: readonly string[]): ListAddress {
+export function readListAddress(
+  filterIds: readonly string[],
+  fallbackLayout: ListLayout = "table",
+): ListAddress {
   const search = typeof window === "undefined" ? "" : window.location.search;
-  return parseListAddress(new URLSearchParams(search), filterIds);
+  return parseListAddress(new URLSearchParams(search), filterIds, fallbackLayout);
 }
 
 export function useListAddress({
@@ -56,8 +61,11 @@ export function useListAddress({
   filterIds,
   value,
   onChange,
+  fallbackLayout = "table",
 }: {
   enabled: boolean;
+  /** Layout for an address that names none (the person's saved one). */
+  fallbackLayout?: ListLayout;
   filterIds: readonly string[];
   value: ListAddress;
   /** The address changed under the list (Back, Forward, a link): put this on screen. */
@@ -69,9 +77,9 @@ export function useListAddress({
   const lastPath = useRef<string | null>(null);
   const written = useRef<string | null>(null);
   const restoring = useRef(false);
-  const latest = useRef({ value, onChange });
+  const latest = useRef({ value, onChange, fallbackLayout });
   useEffect(() => {
-    latest.current = { value, onChange };
+    latest.current = { value, onChange, fallbackLayout };
   });
   const ids = filterIds.join("|");
 
@@ -97,7 +105,7 @@ export function useListAddress({
     }
     if (search === written.current) return;
     written.current = search;
-    latest.current.onChange(parseListAddress(params, filterIds));
+    latest.current.onChange(parseListAddress(params, filterIds, latest.current.fallbackLayout));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ids stands for filterIds
   }, [enabled, location.pathname, location.search, ids]);
 
@@ -113,7 +121,7 @@ export function useListAddress({
     const replace = restoring.current;
     restoring.current = false;
     if (next === cur.toString()) return;
-    const now = parseListAddress(cur, filterIds);
+    const now = parseListAddress(cur, filterIds, latest.current.fallbackLayout);
     const onlyText = same({ ...now, search: value.search }, value);
     written.current = next;
     void navigate(

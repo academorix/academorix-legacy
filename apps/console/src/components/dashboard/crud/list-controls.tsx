@@ -1,4 +1,4 @@
-import { Layers, LayoutCells, LayoutRows3 } from "@gravity-ui/icons";
+import { Calendar, Layers, LayoutCells, LayoutColumns3, LayoutRows3 } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Label } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
@@ -9,22 +9,33 @@ import type { ResourceColumn } from "./types";
 
 type Direction = "ascending" | "descending";
 
-/** Table or Cards, a segment of two (R1-12); phones have cards only, so it is not drawn there. */
+/**
+ * The layouts a list offers as a segment (R1-12; Board and Calendar only where the list declares
+ * them, R1-34): Table and Cards unless `layouts` narrows it. Phones have cards only, so it is not
+ * drawn there.
+ */
 export function LayoutControl({
   value,
   onChange,
+  layouts = ["table", "cards"],
 }: {
   value: ListLayout;
   onChange: (v: ListLayout) => void;
+  /** The layouts to offer (from `offeredLayouts`); a single one draws nothing. */
+  layouts?: readonly ListLayout[];
 }) {
   const t = useT();
+  if (layouts.length < 2) return null;
+  const all = {
+    table: { id: "table", label: t("console.list.layoutTable"), icon: LayoutRows3 },
+    cards: { id: "cards", label: t("console.list.layoutCards"), icon: LayoutCells },
+    board: { id: "board", label: t("console.lists.r134.layoutBoard"), icon: LayoutColumns3 },
+    calendar: { id: "calendar", label: t("console.lists.r134.layoutCalendar"), icon: Calendar },
+  } as const;
   return (
     <ViewSegment<ListLayout>
       ariaLabel={t("console.list.layoutLabel")}
-      options={[
-        { id: "table", label: t("console.list.layoutTable"), icon: LayoutRows3 },
-        { id: "cards", label: t("console.list.layoutCards"), icon: LayoutCells },
-      ]}
+      options={layouts.map((id) => all[id])}
       value={value}
       onChange={onChange}
     />

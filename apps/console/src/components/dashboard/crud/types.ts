@@ -5,6 +5,7 @@ import type { ActionCost, ActionState } from "@/components/platform/actions/mode
 import type { CommandShortcut } from "@/components/platform/command-center/registry";
 
 import type { FieldHelpRef } from "../help/registry";
+import type { FreeCost } from "./list-layouts";
 import type { TeamPickerTeam } from "../pickers/team-combobox";
 
 /*
@@ -39,6 +40,69 @@ export interface ResourceColumn<T> {
    * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
    */
   group?: (row: T) => string;
+  /** Editable in place (R1-34): Enter or double-click opens it, Esc cancels, Undo in the toast. */
+  edit?: InPlaceEdit<T>;
+}
+
+/**
+ * A column a person may change right in the list. Only fields that cost nothing or can be put
+ * back (`free`, `reversible`): anything that reaches people or money is an action, not an edit.
+ * `save` goes through the list's own update hook; `undo` puts the old value back.
+ */
+export interface InPlaceEdit<T> {
+  cost: FreeCost;
+  /** The text the editor opens with. */
+  value: (row: T) => string;
+  /** Accessible name of the editor ("Name of Adam Saleh"). */
+  label: (row: T) => string;
+  validate?: (draft: string) => string | null;
+  maxLength?: number;
+  save: (row: T, value: string) => Promise<unknown>;
+  /** `saved` is what `save` resolved to (e.g. the record with its new version). */
+  undo: (row: T, previous: string, saved: unknown) => Promise<unknown>;
+  /** Already translated: "Name changed to Adam Saleh" for the toast. */
+  done?: (value: string) => string;
+}
+
+/** A board: columns from the values of one field, cards of a title and two facts. */
+export interface BoardLayout<T> {
+  /** The id of the column (field) the board groups by. */
+  groupBy: string;
+  columns: readonly {
+    id: string;
+    label: string;
+    tone?: "default" | "success" | "warning" | "danger";
+  }[];
+  columnOf: (row: T) => string;
+  title: (row: T) => ReactNode;
+  /** Plain text of the title (the card's accessible name). */
+  textValue: (row: T) => string;
+  facts: readonly [(row: T) => ReactNode, (row: T) => ReactNode];
+  /**
+   * Moving a card between columns. Absent, or any cost beyond `free` / `reversible`: the board is
+   * read-only. `run` is the list's own action through the action runner.
+   */
+  move?: {
+    cost: FreeCost;
+    canMove: (row: T, to: string) => string | null;
+    run: (row: T, to: string) => Promise<unknown> | void;
+  };
+}
+
+/** A calendar: each row sits on one day of a date field. */
+export interface CalendarLayout<T> {
+  /** The id of the column (field) holding the date. */
+  dateField: string;
+  /** `YYYY-MM-DD` (or a date-time); null = no date. */
+  dateOf: (row: T) => string | null | undefined;
+  title: (row: T) => string;
+}
+
+/** What a list says about its layouts. Table is always offered; Cards unless `cards: false`. */
+export interface ListLayouts<T> {
+  cards?: boolean;
+  board?: BoardLayout<T>;
+  calendar?: CalendarLayout<T>;
 }
 
 /** One figure in a list's footer, over the rows the list shows (or the selected ones). */

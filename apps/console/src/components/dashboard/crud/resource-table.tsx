@@ -47,6 +47,7 @@ import { claimUrl, readUrlState, releaseUrl, writeUrlState } from "./url-state";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type {
+  ListLayouts,
   BulkAction,
   ConfirmSpec,
   ListTotal,
@@ -57,6 +58,10 @@ import type {
 import { placeActions, toBulkActions } from "@/components/platform/actions";
 import { rowActionsOf, type ListActions } from "./action-defs";
 import { GroupMenu, LayoutControl, SortMenu } from "./list-controls";
+import { BoardView } from "./board-view";
+import { CalendarView } from "./calendar-view";
+import { EditableCell } from "./editable-cell";
+import { offeredLayouts, resolveLayout, sanitizeLayoutPref } from "./list-layouts";
 import {
   ALL_VIEW,
   footerCounts,
@@ -82,11 +87,13 @@ import {
   deleteView,
   orderColumns,
   pageWindow,
+  readLayoutPref,
   readMemory,
   reorderColumn,
   sameState,
   saveView,
   viewFromState,
+  writeLayoutPref,
   writeMemory,
   type PageSize,
   type TableMemory,
@@ -149,6 +156,12 @@ export interface ResourceTableProps<T extends object> {
    * selected): a money sum, a count. New list anatomy only.
    */
   totals?: (rows: readonly T[]) => readonly ListTotal[];
+  /**
+   * The other layouts this list supports (R1-34): a board grouped by a field it names and a
+   * calendar on a date field it names. The view switch offers only what is declared; the layout a
+   * person picks is remembered for them. New list anatomy only.
+   */
+  layouts?: ListLayouts<T>;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -198,6 +211,7 @@ export function ResourceTable<T extends object>({
   rowGuideId,
   filtersGuideId,
   totals,
+  layouts,
 }: ResourceTableProps<T>) {
   const t = useT();
   // The new list anatomy (R1-12) rides with the new shell (`console.shell.v2`).
@@ -262,7 +276,13 @@ export function ResourceTable<T extends object>({
   const [compact, setCompact] = useState(false);
   // The list anatomy's own state, all of it in the address: the tab the views sit on, the layout, the group.
   const [tab, setTab] = useState(ALL_VIEW);
-  const [layout, setLayout] = useState<ListLayout>("table");
+  const offered = useMemo(() => offeredLayouts(layouts), [layouts]);
+  const savedLayout = () => sanitizeLayoutPref(readLayoutPref(tableId), offered) ?? "table";
+  const [layout, setLayout] = useState<ListLayout>(() => resolveLayout(savedLayout(), offered));
+  const chooseLayout = (next: ListLayout) => {
+    setLayout(next);
+    writeLayoutPref(tableId, next);
+  };
   const [group, setGroup] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const rowActions = useMemo(
@@ -464,7 +484,7 @@ export function ResourceTable<T extends object>({
       const x = readListUrl(params);
       const wanted = resolveTab(mem.views ?? [], x.view);
       if (wanted !== tab || !first) applyView(wanted);
-      setLayout(x.layout ?? "table");
+      setLayout(resolveLayout(x.layout ?? savedLayout(), offered));
       setGroup(x.group && columns.some((c) => c.id === x.group && c.group) ? x.group : null);
     }
     if (!first || u.search) setText(u.search);
@@ -599,7 +619,14 @@ export function ResourceTable<T extends object>({
           allowsResizing: true,
           cellClassName: c.align === "end" ? "type-data" : undefined,
           cell: (row) => {
-            const node = bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
+            const shown = bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
+            const node = c.edit ? (
+              <EditableCell edit={c.edit} row={row}>
+                {shown}
+              </EditableCell>
+            ) : (
+              shown
+            );
             // The first row's name carries the table's row anchor (guides, AI spotlight).
             return rowGuideId && c === primary && getRowId(row) === firstRowId ? (
               <span className="contents" {...guideAttrs(rowGuideId)}>
@@ -797,6 +824,8 @@ export function ResourceTable<T extends object>({
   // --- states ---------------------------------------------------------------------
   // New anatomy: Table or Cards on a wide screen (phones are always cards), optionally grouped.
   const showTable = desktop && (!v2 || layout === "table");
+  const showBoard = v2 && desktop && layout === "board" && Boolean(layouts?.board);
+  const showCalendar = v2 && desktop && layout === "calendar" && Boolean(layouts?.calendar);
   const groupColumn = v2 && group ? columns.find((c) => c.id === group && c.group) : undefined;
   const groups = groupColumn
     ? groupRows(pageRows, (r) => groupColumn.group!(r)).map((g) => ({
@@ -922,6 +951,26 @@ export function ResourceTable<T extends object>({
     body = <LoadingRows desktop={desktop} />;
   } else if (!showTable && view.length === 0) {
     body = emptyNode;
+  } else if (showBoard && layouts?.board) {
+    body = (
+      <BoardView<T>
+        ariaLabel={ariaLabel}
+        board={layouts.board}
+        getRowId={getRowId}
+        rows={view}
+        onOpen={onView}
+      />
+    );
+  } else if (showCalendar && layouts?.calendar) {
+    body = (
+      <CalendarView<T>
+        ariaLabel={ariaLabel}
+        calendar={layouts.calendar}
+        getRowId={getRowId}
+        rows={view}
+        onOpen={onView}
+      />
+    );
   } else if (showTable) {
     body = groups ? (
       <div className="space-y-4 pb-2">
@@ -1170,7 +1219,9 @@ export function ResourceTable<T extends object>({
               onSave={saveCurrentView}
               onUpdate={updateTabView}
             />
-            {desktop ? <LayoutControl value={layout} onChange={setLayout} /> : null}
+            {desktop ? (
+              <LayoutControl layouts={offered} value={layout} onChange={chooseLayout} />
+            ) : null}
           </div>
           <div className="flex flex-wrap items-end gap-3">
             {searchField}

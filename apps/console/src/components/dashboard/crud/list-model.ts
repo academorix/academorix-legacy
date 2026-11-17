@@ -9,8 +9,8 @@ import { sameState, type TableView, type TableViewState } from "./table-memory";
 /** The built-in first tab: every row, nothing applied. */
 export const ALL_VIEW = "__all";
 
-export type ListLayout = "table" | "cards";
-export const LIST_LAYOUTS: readonly ListLayout[] = ["table", "cards"];
+export type ListLayout = "table" | "cards" | "board" | "calendar";
+export const LIST_LAYOUTS: readonly ListLayout[] = ["table", "cards", "board", "calendar"];
 
 export interface ListUrlExtras {
   /** The saved view the tabs sit on (`?view=`, ui.md 5g.3). Absent = the built-in first tab. */
@@ -29,7 +29,7 @@ export function readListUrl(params: URLSearchParams): ListUrlExtras {
   const view = params.get("view");
   if (view) out.view = view.slice(0, 80);
   const layout = params.get("layout");
-  if (layout === "cards" || layout === "table") out.layout = layout;
+  if (LIST_LAYOUTS.includes(layout as ListLayout)) out.layout = layout as ListLayout;
   const group = params.get("group");
   if (group) out.group = group.slice(0, 64);
   return out;

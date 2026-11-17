@@ -20,6 +20,9 @@
  * - `tick`: the countdown's seconds left (0 ends the limit; the visitor's text was never lost).
  * - `retry`: drop the failure and the limit now, keeping the visitor's text.
  * - `reset`: "send another": back to the empty values (`values`), nothing sent.
+ * - `adopt`: something outside the form changes its values (a button elsewhere on the page ticks a
+ *   choice): the values are replaced by `update(values)`, the sent view goes away, the errors and
+ *   the failure stay as they are (nothing re-validates).
  */
 
 /** Field errors of a form with values `V`. */
@@ -74,7 +77,8 @@ export type LandFormAction<V, F extends string> =
   | { type: "post-result"; result: LandFormResult<F>; values: V }
   | { type: "tick"; left: number }
   | { type: "retry" }
-  | { type: "reset"; values: V };
+  | { type: "reset"; values: V }
+  | { type: "adopt"; update: (values: V) => V };
 
 /** The state before the visitor does anything. */
 export function initLandForm<V, F extends string>(empty: V): LandFormState<V, F> {
@@ -146,6 +150,8 @@ export function landFormReducer<V, F extends string>(
       return state.failure === null && state.limit === null
         ? state
         : { ...state, failure: null, limit: null };
+    case "adopt":
+      return { ...state, done: null, values: action.update(state.values) };
     case "reset":
       return {
         ...state,

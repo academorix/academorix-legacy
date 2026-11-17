@@ -20,14 +20,15 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import { BETA_PLATFORM_EVENT } from "@/lib/marketing/store-link";
 
-import type { FormsCopy } from "@/lib/marketing/content";
+import type { FormServerCopy, FormsCopy } from "@/lib/marketing/content";
 
+import { useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -85,6 +86,9 @@ function validate(v: Values, m: Required<Errors>): Errors {
 
 const fieldCls = "flex flex-col gap-1.5";
 
+/** What takes focus for a field with an error: its input, button or (a check group) label. */
+const FOCUS_TARGETS = ["input", "button", "label"] as const;
+
 /**
  * "Join the beta" (`/download`): TestFlight / Google Play testing and, for a desktop app with no
  * public installer yet, "email me when it's ready". `forms.beta` copy; `hide` drops the options
@@ -138,80 +142,46 @@ function ChoiceForm({
   const { common } = copy;
   const m = messages(copy, spec);
   const section = { roles: spec.roles, assistants: spec.choices };
-  const [values, setValues] = useState<Values>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [done, setDone] = useState<Values | null>(null);
-  const [pending, setPending] = useState(false);
-  const [alert, setAlert] = useState<string | null>(null);
-  const [trap, setTrap] = useState("");
-  const successRef = useRef<HTMLDivElement>(null);
+  const form = useLandForm<Values, keyof FormServerCopy>({
+    empty: EMPTY,
+    validate: (v) => validate(v, m),
+    post: async (v) => {
+      const { assistants, website, ...rest } = v;
+      const res = await submitForm(spec.kind, {
+        ...rest,
+        [CHOICES_FIELD[spec.kind]]: assistants,
+        website,
+      });
+      if (res.ok) return { kind: "sent" };
+      const { [CHOICES_FIELD[spec.kind]]: choicesError, ...others } = res.errors ?? {};
+      const server = localizeFieldErrors<keyof Values>(
+        choicesError ? { ...others, assistants: choicesError } : others,
+        m,
+      );
+      return { kind: "failed", failure: res.failure, errors: server as Record<string, string> };
+    },
+    focusTargets: FOCUS_TARGETS,
+  });
+  const { values, errors, submitted, done, pending, failure } = form.state;
+  const { successRef, adopt } = form;
+  const set = form.set;
+  const onSubmit = form.submit;
+  const alert = failure === null ? null : common.server[failure];
 
   // A "notify me" / "join the beta" button elsewhere on the page ticks its device here.
   useEffect(() => {
     const onPick = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       if (!spec.choices.some((c) => c.id === id)) return;
-      setDone(null);
-      setValues((v) =>
-        v.assistants.includes(id) ? v : { ...v, assistants: [...v.assistants, id] },
-      );
+      adopt((v) => (v.assistants.includes(id) ? v : { ...v, assistants: [...v.assistants, id] }));
     };
     window.addEventListener(BETA_PLATFORM_EVENT, onPick);
     return () => window.removeEventListener(BETA_PLATFORM_EVENT, onPick);
-  }, [spec.choices]);
-
-  const set = <K extends keyof Values>(k: K, val: Values[K]) => {
-    const next = { ...values, [k]: val };
-    setValues(next);
-    if (submitted) setErrors(validate(next, m));
-  };
-
-  const focusFirst = (form: HTMLFormElement, e: Errors) => {
-    const first = Object.keys(e)[0];
-    if (!first) return false;
-    form
-      .querySelector<HTMLElement>(
-        `[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] label`,
-      )
-      ?.focus();
-    return true;
-  };
-
-  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    const form = ev.currentTarget;
-    setSubmitted(true);
-    setAlert(null);
-    const e = validate(values, m);
-    setErrors(e);
-    if (focusFirst(form, e)) return;
-    setPending(true);
-    const { assistants, ...rest } = values;
-    const res = await submitForm(spec.kind, {
-      ...rest,
-      [CHOICES_FIELD[spec.kind]]: assistants,
-      website: trap,
-    });
-    setPending(false);
-    if (!res.ok) {
-      const { [CHOICES_FIELD[spec.kind]]: choicesError, ...others } = res.errors ?? {};
-      const server = localizeFieldErrors<keyof Values>(
-        choicesError ? { ...others, assistants: choicesError } : others,
-        m,
-      );
-      setErrors(server);
-      setAlert(common.server[res.failure]);
-      focusFirst(form, server);
-      return;
-    }
-    setDone(values);
-    requestAnimationFrame(() => successRef.current?.focus());
-  };
+  }, [spec.choices, adopt]);
 
   if (done) {
     const picked = section.assistants
-      .filter((a) => done.assistants.includes(a.id))
+      .filter((a) => done.values.assistants.includes(a.id))
       .map((a) => a.label);
     return (
       <div
@@ -223,24 +193,15 @@ function ChoiceForm({
       >
         <h3 className="ld-h3 flex items-center gap-2">
           <CircleCheck aria-hidden="true" className="size-5 text-mark" />
-          {fill(spec.successTitle, { name: done.name.trim().split(/\s+/)[0] ?? "" })}
+          {fill(spec.successTitle, { name: done.values.name.trim().split(/\s+/)[0] ?? "" })}
         </h3>
         <p className="ld-body text-muted">
           {fillNodes(spec.successBody, {
-            email: <strong className="text-foreground">{done.email.trim()}</strong>,
+            email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
             picked: picked.join(", "),
           })}
         </p>
-        <Button
-          className="self-start rounded-(--radius)"
-          variant="ghost"
-          onPress={() => {
-            setDone(null);
-            setValues(EMPTY);
-            setErrors({});
-            setSubmitted(false);
-          }}
-        >
+        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
           {common.startAgain}
         </Button>
       </div>
@@ -256,7 +217,7 @@ function ChoiceForm({
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
-      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={form.state.trap} onChange={form.setTrap} />
       <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0

@@ -10,7 +10,7 @@
  * The request is the form's adapter's (`lib/forms/post.ts`, `lib/forms/submit.ts`): the hook adds
  * the honeypot field after the values, as the forms did.
  */
-import { useEffect, useReducer, useRef, type FormEvent, type RefObject } from "react";
+import { useCallback, useEffect, useReducer, useRef, type FormEvent, type RefObject } from "react";
 
 import { HONEYPOT } from "@/lib/forms/schemas";
 
@@ -87,6 +87,8 @@ export interface LandForm<V, F extends string> {
   reset: () => void;
   /** Drop the failure and the limit now, keeping the visitor's text. */
   retry: () => void;
+  /** Something outside the form changes its values: the sent view goes, nothing re-validates. */
+  adopt: (update: (values: V) => V) => void;
   /** Put on the sent view: it takes focus when the form is sent. */
   successRef: RefObject<HTMLDivElement | null>;
   /** The limit's seconds left (0 when there is no limit). */
@@ -113,6 +115,7 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
   }, [state.limit, left]);
 
   const resting = state.pending || limited;
+  const adopt = useCallback((update: (values: V) => V) => dispatch({ type: "adopt", update }), []);
 
   const focusFirst = (form: HTMLFormElement, errors: Record<string, string | undefined>) => {
     const first = Object.keys(errors)[0];
@@ -160,6 +163,7 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
     submit,
     reset: () => dispatch({ type: "reset", values: empty }),
     retry: () => dispatch({ type: "retry" }),
+    adopt,
     successRef,
     left,
     limited,

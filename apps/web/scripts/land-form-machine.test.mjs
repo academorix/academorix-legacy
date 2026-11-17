@@ -237,6 +237,43 @@ describe("land-form-machine: reducer", () => {
     assert.equal(s.failure, null);
     assert.equal(s.trap, "t");
   });
+
+  it("adopt (a button elsewhere changes the values): the sent view goes, errors and failure stay, nothing re-validates", () => {
+    const sent = { name: "Khalid", email: "k@x.ae" };
+    const update = (v) => ({ ...v, name: "Sara" });
+    // Before a submit: only the values change.
+    let s = run(idle(), { type: "adopt", update });
+    assert.equal(s.values.name, "Sara");
+    assert.deepEqual(s.errors, {});
+    assert.equal(s.submitted, false);
+    // With errors showing: the errors stay as they were, even if the new values would be valid.
+    s = run(
+      idle(),
+      { type: "validate-fail", errors: { name: "name", email: "email" } },
+      { type: "adopt", update },
+    );
+    assert.deepEqual(s.errors, { name: "name", email: "email" });
+    assert.equal(s.submitted, true);
+    // After a send: the sent view goes and the text is kept.
+    s = run(
+      idle(),
+      { type: "change", field: "email", value: "k@x.ae" },
+      { type: "post-result", result: { kind: "sent" }, values: sent },
+      { type: "adopt", update },
+    );
+    assert.equal(s.done, null);
+    assert.deepEqual(s.values, { name: "Sara", email: "k@x.ae" });
+    // An update that returns the same values still takes the sent view away.
+    s = run(
+      idle(),
+      { type: "post-result", result: { kind: "sent" }, values: sent },
+      {
+        type: "adopt",
+        update: (v) => v,
+      },
+    );
+    assert.equal(s.done, null);
+  });
 });
 
 describe("use-land-form: initial state through react-dom/server", () => {

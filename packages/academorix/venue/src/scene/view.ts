@@ -13,18 +13,25 @@ import type { VenueLive, VenueLiveStatus } from "../live";
 import { choosableSpaces, type VenueModel } from "../model";
 import {
   buildVenueScene,
+  disposeSharedAssets,
   sceneCounts,
   sharedAssets,
   type SceneCounts,
+  type SpaceRecord,
   type VenueScene,
 } from "./build";
 import { fitDistance, SPACE_FILL } from "./camera";
 import { createLighting, type Place } from "./lighting";
 import { createMaterials } from "./materials";
-import { browserPainter, type Painter } from "./textures";
+import { initialQuality, type Quality } from "./quality";
+import { browserPainter, releaseCanvas, type Canvas2D, type Painter } from "./textures";
 import { THREE } from "./three";
 
-export type Quality = "high" | "medium" | "low";
+export type { Quality };
+
+/** Where and when the sun is measured when the host says nothing (the sample academy's zone, a November day). */
+export const DEFAULT_PLACE: Place = { pin: null, bearingDeg: 0, date: "2026-11-12", utcOffset: 4 };
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // high: ambient occlusion and bloom after the scene, 4096 shadows; medium: bloom only, 2048; low: no post, 1024, no shadows.
 const QUALITY: Record<
   Quality,
@@ -38,9 +45,22 @@ const ORDER: Quality[] = ["high", "medium", "low"];
 
 export interface ViewOptions {
   painter?: Painter;
-  /** Start at this step; "auto" starts high and steps down when the frame rate stays under 30. */
+  /**
+   * Start at this step. "auto" (the default) starts at the step the device suggests (`initialQuality`: "medium"
+   * on four cores or fewer, 4 GB or less, or reduced motion; else "high") and steps down when the frame rate
+   * stays under 30.
+   */
   quality?: Quality | "auto";
   reducedMotion?: boolean;
+  /**
+   * Where and when the sun is measured: the pin and bearing (default: the model's), the ISO date and the local
+   * clock's UTC offset in hours (default `DEFAULT_PLACE`). `setPlace` changes them later.
+   */
+  place?: Partial<Place>;
+  /** The WebGL context was lost (too many contexts, a driver reset): the loop has stopped; the host should show the Plan. Called once. */
+  onContextLost?: () => void;
+  /** The context came back and the view is drawing again. */
+  onContextRestored?: () => void;
   onSelect?: (spaceId: string | null) => void;
   onHover?: (spaceId: string | null) => void;
   /** Called once per frame after rendering (labels, meters). */
@@ -66,6 +86,7 @@ export interface LabelAnchor {
 export interface VenueView {
   readonly canvas: HTMLCanvasElement;
   setModel(model: VenueModel): { buildMs: number; counts: SceneCounts };
+  /** Move the sun: any of the pin, the plot's bearing, the ISO date ("2026-11-12") and the UTC offset (hours). Invalid values are ignored. */
   setPlace(place: Partial<Place>): void;
   setTime(hour: number): void;
   /** Choose a space and fly to it (it fills about 60% of the view); `select(null)` returns to the overview. */
@@ -93,7 +114,10 @@ export interface VenueView {
   measureFps(ms?: number): Promise<{ median: number; worst: number; frames: number }>;
   /** Click every choosable space through the camera at its on-screen centre (T4, as a person would). */
   clickTest(): { tested: number; found: number; missed: string[] };
+  /** One anchor per choosable space. The array is new on each call; the anchors inside are reused, so copy one to keep it. */
   anchors(): LabelAnchor[];
+  /** The WebGL context is lost (see `onContextLost`). */
+  readonly contextLost: boolean;
   counts(): SceneCounts | null;
   readonly selected: string | null;
   dispose(): void;
@@ -130,7 +154,16 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const painter = opts.painter ?? browserPainter();
+  // Every canvas the painter hands out is released with the view (a texture also releases its own when freed).
+  const basePainter = opts.painter ?? browserPainter();
+  const canvases = new Set<Canvas2D>();
+  const painter: Painter = {
+    canvas(w, h) {
+      const c = basePainter.canvas(w, h);
+      canvases.add(c);
+      return c;
+    },
+  };
   const M = createMaterials(painter, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const shared = sharedAssets(painter);
   const scene = new THREE.Scene();
@@ -154,14 +187,62 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   };
   motionQuery.addEventListener?.("change", onMotion);
 
+  // ---- the WebGL context: a page keeps about 16; a lost one stops the loop and tells the host --------
+  let contextLost = false;
+  let lostNotified = false;
+  const onContextLost = (e: Event) => {
+    e.preventDefault(); // without this the browser never restores the context
+    if (disposed) return;
+    contextLost = true;
+    cancelAnimationFrame(frameId);
+    if (measuring) {
+      measuring.resolve({ median: 0, worst: 0, frames: measuring.frames });
+      measuring = null;
+    }
+    if (!lostNotified) {
+      lostNotified = true;
+      opts.onContextLost?.();
+    }
+  };
+  const onContextRestored = () => {
+    if (disposed || !contextLost) return;
+    // three.js has set its state up again; what lived only on the GPU is gone: sky environment, post targets.
+    contextLost = false;
+    lostNotified = false;
+    disposeComposer();
+    applyQuality(quality);
+    forceEnv = true;
+    timeDirty = true;
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+    opts.onContextRestored?.();
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
+
   let venue: VenueScene | null = null;
   let counts: SceneCounts | null = null;
   let hour = 17;
-  let place: Place = { pin: null, bearingDeg: 0, date: "2026-11-12", utcOffset: 4 };
+  let place: Place = { ...DEFAULT_PLACE };
+  // A pin or bearing the host chose stays; otherwise the model's own (set with each model) applies.
+  let pinChosen = false;
+  let bearingChosen = false;
+  let forceEnv = false;
   let selected: string | null = null;
   let hovered: string | null = null;
   let levelMode = { explode: false, isolate: null as number | null };
-  let quality: Quality = opts.quality && opts.quality !== "auto" ? opts.quality : "high";
+  // The device's own hints, read here and nowhere else (a builder never looks at the device).
+  const deviceStep = (): Quality =>
+    initialQuality({
+      hardwareConcurrency:
+        typeof navigator !== "undefined" ? navigator.hardwareConcurrency : undefined,
+      deviceMemory:
+        typeof navigator !== "undefined"
+          ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+          : undefined,
+      reducedMotion: reduce,
+    });
+  let quality: Quality = opts.quality && opts.quality !== "auto" ? opts.quality : deviceStep();
   let auto = !opts.quality || opts.quality === "auto";
   let wall = false;
   let live: VenueLive | null = null;
@@ -266,7 +347,14 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     quality = q;
     const Q = QUALITY[q];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
-    renderer.shadowMap.enabled = Q.shadows;
+    if (renderer.shadowMap.enabled !== Q.shadows) {
+      renderer.shadowMap.enabled = Q.shadows;
+      // the shadow code is compiled into each material: have them rebuilt so "low" really stops sampling the map
+      scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true;
+      });
+    }
     lighting.setShadowSize(Q.shadow);
     if (Q.post && !composer) buildComposer();
     if (!Q.post) disposeComposer();
@@ -527,7 +615,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   let last = performance.now();
   let elapsed = 0;
   function frame(now: number) {
-    if (disposed) return;
+    if (disposed || contextLost) return;
     frameId = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -548,8 +636,9 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       camera.near = near;
       camera.updateProjectionMatrix();
     }
-    const L = timeDirty ? lighting.update(hour, place) : lighting.state;
+    const L = timeDirty ? lighting.update(hour, place, forceEnv) : lighting.state;
     timeDirty = false;
+    forceEnv = false;
     shared.uniforms.time.value = opts.frozen ? 0 : elapsed;
     for (const l of venue.lamps) {
       // with a live state the floodlights follow its list; without one, the dusk rule
@@ -637,24 +726,50 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   }
 
   const tmp = new THREE.Vector3();
+  const projected = { x: 0, y: 0, front: false };
+  /** Projects to the screen into one reused object (valid until the next call). */
   const project = (v: THREE.Vector3) => {
     tmp.copy(v).project(camera);
-    const w = host.clientWidth;
-    const h = host.clientHeight;
-    return {
-      x: (tmp.x * 0.5 + 0.5) * w,
-      y: (-tmp.y * 0.5 + 0.5) * h,
-      front: tmp.z > -1 && tmp.z < 1,
-    };
+    projected.x = (tmp.x * 0.5 + 0.5) * host.clientWidth;
+    projected.y = (-tmp.y * 0.5 + 0.5) * host.clientHeight;
+    projected.front = tmp.z > -1 && tmp.z < 1;
+    return projected;
   };
+  // One slot per choosable space, made once per model: the label anchors cost no allocation per frame.
+  let anchorSlots: { rec: SpaceRecord; v: THREE.Vector3; out: LabelAnchor }[] | null = null;
+
+  function applyPlace(p: Partial<Place>) {
+    const next = { ...place };
+    if (p.pin !== undefined) {
+      pinChosen = p.pin !== null;
+      next.pin = p.pin ?? venue?.model.plot.pin ?? null;
+    }
+    if (p.bearingDeg !== undefined && Number.isFinite(p.bearingDeg)) {
+      bearingChosen = true;
+      next.bearingDeg = p.bearingDeg;
+    }
+    if (typeof p.date === "string" && ISO_DATE.test(p.date)) next.date = p.date;
+    if (typeof p.utcOffset === "number" && p.utcOffset >= -12 && p.utcOffset <= 14)
+      next.utcOffset = p.utcOffset;
+    place = next;
+    forceEnv = true; // a new place or day changes the sky, not just the sun
+    timeDirty = true;
+  }
+  if (opts.place) applyPlace(opts.place);
 
   const view: VenueView = {
     canvas,
     setModel(model) {
       venue?.dispose();
       if (venue) scene.remove(venue.root);
+      for (const c of canvases) if (c.width === 0) canvases.delete(c); // those the freed textures released
+      anchorSlots = null;
+      // the host shows what is selected: tell it when the new model clears it
+      const hadSelected = selected !== null;
+      const hadHovered = hovered !== null;
       selected = null;
       hovered = null;
+      canvas.style.cursor = "";
       const t0 = performance.now();
       venue = buildVenueScene(model, { painter, materials: M, shared, brand: opts.brand ?? null });
       const buildMs = performance.now() - t0;
@@ -664,7 +779,11 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
         if (m.isMesh) m.receiveShadow = m.receiveShadow || false;
       });
       lighting.state.shadowRadius = Math.hypot(model.plot.size[0], model.plot.size[1]) / 2 + 12;
-      place = { ...place, pin: model.plot.pin, bearingDeg: model.plot.bearingDeg };
+      place = {
+        ...place,
+        pin: pinChosen ? place.pin : model.plot.pin,
+        bearingDeg: bearingChosen ? place.bearingDeg : model.plot.bearingDeg,
+      };
       timeDirty = true;
       lighting.update(hour, place, true);
       counts = sceneCounts(venue);
@@ -672,11 +791,12 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       flyTo(poseFor(venueBox(), (-22 * Math.PI) / 180, (58 * Math.PI) / 180), 0);
       guard.grace = 3;
       framesSinceModel = 0;
+      if (hadSelected) opts.onSelect?.(null);
+      if (hadHovered) opts.onHover?.(null);
       return { buildMs, counts };
     },
     setPlace(p) {
-      place = { ...place, ...p };
-      timeDirty = true;
+      applyPlace(p);
     },
     setTime(h) {
       hour = Math.min(23.99, Math.max(0, h));
@@ -714,9 +834,11 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       controls.autoRotate = on && !reduce;
       controls.autoRotateSpeed = 0.5; // one turn in two minutes
       if (on) {
+        const hadSelected = selected !== null;
         selected = null;
         hovered = null;
         down = null;
+        if (hadSelected) opts.onSelect?.(null); // the host shows the selection: tell it wall mode cleared it
         applyLevels();
         canvas.style.cursor = "";
         flyTo(poseFor(venueBox(), currentAzimuth(), (56 * Math.PI) / 180), 1.2);
@@ -787,7 +909,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     },
     setQuality(q) {
       auto = q === "auto";
-      applyQuality(q === "auto" ? "high" : q);
+      applyQuality(q === "auto" ? deviceStep() : q);
     },
     get quality() {
       return quality;
@@ -838,46 +960,72 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     },
     anchors() {
       if (!venue) return [];
+      if (!anchorSlots) {
+        anchorSlots = [];
+        for (const rec of venue.spaces.values())
+          if (rec.choosable)
+            anchorSlots.push({
+              rec,
+              v: new THREE.Vector3(),
+              out: { id: rec.id, x: 0, y: 0, visible: false, status: null },
+            });
+      }
+      const inSelectedBuilding = selected != null ? venue.spaces.get(selected)?.building : null;
       const out: LabelAnchor[] = [];
-      for (const r of venue.spaces.values()) {
-        if (!r.choosable) continue;
-        const onLevel = !r.building || r.levels.some((lv) => r.building!.levels[lv]!.solid);
+      for (const slot of anchorSlots) {
+        const r = slot.rec;
+        const b = r.building;
+        let onLevel = !b;
+        if (b) for (const lv of r.levels) if (b.levels[lv]!.solid) onLevel = true;
         const cut =
-          r.building &&
-          (levelMode.explode ||
-            levelMode.isolate != null ||
-            (selected != null && venue.spaces.get(selected)?.building === r.building));
+          b && (levelMode.explode || levelMode.isolate != null || inSelectedBuilding === b);
         const base = cut ? r.anchorLevel : r.anchorTop;
-        const lift = r.building
-          ? r.building.levels[cut ? r.levels[0]! : r.building.levels.length - 1]!.offset
-          : 0;
-        const p = project(new THREE.Vector3(base.x, base.y + lift, base.z));
-        out.push({
-          id: r.id,
-          x: p.x,
-          y: p.y,
-          visible: onLevel && p.front,
-          status: live ? (live.spaces[r.id]?.status ?? "free") : null,
-        });
+        const lift = b ? b.levels[cut ? r.levels[0]! : b.levels.length - 1]!.offset : 0;
+        slot.v.set(base.x, base.y + lift, base.z);
+        const p = project(slot.v);
+        slot.out.x = p.x;
+        slot.out.y = p.y;
+        slot.out.visible = onLevel && p.front;
+        slot.out.status = live ? (live.spaces[r.id]?.status ?? "free") : null;
+        out.push(slot.out);
       }
       return out;
     },
+    get contextLost() {
+      return contextLost;
+    },
     counts: () => counts,
     dispose() {
+      if (disposed) return;
       disposed = true;
       cancelAnimationFrame(frameId);
       ro.disconnect();
       motionQuery.removeEventListener?.("change", onMotion);
+      // the listeners go first: forcing the context loss below would otherwise call back into the host
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       disposeComposer();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("pointerup", onUp);
       controls.dispose();
+      if (measuring) {
+        measuring.resolve({ median: 0, worst: 0, frames: measuring.frames });
+        measuring = null;
+      }
       venue?.dispose();
+      venue = null;
       M.dispose();
+      disposeSharedAssets(shared);
       lighting.dispose();
+      for (const c of canvases) releaseCanvas(c);
+      canvases.clear();
       renderer.dispose();
+      // a page may hold about 16 WebGL contexts: give this one back now, not when the garbage collector runs
+      renderer.forceContextLoss();
+      canvas.width = 1;
+      canvas.height = 1;
       canvas.remove();
     },
   };

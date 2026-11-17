@@ -14,7 +14,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
-import { ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { calibrationStatus, fitMarks, splitLandmarks } from "./calibration-model";
 
 /*
@@ -70,7 +70,12 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (q.isPending) return null;
+  if (q.isPending)
+    return (
+      <Panel title={t("console.video.calibration.title")}>
+        <RowsSkeleton rows={3} />
+      </Panel>
+    );
   const d = q.data;
   const label = (key: string) => t(`console.video.calibration.landmark.${key as LandmarkKey}`);
   // The server's own rule, so the screen never says "enough" for marks the server will refuse.

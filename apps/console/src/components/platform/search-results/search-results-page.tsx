@@ -96,7 +96,7 @@ export default function SearchResultsPage() {
             type="button"
             aria-pressed={!activeKind}
             onClick={() => set({ kind: null })}
-            className="rounded-full px-3 py-1 type-small transition-colors hover:bg-surface-row-hover aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+            className="rounded-full px-3 py-1 type-small outline-none transition-colors hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none aria-pressed:bg-accent aria-pressed:text-accent-foreground"
           >
             {t("console.palette.kind.all")}
           </button>
@@ -106,7 +106,7 @@ export default function SearchResultsPage() {
               type="button"
               aria-pressed={activeKind === k}
               onClick={() => set({ kind: k })}
-              className="rounded-full px-3 py-1 type-small transition-colors hover:bg-surface-row-hover aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+              className="rounded-full px-3 py-1 type-small outline-none transition-colors hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             >
               {kindLabel(k)}
             </button>

@@ -5,6 +5,30 @@
 - `attachDocumentFile` attaches `document` uploads only (files' `attachFiles` `purposes`); a safety
   record or message attachment is `files_file_was_uploaded_for_something_else`.
 
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs care/documents` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `api.ts`, `subscriptions.ts` and `cron.ts`; `--check` exits 1
+  when one is stale, missing or edited by hand. **Never edit those ten files**: change the declaration and run the command.
+- Generated endpoints (the six reads): `documentQueue`, `documentTemplates`, `documentTemplateVersions`,
+  `signatureRequests`, `signatureRequest`, `myDocuments`. Their handlers are plain functions in `queue.ts`,
+  `templates.ts`, `signatures.ts` and `family.ts`, the wire types are in `wire.ts`, the shared helpers in `views.ts`.
+  The order in each generated wrapper is fixed: session, permission, input check or cross-service read (`prepare`),
+  connection and transaction, then `finishQueue` for the queue (outside the transaction: the per-row `documents.manage`
+  filter and the files service's file info). `myDocuments` awaits `prepareFamily` (safety's relations and care context)
+  BEFORE the connection, outside any transaction, and `documentTemplates` is open to `documents.templates.manage` or
+  `documents.signatures.send` (the refusal names the first key).
+- Subscription `documents-records` (handler `onDocumentChanged` in `records.ts`) and cron `documents-expiry-reminders`
+  (endpoint `expiryRemindersDaily` in `reminders.ts`) are generated too.
+- Written by hand, listed under `handWritten`, and moved unchanged: the five writes that publish their audit line INSIDE
+  the transaction and announce after the replay (`saveDocumentTemplate` in `templates.ts`; `sendForSignature`,
+  `signDocument`, `declineSignature`, `cancelSignatureRequest` in `signatures.ts`: an e-signature or a template version
+  must not exist without its audit line, and a retry still re-announces); `rejectDocument` and `attachDocumentFile`
+  (`queue.ts`: the permission is read from the row and another service's answer between two transactions);
+  `runExpiryReminders` and `expiryRemindersDaily` (`reminders.ts`); `pendingSignatureCountsInternal` (`family.ts`);
+  the demo endpoints (`demo-data.ts`, `demo-purge.ts`). `order.test.ts` pins the order of the writes.
+
 ## PII
 
 | Data                                                                 | Table               | Class    | Notes                                                            |

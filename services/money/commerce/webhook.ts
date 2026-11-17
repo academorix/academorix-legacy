@@ -96,6 +96,8 @@ async function tenantFor(obj: StripeObject, account?: string): Promise<string | 
   if (!account && meta?.startsWith("ten_")) return meta;
   // Objects on a connected account belong to the academy that owns the account.
   const ref = account ?? obj.payment_intent ?? obj.id;
+  // An event whose object carries no id (a ping) names no academy; an undefined binding is a SQL error.
+  if (!ref) return null;
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
     em.execute<{ tenant_id: string }[]>(

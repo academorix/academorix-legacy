@@ -168,6 +168,11 @@ export const STRINGS: Record<string, string> = {
   "Awards and gradings": "الجوائز والدرجات",
   "Awards, certificates, belts and stripes. Medals and a trophy shelf follow.":
     "جوائز وشهادات وأحزمة وشرائط. وتأتي الميداليات ورف الكؤوس لاحقاً.",
+  "Support desks: Zendesk, Freshdesk and Tawk.to": "أنظمة الدعم: Zendesk وFreshdesk وTawk.to",
+  "TikTok in the Ads app": "TikTok في تطبيق الإعلانات",
+  "Accounting apps: QuickBooks, Xero and Odoo": "تطبيقات المحاسبة: QuickBooks وXero وOdoo",
+  "Awards, certificates, belts and stripes, medals and a trophy shelf.":
+    "جوائز وشهادات وأحزمة وشرائط وميداليات ورف للكؤوس.",
   "Medals coming": "الميداليات قريباً",
   "Match video review and highlight reels.": "مراجعة فيديو المباريات ومقاطع اللقطات المميزة.",
   "Footbar wearables": "أجهزة Footbar القابلة للارتداء",

@@ -6,6 +6,8 @@
 export const STRINGS: Record<string, string> = {
   "The store front is coming. Connections to Stripe and your own Unifonic or Twilio account work today, free.":
     "Витрина магазина скоро. Подключения к Stripe и к вашему аккаунту Unifonic или Twilio работают уже сейчас, бесплатно.",
+  "The store front lists every app with its price. Connections to Stripe and your own Unifonic or Twilio account are free.":
+    "Витрина магазина показывает каждое приложение с ценой. Подключения к Stripe и к вашему аккаунту Unifonic или Twilio бесплатные.",
   "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link":
     "Stripe, ваш аккаунт Unifonic или Twilio, календарь, бухгалтерия, связь с Footbar",
   "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.":
@@ -19,6 +21,8 @@ export const STRINGS: Record<string, string> = {
   "See the editor": "Открыть редактор",
   "Free on every plan, signed “Sites by Academorix” in the footer. The editor and widgets follow launch.":
     "Бесплатно на каждом тарифе, в подвале подпись «Sites by Academorix». Редактор и виджеты появятся после запуска.",
+  "Free on every plan, signed “Sites by Academorix” in the footer.":
+    "Бесплатно на каждом тарифе, в подвале подпись «Sites by Academorix».",
   "Elite Sports Academy's own website in a browser at elitesports.sites.academorix.com, with the home page's sections open in the editor and a template switch between Classic, Bold and Calm":
     "Сайт Elite Sports Academy в браузере по адресу elitesports.sites.academorix.com, разделы главной страницы открыты в редакторе, рядом переключатель шаблонов Classic, Bold и Calm",
   "Elite Sports Academy's website with its sections in the editor and the template switch":
@@ -36,10 +40,13 @@ export const STRINGS: Record<string, string> = {
     "Страницы филиалов, видов спорта и тренеров создаются сами, на английском, арабском и русском.",
   "The generated timetable page of the academy's website. Coming":
     "Автоматически созданная страница расписания на сайте академии. Скоро",
+  "The generated timetable page of the academy's website":
+    "Автоматически созданная страница расписания на сайте академии.",
   "Looks that carry your colours": "Оформление в ваших цветах",
   "Pick a template and a look. Your crest and colours come from the academy brand, checked for contrast.":
     "Выберите шаблон и стиль. Логотип и цвета берутся из бренда академии, с проверкой контраста.",
   "Three looks for the academy's website. Coming": "Три варианта оформления сайта академии. Скоро",
+  "Three looks for the academy's website": "Три варианта оформления сайта академии.",
   "Edit like a document, publish when ready": "Редактируйте как документ, публикуйте, когда готово",
   "The editor shows the real page beside its sections. Changes save as a draft and Publish shows what changed first. Put the trial form or the timetable on a site you already have.":
     "Редактор показывает настоящую страницу рядом с её разделами. Изменения сохраняются как черновик, а перед публикацией видно, что поменялось. Добавьте форму пробного занятия или расписание на уже существующий сайт.",
@@ -48,16 +55,22 @@ export const STRINGS: Record<string, string> = {
     "Разделы с одной стороны, живая страница посередине, настройки с другой. Коллеги редактируют вместе.",
   "The website editor with the page's sections, the live page and its settings. Coming":
     "Редактор сайта: разделы страницы, живая страница и её настройки. Скоро",
+  "The website editor with the page's sections, the live page and its settings":
+    "Редактор сайта: разделы страницы, живая страница и её настройки.",
   "Trial requests that land in Enrolment": "Заявки на пробное занятие попадают в «Запись»",
   "A parent picks a sport, an age band and a date. Your staff confirm. It never takes a place on its own.":
     "Родитель выбирает вид спорта, возраст и дату. Ваши сотрудники подтверждают. Заявка сама место не занимает.",
   "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me. Coming":
     "Запись на бесплатное пробное занятие на сайте академии, шаг 2 из 4: три даты для футбола до 10 лет в Downtown Sports Park и вариант «Мне не подходит ни одна дата». Скоро",
+  "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me":
+    "Запись на бесплатное пробное занятие на сайте академии, шаг 2 из 4: три даты для футбола до 10 лет в Downtown Sports Park и вариант «Мне не подходит ни одна дата».",
   "One line puts it on any site": "Одна строка кода добавляет форму на любой сайт",
   "Add the trial form or timetable to the website you already have, in your colours.":
     "Добавьте форму пробного занятия или расписание на ваш нынешний сайт, в ваших цветах.",
   "The trial widget on the academy's existing website. Coming":
     "Виджет пробного занятия на существующем сайте академии. Скоро",
+  "The trial widget on the academy's existing website":
+    "Виджет пробного занятия на существующем сайте академии.",
   "A look that carries your colours": "Оформление в ваших цветах",
   "Pick a template and your crest and colours carry over. Every look has an Arabic, right-to-left version.":
     "Выберите шаблон, и логотип с цветами подтянутся сами. У каждого оформления есть арабская версия справа налево.",
@@ -230,28 +243,41 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards": "Рекомендации и награды",
   "Families invite a friend and you reward both. The service is built; the screen in the app is coming.":
     "Семьи приглашают друга, а вы награждаете обоих. Сервис готов, экран в приложении скоро.",
+  "Families invite a friend and you reward both, from the app.":
+    "Семьи приглашают друга, а вы награждаете обоих, из приложения.",
   "Referrals and rewards: families who referred a friend and the rewards given. Coming":
     "Рекомендации и награды: семьи, пригласившие друга, и выданные награды. Скоро",
+  "Referrals and rewards: families who referred a friend and the rewards given":
+    "Рекомендации и награды: семьи, пригласившие друга, и выданные награды.",
   "On the way": "Уже в пути",
   "Social, ads and website numbers, next to your campaigns":
     "Соцсети, реклама и цифры сайта рядом с вашими кампаниями",
+  "Social, ads and reviews": "Соцсети, реклама и отзывы",
   "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.":
     "Спроектировано и в пути, в продукте пока нет. Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
+  "Each one is read-only next to your enquiries, so you see what brought a family in.":
+    "Всё только для чтения, рядом с вашими заявками, чтобы вы видели, что привело семью.",
   "Social posting and numbers": "Публикации и цифры соцсетей",
   "Plan posts and see each channel next to your enquiries.":
     "Планируйте посты и смотрите каждый канал рядом с заявками.",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming":
     "Соцсети: Instagram, Facebook и другие каналы с подписчиками, охватом и вовлечённостью академии. Скоро",
+  "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy":
+    "Соцсети: Instagram, Facebook и другие каналы с подписчиками, охватом и вовлечённостью академии.",
   "Website and sign-up analytics": "Аналитика сайта и регистрации",
   "Cookieless visit counts, from the first visit to a paid member.":
     "Подсчёт визитов без cookie: от первого визита до платящего участника.",
   "Website analytics: visits, trial bookings, registrations and purchases from the academy website. Coming":
     "Аналитика сайта: визиты, записи на пробное, регистрации и покупки с сайта академии. Скоро",
+  "Website analytics: visits, trial bookings, registrations and purchases from the academy website":
+    "Аналитика сайта: визиты, записи на пробное, регистрации и покупки с сайта академии.",
   "The Ads app": "Приложение «Реклама»",
   "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.":
     "Подключите рекламные кабинеты и смотрите стоимость каждой регистрации; в аудиторию попадают только семьи, согласившиеся на рекламу.",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform. Coming":
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке. Скоро",
+  "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
+    "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке.",
   "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
     "Рекламные, соцсети и поисковые каналы, которыми вы уже пользуетесь. Каждое подключение называет поставщика, а аккаунты остаются вашими.",
   Instagram: "Instagram",
@@ -399,16 +425,22 @@ export const STRINGS: Record<string, string> = {
     "Панели для записи и маркетинга и Студия для создания своих",
   "Designed and on the way, and not in the product today. Dashboard Studio will let you build a dashboard from the widget kit and share it with a role.":
     "Спроектировано и в пути, в продукте пока нет. Студия панелей позволит собрать панель из набора виджетов и поделиться ею с ролью.",
+  "Dashboard Studio lets you build a dashboard from the widget kit and share it with a role.":
+    "Студия панелей позволяет собрать панель из набора виджетов и поделиться ею с ролью.",
   "Enrolment dashboard": "Панель записи",
   "Leads, trials, places and the waiting list for whoever runs the front of the funnel.":
     "Лиды, пробные, места и лист ожидания для тех, кто ведёт начало воронки.",
   "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list. Coming":
     "Панель записи: открытые лиды, воронка по этапам, пробные на ближайшие семь дней, занятые места и лист ожидания. Скоро",
+  "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list":
+    "Панель записи: открытые лиды, воронка по этапам, пробные на ближайшие семь дней, занятые места и лист ожидания.",
   "Marketing dashboard": "Панель маркетинга",
   "New leads, conversion and visits next to your campaign results.":
     "Новые лиды, конверсия и визиты рядом с результатами кампаний.",
   "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits. Coming":
     "Панель маркетинга: новые лиды, записи на пробное, регистрации из лидов, конверсия и визиты на сайт и в приложение. Скоро",
+  "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits":
+    "Панель маркетинга: новые лиды, записи на пробное, регистрации из лидов, конверсия и визиты на сайт и в приложение.",
   "One set of figures for the owner, finance, coaches and the desk":
     "Одни и те же цифры для владельца, финансов, тренеров и ресепшена",
   Dashboards: "Панели",
@@ -433,6 +465,7 @@ export const STRINGS: Record<string, string> = {
   "English, Arabic and Russian": "Английский, арабский и русский",
   "Money per currency, never converted": "Деньги по валютам, без конвертации",
   "Dashboard Studio": "Студия панелей",
+  "Dashboards and budgets": "Панели и бюджеты",
   "Budgets against the ledger": "Бюджеты против книги",
   "Where members are, on a dashboard": "Где участники, на панели",
   "The Monday read, before the first coffee": "Понедельничная сводка до первого кофе",
@@ -470,6 +503,8 @@ export const STRINGS: Record<string, string> = {
     "Полка Apps с тремя дополнениями и строками, которые они добавляют в счёт Academorix",
   "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming":
     "Витрина Apps в консоли: категории, рекомендуемое приложение и приложения, которыми академия уже пользуется. Скоро",
+  "The Apps store front in the console: categories, a recommended app and the apps the academy already uses":
+    "Витрина Apps в консоли: категории, рекомендуемое приложение и приложения, которыми академия уже пользуется.",
   "How Apps works": "Как работает Apps",
   "Find it, choose the service, approve it": "Найдите, выберите сервис, одобрите",
   "Buying software for an academy should not mean a new tool for every need. Apps turns every extra into a switch in one place.":
@@ -605,6 +640,7 @@ export const STRINGS: Record<string, string> = {
     "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. НДС на цены Academorix не начисляется. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«Входит» значит, что это часть тарифа. «Скоро» значит, что оно спроектировано и оценено и включится в Apps, когда выйдет.",
+  "Included means it is part of the plan.": "«Входит» значит, что это часть тарифа.",
   "Choose the service inside each app": "Выберите сервис внутри каждого приложения",
   "An app is the job. The service is who does it. Connecting your own account is free and never metered, and your provider bills you directly for its own service.":
     "Приложение — это задача, сервис — тот, кто её выполняет. Подключение вашего аккаунта бесплатно и не измеряется, а поставщик выставляет вам счёт напрямую за свой сервис.",
@@ -917,17 +953,25 @@ export const STRINGS: Record<string, string> = {
     "Выгрузите старую систему в таблицу и загрузите так же. Прошлые занятия и посещаемость переносятся до десяти лет назад, с пометкой «импортировано» и без уведомлений: никого не уведомляют, ничего не списывают и серии пропусков не начинаются.",
   "Imported history is coming: sessions first, then attendance marks":
     "Импорт истории скоро: сначала занятия, затем отметки посещаемости",
+  "Imported history: sessions first, then attendance marks":
+    "Импорт истории: сначала занятия, затем отметки посещаемости",
   "A session already imported is skipped, so a retry is safe":
     "Уже импортированное занятие пропускается, поэтому повтор безопасен",
   "Imports are owner-only and recorded in the audit log":
     "Импорт доступен только владельцу и записывается в журнал аудита",
   "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged. Coming":
     "Импортированная история: занятия и посещаемость до переезда академии с пометкой «Импортировано», без уведомлений и списаний. Скоро",
+  "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged":
+    "Импортированная история: занятия и посещаемость до переезда академии с пометкой «Импортировано», без уведомлений и списаний.",
   "Help along the way": "Помощь по пути",
   "Company, when you want it": "Люди, когда они вам нужны",
   "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is next.":
     "Импорт, учебная академия и проверка готовности ваши с первого дня. Люди помогают там, где это указано в тарифе, а пошаговый онбординг впереди.",
+  "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is an add-on.":
+    "Импорт, учебная академия и проверка готовности ваши с первого дня. Люди помогают там, где это указано в тарифе, а пошаговый онбординг — дополнение.",
   "We import your data with you and run two trainings. It arrives as an add-on, and Enterprise includes it.":
+    "Мы импортируем ваши данные вместе с вами и проводим два обучения. Это дополнение, а в Enterprise оно входит.",
+  "We import your data with you and run two trainings. It is an add-on, and Enterprise includes it.":
     "Мы импортируем ваши данные вместе с вами и проводим два обучения. Это дополнение, а в Enterprise оно входит.",
   "Help centre and the Assistant": "Справочный центр и Ассистент",
   "Guides for every step in the help centre, and the Assistant in nine fixed places, answering with its sources.":
@@ -953,6 +997,8 @@ export const STRINGS: Record<string, string> = {
   "We use another system, not a spreadsheet.": "У нас другая система, а не таблица.",
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.":
     "Выгрузите её в таблицу или CSV и загрузите так же. Ассистент читает названия ваших столбцов и составляет исправления, которые вы подтверждаете. Импорт истории прошлых занятий и посещаемости скоро.",
+  "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance comes in the same way.":
+    "Выгрузите её в таблицу или CSV и загрузите так же. Ассистент читает названия ваших столбцов и составляет исправления, которые вы подтверждаете. История прошлых занятий и посещаемости импортируется так же.",
   "What does set-up cost?": "Сколько стоит настройка?",
   "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
     "Импорт, учебная академия и проверка готовности есть на каждом тарифе. Пошаговый онбординг, где мы импортируем ваши данные вместе с вами и проводим два обучения, — дополнение с разовой ценой: {{price:addon.guided_onboarding.starter}} на Starter (лёгкий (10 часов)) и {{price:addon.guided_onboarding.pro}} на Pro и Business. В Enterprise он входит.",
@@ -1079,6 +1125,9 @@ export const STRINGS: Record<string, string> = {
   "An add-on, priced plainly": "Дополнение с понятной ценой",
   "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
     "Shop появится после запуска как дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
+    "Shop — дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "An add-on.": "Дополнение.",
   "No extra charge": "Без доплаты",
   "No courier in the first version": "В первой версии нет курьера",
   "Families collect at a desk or from the coach at training. Nothing is posted.":

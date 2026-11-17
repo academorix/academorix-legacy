@@ -22,7 +22,10 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryPending } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
+import { RefundProgress } from "@/components/commerce/refund-progress";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -127,12 +130,28 @@ export default function RequestRefund() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-1">
-          <Title>{t("mobile.refund.title")}</Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.refund.summary", { number: o.number, amount: formatMoney(o.refundable) })}
-          </Text>
-        </View>
+        <ToneGlow testID="refund.glow" height={220} />
+        <Rise index={0}>
+          <View className="gap-1">
+            <Title>{t("mobile.refund.title")}</Title>
+            <Text className="font-body text-sm text-muted">{o.number}</Text>
+            <View className="gap-1 pt-3">
+              <Eyebrow>{t("mobile.refund.refundable")}</Eyebrow>
+              <DisplayNum testID="refund.refundable" className="text-5xl leading-[48px]">
+                {formatMoney(o.refundable)}
+              </DisplayNum>
+            </View>
+          </View>
+        </Rise>
+
+        {o.refunds.length > 0 ? (
+          <Rise index={1} className="gap-3">
+            <Eyebrow accessibilityRole="header">{t("mobile.refund.earlier")}</Eyebrow>
+            {o.refunds.map((r) => (
+              <RefundProgress key={r.id} refund={r} />
+            ))}
+          </Rise>
+        ) : null}
 
         <TextField isRequired isInvalid={submitted && !!amountProblem}>
           <Label>{t("mobile.refund.amountLabel", { currency: o.currency })}</Label>

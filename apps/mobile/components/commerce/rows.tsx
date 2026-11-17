@@ -51,6 +51,7 @@ export function NavRow({
   trailing,
   onPress,
   accessibilityLabel,
+  testID,
 }: {
   icon: LucideIcon;
   title: string;
@@ -58,9 +59,11 @@ export function NavRow({
   trailing?: ReactNode;
   onPress: () => void;
   accessibilityLabel?: string;
+  testID?: string;
 }) {
   return (
     <PressableFeedback
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")}
       onPress={onPress}

@@ -5,6 +5,7 @@ import {
   formatMoney,
   isCardExpired,
   money,
+  type Money,
   toIsoDate,
   type Id,
   type OrderId,
@@ -13,7 +14,6 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
-import { Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -35,11 +35,16 @@ import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-t
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
-import { Title } from "@/components/ui/typography";
+import { DisplayNum, Eyebrow } from "@/components/ui/typography";
+import { KeyValue } from "@/components/commerce/rows";
 import { Callout } from "@/components/safety/callout";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { shortDate } from "@/lib/format";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { finishCardAction, payWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
@@ -48,6 +53,17 @@ import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
+
+/** What the receipt shows once the payment went through: integer money from the server's answer. */
+interface Receipt {
+  total: Money;
+  fromWallet: Money;
+  byCard: Money;
+  walletBalance: Money;
+  number: string;
+  method: string | null;
+  on: string;
+}
 
 /**
  * Pay an order or invoice with wallet credit first and the rest on a saved card (payer only;
@@ -75,6 +91,10 @@ export default function PaySplit() {
   // The provider did not answer: the first charge may still be open, so the choice is frozen
   // until the person repeats the same request (or leaves).
   const unconfirmed = attempt.reusable && unconfirmedKey === attempt.key;
+  // The last final answer that was not a payment: shown on the sheet as well as the toast.
+  const [lastFailure, setLastFailure] = useState<"failed" | "declined" | "cancelled" | null>(null);
+  // Set once paid: the sheet turns into the receipt and "Done" closes it.
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
@@ -123,6 +143,8 @@ export default function PaySplit() {
   const cardOff = cardPayments === "not_set_up" && needsCard;
   const blocked =
     !!inputProblem || (needsCard && !method && cardPayments !== "ready") || cardOff || due <= 0;
+
+  if (receipt) return <PaidReceipt receipt={receipt} onDone={() => router.back()} />;
 
   const pick = (minor: number) => {
     setWalletMinor(minor);
@@ -174,10 +196,12 @@ export default function PaySplit() {
       newIdempotencyKey,
     );
     const settle = (o: PayOutcome) => {
+      setLastFailure(o === "failed" || o === "declined" || o === "cancelled" ? o : null);
       setAttempt(afterOutcome(a, o));
       setUnconfirmedKey(o === "unconfirmed" ? a.key : null);
     };
     setAttempt(a);
+    setLastFailure(null);
     try {
       const r = await pay.mutateAsync({
         ...target,
@@ -270,7 +294,15 @@ export default function PaySplit() {
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
       settle("paid");
-      router.back();
+      setReceipt({
+        total: qd.amountDue,
+        fromWallet: r.fromWallet,
+        byCard: r.byCard,
+        walletBalance: r.walletBalance,
+        number: r.invoice.number,
+        method: needsCard && method ? describeMethod(method) : null,
+        on: shortDate(today),
+      });
     } catch (e) {
       if (serviceCode(e) === "payment_unconfirmed") {
         // Not a decline: keep the key, refresh the invoice, offer the same request again.
@@ -295,14 +327,20 @@ export default function PaySplit() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-1">
-          <Title>{t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}</Title>
-          <Text className="font-body text-sm text-muted">
-            {max > 0
-              ? t("mobile.pay.split.walletHave", { amount: formatMoney(qd.walletUsable) })
-              : t("mobile.pay.split.walletNone")}
-          </Text>
-        </View>
+        <ToneGlow testID="pay.glow" height={220} />
+        <Rise index={0}>
+          <View className="gap-1" accessibilityRole="header">
+            <Eyebrow>{t("mobile.invoice.amountDue")}</Eyebrow>
+            <DisplayNum testID="pay.amount" className="text-5xl leading-[48px]">
+              {formatMoney(qd.amountDue)}
+            </DisplayNum>
+            <Text className="font-body text-sm text-muted">
+              {max > 0
+                ? t("mobile.pay.split.walletHave", { amount: formatMoney(qd.walletUsable) })
+                : t("mobile.pay.split.walletNone")}
+            </Text>
+          </View>
+        </Rise>
 
         {max > 0 ? (
           <View className="gap-3">
@@ -354,6 +392,20 @@ export default function PaySplit() {
               {inputProblem ? <FieldError>{inputProblem}</FieldError> : null}
             </TextField>
           </View>
+        ) : null}
+
+        {lastFailure ? (
+          <Callout
+            testID="pay.failed"
+            tone="danger"
+            title={
+              lastFailure === "cancelled"
+                ? t("mobile.pay.split.notCompleted")
+                : t("mobile.pay.split.failed")
+            }
+          >
+            {t("mobile.pay.split.stillDue")}
+          </Callout>
         ) : null}
 
         {unconfirmed ? (
@@ -434,11 +486,23 @@ export default function PaySplit() {
           )
         ) : null}
 
-        <Card className="flex-row items-center gap-3">
-          <Icon as={Wallet} size={20} color="muted" />
+        <Card className="gap-2">
+          {fromWallet > 0 ? (
+            <KeyValue label={t("mobile.pay.summary.wallet")} value={walletStr} />
+          ) : null}
+          {needsCard ? (
+            <KeyValue
+              label={method ? describeMethod(method) : t("mobile.pay.summary.card")}
+              value={cardStr}
+            />
+          ) : null}
+          <View className="h-px bg-border" />
+          <KeyValue label={t("mobile.invoice.total")} value={formatMoney(qd.amountDue)} strong />
+          {/* Spoken once, politely, whenever the split changes. */}
           <Text
-            className="flex-1 font-body-semibold text-sm text-foreground"
+            className="font-body text-xs text-muted"
             accessibilityLiveRegion="polite"
+            testID="pay.breakdown"
           >
             {breakdown || t("mobile.pay.split.nothingShort")}
           </Text>
@@ -480,7 +544,68 @@ export default function PaySplit() {
             </Button.Label>
           </Button>
         )}
+        <ProductLockup product="pay" testID="pay.lockup" />
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * The receipt, shown in place of the sheet once the payment went through (frame 6): a drawn tick,
+ * what was paid (integer money from the server's answer, never animated), how it was split, the
+ * wallet balance left, and "Done". The "Pay by Academorix" lockup closes it.
+ */
+function PaidReceipt({ receipt: r, onDone }: { receipt: Receipt; onDone: () => void }) {
+  const { t } = useI18n();
+  return (
+    <ScrollView
+      {...verticalScrollProps()}
+      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+      testID="pay.receipt"
+    >
+      <ToneGlow testID="pay.receipt.glow" height={220} />
+      <Rise index={0} className="items-center gap-3">
+        <SuccessTick size={72} label={t("mobile.pay.receipt.title")} testID="pay.receipt.tick" />
+        <View className="items-center gap-1" accessibilityRole="header">
+          <Eyebrow>{t("mobile.pay.receipt.title")}</Eyebrow>
+          <DisplayNum testID="pay.receipt.amount" className="text-5xl leading-[48px]">
+            {formatMoney(r.total)}
+          </DisplayNum>
+        </View>
+      </Rise>
+      <Rise index={1}>
+        <Card className="gap-2">
+          <KeyValue label={t("mobile.pay.receipt.invoice")} value={r.number} />
+          <KeyValue label={t("mobile.pay.receipt.date")} value={r.on} />
+          {r.fromWallet.amountMinor > 0 ? (
+            <KeyValue label={t("mobile.pay.summary.wallet")} value={formatMoney(r.fromWallet)} />
+          ) : null}
+          {r.byCard.amountMinor > 0 ? (
+            <KeyValue
+              label={r.method ?? t("mobile.pay.summary.card")}
+              value={formatMoney(r.byCard)}
+            />
+          ) : null}
+          <View className="h-px bg-border" />
+          <KeyValue label={t("mobile.pay.receipt.paid")} value={formatMoney(r.total)} strong />
+          <KeyValue
+            label={t("mobile.pay.receipt.walletLeft")}
+            value={formatMoney(r.walletBalance)}
+            tone="muted"
+          />
+        </Card>
+      </Rise>
+      <Rise index={2} className="gap-3">
+        <Button
+          testID="pay.receipt.done"
+          size="lg"
+          onPress={onDone}
+          accessibilityLabel={t("mobile.pay.receipt.done")}
+        >
+          <Button.Label className="font-body-semibold">{t("mobile.pay.receipt.done")}</Button.Label>
+        </Button>
+        <ProductLockup product="pay" testID="pay.receipt.lockup" />
+      </Rise>
+    </ScrollView>
   );
 }

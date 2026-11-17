@@ -10,20 +10,29 @@ import { InvoiceRow } from "@/components/family/invoice-row";
 import { MembershipCard } from "@/components/family/membership-card";
 import { formatTotals, isPayable } from "@/components/family/money";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
-import { Icon } from "@/components/ui/icon";
 import { Pictogram } from "@/components/brand/pictogram";
-import { DisplayNum, Eyebrow } from "@/components/ui/typography";
+import { Callout } from "@/components/safety/callout";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Icon } from "@/components/ui/icon";
+import { ProductLockup } from "@/components/ui/product-lockup";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
+import { AvatarGroup } from "@/components/ui/staff-avatar";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { primarySportKey } from "@/lib/sport-theme";
 import { useCardPayments } from "@/lib/stripe-provider";
 
 const HISTORY_LIMIT = 12;
 
 /**
- * F5 — memberships per child (payer vs read-only, D5), open invoices grouped by
- * child (never merged, D4), history and saved payment methods.
+ * F5 — the Payments tab. A poster in the programme's tone opens it with what is due (plain integer
+ * money, never animated) and the one accent action, "Open invoice"; with nothing due, the tone pool
+ * and an "All paid up" card. Then memberships per child (payer vs read-only, D5), open invoices
+ * grouped by child (never merged, D4), history and saved payment methods, and the "Pay by
+ * Academorix" lockup once at the foot. Blocks arrive in order.
  */
 export default function FamilyPayments() {
   const { t } = useI18n();
@@ -53,8 +62,19 @@ export default function FamilyPayments() {
           }))
           .filter((g) => g.invoices.length > 0);
 
+        // The poster and the tone pool wear the one sport the children with open invoices share.
+        const sportOf = new Map(
+          d.children.map((c) => [c.athlete.id, primarySportKey(c.enrollments)]),
+        );
+        const dueSports = new Set(byChild.map((g) => sportOf.get(g.child.athlete.id) ?? ""));
+        const tone = dueSports.size === 1 ? [...dueSports][0] || null : null;
+        const total = formatTotals(d.openInvoices.map((i) => i.amountDue));
         return (
-          <Screen onRefresh={() => Promise.all([family.refetch(), history.refetch()])}>
+          <Screen
+            testID="payments.content"
+            onRefresh={() => Promise.all([family.refetch(), history.refetch()])}
+          >
+            {nextDue ? null : <ToneGlow testID="payments.glow" programme={tone} />}
             {filterToolbar({
               title: t("mobile.family.payments.filterA11y"),
               options,
@@ -62,115 +82,153 @@ export default function FamilyPayments() {
               onChange: setShow,
             })}
             <FilterSegment options={options} value={show} onChange={setShow} />
-            <Card className={`gap-1 ${overdue ? "border-danger bg-danger-soft" : ""}`}>
-              {d.openInvoices.length === 0 ? (
-                <View className="flex-row items-center gap-3">
-                  <Pictogram name="payment" size={32} color="success" />
-                  <View>
-                    <Text className="font-heading-semibold text-lg text-foreground">
-                      {t("mobile.family.payments.allPaid")}
-                    </Text>
-                    <Text className="font-body text-sm text-muted">
-                      {t("mobile.family.payments.nothingDue")}
-                    </Text>
+            {nextDue ? (
+              <HeroPoster
+                testID="payments.poster"
+                index={0}
+                programme={tone}
+                eyebrow={t("mobile.family.payments.openCount", {
+                  summary: overdue
+                    ? t("mobile.family.payments.dueNow")
+                    : t("mobile.family.payments.nextDue", { date: shortDate(nextDue.dueOn) }),
+                  count: d.openInvoices.length,
+                })}
+                title={total}
+                cutout={
+                  <AvatarGroup
+                    size="lg"
+                    max={3}
+                    people={byChild.map((g) => ({
+                      id: g.child.athlete.id,
+                      kind: "athlete" as const,
+                      firstName: g.child.athlete.firstName,
+                      lastName: g.child.athlete.lastName,
+                      photoUrl: g.child.athlete.photoUrl,
+                      seed: g.child.athlete.id,
+                      avatar: g.child.athlete.avatar,
+                      sportKey: sportOf.get(g.child.athlete.id),
+                    }))}
+                  />
+                }
+                action={{
+                  label: t("mobile.payments.poster.open"),
+                  accessibilityLabel: t("mobile.payments.poster.a11y", {
+                    total,
+                    number: nextDue.number,
+                  }),
+                  testID: "payments.poster.open",
+                  onPress: () =>
+                    router.push({ pathname: "/invoices/[id]", params: { id: nextDue.id } }),
+                }}
+              />
+            ) : (
+              <Rise index={0}>
+                <Card className="gap-1">
+                  <View className="flex-row items-center gap-3">
+                    <Pictogram name="payment" size={32} color="success" />
+                    <View className="flex-1">
+                      <Text className="font-heading-semibold text-lg text-foreground">
+                        {t("mobile.family.payments.allPaid")}
+                      </Text>
+                      <Text className="font-body text-sm text-muted">
+                        {t("mobile.family.payments.nothingDue")}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ) : (
-                <>
-                  <Eyebrow>{t("mobile.family.payments.dueNow")}</Eyebrow>
-                  <DisplayNum className="text-5xl leading-[48px]">
-                    {formatTotals(d.openInvoices.map((i) => i.amountDue))}
-                  </DisplayNum>
-                  <Text
-                    className={`font-body-medium text-sm ${overdue ? "text-danger-soft-foreground" : "text-muted"}`}
-                  >
-                    {t("mobile.family.payments.openCount", {
-                      summary: overdue
-                        ? t("mobile.family.payments.someOverdue")
-                        : nextDue
-                          ? t("mobile.family.payments.nextDue", { date: shortDate(nextDue.dueOn) })
-                          : "",
-                      count: d.openInvoices.length,
-                    })}
-                  </Text>
-                </>
-              )}
-            </Card>
+                </Card>
+              </Rise>
+            )}
+            {overdue ? (
+              <Callout
+                testID="payments.overdue"
+                tone="danger"
+                title={t("mobile.family.payments.someOverdue")}
+              >
+                {t("mobile.payments.overdueBody")}
+              </Callout>
+            ) : null}
 
-            <CommerceShortcuts />
+            <Rise index={1}>
+              <CommerceShortcuts />
+            </Rise>
 
             {d.children.length > 0 ? (
-              <Section title={t("mobile.family.payments.memberships")}>
-                {d.children.map((c) => (
-                  <MembershipCard key={c.athlete.id} child={c} />
-                ))}
-              </Section>
+              <Rise index={2}>
+                <Section title={t("mobile.family.payments.memberships")}>
+                  {d.children.map((c) => (
+                    <MembershipCard key={c.athlete.id} child={c} />
+                  ))}
+                </Section>
+              </Rise>
             ) : null}
 
             {show !== "history" && byChild.length > 0 ? (
-              <Section title={t("mobile.family.payments.openInvoices")}>
-                {byChild.map(({ child, invoices }) => (
-                  <View key={child.athlete.id} className="gap-2">
-                    {byChild.length > 1 ? (
-                      <Text className="px-1 font-body-semibold text-sm text-foreground">
-                        {child.athlete.firstName}
-                      </Text>
-                    ) : null}
-                    <Card className="p-0">
-                      {invoices.map((i, idx) => (
-                        <Fragment key={i.id}>
-                          {idx > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-                          <InvoiceRow invoice={i} />
-                        </Fragment>
+              <Rise index={3}>
+                <Section title={t("mobile.family.payments.openInvoices")}>
+                  {byChild.map(({ child, invoices }) => (
+                    <View key={child.athlete.id} className="gap-2">
+                      {byChild.length > 1 ? (
+                        <Text className="px-1 font-body-semibold text-sm text-foreground">
+                          {child.athlete.firstName}
+                        </Text>
+                      ) : null}
+                      {invoices.map((i) => (
+                        <InvoiceRow key={i.id} invoice={i} sportKey={sportOf.get(i.athleteId)} />
                       ))}
-                    </Card>
-                  </View>
-                ))}
-              </Section>
+                    </View>
+                  ))}
+                </Section>
+              </Rise>
             ) : null}
 
             {show !== "open" && past.length > 0 ? (
-              <Section title={t("mobile.family.payments.history")}>
-                <Card className="p-0">
-                  {past.map((i, idx) => (
-                    <Fragment key={i.id}>
-                      {idx > 0 ? <View className="mx-4 h-px bg-border" /> : null}
-                      <InvoiceRow invoice={i} childName={nameOf.get(i.athleteId)} />
-                    </Fragment>
+              <Rise index={4}>
+                <Section title={t("mobile.family.payments.history")}>
+                  {past.map((i) => (
+                    <InvoiceRow
+                      key={i.id}
+                      invoice={i}
+                      childName={nameOf.get(i.athleteId)}
+                      sportKey={sportOf.get(i.athleteId)}
+                    />
                   ))}
-                </Card>
-              </Section>
+                </Section>
+              </Rise>
             ) : null}
 
             {cardsReady || d.paymentMethods.length > 0 ? (
-              <Section
-                title={t("mobile.family.payments.methods")}
-                {...(cardsReady
-                  ? {
-                      action: t("mobile.family.payments.manage"),
-                      onAction: () => router.push("/payment-methods"),
-                    }
-                  : {})}
-              >
-                <Card className="gap-3">
-                  {d.paymentMethods.length === 0 ? (
-                    <View className="flex-row items-center gap-3">
-                      <Icon as={CreditCard} size={20} color="muted" />
-                      <Text className="flex-1 font-body text-sm text-muted">
-                        {t("mobile.family.payments.noMethods")}
-                      </Text>
-                    </View>
-                  ) : (
-                    d.paymentMethods.map((m, idx) => (
-                      <Fragment key={m.id}>
-                        {idx > 0 ? <View className="h-px bg-border" /> : null}
-                        <PaymentMethodRow method={m} />
-                      </Fragment>
-                    ))
-                  )}
-                </Card>
-              </Section>
+              <Rise index={5}>
+                <Section
+                  title={t("mobile.family.payments.methods")}
+                  {...(cardsReady
+                    ? {
+                        action: t("mobile.family.payments.manage"),
+                        onAction: () => router.push("/payment-methods"),
+                      }
+                    : {})}
+                >
+                  <Card className="gap-3">
+                    {d.paymentMethods.length === 0 ? (
+                      <View className="flex-row items-center gap-3">
+                        <Icon as={CreditCard} size={20} color="muted" />
+                        <Text className="flex-1 font-body text-sm text-muted">
+                          {t("mobile.family.payments.noMethods")}
+                        </Text>
+                      </View>
+                    ) : (
+                      d.paymentMethods.map((m, idx) => (
+                        <Fragment key={m.id}>
+                          {idx > 0 ? <View className="h-px bg-border" /> : null}
+                          <PaymentMethodRow method={m} />
+                        </Fragment>
+                      ))
+                    )}
+                  </Card>
+                </Section>
+              </Rise>
             ) : null}
+
+            <ProductLockup product="pay" testID="payments.lockup" />
           </Screen>
         );
       }}

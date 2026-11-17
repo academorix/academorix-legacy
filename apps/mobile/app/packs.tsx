@@ -10,9 +10,14 @@ import { Text, View } from "react-native";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { ProductLockup } from "@/components/ui/product-lockup";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
+import { DisplayNum } from "@/components/ui/typography";
+import { heroPressAnimation } from "@/components/ui/press";
+import { useReducedMotion } from "@/lib/motion";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -22,6 +27,9 @@ import { useToast } from "@/lib/toast";
  * validity, which sessions they pay for, the cancellation rule), bought for one child. Buying
  * raises the order's invoice and opens the split-payment sheet (`pay-split`); the credits land
  * in the wallet once it is paid — the server decides price, validity and eligibility.
+ * A poster opens the screen, the packs rise in order, the price is plain integer money (never
+ * animated) and the "Pay by Academorix" lockup closes it. One accent action: with a single pack
+ * its Buy is the accent; with several, each Buy is secondary so none outranks the others.
  */
 
 type T = ReturnType<typeof useI18n>["t"];
@@ -71,6 +79,12 @@ export default function PacksScreen() {
       <QueryState query={q}>
         {(c) => (
           <Screen onRefresh={() => Promise.all([q.refetch(), family.refetch()])}>
+            <HeroPoster
+              testID="packs.poster"
+              index={0}
+              eyebrow={t("mobile.packs.section")}
+              title={t("mobile.packs.title")}
+            />
             {c.packs.length === 0 ? (
               <Empty
                 illustration="empty-inbox"
@@ -92,8 +106,10 @@ export default function PacksScreen() {
                   </ChoiceGroup>
                 ) : null}
                 <Section title={t("mobile.packs.section")}>
-                  {c.packs.map((p) => (
-                    <PackCard key={p.id} pack={p} athleteId={child} />
+                  {c.packs.map((p, i) => (
+                    <Rise key={p.id} index={i + 1}>
+                      <PackCard pack={p} athleteId={child} only={c.packs.length === 1} />
+                    </Rise>
                   ))}
                 </Section>
                 <Text className="px-1 font-body text-xs text-muted">
@@ -105,6 +121,7 @@ export default function PacksScreen() {
                         : t("mobile.packs.late.release"),
                   })}
                 </Text>
+                <ProductLockup product="pay" testID="packs.lockup" />
               </>
             )}
           </Screen>
@@ -114,17 +131,30 @@ export default function PacksScreen() {
   );
 }
 
-function PackCard({ pack, athleteId }: { pack: PackOffer; athleteId: string | null }) {
+function PackCard({
+  pack,
+  athleteId,
+  only,
+}: {
+  pack: PackOffer;
+  athleteId: string | null;
+  only: boolean;
+}) {
   const { t } = useI18n();
+  const reduced = useReducedMotion();
   const { toast } = useToast();
   const buy = useBuyPack();
   const price = formatMoney(money(pack.priceMinor, pack.currency));
   return (
     <Card className="mb-3 gap-3">
       <View className="flex-row items-center gap-3">
-        <Icon as={Ticket} size={20} color="muted" />
+        <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
+          <Icon as={Ticket} size={18} color="muted" />
+        </View>
         <Text className="flex-1 font-heading-semibold text-base text-foreground">{pack.name}</Text>
-        <Pill label={price} tone="neutral" />
+        <DisplayNum testID={`packs.price.${pack.id}`} className="text-2xl">
+          {price}
+        </DisplayNum>
       </View>
       {pack.description ? (
         <Text className="font-body text-sm text-muted">{pack.description}</Text>
@@ -134,8 +164,10 @@ function PackCard({ pack, athleteId }: { pack: PackOffer; athleteId: string | nu
       </Text>
       <Text className="font-body text-xs text-muted">{eligibilityLine(t, pack)}</Text>
       <Button
-        size="sm"
-        variant="primary"
+        testID={`packs.buy.${pack.id}`}
+        size="md"
+        variant={only ? "primary" : "secondary"}
+        animation={heroPressAnimation(reduced)}
         isDisabled={!athleteId || buy.isPending}
         accessibilityLabel={t("mobile.packs.buyA11y", { name: pack.name, price })}
         onPress={() =>

@@ -29,6 +29,8 @@ export interface StripeRowProps {
   accessibilityHint?: string;
   testID: string;
   className?: string;
+  /** More under the row, inside the same stripe (a card's body). Not with `onPress`: a pressable row holds no controls. */
+  children?: ReactNode;
 }
 
 export function StripeRow({
@@ -42,6 +44,7 @@ export function StripeRow({
   accessibilityHint,
   testID,
   className = "",
+  children,
 }: StripeRowProps) {
   const stripe = programme ? PROGRAMMES[programme].solid : "bg-accent";
   const body = (
@@ -75,6 +78,7 @@ export function StripeRow({
         </View>
         {trailing}
       </View>
+      {children ? <View className="gap-3 pb-3 pe-3 ps-5">{children}</View> : null}
     </>
   );
   const shell = `overflow-hidden rounded-lg border border-border bg-surface ${className}`;

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Reads, starts and mutates journey runs through the ORM (locking, forward-only transitions, safe-answer check, draft merge, wire mapping) for every endpoint of the module.
+// Boundary: what journey-runs.service declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   arrivalStepsFor,
   isStepOf,
@@ -21,13 +26,13 @@ import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/core";
 import { LockMode } from "@mikro-orm/core";
 
-import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { can } from "../../../../../../lib/authz";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { JourneyRunRow, type JourneyRun } from "./entities";
-import { getOrm } from "./orm";
-import { coded } from "../../lib/errors";
-import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
+import { JourneyRunRow, type JourneyRun } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { coded } from "../../../../../../lib/errors";
+import type { AnswersWire, DraftWire, JourneyRunWire } from "../../../../wire";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the

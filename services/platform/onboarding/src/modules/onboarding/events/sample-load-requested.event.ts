@@ -1,6 +1,11 @@
+// Academorix file contract:
+// Purpose: Declares the sample-load-requested topic and its v1 payload, which queues the background sample seed for onboarding's own worker.
+// Boundary: what sample-load-requested.event declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
-import type { AuthData } from "../../lib/auth-data";
+import type { AuthData } from "../../../../../../lib/auth-data";
 
 /*
  * onboarding's events.

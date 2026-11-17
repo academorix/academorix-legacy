@@ -11,7 +11,10 @@ import type { ActionContext } from "../../lib/kit/action";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
-import { sampleLoadRequested, type SampleLoadRequestedV1 } from "./events";
+import {
+  sampleLoadRequested,
+  type SampleLoadRequestedV1,
+} from "./src/modules/onboarding/events/sample-load-requested.event";
 import { getOrm } from "./orm";
 
 /*

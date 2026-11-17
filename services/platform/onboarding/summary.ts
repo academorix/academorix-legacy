@@ -6,7 +6,11 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { getOrm } from "./orm";
-import { arrivalStepsOf, findRun, toState } from "./runs";
+import {
+  arrivalStepsOf,
+  findRun,
+  toState,
+} from "./src/modules/onboarding/services/journey-runs.service";
 import { sampleState, type SampleStateWire } from "./sample";
 
 /*

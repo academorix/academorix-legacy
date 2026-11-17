@@ -72,13 +72,5 @@
     "migrations/1_onboarding.up.sql",
     "migrations/2_last_step.up.sql"
   ],
-  "stubs": [],
-  "keptAtRootForTheClient": [
-    "entities.ts",
-    "internal.ts",
-    "sample.ts",
-    "start.ts",
-    "summary.ts",
-    "wire.ts"
-  ]
+  "stubs": []
 }

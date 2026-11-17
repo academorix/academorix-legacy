@@ -205,6 +205,9 @@ async function world(): Promise<World> {
                 : null,
           finishedAt: null,
         });
+        // The tables are linked by a foreign key, but the entities declare no relation, so one flush
+        // would insert the fields before their job: the job goes first (as submit.ts does), then fields.
+        await em.flush();
         if (withFields)
           for (const [key, value, confidence, issue] of PASSPORT)
             em.create(OcrFieldRow, {

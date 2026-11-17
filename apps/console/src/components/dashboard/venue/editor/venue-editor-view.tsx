@@ -50,6 +50,7 @@ import { UnderlayKeepContext, useStoredUnderlay } from "./use-stored-underlay";
 import { usePanels, useElementWidth } from "./use-panels";
 import { useVenueDescribe } from "./use-venue-describe";
 import { useVenueEditor, type VenueEditor } from "./use-venue-editor";
+import { useVenueCrumb } from "../use-venue-crumb";
 
 /*
  * The venue editor (Venue in 3D, step 2; VENUE-3D-REQUIREMENTS E1, E3, E4, E7). Draw a venue to scale: pick a
@@ -79,6 +80,7 @@ export function VenueEditorView() {
   useShellChrome("canvas", wide);
   const navigate = useNavigate();
   const editor = useVenueEditor(venueId);
+  useVenueCrumb(editor.summary?.name);
   const leave = useLeaveGuard(editor.dirty || editor.saveState === "saving");
   const back = `/academy/facilities/venue-bench?venue=${encodeURIComponent(venueId)}`;
 

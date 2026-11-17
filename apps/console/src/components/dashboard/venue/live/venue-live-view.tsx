@@ -54,6 +54,7 @@ import {
 } from "./live-state";
 import { LAST_VENUE_KEY, QUALITY_KEY, VIEW_KEY } from "./store";
 import { useOnline, useStored } from "./use-stored";
+import { useVenueCrumb } from "../use-venue-crumb";
 
 /*
  * The live Venue page (Venue in 3D; VENUE-3D-REQUIREMENTS S1, G7, G8, L1 to L3): the venue as a plan or in
@@ -292,6 +293,7 @@ export function VenueLiveView() {
   }, [selected]);
 
   const surfaceTitle = t("console.venue.surface", { venue: summary?.name ?? "" });
+  useVenueCrumb(summary?.name);
   // Offline, queries pause and never error (L3): a paused fetch or a browser that says offline is stale too.
   const online = useOnline();
   const offline = !online || live.fetchStatus === "paused";

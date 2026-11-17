@@ -6683,7 +6683,7 @@
   "oversight.standards.compare.action": "مقارنة الإصدارات",
   "oversight.standards.compare.changedOnly": "المتغيّر فقط",
   "oversight.standards.compare.from": "من",
-  "oversight.standards.compare.intro": "إصداران من الحزمة جنبًا إلى جنب: ما تغيّر في النقاط والبوابة والتجديد. للقراءة فقط؛ يُجرى التغيير من صفحة المعيار نفسه.",
+  "oversight.standards.compare.intro": "نسختان من الحزمة جنبًا إلى جنب: ما تغيّر في النقاط والبوابة والتجديد والمهلة وما يُقاس ومن يتحقق منه. للقراءة فقط",
   "oversight.standards.compare.noChanges": "الإصداران متطابقان.",
   "oversight.standards.compare.none": "غير موجود في هذا الإصدار",
   "oversight.standards.compare.pillar": "الركيزة",
@@ -7564,5 +7564,12 @@
   "oversight.alerts.rules.preview.change.more": "ستُطلق هذه القيمة تنبيهات أكثر.",
   "oversight.alerts.rules.preview.change.fewer": "ستُطلق هذه القيمة تنبيهات أقل.",
   "oversight.alerts.rules.preview.change.same": "ستُطلق هذه القيمة عددًا مماثلًا من التنبيهات.",
-  "oversight.alerts.rules.audit": "يسري أي تغيير محفوظ من التشغيل الليلي التالي في {time}. لا يُغلق أي تنبيه مفتوح ولا يتغير. ويُسجَّل التغيير في سجل التدقيق."
+  "oversight.alerts.rules.audit": "يسري أي تغيير محفوظ من التشغيل الليلي التالي في {time}. لا يُغلق أي تنبيه مفتوح ولا يتغير. ويُسجَّل التغيير في سجل التدقيق.",
+  "oversight.standards.compare.differs": "تغيّر: {fields}",
+  "oversight.standards.compare.field.weight": "النقاط",
+  "oversight.standards.compare.field.gate": "البوابة",
+  "oversight.standards.compare.field.renewal": "التجديد",
+  "oversight.standards.compare.field.grace": "المهلة",
+  "oversight.standards.compare.field.measure": "ما يُقاس",
+  "oversight.standards.compare.field.verifiers": "من يتحقق"
 }

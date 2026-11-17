@@ -6683,7 +6683,7 @@
   "oversight.standards.compare.action": "Compare versions",
   "oversight.standards.compare.changedOnly": "Changed only",
   "oversight.standards.compare.from": "From",
-  "oversight.standards.compare.intro": "Two versions of the pack side by side: what changed in points, gate and renewal. Read only; a change is made from the standard's own page.",
+  "oversight.standards.compare.intro": "Two versions of the pack side by side: what changed in points, gate, renewal, grace, what is measured and who verifies it. Read only",
   "oversight.standards.compare.noChanges": "The two versions are the same.",
   "oversight.standards.compare.none": "Not in this version",
   "oversight.standards.compare.pillar": "Pillar",
@@ -7564,5 +7564,12 @@
   "oversight.alerts.rules.preview.change.more": "This value would raise more alerts.",
   "oversight.alerts.rules.preview.change.fewer": "This value would raise fewer alerts.",
   "oversight.alerts.rules.preview.change.same": "This value would raise about the same number of alerts.",
-  "oversight.alerts.rules.audit": "A saved change counts from the next nightly run at {time}. No alert that is already open is closed or changed. The change is written to the audit log."
+  "oversight.alerts.rules.audit": "A saved change counts from the next nightly run at {time}. No alert that is already open is closed or changed. The change is written to the audit log.",
+  "oversight.standards.compare.differs": "Changed: {fields}",
+  "oversight.standards.compare.field.weight": "points",
+  "oversight.standards.compare.field.gate": "gate",
+  "oversight.standards.compare.field.renewal": "renewal",
+  "oversight.standards.compare.field.grace": "grace",
+  "oversight.standards.compare.field.measure": "what is measured",
+  "oversight.standards.compare.field.verifiers": "who verifies"
 }

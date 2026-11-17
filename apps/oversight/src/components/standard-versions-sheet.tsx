@@ -1,5 +1,6 @@
 import type {
   StandardPackCard,
+  TextRef,
   StandardPackComparison,
   StandardVersionRow,
   VersionPair,
@@ -15,19 +16,22 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ChangedChip, PackStatusChip, useStandardWords } from "@/components/standards-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useTextRef } from "@/lib/text-ref";
 
 /*
  * Compare versions (board CcStandards, the button beside the title): the version in force and the
  * draft of the next one side by side, standard by standard. What differs in points, gate or
- * renewal is marked in words as well as in weight (a "Changed" chip and "was ... now ..."), never
- * by colour alone; "Changed only" narrows the table to those rows. Read only: a change is made
+ * renewal, grace, measure or verifier is marked in words as well as in weight (a "Changed" chip, the
+ * fields that differ named under it, and "was ... now ..."), never by colour alone; "Changed only"
+ * narrows the table to those rows. Read only: a change is made
  * from the standard's own page, and nothing here counts children.
  */
 
 /** "was" and "now" of one field; one value alone when the two versions agree. */
 function Pair<T>({ pair, show }: { pair: VersionPair<T>; show: (value: T | null) => string }) {
   const { t } = useI18n();
-  if (pair.from === pair.to) return <>{show(pair.to)}</>;
+  // A pair of lists or sentences is the same when its parts are, not when it is the same object.
+  if (JSON.stringify(pair.from) === JSON.stringify(pair.to)) return <>{show(pair.to)}</>;
   return (
     <span className="block">
       <span className="block">{show(pair.to)}</span>
@@ -61,8 +65,9 @@ function VersionHead({ card, side }: { card: StandardPackCard; side: "from" | "t
 
 function Comparison({ view }: { view: StandardPackComparison }) {
   const { t } = useI18n();
-  const { n } = useFmt();
+  const { n, list } = useFmt();
   const words = useStandardWords();
+  const sentence = useTextRef();
   const [changedOnly, setChangedOnly] = useState(true);
   const num = (v: number | null) => (v === null ? t("oversight.standards.compare.none") : n(v));
   const gate = (v: boolean | null) =>
@@ -71,6 +76,10 @@ function Comparison({ view }: { view: StandardPackComparison }) {
       : v
         ? t("oversight.standards.gate.yes")
         : t("oversight.standards.gate.no");
+  const grace = (v: "keep" | "none" | null) =>
+    v === null ? t("oversight.standards.compare.none") : t(`oversight.standards.grace.${v}`);
+  const measure = (v: TextRef | null) =>
+    v === null ? t("oversight.standards.compare.none") : sentence("oversight.standards.", v);
   const rows = changedOnly ? view.rows.filter((r) => r.changed) : view.rows;
   const columns: SummaryColumn<StandardVersionRow>[] = [
     {
@@ -86,6 +95,13 @@ function Comparison({ view }: { view: StandardPackComparison }) {
           <span className="block text-xs font-normal text-muted">
             {t(`oversight.pillar.${r.pillar}`)}
           </span>
+          {r.differs.length ? (
+            <span className="block text-xs font-normal text-muted">
+              {t("oversight.standards.compare.differs", {
+                fields: list(r.differs.map((f) => t(`oversight.standards.compare.field.${f}`))),
+              })}
+            </span>
+          ) : null}
         </span>
       ),
     },
@@ -107,6 +123,34 @@ function Comparison({ view }: { view: StandardPackComparison }) {
         <Pair
           pair={r.renewal}
           show={(v) => (v === null ? t("oversight.standards.compare.none") : words.renewal(v))}
+        />
+      ),
+    },
+    {
+      id: "grace",
+      header: t("oversight.standards.fact.grace"),
+      cell: (r) => <Pair pair={r.grace} show={grace} />,
+    },
+    {
+      id: "measure",
+      header: t("oversight.standards.fact.measure"),
+      cell: (r) => (
+        <span className="block min-w-48">
+          <Pair pair={r.measure} show={measure} />
+        </span>
+      ),
+    },
+    {
+      id: "verifiers",
+      header: t("oversight.standards.col.verifier"),
+      cell: (r) => (
+        <Pair
+          pair={r.verifiers}
+          show={(v) =>
+            v === null || v.length === 0
+              ? t("oversight.standards.compare.none")
+              : words.verifiers(v)
+          }
         />
       ),
     },
@@ -189,7 +233,7 @@ function Comparison({ view }: { view: StandardPackComparison }) {
           caption={t("oversight.standards.compare.title")}
           columns={columns}
           getRowId={(r) => r.key}
-          minWidth={640}
+          minWidth={1080}
           rows={rows}
         />
       ) : (

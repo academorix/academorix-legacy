@@ -74,7 +74,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Builds a test academy with teams, athletes and a competition draft that this and other services' tests share."
     },
     {

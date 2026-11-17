@@ -37,6 +37,7 @@ put("store.ts", 'import { getOrm } from "./orm";\nexport const s = getOrm;\n');
 put("settings-definitions.ts");
 put("wire.ts", "export type W = 1;\n");
 put("test-world.ts");
+put("fake-things.ts");
 put("api.test.ts");
 put("rules.test.ts");
 put("orphan.test.ts");
@@ -75,7 +76,8 @@ test("the draft keeps Encore's resource files and migrations, and covers every o
   assert.equal(to["api-reports.ts"], "src/modules/demo/queries/reports.query.ts");
   assert.equal(to["wire.ts"], "src/contracts/types/wire.type.ts");
   assert.equal(to["settings-definitions.ts"], "src/modules/demo/demo.settings.ts");
-  assert.equal(to["test-world.ts"], "src/contracts/testing/test-world.testing.ts");
+  assert.equal(to["test-world.ts"], "src/contracts/testing/test-world.ts"); // keeps the name the lint rule exempts
+  assert.equal(to["fake-things.ts"], "src/contracts/testing/fake-things.testing.ts");
   assert.ok(validateMap(dir, map) instanceof Map);
 });
 

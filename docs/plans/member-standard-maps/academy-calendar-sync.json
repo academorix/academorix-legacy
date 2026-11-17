@@ -85,7 +85,7 @@
     },
     {
       "from": "test-recordings.ts",
-      "to": "src/contracts/testing/test-recordings.testing.ts",
+      "to": "src/contracts/testing/test-recordings.ts",
       "purpose": "Re-exports the recorded provider payloads for tests."
     },
     {

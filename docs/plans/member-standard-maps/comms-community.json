@@ -235,7 +235,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Test world for community: the care world plus the athlete facts community keeps, fed through people.athlete-updated, tests only."
     },
     {

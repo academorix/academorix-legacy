@@ -19,6 +19,13 @@ const STAY =
   /^(encore\.service\.ts|service\.declaration\.ts|field-classes\.ts|db\.ts|cache\.ts|orm\.ts|audit-publish\.ts|support-recorder\.ts|erasure\.ts|migrations\/.*)$/;
 const DOCS =
   /^(README\.md|AGENTS\.md|CHANGELOG\.md|package\.json|tsconfig\.json|turbo\.jsonc|runway\.yaml|figentra\.yaml|\.gitignore)$/;
+/** Test helper file names the services lint rule (no-restricted-imports in .oxlintrc.jsonc) exempts; they keep their name when they move. */
+const EXEMPT_HELPERS = new Set([
+  "test-world.ts",
+  "testing.ts",
+  "test-fixtures.ts",
+  "test-recordings.ts",
+]);
 const TEST = /\.(test|spec)\.[cm]?tsx?$/;
 const ENDPOINT =
   /(?:^|\n)\s*(?:export\s+)?(?:const|let)\s+\w+\s*=\s*api(?:\.(?:raw|streamIn|streamOut|streamInOut))?\s*(?:<[^(]*>)?\s*\(/;
@@ -99,7 +106,11 @@ export function proposeMap(unitDir, service) {
         .replace(/^api(-|$)/, ""),
     );
     if (!stem) stem = kebab(module);
+    const name = rel.split("/").pop();
     if (c.kind === "settings") place(rel, `${base}/${module}.settings.ts`);
+    // The lint rule that keeps test helpers out of production code exempts these file names, so a renamed helper would fail it.
+    else if (c.kind === "testing" && EXEMPT_HELPERS.has(name))
+      place(rel, `src/contracts/testing/${name}`);
     else place(rel, `${base}/${c.folder}/${stem}.${c.kind}.ts`.replace(`${base}/../`, "src/"));
   }
   for (const rel of code.filter((f) => TEST.test(f))) {

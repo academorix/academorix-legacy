@@ -276,7 +276,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "The testing world that builds an academy with a coached fixture, families, consents and a skills team for this service's tests and the assistant's."
     },
     {

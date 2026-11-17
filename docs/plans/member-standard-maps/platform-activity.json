@@ -1,6 +1,9 @@
 {
   "service": "platform/activity",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "activity",
@@ -67,7 +70,7 @@
     },
     {
       "from": "test-world.ts",
-      "to": "src/contracts/testing/test-world.testing.ts",
+      "to": "src/contracts/testing/test-world.ts",
       "purpose": "Builds the small academy (owner, admin, coach with real members and iam grants) that this service's tests run against."
     },
     {

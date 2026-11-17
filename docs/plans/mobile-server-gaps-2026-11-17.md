@@ -44,6 +44,6 @@ each one is named so the finding can be read in full (`git show -s <commit>`).
 - `FinanceSetup.branches` is not narrowed to the caller's own scopes (a refusal shows inline).
 - `PbSuggestionView` has no `appliedAt`; the app uses equality with `from` and the card value.
 - `useAttributeSuggestions` has no `enabled` option (the app gates it by mounting).
-- `VideoIdentities.roster` sends non-consented children's names to the client, which filters them out (the console uses it too): consider trimming server side.
+- `VideoIdentities.roster` sends non-consented children's names to the client, which filters them out (the console uses it too): consider trimming server side. The video board's frame 1 shows a dimmed row with that child's name ("No video analysis consent, can't be picked"); the app shows only a count of those left out, never who, until the design lane confirms the name may show.
 - `pickup.code.<code>` and `pickup.cancel.<code>` test ids end in the code value (documented in spec 050); a pickup code has no id of its own.
 - Page-based reads: the notes feed returns `nextCursor` but the hook gives only the first page.

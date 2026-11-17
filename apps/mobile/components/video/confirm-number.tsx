@@ -48,6 +48,9 @@ export function ConfirmNumber({
       ? x.suggestedAthleteId
       : null;
   const [pick, setPick] = useState<string | null>(suggested);
+  const pickedName = data.roster.find((r) => r.athleteId === pick)?.name ?? null;
+  // The board's line under the picker: what the analysis read and how sure it was, as a share of 100.
+  const score = Math.round(Math.max(0, Math.min(1, x.numberConfidence)) * 100);
   const save = async () => {
     if (!pick) return;
     try {
@@ -57,11 +60,19 @@ export function ConfirmNumber({
       toastFailure(toast, t("mobile.video.confirm.failed"), e);
     }
   };
+  const label = pickedName
+    ? t("mobile.video.confirm.actionNamed", { name: pickedName })
+    : t("mobile.video.confirm.action");
   return (
     <View testID={`video.confirm.${x.trackId}`} className="gap-3">
       {x.suggestedName && suggested ? (
         <Text className="font-body text-sm text-muted">
           {t("mobile.video.confirm.suggested", { name: x.suggestedName })}
+        </Text>
+      ) : null}
+      {x.shirtNumber !== null && x.numberConfidence > 0 ? (
+        <Text className="font-body text-sm text-foreground">
+          {t("mobile.video.confirm.read", { number: x.shirtNumber, score })}
         </Text>
       ) : null}
       <SearchableSelect
@@ -77,19 +88,18 @@ export function ConfirmNumber({
           {t("mobile.video.confirm.noConsent", { count: data.notConsented })}
         </Text>
       ) : null}
+      <Text className="font-body text-xs text-muted">{t("mobile.video.confirm.byNumber")}</Text>
       <View className="flex-row">
         <Button
           variant="secondary"
           testID={`video.confirm.save.${x.trackId}`}
           isDisabled={!pick || set.isPending}
-          accessibilityLabel={t("mobile.video.confirm.action")}
+          accessibilityLabel={label}
           onPress={() => void save()}
           className="min-h-11"
         >
           {set.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {t("mobile.video.confirm.action")}
-          </Button.Label>
+          <Button.Label className="font-body-semibold">{label}</Button.Label>
         </Button>
       </View>
     </View>

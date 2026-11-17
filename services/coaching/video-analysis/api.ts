@@ -23,6 +23,7 @@ import {
   runnerValue,
   NOT_FOUND,
 } from "./access";
+import { allowanceFor } from "./allowance";
 import { recordAudit } from "./audit-publish";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
@@ -347,7 +348,19 @@ export const cancelMatchAnalysis = api(
         if (m.status !== "processing")
           throw APIError.failedPrecondition("Only an analysis that is running can be cancelled");
         await cancelOpenBatchJobs(a.tenantID, m.id);
-        // Runs that are not on Batch (the local runners) have no process to end: close them here.
+        // Runs that are not on Batch (the local runners) have no process to end: give their videos
+        // back (the fake is never metered) and close them here.
+        const local = await withTenant(await getOrm(), a, (em) =>
+          em.find(VideoJobRow, {
+            matchId: m.id as never,
+            status: { $in: ["queued", "running"] },
+            runner: { $ne: "batch" },
+          }),
+        );
+        for (const j of local)
+          await allowanceFor(j.runner)
+            .release(a, j.id as string, "cancelled")
+            .catch(() => undefined);
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeUpdate(
             VideoJobRow,

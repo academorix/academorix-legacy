@@ -1,0 +1,801 @@
+// Reads and checks `service.declaration.ts`. The file is READ with the TypeScript parser and never
+// run: only literals are accepted (strings, template literals without `${}`, numbers, booleans,
+// null, arrays, objects), so a function, a variable or a call inside the declaration is a refusal
+// (G8). Encore sees a harmless file with no resource in it.
+import { createHash } from "node:crypto";
+import { posix } from "node:path";
+import { finding } from "../findings.mjs";
+import {
+  ACTION_KEYS,
+  FORBIDDEN_REQUEST_FIELDS,
+  GENERATOR_VERSION,
+  GLOBAL_TYPES,
+  HTTP_KEYS,
+  HTTP_METHODS,
+  IMPERSONATION_TOKEN,
+  MIDDLEWARES,
+  QUERY_KEYS,
+  RECORDERS,
+  TOP_KEYS,
+  WRITE_METHODS,
+} from "./registry.mjs";
+
+export const CHECK = "gen-service";
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const API_CALLEES = new Set(["api", "api.raw", "api.streamIn", "api.streamOut", "api.streamInOut"]);
+const WRAPPERS = { defineQuery: "query", defineAction: "action" };
+
+/** One refusal, as a finding (blocking: the generator itself refuses to write). */
+export function refusal(rule, file, line, message, fix = null) {
+  return finding({
+    check: CHECK,
+    rule,
+    severity: "error",
+    path: file,
+    line: line ?? null,
+    message,
+    fix,
+    blocking: true,
+  });
+}
+
+// ---- canonical form and hash ---------------------------------------------------------------
+
+/** JSON with sorted keys and no spaces: the same declaration always gives the same text. */
+export function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object")
+    return `{${Object.keys(value)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(value ?? null);
+}
+
+/** First 16 hex of sha256(canonical JSON + the generator version): the stamp in every header. */
+export function declarationHash(value) {
+  return createHash("sha256")
+    .update(canonicalJson(value) + GENERATOR_VERSION)
+    .digest("hex")
+    .slice(0, 16);
+}
+
+// ---- reading the literal -------------------------------------------------------------------
+
+/**
+ * Parse the declaration source. Returns `{ value, locs, findings }`: `value` is the plain object
+ * (null when the file has no `export const declaration = defineService({...})` or holds a
+ * non-literal), `locs` maps a dotted path ("endpoints.2.http") to a 1-based line.
+ */
+export function parseDeclaration(ts, text, file) {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const findings = [];
+  const locs = new Map();
+  const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const bad = (node, why) =>
+    findings.push(
+      refusal(
+        "G8",
+        file,
+        lineOf(node),
+        `the declaration holds ${why}; only literals are allowed (it is read, never run)`,
+        "write the value out as a string, number, boolean, null, array or object",
+      ),
+    );
+
+  let init = null;
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    if (!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    for (const d of st.declarationList.declarations)
+      if (ts.isIdentifier(d.name) && d.name.text === "declaration" && d.initializer)
+        init = d.initializer;
+  }
+  const call = init && unwrap(ts, init);
+  if (
+    !call ||
+    !ts.isCallExpression(call) ||
+    !ts.isIdentifier(call.expression) ||
+    call.expression.text !== "defineService" ||
+    call.arguments.length !== 1
+  ) {
+    findings.push(
+      refusal(
+        "G8",
+        file,
+        init ? lineOf(init) : 1,
+        "the file must hold `export const declaration = defineService({...})`",
+      ),
+    );
+    return { value: null, locs, findings };
+  }
+
+  function evalNode(node, path, inEndpoints = false) {
+    locs.set(path, lineOf(node));
+    const n = unwrap(ts, node);
+    switch (n.kind) {
+      case ts.SyntaxKind.StringLiteral:
+      case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
+        return n.text;
+      case ts.SyntaxKind.NumericLiteral:
+        return Number(n.text);
+      case ts.SyntaxKind.TrueKeyword:
+        return true;
+      case ts.SyntaxKind.FalseKeyword:
+        return false;
+      case ts.SyntaxKind.NullKeyword:
+        return null;
+      case ts.SyntaxKind.PrefixUnaryExpression:
+        if (n.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(n.operand))
+          return -Number(n.operand.text);
+        break;
+      case ts.SyntaxKind.ArrayLiteralExpression:
+        return n.elements.map((el, i) => {
+          if (ts.isSpreadElement(el)) return bad(el, "a spread");
+          return evalNode(el, `${path}.${i}`, inEndpoints);
+        });
+      case ts.SyntaxKind.ObjectLiteralExpression: {
+        const out = {};
+        for (const p of n.properties) {
+          if (!ts.isPropertyAssignment(p)) {
+            bad(
+              p,
+              ts.isShorthandPropertyAssignment(p) ? "a shorthand property" : "a spread or method",
+            );
+            continue;
+          }
+          const k = p.name;
+          const key =
+            ts.isIdentifier(k) || ts.isStringLiteral(k) || ts.isNumericLiteral(k) ? k.text : null;
+          if (key === null) {
+            bad(p, "a computed key");
+            continue;
+          }
+          if (key in out) {
+            findings.push(refusal("shape", file, lineOf(p), `the key "${key}" appears twice`));
+            continue;
+          }
+          out[key] = evalNode(p.initializer, `${path}.${key}`);
+        }
+        return out;
+      }
+      case ts.SyntaxKind.CallExpression:
+        // The one call allowed: `defineQuery({...})` / `defineAction({...})` as an endpoint.
+        if (
+          inEndpoints &&
+          ts.isIdentifier(n.expression) &&
+          n.expression.text in WRAPPERS &&
+          n.arguments.length === 1
+        ) {
+          const v = evalNode(n.arguments[0], path);
+          const kind = WRAPPERS[n.expression.text];
+          if (v && typeof v === "object" && !Array.isArray(v)) {
+            if ("kind" in v && v.kind !== kind)
+              findings.push(
+                refusal("shape", file, lineOf(n), `${n.expression.text}() with kind "${v.kind}"`),
+              );
+            return { kind, ...v };
+          }
+          return v;
+        }
+        break;
+      default:
+    }
+    return bad(n, `${ts.SyntaxKind[n.kind]}`);
+  }
+
+  const arg = call.arguments[0];
+  if (!ts.isObjectLiteralExpression(unwrap(ts, arg))) {
+    bad(arg, "something other than an object");
+    return { value: null, locs, findings };
+  }
+  // `endpoints` elements may be wrapped; evaluate the object, treating that array specially.
+  const obj = unwrap(ts, arg);
+  const value = {};
+  for (const p of obj.properties) {
+    if (!ts.isPropertyAssignment(p)) {
+      bad(p, "a shorthand property, spread or method");
+      continue;
+    }
+    const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : null;
+    if (key === null) {
+      bad(p, "a computed key");
+      continue;
+    }
+    if (key in value) {
+      findings.push(refusal("shape", file, lineOf(p), `the key "${key}" appears twice`));
+      continue;
+    }
+    value[key] = evalNode(p.initializer, key, key === "endpoints");
+  }
+  locs.set("", lineOf(call));
+  return { value: findings.length ? null : value, locs, findings };
+}
+
+function unwrap(ts, node) {
+  let n = node;
+  while (
+    ts.isParenthesizedExpression(n) ||
+    ts.isAsExpression(n) ||
+    ts.isSatisfiesExpression?.(n) ||
+    ts.isTypeAssertionExpression(n)
+  )
+    n = n.expression;
+  return n;
+}
+
+// ---- exports of a source file (G3 entities, G9 handlers) ------------------------------------
+
+/** `{ names, star }`: the names a file exports directly; `star` when it re-exports with `*`. */
+export function exportsOf(ts, text, file = "x.ts") {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const names = new Set();
+  let star = false;
+  const exported = (st) => st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  for (const st of sf.statements) {
+    if ((ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st)) && exported(st) && st.name)
+      names.add(st.name.text);
+    else if (ts.isVariableStatement(st) && exported(st)) {
+      for (const d of st.declarationList.declarations)
+        if (ts.isIdentifier(d.name)) names.add(d.name.text);
+    } else if (ts.isExportDeclaration(st) && !st.isTypeOnly) {
+      if (!st.exportClause) star = true;
+      else if (ts.isNamedExports(st.exportClause))
+        for (const el of st.exportClause.elements) if (!el.isTypeOnly) names.add(el.name.text);
+    }
+  }
+  return { names, star };
+}
+
+/** Every `api(...)` export of a file: `[{ name, line }]` (`<anonymous>` when not assigned). */
+export function apiExports(ts, text, file = "x.ts") {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const out = [];
+  const calleeName = (e) =>
+    ts.isIdentifier(e)
+      ? e.text
+      : ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression)
+        ? `${e.expression.text}.${e.name.text}`
+        : null;
+  (function walk(n) {
+    if (ts.isCallExpression(n) && API_CALLEES.has(calleeName(n.expression))) {
+      const p = n.parent;
+      out.push({
+        name:
+          p && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name) ? p.name.text : "<anonymous>",
+        line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1,
+      });
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+
+// ---- type text: identifiers and fields ------------------------------------------------------
+
+/** Parse a type text; `{ ok, names, fields }` (type names used, property names written in it). */
+export function readTypeText(ts, text) {
+  const sf = ts.createSourceFile("t.ts", `type T = ${text};`, ts.ScriptTarget.Latest, true);
+  const ok = !(sf.parseDiagnostics ?? []).length && sf.statements.length === 1;
+  const names = new Set();
+  const bound = new Set();
+  const fields = new Set();
+  const leftmost = (q) => (ts.isIdentifier(q) ? q.text : leftmost(q.left));
+  (function walk(n) {
+    if (ts.isTypeReferenceNode(n)) names.add(leftmost(n.typeName));
+    else if (ts.isTypeQueryNode(n)) names.add(leftmost(n.exprName));
+    else if (ts.isTypeParameterDeclaration(n)) bound.add(n.name.text);
+    else if (
+      ts.isPropertySignature(n) &&
+      n.name &&
+      (ts.isIdentifier(n.name) || ts.isStringLiteral(n.name))
+    )
+      fields.add(n.name.text);
+    ts.forEachChild(n, walk);
+  })(sf);
+  for (const b of bound) names.delete(b);
+  return { ok, names, fields };
+}
+
+// ---- the checks that read the declaration alone (G1 to G6, G8, G10, G12) --------------------
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v !== "";
+const normPath = (p) => p.replace(/:[A-Za-z_]\w*/g, ":");
+
+/**
+ * Check the declaration. `ctx` = `{ ts, file, locs, entities }`: `entities` is the Set of names
+ * `./entities` exports, or null when there is no such file. Returns findings (all errors).
+ */
+export function validateDeclaration(d, ctx) {
+  const { ts, file, locs } = ctx;
+  const out = [];
+  const at = (path) => {
+    for (let p = path; ; p = p.slice(0, Math.max(0, p.lastIndexOf(".")))) {
+      if (locs.has(p)) return locs.get(p);
+      if (!p) return null;
+    }
+  };
+  const no = (rule, path, message, fix = null) =>
+    out.push(refusal(rule, file, at(path), message, fix));
+
+  if (!isObj(d)) {
+    no("shape", "", "the declaration is not an object");
+    return out;
+  }
+  for (const k of Object.keys(d))
+    if (!TOP_KEYS.includes(k))
+      no(
+        "G12",
+        k,
+        `unknown key "${k}": a Service option other than middlewares, a keyspace pattern or a migrations path cannot be declared`,
+        "the generator writes only what the declaration shape names",
+      );
+  if (!isStr(d.name) || !IDENT.test(d.name.replace(/-/g, "_")))
+    no("shape", "name", "name must be a non-empty word (the Encore service name)");
+  if (!isStr(d.summary)) no("shape", "summary", "summary must be the service's doc comment text");
+  else if (d.summary.includes("*/")) no("shape", "summary", "summary must not contain */");
+
+  // middlewares (G3)
+  if (!Array.isArray(d.middlewares)) no("shape", "middlewares", "middlewares must be a list");
+  else {
+    const seen = new Set();
+    d.middlewares.forEach((m, i) => {
+      if (typeof m !== "string" || !(m in MIDDLEWARES)) {
+        const guardForm = typeof m === "string" && m.startsWith("impersonationGuard");
+        no(
+          "G3",
+          `middlewares.${i}`,
+          guardForm
+            ? `"${m}": impersonationGuard is written only as "${IMPERSONATION_TOKEN}", which comes with the support-recorder.ts the generator writes`
+            : `unknown middleware ${JSON.stringify(m)}; known: ${Object.keys(MIDDLEWARES).join(", ")}`,
+        );
+      } else if (seen.has(m)) no("G3", `middlewares.${i}`, `middleware "${m}" appears twice`);
+      seen.add(m);
+    });
+  }
+
+  // database, idempotency, audit, erasure
+  const needsDb = Array.isArray(d.endpoints) && d.endpoints.length > 0;
+  if (d.database !== undefined) {
+    const db = d.database;
+    if (!isObj(db)) no("shape", "database", "database must be an object");
+    else {
+      for (const k of Object.keys(db))
+        if (!["name", "migrations", "entities"].includes(k))
+          no("G12", `database.${k}`, `database.${k} cannot be declared`);
+      if (!isStr(db.name)) no("shape", "database.name", "database.name must be a string literal");
+      if (db.migrations !== "./migrations")
+        no(
+          "G12",
+          "database.migrations",
+          `migrations must be "./migrations" (found ${JSON.stringify(db.migrations)})`,
+        );
+      if (!Array.isArray(db.entities) || db.entities.some((e) => !isStr(e) || !IDENT.test(e)))
+        no("shape", "database.entities", "database.entities must be a list of entity class names");
+      else
+        db.entities.forEach((e, i) => {
+          if (ctx.entities === null)
+            no("G3", `database.entities.${i}`, `entity ${e}: ./entities.ts does not exist`);
+          else if (!ctx.entities.has(e))
+            no(
+              "G3",
+              `database.entities.${i}`,
+              `unknown entity ${e}: ./entities does not export it`,
+            );
+        });
+    }
+  }
+  if (d.idempotency !== undefined) {
+    const idem = d.idempotency;
+    if (!isObj(idem)) no("shape", "idempotency", "idempotency must be an object");
+    else {
+      for (const k of Object.keys(idem))
+        if (!["keyspace", "hours"].includes(k))
+          no(
+            "G12",
+            `idempotency.${k}`,
+            k === "pattern" || k === "keyPattern"
+              ? "a keyspace pattern cannot be declared: it is <name>/idem/:tenant/:op/:key, and a changed pattern would run a retried write twice"
+              : `idempotency.${k} cannot be declared`,
+          );
+      if (idem.keyspace !== "idempotencyStore")
+        no("shape", "idempotency.keyspace", 'idempotency.keyspace must be "idempotencyStore"');
+      if (!Number.isInteger(idem.hours) || idem.hours < 1)
+        no("shape", "idempotency.hours", "idempotency.hours must be a positive integer");
+    }
+  }
+  if (d.audit !== undefined) {
+    if (!isObj(d.audit) || !Array.isArray(d.audit.recorders))
+      no("shape", "audit", "audit must be { recorders: [...] }");
+    else
+      d.audit.recorders.forEach((r, i) => {
+        if (!RECORDERS.includes(r))
+          no("shape", `audit.recorders.${i}`, `unknown recorder ${JSON.stringify(r)}`);
+      });
+  }
+  if (d.erasure !== undefined) {
+    const e = d.erasure;
+    if (!isObj(e) || !["standard", "hand"].includes(e.mode))
+      no("shape", "erasure", 'erasure must be { mode: "standard", summary } or { mode: "hand" }');
+    else if (e.mode === "standard" && (!isStr(e.summary) || e.summary.includes("*/")))
+      no("shape", "erasure.summary", "erasure.summary must be the block comment text");
+  }
+
+  // resources and generated resources
+  if (d.resources !== undefined) {
+    if (!isObj(d.resources) || Object.keys(d.resources).some((k) => k !== "topics"))
+      no("shape", "resources", "resources may only hold topics");
+    else
+      (d.resources.topics ?? []).forEach((t, i) =>
+        checkRef(
+          `resources.topics.${i}`,
+          t,
+          ["name", "export", "file"],
+          ["name", "export", "file"],
+        ),
+      );
+  }
+  function checkRef(path, o, keys, required) {
+    if (!isObj(o)) return no("shape", path, "expected an object");
+    for (const k of Object.keys(o))
+      if (!keys.includes(k)) no("shape", `${path}.${k}`, `unknown key "${k}"`);
+    for (const k of required)
+      if (!isStr(o[k])) no("shape", `${path}.${k}`, `${k} must be a non-empty string`);
+    if (isStr(o.export) && !IDENT.test(o.export))
+      no("shape", `${path}.export`, `${o.export} is not an identifier`);
+    if (isStr(o.file) && !o.file.startsWith("."))
+      no("shape", `${path}.file`, `file must be a relative path (./name)`);
+  }
+  if (d.generated !== undefined) {
+    const g = d.generated;
+    if (!isObj(g) || Object.keys(g).some((k) => !["topics", "subscriptions", "crons"].includes(k)))
+      no("shape", "generated", "generated may hold topics, subscriptions and crons");
+    else {
+      (g.topics ?? []).forEach((t, i) => {
+        checkRef(
+          `generated.topics.${i}`,
+          t,
+          ["name", "export", "payload", "typeImports", "delivery"],
+          ["name", "export", "payload"],
+        );
+        checkTypeImports(`generated.topics.${i}.typeImports`, t.typeImports ?? []);
+      });
+      (g.subscriptions ?? []).forEach((s, i) => {
+        const p = `generated.subscriptions.${i}`;
+        if (!isObj(s)) return no("shape", p, "expected an object");
+        for (const k of Object.keys(s))
+          if (!["name", "export", "topic", "handler", "ackDeadline", "maxConcurrency"].includes(k))
+            no("shape", `${p}.${k}`, `unknown key "${k}"`);
+        if (!isStr(s.name) || !isStr(s.export)) no("shape", p, "name and export are required");
+        checkRef(`${p}.topic`, s.topic, ["export", "file"], ["export", "file"]);
+        checkRef(`${p}.handler`, s.handler, ["export", "file"], ["export", "file"]);
+      });
+      (g.crons ?? []).forEach((c, i) => {
+        const p = `generated.crons.${i}`;
+        if (!isObj(c)) return no("shape", p, "expected an object");
+        for (const k of Object.keys(c))
+          if (!["name", "export", "title", "every", "schedule", "endpoint"].includes(k))
+            no("shape", `${p}.${k}`, `unknown key "${k}"`);
+        if (!isStr(c.name) || !isStr(c.export) || !isStr(c.title))
+          no("shape", p, "name, export and title are required");
+        if (isStr(c.every) === isStr(c.schedule))
+          no("shape", p, "a cron job has exactly one of every and schedule");
+        checkRef(`${p}.endpoint`, c.endpoint, ["export", "file"], ["export", "file"]);
+      });
+    }
+  }
+  function checkTypeImports(path, list) {
+    if (!Array.isArray(list)) return no("shape", path, "typeImports must be a list");
+    list.forEach((t, i) => {
+      if (
+        !isObj(t) ||
+        !isStr(t.from) ||
+        !Array.isArray(t.names) ||
+        t.names.some((n) => !IDENT.test(n))
+      )
+        no("shape", `${path}.${i}`, "a type import is { from, names: [...] }");
+    });
+  }
+
+  // endpoints
+  if (!Array.isArray(d.endpoints)) no("shape", "endpoints", "endpoints must be a list");
+  const names = new Map();
+  const routes = new Map();
+  let hasAction = false;
+  (Array.isArray(d.endpoints) ? d.endpoints : []).forEach((e, i) => {
+    const p = `endpoints.${i}`;
+    if (!isObj(e)) return no("shape", p, "an endpoint is an object");
+    if (e.kind !== "query" && e.kind !== "action")
+      return no("shape", p, 'an endpoint has kind "query" or "action"');
+    const allowed = e.kind === "action" ? ACTION_KEYS : QUERY_KEYS;
+    for (const k of Object.keys(e))
+      if (!allowed.includes(k))
+        no("shape", `${p}.${k}`, `${e.kind} "${e.name}": unknown key "${k}"`);
+    const label = `${e.kind} ${e.name ?? `#${i}`}`;
+    if (!isStr(e.name) || !IDENT.test(e.name))
+      no("shape", `${p}.name`, `${label}: name must be an identifier`);
+    if (!isStr(e.doc) || e.doc.includes("*/"))
+      no("shape", `${p}.doc`, `${label}: doc must be the JSDoc text (no */)`);
+    // http (G4, G2, G5)
+    const h = e.http;
+    let method = null;
+    if (!isObj(h)) no("shape", `${p}.http`, `${label}: http is { method, path, expose, auth }`);
+    else {
+      for (const k of Object.keys(h))
+        if (!HTTP_KEYS.includes(k))
+          no(
+            "G4",
+            `${p}.http.${k}`,
+            `${label}: http.${k} is refused until a service needs it (then it is added with a test)`,
+          );
+      if (h.expose !== true || h.auth !== true)
+        no("G4", `${p}.http`, `${label}: only expose: true, auth: true is generated`);
+      if (!HTTP_METHODS.includes(h.method))
+        no(
+          "shape",
+          `${p}.http.method`,
+          `${label}: method must be one of ${HTTP_METHODS.join(", ")}`,
+        );
+      else method = h.method;
+      if (!isStr(h.path) || !h.path.startsWith("/"))
+        no("G5", `${p}.http.path`, `${label}: path must start with "/"`);
+      else if (method) {
+        const route = `${method} ${normPath(h.path)}`;
+        if (routes.has(route))
+          no(
+            "G5",
+            `${p}.http`,
+            `${label}: same method and path as ${routes.get(route)} (${route})`,
+          );
+        else routes.set(route, e.name);
+      }
+    }
+    if (isStr(e.name)) {
+      if (names.has(e.name)) no("G5", `${p}.name`, `two endpoints are called ${e.name}`);
+      names.set(e.name, i);
+    }
+    // kind rules (G1, G2)
+    const perm = e.permission;
+    const keyOk = isObj(perm) && isStr(perm.key);
+    if (isObj(perm) && perm.scope !== null)
+      no("shape", `${p}.permission.scope`, `${label}: only scope: null is generated`);
+    if (e.kind === "action") {
+      hasAction = true;
+      if (!keyOk)
+        no(
+          "G1",
+          `${p}.permission`,
+          `${label}: a write must have permission.key (a permission, scope null)`,
+        );
+      if (!isObj(e.idempotency) || !isStr(e.idempotency.op))
+        no("G1", `${p}.idempotency`, `${label}: a write must be idempotent (idempotency.op)`);
+      if (!isObj(e.audit) || !isStr(e.audit.action))
+        no("G1", `${p}.audit`, `${label}: a write must have an audit action (audit.action)`);
+      if (method === "GET") no("G2", `${p}.http.method`, `${label}: an action cannot be a GET`);
+      if (typeof e.request !== "string" || !/\bIdem\b/.test(e.request))
+        no(
+          "G1",
+          `${p}.request`,
+          `${label}: a write's request must include Idem (the Idempotency-Key header)`,
+        );
+      if (e.prepare !== undefined)
+        checkRef(`${p}.prepare`, e.prepare, ["file", "export"], ["file", "export"]);
+    } else {
+      if (!(keyOk || perm === "member"))
+        no(
+          "shape",
+          `${p}.permission`,
+          `${label}: a query has permission { key, scope: null } or "member"`,
+        );
+      if (method && WRITE_METHODS.includes(method))
+        no("G2", `${p}.http.method`, `${label}: a query cannot be a ${method}`);
+      if (typeof e.request === "string" && /\bIdem\b|idempotencyKey/.test(e.request))
+        no("G2", `${p}.request`, `${label}: a query carries no idempotency key`);
+    }
+    checkRef(`${p}.handler`, e.handler, ["file", "export"], ["file", "export"]);
+    // request and response text (G6, G10)
+    if (e.request !== null && !isStr(e.request))
+      no("shape", `${p}.request`, `${label}: request is type text or null`);
+    if (!isStr(e.response)) no("shape", `${p}.response`, `${label}: response is type text`);
+    checkTypeImports(`${p}.typeImports`, e.typeImports);
+    const imported = new Set();
+    if (Array.isArray(e.typeImports))
+      for (const t of e.typeImports)
+        if (isObj(t) && Array.isArray(t.names)) t.names.forEach((n) => imported.add(n));
+    const used = new Set();
+    for (const [field, text] of [
+      ["request", e.request],
+      ["response", e.response],
+    ]) {
+      if (!isStr(text)) continue;
+      const t = readTypeText(ts, text);
+      if (!t.ok) {
+        no("shape", `${p}.${field}`, `${label}: ${field} is not a valid type`);
+        continue;
+      }
+      for (const n of t.names) {
+        used.add(n);
+        if (!imported.has(n) && !GLOBAL_TYPES.has(n))
+          no(
+            "G10",
+            `${p}.${field}`,
+            `${label}: ${field} names ${n}, which typeImports does not import and is not a global`,
+            "add it to typeImports",
+          );
+      }
+      if (field === "request")
+        for (const f of t.fields)
+          if (FORBIDDEN_REQUEST_FIELDS.includes(f))
+            no(
+              "G6",
+              `${p}.request`,
+              `${label}: the request has a field named ${f}; tenant and scope come from the session, never from the request`,
+            );
+    }
+    for (const n of imported)
+      if (!used.has(n))
+        no(
+          "shape",
+          `${p}.typeImports`,
+          `${label}: typeImports names ${n}, which neither request nor response uses`,
+        );
+  });
+  if (hasAction || needsDb) {
+    if (d.database === undefined && Array.isArray(d.endpoints) && d.endpoints.length)
+      no("shape", "database", "generated endpoints need database (getOrm)");
+    if (hasAction) {
+      if (d.idempotency === undefined) no("shape", "idempotency", "a write needs idempotency");
+      if (!isObj(d.audit) || !(d.audit.recorders ?? []).includes("recordAudit"))
+        no("shape", "audit", 'a write needs audit.recorders to include "recordAudit"');
+    }
+  }
+
+  // handWritten
+  if (!isObj(d.handWritten) || !Array.isArray(d.handWritten.endpoints))
+    no("shape", "handWritten", "handWritten is { endpoints: [{ export, file }] }");
+  else
+    d.handWritten.endpoints.forEach((h, i) =>
+      checkRef(`handWritten.endpoints.${i}`, h, ["export", "file"], ["export", "file"]),
+    );
+  return out;
+}
+
+// ---- the checks that read the rest of the folder (G3 reverse, G7, G9, G11) -------------------
+
+/**
+ * `ctx` = `{ ts, file, locs, serviceDir, read(repoRel) -> text|undefined, list() -> [repoRel],
+ * generatedHeader(text) -> bool, unsplit }`. `unsplit` skips the two checks that only hold once the
+ * handlers have been moved out of the endpoint files (G9 handler exists, G7 declared twice).
+ */
+export function validateFolder(d, ctx) {
+  const { ts, file, locs, serviceDir } = ctx;
+  const out = [];
+  const at = (path) => {
+    for (let p = path; ; p = p.slice(0, Math.max(0, p.lastIndexOf(".")))) {
+      if (locs.has(p)) return locs.get(p);
+      if (!p) return null;
+    }
+  };
+  const no = (rule, path, message, fix = null) =>
+    out.push(refusal(rule, file, at(path), message, fix));
+  const resolve = (rel) => {
+    const base = posix.join(serviceDir, rel);
+    for (const c of [`${base}.ts`, `${base}/index.ts`]) if (ctx.read(c) !== undefined) return c;
+    return null;
+  };
+  const exportCache = new Map();
+  const exportsIn = (rel) => {
+    const f = resolve(rel);
+    if (!f) return null;
+    if (!exportCache.has(f)) exportCache.set(f, exportsOf(ts, ctx.read(f), f));
+    return exportCache.get(f);
+  };
+  const needExport = (path, ref, what) => {
+    const ex = exportsIn(ref.file);
+    if (!ex) return no("G9", path, `${what}: ${ref.file} does not exist`);
+    if (!ex.names.has(ref.export) && !ex.star)
+      no("G9", path, `${what}: ${ref.file} does not export ${ref.export}`);
+  };
+
+  const endpoints = d.endpoints ?? [];
+  if (!ctx.unsplit)
+    endpoints.forEach((e, i) => {
+      needExport(`endpoints.${i}.handler`, e.handler, `${e.kind} ${e.name} handler`);
+      if (e.prepare) needExport(`endpoints.${i}.prepare`, e.prepare, `${e.kind} ${e.name} prepare`);
+    });
+  (d.handWritten?.endpoints ?? []).forEach((h, i) => {
+    const f = resolve(h.file);
+    const found = f ? apiExports(ts, ctx.read(f), f).some((x) => x.name === h.export) : false;
+    if (!found)
+      no(
+        "G9",
+        `handWritten.endpoints.${i}`,
+        `handWritten ${h.export}: no \`export const ${h.export} = api(\` in ${h.file}`,
+      );
+  });
+  (d.resources?.topics ?? []).forEach((t, i) =>
+    needExport(`resources.topics.${i}`, t, `topic ${t.name}`),
+  );
+  (d.generated?.subscriptions ?? []).forEach((s, i) => {
+    needExport(`generated.subscriptions.${i}.topic`, s.topic, `subscription ${s.name} topic`);
+    needExport(`generated.subscriptions.${i}.handler`, s.handler, `subscription ${s.name} handler`);
+  });
+  (d.generated?.crons ?? []).forEach((c, i) =>
+    needExport(`generated.crons.${i}.endpoint`, c.endpoint, `cron ${c.name} endpoint`),
+  );
+
+  // G7: every api() export of the folder is generated or listed
+  const generated = new Map(endpoints.map((e) => [e.name, e]));
+  const listed = new Set((d.handWritten?.endpoints ?? []).map((h) => `${h.file}:${h.export}`));
+  const apiTs = posix.join(serviceDir, "api.ts");
+  for (const f of ctx.list()) {
+    if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f.endsWith(".d.ts")) continue;
+    if (f === apiTs || f.endsWith(`/${DECLARATION_FILE_NAME}`)) continue;
+    const base = f.slice(serviceDir.length + 1).replace(/\.ts$/, "");
+    for (const x of apiExports(ts, ctx.read(f), f)) {
+      if (generated.has(x.name)) {
+        if (!ctx.unsplit)
+          no(
+            "G7",
+            "endpoints",
+            `${x.name} is declared as generated but is also written by hand at ${f}:${x.line}`,
+            "move its handler out and delete the api() call",
+          );
+      } else if (!listed.has(`./${base}:${x.name}`))
+        no(
+          "G7",
+          "handWritten",
+          `${f}:${x.line}: api() export ${x.name} is neither generated nor in handWritten.endpoints`,
+          "declare it in handWritten.endpoints",
+        );
+    }
+  }
+  // an api() in api.ts on disk that the generated api.ts will replace is checked by `--check`
+
+  // G11: standard erasure needs erasure.ts generated or of the standard shape
+  if (d.erasure?.mode === "standard") {
+    const f = posix.join(serviceDir, "erasure.ts");
+    const text = ctx.read(f);
+    if (text !== undefined && !ctx.generatedHeader(text) && !standardErasure(ts, text))
+      no(
+        "G11",
+        "erasure",
+        "erasure.ts is not generated and not the standard shape (it has other exports or passes options to handleTenantErasure)",
+        'declare erasure: { mode: "hand" }',
+      );
+  }
+  // G3 reverse: a hand-written support-recorder.ts without impersonationGuard
+  if (!(d.middlewares ?? []).includes(IMPERSONATION_TOKEN)) {
+    const f = posix.join(serviceDir, "support-recorder.ts");
+    const text = ctx.read(f);
+    if (text !== undefined && !ctx.generatedHeader(text))
+      no(
+        "G3",
+        "middlewares",
+        `support-recorder.ts exists but middlewares has no ${IMPERSONATION_TOKEN}`,
+      );
+  }
+  return out;
+}
+
+const DECLARATION_FILE_NAME = "service.declaration.ts";
+
+/** The standard erasure.ts: exactly `onTenantErasure` and `_tenantErasure`, no options argument. */
+function standardErasure(ts, text) {
+  const { names } = exportsOf(ts, text, "erasure.ts");
+  if (names.size !== 2 || !names.has("onTenantErasure") || !names.has("_tenantErasure"))
+    return false;
+  const sf = ts.createSourceFile("erasure.ts", text, ts.ScriptTarget.Latest, true);
+  let ok = false;
+  (function walk(n) {
+    if (
+      ts.isCallExpression(n) &&
+      ts.isIdentifier(n.expression) &&
+      n.expression.text === "handleTenantErasure"
+    )
+      ok = n.arguments.length === 4;
+    ts.forEachChild(n, walk);
+  })(sf);
+  return ok;
+}

@@ -66,6 +66,20 @@ const ALLOW = [
     reason:
       "hero phone stage: the phone body and its floating cards leave the screen's box on purpose; the frame is open by the safe space and the hero's own foot crops the stage",
   },
+  {
+    // a grow hero's window runs to the page's right edge (its scene bleeds by the gutter on purpose)
+    match: (f) =>
+      f.by === "viewport" && f.side === "end" && f.px <= 8 && /\blh-(win|card)\b/.test(f.el),
+    reason:
+      "hero window bleeds against the viewport edge on purpose: the last 6 px of its faint shadow tail ends at the page edge",
+  },
+  {
+    // a phone cropped in a figure on a phone-width page stands 12 px from the page edge: its shadow tail ends there
+    match: (f) =>
+      f.side === "end" && f.px <= 4 && f.by.startsWith("section#") && /\bfr-iphone\b/.test(f.el),
+    reason:
+      "phone crop at phone width ends against the page's edge: 4 px of faint shadow tail past the viewport, the section is the page's width",
+  },
 ];
 
 /** Runs in the page: the findings of one document. */

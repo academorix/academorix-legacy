@@ -520,3 +520,251 @@ step 12, or ask for a higher `budget.account` in code.
   **Activate** (the stack also tries this itself once AWS has seen the tags).
 - No budgets listed: `AcademorixBudgets` failed in step 4; read that run's summary.
 
+## Step 7. Status page
+
+Time: 10 minutes · Profile: `ks-admin` · Region: **eu-west-1** (on purpose: it must report when the UAE
+region is down; it stores check results only, no personal data)
+
+`AcademorixStatus` was created in step 4: one Fargate task with Gatus (`infra/platform/config/gatus.yaml`),
+its config writer and `cloudflared`, check history on EFS. It runs only once `STATUS_TUNNEL_TOKEN` and
+`STATUS_SMTP_PASSWORD` are filled (steps 9 and 10). Run this check now, and again after step 10.
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region eu-west-1 \
+  --stack-name AcademorixStatus --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region eu-west-1 \
+  --cluster academorix-status --services gatus --query 'services[0].[desiredCount,runningCount]' --output text
+curl -sS -o /dev/null -w '%{http_code}\n' https://status.academorix.com
+```
+
+**What you should see**
+
+- `StatusUrl https://status.academorix.com` and `TunnelOrigin http://localhost:8080`.
+- Now: `0 0` and no answer from the URL (no tunnel yet). After step 10: `1 1` and `200`; the page lists the API,
+  the apps, Support, CRM, Errors and DNS checks.
+- Gatus emails the alert address after 3 failed checks in a row; Slack too if `STATUS_SLACK_WEBHOOK_URL` is set.
+
+**If it fails**
+
+- Still `0 0` after step 10: one of the two secrets is still the placeholder. Run step 9's sync again, then
+  **Actions** → *infra-platform* → **Run workflow** → `deploy` and approve.
+- `1 0` or tasks restarting: AWS console → **eu-west-1** → **ECS** → cluster `academorix-status` → service
+  `gatus` → **Logs**. Send the error.
+
+## Step 8. Ops apps: database, then Chatwoot, Twenty and GlitchTip, then first logins
+
+The production ops apps are off by default. They cost about US$130 a month idle and about US$270 running
+(cost table (a)).
+
+### 8.1 The ops database (`AcademorixOpsData-production`)
+
+Time: 60 minutes (the database takes about 20) plus your `/approve` · Profile: `ks-admin` · Region: me-central-1
+
+The repository variable `INFRA_OPS_PRODUCTION=true` keeps the two ops stacks in every later deploy; a one-off
+`ops=true` input is not sticky.
+
+```bash
+gh variable set INFRA_OPS_PRODUCTION --repo academorix/academorix-legacy --body true
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy -f ops=true
+# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-instances --region me-central-1 \
+  --db-instance-identifier academorix-ops-production \
+  --query 'DBInstances[0].[DBInstanceStatus,DBInstanceClass,MultiAZ,StorageEncrypted]' --output text
+```
+
+**What you should see**
+
+- The run deploys `AcademorixOpsData-production`, then `AcademorixOpsApps-production`, between
+  `AcademorixUploadScan-production` and `AcademorixStatus`.
+- `available db.t4g.medium False True`: PostgreSQL 17, single-AZ (lean), encrypted, in isolated subnets.
+- The stack also creates the VPC `10.40.0.0/16` with one NAT gateway, the Valkey cache (`cache.t3.micro`, TLS
+  and AUTH token), three private attachment buckets, the `academorix/ops/production/*` secrets and the AWS
+  Backup vault `academorix-ops-production` (daily for 35 days, monthly for a year).
+
+**If it fails**
+
+- `DBInstanceNotFound`: the ops stacks were not in the run. Check that the run shows `ops: true` or that
+  `INFRA_OPS_PRODUCTION` is `true`.
+- A Valkey node type error: `cache.t4g.*` has no offering in me-central-1; the code uses `cache.t3.micro`.
+  Send the error.
+
+### 8.2 The apps (`AcademorixOpsApps-production`)
+
+Time: 5 minutes now, 5 after step 10 · Profile: `ks-admin` · Region: me-central-1
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
+  --cluster academorix-ops-production \
+  --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
+  --query 'services[].[serviceName,desiredCount,runningCount]' --output text
+```
+
+**What you should see**
+
+- Six services (lean: GlitchTip runs web and worker in one `glitchtip-web` task). Now each shows `0 0`.
+- After step 10 each shows `1 1`. The apps have no load balancer and no public address; `cloudflared` is their
+  only way in.
+
+**If it fails**
+
+- Still `0 0` after step 10: the tunnel token or the SMTP key is a placeholder (step 9 / 10 sync), or
+  `/academorix/infra/production/access-ready` is not `true` (step 10). Then run the workflow again.
+- A service rolls back: the app failed its health check. AWS console → me-central-1 → **ECS** → cluster
+  `academorix-ops-production` → the service → **Logs**. Send the error; a fix comes as a pull request.
+
+### 8.3 First logins (after step 10)
+
+Time: 30 minutes · Profile: `ks-admin` (GlitchTip only) · Region: me-central-1
+
+Do this right after step 10, while Cloudflare Access still covers the whole of `support.academorix.com`:
+Chatwoot and Twenty give the first admin account to whoever arrives first. Use your email and a long, unique
+password from your password manager.
+
+1. **Chatwoot**, `https://support.academorix.com`: the installation screen → create the super admin →
+   Profile (bottom left) → **Profile settings** → **Security** → turn on two-factor authentication if offered.
+   Settings → **Inboxes** → **Add inbox** as `ops-integrations-uae.md` §1 says. Sign-up is off; invite agents
+   from **Settings** → **Agents**. Then narrow Access on `support.` to `/app/*` and `/super_admin/*` (step 10).
+2. **Twenty**, `https://crm.academorix.com`: the first sign-up creates the workspace and its admin →
+   **Settings** → **Profile** → two-factor authentication if offered → invite the team from **Settings** →
+   **Members**.
+3. **GlitchTip**, `https://errors.academorix.com`: registration is off, so make the admin from the task:
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs list-tasks --region me-central-1 \
+  --cluster academorix-ops-production --service-name glitchtip-web --query 'taskArns[0]' --output text
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs execute-command --region me-central-1 \
+  --cluster academorix-ops-production --task <glitchtip-web task id> --container glitchtip --interactive \
+  --command "./manage.py createsuperuser"
+```
+
+Then sign in → avatar → **Profile** → **Two-factor authentication** → add a TOTP app → save the recovery codes
+in your password manager. Create the organization and the projects as `glitchtip-errors.md` says.
+
+**What you should see:** each app shows its admin screen behind the Cloudflare Access login;
+`createsuperuser` asks for an email and a password and answers `Superuser created successfully.`
+
+**If it fails**
+
+- `execute-command` says the Session Manager plugin is missing: `brew install --cask session-manager-plugin`.
+- `createsuperuser` cannot reach the database: the exec shell does not have the `DATABASE_URL` the task's start
+  command builds (Gaps, G7). Send the error; don't work around it by pasting a password into the command.
+- Someone else reached Chatwoot or Twenty first: Access was not on the whole host. Tell the team, then ask for
+  a reset (delete the account in the app's database through a reviewed change).
+
+## Step 9. Secrets: Infisical → AWS (sync script)
+
+Time: 20 minutes · Profile: `ks-admin` · Regions: me-central-1 and eu-west-1 (status)
+
+Every database password, app key, cache token and CI-cache token is generated inside AWS and never leaves it.
+You fill only the entries below. Each is created with a random placeholder in step 4 or 8; the pipeline starts
+a service only when it sees a second version (it reads metadata, never a value).
+
+| Infisical, environment `prod`, path `/infra` | AWS Secrets Manager | Region | What it is |
+| --- | --- | --- | --- |
+| `OPS_SMTP_PASSWORD` | `academorix/ops/production/smtp-password` | me-central-1 | Resend API key, *Sending access*, domain academorix.com |
+| `STATUS_SMTP_PASSWORD` | `academorix/status/smtp-password` | eu-west-1 | a second Resend sending key |
+| `STATUS_SLACK_WEBHOOK_URL` (optional) | `academorix/status/slack-webhook-url` | eu-west-1 | a Slack incoming webhook; leave it out to skip Slack |
+| `DOCKERHUB_PULL_CREDENTIALS` | `ecr-pullthroughcache/docker-hub` | me-central-1 | JSON with the keys `username` and `accessToken` (a read-only Docker Hub token) |
+| `OPS_TUNNEL_TOKEN`, `STATUS_TUNNEL_TOKEN`, `CI_CACHE_TUNNEL_TOKEN` | `academorix/ops/production/cloudflare-tunnel-token`, `academorix/status/cloudflare-tunnel-token`, `academorix/ci-cache/cloudflare-tunnel-token` | me-central-1, eu-west-1, me-central-1 | step 10 |
+
+1. Resend: <https://resend.com/api-keys> → **Create API Key** → name `academorix-ops` → Permission
+   **Sending access** → Domain `academorix.com` → **Add** → paste it once into Infisical as `OPS_SMTP_PASSWORD`.
+   Repeat with the name `academorix-status` for `STATUS_SMTP_PASSWORD`.
+2. Docker Hub: <https://app.docker.com/settings/personal-access-tokens> → **Generate new token** → description
+   `academorix-ecr-pull-through` → **Public Repo Read-only** → **Generate** → in Infisical, save
+   `DOCKERHUB_PULL_CREDENTIALS` as the JSON object with your Docker Hub user name and that token.
+3. From the main checkout (it holds `.infisical.json`; run `infisical login` first if asked):
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/sync-secrets.sh \
+  OPS_SMTP_PASSWORD STATUS_SMTP_PASSWORD STATUS_SLACK_WEBHOOK_URL DOCKERHUB_PULL_CREDENTIALS
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/secrets-ready.sh me-central-1 \
+  academorix/ops/production/smtp-password ecr-pullthroughcache/docker-hub
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/secrets-ready.sh eu-west-1 \
+  academorix/status/smtp-password
+```
+
+**What you should see**
+
+- `set   academorix/ops/production/smtp-password (me-central-1) from OPS_SMTP_PASSWORD` and one `set` line per
+  name you filled; `skip …` for a name not in Infisical (fine for the optional Slack URL).
+- `true` twice: the entries now have your value as a second version. No value is printed anywhere.
+
+Optional, after the next deploy creates the pull-through rule: verify the image cache and set
+`/academorix/infra/registry-verified` to `true` (`infra-platform.md` §4, "Verify the image cache"). Until then
+the apps pull the same pinned images straight from Docker Hub.
+
+The CI cache's read and write tokens are generated in AWS; copy them into Infisical `/ci` as
+`infra-platform.md` §10 says, keeping `TURBO_TOKEN_WRITE` away from pull-request jobs.
+
+**If it fails**
+
+- `infisical CLI not found` / not logged in: install it, `infisical login` (EU, `https://eu.infisical.com`).
+- `ResourceNotFoundException`: the entry doesn't exist yet. The status and registry entries come from step 4,
+  the ops entries from step 8.1. Run the sync after those.
+- `AccessDeniedException` on `PutSecretValue`: the profile is not the KS admin; step 1.
+- `false`: the sync skipped that name. Check the exact name and the `prod` / `/infra` location in Infisical.
+
+## Step 10. Cloudflare tunnels and Access, then the access-ready flag
+
+Time: 45 minutes plus your `/approve` · Profile: `ks-admin` · Region: me-central-1
+
+**Tunnels.** Cloudflare dashboard → **Zero Trust** → **Networks** → **Tunnels** → **Create a tunnel** →
+**Cloudflared** → name → **Save tunnel**. On the install screen copy only the token (the long string after
+`--token`) into Infisical `prod` `/infra` under the name in the table. Don't run the install command.
+**Next** → **Public hostnames** → add each row. Cloudflare creates the proxied DNS records itself.
+
+| Tunnel | Infisical name | Public hostname | Service |
+| --- | --- | --- | --- |
+| `academorix-ops-production` | `OPS_TUNNEL_TOKEN` | `support.academorix.com` | `HTTP` `chatwoot.ops-production.internal:3000` |
+| | | `crm.academorix.com` | `HTTP` `twenty.ops-production.internal:3000` |
+| | | `errors.academorix.com` | `HTTP` `glitchtip.ops-production.internal:8000` |
+| `academorix-status` | `STATUS_TUNNEL_TOKEN` | `status.academorix.com` | `HTTP` `localhost:8080` |
+| `academorix-ci-cache` | `CI_CACHE_TUNNEL_TOKEN` | `turbo-cache.academorix.com` | `HTTP` `localhost:3001` |
+| | | `turbo-cache-write.academorix.com` | `HTTP` `localhost:3000` |
+
+**Access (before the apps start).** Zero Trust → **Access** → **Applications** → **Add an application** →
+**Self-hosted** → the host below → policy **Allow** → *Emails* (the team) or your identity provider → **Save**.
+
+- `crm.academorix.com`: the whole host, permanently.
+- `support.academorix.com`: the whole host until step 8.3 is done; then narrow it to `/app/*` and
+  `/super_admin/*` so the chat widget and the email channel keep working.
+- `errors.academorix.com`: everything except the SDK ingest paths `/api/*/envelope/`, `/api/*/store/` and
+  `/api/*/security/`.
+- `turbo-cache*.academorix.com`: no Access (the tokens protect them).
+
+**Rate limit.** Cloudflare → `academorix.com` → **Security** → **WAF** → **Rate limiting rules** →
+**Create rule** → name `chatwoot-sign-in`; when *URI Path* equals `/auth/sign_in` and *Hostname* equals
+`support.academorix.com` and *Request Method* equals `POST`; same IP; 10 requests per 1 minute; **Block** for
+10 minutes → **Deploy**. The same rule for `/super_admin/sign_in`.
+
+**Then copy the tokens, tell the pipeline Access is on, and deploy:**
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/sync-secrets.sh \
+  OPS_TUNNEL_TOKEN STATUS_TUNNEL_TOKEN CI_CACHE_TUNNEL_TOKEN
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
+  --name /academorix/infra/production/access-ready --type String --value true --overwrite
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy
+# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+curl -sS -o /dev/null -w '%{http_code} support\n' https://support.academorix.com/
+curl -sS -o /dev/null -w '%{http_code} status\n' https://status.academorix.com/
+```
+
+**What you should see**
+
+- Three `set …` lines from the sync (no values).
+- After the approved deploy: each tunnel shows **Healthy** in Zero Trust → **Networks** → **Tunnels**; step 7
+  and step 8.2 show `1 1`.
+- `302 support` (Cloudflare Access sends you to its login) and `200 status`.
+- Then do step 8.3.
+
+**If it fails**
+
+- A tunnel stays **Inactive**: its token is still the placeholder (sync again) or the task did not restart
+  (run the workflow with **restart** ticked: **Actions** → *infra-platform* → **Run workflow** → `deploy`,
+  `restart` → approve).
+- `502` on a host: the tunnel runs but the service is not up yet (health checks allow 5 minutes), or the
+  public hostname's service row has a typo. Compare it with the table.
+- `200` on `support.` or `crm.` without a login: Access is not on that host. Fix it before anyone else visits.
+

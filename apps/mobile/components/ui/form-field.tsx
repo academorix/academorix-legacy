@@ -8,7 +8,7 @@ import {
   TextField,
 } from "heroui-native";
 import type { ReactNode, Ref } from "react";
-import type { StyleProp, TextInput, TextInputProps, TextStyle } from "react-native";
+import type { StyleProp, TextInputInstance, TextInputProps, TextStyle } from "react-native";
 
 import { LTR_INPUT } from "@/lib/i18n";
 
@@ -55,7 +55,7 @@ export type FormFieldProps = {
   /** Anything else for the input: keyboard props, maxLength, onSubmitEditing, style, autoFocus ... */
   inputProps?: Partial<TextInputProps>;
   /** The ref of the input (a toolbar that formats the text, a focus on mount). */
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   /** A control at the end of a single-line input, for example a show / hide toggle. */
   trailing?: ReactNode;
   /** Classes of the field wrapper (`flex-1`, `w-28`). */

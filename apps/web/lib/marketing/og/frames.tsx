@@ -1,4 +1,9 @@
-import { ACADEMY_PLANS, ADD_ONS, MOST_POPULAR_PLAN, type AddOnId } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  ADD_ONS,
+  MOST_POPULAR_PLAN,
+  type AddOnId,
+} from "@/lib/marketing/plan-facts";
 import type { CSSProperties } from "react";
 
 import { copyLocale, type Locale } from "@/lib/i18n/locale";

@@ -1,4 +1,4 @@
-import { ADD_ONS, type AddOnId } from "@academorix/domain";
+import { ADD_ONS, type AddOnId } from "@/lib/marketing/plan-facts";
 import { stegaClean } from "next-sanity";
 
 import {

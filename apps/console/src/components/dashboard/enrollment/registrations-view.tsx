@@ -15,7 +15,7 @@ import {
   type RegistrationStatus,
 } from "@academorix/domain";
 import { describeSubmission, localize, type StoredForm } from "@academorix/forms/stored";
-import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, Eye, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Checkbox,
   Chip,
@@ -29,6 +29,7 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useI18n } from "@/lib/i18n";
 
 import { NotePrompt } from "../commerce/kit";
@@ -42,7 +43,6 @@ import {
   runBulk,
   runWithToast,
   useResource,
-  type BulkAction,
   type ResourceColumn,
 } from "../crud";
 import {
@@ -110,6 +110,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         id: "programme",
         header: t("console.enrollment.registrations.programme"),
         sortable: true,
+        group: (r) => programmeName(r.sportKey),
         card: "subtitle",
         value: (r) => `${programmeName(r.sportKey)} ${r.preferredTeamName ?? ""}`,
         cell: (r) => (
@@ -143,6 +144,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         id: "channel",
         header: t("console.enrollment.registrations.from"),
         sortable: true,
+        group: (r) => labels.registrationChannel(r.channel),
         value: (r) => labels.registrationChannel(r.channel),
       },
       {
@@ -160,6 +162,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         header: t("console.enrollment.registrations.status"),
         sortable: true,
         card: "status",
+        group: (r) => labels.registrationStatus(r.status),
         value: (r) => labels.registrationStatus(r.status),
         cell: (r) => (
           <span className="inline-flex items-center gap-1.5">
@@ -194,17 +197,32 @@ export function RegistrationsView() {
   const [declining, setDeclining] = useState<readonly RegistrationView[] | null>(null);
   const decidable = (r: RegistrationView) =>
     r.can.review && ["submitted", "in_review", "waitlisted"].includes(r.status);
-  const bulkActions: readonly BulkAction<RegistrationView>[] = [
+  // The action system (R1-11): declared once, placed in the row menu and the bulk bar. Accepting
+  // stays in the review drawer (it needs a placement per child), which the first action opens.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<RegistrationView>[] = [
+    {
+      id: "open",
+      label: t("console.enrollment.registrations.openReview"),
+      icon: <Eye aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => void navigate(r!.id),
+    },
     {
       id: "review",
       label: t("console.enrollment.registrations.markInReview"),
+      needs: "many",
+      cost: "reversible",
+      appliesTo: (r) => r.can.review && r.status === "submitted",
       confirm: (picked) =>
         bulkConfirm(
           t,
           t("console.enrollment.registrations.markInReview"),
           picked.filter((r) => r.can.review && r.status === "submitted").length,
         ),
-      onAction: (picked) =>
+      run: (picked) =>
         runBulk(
           t,
           picked,
@@ -215,14 +233,21 @@ export function RegistrationsView() {
     {
       id: "decline",
       label: t("console.enrollment.registrations.decline"),
+      needs: "many",
+      // The families see the reason: asked in place, and the reason dialog collects it.
+      cost: "people",
       tone: "danger",
-      onAction: (picked) => {
+      collects: true,
+      appliesTo: decidable,
+      audience: (picked) => picked.filter(decidable).length,
+      run: (picked) => {
         const eligible = picked.filter(decidable);
         if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
         else setDeclining(eligible);
       },
     },
   ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
   const open = (rows.rows ?? []).filter(
     (r) => r.status === "submitted" || r.status === "in_review",
   ).length;
@@ -271,6 +296,7 @@ export function RegistrationsView() {
         rows={rows.rows}
       />
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.enrollment.registrations.title")}
         columns={columns}
         csvFilename="registrations"
@@ -308,11 +334,19 @@ export function RegistrationsView() {
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "submitted", direction: "descending" }}
-        bulkActions={bulkActions}
         resource={rows}
         searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
+        totals={(picked) => [
+          {
+            id: "toReview",
+            label: t("console.enrollment.registrations.kpi.toReview"),
+            value: picked.filter((x) => x.status === "submitted" || x.status === "in_review")
+              .length,
+          },
+        ]}
         onView={(r) => void navigate(r.id)}
       />
+      {runner.host}
       <NotePrompt
         required
         confirmLabel={t("console.enrollment.registrations.declineRegistration")}

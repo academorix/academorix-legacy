@@ -7,6 +7,7 @@ import {
   Bell,
   CircleXmark,
   CreditCard,
+  Eye,
   Xmark,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
@@ -80,6 +81,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     id: "payer",
     header: t("console.finance.invoices.col.payer"),
     sortable: true,
+    group: (r) => r.payerName,
     value: (r) => r.payerName,
   },
   {
@@ -87,6 +89,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     header: t("console.finance.invoices.col.team"),
     sortable: true,
     defaultHidden: true,
+    group: (r) => r.teamName ?? "",
     value: (r) => r.teamName ?? "",
   },
   {
@@ -128,6 +131,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     header: t("console.finance.invoices.col.status"),
     sortable: true,
     card: "status",
+    group: (r) => INVOICE_LABEL(r.status),
     value: (r) => INVOICE_LABEL(r.status),
     cell: (r) => <InvoiceChip status={r.status} />,
   },
@@ -322,7 +326,12 @@ function invoiceActions(
 ): RowAction<AdminInvoiceRow>[] {
   const open = (r: AdminInvoiceRow) => OPEN.has(r.status);
   return [
-    { id: "view", label: t("console.finance.invoices.view"), onAction: h.view },
+    {
+      id: "view",
+      label: t("console.finance.invoices.view"),
+      icon: <Eye aria-hidden className="size-4" />,
+      onAction: h.view,
+    },
     ...(can.record
       ? [
           {
@@ -557,6 +566,18 @@ export function FinanceView() {
           void: (r) => setVoiding([r]),
         })}
         searchPlaceholder={t("console.finance.invoices.search")}
+        totals={(rows) => [
+          {
+            id: "total",
+            label: t("console.finance.invoices.col.total"),
+            value: moneyTotals(rows.map((r) => r.total)),
+          },
+          {
+            id: "due",
+            label: t("console.finance.invoices.col.amountDue"),
+            value: moneyTotals(rows.map((r) => r.amountDue)),
+          },
+        ]}
         onView={(r) => setOpenId(r.id)}
       />
 

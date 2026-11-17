@@ -34,6 +34,19 @@ export interface ResourceColumn<T> {
   card?: "subtitle" | "field" | "status";
   /** Leave the column out of CSV exports (e.g. an avatar). */
   csv?: false;
+  /**
+   * The group a row falls in when the list is grouped by this column (R1-12): a short, plain
+   * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
+   */
+  group?: (row: T) => string;
+}
+
+/** One figure in a list's footer, over the rows the list shows (or the selected ones). */
+export interface ListTotal {
+  id: string;
+  label: string;
+  /** Already formatted: money through `formatMoney`, counts through `format.number`. */
+  value: ReactNode;
 }
 
 export interface FilterOption {
@@ -77,6 +90,8 @@ export interface ActionExtras {
   state?: ActionState;
   /** Shown in menus and tooltips, never on the button. */
   shortcut?: CommandShortcut;
+  /** A row action that asks to be one of the two quick icons on hover (needs an icon; never a danger action). */
+  quick?: boolean;
   /** Reaches people: the button turns into its own confirmation with these words. */
   inPlace?: { armedLabel: string; announce: string };
 }

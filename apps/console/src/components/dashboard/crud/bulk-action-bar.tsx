@@ -1,10 +1,12 @@
 import { ArrowDownToLine, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator, Tooltip } from "@heroui/react";
 import { ActionBar } from "@heroui-pro/react/action-bar";
+import { clsx } from "clsx";
 import { useState } from "react";
 
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ConfirmPressButton, DISARM_PEOPLE_MS } from "@/components/platform/confirm-press-button";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useT } from "@/lib/i18n";
 
 import { ConfirmDialog } from "./confirm-dialog";
@@ -41,6 +43,8 @@ export function BulkActionBar<T>({
   onExport: () => void;
 }) {
   const t = useT();
+  // New shell: the glass bar (a see-through surface that blurs the rows behind it).
+  const glass = useShellV2();
   const wide = useMediaQuery("(min-width: 640px)");
   const [confirm, setConfirm] = useState<{ spec: ConfirmSpec; run: () => unknown } | null>(null);
   const count = rows.length;
@@ -137,7 +141,10 @@ export function BulkActionBar<T>({
     <>
       <ActionBar
         aria-label={t("console.bulk.label", { count, noun: count === 1 ? noun : plural })}
-        className="mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]"
+        className={clsx(
+          "mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]",
+          glass && "border border-separator/60 bg-surface/70 backdrop-blur-xl",
+        )}
         isOpen={count > 0}
       >
         <ActionBar.Prefix>

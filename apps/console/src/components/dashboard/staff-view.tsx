@@ -6,6 +6,7 @@ import { Button } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { notify } from "@/components/platform/notify";
 
 import { useAllowed } from "./athletes/use-allowed";
@@ -15,9 +16,7 @@ import {
   ResourcePageHeader,
   ResourceTable,
   useResource,
-  type BulkAction,
   type ResourceColumn,
-  type RowAction,
   ShortcutButton,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
@@ -67,6 +66,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
   {
     id: "role",
     header: t("console.staff.list.col.role"),
+    group: (r) => l.title(r.staff.title),
     sortable: true,
     defaultHidden: true,
     card: "subtitle",
@@ -75,6 +75,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
   {
     id: "sports",
     header: t("console.staff.list.col.sports"),
+    group: (r) => (r.staff.sports[0] ? sport(r.staff.sports[0]).name : ""),
     value: (r) => r.staff.sports.map((k) => sport(k).name).join("; "),
     cell: (r) =>
       r.staff.sports.length ? (
@@ -200,56 +201,66 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     });
   };
 
-  const bulkActions: BulkAction<AdminStaffRow>[] = [
-    ...(canMessage
-      ? [
-          {
-            id: "message",
-            label: t("console.staff.bulk.message"),
-            icon: <Envelope aria-hidden className="size-4" />,
-            onAction: (rows: readonly AdminStaffRow[]) => openMessage(rows, false),
-          },
-        ]
-      : []),
-    ...(canEdit
-      ? [
-          {
-            id: "team",
-            label: t("console.staff.bulk.assignTeam"),
-            icon: <PersonPlus aria-hidden className="size-4" />,
-            onAction: (rows: readonly AdminStaffRow[]) => setAssign({ kind: "staff", staff: rows }),
-          },
-        ]
-      : []),
-    ...(canMessage
-      ? [
-          {
-            id: "documents",
-            label: t("console.staff.bulk.requestDocuments"),
-            icon: <FileArrowUp aria-hidden className="size-4" />,
-            onAction: (rows: readonly AdminStaffRow[]) => openMessage(rows, true),
-          },
-        ]
-      : []),
-  ];
-  const rowActions: RowAction<AdminStaffRow>[] = [
+  // The action system (R1-11): declared once, placed in the row menu (and its quick icons) and the bulk bar.
+  // Messaging and assigning open their own sheet, which is the confirmation.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<AdminStaffRow>[] = [
     {
       id: "view",
       label: t("console.staff.action.view"),
       icon: <Eye aria-hidden className="size-4" />,
-      onAction: open,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => open(r!),
     },
-    ...(canEdit
-      ? [
-          {
-            id: "edit",
-            label: t("console.staff.edit.action"),
-            icon: <Pencil aria-hidden className="size-4" />,
-            onAction: (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}/edit`),
-          },
-        ]
-      : []),
+    {
+      id: "edit",
+      label: t("console.staff.edit.action"),
+      icon: <Pencil aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      allowed: canEdit,
+      run: ([r]) => void navigate(`${base}/${r!.staff.id}/edit`),
+    },
+    {
+      id: "message",
+      label: t("console.staff.bulk.message"),
+      icon: <Envelope aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "people",
+      spots: ["bulk"],
+      allowed: canMessage,
+      collects: true,
+      audience: (rows) => rows.filter((r) => r.staff.userId).length,
+      run: (rows) => openMessage(rows, false),
+    },
+    {
+      id: "team",
+      label: t("console.staff.bulk.assignTeam"),
+      icon: <PersonPlus aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "reversible",
+      spots: ["bulk"],
+      allowed: canEdit,
+      collects: true,
+      run: (rows) => setAssign({ kind: "staff", staff: rows }),
+    },
+    {
+      id: "documents",
+      label: t("console.staff.bulk.requestDocuments"),
+      icon: <FileArrowUp aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "people",
+      spots: ["bulk"],
+      allowed: canMessage,
+      collects: true,
+      audience: (rows) => rows.filter((r) => r.staff.userId).length,
+      run: (rows) => openMessage(rows, true),
+    },
   ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
   useEffect(() => {
     if (requested) void navigate(`${base}/${requested.staff.id}`, { replace: true });
   }, [requested, base, navigate]);
@@ -318,8 +329,8 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         rows={staff.rows}
       />
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
-        bulkActions={bulkActions}
         columns={cols}
         csvFilename={coaches ? "coaches" : "staff"}
         empty={{
@@ -357,10 +368,10 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         getRowId={(r) => r.staff.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={staff}
-        rowActions={rowActions}
         searchPlaceholder={t("console.staff.list.search")}
         onView={open}
       />
+      {runner.host}
       <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
       <BulkMessageSheet
         initialBody={message?.documents ? t("console.staff.bulk.documentsBody") : undefined}

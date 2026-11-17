@@ -23,6 +23,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Envelope,
+  Eye,
   Funnel,
   PersonPlus,
 } from "@gravity-ui/icons";
@@ -32,17 +33,19 @@ import {
   ActionMenu,
   placeActions,
   toBulkActions,
+  toRowActions,
   useActionRunner,
   useDeclareActions,
   type ActionDef,
 } from "@/components/platform/actions";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -72,11 +75,23 @@ import { KpiStrip, MetricKpi } from "./analytics";
 import {
   BulkActionBar,
   downloadCsv,
+  GroupHeading,
+  GroupMenu,
+  groupRows,
+  LayoutControl,
+  orderRowActions,
+  readListAddress,
   ResourcePageHeader,
+  ROW_QUICK_REVEAL,
+  RowQuick,
   SavedViewsMenu,
   toCsv,
   useIsDesktopTable,
+  useListAddress,
+  useListKeys,
+  ViewTabs,
   withDisplayIdColumn,
+  type ListLayout,
   type ResourceColumn,
   FilterBar,
 } from "./crud";
@@ -91,6 +106,7 @@ import {
 import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
+import { moneyTotals } from "./labels";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
@@ -223,6 +239,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "sport",
     header: t("console.athletes.list.sport"),
+    group: (r) => (r.sports[0] ? sport(r.sports[0]).name : ""),
     value: (r) => r.sports.map((k) => sport(k).name).join("; "),
     cell: (r) =>
       r.sports.length ? (
@@ -238,6 +255,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "team",
     header: t("console.athletes.register.team"),
+    group: (r) => r.teams[0]?.name ?? "",
     value: (r) => r.teams.map((x) => x.name).join("; "),
     cell: (r) =>
       r.teams.length ? (
@@ -249,12 +267,14 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "status",
     header: t("console.athletes.field.status"),
+    group: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
     value: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
     cell: (r) => <AthleteStatusChip status={r.athlete.status} />,
   },
   {
     id: "eligibility",
     header: t("console.athletes.field.eligibility"),
+    group: (r) => t(eligibilityLabel(r.eligibility)),
     value: (r) => [t(eligibilityLabel(r.eligibility)), docNote(t, r)].filter(Boolean).join(" — "),
     cell: (r) => (
       <span className="flex flex-col items-start gap-1">
@@ -340,8 +360,29 @@ export function AthletesView() {
   const canStatus = useAllowed("athletes", "status");
 
   // --- filters, search, views ---------------------------------------------------------
-  const [filters, setFilters] = useState<AthleteFilters>(NO_FILTERS);
-  const [text, setText] = useState("");
+  // The new list anatomy (R1-12) rides with the new shell: tabs for views, chips changed in place,
+  // Table or Cards, grouping, the quick icons, J / K / X / Esc, and the list in the address.
+  const v2 = useShellV2();
+  const filterIds = Object.keys(NO_FILTERS);
+  const firstTab = BUILT_IN_VIEWS[0]!.id;
+  const [initial] = useState(() => (v2 ? readListAddress(filterIds) : null));
+  const [filters, setFilters] = useState<AthleteFilters>(() => {
+    if (!initial) return NO_FILTERS;
+    // A link with only `?view=` (no filters beside it) opens that view's own filters.
+    if (Object.keys(initial.filters).length === 0 && initial.view) {
+      const own =
+        BUILT_IN_VIEWS.find((v) => v.id === initial.view)?.filters ??
+        ((readMemory("athletes").views ?? []).find((v) => v.id === initial.view)?.filters as
+          | AthleteFilters
+          | undefined);
+      if (own) return { ...NO_FILTERS, ...own };
+    }
+    return { ...NO_FILTERS, ...initial.filters };
+  });
+  const [text, setText] = useState(initial?.search ?? "");
+  const [tab, setTab] = useState(initial?.view ?? firstTab);
+  const [layout, setLayout] = useState<ListLayout>(initial?.layout ?? "table");
+  const [group, setGroup] = useState<string | null>(initial?.group ?? null);
   const q = useDebounced(text.trim(), 250);
 
   // --- personal views from table-memory ------------------------------------------------
@@ -387,7 +428,34 @@ export function AthletesView() {
     [personalViews, t],
   );
   const activeView = allViews.find((v) => sameFilters(v.filters, filters)) ?? null;
+  // The tab the list sits on: the chosen one while the filters still match it, else the view the
+  // filters now equal, else the chosen one with "Changed".
+  const chosen = allViews.find((v) => v.id === tab);
+  const effectiveTab =
+    chosen && sameFilters(chosen.filters, filters)
+      ? chosen.id
+      : (activeView?.id ?? chosen?.id ?? firstTab);
+  const tabBase = allViews.find((v) => v.id === effectiveTab);
+  const tabChanged = v2 && Boolean(tabBase) && !sameFilters(tabBase!.filters, filters);
   const setFilter = (k: keyof AthleteFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  useListAddress({
+    enabled: v2,
+    filterIds,
+    value: {
+      search: text.trim(),
+      filters: { ...filters },
+      view: effectiveTab === firstTab ? undefined : effectiveTab,
+      layout,
+      group: group ?? undefined,
+    },
+    onChange: (a) => {
+      setFilters({ ...NO_FILTERS, ...a.filters });
+      setText(a.search);
+      setLayout(a.layout);
+      setGroup(a.group ?? null);
+      setTab(a.view ?? firstTab);
+    },
+  });
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const teams = useAdminTeams();
@@ -614,6 +682,7 @@ export function AthletesView() {
     {
       id: "open",
       label: t("console.athletes.list.openProfile"),
+      icon: <Eye aria-hidden className="size-4" />,
       needs: "one",
       cost: "free",
       spots: ["row"],
@@ -629,7 +698,7 @@ export function AthletesView() {
       needs: "many",
       // Reaches families: confirmed in place, naming how many people are reached.
       cost: "people",
-      spots: ["bulk"],
+      spots: ["row", "bulk"],
       allowed: canMessage,
       collects: true,
       audience: (list) => list.reduce((n, r) => n + r.guardians.length, 0),
@@ -650,6 +719,40 @@ export function AthletesView() {
     t,
     selectedRows,
   );
+
+  // Saved views as tabs (new anatomy): save, update and delete a personal view.
+  const saveTabView = (name: string) => {
+    const filtersRecord: Record<string, string> = {};
+    for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
+      filtersRecord[key] = filters[key];
+    }
+    const view = viewFromState(name, { filters: filtersRecord });
+    const next = saveView(personalViews, view);
+    setPersonalViews(next);
+    writeMemory("athletes", { ...readMemory("athletes"), views: next });
+    setTab(view.id);
+    notify.success(t("console.athletes.list.viewSaved", { name }));
+  };
+  const updateTabView = () => {
+    const base = personalViews.find((v) => v.id === effectiveTab);
+    if (!base) return;
+    const next = personalViews.map((v) =>
+      v.id === base.id ? { ...v, filters: { ...filters } as Record<string, string> } : v,
+    );
+    setPersonalViews(next);
+    writeMemory("athletes", { ...readMemory("athletes"), views: next });
+    notify.success(t("console.list.viewUpdated", { name: base.label }));
+  };
+  const deleteTabView = (id: string) => {
+    const v = personalViews.find((x) => x.id === id);
+    if (!v) return;
+    const next = deleteView(personalViews, id);
+    setPersonalViews(next);
+    writeMemory("athletes", { ...readMemory("athletes"), views: next });
+    setTab(firstTab);
+    setFilters(NO_FILTERS);
+    notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
+  };
 
   // The desktop toolbar draws these as "+ Filter" and chips (#44); the phone sheet as selects.
   const filterDefs: readonly {
@@ -748,6 +851,115 @@ export function AthletesView() {
     </>
   );
 
+  // --- keys (R1-12): J / K / X / Enter / Esc, as on every list -----------------------------
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useListKeys({
+    bodyRef,
+    hasRows: Boolean(rows?.length),
+    selectable: true,
+    selectedCount: selected.size,
+    isSelected: (id) => selected.has(id),
+    onToggle: (id, on) => {
+      const r = rows?.find((x) => x.athlete.id === id);
+      if (r) toggle([r], on);
+    },
+    onClear: () => setSelected(new Map()),
+  });
+
+  // New anatomy: Table or Cards on a wide screen (phones are always cards), optionally grouped.
+  const showTable = desktop && (!v2 || layout === "table");
+  const groupColumn = v2 && group ? COLUMNS.find((c) => c.id === group && c.group) : undefined;
+  const groups =
+    groupColumn && rows
+      ? groupRows(rows, (r) => groupColumn.group!(r)).map((g) => ({
+          ...g,
+          label: g.key || t("console.list.groupEmpty"),
+        }))
+      : null;
+  const selectionChange = (list: readonly AdminAthleteRow[]) => (keys: "all" | Set<React.Key>) => {
+    const on =
+      keys === "all"
+        ? new Set(list.map((r) => r.athlete.id as string))
+        : new Set([...keys].map(String));
+    setSelected((s) => {
+      const n = new Map(s);
+      for (const r of list) {
+        if (on.has(r.athlete.id)) n.set(r.athlete.id, r);
+        else n.delete(r.athlete.id);
+      }
+      return n;
+    });
+  };
+  const renderGrid = (list: readonly AdminAthleteRow[], first: boolean) => {
+    const grid: DataGridColumn<AdminAthleteRow>[] = COLUMNS.map((c) => ({
+      id: c.id,
+      header: c.header,
+      isRowHeader: c.isPrimary,
+      align: c.align,
+      // One grid per group shares fixed widths, so the columns line up from group to group.
+      width: groups ? (c.width ?? c.minWidth ?? 160) : c.width,
+      minWidth: c.minWidth,
+      cellClassName: c.align === "end" ? "type-data" : undefined,
+      cell: (row: AdminAthleteRow) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+    }));
+    grid.push({
+      id: "__actions",
+      header: <span className="sr-only">{t("console.athletes.list.actions")}</span>,
+      width: v2 ? 112 : 56,
+      minWidth: v2 ? 112 : 56,
+      align: "end",
+      cell: (row) => <RowActions defs={actionDefs} quick={v2} row={row} runner={runner} />,
+    });
+    return (
+      <DataGrid<AdminAthleteRow>
+        showSelectionCheckboxes
+        aria-label={t("console.athletes.list.gridLabel")}
+        className={clsx(
+          page.isFetching && "opacity-70 transition-opacity",
+          !first && "[&_thead]:sr-only",
+        )}
+        columns={grid}
+        contentClassName="min-w-[1040px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
+        data={[...list]}
+        getRowId={(r) => r.athlete.id}
+        scrollContainerClassName={
+          groups ? "overflow-x-auto" : "max-h-[min(70vh,760px)] overflow-auto"
+        }
+        selectedKeys={
+          new Set(list.map((r) => r.athlete.id as string).filter((id) => selected.has(id)))
+        }
+        selectionMode="multiple"
+        variant="secondary"
+        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
+        onSelectionChange={selectionChange(list)}
+      />
+    );
+  };
+  const cardList = (list: readonly AdminAthleteRow[], label: string) => (
+    <ul
+      aria-label={label}
+      className={
+        v2 && desktop
+          ? "grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3 p-4"
+          : "divide-y divide-separator border-t border-separator"
+      }
+    >
+      {list.map((r) => (
+        <AthleteCard
+          key={r.athlete.id}
+          defs={actionDefs}
+          isSelected={selected.has(r.athlete.id)}
+          quick={v2}
+          row={r}
+          runner={runner}
+          tile={v2 && desktop}
+          onOpen={() => open(r)}
+          onSelect={(on) => toggle([r], on)}
+        />
+      ))}
+    </ul>
+  );
+
   let body: ReactNode;
   if (page.isError && !rows) {
     body = <ErrorNote error={page.error} onRetry={() => void page.refetch()} />;
@@ -794,51 +1006,18 @@ export function AthletesView() {
         ) : null}
       </EmptyState>
     );
-  } else if (desktop) {
-    const grid: DataGridColumn<AdminAthleteRow>[] = COLUMNS.map((c) => ({
-      id: c.id,
-      header: c.header,
-      isRowHeader: c.isPrimary,
-      align: c.align,
-      width: c.width,
-      minWidth: c.minWidth,
-      cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row: AdminAthleteRow) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
-    }));
-    grid.push({
-      id: "__actions",
-      header: <span className="sr-only">{t("console.athletes.list.actions")}</span>,
-      width: 56,
-      minWidth: 56,
-      align: "end",
-      cell: (row) => <RowMenu defs={actionDefs} row={row} runner={runner} />,
-    });
-    body = (
-      <DataGrid<AdminAthleteRow>
-        showSelectionCheckboxes
-        aria-label={t("console.athletes.list.gridLabel")}
-        className={clsx(page.isFetching && "opacity-70 transition-opacity")}
-        columns={grid}
-        contentClassName="min-w-[1040px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
-        data={[...rows]}
-        getRowId={(r) => r.athlete.id}
-        scrollContainerClassName="max-h-[min(70vh,760px)] overflow-auto"
-        selectedKeys={new Set(pageIds.filter((id) => selected.has(id)))}
-        selectionMode="multiple"
-        variant="secondary"
-        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
-        onSelectionChange={(keys) => {
-          const on = keys === "all" ? new Set(pageIds) : new Set([...keys].map(String));
-          setSelected((s) => {
-            const n = new Map(s);
-            for (const r of rows) {
-              if (on.has(r.athlete.id)) n.set(r.athlete.id, r);
-              else n.delete(r.athlete.id);
-            }
-            return n;
-          });
-        }}
-      />
+  } else if (showTable) {
+    body = groups ? (
+      <div className="space-y-4 pb-2">
+        {groups.map((g, i) => (
+          <section key={g.key} aria-label={g.label}>
+            <GroupHeading count={g.rows.length} label={g.label} />
+            {renderGrid(g.rows, i === 0)}
+          </section>
+        ))}
+      </div>
+    ) : (
+      renderGrid(rows, true)
     );
   } else {
     body = (
@@ -860,22 +1039,14 @@ export function AthletesView() {
             </Checkbox.Content>
           </Checkbox>
         </div>
-        <ul
-          aria-label={t("console.athletes.list.title")}
-          className="divide-y divide-separator border-t border-separator"
-        >
-          {rows.map((r) => (
-            <AthleteCard
-              key={r.athlete.id}
-              defs={actionDefs}
-              isSelected={selected.has(r.athlete.id)}
-              row={r}
-              runner={runner}
-              onOpen={() => open(r)}
-              onSelect={(on) => toggle([r], on)}
-            />
-          ))}
-        </ul>
+        {groups
+          ? groups.map((g) => (
+              <section key={g.key} aria-label={g.label}>
+                <GroupHeading count={g.rows.length} label={g.label} />
+                {cardList(g.rows, g.label)}
+              </section>
+            ))
+          : cardList(rows, t("console.athletes.list.title"))}
       </div>
     );
   }
@@ -921,50 +1092,81 @@ export function AthletesView() {
 
       <AthleteStrip filters={filters} onFilters={setFilters} />
 
-      <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
-        <div className="flex flex-wrap items-end gap-3 p-4" role="search">
-          <SavedViewsMenu
-            activeId={activeView?.id ?? null}
-            canSave={activeView === null && !sameFilters(filters, NO_FILTERS)}
-            views={[
-              ...BUILT_IN_VIEWS.map((v) => ({
-                id: v.id,
-                label: v.nameKey ? t(v.nameKey) : v.name,
-                group: "builtIn" as const,
-              })),
-              ...personalViews.map((v) => ({
-                id: v.id,
-                label: v.label,
-                group: "personal" as const,
-                deletable: true,
-              })),
-            ]}
-            onApply={(id) => {
-              const v = allViews.find((x) => x.id === id);
-              if (v) setFilters(v.filters);
-            }}
-            onDelete={(id) => {
-              const v = personalViews.find((x) => x.id === id);
-              if (v) {
-                const next = deleteView(personalViews, id);
+      <Card
+        className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24", v2 && ROW_QUICK_REVEAL)}
+      >
+        <div
+          className={clsx("flex flex-wrap gap-3 p-4", v2 ? "items-center" : "items-end")}
+          role="search"
+        >
+          {v2 ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <ViewTabs
+                activeId={effectiveTab}
+                canSave={tabChanged}
+                changed={tabChanged}
+                tabs={allViews.map((v) => ({
+                  id: v.id,
+                  label: v.name,
+                  personal: !v.builtIn,
+                }))}
+                onApply={(id) => {
+                  const v = allViews.find((x) => x.id === id);
+                  if (!v) return;
+                  setTab(id);
+                  setFilters(v.filters);
+                }}
+                onDelete={deleteTabView}
+                onReset={() => tabBase && setFilters(tabBase.filters)}
+                onSave={saveTabView}
+                onUpdate={updateTabView}
+              />
+              {desktop ? <LayoutControl value={layout} onChange={setLayout} /> : null}
+            </div>
+          ) : (
+            <SavedViewsMenu
+              activeId={activeView?.id ?? null}
+              canSave={activeView === null && !sameFilters(filters, NO_FILTERS)}
+              views={[
+                ...BUILT_IN_VIEWS.map((v) => ({
+                  id: v.id,
+                  label: v.nameKey ? t(v.nameKey) : v.name,
+                  group: "builtIn" as const,
+                })),
+                ...personalViews.map((v) => ({
+                  id: v.id,
+                  label: v.label,
+                  group: "personal" as const,
+                  deletable: true,
+                })),
+              ]}
+              onApply={(id) => {
+                const v = allViews.find((x) => x.id === id);
+                if (v) setFilters(v.filters);
+              }}
+              onDelete={(id) => {
+                const v = personalViews.find((x) => x.id === id);
+                if (v) {
+                  const next = deleteView(personalViews, id);
+                  setPersonalViews(next);
+                  writeMemory("athletes", { ...readMemory("athletes"), views: next });
+                  setFilters(NO_FILTERS);
+                  notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
+                }
+              }}
+              onSave={(name) => {
+                const filtersRecord: Record<string, string> = {};
+                for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
+                  filtersRecord[key] = filters[key];
+                }
+                const view = viewFromState(name, { filters: filtersRecord });
+                const next = saveView(personalViews, view);
                 setPersonalViews(next);
                 writeMemory("athletes", { ...readMemory("athletes"), views: next });
-                setFilters(NO_FILTERS);
-                notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
-              }
-            }}
-            onSave={(name) => {
-              const filtersRecord: Record<string, string> = {};
-              for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
-                filtersRecord[key] = filters[key];
-              }
-              const view = viewFromState(name, { filters: filtersRecord });
-              const next = saveView(personalViews, view);
-              setPersonalViews(next);
-              writeMemory("athletes", { ...readMemory("athletes"), views: next });
-              notify.success(t("console.athletes.list.viewSaved", { name }));
-            }}
-          />
+                notify.success(t("console.athletes.list.viewSaved", { name }));
+              }}
+            />
+          )}
           <SearchFilter
             label={t("console.athletes.list.search")}
             placeholder={t("console.athletes.list.searchPlaceholder")}
@@ -979,6 +1181,9 @@ export function AthletesView() {
                 {activeCount ? ` · ${activeCount}` : ""}
               </Button>
             )}
+            {v2 && desktop ? (
+              <GroupMenu columns={COLUMNS} group={group} onGroup={setGroup} />
+            ) : null}
             {exportAction ? (
               <ActionButton
                 placed={exportAction}
@@ -993,6 +1198,7 @@ export function AthletesView() {
             <div className="w-full">
               <FilterBar
                 filters={filterDefs}
+                inPlace={v2}
                 isOpen={pickerOpen}
                 valueOf={(f) => filters[f.id as keyof AthleteFilters]}
                 onChange={(f, v) => setFilter(f.id as keyof AthleteFilters, v)}
@@ -1007,15 +1213,38 @@ export function AthletesView() {
             {t("console.athletes.list.refreshFailed")}
           </p>
         ) : null}
-        {body}
+        <div ref={bodyRef} aria-busy={page.isFetching || undefined}>
+          {body}
+        </div>
         <nav
           aria-label={t("console.athletes.list.pages")}
           className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3"
         >
-          <span aria-live="polite" className="type-small text-muted tabular-nums">
-            {total === 0
-              ? t("console.athletes.list.noAthletes")
-              : t("console.athletes.list.range", { from, to, total })}
+          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span aria-live="polite" className="type-small text-muted tabular-nums">
+              {total === 0
+                ? t("console.athletes.list.noAthletes")
+                : t("console.athletes.list.range", { from, to, total })}
+              {v2 && selected.size > 0
+                ? ` · ${t("console.bulk.selected", { count: selected.size })}`
+                : ""}
+            </span>
+            {v2 && rows?.length ? (
+              <span className="type-small flex items-baseline gap-1.5">
+                <span className="text-muted">
+                  {selected.size > 0
+                    ? t("console.athletes.list.dueSelected")
+                    : t("console.athletes.list.duePage")}
+                </span>
+                <span className="type-data font-semibold tabular-nums">
+                  {moneyTotals(
+                    (selected.size > 0 ? [...selected.values()] : rows).flatMap((r) =>
+                      r.balance ? [r.balance] : [],
+                    ),
+                  )}
+                </span>
+              </span>
+            ) : null}
           </span>
           <div className="flex items-center gap-1">
             <Button
@@ -1112,23 +1341,39 @@ export function AthletesView() {
 
 // --- pieces -------------------------------------------------------------------------------
 
-function RowMenu({
+function RowActions({
   row,
   defs,
   runner,
+  quick,
 }: {
   row: AdminAthleteRow;
   defs: readonly ActionDef<AdminAthleteRow>[];
   runner: ReturnType<typeof useActionRunner>;
+  /** New anatomy: the menu in the fixed order, with the two quick icons beside it. */
+  quick?: boolean;
 }) {
   const t = useT();
+  const name = fullName(row.athlete);
+  const placed = placeActions(defs, "row", [row]);
+  const ordered = quick ? orderRowActions(placed) : placed;
   return (
-    <ActionMenu
-      label={t("console.athletes.list.actionsFor", { name: fullName(row.athlete) })}
-      placed={placeActions(defs, "row", [row])}
-      records={[row]}
-      runner={runner}
-    />
+    <span className="flex items-center justify-end gap-0.5">
+      {quick ? (
+        <RowQuick
+          actions={toRowActions(ordered, row, runner)}
+          row={row}
+          title={name}
+          onRun={(a, r) => void a.onAction(r)}
+        />
+      ) : null}
+      <ActionMenu
+        label={t("console.athletes.list.actionsFor", { name })}
+        placed={ordered}
+        records={[row]}
+        runner={runner}
+      />
+    </span>
   );
 }
 
@@ -1137,9 +1382,14 @@ function AthleteCard({
   isSelected,
   defs,
   runner,
+  quick,
+  tile,
   onSelect,
   onOpen,
 }: {
+  quick?: boolean;
+  /** New anatomy, wide screen: each athlete is its own card in a grid. */
+  tile?: boolean;
   row: AdminAthleteRow;
   isSelected: boolean;
   defs: readonly ActionDef<AdminAthleteRow>[];
@@ -1151,7 +1401,14 @@ function AthleteCard({
   const name = fullName(row.athlete);
   const g = primaryGuardian(row);
   return (
-    <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
+    <li
+      data-row-id={row.athlete.id}
+      className={clsx(
+        "flex items-start gap-3 px-4 py-3",
+        tile && "rounded-surface border border-separator bg-surface",
+        isSelected && "bg-surface-secondary",
+      )}
+    >
       <Checkbox
         aria-label={t("console.athletes.list.select", { name })}
         className="mt-1.5 min-h-6 min-w-6"
@@ -1202,7 +1459,7 @@ function AthleteCard({
       </button>
       <div className="flex shrink-0 flex-col items-end gap-2">
         <AthleteStatusChip status={row.athlete.status} />
-        <RowMenu defs={defs} row={row} runner={runner} />
+        <RowActions defs={defs} quick={quick} row={row} runner={runner} />
       </div>
     </li>
   );

@@ -18,6 +18,7 @@ import {
   CircleExclamation,
   CircleXmark,
   Envelope,
+  Eye,
   Link as LinkIcon,
   Megaphone,
 } from "@gravity-ui/icons";
@@ -29,6 +30,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
@@ -59,6 +61,7 @@ import {
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { moneyTotals } from "../labels";
 import {
   MarketingConsentCard,
   useMarketingOpen,
@@ -180,6 +183,7 @@ export function FamiliesView() {
       {
         id: "household",
         header: t("console.athletes.families.household"),
+        group: (h) => h.branches[0] ?? "",
         isPrimary: true,
         value: (h) => h.name,
         sortable: true,
@@ -230,6 +234,10 @@ export function FamiliesView() {
         align: "end",
         sortable: true,
         card: "field",
+        group: (h) =>
+          (h.balance?.amountMinor ?? 0) > 0
+            ? t("console.athletes.families.owesMoney")
+            : t("console.athletes.families.nothingOwed"),
         value: (h) => h.balance?.amountMinor ?? 0,
         cell: (h) => (
           <span
@@ -251,6 +259,12 @@ export function FamiliesView() {
         id: "consents",
         header: t("console.athletes.profile.tab.consents"),
         card: "status",
+        group: (h) =>
+          h.consents.status === "complete"
+            ? t("console.athletes.families.allGiven")
+            : h.consents.status === "none"
+              ? t("console.athletes.families.noneGiven")
+              : t("console.athletes.families.someMissing"),
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
@@ -282,6 +296,42 @@ export function FamiliesView() {
     ],
     [t],
   );
+
+  // The action system (R1-11): declared once, placed in the row menu (and its quick icons) and the bulk bar.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<Household>[] = [
+    {
+      id: "open",
+      label: t("console.athletes.families.open"),
+      icon: <Eye aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([h]) => void navigate(h!.id),
+    },
+    {
+      id: "message",
+      label: t("console.athletes.families.messageHousehold"),
+      icon: <Envelope aria-hidden className="size-4" />,
+      needs: "one",
+      // Reaches a family; the composer is the confirmation.
+      cost: "people",
+      spots: ["row"],
+      collects: true,
+      run: ([h]) => setMessaging([h!]),
+    },
+    {
+      id: "message-bulk",
+      label: t("console.athletes.families.message"),
+      icon: <Envelope aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "people",
+      spots: ["bulk"],
+      collects: true,
+      run: (rows) => setMessaging(rows),
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
 
   const owing = households.filter((h) => (h.balance?.amountMinor ?? 0) > 0).length;
   const missingConsents = households.filter((h) => h.consents.status !== "complete").length;
@@ -346,15 +396,8 @@ export function FamiliesView() {
         </KpiStrip>
       )}
       <ResourceTable<Household>
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.athletes.families.households")}
-        bulkActions={[
-          {
-            id: "message",
-            label: t("console.athletes.families.message"),
-            icon: <Envelope aria-hidden className="size-4" />,
-            onAction: (rows) => setMessaging(rows),
-          },
-        ]}
         columns={columns}
         csvFilename="households"
         empty={{
@@ -407,17 +450,20 @@ export function FamiliesView() {
         ]}
         getRowId={(h) => h.id}
         resource={resource}
-        rowActions={[
-          {
-            id: "message",
-            label: t("console.athletes.families.messageHousehold"),
-            onAction: (h) => setMessaging([h]),
-          },
-        ]}
         search={searchText}
         searchPlaceholder={t("console.athletes.families.searchPlaceholder")}
+        totals={(rows) => [
+          {
+            id: "owed",
+            label: t("console.list.totalOwed"),
+            value: moneyTotals(
+              rows.flatMap((h) => (h.balance && h.balance.amountMinor > 0 ? [h.balance] : [])),
+            ),
+          },
+        ]}
         onView={(h) => void navigate(h.id)}
       />
+      {runner.host}
       <MessageHouseholds households={messaging} onClose={() => setMessaging(null)} />
     </div>
   );

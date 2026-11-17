@@ -33,6 +33,7 @@ import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { wipeDeskBoard } from "./desk-board-device";
+import { forgetRequestKeys } from "./request-keys";
 import { wipeOfflineQueue } from "./queue-device";
 import { wipeMatchQueues } from "./match-queue-store";
 import { clearBiometricUnlock } from "./biometric-keys";
@@ -136,6 +137,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
         wipeMatchQueues: opts?.signingOut ? () => wipeMatchQueues(AsyncStorage) : undefined,
         wipeDeskBoard,
+        forgetRequestKeys,
       }),
     [qc],
   );

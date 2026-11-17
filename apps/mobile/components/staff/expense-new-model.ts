@@ -1,6 +1,7 @@
 import type { SubmitExpenseInput } from "@academorix/api";
 import { expenseVat, type ExpensePolicy, type FileRef } from "@academorix/domain";
 
+import { registerRequestKeyReset } from "../../lib/request-keys";
 import { parseMinor } from "../commerce/amount";
 import { FIRST_CHECKOUT_ATTEMPT, type CheckoutAttempt } from "../shop/checkout-attempt";
 
@@ -171,6 +172,11 @@ export function expenseBody(req: Omit<SubmitExpenseInput, "idempotencyKey">): st
 const expenseAttemptStore: { current: CheckoutAttempt } = {
   current: FIRST_CHECKOUT_ATTEMPT,
 };
+
+// Forgotten with the rest of the person's state at sign-out (lib/request-keys.ts).
+registerRequestKeyReset(() => {
+  expenseAttemptStore.current = FIRST_CHECKOUT_ATTEMPT;
+});
 
 export const lastExpenseAttempt = (): CheckoutAttempt => expenseAttemptStore.current;
 export const rememberExpenseAttempt = (a: CheckoutAttempt): void => {

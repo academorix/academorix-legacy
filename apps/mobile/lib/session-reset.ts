@@ -15,7 +15,8 @@
  *   - the remote Member Config (the Bootstrap Config stays);
  *   - on sign-out only, the offline mutation queue (spec 054 11.6) and Match Day's per-fixture
  *     event queues (athlete ids and injury flags: lib/match-queue-store.ts);
- *   - the Desk board kept on the device for today (spec 054 OD-3, row 15.50).
+ *   - the Desk board kept on the device for today (spec 054 OD-3, row 15.50);
+ *   - idempotency keys held between screens (check-out and expense claim attempts: lib/request-keys.ts).
  *
  * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
  */
@@ -45,6 +46,8 @@ export interface SessionResetDeps {
   wipeMatchQueues?: () => Promise<unknown> | unknown;
   /** The Desk board kept on the device for today (spec 054 OD-3, row 15.50). Every reset. */
   wipeDeskBoard?: () => Promise<unknown> | unknown;
+  /** Idempotency keys kept between screens (check-out, expense claim): `request-keys.ts`. Every reset. */
+  forgetRequestKeys?: () => void;
 }
 
 export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
@@ -66,4 +69,9 @@ export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
   await Promise.resolve()
     .then(() => deps.wipeDeskBoard?.())
     .catch(() => undefined);
+  try {
+    deps.forgetRequestKeys?.();
+  } catch {
+    // a store that cannot reset must not block the rest
+  }
 }

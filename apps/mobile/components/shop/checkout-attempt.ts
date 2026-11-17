@@ -11,6 +11,8 @@
  * Pure (no React): `checkout-attempt.test.ts` pins the rules.
  */
 
+import { registerRequestKeyReset } from "../../lib/request-keys";
+
 export interface CheckoutAttempt {
   key: string;
   /** The body the key was used for; null before the first press. */
@@ -69,6 +71,11 @@ export function outcomeOfError(e: unknown): "refused" | "unknown" {
 export const checkoutAttemptStore: { current: CheckoutAttempt } = {
   current: FIRST_CHECKOUT_ATTEMPT,
 };
+
+// Forgotten with the rest of the person's state at sign-out (lib/request-keys.ts).
+registerRequestKeyReset(() => {
+  checkoutAttemptStore.current = FIRST_CHECKOUT_ATTEMPT;
+});
 
 /** After the answer: only "the server did not answer" keeps the key for the same body. */
 export function afterOutcome(a: CheckoutAttempt, outcome: CheckoutOutcome): CheckoutAttempt {

@@ -174,7 +174,6 @@ export default function HelpChatPanel({
         <Button
           isIconOnly
           aria-label={copy.close}
-          className="rounded-(--radius)"
           ref={closeBtn}
           size="sm"
           variant="ghost"
@@ -293,10 +292,10 @@ export default function HelpChatPanel({
               ref={input}
             />
             <Button
-              className="shrink-0 rounded-(--radius)"
+              className="shrink-0"
               isDisabled={blocked !== null || busy || !question.trim()}
               type="submit"
-              variant="secondary"
+              variant="primary"
             >
               {copy.send}
             </Button>

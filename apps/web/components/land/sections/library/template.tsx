@@ -210,10 +210,12 @@ export function TemplatePage({
                       key={d.key}
                       className={cn(
                         String(
-                          buttonVariants({ variant: i === 0 ? "primary" : "outline", size: "lg" }),
+                          buttonVariants({
+                            variant: i === 0 ? "primary" : "secondary",
+                            size: "lg",
+                          }),
                         ),
-                        "fs-fmt h-12 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                        i === 0 && "shadow-[0_0_0_1.5px_var(--keyline)]",
+                        "fs-fmt whitespace-nowrap",
                       )}
                       data-cta="library.template.download"
                       data-volt={i === 0 ? "" : undefined}

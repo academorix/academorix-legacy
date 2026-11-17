@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowsRotateRight, Pause, Play } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, ToggleButton } from "@heroui/react";
 import {
   createContext,
   useCallback,
@@ -41,12 +41,12 @@ export function PauseControl({ labels }: { labels: Labels }) {
   if (!p || p.reduced) return null;
   const playing = p.on;
   return (
-    <button
+    <ToggleButton
       aria-label={playing ? labels.pause : labels.play}
-      aria-pressed={!playing}
-      className="hsc-pause ld-press"
-      type="button"
-      onClick={p.toggle}
+      isSelected={!playing}
+      size="sm"
+      variant="ghost"
+      onChange={p.toggle}
     >
       {playing ? (
         <Pause aria-hidden="true" className="size-3.5" />
@@ -54,7 +54,7 @@ export function PauseControl({ labels }: { labels: Labels }) {
         <Play aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
       )}
       <span>{playing ? labels.pauseShort : labels.playShort}</span>
-    </button>
+    </ToggleButton>
   );
 }
 
@@ -250,9 +250,9 @@ export function SportStage({
             <div className="hsc-ctrl">
               <Button
                 aria-pressed={back}
-                className="rounded-(--radius) whitespace-nowrap"
+                className="whitespace-nowrap"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onPress={() => {
                   setBack((b) => !b);
                   stop();

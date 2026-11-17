@@ -4,25 +4,18 @@
  * lists sizes), SHA-256 with a copy button, and the download. While no release is published the `unavailable` line stands instead.
  */
 import { ArrowDownToLine, LogoLinux, LogoMacos, LogoWindows } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
 
 import type { DownloadFilesSection } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { installerSize } from "@/lib/marketing/desktop-release";
 
 import { Head, More, Section, Status } from "../../kit/base";
+import { Cta } from "../../kit/cta";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { fileKind, fileSize, getReleaseInfo, releaseDate, shortSha } from "./release";
 
 const OS_LOGO = { macos: LogoMacos, windows: LogoWindows, linux: LogoLinux } as const;
-
-const rowButton = String(
-  cn(
-    buttonVariants({ variant: "outline", size: "sm" }),
-    "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  ) ?? "",
-);
 
 export async function DownloadFiles({ section, site }: SectionProps<DownloadFilesSection>) {
   const release = await getReleaseInfo();
@@ -105,16 +98,17 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
                           ) : null}
                         </td>
                         <td className="text-end">
-                          <a
+                          <Cta
                             aria-label={fill(section.downloadName, { file: f.name })}
-                            className={rowButton}
-                            data-cta={`download.file.${f.os}`}
                             download=""
                             href={f.url}
+                            size="sm"
+                            track={`download.file.${f.os}`}
+                            variant="secondary"
                           >
                             <ArrowDownToLine aria-hidden="true" className="size-4" />
                             {section.downloadLabel}
-                          </a>
+                          </Cta>
                         </td>
                       </tr>
                     );

@@ -24,6 +24,7 @@ import { getDownloadLinks, installerSize } from "@/lib/marketing/desktop-release
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
 
 import { Eyebrow, Head, Picto, Section, Status, Title } from "../../kit/base";
+import { Cta } from "../../kit/cta";
 import { ExternalMark, SiteLink } from "../../kit/link";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
@@ -36,13 +37,6 @@ const DESKTOP_LOGO: Record<"mac" | "windows" | "linux", ComponentType<SVGProps<S
   windows: LogoWindows,
   linux: LogoLinux,
 };
-
-const outline = String(
-  cn(
-    buttonVariants({ variant: "outline", size: "md" }),
-    "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  ) ?? "",
-);
 
 function Requires({ label, text }: { label: string; text: string }) {
   return (
@@ -247,29 +241,24 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
                       { file: deb, label: section.deb },
                     ].map(({ file, label }) =>
                       file ? (
-                        <a
+                        <Cta
                           key={file.name}
-                          className={outline}
-                          data-cta={`download.linux.${file.name.split(".").pop()}`}
                           download=""
                           href={file.url}
+                          track={`download.linux.${file.name.split(".").pop()}`}
+                          variant="secondary"
                         >
                           <ArrowDownToLine aria-hidden="true" className="size-4" />
                           {label}
-                        </a>
+                        </Cta>
                       ) : null,
                     )}
                   </div>
                 ) : href ? (
-                  <a
-                    className={outline}
-                    data-cta={`download.${p.platform}`}
-                    download=""
-                    href={href}
-                  >
+                  <Cta download="" href={href} track={`download.${p.platform}`} variant="secondary">
                     <ArrowDownToLine aria-hidden="true" className="size-4" />
                     {fill(section.download, { platform: p.name })}
-                  </a>
+                  </Cta>
                 ) : (
                   <NotifyLink platform={p.platform}>{section.notify}</NotifyLink>
                 )}
@@ -320,7 +309,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
             </ul>
             {section.web.note ? <p className="ld-fine text-muted">{section.web.note}</p> : null}
             <SiteLink
-              className={outline}
+              className={String(buttonVariants({ variant: "secondary", size: "md" }))}
               data-cta="download.console"
               href={section.web.cta.href}
               mark={false}

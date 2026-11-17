@@ -964,29 +964,6 @@
     transform: rotate(180deg);
     margin-bottom: 6px;
   }
-  .rs-sbtn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 9999px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
-    color: var(--foreground);
-    transition:
-      background-color 140ms,
-      box-shadow 140ms;
-  }
-  .rs-sbtn:hover {
-    background: var(--surface-secondary);
-  }
-  .rs-sbtn:active {
-    background: var(--surface-tertiary);
-  }
-  .rs-sbtn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
   .rs-sbtn svg {
     width: 18px;
     height: 18px;
@@ -1524,43 +1501,23 @@
   .rs-chk li {
     border-top: 1px solid var(--separator);
   }
-  .rs-chk label {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+  .rs-chk .rs-chk-box {
+    width: 100%;
     padding: 10px 4px;
-    border-radius: 6px;
-    font-size: 15.5px;
-    line-height: 1.4;
+    border-radius: var(--radius-lg);
     transition: background-color 140ms;
   }
-  .rs-chk label:hover {
+  .rs-chk .rs-chk-box:hover {
     background: var(--surface-secondary);
   }
-  .rs-chk input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
+  .rs-chk .checkbox__content {
+    align-items: flex-start;
+    font-size: 15.5px;
+    font-weight: 400;
+    line-height: 1.4;
   }
-  .rs-chk input:focus-visible + .rs-tick {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-chk input:checked + .rs-tick {
-    background: var(--accent);
-    box-shadow: none;
-  }
-  .rs-chk input:checked + .rs-tick svg {
-    opacity: 1;
-  }
-  .rs-chk input:checked ~ span {
+  .rs-chk .rs-chk-box[data-selected="true"] .checkbox__content > span {
     color: var(--muted);
-  }
-  .rs-chk .rs-tick {
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
   }
   .rs-chk a {
     color: var(--link);

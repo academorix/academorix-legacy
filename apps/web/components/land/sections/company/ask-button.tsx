@@ -1,9 +1,9 @@
 "use client";
 
-import { buttonVariants, cn } from "@heroui/styles";
 import type { MouseEvent } from "react";
 
 import { AiMark } from "../../brand/ai-mark";
+import { Cta } from "../../kit/cta";
 
 /**
  * The window event the site's help chat listens to for opening itself. The chat calls
@@ -24,17 +24,9 @@ export function AskButton({ children, href }: { children: string; href?: string 
     if (ev.defaultPrevented || !href) e.preventDefault();
   }
   return (
-    <a
-      className={cn(
-        buttonVariants({ variant: "secondary", size: "lg" }),
-        "h-12 gap-2 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      )}
-      data-cta="help-chat.open"
-      href={href ?? "#"}
-      onClick={open}
-    >
+    <Cta href={href ?? "#"} size="lg" track="help-chat.open" variant="secondary" onClick={open}>
       <AiMark className="size-4 text-(--ai-ink)" />
       {children}
-    </a>
+    </Cta>
   );
 }

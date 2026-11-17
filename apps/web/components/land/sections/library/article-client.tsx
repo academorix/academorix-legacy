@@ -7,6 +7,7 @@
  * paint: only a width, a mark and a word change.
  */
 import { Check, ChevronDown, Envelope, Link as LinkIcon, LogoLinkedin } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { buttonVariants, cn } from "@heroui/styles";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 
@@ -190,7 +191,7 @@ export interface ShareWords {
   email: string;
 }
 
-const btn = "rs-sbtn";
+const btn = String(cn("rs-sbtn", buttonVariants({ variant: "secondary", isIconOnly: true })));
 
 /** Copy the link, WhatsApp, X, LinkedIn and email: as the side rail, or the phone's bottom bar. */
 export function Share({
@@ -247,15 +248,16 @@ export function Share({
       role="group"
     >
       <span className="rs-sl">{variant === "rail" ? words.share : words.shareLabel}</span>
-      <button
+      <Button
+        isIconOnly
         aria-label={copied ? words.copied : words.copyLink}
-        className={cn(btn)}
+        className="rs-sbtn"
         data-cta="library.share.copy"
-        type="button"
-        onClick={copy}
+        variant="secondary"
+        onPress={copy}
       >
         {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
-      </button>
+      </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? words.copied : ""}
       </span>
@@ -301,18 +303,14 @@ export function Useful({
       {answered ? null : (
         <span className="flex gap-2">
           {(["yes", "no"] as const).map((k) => (
-            <button
+            <Button
               key={k}
-              className={cn(
-                String(buttonVariants({ variant: "secondary" })),
-                "rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-              )}
               data-cta={`library.useful.${k}`}
-              type="button"
-              onClick={() => setAnswered(true)}
+              variant="secondary"
+              onPress={() => setAnswered(true)}
             >
               {words[k]}
-            </button>
+            </Button>
           ))}
         </span>
       )}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -111,20 +113,14 @@ export function LastResort({
         </p>
       ) : null}
       <p className="ld-actions">
-        <a
-          className="inline-flex h-12 items-center rounded-(--radius) bg-accent px-5 text-base font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)] hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          href={home}
-        >
+        {/* a plain link: this page renders where the router may be gone, so no next/link */}
+        <a className={String(buttonVariants({ variant: "primary", size: "lg" }))} href={home}>
           {w.home}
         </a>
         {onRetry ? (
-          <button
-            className="inline-flex h-12 items-center rounded-(--radius) px-5 text-base font-semibold shadow-[inset_0_0_0_1.5px_var(--field-border)] hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            type="button"
-            onClick={onRetry}
-          >
+          <Button size="lg" variant="secondary" onPress={onRetry}>
             {locale === "ar" ? "أعد المحاولة" : locale === "ru" ? "Повторить" : "Try again"}
-          </button>
+          </Button>
         ) : null}
       </p>
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -11,10 +12,6 @@ const STEP_MS = 4000;
 
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
-
-/** A small ghost button of the thread's note (every state spelled out). */
-const GHOST =
-  "inline-flex h-8 items-center gap-1.5 rounded-(--radius) border border-separator bg-transparent px-3 text-[14px] font-medium text-foreground transition-[background-color,border-color] duration-150 hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100";
 
 /**
  * The day thread's player. One pass: the line draws when it comes into view, the runner fills it to
@@ -168,29 +165,29 @@ export function ThreadPlayer({
           </span>
         </div>
         <span className="h3t-pn">
-          <button
+          <Button
             aria-label={prev ? fill(labels.previousStop, { name: prev.title }) : labels.previous}
-            className={GHOST}
-            disabled={!prev}
-            type="button"
-            onClick={() => go(open - 1)}
+            isDisabled={!prev}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(open - 1)}
           >
             <ArrowLeft aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
             {labels.previous}
-          </button>
+          </Button>
           <span className="text-[13px] text-muted tabular-nums">
             {fill(labels.count, { n: open + 1, total: stops.length })}
           </span>
-          <button
+          <Button
             aria-label={next ? fill(labels.nextStop, { name: next.title }) : labels.next}
-            className={GHOST}
-            disabled={!next}
-            type="button"
-            onClick={() => go(open + 1)}
+            isDisabled={!next}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(open + 1)}
           >
             {labels.next}
             <ArrowRight aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
-          </button>
+          </Button>
         </span>
       </div>
     </div>

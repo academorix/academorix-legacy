@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRotateRight, TriangleExclamation } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button } from "@heroui/react";
 
 import { ErrorPage } from "@/components/site/error-page";
 import { localePath } from "@/lib/i18n/locale";
@@ -45,18 +45,11 @@ export function SectionFailure({
           <p className="ld-small text-muted">{copy.cardBody}</p>
         </div>
         <div className="st-fail-act">
-          <button
-            className={cn(
-              String(buttonVariants({ variant: "secondary", size: "lg" }) ?? ""),
-              "h-12 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-            )}
-            type="button"
-            onClick={onRetry}
-          >
+          <Button size="lg" variant="secondary" onPress={onRetry}>
             {/* rtl-physical: a retry arrow is a rotation, not a direction */}
             <ArrowRotateRight aria-hidden="true" className="size-4" />
             {copy.retry}
-          </button>
+          </Button>
           <More href={localePath("/", locale)} track="error.section.home">
             {copy.home}
           </More>

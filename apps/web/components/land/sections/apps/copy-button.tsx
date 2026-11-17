@@ -26,7 +26,7 @@ export function CopyButton({
       <Button
         isIconOnly
         aria-label={label}
-        className="size-8 min-w-8 rounded-(--radius)"
+        className="size-8 min-w-8"
         size="sm"
         variant="ghost"
         onPress={() => {

@@ -1,6 +1,6 @@
 import { buttonVariants, cn } from "@heroui/styles";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { isExternal } from "../util/smart-link";
 
@@ -25,6 +25,9 @@ export function Cta({
   track,
   block,
   volt = true,
+  download,
+  rel,
+  "aria-label": ariaLabel,
 }: {
   href: string;
   children: ReactNode;
@@ -32,7 +35,7 @@ export function Cta({
   /** `lg` in heroes and closing bands, `md` in cards, `sm` in the header. */
   size?: "sm" | "md" | "lg";
   className?: string;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Analytics id for the click (`data-cta`); defaults to the href. */
   track?: string;
   /** Full width (phone sticky bar, plan cards). */
@@ -42,6 +45,12 @@ export function Cta({
    * buttons (the header's, the product bar's) pass `false`: they step down for the page's.
    */
   volt?: boolean;
+  /** A file download: the browser saves the target instead of opening it. */
+  download?: ComponentProps<"a">["download"];
+  /** Link relation, for a link that must send no Referer (`noreferrer`). */
+  rel?: string;
+  /** A name that says more than the visible words (a download names its file). */
+  "aria-label"?: string;
 }) {
   const cls = String(
     cn(buttonVariants({ variant, size, fullWidth: block }), "whitespace-nowrap", className) ?? "",
@@ -51,6 +60,9 @@ export function Cta({
     "data-cta": track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`,
     "data-volt": variant === "primary" && volt ? "" : undefined,
     onClick,
+    download,
+    rel,
+    "aria-label": ariaLabel,
   };
   if (isExternal(href) || href.startsWith("mailto:") || href.startsWith("tel:")) {
     return (

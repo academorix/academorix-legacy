@@ -5,6 +5,8 @@
  * draw it; the page works without JavaScript (the search is a plain form). Never shows a stack:
  * the 500 shows only a short reference the visitor can quote, made from the error's digest.
  */
+import { Button } from "@heroui/react";
+
 import { Actions, Cta } from "../kit/cta";
 import { Eyebrow, Title } from "../kit/base";
 import { InlineLink } from "../kit/link";
@@ -55,13 +57,9 @@ export function ErrorScreen({
             {copy.home}
           </Cta>
           {onRetry ? (
-            <button
-              className="st-retry hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-              type="button"
-              onClick={onRetry.run}
-            >
+            <Button size="lg" variant="secondary" onPress={onRetry.run}>
               {onRetry.label}
-            </button>
+            </Button>
           ) : null}
           <StateSearch action={localePath(search.href, locale)} copy={search} />
         </Actions>

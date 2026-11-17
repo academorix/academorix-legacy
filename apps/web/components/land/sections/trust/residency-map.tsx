@@ -27,6 +27,7 @@ import {
   Play,
   Xmark,
 } from "@gravity-ui/icons";
+import { Button, ToggleButton } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
@@ -287,15 +288,16 @@ export function ResidencyMap({
                   {map.home.label}
                 </p>
                 {map.card ? (
-                  <button
+                  <Button
+                    isIconOnly
                     ref={closeBtn}
                     aria-label={map.card.close}
-                    className="tm-pop-x"
-                    type="button"
-                    onClick={close}
+                    size="sm"
+                    variant="ghost"
+                    onPress={close}
                   >
                     <Xmark aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <p className="ld-small mt-2 text-muted">{map.home.body}</p>
@@ -342,11 +344,12 @@ export function ResidencyMap({
           <Keyboard aria-hidden="true" />
           {map.hint}
         </span>
-        <button
-          aria-pressed={paused}
-          className="inline-flex h-9 items-center gap-2 rounded-(--radius) border border-field-border px-3 text-sm font-semibold transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary motion-reduce:hidden"
-          type="button"
-          onClick={togglePause}
+        <ToggleButton
+          className="motion-reduce:hidden"
+          isSelected={paused}
+          size="sm"
+          variant="ghost"
+          onChange={togglePause}
         >
           {paused ? (
             <Play aria-hidden="true" className="size-4" />
@@ -354,7 +357,7 @@ export function ResidencyMap({
             <Pause aria-hidden="true" className="size-4" />
           )}
           {paused ? map.play : map.pause}
-        </button>
+        </ToggleButton>
       </div>
     </div>
   );

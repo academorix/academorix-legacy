@@ -454,7 +454,7 @@
     "platform/person-registry/src/__tests__/isolation.test.ts": 14800,
     "platform/person-registry/src/__tests__/migrations.test.ts": 200,
     "platform/person-registry/src/__tests__/person-registry.test.ts": 2200,
-    "platform/presence/admission.test.ts": 100,
+    "platform/presence/src/modules/presence/functions/__tests__/admission.function.test.ts": 100,
     "platform/presence/presence.test.ts": 1300,
     "platform/settings/copy-values.test.ts": 100,
     "platform/settings/definitions.test.ts": 100,

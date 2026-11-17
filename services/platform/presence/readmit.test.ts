@@ -4,7 +4,7 @@ import { HEARTBEAT_MS, isContentFree, parseRoom, type RoomId } from "@academorix
 import { describe, expect, it } from "vitest";
 
 import { RoomRelay } from "../../lib/realtime/relay";
-import { admitter } from "./admission";
+import { admitter } from "./src/modules/presence/functions/admission.function";
 import { participants, relayLog, relaySeq, roomMembers } from "./cache";
 import { PresenceHub, READMIT_MS, roomKey, type PresenceOutFrame, type RoomEvent } from "./hub";
 

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Builds the admitter that maps a Room type to its owner's internal read check and refuses any type with no check.
+// Boundary: what admission.function declares and nothing the rest of the presence module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import type { RoomType } from "@academorix/collaboration";
 
 /*

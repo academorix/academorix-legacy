@@ -5,7 +5,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
-import { hub } from "./fanout";
+import { hub } from "./src/modules/presence/listeners/fanout.listener";
 import type { PresenceOutFrame } from "./hub";
 
 /** Inbound frame (flat; narrowed by `parsePresenceClientMessage`). */

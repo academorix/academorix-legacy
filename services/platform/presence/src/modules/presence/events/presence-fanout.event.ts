@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the internal presence-fanout topic that carries content-free Presence Events between instances.
+// Boundary: what presence-fanout.event declares and nothing the rest of the presence module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

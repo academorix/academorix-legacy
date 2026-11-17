@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Creates this instance's hub and relay and runs the presence-fanout and studio record-changed subscriptions.
+// Boundary: what fanout.listener declares and nothing the rest of the presence module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { roomId } from "@academorix/collaboration";
 import { Subscription } from "encore.dev/pubsub";
 import {
@@ -10,12 +15,12 @@ import {
   studio,
 } from "~encore/clients";
 
-import { RoomRelay } from "../../lib/realtime/relay";
-import { recordChanged } from "../../coaching/studio/events";
-import { participants, relayLog, relaySeq, roomMembers } from "./cache";
-import { admitter } from "./admission";
-import { presenceFanout } from "./events";
-import { PresenceHub, type RoomEvent } from "./hub";
+import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { recordChanged } from "../../../../../../coaching/studio/events";
+import { participants, relayLog, relaySeq, roomMembers } from "../../../../cache";
+import { admitter } from "../functions/admission.function";
+import { presenceFanout } from "../events/presence-fanout.event";
+import { PresenceHub, type RoomEvent } from "../../../../hub";
 
 /*
  * This instance's hub and relay, and the two subscriptions presence runs:

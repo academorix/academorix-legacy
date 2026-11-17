@@ -1,6 +1,9 @@
 {
   "service": "platform/presence",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "presence",
@@ -29,36 +32,26 @@
       "purpose": "Creates this instance's hub and relay and runs the presence-fanout and studio record-changed subscriptions."
     },
     {
-      "from": "hub.ts",
-      "to": "src/modules/presence/services/presence-hub.service.ts",
-      "purpose": "Transport-free hub that keeps connections, Rooms, Participants, re-admission and the Member's AI state, and delivers content-free Presence Events."
-    },
-    {
-      "from": "stream.ts",
-      "to": "src/modules/presence/actions/presence-stream.action.ts",
-      "purpose": "Declares the one authenticated /presence stream endpoint that joins, leaves and heartbeats Rooms for the session's tenant."
-    },
-    {
       "from": "admission.test.ts",
       "to": "src/modules/presence/functions/__tests__/admission.function.test.ts",
       "purpose": "Tests that the admitter follows the owner's answer and refuses a type with no owner check."
-    },
-    {
-      "from": "agent.test.ts",
-      "to": "src/modules/presence/services/__tests__/presence-hub-agent.service.test.ts",
-      "purpose": "Tests that the Member's AI joins only a joined board Room, only while the flag is on, and leaves with the Member."
-    },
-    {
-      "from": "presence.test.ts",
-      "to": "src/modules/presence/services/__tests__/presence-hub.service.test.ts",
-      "purpose": "Tests the hub against the real cache with two instances standing in for fan-out across instances."
-    },
-    {
-      "from": "readmit.test.ts",
-      "to": "src/modules/presence/services/__tests__/presence-hub-readmit.service.test.ts",
-      "purpose": "Tests that a joined Room is re-admitted on the heartbeat once a minute and a lapsed permission drops the Member."
     }
   ],
-  "keep": ["cache.ts", "encore.service.ts"],
-  "stubs": []
+  "keep": [
+    "cache.ts",
+    "encore.service.ts",
+    "stream.ts",
+    "agent.test.ts",
+    "readmit.test.ts",
+    "presence.test.ts",
+    "hub.ts"
+  ],
+  "stubs": [],
+  "keptAtRootForTheClient": [
+    "stream.ts",
+    "agent.test.ts",
+    "readmit.test.ts",
+    "presence.test.ts",
+    "hub.ts"
+  ]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { admitter } from "./admission";
+import { admitter } from "../admission.function";
 
 describe("presence admission map (row 2.65)", () => {
   const admit = admitter({

@@ -1,0 +1,126 @@
+// What the generator knows by name: the middlewares of the service app, the files it writes, the
+// words it accepts in a declaration. Every entry is read from the 45 services as they are today
+// (docs/plans/encore-generator-study-2026-11.md, inventory table A and B); an unknown name is a
+// refusal (G3), never a guess.
+
+/** Bumped when the templates change in a way that alters the text of a generated file. */
+export const GENERATOR_VERSION = "gen-service/1";
+export const DECLARATION_FILE = "service.declaration.ts";
+export const GENERATOR_PATH = "tools/scripts/gen-service.mjs";
+
+/**
+ * Middleware tokens -> where each comes from. `lib` is relative to `services/lib/`; `local` is
+ * relative to the service folder. `impersonationGuard(supportRecorder)` is the one call form and
+ * is what makes the generator write `support-recorder.ts`.
+ */
+export const MIDDLEWARES = {
+  principalGuard: { import: "principalGuard", lib: "principal-guard" },
+  readOnlyAuthExposed: { import: "readOnlyAuthExposed", lib: "read-only" },
+  readOnlyAuthInternal: { import: "readOnlyAuthInternal", lib: "read-only" },
+  readOnlyGuard: { import: "readOnlyGuard", lib: "read-only" },
+  humanOnly: { import: "humanOnly", lib: "read-only" },
+  suspendedGuard: { import: "suspendedGuard", lib: "read-only" },
+  retryAfterHeader: { import: "retryAfterHeader", lib: "rate-limit" },
+  noStore: { import: "noStore", local: "./no-store" },
+  "impersonationGuard(supportRecorder)": {
+    import: "impersonationGuard",
+    lib: "impersonation",
+    needs: { import: "supportRecorder", local: "./support-recorder" },
+  },
+};
+
+export const IMPERSONATION_TOKEN = "impersonationGuard(supportRecorder)";
+
+/** The generated files of a service, in the order they are written and checked. */
+export const FILES = {
+  service: "encore.service.ts",
+  db: "db.ts",
+  orm: "orm.ts",
+  cache: "cache.ts",
+  audit: "audit-publish.ts",
+  supportRecorder: "support-recorder.ts",
+  erasure: "erasure.ts",
+  api: "api.ts",
+  topics: "topics.ts",
+  subscriptions: "subscriptions.ts",
+  cron: "cron.ts",
+};
+
+export const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+export const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+/** The only `http` keys; `tags`, `sensitive`, `bodyLimit` ... are refused until a service needs them (G4). */
+export const HTTP_KEYS = ["method", "path", "expose", "auth"];
+
+export const RECORDERS = ["recordAudit", "recordSystemAudit"];
+
+/** Request fields that Encore clients must never carry: the session decides (AGENTS.md rules 1 and 10). */
+export const FORBIDDEN_REQUEST_FIELDS = ["tenantId", "tenantID", "scopePath"];
+
+/** Type names a request or response text may use without importing them (G10). */
+export const GLOBAL_TYPES = new Set([
+  "Array",
+  "ReadonlyArray",
+  "Record",
+  "Partial",
+  "Required",
+  "Readonly",
+  "Pick",
+  "Omit",
+  "Exclude",
+  "Extract",
+  "NonNullable",
+  "Promise",
+  "Date",
+  "Map",
+  "Set",
+  // written by the generator: the local alias and the two encore.dev/api types
+  "Idem",
+  "Header",
+  "Query",
+]);
+
+/** Keys of the declaration, by level; anything else is refused (G12 at the top, `shape` below). */
+export const TOP_KEYS = [
+  "name",
+  "summary",
+  "middlewares",
+  "database",
+  "idempotency",
+  "audit",
+  "erasure",
+  "resources",
+  "generated",
+  "endpoints",
+  "handWritten",
+];
+export const QUERY_KEYS = [
+  "kind",
+  "name",
+  "doc",
+  "http",
+  "permission",
+  "request",
+  "response",
+  "typeImports",
+  "handler",
+];
+export const ACTION_KEYS = [
+  "kind",
+  "name",
+  "doc",
+  "http",
+  "permission",
+  "idempotency",
+  "audit",
+  "prepare",
+  "request",
+  "response",
+  "typeImports",
+  "handler",
+];
+
+/** Relative path from a service folder to `services/<rest>` (`academy/structure` -> `../../`). */
+export function servicesPrefix(serviceId) {
+  return "../".repeat(serviceId.split("/").length);
+}

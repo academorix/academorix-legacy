@@ -34,6 +34,7 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";
+import { formatFeeBps } from "../../../prices/percent";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
@@ -58,10 +59,8 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) => {
-  const bps = ACADEMY_PLANS[id].payFeeBps;
-  return `${(bps / 100).toFixed(bps % 10 === 0 ? 1 : 2)}%`;
-};
+const payFee = (id: AcademyPlanId) =>
+  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
 const payrollIncluded = (id: AcademyPlanId) => {

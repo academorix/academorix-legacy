@@ -54,6 +54,7 @@ import {
   EXTRA_STAFF,
   exampleHasAdjustment,
 } from "../../../prices/example";
+import { formatFeeBps } from "../../../prices/percent";
 import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type {
@@ -260,7 +261,7 @@ const OWN_DOMAIN = (() => {
 })();
 
 /** A basis-point fee as words: 150 → "1.5%". */
-const fee = (bps: number) => `${n(bps / 100)}%`;
+const fee = (bps: number) => formatFeeBps(bps);
 const FEES = PLAN_IDS.map((p) => `${fee(ACADEMY_PLANS[p].payFeeBps)} on ${NAME(p)}`);
 const FEE_LIST = `${FEES.slice(0, -1).join(", ")} and ${FEES.at(-1)}`;
 

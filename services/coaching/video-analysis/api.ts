@@ -8,6 +8,7 @@ import {
   videoVenueKey,
 } from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -360,7 +361,13 @@ export const cancelMatchAnalysis = api(
         for (const j of local)
           await allowanceFor(j.runner as "fake" | "rfdetr" | "batch")
             .release(a, j.id as string, "cancelled")
-            .catch(() => undefined);
+            .catch((e) =>
+              // Idempotent on the ledger's side; the hourly reservation-expiry job gives it back too.
+              warn("video: allowance release on cancel failed", {
+                job: j.id,
+                error: e instanceof Error ? e.message : "unknown",
+              }),
+            );
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeUpdate(
             VideoJobRow,

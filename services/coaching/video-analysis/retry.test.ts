@@ -11,6 +11,7 @@ import { notifications, video_analysis } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
 import { MAX_ANALYSIS_ATTEMPTS } from "./api";
+import { setVideoAllowanceForTests } from "./allowance";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -218,5 +219,62 @@ describe("cancelling a run that is going", () => {
     expect(
       await code(video_analysis.cancelMatchAnalysis({ idempotencyKey: idem(), id: m.id }, as())),
     ).toBe("failed_precondition");
+  });
+});
+
+describe("cancelling gives the video back", () => {
+  it("a local (non-fake) run releases its reservation; a failing release is logged, not fatal", async () => {
+    const released: string[] = [];
+    let refuse = false;
+    setVideoAllowanceForTests({
+      reserve: async (_a, refId) => ({ metered: true, refId }),
+      settle: async (_a, refId) => ({ metered: true, refId }),
+      release: async (_a, refId) => {
+        if (refuse) throw new Error("ledger down");
+        released.push(refId);
+        return { metered: true, refId };
+      },
+    });
+    try {
+      for (const failing of [false, true]) {
+        refuse = failing;
+        // One match per fixture and team: asking again answers the one that is there.
+        const m = await video_analysis.createVideoMatch(
+          { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+          as(),
+        );
+        const jobId = newPublicId("videoJob");
+        await tenantRows(async (em) => {
+          await em.nativeDelete(VideoJobRow, { matchId: m.id as never });
+          em.create(VideoJobRow, {
+            id: jobId,
+            tenantId: w.tenantId as never,
+            matchId: m.id as never,
+            stage: "track",
+            status: "running",
+            attempts: 1,
+            runner: "rfdetr",
+            gpuSeconds: 0,
+            credits: 0,
+            errorCode: null,
+            createdAt: new Date(),
+            startedAt: new Date(),
+            finishedAt: null,
+          });
+          await em.nativeUpdate(VideoMatchRow, { id: m.id as never }, { status: "processing" });
+          await em.flush();
+        });
+        const done = await video_analysis.cancelMatchAnalysis(
+          { idempotencyKey: idem(), id: m.id },
+          as(),
+        );
+        // Cancelled either way: a release that fails does not undo the cancel.
+        expect(done.status).toBe("failed");
+        expect(done.job).toMatchObject({ status: "failed", errorCode: "cancelled" });
+        expect(released.includes(jobId)).toBe(!failing);
+      }
+    } finally {
+      setVideoAllowanceForTests(null);
+    }
   });
 });

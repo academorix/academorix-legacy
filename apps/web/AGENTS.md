@@ -271,7 +271,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   prefix), and drops the query and hash of those addresses (`?redirect_status=...`); `/auth/magic?token=...` loses its
   query. `lib/analytics.tsx` page tracking and the `click` event's `href` (`maskClickHref`: internal addresses only) and
   `lib/error-reporting.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
-  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`.
+  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/referrer-policy.test.mjs` guards it.
 - **The explainer** `/trust/how-academies-are-verified` is an ordinary, indexed page document
   (`docs/land/verification.ts`, `pageRoute("how-academies-are-verified")`): the Verified mark, what Academorix checks
   and what the public never sees. It has no endpoint.

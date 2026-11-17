@@ -8,6 +8,8 @@ export * from "./athletes";
 export * from "./coach-notes";
 export * from "./competition";
 export * from "./custom-attributes";
+export * from "./development";
+export * from "./documents";
 export * from "./family-invites";
 export * from "./forms";
 export * from "./gate-credentials";

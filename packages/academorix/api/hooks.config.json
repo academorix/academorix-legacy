@@ -1319,6 +1319,307 @@
           "hooks": [{}]
         }
       }
+    },
+    "development": {
+      "resources": ["development", "athleteDevelopment"],
+      "endpoints": {
+        "development.testBattery": {
+          "hooks": [
+            {
+              "name": "useTestBattery",
+              "key": ["development", "battery"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.testSession": {
+          "hooks": [
+            {
+              "name": "useTestSession",
+              "key": ["development", "session"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.teamTestBoard": {
+          "hooks": [
+            {
+              "name": "useTeamTestBoard",
+              "key": ["development", "board"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.athletePerformance": {
+          "hooks": [
+            {
+              "name": "useAthletePerformance",
+              "key": ["development", "athlete"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.normTable": {
+          "hooks": [
+            {
+              "name": "useNormTable",
+              "key": ["development", "norms"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.pbSuggestions": {
+          "hooks": [
+            {
+              "name": "usePbSuggestions",
+              "key": ["development", "pbSuggestions"],
+              "gate": true
+            }
+          ]
+        },
+        "development.pathways": {
+          "hooks": [
+            {
+              "name": "usePathways",
+              "key": ["development", "pathways"]
+            }
+          ]
+        },
+        "development.pathwayBoard": {
+          "hooks": [
+            {
+              "name": "usePathwayBoard",
+              "key": ["development", "pathway"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.scoutingOverview": {
+          "hooks": [
+            {
+              "name": "useScoutingOverview",
+              "key": ["development", "scouting"],
+              "gate": true,
+              "retry": false
+            }
+          ]
+        },
+        "development.awardTemplates": {
+          "hooks": [
+            {
+              "name": "useAwardTemplates",
+              "key": ["development", "awardTemplates"],
+              "gate": true
+            }
+          ]
+        },
+        "development.awards": {
+          "hooks": [
+            {
+              "name": "useAwards",
+              "key": ["development", "awards"],
+              "gate": true
+            }
+          ]
+        },
+        "development.gradings": {
+          "hooks": [
+            {
+              "name": "useGradings",
+              "key": ["development", "gradings"],
+              "gate": true
+            }
+          ]
+        },
+        "development.grading": {
+          "hooks": [
+            {
+              "name": "useGrading",
+              "key": ["development", "grading"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.gradingReadiness": {
+          "hooks": [
+            {
+              "name": "useGradingReadiness",
+              "key": ["development", "gradingReadiness"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.athleteAssessments": {
+          "hooks": [
+            {
+              "name": "useAthleteAssessments",
+              "key": ["athlete", "assessments"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.developmentOverview": {
+          "hooks": [
+            {
+              "name": "useDevelopmentOverview",
+              "key": ["athlete", "development-overview"]
+            }
+          ]
+        },
+        "development.athleteGradings": {
+          "hooks": [
+            {
+              "name": "useAthleteGradings",
+              "key": ["athlete", "gradings"],
+              "nullable": true
+            }
+          ]
+        },
+        "development.saveNormTable": {
+          "hooks": [{}]
+        },
+        "development.recordTestResults": {
+          "hooks": [{}]
+        },
+        "development.decidePbSuggestion": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["admin", "athlete", "family"]
+            }
+          ]
+        },
+        "development.savePathway": {
+          "hooks": [{}]
+        },
+        "development.recommendForPromotion": {
+          "hooks": [{}]
+        },
+        "development.promoteAthlete": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["admin"]
+            }
+          ]
+        },
+        "development.addScoutingNote": {
+          "hooks": [{}]
+        },
+        "development.saveProspect": {
+          "hooks": [{}]
+        },
+        "development.saveWatchList": {
+          "hooks": [{}]
+        },
+        "development.setWatchListEntry": {
+          "hooks": [{}]
+        },
+        "development.inviteProspectToTrial": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["enrollment", "admin"]
+            }
+          ]
+        },
+        "development.saveAwardTemplate": {
+          "hooks": [{}]
+        },
+        "development.issueAward": {
+          "hooks": [{}]
+        },
+        "development.revokeAward": {
+          "hooks": [{}]
+        },
+        "development.createGrading": {
+          "hooks": [{}]
+        },
+        "development.updateGrading": {
+          "hooks": [{}]
+        },
+        "development.recordGradingResult": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["athlete", "playerCard", "goals"]
+            }
+          ]
+        },
+        "development.completeGrading": {
+          "hooks": [{}]
+        },
+        "development.cancelGrading": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "documents": {
+      "resources": ["documents"],
+      "legacyInvalidates": ["athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      "endpoints": {
+        "documents.documentQueue": {
+          "hooks": [
+            {
+              "name": "useDocumentQueue",
+              "key": ["documents", "queue"],
+              "gate": true,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "documents.myDocuments": {
+          "hooks": [
+            {
+              "name": "useMyDocuments",
+              "key": ["documents", "mine"],
+              "gate": true
+            }
+          ]
+        },
+        "documents.signatureRequests": {
+          "hooks": [
+            {
+              "name": "useSignatureRequests",
+              "key": ["documents", "requests"],
+              "gate": true,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "documents.signatureRequest": {
+          "hooks": [
+            {
+              "name": "useSignatureRequest",
+              "key": ["documents", "request"],
+              "nullable": true
+            }
+          ]
+        },
+        "documents.rejectDocument": {
+          "hooks": [{}]
+        },
+        "documents.attachDocumentFile": {
+          "hooks": [{}]
+        },
+        "people.replaceDocument": {
+          "hooks": [{}]
+        },
+        "documents.runExpiryReminders": {
+          "hooks": [{}]
+        },
+        "documents.saveDocumentTemplate": {
+          "hooks": [{}]
+        },
+        "documents.sendForSignature": {
+          "hooks": [{}]
+        },
+        "documents.signDocument": {
+          "hooks": [{}]
+        },
+        "documents.declineSignature": {
+          "hooks": [{}]
+        },
+        "documents.cancelSignatureRequest": {
+          "hooks": [{}]
+        }
+      }
     }
   }
 }

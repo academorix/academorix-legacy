@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read) eight domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2) ten domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -114,7 +114,66 @@ names as seen through `src/react/index.tsx`, identical before and after.
   the five changed hooks (`useAttendanceAnalytics`, `useSaveReport`, `useSaveReportSchedule`, `useRemoveSavedReport`,
   `useWearableSessions`; deleted after; a negative control failed as expected). `api-compat --base HEAD`: zero wire
   differences. `docs/api/actions.json` regenerated: 11 rows gained `resource` (nothing else changed).
-- Next in order: wave C (C1 development, C2 documents, C3 facilities, then C4 to C10). Wave D and E wait.
+- C1 Development (`development.tsx`), F15e: split between generated and hand-written. Generated (registry resources
+  `development` and `athleteDevelopment`, one domain `development` in `hooks.config.json`): the reads `useTestBattery`,
+  `useTestSession`, `useTeamTestBoard`, `useAthletePerformance`, `useNormTable`, `usePathwayBoard`, `useGrading`,
+  `useGradingReadiness` (each takes `Id | null | undefined`, nullable), `usePbSuggestions(q?, enabled)`,
+  `useAwards(q?, enabled)`, `useGradings(q?, enabled)`, `useScoutingOverview(enabled)` (keeps `retry: false`),
+  `useAwardTemplates(enabled)`, `usePathways()`, and the three reads that sit under the `athlete` root
+  (`useAthleteAssessments`, `useAthleteGradings`, `useDevelopmentOverview`); and all nineteen writes (norms, test
+  results, pb suggestion decision, pathway save, recommend, promote, scouting note, prospect, watch list and entry,
+  invite to trial, award template, issue and revoke award, create, update, record result, complete and cancel
+  grading). The hand file re-exports them under the old names (`useXMutation as useX`). Every write declares
+  `invalidates: ["development"]`; the extra roots the old `useDevelopmentWrite("...", extra)` carried go through
+  `legacyInvalidates` in the same order (`decidePbSuggestion`: admin, athlete, family; `promoteAthlete`: admin;
+  `inviteProspectToTrial`: enrollment, admin; `recordGradingResult`: athlete, playerCard, goals). The three reads under
+  `athlete` are given their own registry resource `athleteDevelopment` and a `key` with the root `athlete`: if they
+  shared the resource `development`, every development write would also start refreshing the whole `athlete` root. This
+  way the writes refresh exactly what they refreshed before, and `["athlete"]` still reaches the three reads. Hand-written,
+  moved unchanged to `src/react/custom/development.tsx`: `useTestSessions(teamId?)` (the client takes an object, the hook
+  an id), `useScoutingNotes(subject | null)` (a union subject; a generated read would also accept undefined),
+  `useShareAward` and `useExportCertificatesPdf` (one-shot calls, not cached; the second has no idempotency key) and
+  `developmentKeys`, a public helper that stays as it was. None of the reads is marked `sensitive` (the old hooks were
+  not); scouting, grading and test results are about children, so say so if the privacy lane wants them never cached.
+- C2 Documents (`documents.tsx`), F15e: split between generated and hand-written. Generated (registry resource
+  `documents`, one domain in `hooks.config.json`): the reads `useDocumentQueue(q?, enabled)` and
+  `useSignatureRequests(q?, enabled)` (both keep the previous result), `useMyDocuments(enabled)`,
+  `useSignatureRequest(id | null | undefined)`, and the nine writes (`rejectDocument`, `attachDocumentFile`,
+  `replaceDocument` (the people service owns it, the registry key is `people.replaceDocument`), `runExpiryReminders`,
+  `saveDocumentTemplate`, `sendForSignature`, `signDocument`, `declineSignature`, `cancelSignatureRequest`). The domain's
+  `legacyInvalidates` carry the rest of the old list (athlete, admin, frontDesk, family, audit, notifications), so a write
+  refreshes the same seven roots in the same order. `rejectDocument` exists in two services (`documents` and `people`);
+  the client calls the documents one (`routes-ops.ts`), and that is the registry entry. Hand-written, moved unchanged to
+  `src/react/custom/documents.tsx`: `useDocumentTemplates(includeArchived, enabled)` (a boolean argument, the client
+  takes an object), `useDocumentTemplateVersions(id | null)` (a generated read would also accept undefined) and
+  `documentsKeys` (the console queue tab builds its own query with `documentsKeys.queue`). The two template endpoints stay
+  out of the registry. Signed documents are legal records and the old hooks were not `sensitive`, so none is marked;
+  signature requests and the document queue carry names and ID scans, so the privacy lane may want it.
+- Proof for C1 and C2 (F15e): `pnpm gen:hooks` (6 files written: 2 hook files, 2 fixture files, the fixture index and the
+  query keys) then `pnpm gen:hooks:check` current (84 files), the typecheck of `packages/academorix/api` clean (0 errors
+  before and after), the same 1,349 exported names (`development.tsx`, `documents.tsx` and `src/react/index.tsx`) before
+  and after, a strict type-identity file for all 57 value exports of the two hand files (deleted after; a negative control
+  failed as expected: every signature is identical, including the write inputs), `api-compat --base HEAD`: zero wire
+  differences, `endpoint-registry` ok. `docs/api/actions.json` regenerated: 49 rows gained `resource` (and `invalidates`
+  for the 28 writes); nothing else changed. Test written (not run, box rule):
+  `packages/academorix/api/src/react/development-documents-hooks.test.ts` pins the roots the reads sit under and the roots
+  every write refreshes.
+- Changed query keys (all still start with the old root, so everything that refreshes by root still reaches them; nothing
+  in `apps` builds these keys, except the documents queue tab below): a generated read is `[root, name, input]`, where the
+  input is the object of the hook (for example `["development", "battery", { teamId }]`, was `["development", "battery",
+  teamId]`; `["athlete", "assessments", { athleteId }]`, was `["athlete", athleteId, "assessments"]`; the queue is
+  `["documents", "queue", q]`, was `["documents", "queue", state, expiring, athleteId, uploadedBy]`, so `{}` and
+  `{ state: "all" }` are now two cache entries). The console documents queue tab runs its own query on
+  `documentsKeys.queue("all", expiring, "")`; it no longer shares a cache entry with `useDocumentQueue`, but a write still
+  refreshes both through the `documents` root. No `gcTime` changed (nothing is `sensitive`). The write hooks add the
+  idempotency key as before.
+- Console and mobile screens the check lane should run for C1 and C2: console development (pathways, gradings, awards and
+  certificates, scouting, test sessions and the norms editor, the team test board), the athlete profile performance and
+  assessments tabs, the staff view that lists gradings; the console documents screen (queue, templates, signature
+  requests, reject and replace) and the athlete and guardian documents tabs; mobile development (`app/development`,
+  `gradings`, `app/tests`, development components), mobile documents (`app/documents`, sign, upload, checklist, the
+  athlete profile documents section) and the document expiry entry.
+- Next in order: wave C (C3 facilities, then C4 to C10). Wave D and E wait.
 
 ## Where we are
 

@@ -12,7 +12,7 @@ import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { removePending } from "./video-upload";
-import { videoStorage, type VideoUploadPart } from "./video-storage";
+import { videoDeletionStorage, videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
  * The `skill_clip` file slot (skills challenges, AI scope wave 2; flag `video.skillsChallenges`):
@@ -184,7 +184,7 @@ export const purgeSkillClip = api(
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: SKILL_CLIP_PURPOSE });
         if (rows.length) {
-          const storage = await videoStorage();
+          const storage = await videoDeletionStorage();
           for (const f of rows)
             await storage.remove(f.objectKey, f.sizeBytes, storage.partSizeFor(f.sizeBytes));
         }

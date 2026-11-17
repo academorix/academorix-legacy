@@ -422,3 +422,47 @@ export async function videoStorage(): Promise<MatchVideoStorage> {
   if (p.value === "s3") return (s3 ??= new S3MultipartVideoStorage());
   throw refusal();
 }
+
+/**
+ * The storage for DELETING video (a purge, a replaced pending upload, a removed file, tenant
+ * erasure): the one the provider flag picks, and, when that is not the real bucket, the real bucket
+ * too whenever it is set up. Rolling `video.storage.provider` back from `s3` to `fake` must never
+ * leave children's video in the bucket. A real bucket that is not set up has nothing to delete
+ * (its refusal is skipped); a real storage error is not (the caller retries).
+ */
+export async function videoDeletionStorage(): Promise<MatchVideoStorage> {
+  const primary = await videoStorage();
+  if (primary.name === "s3" || testStorage) return primary;
+  return withRealBucketDeletion(primary, (s3 ??= new S3MultipartVideoStorage()));
+}
+
+/** `primary`, whose deletions also reach `real` (the real bucket's class). Exported for tests. */
+export function withRealBucketDeletion(
+  primary: MatchVideoStorage,
+  real: MatchVideoStorage,
+): MatchVideoStorage {
+  const alsoReal = async <T>(run: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await run();
+    } catch (e) {
+      if (isVideoStorageRefusal(e)) return null;
+      throw e;
+    }
+  };
+  return {
+    name: primary.name,
+    partSizeFor: (n) => primary.partSizeFor(n),
+    createUpload: (slot) => primary.createUpload(slot),
+    completedSize: (k, size, part) => primary.completedSize(k, size, part),
+    stageLocal: (k, size, part, ext) => primary.stageLocal(k, size, part, ext),
+    readUrls: (k, size, part, ttl) => primary.readUrls(k, size, part, ttl),
+    async remove(k, size, part) {
+      await primary.remove(k, size, part);
+      await alsoReal(() => real.remove(k, size, part));
+    },
+    async removeTenantObjects(tenantUuid) {
+      const a = await primary.removeTenantObjects(tenantUuid);
+      return a + ((await alsoReal(() => real.removeTenantObjects(tenantUuid))) ?? 0);
+    },
+  };
+}

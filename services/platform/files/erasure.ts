@@ -16,7 +16,7 @@ import { removePrefix, videoJobsPrefix } from "./video-job-files";
 import {
   isVideoStorageRefusal,
   MATCH_VIDEO_PURPOSE,
-  videoStorage,
+  videoDeletionStorage,
   type MatchVideoStorage,
 } from "./video-storage";
 
@@ -47,7 +47,7 @@ async function removeObjects(tenantId: string): Promise<number> {
     const key = row.object_key;
     // A match video (video analysis) is stored in parts.
     if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE) {
-      storage ??= await videoStorage();
+      storage ??= await videoDeletionStorage();
       const size = Number(row.size_bytes);
       await storage.remove(key, size, storage.partSizeFor(size)).catch(() => undefined);
     }
@@ -58,7 +58,7 @@ async function removeObjects(tenantId: string): Promise<number> {
     for (const v of VARIANTS) await brandAssets.remove(variantKey(key, v)).catch(() => undefined);
   }
   // The real video bucket: everything under the academy's prefixes, rows or not.
-  await (storage ?? (await videoStorage()))
+  await (storage ?? (await videoDeletionStorage()))
     .removeTenantObjects(fromPublicId("tenant", tenantId))
     .catch((e) => {
       // Only the closed bucket's refusal is skipped; a real storage error retries the erasure.

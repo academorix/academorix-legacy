@@ -1,0 +1,57 @@
+# Security: Settings -> Sign-in and security -> signed-in devices -> "sign out everywhere else" alert, cancelled. Written without being run.
+# Never confirms the sign-out (it would end the test user's own sessions); the alert is native, so it is read by text.
+appId: app.academorix.mobile
+name: family — security, signed-in devices, sign-out-others alert (cancel)
+tags: [journey, family, security]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- tapOn: "Family"
+- scrollUntilVisible:
+    element:
+      id: "me.settings"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "me.settings"
+- scrollUntilVisible:
+    element:
+      id: "settings.security"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.security"
+- scrollUntilVisible:
+    element:
+      id: "security.devices"
+    direction: DOWN
+    timeout: 20000
+    label: "Signed-in devices list did not load (security.devices)"
+- assertVisible:
+    id: "security.device.current"
+- takeScreenshot: security-devices-01-list
+# The button only exists when another session is open for the test user; without one the flow ends here.
+- runFlow:
+    when:
+      visible:
+        id: "security.devices.signOutOthers"
+    commands:
+      - tapOn:
+          id: "security.devices.signOutOthers"
+      - extendedWaitUntil:
+          visible: "Every other device will be signed out.*"
+          timeout: 10000
+      - takeScreenshot: security-devices-02-confirm-alert
+      - tapOn: "Cancel" # never the destructive "Sign out"
+      - assertVisible:
+          id: "security.devices"
+- back
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

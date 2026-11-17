@@ -1,0 +1,54 @@
+# Shop: the shop home shows its "not open yet" state and /shop/basket shows the empty basket. Written without being run.
+# Swap the first assertion when the family catalogue read lands (components/shop/shop-gate.tsx); needs the payments module on.
+appId: app.academorix.mobile
+name: family — shop not-open state and empty basket
+tags: [journey, family, shop]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- openLink: academorix://shop
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open" # iOS "Open in Academorix?" confirmation
+- extendedWaitUntil:
+    visible:
+      id: "shop.unavailable"
+    timeout: 20000
+    label: "Shop home did not show its not-open state (payments module off, or the catalogue now exists)"
+- assertVisible:
+    id: "shop.unavailable.lockup"
+- assertVisible:
+    id: "shop.unavailable.back"
+- takeScreenshot: shop-01-not-open
+- openLink: academorix://shop/basket
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "shop.basket.empty"
+    timeout: 20000
+    label: "Basket is not empty for this user (clear it) or the shop module is off"
+- assertVisible:
+    id: "shop.basket.emptyState"
+- assertVisible:
+    id: "shop.basket.browse"
+- takeScreenshot: shop-02-empty-basket
+- tapOn:
+    id: "shop.basket.browse"
+- extendedWaitUntil:
+    visible:
+      id: "shop.unavailable"
+    timeout: 15000
+- runFlow: ../subflows/sign-out-persona.yaml

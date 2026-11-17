@@ -142,6 +142,7 @@ export const QUERY_KEYS = [
   "response",
   "typeImports",
   "handler",
+  "meta",
 ];
 export const ACTION_KEYS = [
   "kind",
@@ -159,7 +160,41 @@ export const ACTION_KEYS = [
   "response",
   "typeImports",
   "handler",
+  "meta",
 ];
+
+/**
+ * The keys of an endpoint's `meta` (services/lib/kit/action-meta.ts, `ActionMeta`): the reader accepts
+ * exactly these, as literals. Only `app`, `input` and (on a write) `live` with its `resource` change the
+ * generated wrapper (and so the declaration hash); the others feed the catalogue and are not read here.
+ */
+export const META_KEYS = [
+  "risk",
+  "actors",
+  "app",
+  "input",
+  "resource",
+  "invalidates",
+  "live",
+  "sensitive",
+  "tool",
+];
+/** `meta.input` is an ExportRef: the zod schema's file (relative to the service folder) and export. */
+export const META_INPUT_KEYS = ["file", "export"];
+/** An app key is an add-on id (`AddOnId`, packages/academorix/domain): lower snake case. */
+export const APP_KEY = /^[a-z][a-z0-9_]*$/;
+/**
+ * Names the meta blocks write into api.ts (`assertApp`, `tenancy`, `validateInput`, `announce`,
+ * `recordChange`, `recordChanged`): `meta.input.export` may not be one of them, or the import would clash.
+ */
+export const META_IMPORT_NAMES = new Set([
+  "assertApp",
+  "tenancy",
+  "validateInput",
+  "announce",
+  "recordChange",
+  "recordChanged",
+]);
 
 /**
  * The keys of an endpoint's `prepare`: the function, when it runs (absent = after the permission),

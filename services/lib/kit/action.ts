@@ -29,8 +29,25 @@ export interface ActionContext {
  */
 export type AuditDraft = Omit<AuditInput, "action" | "idempotencyKey">;
 
-/** A write's result: the response, and the audit to record (`null` = nothing changed, no line). */
+/**
+ * One changed record a write announces to live tables once it has committed (`meta.live` on the
+ * declaration; the wrapper publishes `record-changed` for each entry). `op` copies the literals of
+ * `RecordChangedV1["op"]` (services/platform/live/events.ts) so the kit imports nothing from a service.
+ */
+export interface LiveChange {
+  /** The record's ltree path from the stored row (the tenant root for tenant-wide records). */
+  scopePath: string;
+  /** The record's public id (`ath_…`). */
+  id: string;
+  op: "create" | "update" | "delete" | "archive";
+}
+
+/**
+ * A write's result: the response, the audit to record (`null` = nothing changed, no line) and,
+ * for a declaration with `meta.live`, the records the write changed.
+ */
 export interface ActionResult<Res> {
   out: Res;
   audit: AuditDraft | null;
+  live?: LiveChange[];
 }

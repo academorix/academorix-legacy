@@ -15,7 +15,7 @@ import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -107,18 +107,17 @@ export default function PaySplit() {
   const today = toIsoDate(new Date());
   const methods = (qd?.methods ?? []).filter((m) => !isCardExpired(m, today));
 
-  // Default: use as much credit as possible; the default card for the rest.
-  useEffect(() => {
-    if (!qd) return;
-    if (walletMinor === null) {
-      setWalletMinor(qd.maxFromWallet.amountMinor);
-      setWalletText(minorToInput(qd.maxFromWallet.amountMinor, qd.amountDue.currency));
-    }
-    if (!methodId && methods.length) {
-      const def = methods.find((m) => m.id === qd.defaultMethodId) ?? methods[0]!;
-      setMethodId(def.id);
-    }
-  }, [qd, walletMinor, methodId, methods]);
+  // Default: use as much credit as possible; the default card for the rest. Set once, while
+  // rendering, the moment the quote arrives and only while the person has not chosen (state is
+  // still empty): the guarded "adjust state during render" pattern, not an effect.
+  if (qd && walletMinor === null) {
+    setWalletMinor(qd.maxFromWallet.amountMinor);
+    setWalletText(minorToInput(qd.maxFromWallet.amountMinor, qd.amountDue.currency));
+  }
+  if (qd && !methodId && methods.length) {
+    const def = methods.find((m) => m.id === qd.defaultMethodId) ?? methods[0]!;
+    setMethodId(def.id);
+  }
 
   // The receipt outlives any cache reset: it is local state, shown before the pending checks.
   if (receipt) return <PaidReceipt receipt={receipt} onDone={() => router.back()} />;

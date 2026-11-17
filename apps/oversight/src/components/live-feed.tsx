@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { ToneChip } from "@/components/kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useTick } from "@/lib/use-tick";
 import {
   feedEnabled,
   freshnessOf,
@@ -67,29 +68,14 @@ function useOnline(): boolean {
   return online;
 }
 
-/** A clock that ticks while the tab is shown, so a figure goes stale on screen without a new answer. */
-function useNowMs(enabled: boolean, everyMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!enabled) return;
-    // One tick at once when the tab is shown again, then every `everyMs`.
-    const first = setTimeout(() => setNow(Date.now()), 0);
-    const id = setInterval(() => setNow(Date.now()), everyMs);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [enabled, everyMs]);
-  return now;
-}
-
 const failureOf = (error: unknown): LiveFailure =>
   error === null || error === undefined ? null : isNetworkError(error) ? "network" : "other";
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const visible = usePageVisible();
   const online = useOnline();
-  const nowMs = useNowMs(visible, 15_000);
+  // A clock that ticks while the tab is shown, so a figure goes stale on screen without a new answer.
+  const nowMs = useTick(visible, 15_000);
   // Once for the whole shell: the rail counts and every list follow what the feed says changed.
   useChanges({ enabled: visible });
   const status = useLiveStatus({ enabled: visible });

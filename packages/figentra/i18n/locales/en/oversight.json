@@ -7955,5 +7955,20 @@
   "oversight.portalAppeal.documents": "Documents you sent",
   "oversight.portalAppeal.sentOn": "Sent {date}",
   "oversight.portalAppeal.hearing.when": "Hearing",
-  "oversight.portalCases.subtitle": "The cases against your academy, the step you can appeal and the time you have. An appeal is read by a committee that did not act in the case."
+  "oversight.portalCases.subtitle": "The cases against your academy, the step you can appeal and the time you have. An appeal is read by a committee that did not act in the case.",
+  "oversight.assistant.writing": "Writing the answer",
+  "oversight.assistant.stop": "Stop",
+  "oversight.assistant.stopped": "Stopped",
+  "oversight.assistant.stopped.kept": "You stopped the answer. What was written stays above; nothing more will come.",
+  "oversight.assistant.stopped.nothing": "You stopped the answer before anything was written.",
+  "oversight.assistant.failed.title": "The Assistant could not be reached",
+  "oversight.assistant.failed.body": "Nothing was written. Nothing was lost: ask again in a moment.",
+  "oversight.assistant.failed.kept": "The connection was lost while it was writing. What was written stays above; ask again for the whole answer.",
+  "oversight.assistant.failed.again": "Ask again",
+  "oversight.assistant.lost.title": "Connection lost",
+  "oversight.assistant.lost.body": "The answer keeps being written. Reconnect to see it.",
+  "oversight.assistant.lost.reconnect": "Reconnect",
+  "oversight.assistant.limited.title": "Too many questions at once",
+  "oversight.assistant.limited.body": "Wait {seconds} seconds, then ask again. What you typed is kept.",
+  "oversight.assistant.error.stop": "The answer could not be stopped. Try again."
 }

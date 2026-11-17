@@ -354,7 +354,12 @@ export {
   useStartRegistration,
 } from "./applications";
 export { useFileAppealAsAcademy, usePortalAppeal, usePortalCases } from "./portal";
-export { useAssistantRun, useStartAssistantRun, useStopAssistantRun } from "./assistant";
+export {
+  assistantRunPaceMs,
+  useAssistantRun,
+  useStartAssistantRun,
+  useStopAssistantRun,
+} from "./assistant";
 export {
   changeFeedBackoffMs,
   changeFeedDelayMs,

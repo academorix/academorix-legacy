@@ -12,7 +12,7 @@ import {
 } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleXmark, Clock, Handset, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { Panel, ToneChip } from "@/components/kit";
@@ -47,21 +47,6 @@ import { notify } from "@/lib/notify";
  * safety call is a time and a count. The desk is read again at the server's pace (`retryAfterSeconds`); between
  * two answers the timers run on this device's clock from the moment the answer arrived (`answeredAt`).
  */
-
-/** A clock that ticks once a second while anything on the desk counts, so a timer moves between two answers. */
-export function useSecondTick(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const first = setTimeout(() => setNow(Date.now()), 0);
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [active]);
-  return now;
-}
 
 const PROVIDER_TONE: Record<CallProviderStatus, "warning" | "danger"> = {
   up: "warning",

@@ -19,13 +19,7 @@ import { CircleCheck, Handset, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Checkbox, Input, Label, SearchField, TextField } from "@heroui/react";
 import { useDeferredValue, useState } from "react";
 
-import {
-  AgentBar,
-  DeskState,
-  ProviderBanner,
-  RecentCalls,
-  useSecondTick,
-} from "@/components/call-desk";
+import { AgentBar, DeskState, ProviderBanner, RecentCalls } from "@/components/call-desk";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { FieldLabel } from "@/components/field-label";
 import { CountedText } from "@/components/fields";
@@ -47,6 +41,7 @@ import { Pressable } from "@/components/pressable";
 import { deskMode, loggableCallId, mmss, secondsRunning } from "@/lib/call-desk";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useTick } from "@/lib/use-tick";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
@@ -655,7 +650,7 @@ export function CallsScreen({ session }: { session: OversightSession }) {
   const found = lookup.data?.outcome === "found" && q.trim().length >= 2;
   const d = desk.data;
   // Timers run between two answers of the desk, on this device's clock from the moment the answer arrived.
-  const now = useSecondTick(d !== undefined && deskMode(d) !== "idle");
+  const now = useTick(d !== undefined && deskMode(d) !== "idle");
 
   if (!d)
     return (

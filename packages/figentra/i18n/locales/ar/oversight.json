@@ -7955,5 +7955,20 @@
   "oversight.portalAppeal.documents": "المستندات التي أرسلتها",
   "oversight.portalAppeal.sentOn": "أُرسل في {date}",
   "oversight.portalAppeal.hearing.when": "الجلسة",
-  "oversight.portalAppeal.groundsNote": "بكلمات أكاديميتك. ليس اسم طفل أبدًا."
+  "oversight.portalAppeal.groundsNote": "بكلمات أكاديميتك. ليس اسم طفل أبدًا.",
+  "oversight.assistant.writing": "جارٍ كتابة الجواب",
+  "oversight.assistant.stop": "إيقاف",
+  "oversight.assistant.stopped": "أُوقف",
+  "oversight.assistant.stopped.kept": "أوقفت الجواب. ما كُتب باقٍ أعلاه، ولن يأتي المزيد.",
+  "oversight.assistant.stopped.nothing": "أوقفت الجواب قبل أن يُكتب شيء.",
+  "oversight.assistant.failed.title": "تعذّر الوصول إلى المساعد",
+  "oversight.assistant.failed.body": "لم يُكتب شيء. ولم يضع شيء: اسأل من جديد بعد قليل.",
+  "oversight.assistant.failed.kept": "انقطع الاتصال أثناء الكتابة. ما كُتب باقٍ أعلاه؛ اسأل من جديد للحصول على الجواب كاملًا.",
+  "oversight.assistant.failed.again": "اسأل من جديد",
+  "oversight.assistant.lost.title": "انقطع الاتصال",
+  "oversight.assistant.lost.body": "ما زال الجواب يُكتب. أعد الاتصال لتراه.",
+  "oversight.assistant.lost.reconnect": "إعادة الاتصال",
+  "oversight.assistant.limited.title": "أسئلة كثيرة دفعة واحدة",
+  "oversight.assistant.limited.body": "انتظر {seconds} ثانية ثم اسأل من جديد. ما كتبته محفوظ.",
+  "oversight.assistant.error.stop": "تعذّر إيقاف الجواب. حاول من جديد."
 }

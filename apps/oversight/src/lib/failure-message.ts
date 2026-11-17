@@ -1,4 +1,4 @@
-import { clock } from "./countdown";
+import { clock } from "./countdown.ts";
 import type { WriteFailure } from "./write-failure";
 
 /*

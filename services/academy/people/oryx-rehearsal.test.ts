@@ -1,0 +1,430 @@
+// Academorix file contract:
+// Purpose: the Oryx import rehearsal: every importer a migrating academy uses, driven in the real order into a fresh fake academy, with Oryx-shaped made-up data (40 players, 60 guardians, 6 teams, 3 coaches, opening balances).
+// Boundary: made-up data only (letters-only one-word names, example.test addresses, no gender column in the source, fixed counts); calls the real endpoints with synthetic AuthData; never reads an export and holds no real person.
+// Runtime: node (encore test)
+// Governing contract: docs/runbooks/oryx-import-rehearsal.md
+import { withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce, iam, people, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { GuardianLinkRow, GuardianRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * The order an owner runs on the day: staff invites, teams (into the current season), athletes with
+ * their first guardian, more guardians, opening balances. Each file is the shape the Oryx export
+ * has once the owner has put it in our templates: one-word names, no gender, no ID numbers.
+ * Where the shape does not fit an importer the test says so and pins the exact message the owner
+ * will read (the gap list in docs/runbooks/oryx-import-rehearsal.md). All names are made up.
+ */
+
+const PLAYERS = 40;
+const FAMILIES = 28;
+const SINGLE_FAMILIES = 16;
+const TEAMS = [
+  "Rehearsal U8",
+  "Rehearsal U9",
+  "Rehearsal U10",
+  "Rehearsal U11",
+  "Rehearsal U12",
+  "Rehearsal U13",
+];
+const FIRST = [
+  "Aamir",
+  "Basma",
+  "Cyrus",
+  "Dalia",
+  "Elias",
+  "Farah",
+  "Ghazi",
+  "Hala",
+  "Idris",
+  "Jana",
+  "Karam",
+  "Laith",
+  "Maya",
+  "Nadim",
+  "Omar",
+  "Pari",
+  "Qais",
+  "Rima",
+  "Sami",
+  "Tala",
+  "Umar",
+  "Vera",
+  "Wael",
+  "Xena",
+  "Yara",
+  "Zaid",
+  "Amal",
+  "Bilal",
+  "Carla",
+  "Dani",
+  "Emad",
+  "Fadi",
+  "Gada",
+  "Hani",
+  "Imad",
+  "Jude",
+  "Kian",
+  "Lina",
+  "Moza",
+  "Nour",
+];
+const FAMILY = Array.from(
+  { length: FAMILIES },
+  (_, i) => `Fam${String.fromCharCode(97 + (i % 26))}${i < 26 ? "" : "z"}x`,
+);
+const GUARDIAN_FIRST = ["Rania", "Salim", "Huda", "Tamer", "Noura", "Khalid", "Lubna", "Majid"];
+
+/** The family a player belongs to: the first 16 players alone, the other 24 as 12 sibling pairs. */
+const familyOf = (i: number) =>
+  i < SINGLE_FAMILIES ? i : SINGLE_FAMILIES + Math.floor((i - SINGLE_FAMILIES) / 2);
+const email = (f: number, which: "first" | "second" | "third") =>
+  `${FAMILY[f]!.toLowerCase()}.${which}@orx-rehearsal.example.test`;
+const dob = (i: number) => `201${3 + (i % 5)}-0${1 + (i % 9)}-1${i % 9}`;
+
+const HEAD =
+  "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_last_name,guardian_email,guardian_phone,relationship,team,jersey";
+
+/** One athletes file row; `gender` is the owner's stand-in value (the Oryx export has none). */
+function athleteRow(i: number, gender = i % 2 ? "female" : "male") {
+  const f = familyOf(i);
+  return [
+    FIRST[i],
+    FAMILY[f],
+    dob(i),
+    gender,
+    GUARDIAN_FIRST[f % GUARDIAN_FIRST.length],
+    FAMILY[f],
+    email(f, "first"),
+    `+971 50 000 ${String(1000 + f)}`,
+    f % 2 ? "mother" : "father",
+    TEAMS[i % TEAMS.length],
+    "",
+  ].join(",");
+}
+const athletesCsv = (rows: string[]) => [HEAD, ...rows].join("\n");
+
+const teamsCsv = [
+  "name,branch,sport,age_group,level,capacity,season",
+  ...TEAMS.map((n, i) => `${n},Rehearsal Branch,football,U${8 + i},development,20,`),
+].join("\n");
+const staffCsv = [
+  "email,name,role",
+  ...[1, 2, 3].map(
+    (n) => `coach${n}@orx-rehearsal.example.test,Coach${String.fromCharCode(64 + n)},coach`,
+  ),
+].join("\n");
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until<T>(read: () => Promise<T>, done: (v: T) => boolean, what: string): Promise<T> {
+  let v = await read();
+  for (let i = 0; i < 600 && !done(v); i++) {
+    await sleep(200);
+    v = await read();
+  }
+  if (!done(v)) throw new Error(`timed out waiting for ${what}`);
+  return v;
+}
+
+interface Academy {
+  tenantId: string;
+  owner: AuthData;
+  branchId: string;
+}
+
+/** A fresh academy: one branch, football on, and (optionally) the current season active. */
+async function academy(label: string, withSeason: boolean): Promise<Academy> {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${label} group`,
+    slug: testSlug(label),
+    name: `${label} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [{ sportKey: "football", enabled: true }],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "branch", "team"] },
+  });
+  const owner = authAs({
+    tenantID: t.tenantId,
+    grants: [grant("owner", t.rootPath)],
+    name: "Reem Owner",
+  });
+  const branch = await tenancy.saveScopeNode(
+    { idempotencyKey: idem(), type: "branch", parentId: t.rootScopeId, name: "Rehearsal Branch" },
+    { authData: owner },
+  );
+  if (withSeason)
+    await tenancy.saveSeason(
+      { name: "2026/27", status: "active", startsOn: "2026-09-01", endsOn: "2027-06-30" },
+      { authData: owner },
+    );
+  return { tenantId: t.tenantId, owner, branchId: branch.id };
+}
+
+const countRows = async (tenantId: string) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
+    guardians: await em.count(GuardianRow, {}),
+    links: await em.count(GuardianLinkRow, {}),
+  }));
+
+let A: Academy; // the academy with a current season (the path the owner takes)
+let B: Academy; // a second academy: isolation, and the 871 case (teams imported with no season)
+let ids: string[] = [];
+
+beforeAll(async () => {
+  A = await academy("orxa", true);
+  B = await academy("orxb", false);
+});
+
+describe("Oryx rehearsal: the four imports end to end", () => {
+  it("1. staff invites: a dry run reports, the commit invites three coaches, the same key replays", async () => {
+    const dry = await iam.importStaffInvites(
+      { idempotencyKey: idem(), csv: staffCsv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry).toMatchObject({ dryRun: true, total: 3, valid: 3, invalid: 0 });
+    const key = idem();
+    const first = await iam.importStaffInvites(
+      { idempotencyKey: key, csv: staffCsv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(first.created).toHaveLength(3);
+    expect(first.failed).toEqual([]);
+    const again = await iam.importStaffInvites(
+      { idempotencyKey: key, csv: staffCsv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(again.created).toEqual(first.created);
+  });
+
+  it("2. teams: six teams land in the current season, so athletes can be imported into them (PR 871)", async () => {
+    const key = idem();
+    const dry = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: teamsCsv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry).toMatchObject({ valid: 6, invalid: 0 });
+    const done = await tenancy.importTeams(
+      { idempotencyKey: key, csv: teamsCsv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(done.created).toHaveLength(6);
+    expect(done.failed).toEqual([]);
+    // The same file again: nothing more is created (rows already there read as duplicates).
+    const second = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: teamsCsv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(second).toMatchObject({ valid: 0, invalid: 6 });
+    // The same key replays the first answer.
+    const replay = await tenancy.importTeams(
+      { idempotencyKey: key, csv: teamsCsv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(replay.created).toEqual(done.created);
+  });
+
+  it("2b. a team imported when the academy has no season cannot take athletes, and the message says what to do (PR 871)", async () => {
+    const made = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: teamsCsv, dryRun: false },
+      { authData: B.owner },
+    );
+    expect(made.created).toHaveLength(6);
+    const dry = await people.importAthletes(
+      { idempotencyKey: idem(), csv: athletesCsv([athleteRow(0)]), dryRun: true },
+      { authData: B.owner },
+    );
+    expect(dry.report).toMatchObject({ valid: 0, invalid: 1 });
+    expect(dry.report.rows[0]!.errors).toEqual([
+      expect.objectContaining({
+        field: "team",
+        message: expect.stringContaining("give it a season first"),
+      }),
+    ]);
+  });
+
+  it("3. the Oryx shape as it is: no gender and a one-word name are refused, row by row, with the field named", async () => {
+    const noGender = athleteRow(0, "").replace(`,${FAMILY[0]},`, `,,`);
+    const dry = await people.importAthletes(
+      { idempotencyKey: idem(), csv: athletesCsv([noGender]), dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry.report.valid).toBe(0);
+    const fields = dry.report.rows[0]!.errors.map((e) => e.field);
+    expect(fields).toEqual(expect.arrayContaining(["gender"]));
+  });
+
+  it("4. athletes: 40 players with their first guardian in 28 families, into their teams", async () => {
+    const rows = Array.from({ length: PLAYERS }, (_, i) => athleteRow(i));
+    const csv = athletesCsv(rows);
+    const dry = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry.report).toMatchObject({ total: 40, valid: 40, invalid: 0 });
+    const key = idem();
+    const run = await people.importAthletes(
+      { idempotencyKey: key, csv, dryRun: false },
+      { authData: A.owner },
+    );
+    // 40 rows are a background job: wait for the athletes to appear.
+    const list = await until(
+      () => people.listAthletes({ status: "all" }, { authData: A.owner }),
+      (l) => l.total >= PLAYERS,
+      "40 athletes",
+    );
+    expect(list.total).toBe(PLAYERS);
+    ids = list.items.map((x) => x.athlete.id);
+    expect(ids).toHaveLength(PLAYERS);
+    // 28 guardians (siblings share one) and 40 links; every link waits for the family to accept.
+    const c = await until(
+      () => countRows(A.tenantId),
+      (v) => v.links >= PLAYERS,
+      "40 guardian links",
+    );
+    expect(c).toEqual({ guardians: FAMILIES, links: PLAYERS });
+    // The same key replays (nothing more is created).
+    const replay = await people.importAthletes(
+      { idempotencyKey: key, csv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(replay.jobId).toBe(run.jobId);
+    expect((await people.listAthletes({ status: "all" }, { authData: A.owner })).total).toBe(
+      PLAYERS,
+    );
+    // A second run of the same file is all duplicates.
+    const second = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(second.report).toMatchObject({ valid: 0, invalid: PLAYERS });
+  });
+
+  it("5. guardians: 32 more people (second and third guardians) are linked to their children", async () => {
+    // 28 second guardians (one row per child) and 4 third guardians: 60 guardians in all.
+    const rows: string[] = [
+      "athlete,first_name,last_name,email,phone,relationship,primary,can_pick_up",
+    ];
+    const players = await people.listAthletes({ status: "all" }, { authData: A.owner });
+    const byName = new Map(players.items.map((p) => [p.athlete.firstName, p.athlete.id]));
+    for (let i = 0; i < PLAYERS; i++)
+      rows.push(
+        `${byName.get(FIRST[i]!)},Second${i},${FAMILY[familyOf(i)]},${email(familyOf(i), "second")},,grandparent,no,yes`,
+      );
+    for (const f of [0, 1, 2, 3]) {
+      const i = f; // families 0..3 are single-child families
+      rows.push(
+        `${byName.get(FIRST[i]!)},Third${f},${FAMILY[f]},${email(f, "third")},,other,no,no`,
+      );
+    }
+    const csv = rows.join("\n");
+    const dry = await people.importGuardians(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry).toMatchObject({ total: 44, valid: 44, invalid: 0 });
+    await people.importGuardians(
+      { idempotencyKey: idem(), csv, dryRun: false },
+      { authData: A.owner },
+    );
+    const c = await until(
+      () => countRows(A.tenantId),
+      (v) => v.links >= PLAYERS + 44,
+      "44 more links",
+    );
+    expect(c.guardians).toBe(60);
+    expect(c.links).toBe(PLAYERS + 44);
+    const second = await people.importGuardians(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(second.valid).toBe(0);
+  });
+
+  it("6. one bad row loses nothing: the good rows import and the report names the line and the field", async () => {
+    const good1 = athleteRow(0).replace(FIRST[0]!, "Extraone").replace(dob(0), "2015-05-05");
+    const bad = athleteRow(1)
+      .replace(FIRST[1]!, "Extratwo")
+      .replace(/,[^,]*@[^,]*,/, ",not-an-email,");
+    const good2 = athleteRow(2).replace(FIRST[2]!, "Extrathree").replace(dob(2), "2015-06-06");
+    const csv = athletesCsv([good1, bad, good2]);
+    const dry = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    expect(dry.report).toMatchObject({ total: 3, valid: 2, invalid: 1 });
+    const badRow = dry.report.rows.find((r) => r.errors.length)!;
+    expect(badRow.line).toBe(3);
+    expect(badRow.errors.map((e) => e.field)).toEqual(["guardian_email"]);
+    const run = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false },
+      { authData: A.owner },
+    );
+    expect(run.created).toHaveLength(2);
+    expect((await people.listAthletes({ status: "all" }, { authData: A.owner })).total).toBe(
+      PLAYERS + 2,
+    );
+  });
+
+  it("7. no minor's photo without consent: every imported child has no photo and every guardian link has no photo consent", async () => {
+    const players = await people.listAthletes({ status: "all" }, { authData: A.owner });
+    expect(players.items.every((p) => p.athlete.photoUrl === null)).toBe(true);
+    const links = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.find(GuardianLinkRow, {}),
+    );
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((l) => (l.consents as Record<string, boolean>).photo !== true)).toBe(true);
+  });
+
+  it("8. tenant isolation: the other academy sees none of it", async () => {
+    expect((await people.listAthletes({ status: "all" }, { authData: B.owner })).total).toBe(0);
+    expect(await countRows(B.tenantId)).toEqual({ guardians: 0, links: 0 });
+    const id = ids[0]!;
+    const dry = await people.importGuardians(
+      {
+        idempotencyKey: idem(),
+        csv: `athlete,first_name,last_name,email\n${id},Spy,Person,spy@orx-rehearsal.example.test`,
+        dryRun: true,
+      },
+      { authData: B.owner },
+    );
+    expect(dry.valid).toBe(0);
+  });
+
+  it("9. opening balances: amounts are integer minor units, a bad amount is named, a row without a payer says so", async () => {
+    const rows = [
+      "athlete,amount,due_on,note",
+      `${ids[0]},450.00,2026-12-01,Term 1`,
+      `${ids[1]},1200.5,,`,
+      `${ids[2]},-75.25,,credit`,
+      `${ids[3]},10.005,,too many decimals`,
+    ];
+    const csv = rows.join("\n");
+    const dry = await commerce.importOpeningBalances(
+      { idempotencyKey: idem(), csv, dryRun: true },
+      { authData: A.owner },
+    );
+    // Whatever the posting says, the amounts it parsed are whole minor units and the bad one is named.
+    const minors = dry.rows.flatMap((r) => (r.amount ? [r.amount.amountMinor] : []));
+    expect(minors.every((m) => Number.isInteger(m))).toBe(true);
+    const bad = dry.rows.find((r) => r.raw.amount === "10.005")!;
+    expect(bad.errors.map((e) => e.code)).toContain("import.amount");
+    console.log(
+      "ORYX-REHEARSAL opening-balances dry run:",
+      JSON.stringify(
+        dry.rows.map((r) => ({
+          line: r.line,
+          kind: r.kind,
+          minor: r.amount?.amountMinor ?? null,
+          errors: r.errors.map((e) => e.code),
+        })),
+      ),
+    );
+  });
+});

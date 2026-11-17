@@ -26,7 +26,7 @@ import {
   pictureMime,
 } from "./site-links";
 import { branchKeysOf, liveData, publicKey } from "./site-v2";
-import { publishSiteV2 } from "./test-fixtures";
+import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * The wave 3f backend (canvas EditorEmbedBlocks, EditorApp, SiteTrialInstant): website PDFs
@@ -53,6 +53,7 @@ interface World extends OpsWorld {
 
 async function world(tag: string): Promise<World> {
   const w = await opsWorld(tag);
+  await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
   return { ...w, slug: academy!.slug, host: `${academy!.slug}.sites.academorix.test` };
 }

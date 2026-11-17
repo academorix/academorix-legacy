@@ -9,7 +9,7 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { SHOW_ME_KEY } from "./site-coaches";
 import { serveSiteImage, sweepSiteImages } from "./site-images";
-import { publishSiteV2 } from "./test-fixtures";
+import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * News on the website (canvas SiteNews, SiteNewsPost, SiteNewsMore): staff write a draft, save it
@@ -37,6 +37,8 @@ interface World extends OpsWorld {
 
 async function world(tag: string): Promise<World> {
   const w = await opsWorld(tag);
+  // The staff declaration: an author shows on the public page only after the academy confirmed it.
+  await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
   const host = `${academy!.slug}.sites.academorix.test`;
   // A live redesigned site (the public news needs one).

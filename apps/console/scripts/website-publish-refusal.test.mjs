@@ -155,6 +155,18 @@ test("the publish endpoint's error codes each have a sentence and a place to fix
     type: "place",
     place: { type: "section", pageId: "home", sectionId: "faq1" },
   });
+  // The staff declaration: the message names the first Coaches section that lists staff.
+  const decl = code(
+    "marketing_staff_declaration_required",
+    {},
+    "pages[0].sections[1]: confirm that only staff aged 18 or over are shown",
+  );
+  assert.equal(decl.kind, "staff_declaration");
+  assert.equal(decl.key.endsWith(".staff_declaration"), true);
+  assert.deepEqual(decl.action, {
+    type: "place",
+    place: { type: "section", pageId: "home", sectionId: "faq1" },
+  });
   for (const [msg, key] of [
     ["pages[0].sections[1].camps[0]: this camp is no longer sold. Remove it to save.", "camp_gone"],
     ["pages[0].sections[1].offers[0]: this offer has ended. Remove it to save.", "offer_ended"],

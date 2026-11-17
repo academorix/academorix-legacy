@@ -629,6 +629,7 @@ export const SERVICE_ERROR_CODES = [
   "marketing_policy_version_not_found",
   "marketing_policy_not_published",
   "marketing_privacy_policy_required",
+  "marketing_staff_declaration_required",
   "marketing_trial_terms_invalid",
   "marketing_vat_unconfirmed",
   "marketing_vat_note_conflicts_finance",

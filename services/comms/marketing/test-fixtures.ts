@@ -1,7 +1,9 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import { marketing } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import { getOrm } from "./orm";
 
 /*
  * Test helper: a site goes live only with a published privacy policy (`requirePrivacyPolicy`), so a
@@ -25,4 +27,19 @@ export async function publishSiteV2(
 ): ReturnType<typeof marketing.publishSiteV2> {
   await withPrivacyPolicy(opts.authData);
   return marketing.publishSiteV2(req, opts);
+}
+
+/**
+ * Test helper: the academy has confirmed the staff declaration (only staff aged 18 or over appear),
+ * which a site needs before a Coaches section lists anyone (`staffDeclared`, site-coaches.ts).
+ * Written straight into the academy's row, as the confirm endpoint would. Idempotent.
+ */
+export async function declareStaff(tenantId: string): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO site_staff_declarations (tenant_id, confirmed_by, confirmed_at)
+       VALUES (?::uuid, NULL, now()) ON CONFLICT (tenant_id) DO NOTHING`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
 }

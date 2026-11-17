@@ -7,7 +7,7 @@ import { idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { choosableDraft } from "./site-preview";
 import { liveData } from "./site-v2";
-import { publishSiteV2 } from "./test-fixtures";
+import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * The site content contract, part 1 (sites revamp, 14 Nov): programmes, timetable and trials
@@ -39,6 +39,7 @@ interface World extends OpsWorld {
 /** Downtown (chosen for the site in most documents) holds U10; Marina holds nothing. */
 async function world(tag: string): Promise<World> {
   const w = await opsWorld(tag);
+  await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
   await tenancy.saveTeam(
     {

@@ -5,6 +5,8 @@ import {
   declarationDay,
   declarationStartsTicked,
   sameDeclarationDay,
+  staffDeclarationProblem,
+  staffSectionPaths,
   toStaffDeclarationStatus,
 } from "./site-staff-declaration";
 
@@ -62,5 +64,37 @@ describe("declarationStartsTicked", () => {
   it("starts empty with no confirmation and nobody shown (or before the status is read)", () => {
     expect(declarationStartsTicked({ confirmed: false }, 0)).toBe(false);
     expect(declarationStartsTicked(undefined, 0)).toBe(false);
+  });
+});
+
+describe("staffSectionPaths and staffDeclarationProblem", () => {
+  const coaches = (items: unknown[], extra: object = {}) => ({
+    kind: "coaches",
+    items,
+    ...extra,
+  });
+  const doc = (pages: object[]) => ({ pages }) as never;
+  const one = { ref: "stf_abcdef" };
+
+  it("names the visible Coaches sections that choose someone", () => {
+    const d = doc([
+      { sections: [{ kind: "hero" }, coaches([])] },
+      { sections: [coaches([one], { hidden: true }), coaches([one])] },
+      { hidden: true, sections: [coaches([one])] },
+    ]);
+    expect(staffSectionPaths(d)).toEqual(["pages[1].sections[1]"]);
+  });
+
+  it("is a problem only without a confirmation, naming the first section", () => {
+    const d = doc([{ sections: [{ kind: "hero" }, coaches([one])] }]);
+    expect(staffDeclarationProblem(d, false)).toBe(
+      "pages[0].sections[1]: confirm that only staff aged 18 or over are shown",
+    );
+    expect(staffDeclarationProblem(d, true)).toBeNull();
+  });
+
+  it("is no problem for a site that shows no staff", () => {
+    expect(staffDeclarationProblem(doc([{ sections: [coaches([])] }]), false)).toBeNull();
+    expect(staffDeclarationProblem(doc([]), false)).toBeNull();
   });
 });

@@ -44,7 +44,7 @@ import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { brandedAppOf } from "./site-app";
 import { noteDownloadUse } from "./site-downloads";
 import { gonePostsOf } from "./site-post-checks";
-import { coachesLive, trialCoachChoices } from "./site-coaches";
+import { coachesLive, requireStaffDeclared, trialCoachChoices } from "./site-coaches";
 import { siteMarksOf } from "./site-marks";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
@@ -594,7 +594,11 @@ async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
     await recheckChoices(doc, doc);
     // A section still showing an unapproved AI draft stays off the live site (decision 06-K),
     // as the scheduled publish does; the draft keeps it.
-    return withoutUnapprovedAiDrafts(doc, await placedAiDrafts(em));
+    const live = withoutUnapprovedAiDrafts(doc, await placedAiDrafts(em));
+    // A Coaches section that lists staff goes live only after the academy confirmed that only staff
+    // aged 18 or over are shown (the declaration is the only age control; no staff DOB is held).
+    await requireStaffDeclared(live, em);
+    return live;
   });
 }
 

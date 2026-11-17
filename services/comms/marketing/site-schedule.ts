@@ -8,6 +8,7 @@ import {
   sitePublishProblems,
   siteScheduleProblem,
   siteScheduleWall,
+  staffDeclarationProblem,
   upgradeSite,
   withoutUnapprovedAiDrafts,
   type SiteDocument,
@@ -35,6 +36,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { placedAiDrafts } from "./site-assistant";
 import { betaUnconfirmedLocales, requireBetaConfirmed } from "./site-language-reads";
+import { requireStaffDeclared, staffDeclaredIn } from "./site-coaches";
 import { privacyPublished, requirePrivacyPolicy } from "./site-policies";
 import { purgeSiteCache } from "./site-purge";
 import { recheckChoices } from "./site-v2";
@@ -200,6 +202,8 @@ async function snapshot(
   await requireBetaConfirmed(draft);
   await recheckChoices(draft, draft);
   const doc = withoutUnapprovedAiDrafts(draft, placed);
+  // The same staff declaration gate as a publish now (a Coaches section that lists staff).
+  await inTenant(a, (em) => requireStaffDeclared(doc, em));
   const live = site.published ? upgradeSite(site.published) : null;
   return { doc, changes: siteChangeCount(siteChanges(live, doc)), version };
 }
@@ -459,6 +463,8 @@ export async function runDueSchedule(
     if ((await betaUnconfirmedLocales(doc)).length) return fail("error");
     // The privacy policy was withdrawn since the schedule was set: nothing goes live.
     if (!(await privacyPublished(em))) return fail("error");
+    // A site that shows staff goes live only with the academy's staff declaration.
+    if (staffDeclarationProblem(doc, await staffDeclaredIn(em))) return fail("error");
     await em.execute(
       `UPDATE site_documents
           SET published = ?::jsonb, published_renderer = 'v2',

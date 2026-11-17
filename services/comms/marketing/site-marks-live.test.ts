@@ -6,6 +6,7 @@ import { iam, identity, marketing, settings, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { SHOW_ME_KEY } from "./site-coaches";
+import { declareStaff } from "./test-fixtures";
 import { academyMarkOf, coachVerified } from "./site-marks";
 import { liveData, publicKey } from "./site-v2";
 
@@ -103,6 +104,7 @@ let no: string;
 
 beforeAll(async () => {
   A = await academy("mkl");
+  await declareStaff(A.tenantId);
   yes = await coach(A, "Sara Haddad", true);
   no = await coach(A, "Omar Khan", false);
 });

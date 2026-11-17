@@ -1,17 +1,24 @@
 import { createHmac } from "node:crypto";
 
 import {
+  STAFF_DECLARATION_REQUIRED_CODE,
   publicSiteView,
+  staffDeclarationProblem,
   type SiteCoachesSection,
   type SiteDocumentV2,
   type SiteTrialsSection,
 } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { iam, scheduling, settings, tenancy } from "~encore/clients";
 
+import { coded } from "../../lib/errors";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { authAs } from "../../lib/synthetic-auth";
+import { getOrm } from "./orm";
 import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
+import { tid } from "./tenant-sql";
 
 /*
  * Coaches on an academy website (sites revamp, content contract §4): the live items of a
@@ -30,6 +37,12 @@ import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
  * coach's APPROVED official photo as an `stf_…` key (`coachPhotoKey`; null without one, and the
  * site draws the staff default character). Never a user id, staff id, file id, email or title from
  * the record. Tenant from the caller's context (the host's academy).
+ *
+ * The academy's staff declaration (./site-staff-declaration.ts: only staff aged 18 or over appear)
+ * comes first: while the academy has no confirmation row, `coachesLive` answers nobody, so every
+ * public path that shows a coach (a coaches section, a trial's coach, a team card, a news author,
+ * a coach photo link) draws its empty state; and a publish that would show staff is refused
+ * (`requireStaffDeclared`). Staff date of birth is not held, so this is the age control.
  *
  * The site's cache (`siteDataCache`, ≤ 120 s) is dropped at once when a coach changes their
  * answer, leaves, or loses their staff role (./site-coach-cache.ts), so a withdrawal shows on the
@@ -87,6 +100,30 @@ export async function showsMe(tenantId: string, userId: string): Promise<boolean
   }
 }
 
+/** Whether the academy (the transaction's tenant) has confirmed the staff declaration. */
+export async function staffDeclaredIn(em: EntityManager): Promise<boolean> {
+  const rows = await em.execute<{ one: number }[]>(
+    `SELECT 1 AS one FROM site_staff_declarations WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  return rows.length > 0;
+}
+
+/** Whether this academy has confirmed the staff declaration (the public read; tenant from the host). */
+export async function staffDeclared(tenantId: string): Promise<boolean> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, (em) => staffDeclaredIn(em));
+}
+
+/**
+ * Publish gate: a document with a visible Coaches section that lists staff goes live only after the
+ * academy confirmed the declaration. Refuses with `marketing_staff_declaration_required`, the
+ * message naming the section (`pages[i].sections[j]: ...`) so the console can open it.
+ */
+export async function requireStaffDeclared(doc: SiteDocumentV2, em: EntityManager): Promise<void> {
+  const problem = staffDeclarationProblem(doc, await staffDeclaredIn(em));
+  if (problem) throw coded.failedPrecondition(STAFF_DECLARATION_REQUIRED_CODE, problem);
+}
+
 /** The person still holds a staff role in the academy (iam now); no on any doubt. */
 async function stillStaff(tenantId: string, userId: string): Promise<boolean> {
   try {
@@ -140,6 +177,8 @@ export async function coachesLive(
     .filter((c) => isStaffRef(c.ref) && !seen.has(c.ref) && !!seen.add(c.ref))
     .slice(0, MAX_COACHES);
   if (!chosen.length) return [];
+  // No confirmation that only adult staff appear: nobody appears, however the coach answered.
+  if (!(await staffDeclared(tenantId))) return [];
   const { staff } = await tenancy.siteStaff({ tenantId, refs: chosen.map((c) => c.ref) });
   const facts = new Map(staff.map((s) => [s.ref, s]));
   const photos = await approvedPhotos(

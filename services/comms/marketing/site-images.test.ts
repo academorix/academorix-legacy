@@ -23,7 +23,7 @@ import {
   sweepSiteImages,
   unregisteredSiteImages,
 } from "./site-images";
-import { publishSiteV2 } from "./test-fixtures";
+import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * Website pictures (sites revamp, content contract §2): registration as an editor, the photo
@@ -464,6 +464,8 @@ describe("a coach's official photo on the public picture path", () => {
 
   beforeAll(async () => {
     C = await world("simgc");
+    // The Coaches section goes live only with the academy's staff declaration.
+    await declareStaff(C.tenantId);
     coachWorld();
     await publish(
       C,

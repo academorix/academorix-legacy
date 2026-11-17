@@ -6,7 +6,7 @@ import { world, type World } from "../../academy/competition/test-world";
 import { idem } from "../../lib/testing";
 import { SHOW_ME_KEY } from "./site-coaches";
 import { liveData } from "./site-v2";
-import { publishSiteV2 } from "./test-fixtures";
+import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * The Teams page of the Website editor (board TeamWebsiteSwitches): one read for every team, a
@@ -55,6 +55,7 @@ const doc = (refs: string[]): SiteDocumentV2 => ({
 beforeAll(async () => {
   A = await world("tmsa");
   B = await world("tmsb");
+  await declareStaff(A.tenantId);
   const v = await marketing.siteEditorV2({ authData: A.owner });
   const saved = await marketing.saveSiteV2(
     { idempotencyKey: idem(), version: v.version, draft: doc([A.u10.id]) },

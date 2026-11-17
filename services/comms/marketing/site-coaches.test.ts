@@ -17,6 +17,7 @@ import {
   labelOr,
   type CoachChoice,
 } from "./site-coaches";
+import { declareStaff } from "./test-fixtures";
 
 /*
  * Coaches on the academy website (content contract §4): a chosen coach appears only while their
@@ -32,7 +33,8 @@ const SALT = "test-salt";
 const INTERNAL_ID = /\b(?:ten|usr|stf|tea|scp|per|ath)_[A-Za-z0-9]{6,}/;
 const as = (a: AuthData) => ({ authData: a });
 
-async function academy(tag: string) {
+/** `declared`: the academy confirmed the staff declaration (without it nobody is shown). */
+async function academy(tag: string, declared = true) {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${tag} group`,
@@ -45,6 +47,7 @@ async function academy(tag: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
+  if (declared) await declareStaff(t.tenantId);
   const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
   const branch = await tenancy.saveScopeNode(
     { idempotencyKey: idem(), type: "branch", parentId: t.rootScopeId, name: "North" },
@@ -295,6 +298,38 @@ describe("coachesLive", () => {
       en: "Zaid",
       ar: "زيد",
     });
+  });
+});
+
+describe("the staff declaration gates the public read", () => {
+  it("an academy that never confirmed shows nobody, even a coach who said yes with an approved photo; confirming opens it", async () => {
+    const U = await academy("scu", false);
+    const p = await person(U, "coach", "Hana Duarte");
+    await coaches(U, [p.staffId]);
+    await answer(p, true);
+    await setPhoto(U, p, true);
+    expect(await live(U, [choice(p)])).toEqual([]);
+    // The photo link is closed too: the key of a coach not shown resolves to nothing.
+    const doc = siteWith([choice(p)]);
+    expect(
+      await coachPhotoUrl({
+        tenantId: U.tenantId,
+        doc,
+        salt: SALT,
+        key: coachPhotoKey(SALT, p.staffId),
+        width: 256,
+      }),
+    ).toBeNull();
+    await declareStaff(U.tenantId);
+    expect((await live(U, [choice(p)])).map((c) => c.label)).toEqual([{ en: "Coach" }]);
+  });
+
+  it("another academy's confirmation does not open this one", async () => {
+    const V = await academy("scv", false);
+    const p = await person(V, "coach", "Omar Reyes");
+    await answer(p, true);
+    // A is declared (its own tests above rely on it), V is not.
+    expect(await live(V, [choice(p)])).toEqual([]);
   });
 });
 

@@ -42,6 +42,7 @@ export type RefusalKind =
   | "editor_off"
   | "fees"
   | "record"
+  | "staff_declaration"
   | "camp_gone"
   | "offer_ended"
   | "offer_off"
@@ -186,6 +187,14 @@ export function classifyPublishRefusal(
         action: where.place ? { type: "place", place: where.place } : null,
       });
     }
+    case "marketing_staff_declaration_required": {
+      // The message is "pages[i].sections[j]: ..." naming the first Coaches section that lists staff.
+      const where = at(e.message);
+      return base("staff_declaration", "staff_declaration", {
+        ...where,
+        action: where.place ? { type: "place", place: where.place } : null,
+      });
+    }
     case "marketing_that_offer_cannot_be_shown": {
       const m = e.message ?? "";
       const code = /no longer sold/.test(m)
@@ -244,6 +253,7 @@ export const REFUSAL_CODES: readonly string[] = [
   "editor_off",
   "fees",
   "record",
+  "staff_declaration",
   "camp_gone",
   "offer_ended",
   "offer_off",

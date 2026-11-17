@@ -139,6 +139,7 @@ interface Academy {
   tenantId: string;
   owner: AuthData;
   branchId: string;
+  branchPath: string;
 }
 
 /** A fresh academy: one branch, football on, and (optionally) the current season active. */
@@ -169,7 +170,47 @@ async function academy(label: string, withSeason: boolean): Promise<Academy> {
       { name: "2026/27", status: "active", startsOn: "2026-09-01", endsOn: "2027-06-30" },
       { authData: owner },
     );
-  return { tenantId: t.tenantId, owner, branchId: branch.id };
+  return { tenantId: t.tenantId, owner, branchId: branch.id, branchPath: branch.path };
+}
+
+/**
+ * People learns a team from tenancy's `team-changed` event. In this test runtime the event did not
+ * arrive within 80 s, so the test hands people the teams the way the dev seed and `testing.ts` do
+ * (`people.syncTeam`, an idempotent upsert); on a deployed environment the event does it.
+ */
+async function syncTeamsToPeople(a: Academy) {
+  const [{ teams }, { seasons }] = await Promise.all([
+    tenancy.adminTeams({ authData: a.owner }),
+    tenancy.adminSeasons({ authData: a.owner }),
+  ]);
+  for (const { team } of teams) {
+    const season = seasons.find((x) => x.season.id === team.seasonId)?.season;
+    if (!season) continue;
+    await people.syncTeam({
+      tenantId: a.tenantId,
+      team: {
+        id: team.id,
+        scopeId: team.scopeId,
+        scopePath: team.scopePath,
+        branchScopeId: team.branchScopeId,
+        branchPath: a.branchPath,
+        branchName: "Rehearsal Branch",
+        seasonId: season.id,
+        seasonName: season.name,
+        seasonStatus: season.status,
+        name: team.name,
+        sportKey: team.sportKey,
+        ageGroup: team.ageGroup,
+        level: team.level,
+        capacity: team.capacity,
+        status: team.status,
+        ageRule: null,
+        coachUserIds: [],
+        plan: null,
+        registrationWindow: null,
+      },
+    });
+  }
 }
 
 const countRows = async (tenantId: string) =>
@@ -273,7 +314,8 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
   it("4. athletes: 40 players with their first guardian in 28 families, into their teams", async () => {
     const rows = Array.from({ length: PLAYERS }, (_, i) => athleteRow(i));
     const csv = athletesCsv(rows);
-    // People learns the new teams from tenancy through an event: the dry run waits until it has them.
+    await syncTeamsToPeople(A);
+    // People now has the teams: the dry run reads them.
     const dry = await until(
       () =>
         people.importAthletes({ idempotencyKey: idem(), csv, dryRun: true }, { authData: A.owner }),

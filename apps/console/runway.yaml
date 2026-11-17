@@ -105,7 +105,7 @@ legacy:
     script: tools/scripts/deploy-frontends.sh
     target: console
     fanOut: true
-
+    order: 1
   triggers:
     - apps/console/**
     - packages/academorix/api/**

@@ -110,7 +110,7 @@ legacy:
     script: tools/scripts/deploy-frontends.sh
     target: web
     fanOut: true
-
+    order: 3
   triggers:
     - apps/web/**
     - packages/academorix/api/**

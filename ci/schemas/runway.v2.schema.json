@@ -140,7 +140,11 @@
             "script": { "type": "string" },
             "target": { "type": "string" },
             "manual": { "type": "string" },
-            "fanOut": { "type": "boolean" }
+            "fanOut": { "type": "boolean" },
+            "order": {
+              "type": "integer",
+              "description": "Position among the units one script deploys together (deploy-frontends.sh all runs console, operator, web, docs, then sites on its own step)."
+            }
           }
         },
         "triggers": {

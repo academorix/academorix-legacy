@@ -10,6 +10,9 @@
 //   shadow          the plan against what the real workflows do for the same change (differences to look at)
 //   secrets-check   secret NAMES declared against names used in code (offline) or present in Infisical
 //                   (--online, names only; values are never read or printed)
+//   matrix          the units of ONE workflow a change (or a manual run) reaches, as a job matrix for a thin
+//                   workflow (--workflow <file> --event ... [--env --target --base --head --github-output])
+//   explain         the exact commands a unit's driver would run for an environment; it never runs them
 //
 // Each command is a script that also runs on its own; this file only picks it. Exit code is the command's.
 // Design: docs/plans/runway-standard-design-2026-11-17.md. Why this folder exists: tools/runway/README.md.
@@ -25,6 +28,8 @@ const COMMANDS = {
   plan: ["ci/scripts/deploy-plan.mjs"],
   shadow: ["tools/runway/src/shadow.mjs"],
   "secrets-check": ["tools/runway/src/secrets.mjs"],
+  matrix: ["tools/runway/src/matrix.mjs"],
+  explain: ["tools/runway/src/explain.mjs"],
 };
 
 const [command, ...rest] = process.argv.slice(2);

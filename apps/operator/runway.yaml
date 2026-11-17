@@ -89,7 +89,7 @@ legacy:
     script: tools/scripts/deploy-frontends.sh
     target: operator
     fanOut: true
-
+    order: 2
   triggers:
     - apps/operator/**
     - packages/academorix/api/**

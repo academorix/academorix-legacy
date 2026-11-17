@@ -84,7 +84,7 @@ legacy:
     script: tools/scripts/deploy-frontends.sh
     target: sites
     fanOut: true
-
+    order: 5
   triggers:
     - apps/sites/**
     - packages/academorix/api/**

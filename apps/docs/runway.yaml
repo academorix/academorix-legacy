@@ -90,7 +90,7 @@ legacy:
     script: tools/scripts/deploy-frontends.sh
     target: docs
     fanOut: true
-
+    order: 4
   triggers:
     - apps/docs/**
     - packages/academorix/brand/**

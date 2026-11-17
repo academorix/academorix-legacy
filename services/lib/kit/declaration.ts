@@ -45,6 +45,29 @@ export interface PrepareDeclaration extends ExportRef {
    * before a permission refusal today.
    */
   phase?: "beforePermission";
+  /**
+   * The function takes the session's AuthData first: `prepare(a, req)`, or `prepare(a)` for an
+   * endpoint with no request (then `caller` is what lets it have no request).
+   */
+  caller?: true;
+  /** The wrapper awaits it (it may call another service); still before the connection is used. */
+  async?: true;
+}
+
+/**
+ * The tags a generated endpoint may carry: the owner-reviewed words of lib/read-only.ts and
+ * lib/support-access.ts that decide who may call it while an academy is read-only or suspended and
+ * inside a support session. Another known tag is added here, and to the generator, when a service
+ * needs it.
+ */
+export type EndpointTag = "safety-always" | "safety-read" | "financial";
+
+/** `finish(out)`, then the session's AuthData and the request, each only when declared. */
+export interface FinishDeclaration extends ExportRef {
+  /** `finish(out, a)`: also gets the session's AuthData (a live notice, a filter by scope). */
+  caller?: true;
+  /** `finish(out, a?, req)`: also gets the request (the filters it applies after the read). Needs a request. */
+  request?: true;
 }
 
 export interface HttpDeclaration {
@@ -53,6 +76,8 @@ export interface HttpDeclaration {
   path: string;
   expose: true;
   auth: true;
+  /** Written as `tags: [...]` in the `api()` options, in this order, each at most once. */
+  tags?: readonly EndpointTag[];
 }
 
 export interface PermissionDeclaration {
@@ -66,6 +91,13 @@ export interface PermissionDeclaration {
    * `<service>_missing_permission_<key>` (dots and dashes as `_`), written by the wrapper.
    */
   scope: null | "anyGranted" | { from: ExportRef };
+  /**
+   * A read open to either of two roles: these keys are enough as well as `key`. Only with
+   * `scope: null`: the wrapper writes `if (!can(a, key, null) && !can(a, other, null)) throw
+   * coded.permissionDenied(<service>_missing_permission_<key>, "missing permission <key>")`,
+   * so the refusal names the first key.
+   */
+  or?: readonly AcademorixPermission[];
 }
 
 interface EndpointBase {
@@ -96,6 +128,19 @@ export interface QueryDeclaration extends EndpointBase {
    * refused before a connection is used). Its answer is the handler's third argument.
    */
   prepare?: PrepareDeclaration;
+  /**
+   * Runs after the transaction has closed, outside it: `(out, a?, req?) => Res | Promise<Res>`. The
+   * handler's answer is its input and its own answer is the response (names read from other
+   * services, rows filtered by scope: work a connection should not be held for). The order is
+   * session, permission, prepare, `getOrm`, transaction, finish.
+   */
+  finish?: FinishDeclaration;
+  /**
+   * `false`: the handler opens no transaction (a read that never used the database); the wrapper
+   * writes no `getOrm()` and no `withTenant`, and the handler is `({ a }, req?, prepared?)`. Not with
+   * `finish`.
+   */
+  db?: false;
 }
 
 /**
@@ -121,10 +166,23 @@ export interface ActionDeclaration extends EndpointBase {
   /** Runs after the permission check and before the replay: input checks, `parseId`. */
   prepare?: PrepareDeclaration;
   /**
-   * Runs after the transaction and the audit step, still inside the replay: `(out) => Res`. Its
-   * answer is the response and it may throw, so an error raised after the commit is not stored.
+   * Runs after the transaction and the audit step, still inside the replay: `(out, a?, req?) =>
+   * Res`. Its answer is the response and it may throw, so an error raised after the commit is not
+   * stored.
    */
-  finish?: ExportRef;
+  finish?: FinishDeclaration;
+  /**
+   * Runs INSIDE the replay, first (before `getOrm`): `(a, req) => Promise<X>`, a call to another
+   * service whose answer the transaction needs. X is the handler's argument after `prepared` (the
+   * third argument when there is no `prepare`).
+   */
+  before?: ExportRef;
+  /**
+   * Runs after the transaction and BEFORE the audit line, inside the replay: `(a, req, out) =>
+   * Promise<void>` (a publish or a delete that happens between the commit and the audit today).
+   * Only for a write that audits.
+   */
+  afterCommit?: ExportRef;
 }
 
 export interface ServiceDeclaration {
@@ -150,10 +208,20 @@ export interface ServiceDeclaration {
    * with `require` or `assert`.
    */
   gate?: ExportRef;
+  /**
+   * `true`: encore.service.ts registers the proof of the client IP our own Workers forward
+   * (`secret("EdgeWorkerSharedSecret")`, `registerEdgeProof(() => readAppSecret(...))`, the block 13
+   * services share). It names the secret and never a value: a human sets it.
+   */
+  edgeProof?: true;
   /** The keyspace pattern is `<name>/idem/:tenant/:op/:key` and cannot be declared. */
   idempotency?: { keyspace: "idempotencyStore"; hours: number };
   audit?: { recorders: readonly ("recordAudit" | "recordSystemAudit")[] };
-  erasure?: { mode: "standard"; summary: string } | { mode: "hand" };
+  /**
+   * `name`: the word reported to tenancy and the subscription's prefix when it is not the Encore
+   * service name (front-desk reports "front-desk", its Encore service is "frontdesk").
+   */
+  erasure?: { mode: "standard"; summary: string; name?: string } | { mode: "hand" };
   /** Resources written by hand, only checked to exist. */
   resources?: { topics?: readonly { name: string; export: string; file: string }[] };
   /** Resources the generator writes: topics.ts, subscriptions.ts, cron.ts. */
@@ -172,8 +240,11 @@ export interface ServiceDeclaration {
       handler: ExportRef;
       ackDeadline?: string;
       maxConcurrency?: number;
-      /** Written as `retryPolicy: { maxRetries }` after the other options. */
-      retryPolicy?: { maxRetries: number };
+      /**
+       * Written as `retryPolicy: { minBackoff, maxBackoff, maxRetries }` after the other options;
+       * the backoffs are durations of one unit ("30s", "10m", "1h") and optional.
+       */
+      retryPolicy?: { minBackoff?: string; maxBackoff?: string; maxRetries: number };
     }[];
     crons?: readonly (
       | { name: string; export: string; title: string; every: string; endpoint: ExportRef }

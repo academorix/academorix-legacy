@@ -1143,18 +1143,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     assert.ok(!create.includes("recordAudit"));
   });
 
-  test("finish: a write only, an existing export, no unknown key", () => {
-    assertRefused(
-      "shape",
-      (t) =>
-        swap(
-          t,
-          `      request: null,`,
-          `      finish: { file: "./things", export: "finishThing" },\n      request: null,`,
-        ),
-      {},
-      "finish is for a write",
-    );
+  test("finish: an existing export, no unknown key", () => {
     assertRefused(
       "G9",
       (t) => finish(t).replace(`export: "finishThing"`, `export: "finishNope"`),
@@ -1594,6 +1583,647 @@ describe("extensions of the second wave: audit null, finish, gate, global access
 });
 
 // ---- the declaration reader -------------------------------------------------------------------
+
+// ---- the third wave: webhooks, wearables, attendance, documents and front-desk -------------------
+//
+// One test per addition: the text it writes, its place in the order of steps, and the refusals
+// around it. Nothing here changes what the services converted before generate (--all --check).
+
+describe("extensions of the third wave: tags, edge proof, erasure name, backoff, finish on a read, db false, permission.or, prepare caller, before, afterCommit", () => {
+  const apiOf = (mutate, opts) => {
+    const g = refuse(mutate, opts);
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g.files.find((f) => f.name === "api.ts").text;
+  };
+  const fileOf = (name, mutate, opts) => {
+    const g = refuse(mutate, opts);
+    assert.deepEqual(
+      g.findings.map((f) => `${f.rule}: ${f.message}`),
+      [],
+    );
+    return g.files.find((f) => f.name === name).text;
+  };
+  const slice = (api, name) => {
+    const from = api.indexOf(`export const ${name} =`);
+    assert.ok(from >= 0, `${name} not in api.ts`);
+    const next = api.indexOf("\nexport const ", from + 1);
+    return api.slice(from, next < 0 ? undefined : next);
+  };
+  const inOrder = (text, steps) => {
+    const at = steps.map((x) => text.indexOf(x));
+    assert.ok(
+      at.every((n) => n >= 0),
+      `missing step: ${steps.filter((_, i) => at[i] < 0).join(" | ")}`,
+    );
+    assert.deepEqual(
+      at,
+      [...at].sort((x, y) => x - y),
+      `steps out of order: ${steps.join(" | ")}`,
+    );
+  };
+  const refusedShape = (mutate, includes, rule = "shape", opts = {}) =>
+    assertRefused(rule, mutate, opts, includes);
+
+  /** The list endpoint, with a request and a prepare (a query that has something to finish). */
+  const listWith = (extra) => (t) =>
+    swap(t, `      request: null,`, `${extra}      request: "{ name: string }",`);
+  const FIN = `      finish: { file: "./things", export: "finishThing" },\n`;
+  const FIN_FOR = (flags) =>
+    `      finish: { file: "./things", export: "finishThingFor", ${flags} },\n`;
+  const createAnd = (extra) => (t) =>
+    swap(
+      t,
+      `      request: "Idem & ThingDraftWire",`,
+      `${extra}      request: "Idem & ThingDraftWire",`,
+    );
+
+  // ---- finish on a read --------------------------------------------------------------------
+
+  test("finish on a read: the transaction closes first, finish runs after it and outside it, no replay", () => {
+    const list = slice(
+      apiOf((t) => swap(t, `      request: null,`, `${FIN}      request: null,`)),
+      "listThings",
+    );
+    inOrder(list, [
+      "tenantCaller()",
+      "requirePermission(",
+      "const orm = await getOrm();",
+      "const out = await withTenant(orm, a, (em) => listThingsHandler({ a, em }));",
+      "return finishThing(out);",
+    ]);
+    assert.ok(!list.includes("idempotent"));
+    assert.match(
+      apiOf((t) => swap(t, `      request: null,`, `${FIN}      request: null,`)),
+      /import \{[^}]*\bfinishThing\b[^}]*\} from "\.\/things";/,
+    );
+  });
+
+  test("finish on a read: prepare first, then the connection, the transaction, finish with the caller and the request", () => {
+    const list = slice(
+      apiOf(
+        listWith(
+          `      prepare: { file: "./things", export: "prepareThingName" },\n${FIN_FOR("caller: true, request: true")}`,
+        ),
+      ),
+      "listThings",
+    );
+    inOrder(list, [
+      "requirePermission(",
+      "const prepared = prepareThingName(req);",
+      "getOrm()",
+      "const out = await withTenant(orm, a, (em) => listThingsHandler({ a, em }, req, prepared));",
+      "return finishThingFor(out, a, req);",
+    ]);
+    // each flag alone
+    assert.match(
+      slice(apiOf(listWith(FIN_FOR("caller: true"))), "listThings"),
+      /return finishThingFor\(out, a\);/,
+    );
+    assert.match(
+      slice(apiOf(listWith(FIN_FOR("request: true"))), "listThings"),
+      /return finishThingFor\(out, req\);/,
+    );
+  });
+
+  test("finish on a write: caller and request are added after the answer, with or without an audit line", () => {
+    const withAudit = slice(apiOf(createAnd(FIN_FOR("caller: true"))), "createThing");
+    inOrder(withAudit, ["recordAudit(", "return finishThingFor(done.out, a);"]);
+    const both = slice(apiOf(createAnd(FIN_FOR("caller: true, request: true"))), "createThing");
+    assert.match(both, /return finishThingFor\(done\.out, a, req\);/);
+    const noAudit = slice(
+      apiOf((t) =>
+        createAnd(FIN_FOR("caller: true"))(
+          swap(t, `      audit: { action: "thing.created" },\n`, `      audit: null,\n`),
+        ),
+      ),
+      "createThing",
+    );
+    inOrder(noAudit, ["withTenant(", "return finishThingFor(out, a);"]);
+  });
+
+  test("finish: a flag is true or absent, request needs a request, an existing export, no unknown key", () => {
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `${FIN_FOR("caller: false")}      request: null,`),
+      "finish.caller is true or absent",
+    );
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `${FIN_FOR("request: true")}      request: null,`),
+      "finish.request needs a request",
+    );
+    refusedShape(
+      (t) =>
+        swap(t, `      request: null,`, `${FIN}      request: null,`).replace(
+          `export: "finishThing" }`,
+          `export: "finishThing", by: "x" }`,
+        ),
+      'unknown key "by"',
+    );
+    assertRefused(
+      "G9",
+      (t) =>
+        swap(t, `      request: null,`, `${FIN}      request: null,`).replace(
+          `export: "finishThing"`,
+          `export: "finishNope"`,
+        ),
+      {},
+      "does not export finishNope",
+    );
+  });
+
+  // ---- db: false ---------------------------------------------------------------------------
+
+  const NO_DB = `      db: false,\n`;
+  test("db false on a read: no connection and no transaction, the handler gets the caller only", () => {
+    const list = slice(
+      apiOf((t) => swap(t, `      request: null,`, `${NO_DB}      request: null,`)),
+      "listThings",
+    );
+    inOrder(list, ["tenantCaller()", "requirePermission(", "return listThingsHandler({ a });"]);
+    assert.ok(!list.includes("getOrm") && !list.includes("withTenant"));
+    // the write beside it still opens its transaction
+    assert.match(
+      slice(
+        apiOf((t) => swap(t, `      request: null,`, `${NO_DB}      request: null,`)),
+        "createThing",
+      ),
+      /getOrm\(\)/,
+    );
+    // with a request and a prepare their order is kept
+    const withReq = slice(
+      apiOf(listWith(`${NO_DB}      prepare: { file: "./things", export: "prepareThingName" },\n`)),
+      "listThings",
+    );
+    inOrder(withReq, [
+      "requirePermission(",
+      "const prepared = prepareThingName(req);",
+      "return listThingsHandler({ a }, req, prepared);",
+    ]);
+  });
+
+  test("db false: when no endpoint uses the database, api.ts imports neither getOrm nor withTenant", () => {
+    const only = (t) =>
+      swap(t, `      request: null,`, `${NO_DB}      request: null,`).replace(
+        /\n {4}\{\n {6}kind: "action"[\s\S]*?\n {4}\},\n {2}\],/,
+        "\n  ],",
+      );
+    const api = apiOf(only);
+    assert.ok(!api.includes("getOrm") && !api.includes("withTenant") && !api.includes("./orm"));
+    assert.match(api, /return listThingsHandler\(\{ a \}\);/);
+  });
+
+  test("db false: only false, only on a read, not with finish", () => {
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `      db: true,\n      request: null,`),
+      "db is false on a read",
+    );
+    refusedShape(createAnd(`      db: false,\n`), 'unknown key "db"');
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `${NO_DB}${FIN}      request: null,`),
+      "no transaction to finish after",
+    );
+  });
+
+  // ---- permission.or -----------------------------------------------------------------------
+
+  const OR = (keys) => (t) =>
+    swap(
+      t,
+      `permission: { key: "structure.view", scope: null },`,
+      `permission: { key: "structure.view", scope: null, or: ${keys} },`,
+    );
+  test("permission.or: either key is enough, the refusal names the first key with the service's own code", () => {
+    const api = apiOf(OR(`["structure.edit"]`));
+    const list = slice(api, "listThings");
+    assert.match(
+      list,
+      /if \(!can\(a, "structure\.view", null\) && !can\(a, "structure\.edit", null\)\)\s+throw coded\.permissionDenied\(\s+"neg_missing_permission_structure_view",\s+"missing permission structure\.view",\s+\);/,
+    );
+    assert.ok(!list.includes("requirePermission"));
+    inOrder(list, ["tenantCaller()", "can(a,", "getOrm()"]);
+    assert.match(api, /import \{ can, requirePermission, tenantCaller \} from/);
+    assert.match(api, /import \{ coded, guard \} from/);
+    // three keys
+    assert.match(
+      slice(apiOf(OR(`["structure.edit", "structure.manage"]`)), "listThings"),
+      /!can\(a, "structure\.view", null\) &&\s+!can\(a, "structure\.edit", null\) &&\s+!can\(a, "structure\.manage", null\)/,
+    );
+  });
+
+  test("permission.or: a non-empty list of other keys, once each, with scope null, on a read", () => {
+    for (const bad of [`[]`, `"structure.edit"`, `["structure.view"]`, `["a.b", "a.b"]`, `[7]`])
+      refusedShape(OR(bad), "permission.or is a non-empty list");
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `permission: { key: "structure.view", scope: null },`,
+          `permission: { key: "structure.view", scope: "anyGranted", or: ["structure.edit"] },`,
+        ),
+      "permission.or goes with scope: null",
+    );
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `permission: { key: "structure.edit", scope: null },`,
+          `permission: { key: "structure.edit", scope: null, or: ["structure.view"] },`,
+        ),
+      "permission.or is for a read",
+    );
+  });
+
+  // ---- prepare.caller and prepare.async ----------------------------------------------------
+
+  test("prepare.caller + async: awaited with the caller first, after the permission, before the connection", () => {
+    const list = slice(
+      apiOf(
+        listWith(
+          `      prepare: { file: "./things", export: "prepareThingForCaller", caller: true, async: true },\n`,
+        ),
+      ),
+      "listThings",
+    );
+    inOrder(list, [
+      "requirePermission(",
+      "const prepared = await prepareThingForCaller(a, req);",
+      "getOrm()",
+      "listThingsHandler({ a, em }, req, prepared)",
+    ]);
+  });
+
+  test("prepare.caller: a read with no request may have one; sync is written without await; beforePermission still goes first", () => {
+    const none = slice(
+      apiOf((t) =>
+        swap(
+          t,
+          `      request: null,`,
+          `      prepare: { file: "./things", export: "prepareThingForCaller", caller: true, async: true },\n      request: null,`,
+        ),
+      ),
+      "listThings",
+    );
+    inOrder(none, [
+      "requirePermission(",
+      "const prepared = await prepareThingForCaller(a);",
+      "listThingsHandler({ a, em }, prepared)",
+    ]);
+    const sync = slice(
+      apiOf(
+        listWith(
+          `      prepare: { file: "./things", export: "prepareThingForCaller", caller: true },\n`,
+        ),
+      ),
+      "listThings",
+    );
+    assert.match(sync, /const prepared = prepareThingForCaller\(a, req\);/);
+    assert.ok(!sync.includes("await prepareThingForCaller"));
+    const first = slice(
+      apiOf(
+        createAnd(
+          `      prepare: { file: "./things", export: "prepareThingForCaller", caller: true, async: true, phase: "beforePermission" },\n`,
+        ),
+      ),
+      "createThing",
+    );
+    inOrder(first, [
+      "tenantCaller()",
+      "const prepared = await prepareThingForCaller(a, req);",
+      "requirePermission(",
+      "idempotent(",
+    ]);
+  });
+
+  test("prepare.caller: true or absent; without it a request of null is still refused", () => {
+    refusedShape(
+      listWith(`      prepare: { file: "./things", export: "prepareThingName", caller: "yes" },\n`),
+      "prepare.caller is true or absent",
+    );
+    refusedShape(
+      listWith(`      prepare: { file: "./things", export: "prepareThingName", async: 1 },\n`),
+      "prepare.async is true or absent",
+    );
+    refusedShape(
+      (t) =>
+        swap(
+          t,
+          `      request: null,`,
+          `      prepare: { file: "./things", export: "prepareThingName", async: true },\n      request: null,`,
+        ),
+      "request is null",
+    );
+  });
+
+  // ---- before and afterCommit --------------------------------------------------------------
+
+  const BEFORE = `      before: { file: "./things", export: "beforeThing" },\n`;
+  const AFTER = `      afterCommit: { file: "./things", export: "afterThingCommit" },\n`;
+
+  test("before: inside the replay, first, ahead of the connection; its answer is the handler's last argument", () => {
+    const create = slice(apiOf(createAnd(BEFORE)), "createThing");
+    inOrder(create, [
+      "requirePermission(",
+      "idempotent(",
+      "const early = await beforeThing(a, req);",
+      "const orm = await getOrm();",
+      "createThingHandler({ a, em }, req, early)",
+      "recordAudit(",
+    ]);
+    const withPrepare = slice(
+      apiOf(
+        createAnd(`      prepare: { file: "./things", export: "prepareThingDraft" },\n${BEFORE}`),
+      ),
+      "createThing",
+    );
+    assert.match(withPrepare, /createThingHandler\(\{ a, em \}, req, prepared, early\)/);
+    inOrder(withPrepare, ["const prepared =", "idempotent(", "const early = await beforeThing("]);
+  });
+
+  test("before: a write only, an existing export (also unsplit), not a name the wrapper uses", () => {
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `${BEFORE}      request: null,`),
+      'unknown key "before"',
+    );
+    assertRefused(
+      "G9",
+      createAnd(BEFORE.replace("beforeThing", "beforeNope")),
+      {},
+      "does not export beforeNope",
+    );
+    assert.deepEqual(
+      refuse(createAnd(BEFORE.replace("beforeThing", "beforeNope")), { unsplit: true }).findings,
+      [],
+    );
+    refusedShape(
+      createAnd(BEFORE.replace("beforeThing", "early")),
+      "a name the generated wrapper uses",
+    );
+    refusedShape(
+      createAnd(`      before: { file: "./things", export: "beforeThing", by: 1 },\n`),
+      'unknown key "by"',
+    );
+  });
+
+  test("afterCommit: after the transaction and BEFORE the audit line, inside the replay", () => {
+    const create = slice(apiOf(createAnd(AFTER)), "createThing");
+    inOrder(create, [
+      "idempotent(",
+      "getOrm()",
+      "const done = await withTenant(",
+      "await afterThingCommit(a, req, done.out);",
+      "if (done.audit)",
+      "recordAudit(",
+      "return done.out;",
+    ]);
+    // all the hooks of a write at once: the whole order
+    const all = slice(
+      apiOf(
+        createAnd(
+          `      prepare: { file: "./things", export: "prepareThingDraft" },\n${BEFORE}${AFTER}${FIN}`,
+        ),
+      ),
+      "createThing",
+    );
+    inOrder(all, [
+      "tenantCaller()",
+      "requirePermission(",
+      "const prepared = prepareThingDraft(req);",
+      "idempotent(",
+      "const early = await beforeThing(a, req);",
+      "const orm = await getOrm();",
+      "createThingHandler({ a, em }, req, prepared, early)",
+      "await afterThingCommit(a, req, done.out);",
+      "await recordAudit(",
+      "return finishThing(done.out);",
+    ]);
+  });
+
+  test("afterCommit: a write that audits only, an existing export (also unsplit), not a name the wrapper uses", () => {
+    refusedShape(
+      (t) => swap(t, `      request: null,`, `${AFTER}      request: null,`),
+      'unknown key "afterCommit"',
+    );
+    refusedShape(
+      (t) =>
+        createAnd(AFTER)(
+          swap(t, `      audit: { action: "thing.created" },\n`, `      audit: null,\n`),
+        ),
+      "afterCommit sits between the commit and the audit line",
+    );
+    assertRefused(
+      "G9",
+      createAnd(AFTER.replace("afterThingCommit", "afterNope")),
+      {},
+      "does not export afterNope",
+    );
+    assert.deepEqual(
+      refuse(createAnd(AFTER.replace("afterThingCommit", "afterNope")), { unsplit: true }).findings,
+      [],
+    );
+    refusedShape(
+      createAnd(AFTER.replace("afterThingCommit", "done")),
+      "a name the generated wrapper uses",
+    );
+  });
+
+  // ---- http.tags ---------------------------------------------------------------------------
+
+  const TAGS = (tags) => (t) =>
+    swap(
+      t,
+      `path: "/neg/things", expose: true, auth: true },\n      permission: { key: "structure.view"`,
+      `path: "/neg/things", expose: true, auth: true, tags: ${tags} },\n      permission: { key: "structure.view"`,
+    );
+  test("http.tags: written after the path in the declared order, only the known words", () => {
+    const api = apiOf(TAGS(`["safety-read"]`));
+    assert.match(
+      api,
+      /\{ expose: true, auth: true, method: "GET", path: "\/neg\/things", tags: \["safety-read"\] \}/,
+    );
+    // the formatter may break a long options object over lines: compare without the white space
+    assert.match(
+      apiOf(TAGS(`["financial", "safety-always"]`)).replace(/\s+/g, " "),
+      /path: "\/neg\/things", tags: \["financial", "safety-always"\],? \}/,
+    );
+    // the other endpoint is written as before
+    assert.match(
+      slice(api, "createThing"),
+      /\{ expose: true, auth: true, method: "POST", path: "\/neg\/things" \}/,
+    );
+    for (const bad of [`[]`, `["x"]`, `["safety-read", "safety-read"]`, `"safety-read"`, `[7]`])
+      assertRefused("G4", TAGS(bad), {}, "http.tags");
+  });
+
+  test("http.tags: a tag is a fact of the surface, so the generated options carry it", () => {
+    const r = tempRoot();
+    const dir = "services/academy/neg";
+    for (const f of readdirSync(join(fixtures, "negative/support")))
+      put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
+    put(r, `${dir}/service.declaration.ts`, TAGS(`["safety-always"]`)(base));
+    const g = generate({ root: r, id: "academy/neg", ts, unsplit: true });
+    assert.deepEqual(g.findings, []);
+    const s = surfaceOf(
+      ts,
+      g.files.filter((f) => f.name === "api.ts"),
+    );
+    const list = s.endpoints.find((x) => x.export === "listThings");
+    assert.deepEqual(list.options.tags, ["safety-always"]);
+  });
+
+  // ---- edgeProof ---------------------------------------------------------------------------
+
+  test("edgeProof: the block names the secret and registers the proof, never a value", () => {
+    const text = fileOf("encore.service.ts", (t) =>
+      swap(t, `  idempotency: { keyspace`, `  edgeProof: true,\n  idempotency: { keyspace`),
+    );
+    assert.match(text, /import \{ secret \} from "encore\.dev\/config";/);
+    assert.match(text, /import \{ registerEdgeProof \} from "\.\.\/\.\.\/lib\/rate-limit";/);
+    assert.match(text, /import \{ readAppSecret \} from "\.\.\/\.\.\/lib\/secrets";/);
+    assert.match(
+      text,
+      /\/\*\n \* Proof for the client IP our own Workers forward \(`lib\/rate-limit\.ts`\): value set by a human,\n \* read only through `readAppSecret`; unset = no forwarded IP is trusted\.\n \*\/\nconst edgeWorkerSharedSecret = secret\("EdgeWorkerSharedSecret"\);\nregisterEdgeProof\(\(\) => readAppSecret\(edgeWorkerSharedSecret\)\);\n\n\/\*\*\n \* neg/,
+    );
+    // the secret is named, nothing else is written about it
+    assert.equal([...text.matchAll(/secret\(/g)].length, 1);
+    // without it the file has none of this
+    const plain = fileOf("encore.service.ts", (t) => t);
+    assert.ok(!/secret|registerEdgeProof|readAppSecret/.test(plain));
+  });
+
+  test("edgeProof: shares the rate-limit import with retryAfterHeader; true or absent only", () => {
+    const text = fileOf("encore.service.ts", (t) =>
+      swap(
+        swap(t, `  idempotency: { keyspace`, `  edgeProof: true,\n  idempotency: { keyspace`),
+        `middlewares: ["principalGuard",`,
+        `middlewares: ["principalGuard", "retryAfterHeader",`,
+      ),
+    );
+    assert.match(
+      text,
+      /import \{ registerEdgeProof, retryAfterHeader \} from "\.\.\/\.\.\/lib\/rate-limit";/,
+    );
+    for (const bad of [`false`, `"yes"`, `1`, `{}`])
+      refusedShape(
+        (t) =>
+          swap(t, `  idempotency: { keyspace`, `  edgeProof: ${bad},\n  idempotency: { keyspace`),
+        "edgeProof is true or absent",
+      );
+  });
+
+  // ---- erasure.name ------------------------------------------------------------------------
+
+  test("erasure.name: the word reported to tenancy and the subscription's prefix; the service name otherwise", () => {
+    const named = fileOf("erasure.ts", (t) =>
+      swap(
+        t,
+        'erasure: { mode: "standard", summary: `neg\'s part of tenant erasure.` }',
+        'erasure: { mode: "standard", name: "ne-g", summary: `neg\'s part of tenant erasure.` }',
+      ),
+    );
+    assert.match(
+      named,
+      /handleTenantErasure\(\(m\) => tenantErasureHandled\.publish\(m\), "ne-g",/,
+    );
+    assert.match(named, /new Subscription\(tenantErasureRequested, "ne-g-tenant-erasure"/);
+    const plain = fileOf("erasure.ts", (t) => t);
+    assert.match(plain, /"neg", await getOrm\(\)/);
+    assert.match(plain, /"neg-tenant-erasure"/);
+  });
+
+  test("erasure: an unknown key is refused (it used to be ignored); name goes with standard and is a lower-case word", () => {
+    refusedShape(
+      (t) =>
+        swap(t, `erasure: { mode: "standard",`, `erasure: { mode: "standard", retained: ["x"],`),
+      "erasure.retained cannot be declared",
+    );
+    refusedShape(
+      (t) =>
+        t.replace(/erasure: \{ mode: "standard".*\},\n/, `erasure: { mode: "hand", extra: 1 },\n`),
+      "erasure.extra cannot be declared",
+    );
+    refusedShape(
+      (t) =>
+        t.replace(/erasure: \{ mode: "standard".*\},\n/, `erasure: { mode: "hand", name: "x" },\n`),
+      "erasure.name is a lower-case word",
+    );
+    for (const bad of [`"Front"`, `""`, `"a b"`, `7`])
+      refusedShape(
+        (t) =>
+          swap(t, `erasure: { mode: "standard",`, `erasure: { mode: "standard", name: ${bad},`),
+        "erasure.name is a lower-case word",
+      );
+  });
+
+  // ---- retryPolicy backoff -----------------------------------------------------------------
+
+  test("retryPolicy: the backoffs are written first, in order, then the count; each optional, durations only", () => {
+    const edit = (rp) => {
+      const r = goodRoot();
+      const f = join(r, "services/platform/rosters/service.declaration.ts");
+      writeFileSync(f, read(f).replace(`retryPolicy: { maxRetries: 0 }`, `retryPolicy: ${rp}`));
+      return generate({ root: r, id: "platform/rosters", ts });
+    };
+    const subs = (g) => g.files.find((x) => x.name === "subscriptions.ts").text;
+    assert.match(
+      subs(edit(`{ minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 }`)),
+      /retryPolicy: \{ minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 \},/,
+    );
+    // key order in the declaration does not matter
+    assert.match(
+      subs(edit(`{ maxRetries: 5, maxBackoff: "1h", minBackoff: "500ms" }`)),
+      /retryPolicy: \{ minBackoff: "500ms", maxBackoff: "1h", maxRetries: 5 \},/,
+    );
+    assert.match(
+      subs(edit(`{ maxBackoff: "5m", maxRetries: 1 }`)),
+      /retryPolicy: \{ maxBackoff: "5m", maxRetries: 1 \},/,
+    );
+    for (const bad of [
+      `{ minBackoff: "30", maxRetries: 1 }`,
+      `{ minBackoff: "0s", maxRetries: 1 }`,
+      `{ maxBackoff: "1d", maxRetries: 1 }`,
+      `{ maxBackoff: 30, maxRetries: 1 }`,
+      `{ maxBackoff: "10 m", maxRetries: 1 }`,
+      `{ minBackoff: "30s" }`,
+      `{ maxBackoff: "10m", backoff: "x", maxRetries: 1 }`,
+    ]) {
+      const x = edit(bad);
+      assert.deepEqual(x.files, [], bad);
+      assert.ok(
+        x.findings.some((f) => f.rule === "shape" && f.message.includes("retryPolicy")),
+        `${bad}: ${x.findings.map((f) => f.message).join(" | ")}`,
+      );
+    }
+  });
+
+  test("retryPolicy: the backoffs are a surface fact", () => {
+    const r = goodRoot();
+    const f = join(r, "services/platform/rosters/service.declaration.ts");
+    writeFileSync(
+      f,
+      read(f).replace(
+        `retryPolicy: { maxRetries: 0 }`,
+        `retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 }`,
+      ),
+    );
+    const g = generate({ root: r, id: "platform/rosters", ts });
+    writeFiles({ root: r, id: "platform/rosters", generated: g });
+    const dir = join(r, "services/platform/rosters");
+    const s = surfaceOf(
+      ts,
+      readdirSync(dir)
+        .filter((n) => n.endsWith(".ts"))
+        .map((name) => ({ name, text: read(join(dir, name)) })),
+    );
+    const sub = s.subscriptions.find((x) => x.name === "rosters-on-noted");
+    assert.deepEqual(sub.options.retryPolicy, {
+      minBackoff: "30s",
+      maxBackoff: "10m",
+      maxRetries: 20,
+    });
+  });
+});
 
 describe("declaration", () => {
   test("canonical JSON ignores key order; the hash tracks content", () => {

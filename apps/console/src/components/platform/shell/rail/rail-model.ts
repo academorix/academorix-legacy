@@ -211,3 +211,85 @@ export function newMenuRows(canOpen: (href: string) => boolean): NewRow[] {
       : [],
   );
 }
+
+// --- the three styles, one model -------------------------------------------------------------------
+
+/** The rail styles (plan decisions 16, 17); `appearance.navigation` stores one of them. */
+export const RAIL_STYLES = ["grouped", "two-level", "workspace"] as const;
+export type RailStyle = (typeof RAIL_STYLES)[number];
+export const DEFAULT_RAIL_STYLE: RailStyle = "grouped";
+
+/** Read the stored style; anything unknown is the default. */
+export const readRailStyle = (value: unknown): RailStyle =>
+  RAIL_STYLES.find((s) => s === value) ?? DEFAULT_RAIL_STYLE;
+
+/** Every section the person sees, in nav order, across the labels. */
+export const railSections = (labels: readonly RailLabel[]): RailSection[] =>
+  labels.flatMap((l) => l.sections);
+
+export interface RailGroup {
+  id: string;
+  /** The heading; null when the style shows no labels. */
+  label: string | null;
+  sections: readonly RailSection[];
+}
+
+/**
+ * What a style draws from the one model: Grouped keeps the three labels; Two-level and Workspace
+ * draw the same sections without labels. No style adds, drops or reorders a section or a page.
+ */
+export function layoutRail(style: RailStyle, labels: readonly RailLabel[]): readonly RailGroup[] {
+  if (style === "grouped")
+    return labels.map((l) => ({ id: l.id, label: l.label, sections: l.sections }));
+  return [{ id: "all", label: null, sections: railSections(labels) }];
+}
+
+/**
+ * The section that Two-level shows in its panel: the one the person chose in the strip, else the one
+ * holding the current page, else the first. A chosen section that is gone (access changed) is ignored.
+ */
+export function panelSection(
+  sections: readonly RailSection[],
+  chosen: string | null,
+  position: { sectionId: string } | null,
+): RailSection | null {
+  const by = (id: string | null | undefined) => sections.find((s) => s.id === id) ?? null;
+  return by(chosen) ?? by(position?.sectionId) ?? sections[0] ?? null;
+}
+
+// --- Workspace: reorder, Today ---------------------------------------------------------
+
+/** Move `id` to the place of `overId` (the drop target); unknown ids leave the list unchanged. */
+export function movePin(ids: readonly string[], id: string, overId: string): string[] {
+  const from = ids.indexOf(id);
+  const to = ids.indexOf(overId);
+  if (from < 0 || to < 0 || from === to) return [...ids];
+  const next = [...ids];
+  next.splice(from, 1);
+  next.splice(to, 0, id);
+  return next;
+}
+
+export interface TodayEvent {
+  startsAt: string;
+  endsAt: string;
+  status?: string;
+}
+
+/** Sessions on now (started, not ended, not cancelled) and the start of the next one today. */
+export function onNowSessions(
+  events: readonly TodayEvent[],
+  now: number,
+): { live: number; nextAt: string | null } {
+  let live = 0;
+  let nextAt: string | null = null;
+  for (const e of events) {
+    if (e.status === "cancelled") continue;
+    const start = Date.parse(e.startsAt);
+    const end = Date.parse(e.endsAt);
+    if (Number.isNaN(start) || Number.isNaN(end)) continue;
+    if (start <= now && now < end) live += 1;
+    else if (start > now && (nextAt === null || start < Date.parse(nextAt))) nextAt = e.startsAt;
+  }
+  return { live, nextAt };
+}

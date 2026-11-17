@@ -9,6 +9,13 @@ import { NUMBER_STYLES, type NumberStyle } from "../../lib/number-format.ts";
 
 export type Density = "comfortable" | "compact" | "dense";
 export type SidebarMode = "auto" | "expanded" | "collapsed";
+/** The rail style (R1-04a): Grouped, Two-level or Workspace; one model, three renderers. */
+export type NavigationStyle = "grouped" | "two-level" | "workspace";
+export const NAVIGATION_STYLES = [
+  "grouped",
+  "two-level",
+  "workspace",
+] as const satisfies readonly NavigationStyle[];
 export type DateFormat = "locale" | "dmy-text" | "dmy" | "mdy" | "ymd";
 export type NumberFormat = NumberStyle;
 export type TimeFormat = "locale" | "h12" | "h24";
@@ -26,6 +33,7 @@ export const AUTO_CLOSE_OPTIONS = ["off", "5", "10", "20"] as const satisfies re
 export interface Preferences {
   density: Density;
   sidebar: SidebarMode;
+  navigation: NavigationStyle;
   dateFormat: DateFormat;
   timeFormat: TimeFormat;
   /** "academy", "device" or an IANA zone. */
@@ -43,6 +51,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   density: "comfortable",
   sidebar: "auto",
+  navigation: "grouped",
   dateFormat: "locale",
   timeFormat: "locale",
   timezone: "academy",
@@ -60,6 +69,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 export const PREFERENCE_KEYS: Readonly<Partial<Record<keyof Preferences, SettingKey>>> = {
   density: "appearance.density",
   sidebar: "appearance.sidebar",
+  navigation: "appearance.navigation",
   dateFormat: "locale.dateFormat",
   timeFormat: "locale.timeFormat",
   timezone: "locale.timezone",
@@ -77,6 +87,7 @@ export const LOCAL_PREFERENCES = (Object.keys(DEFAULT_PREFERENCES) as (keyof Pre
 const ALLOWED: { [K in keyof Preferences]?: readonly string[] } = {
   density: ["comfortable", "compact", "dense"],
   sidebar: ["auto", "expanded", "collapsed"],
+  navigation: NAVIGATION_STYLES,
   dateFormat: ["locale", "dmy-text", "dmy", "mdy", "ymd"],
   numberFormat: NUMBER_STYLES,
   timeFormat: ["locale", "h12", "h24"],

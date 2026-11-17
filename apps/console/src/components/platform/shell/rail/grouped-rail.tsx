@@ -1,5 +1,3 @@
-import { Ellipsis, Pin, PinSlash } from "@gravity-ui/icons";
-import { Description, Dropdown, Label } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -16,15 +14,16 @@ import { useCountName } from "./rail-count";
 import {
   buildRail,
   canPinMore,
-  countText,
   isPinned,
+  layoutRail,
   pinnedRows,
   railPosition,
   sectionHolds,
-  type RailCount,
   type RailPage,
   type RailSection,
+  type RailStyle,
 } from "./rail-model";
+import { Chip, PinAction } from "./rail-parts";
 import { SectionFlyout } from "./section-flyout";
 
 /*
@@ -42,74 +41,14 @@ const key = {
   pin: (id: string) => `pin:${id}`,
 };
 
-/** The chip of a count: filled for what is waiting for you, outlined for what is overdue. */
-function Chip({ count }: { count: RailCount | null }) {
-  if (!count) return null;
-  return (
-    <Sidebar.MenuChip aria-hidden data-count={count.look}>
-      {countText(count.value)}
-    </Sidebar.MenuChip>
-  );
-}
-
-/** Pin or unpin from a page's row menu. A full list (twelve) leaves "Pin" off with the reason. */
-function PinAction({
-  id,
-  name,
-  pinned,
-  full,
-  onToggle,
+export function GroupedRail({
+  folded,
+  variant = "grouped",
 }: {
-  id: string;
-  name: string;
-  pinned: boolean;
-  full: boolean;
-  onToggle: (id: string) => void;
+  folded: boolean;
+  /** Workspace draws the same sections without the three labels, and keeps pins in its own list. */
+  variant?: Exclude<RailStyle, "two-level">;
 }) {
-  const t = useT();
-  const blocked = !pinned && full;
-  return (
-    <Sidebar.MenuActions>
-      <Dropdown>
-        <Sidebar.MenuAction aria-label={t("console.rail.pageActions", { page: name })}>
-          <Ellipsis aria-hidden />
-        </Sidebar.MenuAction>
-        <Dropdown.Popover className="min-w-48" placement="bottom start">
-          <Dropdown.Menu
-            aria-label={t("console.rail.pageActions", { page: name })}
-            disabledKeys={blocked ? ["pin"] : []}
-            onAction={() => onToggle(id)}
-          >
-            <Dropdown.Item
-              id="pin"
-              textValue={
-                pinned
-                  ? t("console.rail.unpin", { page: name })
-                  : t("console.rail.pin", { page: name })
-              }
-            >
-              {pinned ? (
-                <PinSlash aria-hidden className="size-4" />
-              ) : (
-                <Pin aria-hidden className="size-4" />
-              )}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <Label>
-                  {pinned
-                    ? t("console.rail.unpin", { page: name })
-                    : t("console.rail.pin", { page: name })}
-                </Label>
-                {blocked ? <Description>{t("console.rail.pinFull")}</Description> : null}
-              </div>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </Sidebar.MenuActions>
-  );
-}
-
-export function GroupedRail({ folded }: { folded: boolean }) {
   const t = useT();
   const label = useLabel();
   const track = useTrack();
@@ -120,7 +59,10 @@ export function GroupedRail({ folded }: { folded: boolean }) {
   const { counts, feeds } = useRailCounts(canOpen);
   const pins = usePinnedPages(t("console.rail.pinFailed"));
 
-  const labels = useMemo(() => buildRail({ canOpen, counts }), [canOpen, counts]);
+  const groups = useMemo(
+    () => layoutRail(variant, buildRail({ canOpen, counts })),
+    [variant, canOpen, counts],
+  );
   const pinned = useMemo(() => pinnedRows(pins.ids, canOpen), [pins.ids, canOpen]);
   const full = !canPinMore(pins.ids);
 
@@ -142,7 +84,7 @@ export function GroupedRail({ folded }: { folded: boolean }) {
   const flyoutSection =
     flyout === null
       ? null
-      : (labels.flatMap((l) => l.sections).find((s) => s.id === flyout) ?? null);
+      : (groups.flatMap((g) => g.sections).find((s) => s.id === flyout) ?? null);
 
   const sectionName = (s: RailSection) => t.dynamic(`nav.section.${s.id}`, s.id);
   // Folded, the label is hidden, which would leave the row without a name for assistive technology.
@@ -293,18 +235,20 @@ export function GroupedRail({ folded }: { folded: boolean }) {
         expandedKeys={expanded}
         onExpandedChange={(keys) => setExpanded((s) => accordionFromKeys(s, [...keys].map(String)))}
       >
-        {pinnedItems.length ? (
+        {(variant === "grouped" || folded) && pinnedItems.length ? (
           <Sidebar.MenuSection key="pinned" id="pinned">
             <Sidebar.MenuHeader>{t("console.rail.pinned")}</Sidebar.MenuHeader>
             {pinnedItems}
           </Sidebar.MenuSection>
         ) : null}
-        {labels.map((l) => (
-          <Sidebar.MenuSection key={l.id} id={`label:${l.id}`}>
-            <Sidebar.MenuHeader>
-              {t.dynamic(`console.rail.label.${l.id}`, l.label)}
-            </Sidebar.MenuHeader>
-            {l.sections.map(sectionRow)}
+        {groups.map((g) => (
+          <Sidebar.MenuSection key={g.id} id={`label:${g.id}`}>
+            {g.label === null ? null : (
+              <Sidebar.MenuHeader>
+                {t.dynamic(`console.rail.label.${g.id}`, g.label)}
+              </Sidebar.MenuHeader>
+            )}
+            {g.sections.map(sectionRow)}
           </Sidebar.MenuSection>
         ))}
       </Sidebar.Menu>

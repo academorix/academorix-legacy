@@ -6,7 +6,14 @@ import { NAV_ITEMS } from "../../../dashboard/nav";
 import {
   buildRail,
   countText,
+  layoutRail,
+  movePin,
   newMenuRows,
+  onNowSessions,
+  panelSection,
+  RAIL_STYLES,
+  railSections,
+  readRailStyle,
   pageCount,
   pinnedRows,
   railPosition,
@@ -127,5 +134,74 @@ describe("newMenuRows", () => {
     assert.ok(
       newMenuRows((h) => !h.startsWith("/people")).every((r) => !r.href.startsWith("/people")),
     );
+  });
+});
+
+describe("the three styles from one model", () => {
+  const pagesOf = (g: ReturnType<typeof layoutRail>) =>
+    g.flatMap((x) => x.sections.map((s) => [s.id, s.pages.map((p) => p.id)]));
+
+  it("lists the same sections and pages in every style", () => {
+    const labels = buildRail({ canOpen: all });
+    const grouped = pagesOf(layoutRail("grouped", labels));
+    assert.ok(grouped.length > 5);
+    for (const style of RAIL_STYLES) {
+      assert.deepEqual(pagesOf(layoutRail(style, labels)), grouped, style);
+    }
+    assert.equal(layoutRail("grouped", labels).length, 3);
+    assert.equal(layoutRail("two-level", labels)[0]?.label, null);
+  });
+
+  it("follows access in every style", () => {
+    const labels = buildRail({ canOpen: (h) => !h.startsWith("/finance") });
+    for (const style of RAIL_STYLES) {
+      const ids = layoutRail(style, labels).flatMap((g) => g.sections.map((s) => s.id));
+      assert.ok(!ids.includes("money"), style);
+    }
+  });
+
+  it("reads the stored style and falls back to Grouped", () => {
+    assert.equal(readRailStyle("two-level"), "two-level");
+    assert.equal(readRailStyle("workspace"), "workspace");
+    assert.equal(readRailStyle("nope"), "grouped");
+    assert.equal(readRailStyle(undefined), "grouped");
+  });
+
+  it("picks the panel's section: chosen, then current, then first", () => {
+    const sections = railSections(buildRail({ canOpen: all }));
+    assert.equal(panelSection(sections, "teams", { sectionId: "money" })?.id, "teams");
+    assert.equal(panelSection(sections, null, { sectionId: "money" })?.id, "money");
+    assert.equal(panelSection(sections, "gone", null)?.id, sections[0]?.id);
+    assert.equal(panelSection([], null, null), null);
+  });
+});
+
+describe("workspace helpers", () => {
+  it("moves a pin to the place of the one it is dropped on", () => {
+    assert.deepEqual(movePin(["a", "b", "c"], "a", "c"), ["b", "c", "a"]);
+    assert.deepEqual(movePin(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
+    assert.deepEqual(movePin(["a", "b"], "a", "x"), ["a", "b"]);
+  });
+
+  it("counts sessions on now and finds the next start", () => {
+    const now = Date.parse("2026-11-17T10:00:00Z");
+    const ev = (a: string, b: string, status?: string) => ({
+      startsAt: `2026-11-17T${a}:00Z`,
+      endsAt: `2026-11-17T${b}:00Z`,
+      ...(status ? { status } : {}),
+    });
+    assert.deepEqual(
+      onNowSessions(
+        [
+          ev("09:30", "10:30"),
+          ev("09:00", "11:00", "cancelled"),
+          ev("12:00", "13:00"),
+          ev("11:00", "12:00"),
+        ],
+        now,
+      ),
+      { live: 1, nextAt: "2026-11-17T11:00:00Z" },
+    );
+    assert.deepEqual(onNowSessions([], now), { live: 0, nextAt: null });
   });
 });

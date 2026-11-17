@@ -43,7 +43,13 @@ import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { AudienceNote } from "./audience-note";
-import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
+import {
+  ChoiceCards,
+  DensityPreview,
+  ModePreview,
+  NavigationPreview,
+  SidebarPreview,
+} from "./choice-cards";
 import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
@@ -56,6 +62,7 @@ import {
   type AutoClose,
   type DateFormat,
   type Density,
+  type NavigationStyle,
   type NumberFormat,
   type SidebarMode,
   type TimeFormat,
@@ -281,6 +288,29 @@ export function PreferencesView({
             }))}
             value={prefs.sidebar}
             onChange={(v) => setPreference("sidebar", v)}
+          />
+        </Row>
+        <Row
+          hint={t("setting.appearance.navigation.description")}
+          // rtl-mirrored: Row flips the icon in RTL
+          icon={LayoutSideContentLeft}
+          label={t("setting.appearance.navigation")}
+        >
+          <ChoiceCards<NavigationStyle>
+            ariaLabel={t("setting.appearance.navigation")}
+            options={(
+              [
+                ["grouped", "grouped"],
+                ["two-level", "twoLevel"],
+                ["workspace", "workspace"],
+              ] as const
+            ).map(([id, key]) => ({
+              id,
+              label: opt(`setting.option.navigation.${key}`, id),
+              preview: <NavigationPreview style={id} />,
+            }))}
+            value={prefs.navigation}
+            onChange={(v) => setPreference("navigation", v)}
           />
         </Row>
         <Row icon={Globe} label={t("setting.appearance.locale")}>

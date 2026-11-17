@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { notify } from "../../notify";
 
-import { readPinned, togglePin, type RailCountValues } from "./rail-model";
+import { movePin, readPinned, togglePin, type RailCountValues } from "./rail-model";
 
 /*
  * What the rail reads: the counts of the three pages that carry one, and the person's pinned pages.
@@ -85,9 +85,8 @@ export function usePinnedPages(failed: string) {
   );
   const [local, setLocal] = useState<string[] | null>(null);
   const ids = local ?? saved;
-  const toggle = useCallback(
-    (id: string) => {
-      const next = togglePin(ids, id);
+  const write = useCallback(
+    (next: string[]) => {
       setLocal(next);
       mutate(
         { scope: "user", key: PINNED_KEY, value: { v: 1, ids: next } },
@@ -97,7 +96,16 @@ export function usePinnedPages(failed: string) {
         },
       );
     },
-    [ids, mutate, failed],
+    [mutate, failed],
   );
-  return { ids, toggle };
+  const toggle = useCallback((id: string) => write(togglePin(ids, id)), [ids, write]);
+  /** Workspace's drag handle: the pin `id` takes the place of `overId`. */
+  const reorder = useCallback(
+    (id: string, overId: string) => {
+      const next = movePin(ids, id, overId);
+      if (next.some((x, i) => x !== ids[i])) write(next);
+    },
+    [ids, write],
+  );
+  return { ids, toggle, reorder };
 }

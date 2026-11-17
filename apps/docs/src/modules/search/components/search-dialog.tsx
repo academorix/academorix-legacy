@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: The search dialog opened from the help centre header.
+// Boundary: what search-dialog declares and nothing the rest of the search module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 "use client";
 
 import { useStaticSearch } from "fumadocs-core/search/client/orama-static";

@@ -1,11 +1,16 @@
+// Academorix file contract:
+// Purpose: The search results page of the help centre.
+// Boundary: what search-page declares and nothing the rest of the search module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 "use client";
 
 import { useStaticSearch } from "fumadocs-core/search/client/orama-static";
 import Link from "fumadocs-core/link";
 import { useEffect, useId } from "react";
 
-import type { HelpCopy } from "@/lib/copy";
-import type { Lang } from "@/lib/i18n";
+import type { HelpCopy } from "@/src/modules/site/functions/copy.function";
+import type { Lang } from "@/src/modules/site/functions/i18n.function";
 
 /**
  * `/search` (and `/ar/search`, `/ru/search`): the page the in-app help panel opens

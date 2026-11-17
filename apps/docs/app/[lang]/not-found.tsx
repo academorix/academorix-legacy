@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: not found, part of this unit.
+// Boundary: what not-found declares and nothing the rest of this unit owns.
+// Runtime: isomorphic
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 "use client";
 
 import Link from "fumadocs-core/link";
@@ -5,8 +11,8 @@ import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import { usePathname } from "next/navigation";
 
 import { BrandIllustration } from "@/components/brand-illustration";
-import { COPY } from "@/lib/copy";
-import { isLang, langPath, type Lang } from "@/lib/i18n";
+import { COPY } from "@/src/modules/site/functions/copy.function";
+import { isLang, langPath, type Lang } from "@/src/modules/site/functions/i18n.function";
 
 /** A missing help page: say so, and lead back to the start (the layout keeps search and nav). */
 export default function NotFound() {

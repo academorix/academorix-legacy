@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The help centre's edge rules, in plain JS so next.config.mjs, the Worker entry (custom-worker.mjs) and the tests share one copy.
+// Boundary: what edge declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 // The help centre's edge rules, in plain JS so next.config.mjs, the Worker entry
 // (custom-worker.mjs) and the tests share one copy.
 //

@@ -9,13 +9,13 @@
     "start": "next start",
     "postinstall": "fumadocs-mdx",
     "typecheck": "fumadocs-mdx && tsc --noEmit",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root app --root components && node ../../ci/scripts/check-rtl.mjs app components lib styles && node ../../ci/scripts/check-illustrations.mjs app components lib",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root app --root components --root src && node ../../ci/scripts/check-rtl.mjs app components lib src styles && node ../../ci/scripts/check-illustrations.mjs app components lib src",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test lib/__tests__/*.test.mjs"
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",

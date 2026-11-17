@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: next config, part of this unit.
+// Boundary: what next.config declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { createMDX } from "fumadocs-mdx/next";
 
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";

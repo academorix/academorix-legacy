@@ -5,10 +5,14 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import * as edge from "../lib/edge.mjs";
-import { edgeBehaviourProblems, ENTRY, workerEntryProblems } from "./check-worker-entry.mjs";
+import * as edge from "../edge.mjs";
+import {
+  edgeBehaviourProblems,
+  ENTRY,
+  workerEntryProblems,
+} from "../../scripts/check-worker-entry.mjs";
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const wrangler = readFileSync(join(app, "wrangler.jsonc"), "utf8");
 const entry = readFileSync(join(app, ENTRY), "utf8");
 

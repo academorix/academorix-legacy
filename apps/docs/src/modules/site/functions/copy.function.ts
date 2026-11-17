@@ -1,6 +1,11 @@
+// Academorix file contract:
+// Purpose: The help centre's interface copy per language.
+// Boundary: what copy.function declares and nothing the rest of the site module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import type { Translations } from "fumadocs-ui/i18n";
 
-import type { Lang } from "./i18n";
+import type { Lang } from "./i18n.function";
 
 /**
  * The help centre's own interface words (the articles are MDX under content/docs). Arabic and

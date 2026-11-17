@@ -12,9 +12,9 @@ import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ARTICLE_IDS } from "../lib/article-ids.mjs";
+import { ARTICLE_IDS } from "../article-ids.mjs";
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const root = resolve(app, "../..");
 const content = join(app, "content", "docs");
 

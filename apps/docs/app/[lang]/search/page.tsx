@@ -1,11 +1,17 @@
+// Academorix file contract:
+// Purpose: page, part of this unit.
+// Boundary: what page declares and nothing the rest of this unit owns.
+// Runtime: isomorphic
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { SearchPage } from "@/components/search-page";
-import { COPY } from "@/lib/copy";
-import { isLang, LANGS } from "@/lib/i18n";
-import { pageMetadata } from "@/lib/seo";
+import { SearchPage } from "@/src/modules/search/components/search-page";
+import { COPY } from "@/src/modules/site/functions/copy.function";
+import { isLang, LANGS } from "@/src/modules/site/functions/i18n.function";
+import { pageMetadata } from "@/src/modules/site/functions/seo.function";
 
 type Props = { params: Promise<{ lang: string }> };
 

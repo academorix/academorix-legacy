@@ -1,9 +1,15 @@
+// Academorix file contract:
+// Purpose: sitemap, part of this unit.
+// Boundary: what sitemap declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import type { MetadataRoute } from "next";
 
-import { LANGS, langPath, type Lang } from "@/lib/i18n";
-import { languageAlternates } from "@/lib/seo";
-import { absoluteUrl } from "@/lib/site";
-import { isTranslated, source } from "@/lib/source";
+import { LANGS, langPath, type Lang } from "@/src/modules/site/functions/i18n.function";
+import { languageAlternates } from "@/src/modules/site/functions/seo.function";
+import { absoluteUrl } from "@/src/modules/site/functions/site.function";
+import { isTranslated, source } from "@/src/modules/articles/functions/source.function";
 
 export const revalidate = false;
 

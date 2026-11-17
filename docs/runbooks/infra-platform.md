@@ -127,27 +127,27 @@ subject of **every** workflow in the repository. Do it in this order:
    OIDC and is used by `.github/actions/vault-secrets` (CI, backend, frontends), `release.yml` and
    `desktop-release.yml`. <https://eu.infisical.com> → your organization → **Access Control** → **Identities** →
    that identity → **Authentication** → **OIDC Auth** → **Edit**. Look at **Subject** (and any *Claims*):
-   - If it is an exact subject such as `repo:figentra@314302700/academorix-legacy@1394036842:ref:refs/heads/main`,
+   - If it is an exact subject such as `repo:academorix@298895523/academorix-legacy@1394036842:ref:refs/heads/main`,
      change it to a pattern that also matches the new form, e.g.
-     `repo:figentra@314302700/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
-     check to a bound claim (`repository` = `figentra/academorix-legacy`) and leave the subject as that pattern.
+     `repo:academorix@298895523/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
+     check to a bound claim (`repository` = `academorix/academorix-legacy`) and leave the subject as that pattern.
    - Save. A CI run that reads the vault must still pass afterwards.
 2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045): its
    trust must use the immutable prefix and pin its own workflow, e.g.
-   `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
-   A trust on the old form (`repo:figentra/academorix-legacy:environment:…`) matches nothing today, and an
+   `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
+   A trust on the old form (`repo:academorix/academorix-legacy:environment:…`) matches nothing today, and an
    unpinned one would let any workflow file in the repository use the role. Ask for that change in the same
    sitting; every CDK app's CI roles in this account follow this rule.
 3. **The repository setting:**
 
    ```bash
-   gh api -X PUT repos/figentra/academorix-legacy/actions/oidc/customization/sub \
+   gh api -X PUT repos/academorix/academorix-legacy/actions/oidc/customization/sub \
      -F use_default=false -F use_immutable_subject=true \
      -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
-   gh api repos/figentra/academorix-legacy/actions/oidc/customization/sub   # check: the three keys are listed
+   gh api repos/academorix/academorix-legacy/actions/oidc/customization/sub   # check: the three keys are listed
    ```
 
-   Subjects then read `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`,
+   Subjects then read `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`,
    matched literally by the deploy roles. The plan role accepts both forms, so PR diffs keep working; each AWS job
    prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
    `-F use_default=true`.

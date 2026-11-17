@@ -785,9 +785,10 @@ describe("CI roles (bootstrap stack)", () => {
       roles[name].AssumeRolePolicyDocument.Statement[0].Condition.StringLike[
         "token.actions.githubusercontent.com:sub"
       ];
-    const P = "repo:figentra@314302700/academorix-legacy@1394036842"; // the immutable subject
+    const P = "repo:academorix@298895523/academorix-legacy@1394036842"; // the immutable subject
     expect(DEFAULT_GITHUB_SUB_PREFIX).toBe(P);
-    const wf = "job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@";
+    const wf =
+      "job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@";
     expect(sub("academorix-infra-plan")).toEqual([
       `${P}:pull_request`,
       `${P}:ref:refs/heads/main`,
@@ -803,7 +804,7 @@ describe("CI roles (bootstrap stack)", () => {
     ]);
     for (const r of Object.values(roles) as { AssumeRolePolicyDocument: unknown }[])
       expect(JSON.stringify(r.AssumeRolePolicyDocument)).not.toContain(
-        "repo:figentra/academorix-legacy",
+        "repo:academorix/academorix-legacy",
       );
     const other = synth({ githubSubPrefix: "repo:acme@1/other@2" });
     const otherRoles = resources(other.t(other.ci), "AWS::IAM::Role").map(([, r]) =>

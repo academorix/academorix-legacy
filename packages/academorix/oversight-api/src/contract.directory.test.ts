@@ -158,30 +158,20 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
   it("keeps the saved SAML certificate when the new save leaves it out, and asks for one when none is saved", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
-    const sample = await t.api.getDirectoryConnection();
-    // The sample's own connection is SAML for one authority and OIDC for the other.
-    if (sample.protocol === "saml") {
-      const kept = await t.api.saveDirectoryConnection(
-        save(sample, { saml: { ...save(sample).saml!, certificate: undefined } }),
-      );
-      expect(kept.saml!.certificate).toEqual(sample.saml!.certificate);
-    } else {
-      const fieldsOf = async () => {
-        const e = await failure(() =>
-          t.api.saveDirectoryConnection(
-            save(sample, { saml: { ...save(sample).saml!, certificate: undefined } }),
-          ),
-        );
-        expect(isApiError(e, "invalid_argument")).toBe(true);
-        return (e as { details: { field: string }[] }).details.map((d) => d.field);
-      };
-      expect(await fieldsOf()).toContain("saml.certificate");
-    }
-    // A first certificate, then a save that leaves it out keeps that one.
-    const first = await t.api.saveDirectoryConnection(save(await t.api.getDirectoryConnection()));
-    const again = await t.api.saveDirectoryConnection(
-      save(first, { saml: { ...save(first).saml!, certificate: undefined }, label: "Renamed" }),
+    // Switch to OpenID Connect first, so no certificate is on file: a SAML save without one is refused.
+    const asOidc = await t.api.saveDirectoryConnection(oidc(await t.api.getDirectoryConnection()));
+    const noCertificate = (
+      c: DirectoryConnection,
+      over: Partial<SaveDirectoryConnectionInput> = {},
+    ) => save(c, { saml: { ...save(c).saml!, certificate: undefined }, ...over });
+    const refused = await failure(() => t.api.saveDirectoryConnection(noCertificate(asOidc)));
+    expect(isApiError(refused, "invalid_argument")).toBe(true);
+    expect((refused as { details: { field: string }[] }).details.map((d) => d.field)).toContain(
+      "saml.certificate",
     );
+    // A first certificate, then a save that leaves it out keeps that one.
+    const first = await t.api.saveDirectoryConnection(save(asOidc));
+    const again = await t.api.saveDirectoryConnection(noCertificate(first, { label: "Renamed" }));
     expect(again.label).toBe("Renamed");
     expect(again.saml!.certificate.fingerprintEnding).toBe(
       first.saml!.certificate.fingerprintEnding,

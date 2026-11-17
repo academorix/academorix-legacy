@@ -137,6 +137,11 @@
         }
       }
     },
+    "products": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "The known products. A unit's optional `product` must be one of these; a unit with no product (or an empty one) is the kernel and Academorix core. Names are unique (rule P1)."
+    },
     "managed": {
       "type": "object",
       "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },

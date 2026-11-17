@@ -22,6 +22,7 @@
 //   T2  E  dependency closure: a unit with a package.json reads (relative import, `new URL(.., import.meta.url)`, a `../` path in a
 //          package.json script) a file outside its own folders that no derived trigger covers, or imports a workspace package that
 //          is not in its dependency closure; the fix is `paths.extra` (a unit that does not rebuild on its real inputs ships stale)
+//   P1  E  a unit names a `product` that is not in the root's `products` list (a missing or empty product is allowed); a duplicate in the list
 //   S0     `withoutImageDigests`: a `sha256:` + 64 hex image digest is not a secret (used by check-runway's R10)
 //
 // Findings are { id, file, message }. Reads files only; nothing is changed, deployed or called over the network.
@@ -168,6 +169,24 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
   const reserved = new Set(STRICT.flatMap(allowed)); // aliases that serve staging or production
 
   checkAccountsInRoot(abs, r, rootFile.file, units, error, warn);
+
+  // P1: a unit's `product` is one of the root's `products`; the list has no duplicates.
+  const products = r.products ?? [];
+  for (const name of new Set(products.filter((n, i) => products.indexOf(n) !== i)))
+    error(
+      "P1",
+      rootFile.file,
+      `products lists "${name}" more than once; each product appears once`,
+    );
+  for (const u of v2) {
+    const product = u.doc.product;
+    if (typeof product === "string" && product !== "" && !products.includes(product))
+      error(
+        "P1",
+        u.file,
+        `product "${product}" is not in the root file's products (${products.join(", ") || "none listed"}); add it there or fix the name`,
+      );
+  }
   checkRootManaged(r, rootFile.file, error, warn);
   checkRegionOf({
     entries: Object.entries(r.managed ?? {}).map(([n, m]) => ({

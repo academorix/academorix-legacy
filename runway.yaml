@@ -124,6 +124,9 @@ stages:
   format: "format:check"
   build: build
 
+# The known products. A unit may name one with `product:`; no product means the kernel and Academorix core.
+products: [oversight, vision, venue]
+
 shared:
   chatwoot: { unit: infra-platform, component: chatwoot, host: support.academorix.com }
   twenty: { unit: infra-platform, component: twenty, host: crm.academorix.com }

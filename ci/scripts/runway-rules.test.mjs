@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 
 import { normalizeUnit, runCheck, secretLooking } from "./check-runway.mjs";
-import { loadRoot, loadUnits } from "./runway-lib.mjs";
+import { loadRoot, loadSchema, loadUnits, validate } from "./runway-lib.mjs";
 import { moduleSpecifiers, runRules, withoutImageDigests } from "../../tools/runway/src/rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -958,4 +958,74 @@ test("--rules keeps only the listed ids and the exit code follows what is report
   const unknown = cli("--rules", "ZZ9");
   assert.equal(unknown.code, 2);
   assert.match(unknown.out, /unknown rule ZZ9/);
+});
+
+test("product: the schemas accept an optional product and a products list, and refuse a malformed one", () => {
+  const unitSchema = loadSchema(".", "unit-v2");
+  const rootSchema = loadSchema(".", "root");
+  const m = model();
+  for (const ok of ["oversight", "vision", "venue", "", undefined]) {
+    const doc = { ...m.app };
+    if (ok !== undefined) doc.product = ok;
+    else delete doc.product;
+    assert.deepEqual(validate(doc, unitSchema), [], `product ${JSON.stringify(ok)} is valid`);
+  }
+  for (const bad of ["Oversight", "two words", "-venue", 7]) {
+    const problems = validate({ ...m.app, product: bad }, unitSchema);
+    assert.ok(
+      problems.some((p) => p.startsWith("product:")),
+      `product ${JSON.stringify(bad)} is refused`,
+    );
+  }
+  assert.deepEqual(validate({ ...m.root, products: ["oversight", "venue"] }, rootSchema), []);
+  assert.deepEqual(validate(m.root, rootSchema), [], "a root file without products stays valid");
+  assert.ok(
+    validate({ ...m.root, products: ["Oversight"] }, rootSchema).some((p) =>
+      p.startsWith("products[0]:"),
+    ),
+  );
+  assert.ok(validate({ ...m.root, products: "oversight" }, rootSchema).length > 0);
+});
+
+test("P1: a unit naming a product that is not in the root's products is an error; no product is allowed", () => {
+  let r = check((m) => {
+    m.root.products = ["oversight", "venue"];
+    m.app.product = "venue";
+    m.api.product = "";
+  });
+  assert.equal(only(r.errors, "P1").length, 0, "known and empty products are fine");
+
+  r = check((m) => {
+    m.root.products = ["oversight"];
+    m.app.product = "vision";
+  });
+  assert.ok(
+    has(
+      r.errors,
+      "P1",
+      /apps\/app\/runway\.yaml: product "vision" is not in the root file's products \(oversight\)/,
+    ),
+  );
+
+  r = check((m) => {
+    m.app.product = "venue"; // the root lists no products at all
+  });
+  assert.ok(
+    has(r.errors, "P1", /product "venue" is not in the root file's products \(none listed\)/),
+  );
+
+  r = check(); // no product on any unit
+  assert.equal(only(r.errors, "P1").length, 0);
+
+  r = check((m) => (m.root.products = ["venue", "oversight", "venue"]));
+  assert.ok(has(r.errors, "P1", /runway\.yaml: products lists "venue" more than once/));
+
+  r = runCheck({
+    root: fixture((m) => {
+      m.root.products = ["oversight"];
+      m.app.product = "vision";
+    }),
+    rules: ["P1"],
+  });
+  assert.deepEqual([...new Set(r.errors.map((f) => f.id))], ["P1"]);
 });

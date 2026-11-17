@@ -83,6 +83,11 @@
       "description": "`staging-aws` and `production-aws` are the AWS-hosted variants of the logical environments staging and production (the logical name is the key without `-aws`)."
     },
     "needs": { "type": "array", "items": { "$ref": "#/$defs/need" } },
+    "product": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*)?$",
+      "description": "The product this unit belongs to (for example oversight, vision, venue), one of the root file's `products`. Empty or missing means the kernel and Academorix core."
+    },
     "uses": {
       "type": "array",
       "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },

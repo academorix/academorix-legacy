@@ -18,6 +18,7 @@ import {
 import { formatDate } from "./format";
 import { useSeasonList } from "./refine";
 import { RegistrationChip, SeasonChip, ViewOnlyNote } from "./structure-kit";
+import { SeasonTimeline } from "./settings-r178/season-timeline";
 import { ErrorNote, RowsSkeleton } from "./ui";
 
 type SeasonRow = NonNullable<ReturnType<typeof useSeasonList>["data"]>["seasons"][number];
@@ -198,6 +199,16 @@ export function SeasonsView() {
             ]}
             label={t("console.seasons.kpi.label")}
             rows={resource.rows}
+          />
+          <SeasonTimeline
+            rows={data.seasons.map((r) => ({
+              id: r.season.id,
+              name: r.season.name,
+              status: r.season.status,
+              startsOn: r.season.startsOn,
+              endsOn: r.season.endsOn,
+              organizationName: r.organizationName,
+            }))}
           />
           <ResourceTable
             ariaLabel={t("console.seasons.title")}

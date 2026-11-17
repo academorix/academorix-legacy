@@ -26416,5 +26416,16 @@
   "console.support.r180.where": "سيحمل هذا الطلب الصفحة التي أنت فيها: {place}",
   "console.support.r180.lastReply.support": "آخر رد من دعم أكاديموركس، {time}",
   "console.support.r180.lastReply.member": "آخر رد من {name}، {time}",
-  "console.support.r180.lastReply.none": "لا يوجد رد بعد"
+  "console.support.r180.lastReply.none": "لا يوجد رد بعد",
+  "console.settings.r178.seasons.timeline": "تقويم المواسم",
+  "console.settings.r178.seasons.open": "افتح {name}، من {from} إلى {to}",
+  "console.settings.r178.seasons.today": "اليوم هو {date}",
+  "console.settings.r178.branches.panel": "الفروع",
+  "console.settings.r178.branches.onMap": "{count, plural, zero {لا فروع على الخريطة} one {فرع واحد على الخريطة} two {فرعان على الخريطة} few {# فروع على الخريطة} many {# فرعًا على الخريطة} other {# فرع على الخريطة}}",
+  "console.settings.r178.branches.open": "افتح {name}",
+  "console.settings.r178.branches.notOnMap": "{count, plural, zero {لا فروع خارج الخريطة} one {فرع واحد خارج الخريطة} two {فرعان خارج الخريطة} few {# فروع خارج الخريطة} many {# فرعًا خارج الخريطة} other {# فرع خارج الخريطة}}",
+  "console.settings.r178.branches.notOnMapHint": "لم يُحفظ موقع هذه الفروع بعد. افتح أحدها واحفظ عنوانه لتضعه على الخريطة.",
+  "console.settings.r178.branches.noAddress": "لا يوجد عنوان محفوظ",
+  "console.settings.r178.notifications.emptyTitle": "لا إشعارات لضبطها",
+  "console.settings.r178.notifications.emptyBody": "لم تفعّل أكاديميتك أي فئة إشعارات بعد."
 }

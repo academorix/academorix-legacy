@@ -13,6 +13,7 @@ import { Lock } from "@gravity-ui/icons";
 import { Button, Switch } from "@heroui/react";
 import { useEffect } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { AudienceNote } from "@/components/platform/audience-note";
 import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
@@ -79,84 +80,97 @@ export function MyNotificationsPanel({
   else {
     const v = prefs.data;
     const channels = v.channels.filter((c) => c.available);
-    body = (
-      <div className="overflow-x-auto rounded-surface border border-separator">
-        <table className="w-full min-w-[420px] type-small">
-          <caption className="sr-only">{title}</caption>
-          <thead>
-            <tr className="border-b border-separator text-muted">
-              <th className="px-3 py-2 text-start font-medium" scope="col">
-                {t("console.onb.notifications.category")}
-              </th>
-              {channels.map((ch) => (
-                <th key={ch.channel} className="w-24 px-3 py-2 text-center font-medium" scope="col">
-                  {ch.label}
+    const shown = v.categories.filter((cat) => offered(cat.category));
+    body =
+      shown.length === 0 ? (
+        <EmptyState
+          why={t("console.settings.r178.notifications.emptyBody")}
+          title={t("console.settings.r178.notifications.emptyTitle")}
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-surface border border-separator bg-surface">
+          <table className="w-full min-w-[420px] type-small">
+            <caption className="sr-only">{title}</caption>
+            <thead>
+              <tr className="border-b border-separator bg-surface-secondary text-muted">
+                <th className="px-3 py-2 text-start font-medium" scope="col">
+                  {t("console.onb.notifications.category")}
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {v.categories
-              .filter((cat) => offered(cat.category))
-              .map((cat) => (
-                <tr key={cat.category} className="border-b border-separator last:border-0">
-                  <th className="px-3 py-2 text-start font-normal" scope="row">
-                    <span className="block font-medium">{cat.label}</span>
-                    {cat.mandatoryReason ? (
-                      <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
-                    ) : null}
+                {channels.map((ch) => (
+                  <th
+                    key={ch.channel}
+                    className="w-24 px-3 py-2 text-center font-medium"
+                    scope="col"
+                  >
+                    {ch.label}
                   </th>
-                  {channels.map((ch) => {
-                    const label = `${cat.label} · ${ch.label}`;
-                    // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
-                    if (!textCellOffered(cat.category, ch.channel))
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {v.categories
+                .filter((cat) => offered(cat.category))
+                .map((cat) => (
+                  <tr key={cat.category} className="border-b border-separator last:border-0">
+                    <th className="px-3 py-2 text-start font-normal" scope="row">
+                      <span className="block font-medium">{cat.label}</span>
+                      {cat.mandatoryReason ? (
+                        <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
+                      ) : null}
+                    </th>
+                    {channels.map((ch) => {
+                      const label = `${cat.label} · ${ch.label}`;
+                      // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
+                      if (!textCellOffered(cat.category, ch.channel))
+                        return (
+                          <td key={ch.channel} className="px-3 py-2 text-center text-muted">
+                            <span aria-hidden>–</span>
+                            <span className="sr-only">
+                              {t("console.me.notifications.notOffered", { label })}
+                            </span>
+                          </td>
+                        );
+                      const locked = cat.locked.includes(ch.channel);
                       return (
-                        <td key={ch.channel} className="px-3 py-2 text-center text-muted">
-                          <span aria-hidden>–</span>
-                          <span className="sr-only">
-                            {t("console.me.notifications.notOffered", { label })}
+                        <td key={ch.channel} className="px-3 py-2 text-center">
+                          <span className="inline-flex items-center gap-1">
+                            <Switch
+                              aria-label={
+                                locked
+                                  ? `${label} — ${t("console.onb.notifications.locked")}`
+                                  : label
+                              }
+                              isDisabled={locked || save.isPending}
+                              isSelected={
+                                locked || channelEnabled(v.preference, cat.category, ch.channel)
+                              }
+                              size="sm"
+                              onChange={(on) =>
+                                void toggle(
+                                  cat.category,
+                                  ch.channel,
+                                  on,
+                                  channelEnabled(v.preference, cat.category, ch.channel),
+                                )
+                              }
+                            >
+                              <Switch.Content>
+                                <Switch.Control>
+                                  <Switch.Thumb />
+                                </Switch.Control>
+                              </Switch.Content>
+                            </Switch>
+                            {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
                           </span>
                         </td>
                       );
-                    const locked = cat.locked.includes(ch.channel);
-                    return (
-                      <td key={ch.channel} className="px-3 py-2 text-center">
-                        <span className="inline-flex items-center gap-1">
-                          <Switch
-                            aria-label={
-                              locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
-                            }
-                            isDisabled={locked || save.isPending}
-                            isSelected={
-                              locked || channelEnabled(v.preference, cat.category, ch.channel)
-                            }
-                            size="sm"
-                            onChange={(on) =>
-                              void toggle(
-                                cat.category,
-                                ch.channel,
-                                on,
-                                channelEnabled(v.preference, cat.category, ch.channel),
-                              )
-                            }
-                          >
-                            <Switch.Content>
-                              <Switch.Control>
-                                <Switch.Thumb />
-                              </Switch.Control>
-                            </Switch.Content>
-                          </Switch>
-                          {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
-                        </span>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-    );
+                    })}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      );
   }
 
   return (

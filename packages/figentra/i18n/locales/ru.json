@@ -26416,5 +26416,16 @@
   "console.support.r180.where": "К обращению будет приложена страница, на которой вы находитесь: {place}",
   "console.support.r180.lastReply.support": "Последний ответ поддержки Academorix, {time}",
   "console.support.r180.lastReply.member": "Последний ответ от {name}, {time}",
-  "console.support.r180.lastReply.none": "Ответа пока нет"
+  "console.support.r180.lastReply.none": "Ответа пока нет",
+  "console.settings.r178.seasons.timeline": "Календарь сезонов",
+  "console.settings.r178.seasons.open": "Открыть {name}, с {from} по {to}",
+  "console.settings.r178.seasons.today": "Сегодня {date}",
+  "console.settings.r178.branches.panel": "Филиалы",
+  "console.settings.r178.branches.onMap": "{count, plural, one {# филиал на карте} few {# филиала на карте} many {# филиалов на карте} other {# филиала на карте}}",
+  "console.settings.r178.branches.open": "Открыть {name}",
+  "console.settings.r178.branches.notOnMap": "{count, plural, one {# филиал не на карте} few {# филиала не на карте} many {# филиалов не на карте} other {# филиала не на карте}}",
+  "console.settings.r178.branches.notOnMapHint": "У этих филиалов ещё нет сохранённой точки. Откройте филиал и сохраните адрес, чтобы поставить его на карту.",
+  "console.settings.r178.branches.noAddress": "Адрес не сохранён",
+  "console.settings.r178.notifications.emptyTitle": "Нет уведомлений для настройки",
+  "console.settings.r178.notifications.emptyBody": "Ваша академия ещё не включила ни одной категории уведомлений."
 }

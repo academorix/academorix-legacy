@@ -47,7 +47,8 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
-import { RowsSkeleton } from "@/components/dashboard/ui";
+import { currentFirst } from "@/components/dashboard/settings-r178/model";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -605,9 +606,11 @@ function SessionsCard() {
     >
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
       ) : (
         <ul className="divide-y divide-separator">
-          {(list.data ?? []).map((s) => {
+          {currentFirst(list.data ?? []).map((s) => {
             const d = describeSession(s, t);
             return (
               <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">

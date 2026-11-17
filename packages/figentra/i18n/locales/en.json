@@ -26416,5 +26416,16 @@
   "console.support.r180.where": "This request carries the page you are on: {place}",
   "console.support.r180.lastReply.support": "Last reply from Academorix support, {time}",
   "console.support.r180.lastReply.member": "Last reply from {name}, {time}",
-  "console.support.r180.lastReply.none": "No reply yet"
+  "console.support.r180.lastReply.none": "No reply yet",
+  "console.settings.r178.seasons.timeline": "Season calendar",
+  "console.settings.r178.seasons.open": "Open {name}, {from} to {to}",
+  "console.settings.r178.seasons.today": "Today is {date}",
+  "console.settings.r178.branches.panel": "Branches",
+  "console.settings.r178.branches.onMap": "{count, plural, one {# branch on the map} other {# branches on the map}}",
+  "console.settings.r178.branches.open": "Open {name}",
+  "console.settings.r178.branches.notOnMap": "{count, plural, one {# branch not on the map} other {# branches not on the map}}",
+  "console.settings.r178.branches.notOnMapHint": "These branches have no saved position yet. Open one and save its address to place it.",
+  "console.settings.r178.branches.noAddress": "No address saved",
+  "console.settings.r178.notifications.emptyTitle": "No notifications to set",
+  "console.settings.r178.notifications.emptyBody": "Your academy has not turned on any notification category yet."
 }

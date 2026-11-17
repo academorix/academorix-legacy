@@ -29,6 +29,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
 import { Title } from "@/components/ui/typography";
 import { ViewSegment } from "@/components/ui/view-segment";
+import { useIsOnline } from "@/lib/connectivity";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { FormError, FormField } from "@/components/ui/form-field";
@@ -43,6 +44,8 @@ import { FormError, FormField } from "@/components/ui/form-field";
  */
 export default function NewMessage() {
   const { t } = useI18n();
+  // New threads, groups and announcements are never queued: offline, Send waits for a connection.
+  const online = useIsOnline();
   const inbox = useMessageInbox();
   const [mode, setMode] = useState<"direct" | "group" | "team">("direct");
   // Whole team: an announcement, or a conversation every member can answer in.
@@ -256,6 +259,11 @@ export default function NewMessage() {
                 ))}
               </View>
             ) : null}
+            {preview.isError ? (
+              <Text testID="messagesNew.previewError" className="px-1 font-body text-sm text-muted">
+                {t("mobile.messages.state.previewFailed")}
+              </Text>
+            ) : null}
             {preview.data && !preview.data.ok ? (
               <Text className="px-1 font-body-semibold text-sm text-danger">
                 {preview.data.reason}
@@ -292,9 +300,14 @@ export default function NewMessage() {
           }}
         />
         {error ? <FormError>{error}</FormError> : null}
+        {!online ? (
+          <Text className="px-1 font-body text-sm text-muted" testID="messagesNew.offline">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         <Button
           size="lg"
-          isDisabled={!ready || pending}
+          isDisabled={!ready || pending || !online}
           onPress={() => void submit()}
           testID="messagesNew.send"
           accessibilityLabel={t("mobile.messages.sendMessage")}

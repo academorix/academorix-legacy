@@ -23,6 +23,7 @@ import { Bell, BellOff, Mic, Paperclip, Send } from "lucide-react-native";
 import { useRef, useState } from "react";
 
 import { useToast } from "@/lib/toast";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
 import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from "react-native";
@@ -141,6 +142,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const { t: tr } = useI18n();
   const { me } = useSignedIn();
   const { toast } = useToast();
+  const online = useIsOnline();
   const send = useSendMessage();
   const reply = useReplyPrivately();
   const hide = useHideMessage();
@@ -161,6 +163,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const privateReply = t.canReplyPrivately;
   const canWrite = t.postBlocked === null || privateReply;
   const pending = send.isPending || reply.isPending || queueing;
+  // Only a plain text message is queued: a private reply or a message with files needs a connection.
+  const needsConnection = !online && (privateReply || files.length > 0);
   const onlineNames = t.members
     .filter((m) => presence.online.includes(m.userId))
     .map((m) => m.name);
@@ -392,6 +396,14 @@ function Conversation({ t }: { t: ThreadDetail }) {
         contentContainerClassName="gap-3 px-4 pb-6 pt-2"
       >
         <ThreadHeader t={t} meId={me.user.id} onlineNames={onlineNames} />
+        {t.messages.length === 0 && queued.length === 0 ? (
+          <Text
+            testID="messagesThread.empty"
+            className="px-4 py-6 text-center font-body text-sm text-muted"
+          >
+            {tr("mobile.messages.state.emptyThread")}
+          </Text>
+        ) : null}
         {/* No Academorix AI on a conversation: message text is never sent to it (AI phase 0). */}
         {t.messages.map((m, i) => {
           const prev = t.messages[i - 1];
@@ -467,6 +479,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 ))}
               </ScrollView>
             ) : null}
+            {needsConnection ? (
+              <Text className="font-body text-xs text-muted" testID="messagesThread.offline">
+                {tr("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
             {privateReply ? (
               <Text className="font-body text-xs text-muted">
                 {tr("mobile.messages.replyGoesTo", {
@@ -520,6 +537,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
                       testID="messagesThread.attach"
                       accessibilityRole="button"
                       accessibilityLabel={tr("mobile.messages.attach")}
+                      disabled={!online}
+                      disabledReason={tr("mobile.offline.needsConnection")}
                       onPress={() => void attach()}
                       className="size-11 items-center justify-center"
                     >
@@ -529,7 +548,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
                       testID="messagesThread.record"
                       accessibilityRole="button"
                       accessibilityLabel={tr("mobile.messages.voice.record")}
-                      disabled={pending}
+                      disabled={pending || !online}
+                      disabledReason={tr("mobile.offline.needsConnection")}
                       onPress={startRecording}
                       className="size-11 items-center justify-center"
                     >
@@ -559,7 +579,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                   isIconOnly
                   testID="messagesThread.send"
                   accessibilityLabel={tr("mobile.messages.send")}
-                  isDisabled={pending || (!body.trim() && !files.length)}
+                  isDisabled={pending || needsConnection || (!body.trim() && !files.length)}
                   onPress={() => void submit()}
                 >
                   {pending ? (

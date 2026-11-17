@@ -8,6 +8,7 @@ import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
@@ -25,6 +26,8 @@ export function ReportPanel({
   onSubmit: () => void;
 }) {
   const { t: tr } = useI18n();
+  // A report is never queued: offline it waits for a connection, and says so.
+  const online = useIsOnline();
   return (
     <View
       testID="messagesThread.report"
@@ -45,6 +48,11 @@ export function ReportPanel({
         placeholder={tr("mobile.messages.reportNotePlaceholder")}
         inputClassName="font-body"
       />
+      {!online ? (
+        <Text className="font-body text-sm text-muted" testID="messagesThread.report.offline">
+          {tr("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <View className="flex-row gap-3">
         <Button
           variant="secondary"
@@ -60,7 +68,7 @@ export function ReportPanel({
           className="flex-1"
           testID="messagesThread.report.send"
           accessibilityLabel={tr("mobile.messages.reportToLead")}
-          isDisabled={pending}
+          isDisabled={pending || !online}
           onPress={onSubmit}
         >
           {pending ? <ButtonSpinner /> : null}

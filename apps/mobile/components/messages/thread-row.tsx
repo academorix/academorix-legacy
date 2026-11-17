@@ -19,6 +19,7 @@ import { Rise } from "@/components/ui/rise";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useSignedIn } from "@/lib/session";
 
 /** Rows that arrive in order on first paint: the first screenful, no more. */
@@ -79,7 +80,7 @@ export function ThreadRow({
   const row = (
     <StripeRow
       testID={`messages.row.${t.id}`}
-      title={t.subject}
+      title={memberText(t.subject)}
       subtitle={who}
       leading={<ThreadFaces t={t} meId={me.user.id} />}
       trailing={
@@ -106,7 +107,7 @@ export function ThreadRow({
               name: t.lastMessage.senderName.split(" ")[0] ?? "",
             })}
           </Text>
-          {t.lastMessage.preview}
+          {memberText(t.lastMessage.preview)}
         </Text>
       ) : null}
       {online || kindLabel || t.muted || copied ? (
@@ -146,7 +147,7 @@ export function HitRow({ hit }: { hit: MessageSearchResult }) {
       testID={`messages.hit.${hit.messageId}`}
       stripe={false}
       title={hit.subject}
-      subtitle={`${tr("mobile.messages.senderPrefix", { name: hit.senderName })}${hit.snippet}`}
+      subtitle={`${tr("mobile.messages.senderPrefix", { name: hit.senderName })}${memberText(hit.snippet)}`}
       subtitleLines={2}
       trailing={
         <Text className="font-body text-xs text-muted" maxFontSizeMultiplier={1.4}>

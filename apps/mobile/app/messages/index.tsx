@@ -1,6 +1,7 @@
 import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
-import { ShieldCheck, SquarePen } from "lucide-react-native";
+import { Button, Skeleton } from "heroui-native";
+import { CloudOff, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
@@ -45,7 +46,14 @@ export default function MessagesInbox() {
   const q = query.trim().toLowerCase();
   const threads = q ? inbox.data?.threads.filter((t) => threadMatches(t, q)) : inbox.data?.threads;
   // The summary line only where there is something to sum up: not while loading, searching or empty.
-  const hits = query.trim().length >= 2 ? (search.data?.items ?? []) : [];
+  const searching = query.trim().length >= 2;
+  const hits = searching ? (search.data?.items ?? []) : [];
+  // A search with no answer yet is not "no matches": show it loading, or failed with a retry
+  // (offline, the paused request has no answer either).
+  const searchFailed =
+    searching && (search.isError || (search.fetchStatus === "paused" && !search.data));
+  const searchPending =
+    searching && !searchFailed && (search.isPlaceholderData || search.data === undefined);
   const showSummary = !q && (inbox.data?.threads.length ?? 0) > 0;
   return (
     <>
@@ -123,7 +131,7 @@ export default function MessagesInbox() {
           ) : undefined
         }
         empty={
-          q && hits.length ? null : q ? (
+          q && (hits.length || searchPending || searchFailed) ? null : q ? (
             <Empty
               illustration="empty-inbox"
               title={tr("mobile.messages.noMatches")}
@@ -155,6 +163,40 @@ export default function MessagesInbox() {
         }
         footer={
           <View className="gap-4">
+            {searchPending ? (
+              <View
+                testID="messages.search.loading"
+                accessible
+                accessibilityLabel={tr("mobile.messages.state.searching")}
+                className="px-1"
+              >
+                <Skeleton className="h-5 w-48 rounded-md" />
+              </View>
+            ) : null}
+            {searchFailed ? (
+              <View
+                testID="messages.search.error"
+                accessibilityRole="alert"
+                className="flex-row items-center gap-2 px-1"
+              >
+                <Icon as={CloudOff} size={16} color="muted" />
+                <Text className="flex-1 font-body text-sm text-muted">
+                  {tr("mobile.messages.state.searchFailed")}
+                </Text>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="min-h-11"
+                  testID="messages.search.retry"
+                  accessibilityLabel={tr("mobile.queryState.retry")}
+                  onPress={() => void search.refetch()}
+                >
+                  <Button.Label className="font-body-semibold">
+                    {tr("mobile.queryState.retry")}
+                  </Button.Label>
+                </Button>
+              </View>
+            ) : null}
             {hits.length ? (
               <Rise index={1} className="gap-2">
                 <Text

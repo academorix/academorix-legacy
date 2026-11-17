@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/icon";
 import { dayLabel, time } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import type { AudioModule } from "@/lib/voice";
 
 const DELIVERY_LABEL = {
@@ -120,7 +121,9 @@ export function Bubble({
           {!m.mine ? (
             <Text className="font-body-semibold text-xs text-muted">{m.sender.name}</Text>
           ) : null}
-          {m.body ? <Text className="font-body text-base text-foreground">{m.body}</Text> : null}
+          {m.body ? (
+            <Text className="font-body text-base text-foreground">{memberText(m.body)}</Text>
+          ) : null}
         </View>
         <MessageAttachments files={m.attachments} audio={audio} />
         {m.links.map((l) => (
@@ -188,7 +191,7 @@ export function QueuedBubble({
         accessibilityLabel={`${tr("mobile.messages.you")}: ${body}. ${state}${failed && reason ? `. ${reason}` : ""}`}
         className="gap-1"
       >
-        <Text className="font-body text-base text-foreground">{body}</Text>
+        <Text className="font-body text-base text-foreground">{memberText(body)}</Text>
         <View className="flex-row items-center justify-end gap-1">
           <Icon as={failed ? CircleAlert : Clock} size={13} color={failed ? "danger" : "muted"} />
           <Text className={`font-body text-[11px] ${failed ? "text-danger" : "text-muted"}`}>
@@ -202,6 +205,7 @@ export function QueuedBubble({
           <Button
             size="sm"
             variant="secondary"
+            className="min-h-11"
             testID={`messages.queued.discard.${id}`}
             onPress={() => {
               void Haptics.selectionAsync();
@@ -216,6 +220,7 @@ export function QueuedBubble({
           <Button
             size="sm"
             variant="secondary"
+            className="min-h-11"
             testID={`messages.queued.retry.${id}`}
             onPress={() => {
               void Haptics.selectionAsync();

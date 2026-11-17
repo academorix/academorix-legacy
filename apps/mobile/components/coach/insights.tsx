@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { DataNum } from "@/components/ui/typography";
 import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
@@ -19,9 +20,25 @@ export function WorkloadCard({ workload }: { workload: CoachWorkload }) {
   const { t } = useI18n();
   const { week, average, overLimit, limitHours } = workload;
   const cells = [
-    { value: week.sessions, avg: average.sessions, label: t("mobile.coach.insights.sessions") },
-    { value: week.hours, avg: average.hours, label: t("mobile.coach.insights.hours") },
-    { value: week.athletes, avg: average.athletes, label: t("mobile.coach.insights.athletes") },
+    {
+      value: week.sessions,
+      avg: average.sessions,
+      whole: true,
+      label: t("mobile.coach.insights.sessions"),
+    },
+    // Hours carry a decimal (7.5): a counting number would round it, so it is shown as it is.
+    {
+      value: week.hours,
+      avg: average.hours,
+      whole: false,
+      label: t("mobile.coach.insights.hours"),
+    },
+    {
+      value: week.athletes,
+      avg: average.athletes,
+      whole: true,
+      label: t("mobile.coach.insights.athletes"),
+    },
   ];
   return (
     <Section title={t("mobile.coach.insights.workloadTitle")} pictogram="schedule">
@@ -38,7 +55,11 @@ export function WorkloadCard({ workload }: { workload: CoachWorkload }) {
               })}
               className="flex-1 gap-1"
             >
-              <CountUp value={c.value} className="text-2xl leading-8" />
+              {c.whole ? (
+                <CountUp value={c.value} className="text-2xl leading-8" />
+              ) : (
+                <DataNum className="text-2xl leading-8">{String(c.value)}</DataNum>
+              )}
               <Text className="font-body text-xs text-muted">{c.label}</Text>
               <Text className="font-body text-xs text-muted">
                 {t("mobile.coach.insights.average", { avg: c.avg })}

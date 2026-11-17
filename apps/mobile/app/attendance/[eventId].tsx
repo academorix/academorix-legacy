@@ -297,7 +297,9 @@ function Register({
   );
 
   // Frame "register sent": the tick draws once, the counts say what went in, one accent action.
-  if (sent)
+  // Only while the sheet is still submitted or confirmed: if it came back as a draft (sent back by the
+  // head coach) the coach must see the register and the reason, not a stale 'sent' view.
+  if (sent && (sheet.state === "submitted" || sheet.state === "confirmed"))
     return (
       <View testID={`attendance.${sent}`} className="flex-1 bg-background">
         <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />

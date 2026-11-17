@@ -64,6 +64,8 @@ export default function SkillChallengeScreen() {
     <QueryState query={q}>
       {(d) => {
         const c = d.challenge;
+        // The one accent action goes to the first child who may record (consent), not to row 0.
+        const firstConsented = d.recorders.find((r) => r.consented);
         const label = skillKindLabel(t, c.sportKey, c.kind);
         const toReview = d.attempts.filter((x) => x.status === "needs_review");
         const askClose = () => {
@@ -111,11 +113,13 @@ export default function SkillChallengeScreen() {
             {c.status === "open" && d.recorders.length ? (
               <Rise index={2}>
                 <Section title={t("mobile.skills.recordTitle")} pictogram="report">
-                  {d.recorders.map((r, ri) =>
+                  {d.recorders.map((r) =>
                     r.consented ? (
                       <Button
                         key={r.athleteId}
-                        variant={ri === 0 ? "primary" : "secondary"}
+                        variant={
+                          r.athleteId === firstConsented?.athleteId ? "primary" : "secondary"
+                        }
                         testID={`skills.record.${r.athleteId}`}
                         accessibilityLabel={t("mobile.skills.recordA11y", { name: r.firstName })}
                         onPress={() =>

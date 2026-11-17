@@ -24599,5 +24599,8 @@
   "console.shell.bottomBar": "Sections",
   "console.shell.more": "More",
   "console.shell.morePanels": "Search and panels",
-  "console.shell.moreSearch": "Search"
+  "console.shell.moreSearch": "Search",
+  "ops.code.invalid": "That code did not work. Check it and try again.",
+  "ops.code.verifying": "Checking the code.",
+  "ops.code.valid": "Code accepted."
 }

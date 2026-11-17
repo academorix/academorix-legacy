@@ -1,9 +1,10 @@
 import { passkeyErrorName } from "@academorix/identity";
 import { Copy, FileArrowDown, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
+import { Button, Checkbox } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { CodeField } from "@/components/code-field";
 import { identity } from "@/lib/backend";
 import {
   backupCodesText,
@@ -224,40 +225,18 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="ops-enrol-otp">{t("auth.security.enterCode")}</Label>
-          <InputOTP
-            autoComplete="one-time-code"
+          <CodeField
             autoFocus
-            id="ops-enrol-otp"
-            inputMode="numeric"
-            isInvalid={Boolean(error)}
-            maxLength={6}
-            name="code"
-            pattern={REGEXP_ONLY_DIGITS}
+            errorMessage={error}
+            label={t("auth.security.enterCode")}
+            status={error ? "invalid" : busy ? "verifying" : "idle"}
             value={code}
             onChange={(v) => {
-              setCode(v.replace(/\D/g, "").slice(0, 6));
+              setCode(v);
               setError(null);
             }}
             onComplete={(v) => void activate(v)}
-          >
-            <InputOTP.Group dir="ltr">
-              {[0, 1, 2].map((i) => (
-                <InputOTP.Slot key={i} index={i} />
-              ))}
-            </InputOTP.Group>
-            <InputOTP.Separator />
-            <InputOTP.Group dir="ltr">
-              {[3, 4, 5].map((i) => (
-                <InputOTP.Slot key={i} index={i} />
-              ))}
-            </InputOTP.Group>
-          </InputOTP>
-          {error ? (
-            <p className="text-sm text-danger" role="alert">
-              {error}
-            </p>
-          ) : null}
+          />
         </div>
         <div className="flex gap-2">
           <Button isPending={busy} type="submit" variant="primary">

@@ -24599,5 +24599,8 @@
   "console.shell.bottomBar": "Разделы",
   "console.shell.more": "Ещё",
   "console.shell.morePanels": "Поиск и панели",
-  "console.shell.moreSearch": "Поиск"
+  "console.shell.moreSearch": "Поиск",
+  "ops.code.invalid": "Этот код не подошёл. Проверьте его и попробуйте снова.",
+  "ops.code.verifying": "Проверяем код.",
+  "ops.code.valid": "Код принят."
 }

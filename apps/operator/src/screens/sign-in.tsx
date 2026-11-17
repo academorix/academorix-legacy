@@ -1,19 +1,10 @@
 import { isIdentityError, passkeyErrorName } from "@academorix/identity";
 import { ArrowLeft, CircleInfo, Fingerprint } from "@gravity-ui/icons";
-import {
-  Alert,
-  Button,
-  Card,
-  FieldError,
-  Input,
-  InputOTP,
-  Label,
-  REGEXP_ONLY_DIGITS,
-  TextField,
-} from "@heroui/react";
+import { Alert, Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AuthFrame } from "@/components/auth-frame";
+import { CodeField } from "@/components/code-field";
 import type { SessionEnd } from "@/lib/access";
 import { identity } from "@/lib/backend";
 import { useI18n } from "@/lib/i18n";
@@ -223,34 +214,16 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
               <p className="min-w-0 truncate text-sm font-medium" dir="ltr">
                 {email.trim()}
               </p>
-              <div className="space-y-2">
-                <Label htmlFor="ops-otp">{t("ops.signIn.codeLabel")}</Label>
-                <InputOTP
-                  autoComplete="one-time-code"
-                  autoFocus
-                  id="ops-otp"
-                  inputMode="numeric"
-                  isInvalid={Boolean(problem)}
-                  maxLength={6}
-                  name="code"
-                  pattern={REGEXP_ONLY_DIGITS}
-                  value={code}
-                  onChange={(v) => setCode(cleanCode("code", v))}
-                  onComplete={(v) => void verify(v)}
-                >
-                  <InputOTP.Group dir="ltr">
-                    {[0, 1, 2].map((i) => (
-                      <InputOTP.Slot key={i} index={i} />
-                    ))}
-                  </InputOTP.Group>
-                  <InputOTP.Separator />
-                  <InputOTP.Group dir="ltr">
-                    {[3, 4, 5].map((i) => (
-                      <InputOTP.Slot key={i} index={i} />
-                    ))}
-                  </InputOTP.Group>
-                </InputOTP>
-              </div>
+              <CodeField
+                autoFocus
+                errorMessage={problem}
+                errorShownElsewhere
+                label={t("ops.signIn.codeLabel")}
+                status={problem ? "invalid" : busy === "code" ? "verifying" : "idle"}
+                value={code}
+                onChange={(v) => setCode(cleanCode("code", v))}
+                onComplete={(v) => void verify(v)}
+              />
             </>
           )}
 

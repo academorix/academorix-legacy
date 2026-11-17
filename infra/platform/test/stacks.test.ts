@@ -297,6 +297,8 @@ describe("production data is protected", () => {
     expect(db.Properties.DBSubnetGroupName).toBeDefined();
     const [, cache] = resources(prod, "AWS::ElastiCache::ReplicationGroup")[0]!;
     expect(cache.Properties.NumCacheClusters).toBe(1);
+    // me-central-1 offers no cache.t4g.*; cache.t3.micro is the size the UAE one-pager priced.
+    expect(cache.Properties.CacheNodeType).toBe("cache.t3.micro");
     expect(cache.Properties.AutomaticFailoverEnabled).toBe(false);
     for (const [id, b] of resources(prod, "AWS::S3::Bucket"))
       expect(b.DeletionPolicy, id).toBe("Retain");

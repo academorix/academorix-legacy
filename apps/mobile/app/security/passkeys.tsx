@@ -1,14 +1,17 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
-import { Button, FieldError, Input, Label, ListGroup, TextField } from "heroui-native";
+import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastSuccess } from "@/components/commerce/feedback";
+import { CalmNotice } from "@/components/security/calm-notice";
 import { RequirementNotice } from "@/components/security/requirement-notice";
+import { SecurityRow } from "@/components/security/security-row";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -97,28 +100,27 @@ export default function PasskeysScreen() {
         <QueryState query={list}>
           {(rows) =>
             rows.length === 0 ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("auth.security.noPasskeys")}
-              </Text>
+              <Empty
+                compact
+                calm
+                illustration="security"
+                testID="passkeys.empty"
+                title={t("auth.security.noPasskeys")}
+              />
             ) : (
-              <ListGroup className="rounded-md">
+              <View className="gap-3" testID="passkeys.list">
                 {rows.map((p) => {
                   const label = p.name ?? t("auth.security.passkeyUnnamed");
                   return (
-                    <ListGroup.Item key={p.id} accessible={false}>
-                      <ListGroup.ItemPrefix>
-                        <Icon as={Fingerprint} size={22} color="accent" />
-                      </ListGroup.ItemPrefix>
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {label}
-                        </ListGroup.ItemTitle>
-                        <ListGroup.ItemDescription className="font-body">
-                          {t("auth.security.addedOn", { date: date(p.createdAt) })}
-                        </ListGroup.ItemDescription>
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
+                    <SecurityRow
+                      key={p.id}
+                      testID={`passkeys.row.${p.id}`}
+                      icon={Fingerprint}
+                      title={label}
+                      subtitle={t("auth.security.addedOn", { date: date(p.createdAt) })}
+                      trailing={
                         <Pressable
+                          testID={`passkeys.remove.${p.id}`}
                           accessibilityRole="button"
                           accessibilityLabel={t("auth.security.removeNamed", { name: label })}
                           accessibilityState={{ busy: removing === p.id }}
@@ -129,11 +131,11 @@ export default function PasskeysScreen() {
                         >
                           <Icon as={Trash2} size={20} color="danger" />
                         </Pressable>
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>
+                      }
+                    />
                   );
                 })}
-              </ListGroup>
+              </View>
             )
           }
         </QueryState>
@@ -145,6 +147,8 @@ export default function PasskeysScreen() {
           <TextField isInvalid={!!error}>
             <Label className="font-body-semibold">{t("auth.security.passkeyName")}</Label>
             <Input
+              testID="passkeys.name"
+              accessibilityLabel={t("auth.security.passkeyName")}
               value={name}
               maxLength={60}
               placeholder={t("mobile.security.passkeyNameHint")}
@@ -158,7 +162,13 @@ export default function PasskeysScreen() {
             />
             {error ? <FieldError>{error}</FieldError> : null}
           </TextField>
-          <Button size="lg" isDisabled={busy} onPress={() => void add()}>
+          <Button
+            size="lg"
+            testID="passkeys.add"
+            accessibilityLabel={t("auth.security.addPasskey")}
+            isDisabled={busy}
+            onPress={() => void add()}
+          >
             {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.addPasskey")}
@@ -166,9 +176,7 @@ export default function PasskeysScreen() {
           </Button>
         </View>
       ) : (
-        <Text accessibilityRole="text" className="px-1 font-body text-sm text-muted">
-          {t("mobile.security.passkeysUnavailable")}
-        </Text>
+        <CalmNotice testID="passkeys.unavailable" text={t("mobile.security.passkeysUnavailable")} />
       )}
     </Screen>
   );

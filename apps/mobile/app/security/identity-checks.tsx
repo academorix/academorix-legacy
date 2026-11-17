@@ -5,11 +5,13 @@ import {
   useStartVerificationCheck,
 } from "@academorix/api/react";
 import * as WebBrowser from "expo-web-browser";
-import { Button, ListGroup } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CalmNotice } from "@/components/security/calm-notice";
+import { Empty } from "@/components/ui/empty";
+import { ExternalMark } from "@/components/ui/external-mark";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -53,20 +55,25 @@ export default function IdentityChecksScreen() {
       <Text className="px-1 font-body text-base leading-6 text-muted">
         {t("console.verification.mine.notice")}
       </Text>
+      <CalmNotice testID="identityChecks.handover" text={t("mobile.security.identity.handover")} />
       <View className="gap-3">
         <Eyebrow className="px-1">{t("console.verification.mine.title")}</Eyebrow>
         <QueryState query={q}>
           {(d) =>
             d.items.length === 0 ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("mobile.verification.empty")}
-              </Text>
+              <Empty
+                compact
+                calm
+                illustration="security"
+                testID="identityChecks.empty"
+                title={t("mobile.verification.empty")}
+              />
             ) : (
-              <ListGroup className="rounded-md">
+              <View className="gap-3" testID="identityChecks.list">
                 {d.items.map((c) => (
                   <CheckRow key={c.id} c={c} onDone={() => void q.refetch()} />
                 ))}
-              </ListGroup>
+              </View>
             )
           }
         </QueryState>
@@ -134,27 +141,41 @@ function CheckRow({ c, onDone }: { c: VerificationCaseSummary; onDone: () => voi
         : t("console.verification.verifyMe");
 
   return (
-    <ListGroup.Item accessible={false}>
-      <ListGroup.ItemContent className="gap-2">
-        <ListGroup.ItemTitle className="font-body-semibold">{purpose}</ListGroup.ItemTitle>
+    <View
+      testID={`identityChecks.row.${c.id}`}
+      className="gap-3 rounded-lg border border-border bg-surface p-3"
+    >
+      <View className="flex-row items-center justify-between gap-3">
+        <Text
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.4}
+          className="min-w-0 flex-1 font-body-semibold text-base text-foreground"
+        >
+          {purpose}
+        </Text>
+        <Pill label={status} tone={tone(c.status)} />
+      </View>
+      {canStart || c.status === "rejected" ? (
         <View className="flex-row flex-wrap items-center gap-2">
-          <Pill label={status} tone={tone(c.status)} />
           {canStart ? (
             <Button
               size="sm"
               variant="secondary"
+              testID={`identityChecks.start.${c.id}`}
               isDisabled={busy}
               accessibilityLabel={`${label}: ${purpose}`}
               onPress={() => void run()}
             >
-              {busy ? <ButtonSpinner /> : null}
+              {busy ? <Spinner size="sm" /> : null}
               <Button.Label className="font-body-semibold">{label}</Button.Label>
+              <ExternalMark />
             </Button>
           ) : null}
           {c.status === "rejected" ? (
             <Button
               size="sm"
               variant="ghost"
+              testID={`identityChecks.appeal.${c.id}`}
               isDisabled={appeal.isPending}
               accessibilityLabel={`${t("console.verification.appeal")}: ${purpose}`}
               onPress={() => void ask()}
@@ -165,7 +186,7 @@ function CheckRow({ c, onDone }: { c: VerificationCaseSummary; onDone: () => voi
             </Button>
           ) : null}
         </View>
-      </ListGroup.ItemContent>
-    </ListGroup.Item>
+      ) : null}
+    </View>
   );
 }

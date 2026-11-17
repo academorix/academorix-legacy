@@ -285,23 +285,46 @@ every step is `ok` and no top-up table is empty. Locally: `bash tools/scripts/se
 | `topup.site-sync` | nothing to seed: co-editing has no database, the shared draft is marketing's and lives in memory per instance | none |
 | `topup.community.elite` | the Elite community, through the community's own endpoints as the demo people: 8 posts (owner, admin, branch manager, three coaches; academy, branch and team audiences), 10 comments and replies from two families and an adult athlete, 14 reactions, 7 follows, and one comment waiting in the moderator's queue (it carries the demo's reserved phone number, so the contact-details rule holds it). No child is named, no photo is used, no consent is touched | posts, comments, reactions, follows, rules acceptances, athlete facts |
 | `topup.community.ace`, `.dunes` | skipped, with the reason: the community opens only where a safeguarding lead exists, which the demo gives Elite only | none |
-| `topup.video.elite` | one analysed match: the played fixture of Elite's football team, run end to end through the video service as the team's head coach with a tiny placeholder file (zero bytes, **not footage**) and the local fake runner's canned result (tracks, events, per-player numbers), ending in review with identities suggested only among consented athletes. No GPU, no provider, no cost | 1 match, 1 job, tracks, events, metrics (heat maps and positions while their flags are on) |
+| `topup.video.elite` | one analysed match: the played fixture of Elite's football team, run end to end through the video service as the team's head coach with a tiny placeholder file (2048 zero bytes, **not footage**) and the local fake runner's canned result (tracks, events, per-player numbers), ending in review with identities suggested only among consented athletes. No GPU, no provider, no cost | 1 match, 1 job, tracks, events, metrics (heat maps and positions while their flags are on) |
 | `topup.video.ace`, `.dunes` | skipped: no played fixture of their own team (the base world's league is football) | none |
 | `topup.coverage` | counts the tables the top-up fills (`TOP_UP_FILLED_TABLES`); fails the step when one is empty | none |
 
 **What it never does:** wipe, delete or update a row; create an academy, a person, an account or a password; change a
 flag, a plan or a consent; touch production (refused in code, with or without the key, by the same policy as the seed:
 `seedAllowed`, `not_found`); print a secret. **Rules it keeps:** a rerun finds its own rows and adds nothing (checked by
-reading first: posts by their text, comments as their author, a reaction by `mine`, a match by its fixture); an academy
-whose community already has a post that is not the top-up's own is left alone; every academy row goes through the
+reading first: posts by their text, comments as their author, a reaction by `mine`); an academy
+whose community already has a post that is not the top-up's own is left alone, and an academy that already holds **any**
+video match or analysis run (its own coach's included) is left alone too: the top-up never adds a second match beside it
+or adopts one waiting for its upload; every academy row goes through the
 owning service's own tenant-scoped endpoint, so tenant isolation, audit and events are the production ones.
 
-**Two things it will not do for you.** (1) *Video needs the academy's AI on.* The analysis gate asks the academy's own
+**The one setting it writes.** The community stays closed until the academy names a moderation contact. The Elite step
+sets `community.moderationContact` (academy scope) to `safeguarding@elite.academy` **only when the setting has no stored
+value at all** (no row, or one a person reset to inherited): the write carries `expectedVersion: 0`, so the settings
+service itself refuses it if a row appeared meanwhile. A stored value is never replaced, even a blank one or one a person
+set; then the community stays paused and the step fails with `still paused: moderationContact` (the owner names a contact
+in Settings > Privacy, then run the top-up again).
+
+**Three things it will not do for you.** (0) *Video runs only on the fake runner.* The global flag `video.analysis.runner`
+must read `fake` (its default); on any other value (`batch`, `rfdetr`) the step says `skipped: the video runner is ...` and
+starts nothing, so a top-up never starts a real, metered job on a placeholder file. (1) *Video needs the academy's AI on.* The analysis gate asks the academy's own
 AI switch with the current notice accepted (Settings > AI); the top-up never flips it, so on an academy with AI off the
 step says `skipped: Academorix AI is off for this academy`. Switch it on as the owner, then run the top-up again.
 (2) *Flags.* `community` and `video.analysis` are on in staging by default; where they are off the step says so and
 does nothing. The price catalogue (version 1 is an operator's import; the prices are the owner's) and the providers'
 wording (the rows exist from the migrations; filling them would update them) are left to Ops.
+
+**Reading the result.** The run record says `succeeded` when every step ran; `topup.coverage` can still fail the script
+(exit 1) because a top-up table is empty, for example an academy whose Academorix AI is off (video skipped) or whose
+`community` or `video.analysis` flag is off. Read the step lines, not the exit status alone. When a step throws (only
+`topup.tenants`, when no demo academy exists, or a service call that fails), the stored error ends with the hint to **run
+the top-up again** (`seed-env.sh <env> --top-up`, it adds only what is missing), naming the step and its reason; it never
+says to run `seed`, because a top-up creates no academy.
+
+**Registered in the seed's service list.** `video-analysis` is now one of the services of the demo world (`SERVICES`,
+`tenancy/demo-run.ts`), so its tenant-scoped, seed-policy-guarded `purgeSample` and `purgeReviewTenant` also run on the
+"remove sample data" and App Store review refresh paths, and `purgeAll` on `--reset` (the reset guard is unchanged); none
+of them is on the top-up path.
 
 **See the result:** the printed step lines; `GET /ops/seed-demo/runs/<runId>` (same key header) for the stored result;
 sign in as `reem@elite.academy` (console: Community, the moderation queue, Video, Ops > Website for the promotions

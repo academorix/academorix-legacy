@@ -16,7 +16,13 @@ import {
   STEP_STALE_MINUTES,
 } from "./demo-run-store";
 import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
-import { recoverLostStep, runChainStep, STEP_RETRIES, type DemoStepRunner } from "./demo-ops";
+import {
+  failedRunHint,
+  recoverLostStep,
+  runChainStep,
+  STEP_RETRIES,
+  type DemoStepRunner,
+} from "./demo-ops";
 import type { DemoSeedRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -144,6 +150,36 @@ describe("getRun / finishRun", () => {
     expect(stored?.result?.coverage.rows).toBe(42);
     expect(stored?.requestedAt).toBe(r.requestedAt);
     expect(stored?.startedAt).toBe(claimed.startedAt);
+  });
+
+  it("a top-up run is stored and read back (migration 51 widens the mode CHECK to 'top-up')", async () => {
+    const { r, q } = await queue("top-up");
+    expect(q.queued).toBe(true);
+    const claimed = (await claimRun(r.runId))!;
+    expect(claimed.mode).toBe("top-up");
+    await finishRun({
+      ...claimed,
+      status: "succeeded",
+      finishedAt: new Date().toISOString(),
+      result: {
+        mode: "top-up",
+        purge: null,
+        tenants: [],
+        users: 0,
+        passwordAccounts: 0,
+        steps: [{ name: "topup.tenants", ok: true, detail: "3 academies" }],
+        coverage: { tables: 1, withRows: 1, rows: 4, empty: [], unreadable: [] },
+      },
+    });
+    const stored = await getRun(r.runId);
+    expect(stored?.mode).toBe("top-up");
+    expect(stored?.status).toBe("succeeded");
+    expect(stored?.result?.mode).toBe("top-up");
+    // The modes the CHECK still refuses stay refused.
+    const bad = rec();
+    bad.mode = "wipe" as DemoRunMode;
+    ids.push(bad.runId);
+    await expect(queueRun(bad)).rejects.toThrow();
   });
 
   it("a failed run keeps a short, actionable error", async () => {
@@ -438,6 +474,21 @@ describe("the step chain", () => {
     const failed = await getRun(second.r.runId);
     expect(failed?.status).toBe("failed");
     expect(failed?.error).toContain("step b:");
+  });
+
+  it("a failed top-up step tells the operator to run the top-up again, not `seed`", async () => {
+    const { r } = await queue("top-up");
+    const { runner } = fakeSteps("b");
+    const outbox: DemoSeedRequestedV1[] = [{ ...first(r.runId), mode: "top-up" }];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("failed");
+    expect(stored?.error).toContain("step b: boom");
+    expect(stored?.error).toContain("run the top-up again");
+    expect(stored?.error).not.toContain("run `seed`");
+    expect(failedRunHint("seed", "b")).toContain("run `seed`");
+    expect(failedRunHint("review", "b")).toContain("run `review` again");
   });
 
   it("a failing step fails the run, naming the step, and the chain stops", async () => {

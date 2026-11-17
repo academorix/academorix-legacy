@@ -7,7 +7,7 @@ import type { DemoSeedContext } from "./demo-world-context";
  * The demo top-up of match video analysis (coaching/video-analysis; lib/seed/top-up.ts): ONE
  * analysed match per academy that has a played fixture of its own team, run end to end through the
  * service's own endpoints as the team's head coach (or the academy owner): create the match, ask for
- * the signed upload, put a tiny placeholder file in each part (zero bytes, NOT footage: nothing of a
+ * the signed upload, put a tiny placeholder file in each part (2048 zero bytes, NOT footage: nothing of a
  * match, a person or a frame exists anywhere), mark it uploaded. The service's local fake runner then
  * answers with its canned result (`VIDEO_FAKE_RESULT_V1`: tracks, events, metrics), so the match ends
  * in review exactly as a real one would, with identities suggested only among consented athletes.
@@ -17,9 +17,11 @@ import type { DemoSeedContext } from "./demo-world-context";
  *     in staging by default), where Academorix AI is off for it (the analysis gate asks the academy's
  *     own AI switch and accepted notice, which the top-up never flips: the owner does, in Settings > AI,
  *     then the top-up is run again), or where no fixture of its own team has been played;
- *   - skipped where that fixture already has a match past the upload (a rerun does nothing); a match
- *     left waiting for its upload or its analysis is carried on;
- *   - never deletes, never updates a finished match.
+ *   - skipped where the global runner flag `video.analysis.runner` is not "fake" (never a real,
+ *     metered job on a placeholder);
+ *   - skipped, per academy, where the academy already holds any match or analysis run (a rerun does
+ *     nothing, and a coach's own match is never adopted or joined by a second one);
+ *   - never deletes, never updates a match.
  */
 
 const PLACEHOLDER_BYTES = 2048;
@@ -33,9 +35,28 @@ export async function seedVideoTopUp(ctx: DemoSeedContext): Promise<string> {
   const flag = await config.capabilityFlag({ key: "video.analysis" }, owner);
   if (!flag.on)
     return "skipped: match video analysis is off for this academy (flag `video.analysis`; on in staging by default)";
+  // Never a metered job: only the local fake runner answers a top-up match (the global flag
+  // `video.analysis.runner`, "fake" by default; "batch" would start a real GPU job on a placeholder).
+  const runner = (
+    await config.capabilityText({ key: "video.analysis.runner" }, owner)
+  ).value.trim();
+  if (runner !== "fake")
+    return `skipped: the video runner is "${runner.slice(0, 20) || "unset"}", not "fake" (flag \`video.analysis.runner\`); the top-up never starts a real, metered job: set it to "fake" for the run, then back`;
   const avail = await ai.availability(owner);
   if (!avail.on)
     return `skipped: Academorix AI is off for this academy (${avail.reason ?? "off"}); the owner switches it on in Settings > AI, then run the top-up again`;
+
+  // Per academy: any match this academy already has (finished, waiting for its upload or analysis, a
+  // coach's own) leaves video alone: the top-up adds none beside it and never adopts one.
+  const have = new Map(
+    (await video_analysis.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+      t.table,
+      t.rows,
+    ]),
+  );
+  const matches = have.get("video_matches") ?? 0;
+  if (matches > 0 || (have.get("video_jobs") ?? 0) > 0)
+    return `skipped: the academy already holds ${matches} video match(es) or analysis runs; the top-up adds none beside them and never adopts one`;
 
   // The first played fixture of our own team, oldest first.
   const { competitions } = await competition.competitions({}, owner);
@@ -63,10 +84,6 @@ export async function seedVideoTopUp(ctx: DemoSeedContext): Promise<string> {
     team && headEmail && ctx.userId(headEmail)
       ? ctx.as(headEmail, [["head_coach", team.scopePath]])
       : owner;
-
-  const prior = (await video_analysis.videoMatches({ fixtureId: fixture.id }, as)).matches[0];
-  if (prior && prior.status !== "awaiting_upload")
-    return `skipped: the fixture already has a match run (${prior.status})`;
 
   let match = await video_analysis.createVideoMatch(
     { idempotencyKey: ctx.key("video", "match", fixture.id), fixtureId: fixture.id },

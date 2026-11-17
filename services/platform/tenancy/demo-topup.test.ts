@@ -12,6 +12,7 @@ import {
   people,
   safety,
   scheduling,
+  settings,
   structure,
   tenancy,
   video_analysis,
@@ -32,6 +33,7 @@ import {
 import {
   COMMUNITY_CAST,
   COMMUNITY_FOLLOWS,
+  COMMUNITY_MODERATION_CONTACT,
   COMMUNITY_OWN_BODIES,
   COMMUNITY_POSTS,
   HELD_COMMENT_BODY,
@@ -403,7 +405,7 @@ describe("top-up: one run over a seeded demo world", () => {
     expect(topUp2).toEqual(topUp1);
     expect(detail(r2, "topup.community.elite")).toMatch(/^already topped up/);
     expect(detail(r2, "topup.video.elite")).toMatch(
-      /^skipped: the fixture already has a match run/,
+      /^skipped: the academy already holds 1 video match\(es\)/,
     );
     expect(detail(r2, "topup.website")).toMatch(/^0 promotions added/);
   });
@@ -451,6 +453,43 @@ describe("top-up: one run over a seeded demo world", () => {
       /^skipped: the community already holds posts of its own/,
     );
     expect((await topUpRows()).get("community.posts")).toBe(before);
+  }, 120_000);
+
+  it("the moderation contact is set once, as a new value, and a rerun leaves it as it is", async () => {
+    const stored = await settings.effectiveValue(
+      { key: "community.moderationContact", scope: "tenant" },
+      { authData: owner },
+    );
+    expect(stored.value).toBe(COMMUNITY_MODERATION_CONTACT);
+    // One write by the first run (version 1); the second run found it and did not write again.
+    expect(stored.rowVersion).toBe(1);
+  });
+
+  it("video: a runner other than the fake one starts nothing (never a metered job)", async () => {
+    const setRunner = (value: string | null) =>
+      config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "global",
+          key: "video.analysis.runner",
+          value,
+          reason: "demo top-up test",
+        },
+        { authData: operator },
+      );
+    const before = (await topUpRows()).get("video-analysis.video_jobs");
+    await setRunner("batch");
+    try {
+      let state = await runTopUpStep("topup.tenants", null, { demoTenants });
+      state = await runTopUpStep("topup.video.elite", state, { demoTenants });
+      expect(state.steps.at(-1)).toMatchObject({ name: "topup.video.elite", ok: true });
+      expect(state.steps.at(-1)!.detail).toMatch(
+        /^skipped: the video runner is "batch", not "fake"/,
+      );
+    } finally {
+      await setRunner(null);
+    }
+    expect((await topUpRows()).get("video-analysis.video_jobs")).toBe(before);
   }, 120_000);
 
   it("the website's own part is added once, whatever is run", async () => {

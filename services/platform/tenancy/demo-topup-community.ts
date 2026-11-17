@@ -55,17 +55,26 @@ async function readyOrWhy(ctx: DemoSeedContext): Promise<string | null> {
   const owner = ctx.owner;
   let home = await community.communityHome(owner);
   if (home.paused.includes("moderationContact")) {
-    // The academy has named nobody to moderate: name the demo's contact (a new settings value; the
-    // setting has never been saved, so nothing is overwritten).
-    await settings.putValue(
-      {
-        idempotencyKey: ctx.key("community", "moderation-contact"),
-        scope: "tenant",
-        key: "community.moderationContact",
-        value: COMMUNITY_MODERATION_CONTACT,
-      },
+    // The academy has named nobody to moderate. Name the demo's contact ONLY when no value is stored
+    // at all (`rowVersion` 0: no row, or a row a person reset): a stored value, even a blank one or
+    // one a person set, is never overwritten. `expectedVersion: 0` makes the write itself insert-only
+    // (the settings write checks it under the row lock and answers `aborted` if a row appeared since).
+    const stored = await settings.effectiveValue(
+      { key: "community.moderationContact", scope: "tenant" },
       owner,
     );
+    if (!stored.overridden && stored.rowVersion === 0) {
+      await settings.putValue(
+        {
+          idempotencyKey: ctx.key("community", "moderation-contact"),
+          scope: "tenant",
+          key: "community.moderationContact",
+          value: COMMUNITY_MODERATION_CONTACT,
+          expectedVersion: 0,
+        },
+        owner,
+      );
+    }
   }
   const until = Date.now() + SETTLE_MS;
   while (home.paused.length > 0 && Date.now() < until) {

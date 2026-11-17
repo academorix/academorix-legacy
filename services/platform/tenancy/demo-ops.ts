@@ -348,6 +348,14 @@ const demoSteps: DemoStepRunner = {
   },
 };
 
+/** What the operator does next after a failed step (the run's stored error ends with it). */
+export function failedRunHint(mode: DemoRunMode, step: string): string {
+  if (mode === "review") return " — run `review` again: it resumes at this step";
+  if (mode === "top-up")
+    return ` — run the top-up again (\`seed-env.sh <env> --top-up\`): it adds only what is missing; fix the reason above first (step ${step})`;
+  return " — run `seed` (no reset) to finish";
+}
+
 /**
  * One delivery: run step `msg.step` (0 when absent) of the run, then publish the next step — or,
  * after the last, record the result. Each step is one bounded unit (≈ 2 min at most), so a
@@ -385,12 +393,9 @@ export async function runChainStep(
       ...run,
       status: "failed",
       finishedAt: new Date().toISOString(),
-      // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts).
-      error:
-        `step ${name}: ${errorMsg}` +
-        (msg.mode === "review"
-          ? " — run `review` again: it resumes at this step"
-          : " — run `seed` (no reset) to finish"),
+      // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts); a failed
+      // top-up is only run again (it never builds an academy: `seed` is not the way to finish it).
+      error: `step ${name}: ${errorMsg}` + failedRunHint(msg.mode, name),
     });
   };
   let out: { state: DemoRunState; result: DemoRunResult | null };

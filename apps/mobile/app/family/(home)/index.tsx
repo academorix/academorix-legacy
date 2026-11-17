@@ -10,6 +10,7 @@ import { DocumentExpiryEntry } from "@/components/care/document-expiry-entry";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
+import { HomePoster, soonestNext } from "@/components/family/home-poster";
 import { InvoiceBanner } from "@/components/family/invoice-banner";
 import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
@@ -18,12 +19,19 @@ import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
 import { MedicalCardPromptEntry } from "@/components/safety/medical-card-prompt";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
+import { primarySportKey } from "@/lib/sport-theme";
 
-/** F1 — the screen a family lives on: children, what's next, what's due, what's new. */
+/**
+ * F1: the screen a family lives on: a poster for what is next, the stories row, the children,
+ * what's due, what's new. Blocks arrive in order; with no session coming, a tone pool in the
+ * first child's programme sits behind the top instead of the poster.
+ */
 export default function FamilyHome() {
   const { t } = useI18n();
   const { me } = useSignedIn();
@@ -45,14 +53,27 @@ export default function FamilyHome() {
             rsvpOpen(c.nextEvent.event) &&
             c.nextEvent.mine.some((r) => r.status === "pending"),
         )?.athlete.id;
+        const posterChild = soonestNext(d.children);
+        const firstSport = d.children[0] ? primarySportKey(d.children[0].enrollments) : null;
         return (
           <Screen
             testID="home.content"
             onRefresh={() => Promise.all([q.refetch(), news.refetch()])}
           >
-            <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
+            {posterChild ? null : <ToneGlow programme={firstSport} testID="home.glow" />}
+            <Rise index={0}>
+              <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
+            </Rise>
+            {posterChild ? (
+              <HomePoster
+                index={1}
+                child={posterChild}
+                family={d.children}
+                withAction={primaryChild === undefined}
+              />
+            ) : null}
             <FirstRunChecklist />
-            <CommunityStrip />
+            <CommunityStrip index={2} />
 
             {d.children.length === 0 ? (
               <Empty
@@ -61,25 +82,27 @@ export default function FamilyHome() {
                 description={t("mobile.family.noChildren.description")}
               />
             ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={single ? undefined : cardWidth + 12}
-                decelerationRate="fast"
-                className="-mx-4"
-                contentContainerClassName="gap-3 px-4"
-              >
-                {d.children.map((c) => (
-                  <ChildCard key={c.athlete.id} child={c} width={cardWidth} />
-                ))}
-              </ScrollView>
+              <Rise index={3}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={single ? undefined : cardWidth + 12}
+                  decelerationRate="fast"
+                  className="-mx-4"
+                  contentContainerClassName="gap-3 px-4"
+                >
+                  {d.children.map((c) => (
+                    <ChildCard key={c.athlete.id} child={c} width={cardWidth} />
+                  ))}
+                </ScrollView>
+              </Rise>
             )}
 
             {/* Tablets (width ≥ 600): AI + actions at the start, next up + news at the end.
                 Phones: the two groups stack in this exact order, as before. */}
             <TwoColumn
               start={
-                <>
+                <Rise index={4} className="gap-6">
                   {/* Academorix AI — drafts the weekly summary from the family's own children. */}
                   {d.children.length ? (
                     <AiCard
@@ -113,10 +136,10 @@ export default function FamilyHome() {
                   <MedicalCardPromptEntry />
 
                   <FamilySafetyEntry />
-                </>
+                </Rise>
               }
               end={
-                <>
+                <Rise index={5} className="gap-6">
                   {d.children.map((c) =>
                     c.nextEvent ? (
                       <Section
@@ -148,7 +171,7 @@ export default function FamilyHome() {
                       <AnnouncementPreview announcement={announcement} />
                     </Section>
                   ) : null}
-                </>
+                </Rise>
               }
             />
           </Screen>

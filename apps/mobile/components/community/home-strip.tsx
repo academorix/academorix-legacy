@@ -1,9 +1,11 @@
 import { useCommunityHome, useCommunityStories, useLiveSessions } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Radio } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 
@@ -13,9 +15,10 @@ import { communityNativeReady } from "@/lib/community-native";
 /**
  * A compact Community strip for each Home: the title with "See all", the stories rail and a
  * "Live now" pill while a session is on. Offered only while the `community` module is on; hidden
- * entirely when there is nothing to show and nothing to post.
+ * entirely when there is nothing to show and nothing to post. Given an `index` it arrives in order
+ * with the rest of its screen (`Rise`); it is hidden as a whole, so no empty slot is left behind.
  */
-export function CommunityStrip() {
+export function CommunityStrip({ index }: { index?: number } = {}) {
   const { t } = useI18n();
   const on = useModuleOn("community");
   const home = useCommunityHome(on);
@@ -25,18 +28,18 @@ export function CommunityStrip() {
   if (!on || !communityNativeReady() || !home.data) return null;
   const canPost = home.data.postPaths.length > 0;
   const live = sessions.data?.sessions.find((s) => s.state === "live");
-  return (
+  const strip = (
     <View className="gap-1" testID="community.strip">
       <View className="flex-row items-center gap-2">
         <Text className="flex-1 font-heading-semibold text-lg text-foreground">
           {t("mobile.community.title")}
         </Text>
         {live ? (
-          <Pressable
+          <PressableScale
             testID="community.strip.live"
             accessibilityRole="button"
             accessibilityLabel={t("mobile.community.live.nowLabel")}
-            hitSlop={6}
+            hitSlop={8}
             onPress={() => router.push("/community/live")}
             className="flex-row items-center gap-1 rounded-full bg-danger px-2.5 py-1"
           >
@@ -44,9 +47,9 @@ export function CommunityStrip() {
             <Text className="font-body-bold text-xs uppercase text-white">
               {t("mobile.community.live.now")}
             </Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
-        <Pressable
+        <PressableScale
           testID="community.strip.seeAll"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.community.strip.seeAll")}
@@ -56,11 +59,12 @@ export function CommunityStrip() {
           <Text className="font-body-semibold text-sm text-link">
             {t("mobile.community.strip.seeAll")}
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
       <View className="-mx-4">
         <StoryTray groups={stories.data ?? []} canPost={canPost} />
       </View>
     </View>
   );
+  return index === undefined ? strip : <Rise index={index}>{strip}</Rise>;
 }

@@ -81,7 +81,7 @@
 | `/family/payments` | Family, Invoices, MyCases, MyOrders, Wallet | — | — |
 | `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/family/schedule` | Events, Family | — | — |
-| `/family` | Announcements, AssistantAvailability, CommunityHome, CommunityStories, Family, FamilyEnrollment, FamilySafety, LiveSessions, LogoUrl, MedicalCardPrompts, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary, PostponeMedicalCardPrompt | — | — |
+| `/family` | Announcements, AssistantAvailability, CommunityHome, CommunityStories, Family, FamilyEnrollment, FamilySafety, LiveSessions, LogoUrl, MedicalCardPrompts, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary, PostponeMedicalCardPrompt, StaffPhoto | — | — |
 | `/find-academy` | BootstrapConfig | — | — |
 | `/footbar/connect/[athleteId]` | FootbarStatus | wearables | ConfirmFootbarConnect, ConnectFootbar |
 | `/footbar/session/[id]` | WearableSession | wearables | — |
@@ -124,7 +124,7 @@
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | ActOnNotification, AiHintPress, AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | MarkNotifications |
 | `/official-photo` | FileUpload, MyStaffPhoto | — | SubmitMyStaffPhoto |
-| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
+| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/packs` | BuyPack, Family, PackCatalogue | — | — |

@@ -1,9 +1,9 @@
-QUEUE: 4 ready steps
+QUEUE: 3 ready steps
 
 ## READY QUEUE (owner's working rule: keep busy, never wait for a check; a check's findings become item 1, a BLOCK is fixed first; at most three steps without a check answer, then own tests / type and lint errors / boundary crossings of the map in my area / documentation)
 1. **Check findings** (the request filed at `286e51a0b` is in the queue after video-day1, mobile-revamp, oversight, venue-build, sites-revamp, encore-gen): fix a BLOCK first, anything else in order.
 2. DONE (see the section "Boundary crossings of the proposed product map in my area" below).
-3. `box-heavy -- pnpm --filter @academorix/backend typecheck > file 2>&1` after the eight splits and the key renames: expect only the five known base errors, none in a moved service.
+3. DONE (backend typecheck after the eight splits and the key renames: the same 5 known base errors, none in a moved service).
 4. DONE (inventory refreshed after the twelve moves: endpoints 1970, topics 121, subscriptions 260, cron jobs 87, databases 41, secrets 99, migrations 371, all identical to the start; tests outside `__tests__` 777 -> 691).
 6. Contract headers (`// Academorix file contract:` with Purpose, Boundary, Runtime, Governing contract) on the hand-written files kept at the root of the eight services I may touch (wallet, forms, onboarding, verification, ocr, person-registry, webhooks, wearables): `wire.ts`, `entities.ts` and the signature-type files; a `//` header is not a doc comment, so the typed client must stay byte-identical (gate: `wave-snapshot` client before/after, `gen-service --all --check`, `unit-check` headers rule). NOT in the four carve-out services.
 5. Maps for the 13 services without one (people, scheduling, safety, development, assistant, commerce, ai, audit, identity, notifications, settings, tenancy, and the unmapped rest): try the map workflow (proposer + reviewer, 4 to 6 at a time); where no second agent is available, draft with `pnpm units:propose-map` and review as the lane lead, labelled in `reviewed`. Not before encore-gen converts them; useful now only to have them ready.

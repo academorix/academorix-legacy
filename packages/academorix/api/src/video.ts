@@ -25,6 +25,32 @@ export interface VideoJobView {
   finishedAt: Iso | null;
 }
 
+/** One event on the review timeline. */
+export interface VideoEventView {
+  id: string;
+  kind: "sprint" | "pass" | "shot" | "possession" | "press";
+  tMs: number;
+  /** A track of our side, or null (team level): never an athlete. */
+  trackId: string | null;
+  xM: number;
+  yM: number;
+  /** 1 for an event a coach added or corrected. */
+  confidence: number;
+  source: "detected" | "coach_corrected" | "coach_added";
+  editedAt: Iso | null;
+}
+
+/** A match's events and what a coach may tie them to. */
+export interface VideoEventsView {
+  matchId: Id<"videoMatch">;
+  durationS: number | null;
+  pitch: { lengthM: number; widthM: number } | null;
+  tracks: readonly { trackId: string; shirtNumber: number | null }[];
+  events: readonly VideoEventView[];
+  /** Edits are accepted only while the match waits for review. */
+  editable: boolean;
+}
+
 export interface VideoMatchView {
   id: Id<"videoMatch">;
   fixtureId: Id<"fixture">;
@@ -192,6 +218,35 @@ export interface VideoAnalysisApi {
   /** Every part is up: the analysis starts (the local fake runner before the video DPIA). */
   matchUploaded(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   matchIdentities(id: Id<"videoMatch">): Promise<VideoIdentities>;
+  /** The review timeline: events and the tracks they may name. */
+  videoEvents(id: Id<"videoMatch">): Promise<VideoEventsView>;
+  /** Add an event the run missed (review only). */
+  addVideoEvent(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      kind: VideoEventView["kind"];
+      tMs: number;
+      trackId?: string | null;
+      xM: number;
+      yM: number;
+    },
+  ): Promise<VideoEventView>;
+  /** Correct an event's kind, time, track or position (review only). */
+  updateVideoEvent(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      eventId: string;
+      kind?: VideoEventView["kind"];
+      tMs?: number;
+      trackId?: string | null;
+      xM?: number;
+      yM?: number;
+    },
+  ): Promise<VideoEventView>;
+  /** Remove an event that was not real (review only). */
+  removeVideoEvent(
+    input: Idempotent & { id: Id<"videoMatch">; eventId: string },
+  ): Promise<{ ok: boolean }>;
   setTrackIdentity(
     input: Idempotent & {
       id: Id<"videoMatch">;

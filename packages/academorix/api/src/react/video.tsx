@@ -18,6 +18,7 @@ export const videoKeys = {
   matches: (fixtureId: string) => ["video", "matches", fixtureId] as const,
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
+  events: (id: string) => ["video", "events", id] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
   moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
@@ -74,6 +75,16 @@ export const useMatchIdentities = (id: Id<"videoMatch"> | undefined, enabled = t
   });
 };
 
+/** The review timeline: a match's events and the tracks they may name. */
+export const useVideoEvents = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.events(id ?? ""),
+    queryFn: () => api.videoEvents(id!),
+    enabled: enabled && !!id,
+  });
+};
+
 /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
 export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = true) => {
   const api = useApi();
@@ -122,6 +133,9 @@ function useVideoWrite<
     | "setTrackIdentity"
     | "approveMatch"
     | "retryMatchAnalysis"
+    | "addVideoEvent"
+    | "updateVideoEvent"
+    | "removeVideoEvent"
     | "deleteVideoMatch"
     | "setMatchCalibration"
     | "openMomentInStudio",
@@ -139,6 +153,10 @@ export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
 export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
+/** Timeline edits (review only): add, correct and remove an event. */
+export const useAddVideoEvent = () => useVideoWrite("addVideoEvent");
+export const useUpdateVideoEvent = () => useVideoWrite("updateVideoEvent");
+export const useRemoveVideoEvent = () => useVideoWrite("removeVideoEvent");
 /** "Try again" on a failed analysis. */
 export const useRetryMatchAnalysis = () => useVideoWrite("retryMatchAnalysis");
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");

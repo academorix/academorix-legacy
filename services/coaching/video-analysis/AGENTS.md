@@ -70,6 +70,12 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   event links only for our side's tracks (`isOurs`); opponents, referees and unsided tracks keep
   none (DPIA section 6). On `approveMatch`, every track of ours not linked to a consented athlete
   becomes "excluded" (`excludeUnlinked`): no number, no suggestion, no metrics.
+- **The review timeline** (`events-api.ts`, migration 9). Only while the match is `review`, only the fixture's coach: list, add,
+  correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
+  tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and
+  `source` `coach_corrected` / `coach_added` (`detected` otherwise) with `edited_by` / `edited_at`; each change is audited with the
+  event's kind and time only (`video_event.added|corrected|removed`). At most 3000 events per match. A retry replaces every event,
+  edits included. Tests: `events.test.ts`.
 - **A failed analysis and its retry.** Match states: `awaiting_upload` → `processing` → `review` → `approved`, or `failed`
   (a failed job moves a `processing` match to `failed`: runner error, invalid result, timeout, lost callback, GPU stack refusal).
   The coach is told once per job (`video_analysis_failed`: "Video analysis not finished" / "The analysis could not finish. Open the
@@ -163,7 +169,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | --- | --- | --- | --- | --- |
 | Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real S3 bucket in me-central-1, SSE-S3, presigned links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
-| Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
+| Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec; one row per try, at most three per match) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only; the error code is never in a notice |
 | Analysis notices to the coach (match id and fixture id in the inbox row's data; kind-only title and body) | `services/platform/notifications` (written through `notifications.emitIntents`; nothing stored here) | internal | the coach who started the job only | no child, team, opponent, count or error text; in-app (ready) or in-app + push (failed) |

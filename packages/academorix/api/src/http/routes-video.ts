@@ -5,6 +5,8 @@
 import type { AcademorixClient } from "../client";
 import type {
   VideoCalibration,
+  VideoEventsView,
+  VideoEventView,
   VideoIdentities,
   VideoIdentityView,
   VideoMatchView,
@@ -98,6 +100,51 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
     impl: (c) => (i) =>
       wire<VideoMatchView>(
         c.enc.video_analysis.approveMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  videoEvents: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/events",
+    impl: (c) => (id) => wire<VideoEventsView>(c.enc.video_analysis.videoEvents(id)),
+  },
+  addVideoEvent: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/events",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.addVideoEvent(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          tMs: i.tMs,
+          trackId: i.trackId,
+          xM: i.xM,
+          yM: i.yM,
+        }),
+      ),
+  },
+  updateVideoEvent: {
+    service: "video-analysis",
+    endpoint: "PATCH /video/matches/:id/events/:eventId",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.updateVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          tMs: i.tMs,
+          trackId: i.trackId,
+          xM: i.xM,
+          yM: i.yM,
+        }),
+      ),
+  },
+  removeVideoEvent: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id/events/:eventId",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.removeVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
       ),
   },
   deleteVideoMatch: {

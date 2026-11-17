@@ -541,6 +541,9 @@ export async function ingestResult(
         xM: e.xM,
         yM: e.yM,
         confidence: e.confidence,
+        source: "detected",
+        editedBy: null,
+        editedAt: null,
       });
     // Heat maps are per-player numbers: our side's tracks only, like the metrics below.
     for (const h of heatmaps.filter((y) => oursIds.has(y.trackId)))

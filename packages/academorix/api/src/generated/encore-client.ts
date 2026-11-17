@@ -17676,6 +17676,59 @@ export namespace video_analysis {
         } | null
     }
 
+    /**
+     * One event on the review timeline (a coach may correct, remove or add events in review).
+     */
+    export interface VideoEventWire {
+        id: string
+        /**
+         * sprint | pass | shot | possession | press
+         */
+        kind: string
+
+        tMs: number
+        /**
+         * A track of our side, or null (team level). Never an athlete id.
+         */
+        trackId: string | null
+
+        xM: number
+        yM: number
+        /**
+         * 1 for an event a coach added or corrected.
+         */
+        confidence: number
+
+        /**
+         * detected | coach_corrected | coach_added
+         */
+        source: string
+
+        editedAt: string | null
+    }
+
+    export interface VideoEventsWire {
+        matchId: string
+        durationS: number | null
+        pitch: {
+            lengthM: number
+            widthM: number
+        } | null
+        /**
+         * Our side's tracks an event may be tied to.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+        }[]
+
+        events: VideoEventWire[]
+        /**
+         * Whether the match is in review (the only state that accepts edits).
+         */
+        editable: boolean
+    }
+
     export interface VideoHeatmapWire {
         cols: number
         rows: number
@@ -17911,6 +17964,7 @@ export namespace video_analysis {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addVideoEvent = this.addVideoEvent.bind(this)
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.assessTrialVideo = this.assessTrialVideo.bind(this)
@@ -17934,6 +17988,7 @@ export namespace video_analysis {
             this.playHighlight = this.playHighlight.bind(this)
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
+            this.removeVideoEvent = this.removeVideoEvent.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
@@ -17952,10 +18007,42 @@ export namespace video_analysis {
             this.trialVideoSlot = this.trialVideoSlot.bind(this)
             this.trialVideoUploaded = this.trialVideoUploaded.bind(this)
             this.trialistVideo = this.trialistVideo.bind(this)
+            this.updateVideoEvent = this.updateVideoEvent.bind(this)
+            this.videoEvents = this.videoEvents.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
             this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
+        }
+
+        /**
+         * Add an event the run missed.
+         */
+        public async addVideoEvent(id: string, params: {
+    idempotencyKey: string
+    kind: string
+    tMs: number
+    trackId?: string | null
+    xM: number
+    yM: number
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:    params.kind,
+                tMs:     params.tMs,
+                trackId: params.trackId,
+                xM:      params.xM,
+                yM:      params.yM,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoEventWire
         }
 
         /**
@@ -18320,6 +18407,26 @@ export namespace video_analysis {
         }
 
         /**
+         * Remove an event that was not real.
+         */
+        public async removeVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
          * A signed multipart upload into the private `match_video` slot (bytes never pass our API).
          */
         public async requestMatchUpload(id: string, params: {
@@ -18649,6 +18756,45 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/trials/trialist`, undefined, {query})
             return await resp.json() as TrialistLookupWire
+        }
+
+        /**
+         * Correct an event: its kind, time, track or position. At least one field.
+         */
+        public async updateVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+    kind?: string
+    tMs?: number
+    trackId?: string | null
+    xM?: number
+    yM?: number
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:    params.kind,
+                tMs:     params.tMs,
+                trackId: params.trackId,
+                xM:      params.xM,
+                yM:      params.yM,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoEventWire
+        }
+
+        /**
+         * A match's events for the review timeline (any state the coach can read; edits need `review`).
+         */
+        public async videoEvents(id: string): Promise<VideoEventsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/events`)
+            return await resp.json() as VideoEventsWire
         }
 
         public async videoMatch(id: string): Promise<VideoMatchWire> {

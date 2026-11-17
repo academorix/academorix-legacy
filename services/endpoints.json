@@ -810,6 +810,13 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
+  "people.heldInviteCount": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/invites/held-count",
+    "resource": "invites"
+  },
   "people.importAthletes": {
     "expose": true,
     "auth": true,

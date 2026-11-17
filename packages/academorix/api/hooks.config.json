@@ -137,7 +137,14 @@
     "invites": {
       "resources": ["invites"],
       "legacyInvalidates": ["admin", "audit"],
-      "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
+      "endpoints": {
+        "people.familiesToChase": { "hooks": [{ "gate": true }] },
+        "people.heldInviteCount": {
+          "hooks": [
+            { "name": "useHeldInviteCount", "key": ["invites", "held-count"], "gate": true }
+          ]
+        }
+      }
     },
     "regions": {
       "resources": ["regions"],

@@ -787,6 +787,13 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /people/invites/held-count` (people.heldInviteCount) */
+    heldInviteCount: {
+      resource: "invites",
+      op: "list",
+      method: "GET",
+      key: ["invites", "held-count"],
+    },
     /** `PUT /people/invites/:id/resend` (people.resendFamilyInvite) */
     resendFamilyInvite: {
       resource: "invites",
@@ -2521,6 +2528,7 @@ export const endpointKeys = {
   },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
+    heldInviteCount: () => endpointKey(endpointSpecs.invites.heldInviteCount),
   },
   medical: {
     medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),

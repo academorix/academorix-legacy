@@ -1,7 +1,32 @@
 # Hooks: the domains still hand-written (F15, 2026-11-16)
 
-Status: proposal for the build lane to agree with the app lanes. Nothing here converts a domain. Every app lane
-imports these hooks, so each domain below is agreed with them first, then moved in its own pull request.
+Status: proposal for the build lane to agree with the app lanes. Every app lane imports these hooks, so each
+domain below is agreed with them first, then moved in its own pull request. Two domains are converted (see
+"Converted so far"); the rest are not.
+
+## Converted so far
+
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2) the first two domains moved. The proof for both:
+`pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
+and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
+names as seen through `src/react/index.tsx`, identical before and after.
+
+- B1 Held invites (`held-invites.tsx`): `useHeldInviteCount(enabled = true)` is now generated. The registry gained
+  `people.heldInviteCount` (resource `invites`, `GET /people/invites/held-count`), `hooks.config.json` gained the
+  entry in the `invites` domain (name kept, `gate`, `key: ["invites", "held-count"]`), and the hand file re-exports the
+  hook from `generated/hooks/invites.ts`. `heldInviteKeys` stays in the hand file with its literal type. One
+  difference: the generated read's query key is `["invites", "held-count", {}]` (the runtime appends the params).
+  Nothing in `apps` or `packages` matches it exactly; every refresh by the old prefix still reaches it.
+- B2 Workflows (`workflows.tsx`): nothing to generate. All three hooks (`useWorkflowRuns`, `useWorkflowRun`,
+  `useCancelWorkflowRun`) fan out over the notifications and tenancy services, so none is one registry endpoint. They
+  moved unchanged to `src/react/custom/workflows.tsx` (import paths only), and the hand file is
+  `export * from "./custom/workflows"`. The six workflow endpoints are not in the registry and stay out until a
+  service declares a shared resource for them.
+- The action catalogue (`docs/api/actions.json`) was not regenerated: its generator refuses to write while five rows
+  have an unread handler file (the encore-gen conversions moved them). The hooks generator falls back to the registry
+  for a row without a resource, so `gen:hooks:check` is unaffected. Regenerate the catalogue after the inventory.
+- Next in order: B3 (files and avatars; avatars is a composition, so it goes to `custom/`), then B4 (policies:
+  `discardPolicyDraft` has no idempotency key, so keep it hand-written until the service adds one).
 
 ## Where we are
 

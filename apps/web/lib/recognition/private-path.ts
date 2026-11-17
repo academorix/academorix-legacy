@@ -25,23 +25,58 @@ const MAGIC = /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/auth\/magic)\/?(?=[?#]|$)/i
 const dropQueryAndHash = (rest: string) => rest.replace(/[?#][\s\S]*$/, "");
 
 /**
+ * The path as the rule tests it, so a private page cannot count as public by how it is written:
+ * repeated slashes collapse (`//pay/x`), each segment is percent-decoded once (`/%70ay/x`; a
+ * malformed escape keeps the raw segment and is still tested), a decoded slash (`%2F`) splits the
+ * segment, and `.` and `..` segments are resolved (`/./pay/x`, `/a/../pay/x`). The query and hash
+ * are carried over untouched; a trailing slash is kept. Paths are case-sensitive in Next, so
+ * `/PAY/x` is a 404 there; it is matched case-insensitively anyway (the `i` flag), the safe side.
+ * A path that needs none of this comes out unchanged.
+ */
+function normalisePath(path: string): string {
+  const cut = path.search(/[?#]/);
+  const head = cut === -1 ? path : path.slice(0, cut);
+  const tail = cut === -1 ? "" : path.slice(cut);
+  const out: string[] = [];
+  for (const raw of head.split("/")) {
+    let decoded = raw;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      /* a malformed escape: the raw segment is tested as it is */
+    }
+    for (const seg of decoded.split("/")) {
+      if (seg === "" || seg === ".") continue;
+      if (seg === "..") out.pop();
+      else out.push(seg);
+    }
+  }
+  const trailing = out.length > 0 && head.endsWith("/") ? "/" : "";
+  return `/${out.join("/")}${trailing}${tail}`;
+}
+
+/**
  * Is this address a private one (a credential in the path, or in the query for `/auth/magic`)?
  * Same patterns as `maskPrivatePath`, so the two can never disagree. A query, a hash, a trailing
- * slash and a language prefix do not change the answer; `/check` (the form, no number) and
- * `/pay` alone are public. The landing loads no destination script (GA4, Meta Pixel, Google Ads,
- * PostHog) while this is true, because those libraries read the real address themselves.
+ * slash, a language prefix, repeated slashes, percent-encoded letters and dot segments do not
+ * change the answer; `/check` (the form, no number) and `/pay` alone are public. The landing
+ * loads no destination script (GA4, Meta Pixel, Google Ads, PostHog) while this is true, because
+ * those libraries read the real address themselves.
  */
 export function isPrivatePath(path: string): boolean {
-  return PRIVATE.test(path) || MAGIC.test(path);
+  const p = normalisePath(path);
+  return PRIVATE.test(p) || MAGIC.test(p);
 }
 
 export function maskPrivatePath(path: string): string {
-  const m = PRIVATE.exec(path);
+  const p = normalisePath(path);
+  const m = PRIVATE.exec(p);
   if (m) {
     const kind = (m[2] ?? "").toLowerCase();
-    return `${m[1] ?? ""}/${kind}/${ROUTES[kind]}${dropQueryAndHash(path.slice(m[0].length))}`;
+    // The part after the token (a trailing slash, a further segment) is kept, re-encoded.
+    return `${m[1] ?? ""}/${kind}/${ROUTES[kind]}${encodeURI(dropQueryAndHash(p.slice(m[0].length)))}`;
   }
-  const g = MAGIC.exec(path);
+  const g = MAGIC.exec(p);
   return g ? (g[1] ?? path) : path;
 }
 

@@ -2674,6 +2674,12 @@ export namespace facilities {
 
     export interface RestoreVenueVersionRequest {
         idempotencyKey: string
+        /**
+         * The draft version the person saw. When given it must still be the current one (else the draft changed
+         * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
+         * published shape (nothing unpublished to lose).
+         */
+        draftVersion?: number
     }
 
     export interface SaveVenueDraftRequest {

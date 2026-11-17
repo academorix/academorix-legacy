@@ -55,19 +55,54 @@ export function parseRelease(
 }
 
 /**
- * Fetched at most hourly (ISR). Any failure (no release yet, the host unreachable) answers
- * `undefined` and the page shows its "coming soon" copy instead of failing to render.
+ * The release manifest as the download host serves it, fetched at most hourly (ISR): the one
+ * request every reader of `/release.json` shares (boundary crossing A3 of
+ * `docs/plans/landing-boundaries-2026-11-17.md`). Any failure answers `undefined`.
  */
-export async function getDesktopRelease(): Promise<DesktopRelease | undefined> {
+export async function getReleaseManifest(): Promise<unknown> {
   try {
     const res = await fetch(DESKTOP_DOWNLOADS.manifest, {
       next: { revalidate: 3600, tags: ["desktop-release"] },
       headers: { accept: "application/json" },
     });
-    return res.ok ? parseRelease(await res.json()) : undefined;
+    return res.ok ? await res.json() : undefined;
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The manifest's date and file sizes: `publishedAt` when it is a date, and each installer's
+ * `size` in bytes by file name when it is a positive number.
+ */
+export function parseReleaseExtras(json: unknown): {
+  publishedAt?: string;
+  sizes: Record<string, number>;
+} {
+  const sizes: Record<string, number> = {};
+  if (typeof json !== "object" || json === null) return { sizes };
+  const { publishedAt, installers } = json as { publishedAt?: unknown; installers?: unknown };
+  if (Array.isArray(installers))
+    for (const raw of installers as unknown[]) {
+      const f = (raw ?? {}) as { name?: unknown; size?: unknown };
+      if (typeof f.name === "string" && typeof f.size === "number" && f.size > 0)
+        sizes[f.name] = f.size;
+    }
+  return {
+    publishedAt:
+      typeof publishedAt === "string" && !Number.isNaN(Date.parse(publishedAt))
+        ? publishedAt
+        : undefined,
+    sizes,
+  };
+}
+
+/**
+ * The newest production release. Any failure (no release yet, the host unreachable) answers
+ * `undefined` and the page shows its "coming soon" copy instead of failing to render.
+ */
+export async function getDesktopRelease(): Promise<DesktopRelease | undefined> {
+  return parseRelease(await getReleaseManifest());
 }
 
 /** The four places Academorix installs from. */

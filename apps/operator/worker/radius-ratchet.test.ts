@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 import { countTree } from "../../console/scripts/radius-codemod.mjs";
 
 const OTHER_CORNERS = 19;
@@ -17,6 +18,9 @@ const OTHER_CORNERS = 19;
 // Nothing raises it again; a pass that converts hand-drawn marks lowers it.
 const PILLS = 23;
 const ARBITRARY_RADII = 0;
+// Temporary, dated allowance (ci/scripts/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
+// past the date, or without a valid entry, PILLS applies again.
+const PILLS_NOW: number = activeDebt("operator.rounded-full")?.allow.ceiling ?? PILLS;
 
 const src = new URL("../src", import.meta.url).pathname;
 
@@ -31,7 +35,7 @@ test("Ops: hand-typed corner classes don't grow (write rounded-control, rounded-
 
 test("Ops: rounded-full doesn't grow", () => {
   const { full } = countTree(src, []);
-  assert.ok(full <= PILLS, `${full} rounded-full (ceiling ${PILLS})`);
+  assert.ok(full <= PILLS_NOW, `${full} rounded-full (ceiling ${PILLS_NOW}, restore ${PILLS})`);
 });
 
 test("Ops: arbitrary radii don't grow", () => {

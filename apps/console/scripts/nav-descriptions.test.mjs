@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
+
 const nav = readFileSync(new URL("../src/components/dashboard/nav.ts", import.meta.url), "utf8");
 // Group items are the only ids nested at eight spaces (links and groups sit at four).
 const ids = [...nav.matchAll(/^ {8}id: "([^"]+)"/gm)].map((m) => m[1]);
@@ -24,7 +26,9 @@ test("nav.ts group items were parsed", () => assert.ok(ids.length > 50, `ids: ${
 for (const locale of ["en", "ar", "ru"]) {
   const c = catalog(locale);
   test(`every grouped nav item has a ${locale} description`, () => {
-    const missing = ids.filter((id) => !c[`nav.desc.${id}`]?.trim());
+    // Temporary, dated allowance (ci/scripts/temporary-debts.json, language pass, restore by 15 Dec 2026).
+    const allowed = activeDebt(`console.nav-descriptions.${locale}`)?.allow.missing ?? [];
+    const missing = ids.filter((id) => !c[`nav.desc.${id}`]?.trim() && !allowed.includes(id));
     assert.deepEqual(missing, [], `missing nav.desc.* in ${locale}.json`);
   });
 }

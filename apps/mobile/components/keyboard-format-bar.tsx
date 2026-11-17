@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Pressable, View, type TextInput } from "react-native";
+import { Pressable, View, type TextInputInstance } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   KeyboardController,
@@ -67,7 +67,7 @@ export function useTextFormat(
   setBody: (v: string) => void,
   onCaret?: (end: number) => void,
 ) {
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<TextInputInstance>(null);
   const sel = useRef<Selection>({ start: body.length, end: body.length });
   // Controlled selection only for the tick after an action, so the caret lands where we put it.
   const [forced, setForced] = useState<Selection | undefined>(undefined);

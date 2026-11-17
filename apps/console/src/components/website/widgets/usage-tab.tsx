@@ -4,7 +4,8 @@ import { Skeleton } from "@heroui/react";
 import { AE } from "country-flag-icons/react/3x2";
 
 import { formatNumber, formatShortDate } from "@/components/dashboard/format";
-import { ErrorState, Kpi, StatusChip, SummaryTable } from "@/components/platform";
+import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
+import { ErrorState, StatusChip, SummaryTable } from "@/components/platform";
 
 import { useWidgetT, type WidgetKey } from "./strings";
 import { isWidgetId } from "./widgets-model";

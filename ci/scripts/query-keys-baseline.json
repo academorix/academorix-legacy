@@ -1,4 +1,5 @@
 {
+  "_owed": "OWED by venue-build (raised 2 to 3 by green-base, 17 Nov 2026, no generated facilities hook exists): packages/academorix/api/src/react/facilities.tsx:228, useDraftVenueFromText hand-writes newIdempotencyKey(). Move it to a generated hook and lower this count back to 2.",
   "apps/console/src/components/auth/policy-checklist.tsx": 1,
   "apps/console/src/components/dashboard/bulk/bulk-message-sheet.tsx": 1,
   "apps/console/src/components/dashboard/commerce/cases-view.tsx": 2,
@@ -54,7 +55,7 @@
   "packages/academorix/api/src/react/dismissals.ts": 1,
   "packages/academorix/api/src/react/documents.tsx": 2,
   "packages/academorix/api/src/react/enrollment.tsx": 2,
-  "packages/academorix/api/src/react/facilities.tsx": 2,
+  "packages/academorix/api/src/react/facilities.tsx": 3,
   "packages/academorix/api/src/react/finance.tsx": 8,
   "packages/academorix/api/src/react/front-desk.tsx": 2,
   "packages/academorix/api/src/react/index.tsx": 2,

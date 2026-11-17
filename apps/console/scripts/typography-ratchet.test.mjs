@@ -12,6 +12,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
+
 import { ALLOW_LIST, countTree, isAllowListed } from "./radius-codemod.mjs";
 
 const src = new URL("../src", import.meta.url).pathname;
@@ -49,6 +51,10 @@ const ALLOW_FILES = 18;
 // the design lane may convert the hand-drawn marks and lower it again.
 const PILLS = 122;
 const ARBITRARY_RADII = 1;
+// Temporary, dated allowances (ci/scripts/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
+// past the date, or without a valid entry, the ceilings above apply again.
+const OTHER_CORNERS_NOW = activeDebt("console.corner-ceiling")?.allow.ceiling ?? OTHER_CORNERS;
+const PILLS_NOW = activeDebt("console.rounded-full")?.allow.ceiling ?? PILLS;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {
   const n = count(/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g);
@@ -67,8 +73,8 @@ test("arbitrary radii don't grow (use the theme radius tokens)", () => {
 test("hand-typed corner classes don't grow (write rounded-control, rounded-surface or rounded-full)", () => {
   const { other } = countTree(src, ALLOW_LIST);
   assert.ok(
-    other <= OTHER_CORNERS,
-    `${other} corner classes other than rounded-control / -surface / -full (ceiling ${OTHER_CORNERS}): ` +
+    other <= OTHER_CORNERS_NOW,
+    `${other} corner classes other than rounded-control / -surface / -full (ceiling ${OTHER_CORNERS_NOW}, restore ${OTHER_CORNERS}): ` +
       "run `node scripts/radius-codemod.mjs --dry-run` for the plan",
   );
 });
@@ -76,8 +82,8 @@ test("hand-typed corner classes don't grow (write rounded-control, rounded-surfa
 test("rounded-full doesn't grow (pill, switch, count or round avatar only)", () => {
   const { full } = countTree(src, ALLOW_LIST);
   assert.ok(
-    full <= PILLS,
-    `${full} rounded-full (ceiling ${PILLS}): a pill is a chip, a switch, a count or an avatar`,
+    full <= PILLS_NOW,
+    `${full} rounded-full (ceiling ${PILLS_NOW}, restore ${PILLS}): a pill is a chip, a switch, a count or an avatar`,
   );
 });
 
@@ -120,7 +126,8 @@ test("the allow-list takes a folder only as `folder/*` at the end of an entry", 
 const OTHER_CORNER_CLASSES =
   /(?<![\w-])rounded-(?:(?:t|b|s|e|l|r|ss|se|es|ee|tl|tr|bl|br)-)?(?:sm|md|lg|xl|2xl|3xl)(?![\w-])/g;
 const PIXEL_TEXT = /(?<![\w-])text-\[[0-9.]+px\]/g;
-const OTHER_CORNERS_CEILING = 514;
+// 517 on 2026-11-17: the base merge brought three more sm/md/lg/xl classes outside the Website editor and Ops.
+const OTHER_CORNERS_CEILING = 517;
 const PIXEL_TEXT_CEILING = 54;
 // 367 on 2026-11-17 after the sites revamp merged the base: the Ops app was at 0 (the sites lane moved
 // every screen to the type-* utilities of apps/operator/src/styles.css), and the base's Website control

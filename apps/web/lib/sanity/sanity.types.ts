@@ -2742,6 +2742,7 @@ export type Run = {
   people: number;
   peopleWord: string;
   net: string;
+  netWord: string;
   bankLine: string;
   payslip: string;
 };

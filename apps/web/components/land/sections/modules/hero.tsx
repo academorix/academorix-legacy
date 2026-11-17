@@ -85,7 +85,7 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
           ) : null}
           <h1 className="mod-h1" id={`${id}-heading`}>
             <Land>
-              <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+              <MarkTitle mark={section.titleMark} look={section.markStyle} title={section.title} />
             </Land>
           </h1>
           <p className="ld-lead text-muted">{section.body}</p>

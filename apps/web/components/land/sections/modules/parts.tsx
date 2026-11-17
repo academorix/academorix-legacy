@@ -138,18 +138,18 @@ export function Label({ children, note }: { children: ReactNode; note?: string }
 export function MarkTitle({
   title,
   mark,
-  style = "ink",
+  look = "ink",
 }: {
   title: string;
   mark?: string;
-  style?: ModuleMarkStyle;
+  look?: ModuleMarkStyle;
 }) {
   const i = mark ? title.indexOf(mark) : -1;
   if (!mark || i < 0) return title;
   return (
     <>
       {title.slice(0, i)}
-      <span className={style === "slab" ? "ld-hl" : "text-mark"}>{mark}</span>
+      <span className={look === "slab" ? "ld-hl" : "text-mark"}>{mark}</span>
       {title.slice(i + mark.length)}
     </>
   );

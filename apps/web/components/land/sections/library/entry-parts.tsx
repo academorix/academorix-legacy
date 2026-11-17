@@ -93,7 +93,7 @@ export function Related({
             kit={kit}
             labels={labels}
             locale={locale}
-            style="kind"
+            look="kind"
             summary={false}
           />
         ))}

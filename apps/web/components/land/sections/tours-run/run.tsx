@@ -207,7 +207,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
             )
           ) : null}
           <h1 className="mod-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+            <MarkTitle mark={section.titleMark} look={section.markStyle} title={section.title} />
           </h1>
           <Words className="ld-lead text-muted" phone={section.phoneBody} text={section.body} />
           {section.ctas?.length ? (
@@ -475,7 +475,7 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
         <div className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <h2 className="ld-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style="slab" title={section.title} />
+            <MarkTitle look="slab" mark={section.titleMark} title={section.title} />
           </h2>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </div>

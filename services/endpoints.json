@@ -3465,5 +3465,256 @@
     "resource": "marketing",
     "invalidates": ["marketing"],
     "idempotent": true
+  },
+  "messaging.startThread": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.sendBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/broadcasts",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.startGroup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/groups",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.sendMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/messages",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.replyPrivately": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/reply-privately",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.muteThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/mute",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.hideMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/hide",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.reportMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/:messageId/report",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.reactToMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/reactions",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.editMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/messages/:messageId",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.pinThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/pin",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "messaging.archiveThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/archive",
+    "resource": "messages",
+    "sensitive": true,
+    "invalidates": ["messages"],
+    "idempotent": true
+  },
+  "iam.staffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/invites",
+    "resource": "staff"
+  },
+  "iam.importStaffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/invites/import",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "iam.revokeStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/iam/invites/:inviteId/revoke",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "tenancy.updateStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "tenancy.setStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId/photo",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "tenancy.submitMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/me/photo",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "tenancy.reviewStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/:staffId/photo/review",
+    "resource": "staff",
+    "invalidates": ["staff"],
+    "idempotent": true
+  },
+  "studio.studioTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams",
+    "resource": "studio"
+  },
+  "studio.studioProps": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/props",
+    "resource": "studio"
+  },
+  "studio.myRoles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/my-roles",
+    "resource": "studio"
+  },
+  "studio.studioDrills": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/drills",
+    "resource": "studio"
+  },
+  "studio.studioCurricula": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula",
+    "resource": "studio"
+  },
+  "studio.studioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula/:id",
+    "resource": "studio"
+  },
+  "studio.studioPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/plans/:id",
+    "resource": "studio"
+  },
+  "studio.studioLineup": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/lineups/:id",
+    "resource": "studio"
+  },
+  "studio.sessionStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/sessions/:eventId",
+    "resource": "studio"
+  },
+  "studio.athleteEventMap": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/athletes/:athleteId/event-map",
+    "resource": "studio"
   }
 }

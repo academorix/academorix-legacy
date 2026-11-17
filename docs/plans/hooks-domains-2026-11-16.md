@@ -6,7 +6,7 @@ domain below is agreed with them first, then moved in its own pull request. Two 
 
 ## Converted so far
 
-On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5) thirteen domains moved. The proof for each:
+On 17 Nov (F15a, defaulted: the two lowest-risk domains, B1 and B2; F15b, the next two, B3 and B4; F15c, the next two, B5 and B6; F15d, the next two, B7 and B8, and the wearables sessions read; F15e, the next two, C1 and C2; F15f, the next three, C3, C4 and C5; F15g, the next three, C6, C7 and C8) sixteen domains moved. The proof for each:
 `pnpm gen:hooks` then `pnpm gen:hooks:check` current, the typecheck of `packages/academorix/api` clean (0 errors before
 and after), and a TypeScript-compiler listing of every exported name and signature of each hand file, plus the same
 names as seen through `src/react/index.tsx`, identical before and after.
@@ -254,18 +254,92 @@ names as seen through `src/react/index.tsx`, identical before and after.
   automations, referrals, short links, consent, the SMS provider settings and the Settings website editor; mobile facilities
   (book, my bookings, cancel), the mobile inbox and badge, notification settings, the push-device registration, the
   invite-a-friend screen (`useMyReferral`) and the marketing consent switch (`useMyMarketingConsent`).
-- Next in order: wave C (C6 messaging, then C7 to C10). Wave D and E wait.
+- C6 Messaging (`messaging.tsx`), F15g: split between generated and hand-written. Generated (registry resource
+  `messages`, one domain `messaging` in `hooks.config.json`, `legacyInvalidates` notifications and audit, so a write
+  refreshes messages, notifications and audit in the old order): `useStartThread`, `useSendBroadcast`,
+  `useStartGroup`, `useSendMessage`, `useReplyPrivately`, `useHideMessage`, `useMuteThread`, `useReactToMessage`,
+  `useEditMessage`, `usePinThread` and `useArchiveThread` (the hand file re-exports them as `useXMutation as useX`),
+  and the generated `useReportMessageMutation`, which the hand-written `useReportMessage` wraps (it still also
+  refreshes `safety`). Every write is marked `sensitive` in the registry (messages are special-category; the flag only
+  changes reads, it records the intent). Hand-written, moved unchanged to `src/react/custom/messaging.tsx`: all five
+  reads (`useMessageInbox`, `useMessageThread`, `useMessageContacts`, `useThreadPreview`, `useMessageSearch`: the
+  inbox and a thread follow `/messaging/stream` and poll only while the socket is down, which a generated read cannot
+  express; the others take a positional argument, and `messageInbox` carries a `scope` of `mine` or `oversight`, a
+  name the generator refuses), `useMarkDelivered` (advisory, refreshes nothing, which a registry write may not
+  declare), `useMessagingStream`, `useThreadPresence`, `useThreadTyping` and `messagingKeys`. Privacy (defaulted, the
+  row's risk note): every hand-written read now carries `gcTime: 0` and `meta: { persist: false }`, exactly what a
+  `sensitive` generated read gets, so no message list, thread, contact list, preview or search result is kept once
+  no screen shows it or written to storage. This changes `gcTime` of five reads (from the query client's default to 0)
+  and nothing else; no key changed.
+- C7 Staff (`staff.tsx`), F15g: split between generated and hand-written. Generated (registry resource `staff`, one
+  domain): the read `useStaffInvites()` (keeps `["admin", "staff-invites"]` through `key`; the resource's read root is
+  `admin`, so a write that declares `staff` also refreshes `admin`, as every old staff write did) and six writes:
+  `useUpdateStaff` (also `team`), `useSetStaffPhoto`, `useSubmitMyStaffPhoto`, `useReviewStaffPhoto` (each also
+  `staffPhoto`: the official photo review flow refreshes the same roots as before), `useRevokeStaffInvite` and
+  `useImportStaffInvites` (also `notifications` and `audit`). The synthetic root `staff` is refreshed by every
+  write and no query uses it. Hand-written, moved unchanged to `src/react/custom/staff.tsx`: the writes with a
+  target scope in their input (`useSaveTeam`, `useImportTeams` (also conditional on `dryRun`), `useSaveBranchNotes`
+  and `useCreateStaffInvite`, whose client input carries an optional `scopeId`, a name the generator refuses),
+  `useAcceptStaffInvite` (refreshes every query), `useBranchStaff(branchScopeId)` (a target scope), the three official
+  photo reads `useStaffPhoto`, `useMyStaffPhoto` and `useStaffPhotoQueue` (keyed by academy, batched links, their own
+  4 minute cache and `gcTime`), `staffKeys` and `staffPhotoKeys`. The review flow and its server error codes are
+  unchanged: the hand file only re-exports, and the strict type check shows the same input and result for
+  `useSetStaffPhoto` and `useReviewStaffPhoto`.
+- C8 Studio (`studio.tsx`), F15g: mostly stays hand-written. Generated (registry resource `studio`, one domain, all
+  `GET`): ten reads, `useStudioTeams(enabled = true)`, `useStudioProps(enabled = true)`, `useMyRoles(enabled = true)`,
+  `useStudioDrills(q?)`, `useStudioCurricula(q?)`, and the nullable ones `useStudioCurriculum`, `useStudioPlan`,
+  `useStudioLineup`, `useSessionStudio` and `useAthleteEventMap`. Each keeps its old `[root, name]` through `key` (the
+  map read is `["studio", "eventMap"]`, the root of both the team and the athlete maps). Hand-written, moved unchanged to
+  `src/react/custom/studio.tsx`: every write, on purpose. A Studio write refetches before the caller's own
+  `onSuccess` runs (the save of a board opens the new board only after the lists reloaded), carries a mutation key
+  and takes a fresh key per call, and its input type has no optional `idempotencyKey`; a generated write refreshes
+  on settle, has no mutation key and accepts the optional key, so the signatures would differ and `studio-save.test.ts`
+  would lose its subject (`saveStudioBoardOptions` seeds and reads the exact keys of `useStudioBoard` and
+  `useStudioBoards`). Those two reads, `useStudioSquad`, `useStudioPlans`, `useStudioLineups`, `useStudioFormations`,
+  `useMyRole`, `useTeamEventMap` (positional or optional second arguments), `studioWriteOptions`,
+  `saveStudioBoardOptions` and `studioKeys` stay as they were. `proposeStudioBoardChanges` stays a hand-written
+  write (it saves nothing and has no registry entry); as the row asks for it to be treated as sensitive, its mutation
+  now has `gcTime: 0`, so the proposal that quotes the board is dropped when the screen lets go of it (a change from
+  the default of five minutes; nothing else). The one visible difference of a generated nullable read: it is idle for
+  `null` and `undefined` as before, but also runs for an empty string id, where `!!id` did not.
+- Proof for C6, C7 and C8 (F15g): `pnpm gen:hooks` (12 + 7 + 10 hooks, 3 hook files, 3 fixture files, the fixture index
+  and the query keys written) then `pnpm gen:hooks:check` current (96 files), the typecheck of `packages/academorix/api`
+  clean (0 errors before and after), the same 22, 18 and 39 exported names of `messaging.tsx`, `staff.tsx` and
+  `studio.tsx` before and after (also through `src/react/index.tsx`), and a strict type-identity file for every value
+  export (the one generic function, `studioWriteOptions`, by mutual assignability; negative controls failed as
+  expected; the scratch files are deleted). `api-compat --base HEAD`: zero wire differences. `endpoint-registry` ok.
+  The query-keys baseline (`ci/scripts/query-keys-baseline.json`) was lowered (`check-query-keys --write`).
+  `docs/api/actions.json` was NOT regenerated in this run (the facilities agent owns it): the 29 new registry
+  entries still need `pnpm api:catalogue` at the commit step. Tests written, not run
+  (box rule): `messaging-hooks.test.ts`, `staff-hooks.test.ts` and `studio-hooks.test.ts` in
+  `packages/academorix/api/src/react/`; `studio-save.test.ts` is untouched and must stay green.
+- Changed query keys (all still start with the old root): generated reads are `[root, name, input]`; the invite list is
+  `["admin", "staff-invites", {}]`; `["studio", "teams"]`, `props`, `myRoles` gained `{}`; `["studio", "drills", q ?? {}]`
+  and `["studio", "curricula", q ?? {}]` keep their shape; `["studio", "plan", id]` is `["studio", "plan", { id }]`, and
+  likewise `lineup`, `curriculum` and `session` (`{ eventId }`); the athlete map was `["studio", "eventMap", "athlete", id]` and is
+  `["studio", "eventMap", { athleteId }]`. Nothing in `apps` builds these keys (`studioKeys` is used only inside the api
+  package). `gcTime` changed on: the five messaging reads (now 0, never persisted) and the `proposeStudioBoardChanges`
+  mutation (0). Nothing in staff or studio changed `gcTime`.
+- Console and mobile screens the check lane should run for C6 to C8: console messages (inbox, a thread, new
+  message, group, broadcast, reply privately, mute, pin, archive, react, edit, hide, report a message: the safety queue must refresh;
+  contact search and full-text search; an unread badge that stays right when the stream drops), mobile messages (the same,
+  and the push-delivered acknowledgement); console staff (the invite list, create, revoke and import of invites, edit a
+  staff member, team save and import, branch notes), the staff photo flow (submit one's own photo, withdraw, the review
+  queue, approve and reject, set or remove a photo on someone's behalf, avatars showing the approved photo) and mobile
+  staff photo; console Coach Studio (teams, boards and the save of a board, drills, plans, curricula, lineups, props,
+  the session studio, the AI proposal and the session draft, event maps) and the athlete role cards and event map on mobile.
+- Next in order: wave C (C9 support, then C10). Wave D and E wait.
 
 ## Where we are
 
-- 44 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15f): 414 hooks in
+- 47 domains are generated (`packages/academorix/api/hooks.config.json`, recount on 17 Nov after F15g): 443 hooks in
   `src/generated/hooks/`, and a hand file that re-exports them under the old names.
-- 781 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
+- 753 hand-written hooks remain in 60 files under `packages/academorix/api/src/react/` and `custom/` (recounted on 17 Nov
   after F15f, as `export function use...` or `export const use...`; the earlier 928 was counted before wave B). That figure includes the hand hooks left in files whose
   domain is only partly generated (assistant 32, identity 1, medical 1, ops-console 6, scheduling 4, tenancy 2,
   verification 2, competition 12, player-card 2, security 1, search 1, trials 1, person-links 1).
 - The generator needs one registry entry per endpoint (`services/endpoints.json`: `resource`, `invalidates`,
-  `idempotent`, `sensitive`). The registry holds 409 endpoints (17 Nov); the action catalogue (`docs/api/actions.json`)
+  `idempotent`, `sensitive`). The registry holds 438 endpoints (17 Nov); the action catalogue (`docs/api/actions.json`)
   lists 1,241 exposed endpoints. So about 1,057 endpoints have no resource yet. Converting a domain means
   first giving its endpoints a resource and invalidations, then writing the `hooks.config.json` domain.
 - The generator now reads `resource` and `invalidates` from the catalogue where a row has them

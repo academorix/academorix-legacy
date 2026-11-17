@@ -2008,6 +2008,194 @@
           ]
         }
       }
+    },
+    "messaging": {
+      "resources": ["messages"],
+      "legacyInvalidates": ["notifications", "audit"],
+      "endpoints": {
+        "messaging.startThread": {
+          "hooks": [{}]
+        },
+        "messaging.sendBroadcast": {
+          "hooks": [{}]
+        },
+        "messaging.startGroup": {
+          "hooks": [{}]
+        },
+        "messaging.sendMessage": {
+          "hooks": [{}]
+        },
+        "messaging.replyPrivately": {
+          "hooks": [{}]
+        },
+        "messaging.muteThread": {
+          "hooks": [{}]
+        },
+        "messaging.hideMessage": {
+          "hooks": [{}]
+        },
+        "messaging.reportMessage": {
+          "hooks": [{}]
+        },
+        "messaging.reactToMessage": {
+          "hooks": [{}]
+        },
+        "messaging.editMessage": {
+          "hooks": [{}]
+        },
+        "messaging.pinThread": {
+          "hooks": [{}]
+        },
+        "messaging.archiveThread": {
+          "hooks": [{}]
+        }
+      }
+    },
+    "staff": {
+      "resources": ["staff"],
+      "endpoints": {
+        "iam.staffInvites": {
+          "hooks": [
+            {
+              "name": "useStaffInvites",
+              "key": ["admin", "staff-invites"]
+            }
+          ]
+        },
+        "tenancy.updateStaff": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["team"]
+            }
+          ]
+        },
+        "tenancy.setStaffPhoto": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["staffPhoto"]
+            }
+          ]
+        },
+        "tenancy.submitMyStaffPhoto": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["staffPhoto"]
+            }
+          ]
+        },
+        "tenancy.reviewStaffPhoto": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["staffPhoto"]
+            }
+          ]
+        },
+        "iam.revokeStaffInvite": {
+          "hooks": [{}]
+        },
+        "iam.importStaffInvites": {
+          "hooks": [
+            {
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        }
+      }
+    },
+    "studio": {
+      "resources": ["studio"],
+      "endpoints": {
+        "studio.studioTeams": {
+          "hooks": [
+            {
+              "name": "useStudioTeams",
+              "key": ["studio", "teams"],
+              "gate": true
+            }
+          ]
+        },
+        "studio.studioProps": {
+          "hooks": [
+            {
+              "name": "useStudioProps",
+              "key": ["studio", "props"],
+              "gate": true
+            }
+          ]
+        },
+        "studio.myRoles": {
+          "hooks": [
+            {
+              "name": "useMyRoles",
+              "key": ["studio", "myRoles"],
+              "gate": true
+            }
+          ]
+        },
+        "studio.studioDrills": {
+          "hooks": [
+            {
+              "name": "useStudioDrills",
+              "key": ["studio", "drills"],
+              "infinite": false
+            }
+          ]
+        },
+        "studio.studioCurricula": {
+          "hooks": [
+            {
+              "name": "useStudioCurricula",
+              "key": ["studio", "curricula"],
+              "infinite": false
+            }
+          ]
+        },
+        "studio.studioCurriculum": {
+          "hooks": [
+            {
+              "name": "useStudioCurriculum",
+              "key": ["studio", "curriculum"],
+              "nullable": true
+            }
+          ]
+        },
+        "studio.studioPlan": {
+          "hooks": [
+            {
+              "name": "useStudioPlan",
+              "key": ["studio", "plan"],
+              "nullable": true
+            }
+          ]
+        },
+        "studio.studioLineup": {
+          "hooks": [
+            {
+              "name": "useStudioLineup",
+              "key": ["studio", "lineup"],
+              "nullable": true
+            }
+          ]
+        },
+        "studio.sessionStudio": {
+          "hooks": [
+            {
+              "name": "useSessionStudio",
+              "key": ["studio", "session"],
+              "nullable": true
+            }
+          ]
+        },
+        "studio.athleteEventMap": {
+          "hooks": [
+            {
+              "name": "useAthleteEventMap",
+              "key": ["studio", "eventMap"],
+              "nullable": true
+            }
+          ]
+        }
+      }
     }
   }
 }

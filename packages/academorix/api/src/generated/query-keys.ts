@@ -1909,6 +1909,128 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  messaging: {
+    /** `PUT /messages/threads/:threadId/archive` (messaging.archiveThread) */
+    archiveThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PATCH /messages/:messageId` (messaging.editMessage) */
+    editMessage: {
+      resource: "messages",
+      op: "update",
+      method: "PATCH",
+      params: ["messageId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /messages/:messageId/hide` (messaging.hideMessage) */
+    hideMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
+    muteThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "until"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /messages/threads/:threadId/pin` (messaging.pinThread) */
+    pinThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /messages/:messageId/reactions` (messaging.reactToMessage) */
+    reactToMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId", "emoji", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/threads/:threadId/reply-privately` (messaging.replyPrivately) */
+    replyPrivately: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/:messageId/report` (messaging.reportMessage) */
+    reportMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["messageId", "athleteId", "note"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/broadcasts` (messaging.sendBroadcast) */
+    sendBroadcast: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["body", "fileIds", "subject", "teamId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/threads/:threadId/messages` (messaging.sendMessage) */
+    sendMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body", "fileIds", "mentions", "replyToMessageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/groups` (messaging.startGroup) */
+    startGroup: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "teamId", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /messages/threads` (messaging.startThread) */
+    startThread: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+  },
   notifications: {
     /** `POST /notifications/:id/act` (notifications.actOnNotification) */
     actOnNotification: {
@@ -2883,6 +3005,69 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  staff: {
+    /** `POST /iam/invites/import` (iam.importStaffInvites) */
+    importStaffInvites: {
+      resource: "staff",
+      op: "action",
+      method: "POST",
+      params: ["csv", "dryRun"],
+      invalidates: ["staff", "admin", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /iam/invites/:inviteId/revoke` (iam.revokeStaffInvite) */
+    revokeStaffInvite: {
+      resource: "staff",
+      op: "action",
+      method: "PUT",
+      params: ["inviteId"],
+      invalidates: ["staff", "admin"],
+      idempotent: true,
+    },
+    /** `GET /iam/invites` (iam.staffInvites) */
+    staffInvites: {
+      resource: "staff",
+      op: "list",
+      method: "GET",
+      key: ["admin", "staff-invites"],
+    },
+    /** `POST /tenancy/staff/:staffId/photo/review` (tenancy.reviewStaffPhoto) */
+    reviewStaffPhoto: {
+      resource: "staff",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "decision", "pendingFileId", "reason"],
+      invalidates: ["staff", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId/photo` (tenancy.setStaffPhoto) */
+    setStaffPhoto: {
+      resource: "staff",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "fileId"],
+      invalidates: ["staff", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/me/photo` (tenancy.submitMyStaffPhoto) */
+    submitMyStaffPhoto: {
+      resource: "staff",
+      op: "action",
+      method: "PUT",
+      params: ["fileId"],
+      invalidates: ["staff", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId` (tenancy.updateStaff) */
+    updateStaff: {
+      resource: "staff",
+      op: "update",
+      method: "PUT",
+      params: ["staffId", "name", "title"],
+      invalidates: ["staff", "admin", "team"],
+      idempotent: true,
+    },
+  },
   stories: {
     /** `POST /assistant/stories/drafts/:id/approve` (assistant.approveStoryDraft) */
     approveStoryDraft: {
@@ -2930,6 +3115,85 @@ export const endpointSpecs = {
       params: ["id", "audience", "captions", "saveToHighlights"],
       invalidates: ["storyDrafts"],
       idempotent: true,
+    },
+  },
+  studio: {
+    /** `GET /studio/athletes/:athleteId/event-map` (studio.athleteEventMap) */
+    athleteEventMap: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["studio", "eventMap"],
+    },
+    /** `GET /studio/my-roles` (studio.myRoles) */
+    myRoles: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "myRoles"],
+    },
+    /** `GET /studio/sessions/:eventId` (studio.sessionStudio) */
+    sessionStudio: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["studio", "session"],
+    },
+    /** `GET /studio/curricula` (studio.studioCurricula) */
+    studioCurricula: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["sportKey", "teamId"],
+      key: ["studio", "curricula"],
+    },
+    /** `GET /studio/curricula/:id` (studio.studioCurriculum) */
+    studioCurriculum: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "curriculum"],
+    },
+    /** `GET /studio/drills` (studio.studioDrills) */
+    studioDrills: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["category", "q", "source", "sportKey"],
+      key: ["studio", "drills"],
+    },
+    /** `GET /studio/lineups/:id` (studio.studioLineup) */
+    studioLineup: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "lineup"],
+    },
+    /** `GET /studio/plans/:id` (studio.studioPlan) */
+    studioPlan: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "plan"],
+    },
+    /** `GET /studio/props` (studio.studioProps) */
+    studioProps: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "props"],
+    },
+    /** `GET /studio/teams` (studio.studioTeams) */
+    studioTeams: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "teams"],
     },
   },
   tenancy: {
@@ -4109,6 +4373,8 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  messaging: {
+  },
   notifications: {
     adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
     adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
@@ -4184,7 +4450,22 @@ export const endpointKeys = {
   skills: {
     skillTeams: () => endpointKey(endpointSpecs.skills.skillTeams),
   },
+  staff: {
+    staffInvites: () => endpointKey(endpointSpecs.staff.staffInvites),
+  },
   stories: {
+  },
+  studio: {
+    athleteEventMap: (athleteId: unknown) => endpointKey(endpointSpecs.studio.athleteEventMap, { athleteId }),
+    myRoles: () => endpointKey(endpointSpecs.studio.myRoles),
+    sessionStudio: (eventId: unknown) => endpointKey(endpointSpecs.studio.sessionStudio, { eventId }),
+    studioCurricula: (params: object = {}) => endpointKey(endpointSpecs.studio.studioCurricula, params),
+    studioCurriculum: (id: unknown) => endpointKey(endpointSpecs.studio.studioCurriculum, { id }),
+    studioDrills: (params: object = {}) => endpointKey(endpointSpecs.studio.studioDrills, params),
+    studioLineup: (id: unknown) => endpointKey(endpointSpecs.studio.studioLineup, { id }),
+    studioPlan: (id: unknown) => endpointKey(endpointSpecs.studio.studioPlan, { id }),
+    studioProps: () => endpointKey(endpointSpecs.studio.studioProps),
+    studioTeams: () => endpointKey(endpointSpecs.studio.studioTeams),
   },
   tenancy: {
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
@@ -4297,6 +4578,8 @@ export const resourceRoots = {
   security: ["security"],
   shares: ["shares"],
   skills: ["skills"],
+  staff: ["admin"],
+  studio: ["studio"],
   tenancy: ["tenancy"],
   "trial-video": ["trial-video"],
   trials: ["trials"],

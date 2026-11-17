@@ -1,6 +1,6 @@
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { useFmt } from "@/lib/format";
-import { INTEGRITY_MAX, integrityProblem, type IntegrityDraft } from "@/lib/integrity-line";
+import { INTEGRITY_MAX, type integrityProblem, type IntegrityDraft } from "@/lib/integrity-line";
 import { useI18n } from "@/lib/i18n";
 
 /**

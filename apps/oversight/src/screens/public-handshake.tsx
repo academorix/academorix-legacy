@@ -6,7 +6,7 @@ import {
 } from "@academorix/oversight-api/react";
 import { CircleCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
 import { CodeField, type CodeState } from "@/components/code-field";
@@ -249,7 +249,19 @@ function Done({ result }: { result: PublicHandshakeResult }) {
 export function PublicHandshakeScreen() {
   const { t } = useI18n();
   const { hash } = useLocation();
-  const token = useMemo(() => tokenOfHash(hash), [hash]);
+  // The token is read once and kept in the page; the address is cleaned at once, so it stays out of the history
+  // entry, a screenshot of the address bar and a copied link. A new token in the address replaces the kept one.
+  const [token, setToken] = useState<string | null>(() => tokenOfHash(hash));
+  const fresh = tokenOfHash(hash);
+  if (fresh !== null && fresh !== token) setToken(fresh);
+  useEffect(() => {
+    if (token !== null && hash)
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+  }, [token, hash]);
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [asked, setAsked] = useState<{ at: number; wait: number } | null>(null);
   const [locked, setLocked] = useState(false);

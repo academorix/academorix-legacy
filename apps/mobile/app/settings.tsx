@@ -1,9 +1,4 @@
-import {
-  useAssistantAvailability,
-  useMyReferral,
-  useMySecurity,
-  useMyVerificationChecks,
-} from "@academorix/api/react";
+import { useAssistantAvailability, useMyReferral, useMySecurity } from "@academorix/api/react";
 import { DATA_REGION_HELP_URL, dataRegion, dataRegionName } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import * as WebBrowser from "expo-web-browser";
@@ -23,7 +18,10 @@ import { ToursSettings } from "@/components/settings/tours-settings";
 import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
 import { LanguageList } from "@/components/onboarding/language-picker";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
+import { ExternalMark } from "@/components/ui/external-mark";
+import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Heading } from "@/components/ui/typography";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
 import { AppIconPicker } from "@/components/appearance/app-icon-picker";
@@ -61,7 +59,6 @@ export default function Settings() {
       ? Constants.expoConfig?.ios?.buildNumber
       : Constants.expoConfig?.android?.versionCode?.toString();
   const factors = useMySecurity().data;
-  const identityChecks = useMyVerificationChecks().data?.items.length ?? 0;
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind, t);
   const canUseBiometrics = kind !== null && kind !== "none";
@@ -94,36 +91,27 @@ export default function Settings() {
       contentClassName="gap-10"
       onRefresh={() => queryClient.refetchQueries({ type: "active" })}
     >
+      <ToneGlow testID="settings.glow" height={260} />
       {/* 1. Account: personal setup, Academorix ID, sign-in and security, linked academies. */}
-      <SettingsBlock title={t("mobile.settings.section.account")}>
+      <SettingsBlock index={0} title={t("mobile.settings.section.account")}>
         {/* Spec 045: finish the personal setup; the security reminder. */}
         <PersonalSetupRow />
         <View className="gap-3">
           <Eyebrow className="px-1">{t("mobile.settings.signIn")}</Eyebrow>
           <ListGroup className="rounded-md">
-            {/* Spec 044: the account's sign-in factors. */}
+            {/* Spec 044: the account's sign-in factors and devices, one door (`/security`). */}
             <NavRow
-              label={t("auth.security.passkeys")}
+              testID="settings.security"
+              label={t("auth.security.link")}
               description={
-                factors ? t("mobile.settings.passkeyCount", { count: factors.passkeys }) : undefined
+                factors
+                  ? `${t("mobile.settings.passkeyCount", { count: factors.passkeys })} · ${t(
+                      factors.totp ? "auth.security.twoFactorOn" : "auth.security.twoFactorOff",
+                    )}`
+                  : undefined
               }
-              href="/security/passkeys"
+              href="/security"
             />
-            <NavRow
-              label={t("auth.security.twoFactor")}
-              description={
-                factors ? t(factors.totp ? "auth.security.on" : "auth.security.off") : undefined
-              }
-              href="/security/two-factor"
-            />
-            {/* ACA-262: only when the academy asked this person for an identity check. */}
-            {identityChecks ? (
-              <NavRow
-                label={t("console.verification.mine.title")}
-                description={t("mobile.verification.count", { count: identityChecks })}
-                href="/security/identity-checks"
-              />
-            ) : null}
             <ListGroup.Item accessible={false}>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle className="font-body-semibold">
@@ -198,14 +186,17 @@ export default function Settings() {
                   {region}
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix />
+              {/* The help page opens outside the app: it carries the external mark. */}
+              <ListGroup.ItemSuffix>
+                <ExternalMark />
+              </ListGroup.ItemSuffix>
             </ListGroup.Item>
           ) : null}
         </ListGroup>
       </SettingsBlock>
 
       {/* 2. Appearance — spec 043: mode, colour preset and text size; the app icon. */}
-      <SettingsBlock title={t("mobile.settings.appearance")}>
+      <SettingsBlock index={1} title={t("mobile.settings.appearance")}>
         <AppearanceEditor />
         <AppIconPicker />
         {staff ? <BrandingReadOnly /> : null}
@@ -219,7 +210,7 @@ export default function Settings() {
        * the generated Form Metadata and saved on the server, then mirrored onto the device for
        * the next launch (PreferencesSync). The device-only rows are the fallback while offline.
        */}
-      <SettingsBlock title={t("mobile.settings.section.language")}>
+      <SettingsBlock index={2} title={t("mobile.settings.section.language")}>
         <UserSettings
           groups={groups("language")}
           fallback={
@@ -260,7 +251,7 @@ export default function Settings() {
       </SettingsBlock>
 
       {/* 4. Notifications: the spec 057 V.23 keys live on the notifications page. */}
-      <SettingsBlock title={t("mobile.settings.notifications")}>
+      <SettingsBlock index={3} title={t("mobile.settings.notifications")}>
         <ListGroup className="rounded-md">
           <NavRow
             label={t("mobile.settings.notificationSettings")}
@@ -275,6 +266,7 @@ export default function Settings() {
       {/* 5. The persona's section: Family / My training / Coaching / Front desk / Academy. */}
       {persona && (personaGroups.length || staff) ? (
         <SettingsBlock
+          index={4}
           title={t(
             me?.consoleRole ? "mobile.settings.section.academy" : PERSONA_SECTION_TITLE[persona],
           )}
@@ -309,7 +301,7 @@ export default function Settings() {
       ) : null}
 
       {/* 6. Privacy and data: consents and the 049 privacy keys. */}
-      <SettingsBlock title={t("mobile.settings.section.privacy")}>
+      <SettingsBlock index={5} title={t("mobile.settings.section.privacy")}>
         <ListGroup className="rounded-md">
           <NavRow
             label={t("mobile.settings.privacyChoices")}
@@ -334,7 +326,7 @@ export default function Settings() {
 
       {/* 7. Connected: calendar subscription, payment methods. */}
       {calendarOn || paymentMethodsOn ? (
-        <SettingsBlock title={t("mobile.settings.section.connected")}>
+        <SettingsBlock index={6} title={t("mobile.settings.section.connected")}>
           <ListGroup className="rounded-md">
             {calendarOn ? (
               <NavRow
@@ -351,7 +343,7 @@ export default function Settings() {
       ) : null}
 
       {/* 8. Help (spec 046, 6.1), About, Delete account. */}
-      <SettingsBlock title={t("mobile.settings.section.help")}>
+      <SettingsBlock index={7} title={t("mobile.settings.section.help")}>
         <ListGroup className="rounded-md">
           <NavRow
             label={t("support.help.title")}
@@ -413,12 +405,21 @@ export default function Settings() {
   );
 }
 
-function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
+function SettingsBlock({
+  title,
+  index,
+  children,
+}: {
+  title: string;
+  /** Position in the screen's arrival order (`Rise`). */
+  index: number;
+  children: ReactNode;
+}) {
   return (
-    <View className="gap-4">
+    <Rise index={index} className="gap-4">
       <Heading className="px-1 text-xl">{title}</Heading>
       {children}
-    </View>
+    </Rise>
   );
 }
 

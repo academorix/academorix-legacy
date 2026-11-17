@@ -25,6 +25,8 @@ export interface StripeRowProps {
   onPress?: () => void;
   /** Spoken name of the row as a control; defaults to the title and subtitle. */
   accessibilityLabel?: string;
+  /** What opening the row does, read after its name (only with `onPress`). */
+  accessibilityHint?: string;
   testID: string;
   className?: string;
 }
@@ -37,6 +39,7 @@ export function StripeRow({
   trailing,
   onPress,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   className = "",
 }: StripeRowProps) {
@@ -86,6 +89,7 @@ export function StripeRow({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       className={shell}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}

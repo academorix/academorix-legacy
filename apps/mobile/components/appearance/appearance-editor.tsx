@@ -2,8 +2,9 @@ import { TEXT_SIZES, toHex, toOklch } from "@academorix/theming";
 import * as Haptics from "@/lib/haptics";
 import { Segment } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
-import { Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
+import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
+import { PressableScale } from "@/components/ui/press";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { useAppTheme } from "@/lib/theme-runtime";
@@ -101,8 +102,9 @@ export function AppearanceEditor() {
           {presets.map((p) => {
             const selected = appearance.preset === p.id;
             return (
-              <Pressable
+              <PressableScale
                 key={p.id}
+                testID={`settings.appearance.preset.${p.id}`}
                 accessibilityLabel={p.hint ? `${p.label}, ${p.hint}` : p.label}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
@@ -132,7 +134,7 @@ export function AppearanceEditor() {
                   ) : null}
                 </View>
                 <Text className="font-body-medium text-xs text-foreground">{p.label}</Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>

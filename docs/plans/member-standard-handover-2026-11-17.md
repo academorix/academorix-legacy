@@ -100,6 +100,9 @@ This lane's work (tools, services, docs) needs no licensed UI package, so skippi
 unchanged `service.declaration.ts`; their refs (`handler.file`, `prepare.file`, `typeImports[].from`) are relative to the declaring file. DONE here: my engine rewrites those strings in any file containing `defineService(`, `defineAction(` or
 `defineQuery(` (test added). STILL TO DO after their migration commits (M1 reader + codemod, M2 conversion of all converted services; ids promised): take them first; treat `actions/` and `queries/` whole as movable under `src/modules/<m>/`
 (map change: move those folders' files, keep wire.ts and any file declaring a signature type at the root); re-map the converted services; run the wave with the same client / surface gate. Until M2 keep moving as before.
+**venue-build (17 Nov, later):** it made one more edit to `services/academy/facilities/venues.ts` (the commit after `1a9b9ff13` on `feat/venue-build-2026-11-17`: audit reason helper, the venues list reads live versions only) and will not touch the facilities
+venue files again; they are mine to move into the `venues` module. **Before moving `academy/facilities`:** cherry-pick venue-build's facilities commits (up to that one) so the move starts from its latest `venues.ts`, then run `pnpm units:maps` (the
+reviewed facilities map may be stale if files were added) and tell venue-build the moment the move lands. Facilities' kit conversion is platform-foundations' (encore-gen said so): wait for it before running the wave.
 **Owed to the owner or another lane (found in step 3):** the root PII row "Support chat transcripts" says Chatwoot but `apps/mobile` wires Intercom (owner decided "Intercom out"
 on 15 Nov); no root PII row for apps/web's pay page, certificate pages and form email; `pnpm catalog:check` already fails on the base (`services/package.json`
 `encore.dev = ^1.58.8`); `apps/pitch` `typecheck` is only `node --check`.

@@ -328,3 +328,33 @@
   overflow: visible;
   clip-path: inset(calc(var(--ld-shadow-safe) * -1));
 }
+/* The sports hero scene sits on the page ground: the hero keeps no sideways scroll but no longer
+   cuts a shadow at its foot (a tile near the foot throws it onto the next band), and the stage's own
+   box is open by the safe space. */
+.sp-hero {
+  overflow-x: clip;
+  overflow-y: visible;
+  /* the scene's tablet and tiles throw 56 px / 96 px shadows: the safe space here is larger */
+  --ld-shadow-safe: 140px;
+}
+.sp-hero > .sp-stage {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the board's own scene box inside the screen clips at its foot too: open at the foot, still clipped
+   at the sides (the page's own stage is the one that is wider than the viewport) */
+.sp-hero .axl .sp-stage {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+/* at phone width a crop is a full-bleed band: the page clips its sides, its edges let shadows out */
+@media (max-width: 767px) {
+  .sp-crop {
+    overflow: visible;
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+/* the two sports heroes whose scene stands on the hero's foot: the screen's root lets the shadow out */
+[data-ld-frame]:is([data-shot="sports/football-hero"], [data-shot="sports/swimming-hero"]) > .axl {
+  overflow: visible;
+}

@@ -19,7 +19,6 @@ import {
 } from "@/components/story/chrome";
 import { AlwaysDark, useChalk } from "@/components/story/dark";
 import { ToneGround } from "@/components/ui/media-stage";
-import { CountUp } from "@/components/ui/count-up";
 import { Icon } from "@/components/ui/icon";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
@@ -221,9 +220,9 @@ function StoryViewerBody() {
               accessibilityLabel={t("mobile.community.story.views", { count: story.viewCount })}
             >
               <Icon as={Eye} size={16} rawColor={chalk} />
-              <CountUp value={story.viewCount} className="text-base text-chalk" />
+              {/* The plural string says the whole thing ("Seen by 3"): no loose number beside a fixed word. */}
               <Text className="font-body-semibold text-sm text-chalk">
-                {t("mobile.community.story.viewsWord")}
+                {t("mobile.community.story.views", { count: story.viewCount })}
               </Text>
             </View>
           ) : null}

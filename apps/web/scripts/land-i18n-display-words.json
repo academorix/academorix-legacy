@@ -1,0 +1,4 @@
+[
+  { "en": "net", "why": "payroll run line: net pay, after the amount" },
+  { "en": "people", "why": "payroll run line: how many people are in the run, after the count" }
+]

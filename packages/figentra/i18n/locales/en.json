@@ -25036,5 +25036,10 @@
   "console.record.team.rosterLine": "Age {age} · Attendance {rate}%",
   "console.record.team.coachesEmpty": "No coaches assigned",
   "console.record.team.coachesEmptyWhy": "Assign a head coach from the actions menu.",
-  "console.record.team.assistantCoach": "Assistant coach"
+  "console.record.team.assistantCoach": "Assistant coach",
+  "console.care.safety.emergency.handoff": "Hand-off",
+  "console.care.safety.emergency.handoffDone": "Everyone was told: {count} people",
+  "console.care.safety.emergency.handoffProgress": "Telling people: {sent} of {total} done. Use Send to the rest if it stalls.",
+  "console.care.safety.emergency.handoffNone": "Nobody has been told yet.",
+  "academy.suspended.safetyKept": "Access to {academy} is paused, but safety actions stay available. The server decides each one; everything else is locked until Academorix support restores the academy."
 }

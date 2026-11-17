@@ -25036,5 +25036,10 @@
   "console.record.team.rosterLine": "Возраст: {age} · Посещаемость: {rate}%",
   "console.record.team.coachesEmpty": "Тренеры не назначены",
   "console.record.team.coachesEmptyWhy": "Назначьте главного тренера в меню действий.",
-  "console.record.team.assistantCoach": "Помощник тренера"
+  "console.record.team.assistantCoach": "Помощник тренера",
+  "console.care.safety.emergency.handoff": "Передача",
+  "console.care.safety.emergency.handoffDone": "Все уведомлены: {count}",
+  "console.care.safety.emergency.handoffProgress": "Идёт оповещение: {sent} из {total}. Если остановилось, нажмите «Отправить остальным».",
+  "console.care.safety.emergency.handoffNone": "Пока никто не уведомлён.",
+  "academy.suspended.safetyKept": "Доступ к {academy} приостановлен, но действия по безопасности остаются доступны. Каждое решает сервер; всё остальное заблокировано, пока поддержка Academorix не восстановит академию."
 }

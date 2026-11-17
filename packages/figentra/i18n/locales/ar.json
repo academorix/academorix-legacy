@@ -25036,5 +25036,10 @@
   "console.record.team.rosterLine": "العمر {age} · الحضور {rate}%",
   "console.record.team.coachesEmpty": "لم يُعيَّن أي مدرب",
   "console.record.team.coachesEmptyWhy": "عيّن مدربًا رئيسيًا من قائمة الإجراءات.",
-  "console.record.team.assistantCoach": "مدرب مساعد"
+  "console.record.team.assistantCoach": "مدرب مساعد",
+  "console.care.safety.emergency.handoff": "التسليم",
+  "console.care.safety.emergency.handoffDone": "تم إبلاغ الجميع: {count}",
+  "console.care.safety.emergency.handoffProgress": "جارٍ إبلاغ الأشخاص: {sent} من {total}. استخدم إرسال للباقين إذا توقف.",
+  "console.care.safety.emergency.handoffNone": "لم يتم إبلاغ أحد بعد.",
+  "academy.suspended.safetyKept": "الوصول إلى {academy} متوقف، لكن إجراءات السلامة تبقى متاحة. يقرر الخادم كل إجراء؛ وكل ما عداها مقفل حتى يعيد دعم Academorix تفعيل الأكاديمية."
 }

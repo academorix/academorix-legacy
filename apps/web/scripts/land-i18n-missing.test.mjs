@@ -14,7 +14,9 @@ import {
   checkChunks,
   chunk,
   chunkName,
+  collectDisplayWords,
   findMissing,
+  loadDisplayWords,
   resolveLangs,
   stringId,
   translationProblem,
@@ -145,4 +147,25 @@ test("--lang takes codes, run folders or all", () => {
   assert.equal(resolveLangs(undefined).length, 12);
   assert.deepEqual(resolveLangs("hi,zh-hans,pt-BR"), ["hi", "zh-Hans", "pt-BR"]);
   assert.throws(() => resolveLangs("xx"), /unknown language/);
+});
+
+test("display-word allow-list: a listed lowercase word is exported, an unlisted one is not", () => {
+  const allow = new Set(["net"]);
+  const technical = (key) => key === "status";
+  const doc = {
+    run: { netWord: "net", peopleWord: "people", status: "net", sport: "football" },
+    rows: [{ label: "net" }, { label: "Net" }],
+    titleMark: "net",
+  };
+  assert.deepEqual(collectDisplayWords(doc, allow, technical), [
+    { text: "net", path: "run.netWord" },
+    { text: "net", path: "rows[0].label" },
+  ]);
+  assert.deepEqual(collectDisplayWords(doc, new Set(), technical), []);
+});
+
+test("the committed allow-list is reviewed: every entry has a reason and the words are there", () => {
+  const allow = loadDisplayWords();
+  assert.ok(allow.has("net") && allow.has("people"));
+  assert.ok(!allow.has("football"));
 });

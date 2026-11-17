@@ -10,7 +10,8 @@
  * Export. The English strings are collected the way the site renders them (and the way
  * `land-i18n.mjs` and `locale-parity.test.mjs` read them): every document of the local snapshot,
  * the navigation and the site settings run through `translate()` with an empty dictionary, so the
- * technical fields and non-prose strings are left out. A `titleMark` (the lime accent word of a
+ * technical fields and non-prose strings are left out (a lowercase single word counts as an
+ * identifier, except the words of `land-i18n-display-words.json`, which are listed). A `titleMark` (the lime accent word of a
  * title) is NOT listed unless `--marks` is given: the twelve dictionaries never carried them as
  * strings (their `marks` are empty and the loader derives the mark from `strings`), and a mark
  * translated alone rarely sits inside the translated title. Same English, same entry: the first
@@ -191,6 +192,45 @@ export function resolveLangs(list) {
 const LETTERS = /[A-Za-z]/;
 
 /**
+ * The reviewed allow-list of lowercase display words (`land-i18n-display-words.json`, an array of
+ * `{ en, why }`). `translate()` treats a lowercase single word as an identifier (a slug, an id, a
+ * class name) and leaves it out of the work list; the words listed here are prose on screen (the
+ * "net" after an amount) and are exported. Exact text only: no pattern, no guess.
+ */
+export function loadDisplayWords(file = join(WEB, "scripts", "land-i18n-display-words.json")) {
+  const list = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
+  if (!Array.isArray(list)) throw new Error(`${file} must be an array of { en, why }`);
+  for (const w of list)
+    if (
+      !w ||
+      typeof w.en !== "string" ||
+      !LETTERS.test(w.en) ||
+      typeof w.why !== "string" ||
+      !w.why
+    )
+      throw new Error(`${file}: every entry needs a text with letters (en) and a reason (why)`);
+  return new Set(list.map((w) => w.en));
+}
+
+/**
+ * The listed display words found in a content value: `[{ text, path }]`. A field that
+ * `isTechnical(key, text)` calls technical (a key such as `status` holding `net`) is never listed.
+ */
+export function collectDisplayWords(value, allow, isTechnical) {
+  const found = [];
+  const walk = (v, key, path) => {
+    if (typeof v === "string") {
+      if (allow.has(v) && !isTechnical(key, v)) found.push({ text: v, path });
+    } else if (Array.isArray(v)) v.forEach((item, i) => walk(item, key, `${path}[${i}]`));
+    else if (v && typeof v === "object")
+      for (const [k, child] of Object.entries(v))
+        if (k !== "titleMark") walk(child, k, path ? `${path}.${k}` : k);
+  };
+  walk(value, undefined, "");
+  return found;
+}
+
+/**
  * Every translatable English string of the local snapshot: `[{ en, ctx }]` in reading order, one
  * entry per distinct text. Needs `--experimental-transform-types` (it loads the TypeScript content).
  */
@@ -206,6 +246,7 @@ export async function collectEnglish({ withMarks = false } = {}) {
     for (const doc of docs) targets.push([`${doc._type}-${doc.slug}`, doc]);
   targets.push(["navigation", LOCAL_NAVIGATION], ["siteSettings", LOCAL_SITE_SETTINGS]);
 
+  const displayWords = loadDisplayWords();
   const seen = new Map();
   const add = (en, ctx) => {
     if (!seen.has(en)) seen.set(en, ctx);
@@ -230,6 +271,8 @@ export async function collectEnglish({ withMarks = false } = {}) {
 
   for (const [id, value] of targets) {
     for (const m of translate(value, empty).missing) add(m.text, ctxOf(id, m.path));
+    for (const m of collectDisplayWords(value, displayWords, isTechnical))
+      add(m.text, ctxOf(id, m.path));
     if (withMarks) marks(value, id);
   }
   return [...seen].map(([en, ctx]) => ({ en, ctx }));

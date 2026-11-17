@@ -93,6 +93,9 @@ This lane deletes no branch, tag or worktree.
 literals, so by the client rule those files may move). **Until its migration commit exists keep moving converted services with `service.declaration.ts` as it is; after it, my maps apply to the new files** and the generator's own codemod,
 not my engine, updates the handler / wire references. When it lands: (a) take the commit(s) first; (b) my engine's declaration support (`from:` / `file:` strings inside a `defineService(` file, `move-engine.mjs` `DECLARATION_PATHS`)
 may not match the new files, so extend it or leave those files to the codemod; (c) re-run `pnpm units:maps` and re-map the converted services. The commit id and exact paths are promised by encore-gen.
+**Defaulted (build-box update 17 Nov, owner away): the licensed-UI postinstall was NOT run.** The instruction says to run `box-secrets -- mise exec -- pnpm -r --if-present run postinstall` only if the branch pins uniwind 1.7.0. This branch
+pins `uniwind-pro@1.9.2` (`pnpm-workspace.yaml` line 199, inherited from `launch/merged-2026-11-16`), and a recursive postinstall also runs `apps/mobile`'s Uniwind installer, which could download another version after the licence quota is used up.
+This lane's work (tools, services, docs) needs no licensed UI package, so skipping costs nothing. Whoever lands this branch onto the integration branch (which pins 1.7.0) gets the pin from there.
 **Owed to the owner or another lane (found in step 3):** the root PII row "Support chat transcripts" says Chatwoot but `apps/mobile` wires Intercom (owner decided "Intercom out"
 on 15 Nov); no root PII row for apps/web's pay page, certificate pages and form email; `pnpm catalog:check` already fails on the base (`services/package.json`
 `encore.dev = ^1.58.8`); `apps/pitch` `typecheck` is only `node --check`.

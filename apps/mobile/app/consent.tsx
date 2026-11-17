@@ -1,7 +1,7 @@
 import { useConsent } from "@academorix/analytics/native";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { ChartNoAxesColumn, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { analyticsProviderConfigured } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -97,24 +98,21 @@ export default function ConsentSheet() {
 
         {state.status === "set" ? (
           <Rise index={2}>
-            <View className="flex-row items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
-              <View className="flex-1">
-                <Text className="font-body-medium text-sm text-foreground">
-                  {t("mobile.consent.usageData")}
-                </Text>
-                <Text className="font-body text-xs text-muted">
-                  {analyticsProviderConfigured
-                    ? t("mobile.consent.sentToPosthog")
-                    : t("mobile.consent.notConfigured")}
-                </Text>
-              </View>
-              <Switch
-                testID="consent.usageData"
-                isSelected={analytics}
-                onSelectedChange={setAnalytics}
-                accessibilityLabel={t("mobile.consent.usageData")}
-              />
-            </View>
+            <SwitchRow
+              variant="plain"
+              className="rounded-lg border border-border bg-surface p-4"
+              titleClassName="font-body-medium text-sm text-foreground"
+              title={t("mobile.consent.usageData")}
+              description={
+                analyticsProviderConfigured
+                  ? t("mobile.consent.sentToPosthog")
+                  : t("mobile.consent.notConfigured")
+              }
+              switchTestID="consent.usageData"
+              selected={analytics}
+              onSelectedChange={setAnalytics}
+              accessibilityLabel={t("mobile.consent.usageData")}
+            />
           </Rise>
         ) : null}
 

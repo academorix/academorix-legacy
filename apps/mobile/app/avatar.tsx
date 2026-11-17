@@ -18,7 +18,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -30,6 +30,7 @@ import { RoleAvatar } from "@/components/ui/role-avatar";
 import { QueryState } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -214,16 +215,17 @@ function Builder({
           const label = t(`avatar.field.${c.id}` as never);
           if (c.kind === "switch")
             return (
-              <View key={c.id} className="flex-row items-center justify-between gap-3">
-                <Text className="flex-1 font-body text-base text-foreground">{label}</Text>
-                <Switch
-                  testID={`avatar.${c.id}`}
-                  accessibilityLabel={label}
-                  isDisabled={pending}
-                  isSelected={value === "on"}
-                  onSelectedChange={(on) => pick(c, on ? "on" : "off")}
-                />
-              </View>
+              <SwitchRow
+                key={c.id}
+                variant="plain"
+                titleClassName="font-body text-base text-foreground"
+                title={label}
+                switchTestID={`avatar.${c.id}`}
+                accessibilityLabel={label}
+                disabled={pending}
+                selected={value === "on"}
+                onSelectedChange={(on) => pick(c, on ? "on" : "off")}
+              />
             );
           return (
             <View key={c.id} className="gap-2">

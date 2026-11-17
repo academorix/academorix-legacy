@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { useLocalSearchParams } from "expo-router";
-import { Description, FieldError, Input, Label, Switch, TextArea, TextField } from "heroui-native";
+import { Description, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -25,6 +25,7 @@ import { StepHeader } from "@/components/safety/incident-step-header";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -311,25 +312,20 @@ export default function ReportIncidentSheet() {
             ) : null}
 
             {kind === "injury" ? (
-              <View className="flex-row items-center justify-between gap-3 rounded-md border border-border bg-surface p-3">
-                <View className="flex-1">
-                  <Text className="font-body-semibold text-sm text-foreground">
-                    {t("mobile.safety.report.concussion")}
-                  </Text>
-                  <Text className="font-body text-xs text-muted">
-                    {t("mobile.safety.report.concussionHint")}
-                  </Text>
-                </View>
-                <Switch
-                  testID="incidentReport.concussion"
-                  isSelected={concussion}
-                  onSelectedChange={(v) => {
-                    void Haptics.selectionAsync();
-                    setConcussion(v);
-                  }}
-                  accessibilityLabel={t("mobile.safety.report.concussion")}
-                />
-              </View>
+              <SwitchRow
+                variant="plain"
+                className="rounded-md border border-border bg-surface p-3"
+                titleClassName="font-body-semibold text-sm text-foreground"
+                title={t("mobile.safety.report.concussion")}
+                description={t("mobile.safety.report.concussionHint")}
+                switchTestID="incidentReport.concussion"
+                selected={concussion}
+                onSelectedChange={(v) => {
+                  void Haptics.selectionAsync();
+                  setConcussion(v);
+                }}
+                accessibilityLabel={t("mobile.safety.report.concussion")}
+              />
             ) : null}
             {error}
             <StepFooter

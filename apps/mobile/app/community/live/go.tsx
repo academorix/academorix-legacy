@@ -1,7 +1,7 @@
 import type { CommunityLiveStart } from "@academorix/api";
 import { useCommunityHome, useLivePreflight, useStartLiveSession } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Button, Input, Switch, TextField } from "heroui-native";
+import { Button, Input, TextField } from "heroui-native";
 import { TriangleAlert } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -12,6 +12,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useReachableAudiences } from "@/components/community/hooks";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -167,17 +168,15 @@ export default function GoLive() {
                       {t("mobile.community.live.noConsent", { count: without })}
                     </Text>
                   </View>
-                  <View className="flex-row items-center gap-3">
-                    <Text className="flex-1 font-body-semibold text-sm text-foreground">
-                      {t("mobile.community.live.confirmCamera")}
-                    </Text>
-                    <Switch
-                      testID="community.live.confirm"
-                      accessibilityLabel={t("mobile.community.live.confirmCamera")}
-                      isSelected={confirmed}
-                      onSelectedChange={setConfirmed}
-                    />
-                  </View>
+                  <SwitchRow
+                    variant="plain"
+                    titleClassName="font-body-semibold text-sm text-foreground"
+                    title={t("mobile.community.live.confirmCamera")}
+                    switchTestID="community.live.confirm"
+                    accessibilityLabel={t("mobile.community.live.confirmCamera")}
+                    selected={confirmed}
+                    onSelectedChange={setConfirmed}
+                  />
                 </View>
               ) : null}
               <Button

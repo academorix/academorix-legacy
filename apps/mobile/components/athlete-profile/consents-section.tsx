@@ -2,13 +2,14 @@ import { isApiError, type ConsentSummary } from "@academorix/api";
 import { useSetConsents } from "@academorix/api/react";
 import type { ConsentKind, Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { X } from "lucide-react-native";
 import { Alert, Text } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { shortDate } from "@/lib/format";
 
 import { CONSENTS } from "./labels";
@@ -107,46 +108,38 @@ export function ConsentsSection({
             ? t("mobile.athleteProfile.consents.allowed")
             : t("mobile.athleteProfile.consents.notAllowed");
           return (
-            <ListGroup.Item
+            <SwitchRow
               key={c.kind}
               testID={`player.consent.${c.kind}`}
-              accessibilityRole={editable ? "switch" : undefined}
-              accessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", { title, state })}
-              accessibilityHint={
+              switchTestID={`player.consent.${c.kind}.switch`}
+              title={title}
+              description={description}
+              selected={v.granted}
+              disabled={set.isPending}
+              onRowPress={editable ? () => change(c.kind, title, !v.granted) : undefined}
+              onSelectedChange={(next) => change(c.kind, title, next)}
+              rowAccessibilityLabel={t("mobile.athleteProfile.consents.stateLabel", {
+                title,
+                state,
+              })}
+              rowAccessibilityHint={
                 editable
                   ? t("mobile.athleteProfile.consents.changeHint", { description })
                   : description
               }
-              accessibilityState={
-                editable ? { checked: v.granted, disabled: set.isPending } : undefined
-              }
-              onPress={editable ? () => change(c.kind, title, !v.granted) : undefined}
-            >
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {description}
-                </ListGroup.ItemDescription>
-                <Text className="pt-1 font-body text-xs text-muted">{by}</Text>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                {editable ? (
-                  <Switch
-                    testID={`player.consent.${c.kind}.switch`}
-                    isSelected={v.granted}
-                    isDisabled={set.isPending}
-                    onSelectedChange={(next) => change(c.kind, title, next)}
-                    accessibilityLabel={title}
-                  />
-                ) : (
+              accessibilityLabel={title}
+              trailing={
+                editable ? undefined : (
                   <Pill
                     label={state}
                     tone={v.granted ? "success" : "neutral"}
                     icon={v.granted ? undefined : X}
                   />
-                )}
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+                )
+              }
+            >
+              <Text className="pt-1 font-body text-xs text-muted">{by}</Text>
+            </SwitchRow>
           );
         })}
       </ListGroup>

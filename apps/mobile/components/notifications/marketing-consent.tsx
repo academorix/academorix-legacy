@@ -2,11 +2,12 @@ import { isApiError, type ConsentChannelState } from "@academorix/api";
 import { useMyMarketingConsent, useSetMyMarketingConsent } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "@/lib/haptics";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -58,35 +59,25 @@ export function MarketingConsentSection() {
           const on = c.value === "opt_in";
           const label = t(`marketing.channel.${c.channel}`);
           return (
-            <ListGroup.Item
+            <SwitchRow
               key={c.channel}
               testID={`notificationsPrefs.consent.${c.channel}`}
-              accessibilityRole="switch"
-              accessibilityLabel={t("mobile.marketing.toggle", { channel: label })}
-              accessibilityState={{ checked: on, disabled: save.isPending }}
+              title={label}
+              description={
+                c.changedAt
+                  ? t("mobile.marketing.changed", {
+                      value: t(`marketing.consent.value.${c.value}`),
+                      date: date(c.changedAt),
+                    })
+                  : t("marketing.consent.value.none")
+              }
+              selected={on}
               disabled={save.isPending}
-              onPress={() => void toggle(c, !on)}
-            >
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{label}</ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {c.changedAt
-                    ? t("mobile.marketing.changed", {
-                        value: t(`marketing.consent.value.${c.value}`),
-                        date: date(c.changedAt),
-                      })
-                    : t("marketing.consent.value.none")}
-                </ListGroup.ItemDescription>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                <Switch
-                  isSelected={on}
-                  isDisabled={save.isPending}
-                  onSelectedChange={(v) => void toggle(c, v)}
-                  accessibilityLabel={t("mobile.marketing.toggle", { channel: label })}
-                />
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+              blockRow={save.isPending}
+              onRowPress={() => void toggle(c, !on)}
+              onSelectedChange={(v) => void toggle(c, v)}
+              accessibilityLabel={t("mobile.marketing.toggle", { channel: label })}
+            />
           );
         })}
       </ListGroup>

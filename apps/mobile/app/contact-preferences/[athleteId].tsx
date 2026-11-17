@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
+import { Button, FieldError, ListGroup, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -20,6 +20,7 @@ import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Face } from "@/components/ui/staff-avatar";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -101,20 +102,29 @@ export default function ContactPreferences() {
             const rank = prefs.channels.indexOf(c.key);
             const on = rank >= 0;
             return (
-              <ListGroup.Item
+              <SwitchRow
                 key={c.key}
                 testID={`contact.channel.${c.key}`}
-                accessibilityRole="switch"
-                accessibilityLabel={
+                switchTestID={`contact.channel.${c.key}.switch`}
+                title={t(c.labelKey)}
+                description={
+                  on
+                    ? rank === 0
+                      ? t("mobile.contact.firstChoice")
+                      : t("mobile.contact.choice", { rank: rank + 1 })
+                    : undefined
+                }
+                selected={on}
+                onRowPress={() => toggle(c.key, !on)}
+                onSelectedChange={(v) => toggle(c.key, v)}
+                rowAccessibilityLabel={
                   on
                     ? t("mobile.contact.choiceA11y", { channel: t(c.labelKey), rank: rank + 1 })
                     : t(c.labelKey)
                 }
-                accessibilityState={{ checked: on }}
-                onPress={() => toggle(c.key, !on)}
-              >
-                {/* The order is a number in a ring, so it never rests on colour alone. */}
-                <ListGroup.ItemPrefix>
+                accessibilityLabel={t(c.labelKey)}
+                leading={
+                  /* The order is a number in a ring, so it never rests on colour alone. */
                   <View
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
@@ -124,28 +134,8 @@ export default function ContactPreferences() {
                   >
                     {on ? <DataNum className="text-sm">{String(rank + 1)}</DataNum> : null}
                   </View>
-                </ListGroup.ItemPrefix>
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {t(c.labelKey)}
-                  </ListGroup.ItemTitle>
-                  {on ? (
-                    <ListGroup.ItemDescription className="font-body">
-                      {rank === 0
-                        ? t("mobile.contact.firstChoice")
-                        : t("mobile.contact.choice", { rank: rank + 1 })}
-                    </ListGroup.ItemDescription>
-                  ) : null}
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  <Switch
-                    testID={`contact.channel.${c.key}.switch`}
-                    isSelected={on}
-                    onSelectedChange={(v) => toggle(c.key, v)}
-                    accessibilityLabel={t(c.labelKey)}
-                  />
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
+                }
+              />
             );
           })}
         </ListGroup>

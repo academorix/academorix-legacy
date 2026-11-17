@@ -1,8 +1,9 @@
 import * as Haptics from "@/lib/haptics";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { useSharedDeskRegistration } from "@/lib/shared-desk";
 
@@ -20,30 +21,22 @@ export function SharedDeskSettings() {
     <View className="gap-3">
       <Eyebrow className="px-1">{t("mobile.sharedDesk.title")}</Eyebrow>
       <ListGroup className="rounded-md">
-        <ListGroup.Item accessible={false}>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.sharedDesk.thisDevice")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {editable
-                ? t("mobile.sharedDesk.thisDeviceHint", { minutes })
-                : t("mobile.sharedDesk.adminOnly")}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              testID="settings.sharedDesk"
-              isDisabled={!editable || saving}
-              isSelected={policy.active}
-              onSelectedChange={(on) => {
-                void Haptics.selectionAsync();
-                toggle(on);
-              }}
-              accessibilityLabel={t("mobile.sharedDesk.thisDevice")}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        <SwitchRow
+          title={t("mobile.sharedDesk.thisDevice")}
+          description={
+            editable
+              ? t("mobile.sharedDesk.thisDeviceHint", { minutes })
+              : t("mobile.sharedDesk.adminOnly")
+          }
+          switchTestID="settings.sharedDesk"
+          disabled={!editable || saving}
+          selected={policy.active}
+          onSelectedChange={(on) => {
+            void Haptics.selectionAsync();
+            toggle(on);
+          }}
+          accessibilityLabel={t("mobile.sharedDesk.thisDevice")}
+        />
       </ListGroup>
       {policy.active && policy.guidedAccess ? (
         <Text className="px-1 font-body text-sm text-muted">

@@ -1,5 +1,4 @@
 import * as Haptics from "@/lib/haptics";
-import { Switch } from "heroui-native";
 import { Alert, Text, View } from "react-native";
 
 import { Pill } from "@/components/ui/pill";
@@ -7,6 +6,7 @@ import { Rise } from "@/components/ui/rise";
 import { Card } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 
 export interface QuotePermissionProps {
@@ -64,18 +64,17 @@ export function QuotePermission({
       </Rise>
       <Rise index={1}>
         <Card className="gap-3">
-          <View className="min-h-11 flex-row items-center justify-between gap-3">
-            <Text className="min-w-0 flex-1 font-body-semibold text-base text-foreground">
-              {t("mobile.family.quote.switch")}
-            </Text>
-            <Switch
-              testID="quote.switch"
-              accessibilityLabel={t("mobile.family.quote.switch")}
-              isSelected={allowed}
-              isDisabled={pending}
-              onSelectedChange={change}
-            />
-          </View>
+          <SwitchRow
+            variant="plain"
+            className="min-h-11"
+            titleClassName="min-w-0 font-body-semibold text-base text-foreground"
+            title={t("mobile.family.quote.switch")}
+            switchTestID="quote.switch"
+            accessibilityLabel={t("mobile.family.quote.switch")}
+            selected={allowed}
+            disabled={pending}
+            onSelectedChange={change}
+          />
           <View className="flex-row">
             <Pill
               label={t(allowed ? "mobile.family.quote.state.on" : "mobile.family.quote.state.off")}

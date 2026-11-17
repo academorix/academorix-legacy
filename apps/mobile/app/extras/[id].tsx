@@ -2,7 +2,7 @@ import type { FamilyExtra } from "@academorix/api";
 import { useGiveExtraAuthorization, useMyExtras } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, Switch, TextField } from "heroui-native";
+import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -15,6 +15,7 @@ import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { shortDate } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -162,21 +163,21 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
             </TextField>
           </View>
         ) : null}
-        <View className="flex-row items-center justify-between gap-3">
-          <Text className="min-w-0 flex-1 font-body text-sm text-foreground">
-            {scope === "session"
+        <SwitchRow
+          variant="plain"
+          titleClassName="min-w-0 font-body text-sm text-foreground"
+          title={
+            scope === "session"
               ? t("mobile.extras.consentSession", {
                   amount: price ?? t("mobile.extras.theirPrice"),
                 })
-              : t("mobile.extras.consentStanding")}
-          </Text>
-          <Switch
-            testID="extras.agree"
-            accessibilityLabel={t("mobile.extras.agree")}
-            isSelected={agreed}
-            onSelectedChange={setAgreed}
-          />
-        </View>
+              : t("mobile.extras.consentStanding")
+          }
+          switchTestID="extras.agree"
+          accessibilityLabel={t("mobile.extras.agree")}
+          selected={agreed}
+          onSelectedChange={setAgreed}
+        />
       </Rise>
       <Rise index={3} className="gap-3">
         <Button

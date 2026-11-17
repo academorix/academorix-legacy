@@ -12,7 +12,7 @@ import {
   type SavedPaymentMethod,
 } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { CreditCard, Lock, Plus } from "lucide-react-native";
 import { Text, View } from "react-native";
 
@@ -32,6 +32,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { ToneGlow } from "@/components/ui/tone-glow";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -198,27 +199,23 @@ function MethodItem({ method: m, today }: { method: SavedPaymentMethod; today: s
           </View>
         ) : null}
 
-        <View className="flex-row items-center justify-between gap-3">
-          <View className="flex-1">
-            <Text className="font-body-medium text-sm text-foreground">
-              {t("mobile.paymentMethods.autopay")}
-            </Text>
-            <Text className="font-body text-xs text-muted">
-              {expired
-                ? t("mobile.paymentMethods.autopayExpired")
-                : m.autopay
-                  ? t("mobile.paymentMethods.autopayOnNote")
-                  : t("mobile.paymentMethods.off")}
-            </Text>
-          </View>
-          <Switch
-            testID={`paymentMethods.autopay.${m.id}`}
-            isSelected={m.autopay}
-            isDisabled={busy || (expired && !m.autopay)}
-            onSelectedChange={(v) => void toggleAutopay(v)}
-            accessibilityLabel={t("mobile.paymentMethods.autopayA11y", { label })}
-          />
-        </View>
+        <SwitchRow
+          variant="plain"
+          titleClassName="font-body-medium text-sm text-foreground"
+          title={t("mobile.paymentMethods.autopay")}
+          description={
+            expired
+              ? t("mobile.paymentMethods.autopayExpired")
+              : m.autopay
+                ? t("mobile.paymentMethods.autopayOnNote")
+                : t("mobile.paymentMethods.off")
+          }
+          switchTestID={`paymentMethods.autopay.${m.id}`}
+          selected={m.autopay}
+          disabled={busy || (expired && !m.autopay)}
+          onSelectedChange={(v) => void toggleAutopay(v)}
+          accessibilityLabel={t("mobile.paymentMethods.autopayA11y", { label })}
+        />
 
         <View className="flex-row gap-2">
           {!m.isDefault ? (

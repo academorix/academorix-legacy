@@ -16,7 +16,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { router } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, TextInput, View } from "react-native";
 
@@ -25,6 +25,7 @@ import { SOURCE_KEY } from "@/components/commerce/session-units";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -278,16 +279,13 @@ function ChildBooking({
             </Button>
           ) : null}
           {needsPayg || payg ? (
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="flex-1 font-body text-sm text-foreground">
-                {t("mobile.event.booking.agreePayg")}
-              </Text>
-              <Switch
-                accessibilityLabel={t("mobile.event.booking.agreePayg")}
-                isSelected={payg}
-                onSelectedChange={setPayg}
-              />
-            </View>
+            <SwitchRow
+              variant="plain"
+              title={t("mobile.event.booking.agreePayg")}
+              accessibilityLabel={t("mobile.event.booking.agreePayg")}
+              selected={payg}
+              onSelectedChange={setPayg}
+            />
           ) : null}
           {payg ? (
             <TextInput

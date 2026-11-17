@@ -9,7 +9,7 @@ import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
+import { Button, FieldError, ListGroup, TextField } from "heroui-native";
 import { Activity, Clock, ShieldCheck, Trash2, Watch } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
@@ -20,6 +20,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
@@ -117,36 +118,23 @@ export default function FootbarConnectSheet() {
 
       {v.canConnect ? (
         <ListGroup className="rounded-md">
-          <ListGroup.Item
+          <SwitchRow
             testID="footbar.connect.agree"
-            accessibilityRole="switch"
-            accessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
-              name: first,
-              academy: v.academyName,
-            })}
-            accessibilityState={{ checked: agreed }}
-            onPress={() => {
+            switchTestID="footbar.connect.switch"
+            title={t("mobile.footbar.connect.agreeTitle", { name: first })}
+            description={t("mobile.footbar.connect.agreeDesc")}
+            selected={agreed}
+            onRowPress={() => {
               void Haptics.selectionAsync();
               setAgreed((a) => !a);
             }}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.footbar.connect.agreeTitle", { name: first })}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.footbar.connect.agreeDesc")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Switch
-                testID="footbar.connect.switch"
-                isSelected={agreed}
-                onSelectedChange={setAgreed}
-                accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
-              />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
+            onSelectedChange={setAgreed}
+            rowAccessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
+              name: first,
+              academy: v.academyName,
+            })}
+            accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
+          />
         </ListGroup>
       ) : (
         <Text className="font-body text-sm text-muted">{v.blockedReason}</Text>

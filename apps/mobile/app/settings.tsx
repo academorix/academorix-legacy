@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
@@ -23,6 +23,7 @@ import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Heading } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
 import { AppIconPicker } from "@/components/appearance/app-icon-picker";
 import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
@@ -112,47 +113,29 @@ export default function Settings() {
               }
               href="/security"
             />
-            <ListGroup.Item accessible={false}>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">
-                  {t("mobile.settings.unlockWith", { method: faceId })}
-                </ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {lockRequired
-                    ? t("mobile.settings.unlockRequiredStaff")
-                    : canUseBiometrics
-                      ? t("mobile.settings.unlockDescription")
-                      : t("mobile.settings.unlockUnavailable")}
-                </ListGroup.ItemDescription>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                <Switch
-                  testID="settings.biometricUnlock"
-                  isDisabled={lockRequired || !canUseBiometrics || !prefs}
-                  isSelected={lockRequired || !!prefs?.unlock}
-                  onSelectedChange={(on) => void toggleBiometric("unlock", on)}
-                  accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
-                />
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
-            <ListGroup.Item accessible={false}>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">
-                  {t("mobile.settings.confirmPaymentsWith", { method: faceId })}
-                </ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {t("mobile.settings.confirmPaymentsDescription")}
-                </ListGroup.ItemDescription>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                <Switch
-                  isDisabled={!canUseBiometrics || !prefs}
-                  isSelected={canUseBiometrics && !!prefs?.payments}
-                  onSelectedChange={(on) => void toggleBiometric("payments", on)}
-                  accessibilityLabel={t("mobile.settings.confirmPaymentsWith", { method: faceId })}
-                />
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+            <SwitchRow
+              title={t("mobile.settings.unlockWith", { method: faceId })}
+              description={
+                lockRequired
+                  ? t("mobile.settings.unlockRequiredStaff")
+                  : canUseBiometrics
+                    ? t("mobile.settings.unlockDescription")
+                    : t("mobile.settings.unlockUnavailable")
+              }
+              switchTestID="settings.biometricUnlock"
+              disabled={lockRequired || !canUseBiometrics || !prefs}
+              selected={lockRequired || !!prefs?.unlock}
+              onSelectedChange={(on) => void toggleBiometric("unlock", on)}
+              accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
+            />
+            <SwitchRow
+              title={t("mobile.settings.confirmPaymentsWith", { method: faceId })}
+              description={t("mobile.settings.confirmPaymentsDescription")}
+              disabled={!canUseBiometrics || !prefs}
+              selected={canUseBiometrics && !!prefs?.payments}
+              onSelectedChange={(on) => void toggleBiometric("payments", on)}
+              accessibilityLabel={t("mobile.settings.confirmPaymentsWith", { method: faceId })}
+            />
           </ListGroup>
         </View>
         <ListGroup className="rounded-md">

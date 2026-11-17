@@ -8,7 +8,7 @@ import {
   useStoryDrafts,
 } from "@academorix/api/react";
 import { Stack } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
@@ -21,6 +21,7 @@ import { HeroPoster } from "@/components/ui/hero-poster";
 import { Rise } from "@/components/ui/rise";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -274,19 +275,16 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
         </Segment>
       </View>
 
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-body text-sm text-foreground">
-          {t("mobile.stories.highlights")}
-        </Text>
-        <Switch
-          isDisabled={!open || edit.isPending}
-          isSelected={draft.saveToHighlights}
-          onSelectedChange={(on) =>
-            edit.mutate({ id: draft.id, saveToHighlights: on }, done(t("mobile.stories.saved")))
-          }
-          accessibilityLabel={t("mobile.stories.highlightsA11y")}
-        />
-      </View>
+      <SwitchRow
+        variant="plain"
+        title={t("mobile.stories.highlights")}
+        disabled={!open || edit.isPending}
+        selected={draft.saveToHighlights}
+        onSelectedChange={(on) =>
+          edit.mutate({ id: draft.id, saveToHighlights: on }, done(t("mobile.stories.saved")))
+        }
+        accessibilityLabel={t("mobile.stories.highlightsA11y")}
+      />
       <Text className="font-body text-xs text-muted">
         {t("mobile.stories.expiry", { hours: draft.expiresInHours })}
       </Text>

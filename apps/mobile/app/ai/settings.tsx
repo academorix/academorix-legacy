@@ -21,7 +21,7 @@ import {
 import { aiProviderStatusKind, type AiProviderStatusKind } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import {
   ChartNoAxesColumn,
@@ -35,6 +35,7 @@ import { ScrollView, Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -281,13 +282,15 @@ function Toggle({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <View className="flex-row items-center justify-between gap-3">
-      <View className="flex-1">
-        <Text className="font-body-medium text-sm text-foreground">{label}</Text>
-        <Text className="font-body text-xs text-muted">{hint}</Text>
-      </View>
-      <Switch isSelected={value} onSelectedChange={onChange} accessibilityLabel={label} />
-    </View>
+    <SwitchRow
+      variant="plain"
+      titleClassName="font-body-medium text-sm text-foreground"
+      title={label}
+      description={hint}
+      selected={value}
+      onSelectedChange={onChange}
+      accessibilityLabel={label}
+    />
   );
 }
 

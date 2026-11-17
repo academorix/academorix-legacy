@@ -17,7 +17,7 @@
  * lockup art is supplied (`components/ui/lockups.ts`), so the four products look alike for now.
  */
 import { Redirect, Stack } from "expo-router";
-import { useThemeColor } from "heroui-native";
+import { ListGroup, useThemeColor } from "heroui-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -35,9 +35,11 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { SpeedBars } from "@/components/ui/speed-bars";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StoryRing, type StoryRingState } from "@/components/ui/story-ring";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { SuccessTick } from "@/components/ui/success-tick";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { AvatarGroup, Face, type AvatarGroupPerson } from "@/components/ui/staff-avatar";
 import { Avatar } from "@/components/ui/avatar";
 import { ToneGlow } from "@/components/ui/tone-glow";
@@ -84,6 +86,7 @@ function KitGalleryBody() {
   // Animations play once on mount; bumping the key replays every one of them.
   const [run, setRun] = useState(0);
   const [typed, setTyped] = useState("12");
+  const [switchOn, setSwitchOn] = useState(true);
   const accent = useThemeColor("accent");
   const aquatic = useCSSVariable(programmeTone("swimming").colorVar);
   const ringColour = typeof aquatic === "string" ? aquatic : accent;
@@ -181,6 +184,39 @@ function KitGalleryBody() {
           </View>
         </Group>
 
+        <Group title="SwitchRow, list and plain">
+          <ListGroup className="rounded-md">
+            <SwitchRow
+              testID="kit.switchRow.list"
+              switchTestID="kit.switchRow.list.switch"
+              title="Match reminders"
+              description="A nudge an hour before kick-off"
+              selected={switchOn}
+              onSelectedChange={setSwitchOn}
+              accessibilityLabel="Match reminders"
+            />
+            <SwitchRow
+              title="Safety alerts"
+              description="Always on for this academy"
+              locked
+              selected
+              onSelectedChange={() => undefined}
+              accessibilityLabel="Safety alerts"
+            />
+          </ListGroup>
+          <SwitchRow
+            variant="plain"
+            className="rounded-md border border-border bg-surface p-3"
+            titleClassName="font-body-semibold text-sm text-foreground"
+            title="Share the usage summary"
+            description="Plain row, for cards and forms"
+            switchTestID="kit.switchRow.plain.switch"
+            selected={switchOn}
+            onSelectedChange={setSwitchOn}
+            accessibilityLabel="Share the usage summary"
+          />
+        </Group>
+
         <Group title="StoryRing, four states">
           <Row>
             {STORY_STATES.map((state, i) => (
@@ -226,6 +262,31 @@ function KitGalleryBody() {
             <CountUp key={`cu-a-${run}`} value={128} className="text-5xl" />
             <CountUp key={`cu-b-${run}`} value={9} className="text-3xl" />
           </Row>
+        </Group>
+
+        <Group title="StatTile: count, decimal, loading">
+          <View key={`stat-${run}`} className="flex-row gap-3">
+            <StatTile
+              value={12}
+              count
+              label="Fixture sessions"
+              className="min-h-11 gap-2 rounded-lg p-3"
+              testID="kit.stat.count"
+            />
+            <StatTile
+              value="7.5"
+              label="Fixture hours"
+              className="min-h-11 gap-2 rounded-lg p-3"
+              testID="kit.stat.text"
+            />
+            <StatTile
+              value={null}
+              count
+              label="Fixture loading"
+              className="min-h-11 gap-2 rounded-lg p-3"
+              testID="kit.stat.loading"
+            />
+          </View>
         </Group>
 
         <Group title="Rise">

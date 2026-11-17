@@ -26,9 +26,9 @@ import {
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, ListGroup, Switch } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { Fingerprint, KeyRound, Lock } from "lucide-react-native";
+import { Fingerprint, KeyRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "@/components/ui/styled";
@@ -55,6 +55,7 @@ import { Pill } from "@/components/ui/pill";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
@@ -417,58 +418,36 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           const locked = isLockedCell(c, "push");
           const label = t.dynamic(`common.onb.category.${c}`, c);
           return (
-            <ListGroup.Item key={c} accessible={false}>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{label}</ListGroup.ItemTitle>
-                {locked ? (
-                  <ListGroup.ItemDescription className="font-body">
-                    {t("mobile.onb.notifications.locked")}
-                  </ListGroup.ItemDescription>
-                ) : null}
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                {locked ? (
-                  <Icon as={Lock} size={16} color="muted" />
-                ) : (
-                  <Switch
-                    isSelected={Boolean(cats[c])}
-                    onSelectedChange={(on) => {
-                      const next = { ...cats, [c]: on };
-                      setCats(next);
-                      ctx.setAnswers(answers({ cats: next }));
-                    }}
-                    accessibilityLabel={label}
-                  />
-                )}
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+            <SwitchRow
+              key={c}
+              title={label}
+              description={locked ? t("mobile.onb.notifications.locked") : undefined}
+              locked={locked}
+              selected={Boolean(cats[c])}
+              onSelectedChange={(on) => {
+                const next = { ...cats, [c]: on };
+                setCats(next);
+                ctx.setAnswers(answers({ cats: next }));
+              }}
+              accessibilityLabel={label}
+            />
           );
         })}
       </ListGroup>
       <ListGroup className="rounded-md">
-        <ListGroup.Item accessible={false}>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.onb.notifications.quiet")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("mobile.onb.notifications.quietHint", {
-                start: ONBOARDING_QUIET_HOURS.start,
-                end: ONBOARDING_QUIET_HOURS.end,
-              })}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              isSelected={quiet}
-              onSelectedChange={(on) => {
-                setQuiet(on);
-                ctx.setAnswers(answers({ quiet: on }));
-              }}
-              accessibilityLabel={t("mobile.onb.notifications.quiet")}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        <SwitchRow
+          title={t("mobile.onb.notifications.quiet")}
+          description={t("mobile.onb.notifications.quietHint", {
+            start: ONBOARDING_QUIET_HOURS.start,
+            end: ONBOARDING_QUIET_HOURS.end,
+          })}
+          selected={quiet}
+          onSelectedChange={(on) => {
+            setQuiet(on);
+            ctx.setAnswers(answers({ quiet: on }));
+          }}
+          accessibilityLabel={t("mobile.onb.notifications.quiet")}
+        />
       </ListGroup>
     </StepShell>
   );

@@ -2,7 +2,7 @@ import { useConsentCenter, useSetConsent } from "@academorix/api/react";
 import { CONSENT_CENTER_KINDS, type ConsentCenterKind, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { EyeOff } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
@@ -16,6 +16,7 @@ import { Section } from "@/components/ui/section";
 import { Face } from "@/components/ui/staff-avatar";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { Empty } from "@/components/ui/empty";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { CONSENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
@@ -156,47 +157,35 @@ export default function ConsentCenter() {
                     ? t("mobile.safety.common.on")
                     : t("mobile.safety.common.off");
                   return (
-                    <ListGroup.Item
+                    <SwitchRow
                       key={k}
                       testID={`consents.row.${k}`}
-                      accessibilityRole="switch"
-                      accessibilityLabel={t("mobile.safety.consents.rowLabel", {
+                      switchTestID={`consents.switch.${k}`}
+                      title={metaLabel}
+                      description={metaDescription}
+                      selected={v.granted}
+                      disabled={set.isPending}
+                      onRowPress={() => change(k, !v.granted, first)}
+                      onSelectedChange={(next) => change(k, next, first)}
+                      rowAccessibilityLabel={t("mobile.safety.consents.rowLabel", {
                         label: metaLabel,
                         state,
                       })}
-                      accessibilityHint={t("mobile.safety.consents.rowHint", {
+                      rowAccessibilityHint={t("mobile.safety.consents.rowHint", {
                         description: metaDescription,
                       })}
-                      accessibilityState={{ checked: v.granted, disabled: set.isPending }}
-                      onPress={() => change(k, !v.granted, first)}
+                      accessibilityLabel={metaLabel}
                     >
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {metaLabel}
-                        </ListGroup.ItemTitle>
-                        <ListGroup.ItemDescription className="font-body">
-                          {metaDescription}
-                        </ListGroup.ItemDescription>
-                        <Text className="pt-1 font-body text-xs text-muted">
-                          {v.byName && v.at
-                            ? t("mobile.safety.consents.stateBy", {
-                                state,
-                                name: v.byName,
-                                date: shortDate(v.at),
-                              })
-                            : t("mobile.safety.consents.stateNotRecorded", { state })}
-                        </Text>
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
-                        <Switch
-                          testID={`consents.switch.${k}`}
-                          isSelected={v.granted}
-                          isDisabled={set.isPending}
-                          onSelectedChange={(next) => change(k, next, first)}
-                          accessibilityLabel={metaLabel}
-                        />
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>
+                      <Text className="pt-1 font-body text-xs text-muted">
+                        {v.byName && v.at
+                          ? t("mobile.safety.consents.stateBy", {
+                              state,
+                              name: v.byName,
+                              date: shortDate(v.at),
+                            })
+                          : t("mobile.safety.consents.stateNotRecorded", { state })}
+                      </Text>
+                    </SwitchRow>
                   );
                 })}
               </ListGroup>

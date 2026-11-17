@@ -2,7 +2,7 @@ import { useConnectorConsent, useCreateConnectorGrant } from "@academorix/api/re
 import type { AiConnectorScope } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
@@ -11,6 +11,7 @@ import { CodeDisplay } from "@/components/ui/code-field";
 import { Rise } from "@/components/ui/rise";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -105,23 +106,25 @@ export default function ConnectAssistantSheet() {
               {c.scopes.map((s) => {
                 const label = t(key(`scope.${s}`));
                 return (
-                  <View key={s} className="min-h-11 flex-row items-center justify-between gap-3">
-                    <Text className="flex-1 font-body-medium text-sm text-foreground">{label}</Text>
-                    <Switch
-                      isSelected={picked.has(s)}
-                      accessibilityLabel={label}
-                      testID={`ai-connect-scope-${s}`}
-                      onSelectedChange={(on) => {
-                        void Haptics.selectionAsync();
-                        setPicked((prev) => {
-                          const next = new Set(prev);
-                          if (on) next.add(s);
-                          else next.delete(s);
-                          return next;
-                        });
-                      }}
-                    />
-                  </View>
+                  <SwitchRow
+                    key={s}
+                    variant="plain"
+                    className="min-h-11"
+                    titleClassName="font-body-medium text-sm text-foreground"
+                    title={label}
+                    selected={picked.has(s)}
+                    accessibilityLabel={label}
+                    switchTestID={`ai-connect-scope-${s}`}
+                    onSelectedChange={(on) => {
+                      void Haptics.selectionAsync();
+                      setPicked((prev) => {
+                        const next = new Set(prev);
+                        if (on) next.add(s);
+                        else next.delete(s);
+                        return next;
+                      });
+                    }}
+                  />
                 );
               })}
             </View>

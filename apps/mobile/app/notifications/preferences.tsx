@@ -16,7 +16,7 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
+import { ListGroup, TextField, Input, Label, FieldError } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Check, Lock, Moon } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -32,6 +32,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
 
@@ -125,41 +126,25 @@ function Editor({ view }: { view: PreferencesView }) {
           </View>
           {child ? (
             <ListGroup className="rounded-md">
-              <ListGroup.Item
+              <SwitchRow
                 testID="notificationsPrefs.pause"
-                accessibilityRole="switch"
-                accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
-                  name: childName ?? "",
-                })}
-                accessibilityState={{ checked: !!childPref?.paused }}
-                onPress={() => {
+                title={t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
+                description={t("mobile.notifications.prefs.pauseHint")}
+                selected={!!childPref?.paused}
+                onRowPress={() => {
                   const next = structuredClone(pref);
                   next.children[child] = { ...childPref, paused: !childPref?.paused };
                   void commit({ children: { [child]: next.children[child]! } }, next);
                 }}
-              >
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
-                  </ListGroup.ItemTitle>
-                  <ListGroup.ItemDescription className="font-body">
-                    {t("mobile.notifications.prefs.pauseHint")}
-                  </ListGroup.ItemDescription>
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  <Switch
-                    isSelected={!!childPref?.paused}
-                    onSelectedChange={(v) => {
-                      const next = structuredClone(pref);
-                      next.children[child] = { ...childPref, paused: v };
-                      void commit({ children: { [child]: next.children[child]! } }, next);
-                    }}
-                    accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
-                      name: childName ?? "",
-                    })}
-                  />
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
+                onSelectedChange={(v) => {
+                  const next = structuredClone(pref);
+                  next.children[child] = { ...childPref, paused: v };
+                  void commit({ children: { [child]: next.children[child]! } }, next);
+                }}
+                accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
+                  name: childName ?? "",
+                })}
+              />
               {childPref ? (
                 <ListGroup.Item
                   testID="notificationsPrefs.useDefaults"
@@ -361,29 +346,15 @@ function Timing({
     <View className="gap-3">
       <Eyebrow className="px-1">{t("mobile.notifications.prefs.timing")}</Eyebrow>
       <ListGroup className="rounded-md">
-        <ListGroup.Item
+        <SwitchRow
           testID="notificationsPrefs.quietHours"
-          accessibilityRole="switch"
+          title={t("mobile.notifications.prefs.quietHours")}
+          description={t("mobile.notifications.prefs.quietHoursHint")}
+          selected={pref.quietHours.enabled}
+          onRowPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
+          onSelectedChange={(v) => saveQuiet(start, end, v)}
           accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
-          accessibilityState={{ checked: pref.quietHours.enabled }}
-          onPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
-        >
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.notifications.prefs.quietHours")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("mobile.notifications.prefs.quietHoursHint")}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              isSelected={pref.quietHours.enabled}
-              onSelectedChange={(v) => saveQuiet(start, end, v)}
-              accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        />
       </ListGroup>
       {pref.quietHours.enabled ? (
         <View className="flex-row items-center gap-2 px-1">

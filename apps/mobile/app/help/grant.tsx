@@ -12,7 +12,7 @@ import {
 import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Label, ListGroup, Switch, TextArea, TextField } from "heroui-native";
+import { Button, FieldError, Label, ListGroup, TextArea, TextField } from "heroui-native";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -24,6 +24,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSignedIn } from "@/lib/session";
@@ -199,30 +200,19 @@ export default function GrantSupportAccess() {
             numberOfLines={4}
             maxLength={SUPPORT_REASON_MAX}
           />
+
           <FieldError>{t("support.mobile.grant.reasonInvalid")}</FieldError>
         </TextField>
 
         <ListGroup className="rounded-md">
-          <ListGroup.Item accessible={false}>
-            <ListGroup.ItemPrefix>
-              <Icon as={ShieldAlert} size={20} color={special ? "warning" : "muted"} />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("support.grant.special")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("support.grant.specialHint")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Switch
-                isSelected={special}
-                onSelectedChange={toggleSpecial}
-                accessibilityLabel={t("support.grant.special")}
-              />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
+          <SwitchRow
+            title={t("support.grant.special")}
+            description={t("support.grant.specialHint")}
+            leading={<Icon as={ShieldAlert} size={20} color={special ? "warning" : "muted"} />}
+            selected={special}
+            onSelectedChange={toggleSpecial}
+            accessibilityLabel={t("support.grant.special")}
+          />
         </ListGroup>
 
         <Button

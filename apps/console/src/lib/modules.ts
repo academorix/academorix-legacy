@@ -66,6 +66,7 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/finance/expenses", "expenses"],
   ["/finance/payroll", "payroll"],
   ["/finance/overview", "financeOps"],
+  ["/finance/payouts", "payments"],
   ["/finance", "invoices"],
   ["/commerce/orders", "payments"],
   ["/commerce/refunds", "payments"],

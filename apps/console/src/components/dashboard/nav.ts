@@ -729,6 +729,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["receipts", "collected"],
       },
       {
+        id: "payouts",
+        label: "Balance and payouts", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/payouts`,
+        pictogram: "payment",
+        module: "M6",
+        status: "live",
+        keywords: ["balance", "payout", "bank", "stripe", "statement", "academorix pay"],
+      },
+      {
         id: "memberships",
         label: "Memberships", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/memberships`,
@@ -1376,7 +1385,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "finance-overview" },
       { id: "invoices", tabs: ["payment-plans"] },
-      { id: "payments", tabs: ["wallets", "exceptions"] },
+      { id: "payments", tabs: ["payouts", "wallets", "exceptions"] },
       { id: "memberships", tabs: ["plans", "entitlements"] },
       { id: "pricing", tabs: ["discounts", "booking-policies"] },
       { id: "orders", tabs: ["commerce-refunds", "returns", "disputes", "cases"] },

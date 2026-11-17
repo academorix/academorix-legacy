@@ -171,6 +171,9 @@ const CalendarSync = named(
 );
 const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
 const Payments = named(() => import("@/components/dashboard/finance-view"), "PaymentsView");
+const payoutsPage = () => import("@/components/dashboard/finance-ops/payouts-view");
+const BalancePayouts = named(payoutsPage, "BalancePayoutsView");
+const PayoutDetail = named(payoutsPage, "PayoutDetailRoute");
 const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
@@ -1182,6 +1185,11 @@ export const routes: RouteObject[] = [
           {
             path: "finance/payments",
             element: page("nav.item.payments", <Payments />),
+          },
+          {
+            path: "finance/payouts",
+            element: page("console.money.r117.title", <BalancePayouts />),
+            children: [{ path: ":id", element: <PayoutDetail /> }],
           },
           {
             path: "finance/expenses",

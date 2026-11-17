@@ -16,8 +16,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { FormSkeleton } from "../ui";
 import {
-  MerchantWalletRows,
-  PayoutRows,
+  BalanceAndPayoutsEntry,
   StripeConnectRows,
   useFeeLabel,
   useGoToBusinessCheck,
@@ -31,7 +30,7 @@ import {
   SettingsRows,
 } from "./kit";
 import { heroOf, isBusinessVerified } from "./pay-model";
-import { cardPaymentsOn, HeroChip, OnOffChip } from "./pay-parts";
+import { cardPaymentsOn, HeroChip, OnOffChip, SetupSteps, useForgetBankReads } from "./pay-parts";
 
 /*
  * Academorix Pay (feedback #49, backlog S6): a financial page, top to bottom. Status (Active ·
@@ -56,6 +55,7 @@ export function PayPage() {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const allowed = roleCan(role, "finance.manage");
   const status = useConnectStatus(allowed);
+  useForgetBankReads();
   // A sub-page of Payments: the sidebar keeps Payments selected, and this goes back to it.
   const back = { to: "/settings/payments", label: t("settings.item.payments") };
 
@@ -145,18 +145,18 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
         </Notice>
       ) : null}
 
-      {/* (2) Balance: the wallet per currency, then what moved. */}
+      {/* (2) The four set-up steps, each with its status in words. */}
       <SettingsCard
         flush
-        helper={t("console.settings.connect.walletHelper")}
-        title={t("console.settings.connect.walletTitle")}
+        helper={t("console.money.r117.setup.helper")}
+        title={t("console.money.r117.setup.title")}
       >
-        <MerchantWalletRows figures />
+        <SetupSteps status={s} />
       </SettingsCard>
 
-      {/* (3) Payouts. */}
-      <SettingsCard flush title={t("console.settings.connect.payoutsTitle")}>
-        <PayoutRows />
+      {/* (3) Balance and payouts live on their own page; under the old shell the rows stay here. */}
+      <SettingsCard flush title={t("console.money.r117.title")}>
+        <BalanceAndPayoutsEntry />
       </SettingsCard>
 
       {/* (4) Payment methods. No brand marks exist in the repo, so the names are text with a neutral icon. */}

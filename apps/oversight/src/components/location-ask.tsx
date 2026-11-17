@@ -1,6 +1,6 @@
 import type { MapAcademyRow } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAskForLocation } from "@academorix/oversight-api/react";
+import { useAskForLocation, useIntentKey } from "@academorix/oversight-api/react";
 import { Clock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
@@ -30,11 +30,14 @@ export function NotOnMapRow({ row }: { row: MapAcademyRow }) {
   const { t, text } = useI18n();
   const { day } = useFmt();
   const ask = useAskForLocation();
+  // One intent per academy row: a retry after a lost answer replays the first ask.
+  const intent = useIntentKey();
   const academy = text(row.academy.name);
   const send = () =>
     ask.mutate(
       { academyId: row.academy.id },
       {
+        intentKey: intent,
         onSuccess: () => notify.success(t("oversight.map.location.done", { academy })),
         onError: (error) => {
           const reason = isApiError(error, "failed_precondition")

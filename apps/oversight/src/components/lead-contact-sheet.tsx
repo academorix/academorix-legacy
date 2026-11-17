@@ -1,6 +1,10 @@
 import type { TriageOverdue } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useContactSafeguardingLead, useSession } from "@academorix/oversight-api/react";
+import {
+  useContactSafeguardingLead,
+  useIntentKey,
+  useSession,
+} from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -22,6 +26,9 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
   const { t, text, inSentence } = useI18n();
   const { time } = useFmt();
   const send = useContactSafeguardingLead();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt, so the lead
+  // is contacted once.
+  const intent = useIntentKey();
   const authority = useSession().data?.authority.shortName ?? "";
   const [sentAt, setSentAt] = useState<string | null>(null);
   const academy = item.academy ? text(item.academy.name) : "";
@@ -30,6 +37,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
     send.mutate(
       { triageId: item.id },
       {
+        intentKey: intent,
         onSuccess: (contact) => setSentAt(contact.at),
         onError: (error) => {
           const reason = isApiError(error, "failed_precondition")

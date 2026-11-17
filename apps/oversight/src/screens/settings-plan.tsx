@@ -2,6 +2,7 @@ import type { OversightSession, PlanBand, PlanView } from "@academorix/oversight
 import {
   useAcceptQuote,
   useChooseHosting,
+  useIntentKey,
   usePlan,
   useRequestBriefing,
 } from "@academorix/oversight-api/react";
@@ -91,6 +92,11 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
   const accept = useAcceptQuote();
   const choose = useChooseHosting();
   const briefing = useRequestBriefing();
+  // One intent per decision: a retry after a lost answer replays the first attempt, so the quote
+  // is accepted once and the briefing asked for once.
+  const acceptKey = useIntentKey();
+  const chooseKey = useIntentKey();
+  const briefingKey = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [confirming, setConfirming] = useState(false);
   // The contract summary is a file the server makes (the plan and contract summary export).
@@ -216,7 +222,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         <HostingPicker
           disabled={!plan.can.chooseHosting || q.accepted !== null}
           hosting={plan.hosting}
-          onChange={(choice) => choose.mutate({ choice }, { onError: fail })}
+          onChange={(choice) => choose.mutate({ choice }, { intentKey: chooseKey, onError: fail })}
         />
         <p className="text-sm text-muted">{t("oversight.pricing.ownServers", { region })}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
@@ -265,6 +271,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
               briefing.mutate(
                 {},
                 {
+                  intentKey: briefingKey,
                   onSuccess: () => notify.success(t("oversight.pricing.briefing.done")),
                   onError: fail,
                 },
@@ -292,6 +299,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
           accept.mutate(
             {},
             {
+              intentKey: acceptKey,
               onSuccess: () => {
                 setConfirming(false);
                 notify.success(t("oversight.pricing.accept.done"));

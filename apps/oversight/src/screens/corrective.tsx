@@ -11,6 +11,7 @@ import {
   useAddCorrectiveActionToCase,
   useCorrectiveAction,
   useDecideCorrectiveAction,
+  useIntentKey,
 } from "@academorix/oversight-api/react";
 import {
   Check,
@@ -362,6 +363,10 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
   const action = useCorrectiveAction(actionId);
   const decide = useDecideCorrectiveAction();
   const addToCase = useAddCorrectiveActionToCase();
+  // One intent per open drawer for each kind of write (a success renews it): a retry after a lost
+  // answer replays the first attempt, so a reply is decided once and an action added to a case once.
+  const decideKey = useIntentKey();
+  const addKey = useIntentKey();
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState("");
   const [missing, setMissing] = useState(false);
@@ -386,6 +391,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
     decide.mutate(
       { actionId, decision, message: decision === "ask_again" ? message.trim() : undefined },
       {
+        intentKey: decideKey,
         onSuccess: () => {
           notify.success(t(`oversight.corrective.done.${decision}`));
           setRefusal(null);
@@ -440,6 +446,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
                 addToCase.mutate(
                   { actionId },
                   {
+                    intentKey: addKey,
                     onSuccess: () => {
                       notify.success(t("oversight.corrective.done.added"));
                       setRefusal(null);

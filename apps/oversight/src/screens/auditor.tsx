@@ -9,6 +9,7 @@ import { isApiError } from "@academorix/oversight-api";
 import {
   useAddAuditNote,
   useAuditWorkspace,
+  useIntentKey,
   useShareAuditPapers,
 } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleQuestion, Lock, Plus } from "@gravity-ui/icons";
@@ -67,6 +68,9 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const add = useAddAuditNote();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt, so a note is
+  // written once.
+  const intent = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [text, setText] = useState("");
   const [result, setResult] = useState<"question" | "done">("question");
@@ -78,6 +82,7 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
     add.mutate(
       { text, result },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.auditor.note.done"));
           onClose();
@@ -148,6 +153,7 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
   const { day, time } = useFmt();
   const words = useAdminText("oversight.audit.text.");
   const share = useShareAuditPapers();
+  const shareKey = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const unshared = workspace.papers.some((p) => !p.shared);
   const title = (p: AuditPaper) => ("text" in p.title ? p.title.text : words(p.title));
@@ -163,6 +169,7 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
             share.mutate(
               {},
               {
+                intentKey: shareKey,
                 onSuccess: () => notify.success(t("oversight.auditor.papers.shared")),
                 onError: fail,
               },

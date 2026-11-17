@@ -10,6 +10,7 @@ import {
   useAppealEffect,
   useConfirmAppealDecision,
   useDecideLateAppeal,
+  useIntentKey,
   useProposeAppealDecision,
   useScheduleAppealHearing,
 } from "@academorix/oversight-api/react";
@@ -19,6 +20,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { CaseStepChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { ChoiceCards, ClockField, CountedText, DayField } from "@/components/fields";
 import { EntityLink } from "@/components/entity-link";
 import { LicenceChip, Loading, Panel, PersonAvatar, ToneChip } from "@/components/kit";
@@ -266,28 +268,89 @@ function Committee({ view }: { view: AppealView }) {
   );
 }
 
-function Hearing({ view }: { view: AppealView }) {
-  const { t, text } = useI18n();
-  const { date } = useFmt();
+/**
+ * Moving the hearing: the form opens on the appeal as it stands and sends the revision it opened
+ * on, so an appeal another member changed meanwhile is "This changed while you were editing" (the
+ * day and time kept), and a retry after a lost answer replays the first attempt (one intent).
+ */
+function HearingForm({ view, onDone }: { view: AppealView; onDone: () => void }) {
+  const { t } = useI18n();
   const schedule = useScheduleAppealHearing();
-  const [moving, setMoving] = useState(false);
+  const intent = useIntentKey();
+  const record = useAppeal(view.caseId);
+  const guard = useEditGuard({
+    revision: view.revision,
+    reload: async () => (await record.refetch()).data?.revision,
+    intent,
+  });
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   const [errors, setErrors] = useState<readonly string[]>([]);
-  const h = view.hearing;
   const save = () => {
     setErrors([]);
     schedule.mutate(
-      { caseId: view.caseId, date: day, time },
+      { caseId: view.caseId, date: day, time, ...guard.field },
       {
-        onSuccess: () => setMoving(false),
+        intentKey: intent,
+        onSuccess: onDone,
         onError: (error) => {
+          if (guard.failed(error)) return;
           if (isApiError(error, "invalid_argument")) setErrors(error.details.map((d) => d.field));
           else notify.error(t("oversight.appeal.late.error.generic"));
         },
       },
     );
   };
+  return (
+    <form
+      noValidate
+      className="mt-4 space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      {guard.notice}
+      <DayField
+        isRequired
+        description={t("oversight.appeal.hearing.note")}
+        errorMessage={
+          errors.includes("date") ? t("oversight.appeal.hearing.error.date") : undefined
+        }
+        label={t("oversight.appeal.hearing.day")}
+        onChange={setDay}
+      />
+      <ClockField
+        isRequired
+        errorMessage={
+          errors.includes("time") ? t("oversight.appeal.hearing.error.time") : undefined
+        }
+        label={t("oversight.appeal.hearing.time")}
+        onChange={setTime}
+      />
+      <div className="flex justify-end gap-2">
+        <Button size="sm" variant="ghost" onPress={onDone}>
+          {t("oversight.plan.cancel")}
+        </Button>
+        <Button
+          isDisabled={guard.changed}
+          isPending={schedule.isPending}
+          size="sm"
+          type="submit"
+          variant="primary"
+        >
+          {t("oversight.appeal.hearing.save")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Hearing({ view }: { view: AppealView }) {
+  const { t, text } = useI18n();
+  const { date } = useFmt();
+  const [moving, setMoving] = useState(false);
+  const h = view.hearing;
   return (
     <Panel
       aside={
@@ -313,42 +376,7 @@ function Hearing({ view }: { view: AppealView }) {
       ) : (
         <p className="text-sm text-muted">{t("oversight.appeal.hearing.none")}</p>
       )}
-      {moving ? (
-        <form
-          noValidate
-          className="mt-4 space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
-        >
-          <DayField
-            isRequired
-            description={t("oversight.appeal.hearing.note")}
-            errorMessage={
-              errors.includes("date") ? t("oversight.appeal.hearing.error.date") : undefined
-            }
-            label={t("oversight.appeal.hearing.day")}
-            onChange={setDay}
-          />
-          <ClockField
-            isRequired
-            errorMessage={
-              errors.includes("time") ? t("oversight.appeal.hearing.error.time") : undefined
-            }
-            label={t("oversight.appeal.hearing.time")}
-            onChange={setTime}
-          />
-          <div className="flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onPress={() => setMoving(false)}>
-              {t("oversight.plan.cancel")}
-            </Button>
-            <Button isPending={schedule.isPending} size="sm" type="submit" variant="primary">
-              {t("oversight.appeal.hearing.save")}
-            </Button>
-          </div>
-        </form>
-      ) : null}
+      {moving ? <HearingForm view={view} onDone={() => setMoving(false)} /> : null}
     </Panel>
   );
 }
@@ -358,6 +386,8 @@ function LateRuling({ view }: { view: AppealView }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
   const decide = useDecideLateAppeal();
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [outcome, setOutcome] = useState<"accepted" | "declined" | null>(null);
   const [reason, setReason] = useState("");
   const [bad, setBad] = useState(false);
@@ -381,6 +411,7 @@ function LateRuling({ view }: { view: AppealView }) {
           decide.mutate(
             { caseId: view.caseId, outcome: outcome ?? ("" as "accepted"), reason },
             {
+              intentKey: intent,
               onError: (error) => {
                 if (isPersonRefusal(error)) setPerson(true);
                 else if (isApiError(error, "invalid_argument")) setBad(true);
@@ -444,11 +475,16 @@ function Confirmations({ view }: { view: AppealView }) {
   const { time } = useFmt();
   const d = view.decision;
   const confirm = useConfirmAppealDecision();
+  // One intent per confirmation: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   if (!d) return null;
   const go = (method: "passkey" | "sign_in") =>
     confirm.mutate(
       { caseId: view.caseId, method },
-      { onError: () => notify.error(t("oversight.appeal.confirm.error.generic")) },
+      {
+        intentKey: intent,
+        onError: () => notify.error(t("oversight.appeal.confirm.error.generic")),
+      },
     );
   return (
     <div className="space-y-3">
@@ -577,6 +613,8 @@ function DecisionForm({ view }: { view: AppealView }) {
   const { t, td } = useI18n();
   const { n, date } = useFmt();
   const propose = useProposeAppealDecision();
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [outcome, setOutcome] = useState<AppealOutcome | null>(null);
   const [newEnd, setNewEnd] = useState("");
   const [reasons, setReasons] = useState("");
@@ -607,6 +645,7 @@ function DecisionForm({ view }: { view: AppealView }) {
                 reasons,
               },
               {
+                intentKey: intent,
                 onError: (error) => {
                   if (isPersonRefusal(error)) setPerson(true);
                   else if (isApiError(error, "invalid_argument"))

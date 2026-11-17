@@ -4,6 +4,7 @@ import {
   useAddVisitTask,
   useAskToMoveVisit,
   useConfirmVisit,
+  useIntentKey,
   useSetVisitTask,
 } from "@academorix/oversight-api/react";
 import { Check, CircleCheck, Plus } from "@gravity-ui/icons";
@@ -44,6 +45,8 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
   const { t } = useI18n();
   const { date } = useFmt();
   const move = useAskToMoveVisit();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const days = visit.closure?.freeDays ?? [];
   const [chosen, setChosen] = useState<string>(days[0] ?? "none");
   const authority = useAcademySideContext().authority.shortName;
@@ -60,6 +63,7 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
               move.mutate(
                 { visitId: visit.id, date: chosen === "none" ? null : chosen },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.visits.move.done", { authority }));
                     onClose();
@@ -106,6 +110,8 @@ function TaskSheet({
 }) {
   const { t, text } = useI18n();
   const add = useAddVisitTask();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [what, setWhat] = useState("");
   const [who, setWho] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -126,6 +132,7 @@ function TaskSheet({
               add.mutate(
                 { visitId: visit.id, text: what, assigneeIndex: Number(who ?? 0) },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.visits.task.done"));
                     onClose();
@@ -180,6 +187,7 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
   const names = useNames();
   const side = useAcademySideContext();
   const confirm = useConfirmVisit();
+  const confirmKey = useIntentKey();
   const setTask = useSetVisitTask();
   const [moving, setMoving] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -265,6 +273,7 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
                   confirm.mutate(
                     { visitId: visit.id },
                     {
+                      intentKey: confirmKey,
                       onSuccess: () =>
                         notify.success(t("oversight.academySide.visits.confirm.done")),
                       onError: () => notify.error(t("oversight.state.error.title")),

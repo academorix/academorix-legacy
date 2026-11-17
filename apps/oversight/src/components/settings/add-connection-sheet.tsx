@@ -1,6 +1,6 @@
 import type { CustomConnectionMode, CustomConnectionsView } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAddConnection } from "@academorix/oversight-api/react";
+import { useAddConnection, useIntentKey } from "@academorix/oversight-api/react";
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
@@ -22,6 +22,9 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
   const { t } = useI18n();
   const { hide } = useSettingsStack();
   const add = useAddConnection();
+  // One intent per open form: a retry after a lost answer replays the first attempt, so a
+  // connection is never added twice.
+  const intent = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -35,6 +38,7 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
     add.mutate(
       { name, purpose, mode: mode ?? ("" as CustomConnectionMode) },
       {
+        intentKey: intent,
         onSuccess: (made) => {
           notify.success(t("oversight.settings.connections.add.done", { name: made.name }));
           hide();

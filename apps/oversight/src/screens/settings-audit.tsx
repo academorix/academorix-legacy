@@ -7,6 +7,7 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useAuditOptions,
+  useIntentKey,
   useRecordAuditExport,
   useSetAuditAccessEnd,
 } from "@academorix/oversight-api/react";
@@ -56,6 +57,8 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
   const { n, date } = useFmt();
   const { hide } = useSettingsStack();
   const record = useRecordAuditExport();
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -69,6 +72,7 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
     record.mutate(
       { from, to, format: "csv", reason },
       {
+        intentKey: intent,
         onSuccess: (line) => {
           notify.success(t("oversight.audit.export.done", { reference: line.reference ?? "" }));
           hide();
@@ -150,6 +154,7 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
   const { date } = useFmt();
   const { hide } = useSettingsStack();
   const change = useSetAuditAccessEnd();
+  const intent = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [until, setUntil] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -168,6 +173,7 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
               change.mutate(
                 { until },
                 {
+                  intentKey: intent,
                   onSuccess: (a) => {
                     notify.success(t("oversight.audit.access.changed", { date: date(a.to) }));
                     hide();
@@ -204,6 +210,7 @@ function AccessPanel({ access }: { access: AuditAccess }) {
   const { n, date, day } = useFmt();
   const stack = useSettingsStack();
   const end = useSetAuditAccessEnd();
+  const endKey = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [asking, setAsking] = useState(false);
   return (
@@ -260,6 +267,7 @@ function AccessPanel({ access }: { access: AuditAccess }) {
           end.mutate(
             {},
             {
+              intentKey: endKey,
               onSuccess: () => {
                 notify.success(t("oversight.audit.access.endDone"));
                 setAsking(false);

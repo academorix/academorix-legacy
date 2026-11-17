@@ -4,6 +4,7 @@ import {
   useAlerts,
   useAssignAlert,
   useDismissAlert,
+  useIntentKey,
   useSession,
 } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
@@ -141,6 +142,8 @@ export function DismissAlertSheet({
   const words = useAlertsWords();
   const authority = useAuthorityName();
   const dismiss = useDismissAlert();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [reason, setReason] = useState<AlertDismissReason | null>(null);
   const [note, setNote] = useState("");
   const [returns, setReturns] = useState<AlertReturnRule>("next_week");
@@ -159,6 +162,7 @@ export function DismissAlertSheet({
         ifReturns: returns,
       },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.alerts.dismiss.done"));
           onClose();
@@ -299,6 +303,7 @@ export function AssignAlertSheet({
   const { t, text } = useI18n();
   const words = useAlertsWords();
   const assign = useAssignAlert();
+  const intent = useIntentKey();
   const list = useAlerts({ limit: 1 });
   const [picked, setPicked] = useState<string | null>(current);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -311,6 +316,7 @@ export function AssignAlertSheet({
     assign.mutate(
       { alertId: alert.id, officialId: target },
       {
+        intentKey: intent,
         onSuccess: (row) => {
           notify.success(
             row.assignedTo

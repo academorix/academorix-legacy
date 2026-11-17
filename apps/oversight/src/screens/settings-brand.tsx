@@ -4,6 +4,7 @@ import {
   useBrandSettings,
   useCheckBrandAddress,
   useDiscardBrandDraft,
+  useIntentKey,
   usePublishBrand,
   useSaveBrandDraft,
 } from "@academorix/oversight-api/react";
@@ -23,6 +24,7 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { useEditGuard } from "@/components/conflict-guard";
 import { ChoiceCards } from "@/components/fields";
 import { QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -306,13 +308,30 @@ function AddressBlock({ settings }: { settings: BrandSettings }) {
   );
 }
 
-function Editor({ settings, session }: { settings: BrandSettings; session: OversightSession }) {
+function Editor({
+  settings,
+  session,
+  reload,
+}: {
+  settings: BrandSettings;
+  session: OversightSession;
+  /** Asks the server for the brand again and answers its revision. */
+  reload: () => Promise<string | undefined>;
+}) {
   const { t, text } = useI18n();
   const { n, date, time } = useFmt();
   const wide = useWide();
   const save = useSaveBrandDraft();
   const publish = usePublishBrand();
   const discard = useDiscardBrandDraft();
+  // One intent per kind of write while the editor is open (a success renews it): a retry after a
+  // lost answer replays the first attempt. A save and a publish go out on the brand as the editor
+  // saw it (its revision); a brand another administrator changed meanwhile is "This changed while
+  // you were editing", the colour, initials and logos kept.
+  const saveKey = useIntentKey();
+  const publishKey = useIntentKey();
+  const discardKey = useIntentKey();
+  const guard = useEditGuard({ revision: settings.revision, reload, intent: saveKey });
   const fail = useFail("oversight.settings.error.");
   const [values, setValues] = useState<BrandValues>(settings.draft);
   const [errors, setErrors] = useState<readonly string[]>([]);
@@ -331,34 +350,43 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
   const set = (patch: Partial<BrandValues>) => setValues((v) => ({ ...v, ...patch }));
   const error = (field: string) => (errors.includes(field) ? true : undefined);
 
-  const keep = (then?: () => void) =>
-    save.mutate(values, {
-      onSuccess: () => {
-        setErrors([]);
-        if (then) then();
-        else notify.success(t("oversight.settings.brand.saved"));
-      },
-      onError: (e) => {
-        if (isApiError(e, "invalid_argument") && e.details.length) {
-          setErrors(e.details.map((d) => d.field));
-          setAsking(false);
-        } else fail(e);
-      },
-    });
-  const send = () =>
-    publish.mutate(
-      {},
+  const keep = (then?: (revision: string) => void) =>
+    save.mutate(
+      { ...values, ...guard.field },
       {
-        onSuccess: () => {
-          notify.success(t("oversight.settings.brand.published"));
-          setAsking(false);
+        intentKey: saveKey,
+        onSuccess: (saved) => {
+          guard.saved(saved.revision);
+          setErrors([]);
+          // A publish right after the save goes out on the revision the save made.
+          if (then) then(saved.revision);
+          else notify.success(t("oversight.settings.brand.saved"));
         },
         onError: (e) => {
-          setAsking(false);
-          fail(e);
+          if (guard.failed(e)) {
+            setAsking(false);
+            return;
+          }
+          if (isApiError(e, "invalid_argument") && e.details.length) {
+            setErrors(e.details.map((d) => d.field));
+            setAsking(false);
+          } else fail(e);
         },
       },
     );
+  const send = (revision?: string) =>
+    publish.mutate(revision === undefined ? { ...guard.field } : { revision }, {
+      intentKey: publishKey,
+      onSuccess: (published) => {
+        guard.saved(published.revision);
+        notify.success(t("oversight.settings.brand.published"));
+        setAsking(false);
+      },
+      onError: (e) => {
+        setAsking(false);
+        if (!guard.failed(e)) fail(e);
+      },
+    });
 
   const preview = (
     <div className="space-y-3">
@@ -432,7 +460,9 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
                 discard.mutate(
                   {},
                   {
+                    intentKey: discardKey,
                     onSuccess: (s) => {
+                      guard.saved(s.revision);
                       setValues(s.draft);
                       setErrors([]);
                       notify.success(t("oversight.settings.brand.discarded"));
@@ -445,7 +475,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
               {t("oversight.settings.brand.discard")}
             </Button>
             <Button
-              isDisabled={!dirty}
+              isDisabled={!dirty || guard.changed}
               isPending={save.isPending}
               size="sm"
               variant="secondary"
@@ -456,6 +486,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
             <Button
               isDisabled={
                 !settings.can.publish ||
+                guard.changed ||
                 (!dirty && settings.changes === 0) ||
                 !HEX.test(values.colour)
               }
@@ -487,6 +518,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
       }
       title={t("oversight.settings.nav.brand")}
     >
+      {guard.notice}
       {!wide ? (
         <Disclosure isExpanded={open} onExpandedChange={setOpen}>
           <Disclosure.Heading>
@@ -759,7 +791,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
         isPending={save.isPending || publish.isPending}
         title={t("oversight.settings.brand.publishTitle")}
         onCancel={() => setAsking(false)}
-        onConfirm={() => (dirty ? keep(send) : send())}
+        onConfirm={() => (dirty ? keep((revision) => send(revision)) : send())}
       />
     </SettingsPage>
   );
@@ -769,7 +801,13 @@ export function BrandSection({ session }: { session: OversightSession }) {
   const brand = useBrandSettings();
   return (
     <QueryState query={brand} rows={12}>
-      {(settings) => <Editor session={session} settings={settings} />}
+      {(settings) => (
+        <Editor
+          reload={async () => (await brand.refetch()).data?.revision}
+          session={session}
+          settings={settings}
+        />
+      )}
     </QueryState>
   );
 }

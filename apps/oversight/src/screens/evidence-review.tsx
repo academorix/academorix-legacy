@@ -8,6 +8,7 @@ import { isApiError } from "@academorix/oversight-api";
 import {
   useDecideEvidence,
   useEvidenceItem,
+  useIntentKey,
   useOpenEvidenceDocument,
   useReturnEvidenceUnread,
 } from "@academorix/oversight-api/react";
@@ -17,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { EntityLink } from "@/components/entity-link";
 import {
   EvidenceStatusChip,
@@ -175,12 +177,27 @@ function Document({ item }: { item: EvidenceItem }) {
   );
 }
 
-function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) {
+function Decision({
+  item,
+  reload,
+  onNext,
+}: {
+  item: EvidenceItem;
+  /** Asks the server for the item again and answers its revision. */
+  reload: () => Promise<string | undefined>;
+  onNext: () => void;
+}) {
   const { t, td, text } = useI18n();
   const { n, day } = useFmt();
   const sentence = useTextRef();
   const decide = useDecideEvidence();
   const giveBack = useReturnEvidenceUnread();
+  // One intent per decision on this item (a retry after a lost answer replays the first attempt).
+  // The decision is recorded on the item as the reviewer saw it (its revision): an item another
+  // reviewer decided or returned meanwhile is "This changed while you were editing", the words kept.
+  const intent = useIntentKey();
+  const returnKey = useIntentKey();
+  const guard = useEditGuard({ revision: item.revision, reload, intent });
   const [decision, setDecision] = useState<EvidenceDecision | null>(null);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
@@ -190,6 +207,7 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
   const name = sentence("oversight.evidence.", item.document);
 
   const failed = (error: unknown) => {
+    if (guard.failed(error)) return;
     // A refusal for a person in the words is kept as `person:<field>`, said at that field.
     if (isPersonRefusal(error)) setFieldErrors(error.details.map((d) => `person:${d.field}`));
     else if (isApiError(error, "invalid_argument") && error.details.length)
@@ -259,8 +277,10 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
               decision,
               ...(needsReason ? { reason } : {}),
               ...(note.trim() ? { note } : {}),
+              ...guard.field,
             },
             {
+              intentKey: intent,
               onSuccess: () => {
                 notify.success(
                   t("oversight.evidence.decision.recorded", {
@@ -274,6 +294,7 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
           );
         }}
       >
+        {guard.notice}
         <div className="space-y-2">
           <ChoiceCards
             columns={2}
@@ -356,7 +377,13 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
           )}
           <div className="space-y-1 text-end">
             <p className="text-xs text-muted">{t("oversight.evidence.decision.logged")}</p>
-            <Button isPending={decide.isPending} size="sm" type="submit" variant="primary">
+            <Button
+              isDisabled={guard.changed}
+              isPending={decide.isPending}
+              size="sm"
+              type="submit"
+              variant="primary"
+            >
               {t("oversight.evidence.decision.record")}
             </Button>
           </div>
@@ -375,6 +402,7 @@ function Decision({ item, onNext }: { item: EvidenceItem; onNext: () => void }) 
           giveBack.mutate(
             { itemId: item.id },
             {
+              intentKey: returnKey,
               onSuccess: () => {
                 setReturning(false);
                 notify.success(t("oversight.evidence.child.done"));
@@ -532,6 +560,7 @@ export function EvidenceReviewScreen({ session }: { session: OversightSession })
           <Decision
             key={item.id}
             item={item}
+            reload={async () => (await query.refetch()).data?.revision}
             onNext={() => {
               if (next) to(next.id);
               else void navigate("/evidence");

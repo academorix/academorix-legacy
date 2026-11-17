@@ -10,6 +10,7 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useDiscardRuleDraft,
+  useIntentKey,
   useRule,
   useRulebook,
   useSendRuleDraft,
@@ -205,6 +206,10 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
   const sentence = useTextRef();
   const send = useSendRuleDraft();
   const discard = useDiscardRuleDraft();
+  // One intent per open rule for each kind of write: a retry after a lost answer replays the first
+  // attempt, so a draft is sent for approval once.
+  const sendKey = useIntentKey();
+  const discardKey = useIntentKey();
   const [discarding, setDiscarding] = useState(false);
   const draft = rule.draft as RuleDraft;
   const title = td(`oversight.rulebook.title.${rule.titleKey}`, rule.titleKey);
@@ -259,6 +264,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
                       send.mutate(
                         { ruleId: rule.id },
                         {
+                          intentKey: sendKey,
                           onSuccess: () => notify.success(t("oversight.rulebook.draft.sent")),
                           onError: failed,
                         },
@@ -399,6 +405,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
           discard.mutate(
             { ruleId: rule.id },
             {
+              intentKey: discardKey,
               onSuccess: () => {
                 setDiscarding(false);
                 notify.success(t("oversight.rulebook.draft.discarded"));

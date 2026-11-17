@@ -10,6 +10,7 @@ import {
   useAcademyRequest,
   useAcademyRequests,
   useAskRequestQuestion,
+  useIntentKey,
   useRefuseRequest,
   useSaveAcademyBadge,
   useShareRequest,
@@ -37,6 +38,7 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit";
@@ -172,6 +174,8 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
   const { n } = useFmt();
   const line = useAcademyLine();
   const share = useShareRequest();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const asked = request.records.filter((r) => r.asked);
   const [chosen, setChosen] = useState<string[]>(asked.map((r) => r.id));
   const [step, setStep] = useState(0);
@@ -333,6 +337,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
                     share.mutate(
                       { requestId: request.id, recordIds: chosen },
                       {
+                        intentKey: intent,
                         onSuccess: () => setDone(true),
                         onError: () => notify.error(t("oversight.state.error.title")),
                       },
@@ -359,6 +364,8 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
   const { t } = useI18n();
   const { n } = useFmt();
   const refuse = useRefuseRequest();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [person, setPerson] = useState(false);
@@ -380,6 +387,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
               refuse.mutate(
                 { requestId: request.id, reason },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.requests.refuse.done"));
                     onClose();
@@ -435,6 +443,8 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
   const { t, text } = useI18n();
   const { date } = useFmt();
   const ask = useAskRequestQuestion();
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [question, setQuestion] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [person, setPerson] = useState(false);
@@ -454,6 +464,7 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
               ask.mutate(
                 { requestId: request.id, question },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.requests.question.done"));
                     onClose();
@@ -514,6 +525,7 @@ function RequestBody({ request }: { request: AcademyRequest }) {
   const line = useAcademyLine();
   const side = useAcademySideContext();
   const withdraw = useWithdrawRequestShare();
+  const withdrawKey = useIntentKey();
   const [sheet, setSheet] = useState<"share" | "ask" | "refuse" | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const authority = side.authority.shortName;
@@ -733,6 +745,7 @@ function RequestBody({ request }: { request: AcademyRequest }) {
           withdraw.mutate(
             { requestId: request.id },
             {
+              intentKey: withdrawKey,
               onSuccess: () => {
                 setWithdrawing(false);
                 notify.success(t("oversight.academySide.requests.shared.withdrawn"));
@@ -802,6 +815,16 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
   const { date } = useFmt();
   const side = useAcademySideContext();
   const save = useSaveAcademyBadge();
+  // One intent per open editor (renewed by each save); the badge is saved as the editor saw it
+  // (its revision): a badge another person of the academy saved meanwhile is "This changed while
+  // you were editing", the choices kept.
+  const intent = useIntentKey();
+  const record = useAcademyBadge();
+  const guard = useEditGuard({
+    revision: badge.revision,
+    reload: async () => (await record.refetch()).data?.revision,
+    intent,
+  });
   const [show, setShow] = useState(badge.settings.show);
   const [places, setPlaces] = useState<string[]>([...badge.settings.places]);
   const dirty =
@@ -841,6 +864,7 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
   ];
   return (
     <div className="space-y-5">
+      {guard.notice}
       {badge.cameOff ? (
         <Notice
           kind="warning"
@@ -928,16 +952,23 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
             </section>
             <Button
               fullWidth
-              isDisabled={!dirty}
+              isDisabled={!dirty || guard.changed}
               isPending={save.isPending}
               size="sm"
               variant="primary"
               onPress={() =>
                 save.mutate(
-                  { show, places: places as BadgePlace[] },
+                  { show, places: places as BadgePlace[], ...guard.field },
                   {
-                    onSuccess: () => notify.success(t("oversight.academySide.badge.saved")),
-                    onError: () => notify.error(t("oversight.academySide.badge.error")),
+                    intentKey: intent,
+                    onSuccess: (saved) => {
+                      guard.saved(saved.revision);
+                      notify.success(t("oversight.academySide.badge.saved"));
+                    },
+                    onError: (error) => {
+                      if (!guard.failed(error))
+                        notify.error(t("oversight.academySide.badge.error"));
+                    },
                   },
                 )
               }

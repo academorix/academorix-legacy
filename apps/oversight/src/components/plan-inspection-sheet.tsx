@@ -1,12 +1,17 @@
 import type { InspectionKind, InspectionPlanOptions } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useInspectionPlanOptions, usePlanInspection } from "@academorix/oversight-api/react";
+import {
+  useInspectionPlanOptions,
+  useIntentKey,
+  usePlanInspection,
+} from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { ChoiceCards, ClockField, DayField } from "@/components/fields";
 import { BandChip, LicenceChip, Loading, LoadError } from "@/components/kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
@@ -33,11 +38,14 @@ const FORM_ID = "oversight-plan-inspection";
 
 function Form({
   options,
+  reload,
   plan,
   onDone,
   onDirty,
 }: {
   options: InspectionPlanOptions;
+  /** Asks the server for the academy's plan options again and answers their revision. */
+  reload: () => Promise<string | undefined>;
   plan: ReturnType<typeof usePlanInspection>;
   /** The visit is planned: the sheet shows its last step, with this sentence as the heading. */
   onDone: (sentence: string) => void;
@@ -49,6 +57,11 @@ function Form({
   const names = useNames();
   const sentence = useTextRef();
   const words = useCaseWords();
+  // One intent per open form (a retry replays the first attempt, so a visit is never planned
+  // twice); the visit is planned against the plan as the person saw it (its revision), and a plan
+  // that changed meanwhile is "This changed while you were editing", what was chosen kept.
+  const intent = useIntentKey();
+  const guard = useEditGuard({ revision: options.revision, reload, intent });
 
   const onlyBranch = options.branches.length === 1 ? options.branches[0]!.id : null;
   const [branchId, setBranchId] = useState<string | null>(onlyBranch);
@@ -76,10 +89,13 @@ function Form({
 
   // Nothing is checked here: the server answers what is missing or wrong, field by field.
   const submit = () => {
+    // A plan that moved on is loaded first: the notice above says so.
+    if (guard.changed) return;
     setFieldErrors({});
     setRefusal(null);
     plan.mutate(
       {
+        ...guard.field,
         academyId: options.academy.id,
         branchId: branchId ?? "",
         kind: kind ?? ("" as InspectionKind),
@@ -88,6 +104,7 @@ function Form({
         inspectorId: inspectorId ?? "",
       },
       {
+        intentKey: intent,
         onSuccess: (result) => {
           onDone(
             t("oversight.plan.done", {
@@ -98,6 +115,7 @@ function Form({
           );
         },
         onError: (error) => {
+          if (guard.failed(error)) return;
           if (isApiError(error, "invalid_argument") && error.details.length) {
             const next: Partial<Record<Field, true>> = {};
             for (const d of error.details) {
@@ -128,6 +146,7 @@ function Form({
         submit();
       }}
     >
+      {guard.notice}
       <div className="flex flex-wrap items-center gap-2">
         <BandChip band={standing.band} score={standing.score} />
         <LicenceChip status={standing.licenceStatus} />
@@ -399,6 +418,7 @@ export function PlanInspectionSheet({
               key={options.data.academy.id}
               options={options.data}
               plan={plan}
+              reload={async () => (await options.refetch()).data?.revision}
               onDirty={setFormDirty}
               onDone={setDone}
             />

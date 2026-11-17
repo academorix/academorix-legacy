@@ -227,3 +227,166 @@ describe("Section: the callers that existed before are unchanged", () => {
     );
   });
 });
+
+// Batch 1 of the sweep: the hand-built `<section>` wrappers that now call Section (markup taken from
+// the served pages before the change). Every one is a bare wrap named by its own heading.
+const PLAIN = { bare: true, head: false };
+
+describe("Section: the hand-built sections replaced in batch 1 draw the markup they drew", () => {
+  it("heading name, tight, wrap class (home facts, coach studio, founding, about, library)", () => {
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "facts",
+        labelledBy: "facts-heading",
+        tight: true,
+        wrapClassName: "flex flex-col gap-8",
+      }),
+      '<section aria-labelledby="facts-heading" class="ld-sec tight" id="facts"><div class="ld-wrap flex flex-col gap-8">X</div></section>',
+    );
+    assert.equal(
+      draw({ ...PLAIN, id: "a", labelledBy: "a-heading", wrapClassName: "ld-frow items-stretch!" }),
+      '<section aria-labelledby="a-heading" class="ld-sec" id="a"><div class="ld-wrap ld-frow items-stretch!">X</div></section>',
+    );
+    assert.equal(
+      draw({ ...PLAIN, id: "a", labelledBy: "a-heading", tight: true, className: "pt-0!" }),
+      '<section aria-labelledby="a-heading" class="ld-sec tight pt-0!" id="a"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "a",
+        labelledBy: "a-heading",
+        tight: true,
+        className: "csl-states-sec",
+        wrapClassName: "flex flex-col gap-10 max-[899px]:gap-6",
+      }),
+      '<section aria-labelledby="a-heading" class="ld-sec tight csl-states-sec" id="a"><div class="ld-wrap flex flex-col gap-10 max-[899px]:gap-6">X</div></section>',
+    );
+  });
+
+  it("a motion runtime goes first, before the wrap (home facts and day)", () => {
+    assert.equal(
+      draw({
+        ...PLAIN,
+        before: h("i", null, "m"),
+        id: "a",
+        labelledBy: "a-heading",
+        tight: true,
+        tone: "muted",
+      }),
+      '<section aria-labelledby="a-heading" class="ld-sec tight alt" id="a"><i>m</i><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        before: h("i", null, "m"),
+        id: "a",
+        labelledBy: "a-heading",
+        tight: true,
+        tone: "default",
+      }),
+      '<section aria-labelledby="a-heading" class="ld-sec tight" id="a"><i>m</i><div class="ld-wrap">X</div></section>',
+    );
+  });
+
+  it("a label or the heading, by whether there is a title (contact routes, pricing add-ons)", () => {
+    assert.equal(
+      draw({
+        ...PLAIN,
+        flushTop: true,
+        id: "routes",
+        label: "Ways to reach us",
+        labelledBy: undefined,
+        tight: true,
+      }),
+      '<section aria-label="Ways to reach us" class="ld-sec tight flush-top" id="routes"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        flushTop: true,
+        id: "r",
+        label: undefined,
+        labelledBy: "r-heading",
+        tight: true,
+      }),
+      '<section aria-labelledby="r-heading" class="ld-sec tight flush-top" id="r"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "a",
+        label: "Add-ons",
+        labelledBy: undefined,
+        tight: true,
+        tone: "default",
+      }),
+      '<section aria-label="Add-ons" class="ld-sec tight" id="a"><div class="ld-wrap">X</div></section>',
+    );
+  });
+
+  it("tone from the section: night, muted, none (coach studio, roles, help chat band, best price)", () => {
+    const wrap =
+      "grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]";
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "b",
+        labelledBy: "b-heading",
+        tight: true,
+        tone: "night",
+        wrapClassName: wrap,
+      }),
+      `<section aria-labelledby="b-heading" class="ld-sec tight dark ld-band" id="b"><div class="ld-wrap ${wrap}">X</div></section>`,
+    );
+    assert.equal(
+      draw({ ...PLAIN, id: "b", labelledBy: "b-heading", tight: true, tone: "muted" }),
+      '<section aria-labelledby="b-heading" class="ld-sec tight alt" id="b"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({ ...PLAIN, id: "b", labelledBy: "b-heading", tight: true, tone: undefined }),
+      '<section aria-labelledby="b-heading" class="ld-sec tight" id="b"><div class="ld-wrap">X</div></section>',
+    );
+    // roles: no name when there is no title; the wrap is a plain wrap with no extra class
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "buy",
+        labelledBy: undefined,
+        tight: true,
+        tone: "muted",
+        wrapClassName: false,
+      }),
+      '<section class="ld-sec tight alt" id="buy"><div class="ld-wrap">X</div></section>',
+    );
+  });
+
+  it("a static anchor and class on the wrap (library template, coach studio row)", () => {
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "preview",
+        labelledBy: "preview-heading",
+        tight: true,
+        className: "pt-4!",
+      }),
+      '<section aria-labelledby="preview-heading" class="ld-sec tight pt-4!" id="preview"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({ ...PLAIN, id: "text", label: "A title", tight: true, className: "pt-0!" }),
+      '<section aria-label="A title" class="ld-sec tight pt-0!" id="text"><div class="ld-wrap">X</div></section>',
+    );
+    assert.equal(
+      draw({
+        ...PLAIN,
+        id: "r",
+        labelledBy: "r-heading",
+        tight: true,
+        tone: "night",
+        wrapClassName: "csl-row csl-flip",
+      }),
+      '<section aria-labelledby="r-heading" class="ld-sec tight dark ld-band" id="r"><div class="ld-wrap csl-row csl-flip">X</div></section>',
+    );
+  });
+});

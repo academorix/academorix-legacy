@@ -37,10 +37,15 @@ import { tagAll } from "./constructs/common.ts";
 
 /**
  * The Docker Hub credential the registry gate reads (metadata only), in the UAE region where
- * `scripts/ci-context.sh` checks it. Secrets Manager appends a random six-character suffix to the name.
+ * `scripts/ci-context.sh` checks it. Two ARNs: Secrets Manager appends exactly six random characters to
+ * the name, and for a secret that does not exist yet (the first run, before AcademorixRegistry has made
+ * it) it can authorise only against the name without a suffix, so a suffix-only ARN would answer
+ * AccessDenied instead of ResourceNotFound.
  */
-export const dockerHubCredentialArn = (account: string) =>
-  `arn:aws:secretsmanager:${UAE_REGION}:${account}:secret:${secretNames.dockerHub}-*`;
+export const dockerHubCredentialArns = (account: string) => [
+  `arn:aws:secretsmanager:${UAE_REGION}:${account}:secret:${secretNames.dockerHub}`,
+  `arn:aws:secretsmanager:${UAE_REGION}:${account}:secret:${secretNames.dockerHub}-??????`,
+];
 
 /** The CDK bootstrap roles a deploy assumes (the permissions boundary allows exactly these). */
 export const CDK_ASSUMABLE_ROLES = ["deploy-role", "file-publishing-role"] as const;
@@ -102,7 +107,7 @@ export class CiStack extends Stack {
       new iam.PolicyStatement({
         sid: "DockerHubCredentialMetadata",
         actions: ["secretsmanager:DescribeSecret", "secretsmanager:ListSecretVersionIds"],
-        resources: [dockerHubCredentialArn(this.account)],
+        resources: dockerHubCredentialArns(this.account),
       }),
       new iam.PolicyStatement({
         sid: "CloudFormationReadAndDrift",

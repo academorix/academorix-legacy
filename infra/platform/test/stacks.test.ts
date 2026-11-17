@@ -20,7 +20,7 @@ import {
   scanUserName,
   secretNames,
 } from "../src/config.ts";
-import { dockerHubCredentialArn } from "../src/ci-stack.ts";
+import { dockerHubCredentialArns } from "../src/ci-stack.ts";
 import { IMAGES } from "../src/constructs/images.ts";
 import { DB_INIT_SCRIPT } from "../src/ops-apps-stack.ts";
 import { gatusConfig } from "../src/status-stack.ts";
@@ -822,8 +822,19 @@ describe("CI roles (bootstrap stack)", () => {
 
   it("every CI role may read the Docker Hub credential's metadata (ci-context.sh registry gate), never its value", () => {
     const policies = resources(tpl, "AWS::IAM::Policy").map(([, p]) => p.Properties);
-    const arn = `arn:aws:secretsmanager:me-central-1:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub-*`;
-    expect(dockerHubCredentialArn(DEFAULT_ACCOUNT)).toBe(arn);
+    const base = `arn:aws:secretsmanager:me-central-1:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub`;
+    // The name alone (a secret that doesn't exist yet) and the name plus Secrets Manager's six-character suffix.
+    const arns = [base, `${base}-??????`];
+    expect(dockerHubCredentialArns(DEFAULT_ACCOUNT)).toEqual(arns);
+    // An IAM action pattern (`*` and `?` wildcards) that covers secretsmanager:GetSecretValue.
+    const coversGetSecretValue = (pattern: string) =>
+      new RegExp(
+        `^${pattern
+          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+          .replace(/\*/g, ".*")
+          .replace(/\?/g, ".")}$`,
+        "i",
+      ).test("secretsmanager:GetSecretValue");
     for (const role of ["Plan", "Deploystaging", "Deployproduction"]) {
       const statements = policies
         .filter((p) => JSON.stringify(p.Roles).includes(role))
@@ -835,16 +846,14 @@ describe("CI roles (bootstrap stack)", () => {
         "secretsmanager:DescribeSecret",
         "secretsmanager:ListSecretVersionIds",
       ]);
-      expect([].concat(meta.Resource)).toEqual([arn]);
-      // No Allow statement of the role reads the credential's value.
+      expect([].concat(meta.Resource)).toEqual(arns);
+      // No Allow statement of the role reads the credential's value: not GetSecretValue, secretsmanager:Get*,
+      // secretsmanager:* or *, on the credential, on `secret:*` or on `*`.
       for (const st of statements.filter((s) => s.Effect === "Allow")) {
-        const actions = [].concat(st.Action).map(String);
-        const readsValue = actions.some((a) =>
-          ["secretsmanager:GetSecretValue", "secretsmanager:*", "*"].includes(a),
-        );
+        const readsValue = [].concat(st.Action).map(String).some(coversGetSecretValue);
         const onCredential = [].concat(st.Resource).some((r) => {
           const res = JSON.stringify(r);
-          return res === '"*"' || res.includes("ecr-pullthroughcache");
+          return res === '"*"' || res.includes("secret:*") || res.includes("ecr-pullthroughcache");
         });
         expect(readsValue && onCredential, `${role} ${st.Sid ?? ""}`).toBe(false);
       }

@@ -121,3 +121,10 @@ test("migrations kept at the root are decided, not pending", () => {
     "pass",
   );
 });
+
+test("a file the generator wrote is not counted as authored: no header or TSDoc is asked of it", () => {
+  const res = kitRows["services/care/kit"].results;
+  // api.ts is generated and has no Academorix header: only the hand-written files are judged
+  assert.notEqual(res.find((r) => r.id === "headers").status, "n/a");
+  assert.doesNotMatch(res.find((r) => r.id === "headers").detail, /api\.ts/);
+});

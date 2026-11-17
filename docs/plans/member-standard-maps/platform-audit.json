@@ -1,0 +1,77 @@
+{
+  "service": "platform/audit",
+  "reviewed": null,
+  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/audit/actions/audit.action.ts"
+    },
+    {
+      "from": "chain.ts",
+      "to": "src/modules/audit/services/chain.service.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/database/seeders/demo-data.seeder.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts"
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/audit/models/entities.model.ts"
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/audit/events/events.event.ts"
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/audit/actions/retention.action.ts"
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/audit/listeners/subscriptions.listener.ts"
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts"
+    },
+    {
+      "from": "audit.test.ts",
+      "to": "src/__tests__/audit.test.ts"
+    },
+    {
+      "from": "catalog-coverage.test.ts",
+      "to": "src/__tests__/catalog-coverage.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/__tests__/wiring.test.ts"
+    }
+  ],
+  "keep": [
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/1_audit_log.up.sql",
+    "migrations/2_retention_purge.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "service": "academy/people",
+  "reviewed": null,
+  "note": "UNREVIEWED DRAFT by tools/scripts/propose-map.mjs (one module, kinds by name and content); a reviewer corrects modules, kinds and purposes and sets reviewed. Not movable before the move window or the kit: importers in the fourteen.",
+  "moves": [
+    {
+      "from": "access.ts",
+      "to": "src/modules/people/services/access.service.ts"
+    },
+    {
+      "from": "account-export.ts",
+      "to": "src/modules/people/actions/account-export.action.ts"
+    },
+    {
+      "from": "athlete-avatar.ts",
+      "to": "src/modules/people/actions/athlete-avatar.action.ts"
+    },
+    {
+      "from": "athletes.ts",
+      "to": "src/modules/people/actions/athletes.action.ts"
+    },
+    {
+      "from": "core.ts",
+      "to": "src/modules/people/services/core.service.ts"
+    },
+    {
+      "from": "crm/lead-events.ts",
+      "to": "src/modules/people/services/lead-events.service.ts"
+    },
+    {
+      "from": "crm/lead-unsubscribe.ts",
+      "to": "src/modules/people/actions/lead-unsubscribe.action.ts"
+    },
+    {
+      "from": "crm/leads.ts",
+      "to": "src/modules/people/actions/leads.action.ts"
+    },
+    {
+      "from": "crm/placing.ts",
+      "to": "src/modules/people/functions/placing.function.ts"
+    },
+    {
+      "from": "crm/registration-notices.ts",
+      "to": "src/modules/people/services/registration-notices.service.ts"
+    },
+    {
+      "from": "crm/registrations.ts",
+      "to": "src/modules/people/actions/registrations.action.ts"
+    },
+    {
+      "from": "crm/search.ts",
+      "to": "src/modules/people/queries/search.query.ts"
+    },
+    {
+      "from": "crm/shared.ts",
+      "to": "src/modules/people/functions/shared.function.ts"
+    },
+    {
+      "from": "crm/sweep.ts",
+      "to": "src/modules/people/actions/sweep.action.ts"
+    },
+    {
+      "from": "crm/waitlist.ts",
+      "to": "src/modules/people/actions/waitlist.action.ts"
+    },
+    {
+      "from": "custom-fields.ts",
+      "to": "src/modules/people/actions/custom-fields.action.ts"
+    },
+    {
+      "from": "data-export.ts",
+      "to": "src/modules/people/actions/data-export.action.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/database/seeders/demo-data.seeder.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts"
+    },
+    {
+      "from": "documents.ts",
+      "to": "src/modules/people/actions/documents.action.ts"
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/people/models/entities.model.ts"
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/people/events/events.event.ts"
+    },
+    {
+      "from": "facts-sweep.ts",
+      "to": "src/modules/people/actions/facts-sweep.action.ts"
+    },
+    {
+      "from": "family.ts",
+      "to": "src/modules/people/queries/family.query.ts"
+    },
+    {
+      "from": "guardians-import.ts",
+      "to": "src/modules/people/actions/guardians-import.action.ts"
+    },
+    {
+      "from": "guardians.ts",
+      "to": "src/modules/people/actions/guardians.action.ts"
+    },
+    {
+      "from": "guests.ts",
+      "to": "src/modules/people/actions/guests.action.ts"
+    },
+    {
+      "from": "held-invites.ts",
+      "to": "src/modules/people/actions/held-invites.action.ts"
+    },
+    {
+      "from": "held-policy.ts",
+      "to": "src/modules/people/functions/held-policy.function.ts"
+    },
+    {
+      "from": "held-rule.ts",
+      "to": "src/modules/people/services/held-rule.service.ts"
+    },
+    {
+      "from": "household-grouping.ts",
+      "to": "src/modules/people/functions/household-grouping.function.ts"
+    },
+    {
+      "from": "households.ts",
+      "to": "src/modules/people/queries/households.query.ts"
+    },
+    {
+      "from": "internal.ts",
+      "to": "src/modules/people/actions/internal.action.ts"
+    },
+    {
+      "from": "invite-text.ts",
+      "to": "src/modules/people/services/invite-text.service.ts"
+    },
+    {
+      "from": "invites.ts",
+      "to": "src/modules/people/actions/invites.action.ts"
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/people/functions/job-ports.function.ts"
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/people/actions/jobs.action.ts"
+    },
+    {
+      "from": "marketing.ts",
+      "to": "src/modules/people/actions/marketing.action.ts"
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/people/listeners/member-erasure.listener.ts"
+    },
+    {
+      "from": "placements.ts",
+      "to": "src/modules/people/actions/placements.action.ts"
+    },
+    {
+      "from": "plan-limits.ts",
+      "to": "src/modules/people/functions/plan-limits.function.ts"
+    },
+    {
+      "from": "quick-add.ts",
+      "to": "src/modules/people/actions/quick-add.action.ts"
+    },
+    {
+      "from": "rate-limit.ts",
+      "to": "src/modules/people/services/rate-limit.service.ts"
+    },
+    {
+      "from": "record-access.ts",
+      "to": "src/modules/people/actions/record-access.action.ts"
+    },
+    {
+      "from": "rollover.ts",
+      "to": "src/modules/people/services/rollover.service.ts"
+    },
+    {
+      "from": "rosters.ts",
+      "to": "src/modules/people/actions/rosters.action.ts"
+    },
+    {
+      "from": "search.ts",
+      "to": "src/modules/people/queries/search.query-2.ts"
+    },
+    {
+      "from": "self-access.ts",
+      "to": "src/modules/people/functions/self-access.function.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/people/people.settings.ts"
+    },
+    {
+      "from": "shareable.ts",
+      "to": "src/modules/people/actions/shareable.action.ts"
+    },
+    {
+      "from": "structure.ts",
+      "to": "src/modules/people/listeners/structure.listener.ts"
+    },
+    {
+      "from": "subscriptions.ts",
+      "to": "src/modules/people/listeners/subscriptions.listener.ts"
+    },
+    {
+      "from": "testing.ts",
+      "to": "src/contracts/testing/testing.ts"
+    },
+    {
+      "from": "trials/trial-video-consent.ts",
+      "to": "src/modules/people/functions/trial-video-consent.function.ts"
+    },
+    {
+      "from": "trials/trial-video.ts",
+      "to": "src/modules/people/actions/trial-video.action.ts"
+    },
+    {
+      "from": "trials/trials.ts",
+      "to": "src/modules/people/actions/trials.action.ts"
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/people/services/views.service.ts"
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts"
+    },
+    {
+      "from": "account-export.test.ts",
+      "to": "src/modules/people/actions/__tests__/account-export.action.test.ts"
+    },
+    {
+      "from": "any-under-18.test.ts",
+      "to": "src/__tests__/any-under-18.test.ts"
+    },
+    {
+      "from": "archive.test.ts",
+      "to": "src/__tests__/archive.test.ts"
+    },
+    {
+      "from": "athlete-avatar.test.ts",
+      "to": "src/modules/people/actions/__tests__/athlete-avatar.action.test.ts"
+    },
+    {
+      "from": "athletes.test.ts",
+      "to": "src/modules/people/actions/__tests__/athletes.action.test.ts"
+    },
+    {
+      "from": "coach-scope.test.ts",
+      "to": "src/__tests__/coach-scope.test.ts"
+    },
+    {
+      "from": "contact-languages.test.ts",
+      "to": "src/__tests__/contact-languages.test.ts"
+    },
+    {
+      "from": "crm/lead-unsubscribe.test.ts",
+      "to": "src/modules/people/actions/__tests__/lead-unsubscribe.action.test.ts"
+    },
+    {
+      "from": "custom-fields.test.ts",
+      "to": "src/modules/people/actions/__tests__/custom-fields.action.test.ts"
+    },
+    {
+      "from": "data-export.test.ts",
+      "to": "src/modules/people/actions/__tests__/data-export.action.test.ts"
+    },
+    {
+      "from": "document-replace.test.ts",
+      "to": "src/__tests__/document-replace.test.ts"
+    },
+    {
+      "from": "enrollment.test.ts",
+      "to": "src/__tests__/enrollment.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "facts-seq.test.ts",
+      "to": "src/__tests__/facts-seq.test.ts"
+    },
+    {
+      "from": "family-invites.test.ts",
+      "to": "src/__tests__/family-invites.test.ts"
+    },
+    {
+      "from": "guardians-import.test.ts",
+      "to": "src/modules/people/actions/__tests__/guardians-import.action.test.ts"
+    },
+    {
+      "from": "guests.test.ts",
+      "to": "src/modules/people/actions/__tests__/guests.action.test.ts"
+    },
+    {
+      "from": "held-invites.test.ts",
+      "to": "src/modules/people/actions/__tests__/held-invites.action.test.ts"
+    },
+    {
+      "from": "held-policy.test.ts",
+      "to": "src/modules/people/functions/__tests__/held-policy.function.test.ts"
+    },
+    {
+      "from": "import-jobs.test.ts",
+      "to": "src/__tests__/import-jobs.test.ts"
+    },
+    {
+      "from": "invite-verification.test.ts",
+      "to": "src/__tests__/invite-verification.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts"
+    },
+    {
+      "from": "member-erasure.test.ts",
+      "to": "src/modules/people/listeners/__tests__/member-erasure.listener.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "own-login-age.test.ts",
+      "to": "src/__tests__/own-login-age.test.ts"
+    },
+    {
+      "from": "plan-limits.test.ts",
+      "to": "src/modules/people/functions/__tests__/plan-limits.function.test.ts"
+    },
+    {
+      "from": "public-registration-hardening.test.ts",
+      "to": "src/__tests__/public-registration-hardening.test.ts"
+    },
+    {
+      "from": "public-registration-options.test.ts",
+      "to": "src/__tests__/public-registration-options.test.ts"
+    },
+    {
+      "from": "registration-notices.test.ts",
+      "to": "src/__tests__/registration-notices.test.ts"
+    },
+    {
+      "from": "rollover.test.ts",
+      "to": "src/modules/people/services/__tests__/rollover.service.test.ts"
+    },
+    {
+      "from": "rosters.test.ts",
+      "to": "src/modules/people/actions/__tests__/rosters.action.test.ts"
+    },
+    {
+      "from": "search.test.ts",
+      "to": "src/modules/people/queries/__tests__/search.query-2.test.ts"
+    },
+    {
+      "from": "stale-edit.test.ts",
+      "to": "src/__tests__/stale-edit.test.ts"
+    },
+    {
+      "from": "trials/trial-video.test.ts",
+      "to": "src/modules/people/actions/__tests__/trial-video.action.test.ts"
+    },
+    {
+      "from": "trials/trials.test.ts",
+      "to": "src/modules/people/actions/__tests__/trials.action.test.ts"
+    },
+    {
+      "from": "wiring.test.ts",
+      "to": "src/__tests__/wiring.test.ts"
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/10_erasure.up.sql",
+    "migrations/11_registration_form.up.sql",
+    "migrations/12_athlete_avatar.up.sql",
+    "migrations/13_family_invite_held.up.sql",
+    "migrations/14_guest_visits.up.sql",
+    "migrations/15_athlete_version.up.sql",
+    "migrations/16_trial_video_consent.up.sql",
+    "migrations/17_athlete_facts_seq.up.sql",
+    "migrations/18_athlete_facts_published.up.sql",
+    "migrations/19_tenants_of_user.up.sql",
+    "migrations/1_people.up.sql",
+    "migrations/2_wiring.up.sql",
+    "migrations/3_trials.up.sql",
+    "migrations/4_document_archive.up.sql",
+    "migrations/5_family_invites.up.sql",
+    "migrations/6_registration_referral.up.sql",
+    "migrations/7_document_replace.up.sql",
+    "migrations/8_search_trgm.up.sql",
+    "migrations/9_people_search_trgm.up.sql",
+    "orm.ts",
+    "support-recorder.ts"
+  ]
+}

@@ -5,21 +5,32 @@ import { Button, ProgressBar } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
+import { AmendSheet } from "@/components/checklist/amend-sheet";
+import { TypedSections } from "@/components/checklist/typed-sections";
+import { useAddEvidence } from "@/components/checklist/use-evidence";
+import { useTypedChecklist } from "@/components/checklist/use-typed";
+import { useChecklistWords } from "@/components/checklist/use-words";
 import {
   ClosedReport,
-  CloseForm,
   FindingForm,
   ItemCard,
   PhotoStep,
   useAddItemPhoto,
   useFieldWords,
+  VisitCloseForm,
 } from "@/components/field-kit";
 import { IconButton } from "@/components/kit-console/icon-button";
-import { PersonAvatar, QueryState, ToneChip } from "@/components/kit";
+import { Loading, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { useVisitView, useVisitWrites, type VisitView } from "@/lib/inspector-outbox";
+import {
+  useVisitPackView,
+  useVisitView,
+  useVisitWrites,
+  type PackView,
+  type VisitView,
+} from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
 
 /*
@@ -144,9 +155,12 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
 
 function DuringVisit({
   checklist,
+  pack,
   pendingItems,
 }: {
   checklist: VisitChecklist;
+  /** The visit's pinned pack: its items are answered by type. While it is read the list waits; without it, the four answers. */
+  pack: PackView;
   pendingItems: ReadonlySet<string>;
 }) {
   const { t } = useI18n();
@@ -154,7 +168,8 @@ function DuringVisit({
   const navigate = useNavigate();
   const words = useFieldWords();
   const id = checklist.inspection.id;
-  const { items, answered } = checklist.totals;
+  const typed = useTypedChecklist(checklist, pack.data, pendingItems);
+  const { items, answered } = typed ? typed.progress : checklist.totals;
   const left = items - answered;
   return (
     <div className="space-y-4">
@@ -172,41 +187,58 @@ function DuringVisit({
         </ProgressBar.Track>
       </ProgressBar>
 
-      {checklist.sections.map((s) => (
-        <section
-          key={s.key}
-          className="rounded-surface bg-surface p-3.5 shadow-surface"
-          id={`section-${s.key}`}
-        >
-          <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="type-section-title">{words.section(s.key)}</h2>
-            <span className="text-xs text-muted">
-              {t("oversight.field.section.count", {
-                answered: n(s.items.filter((i) => i.answer !== null).length),
-                items: n(s.items.length),
-              })}
-            </span>
-          </header>
-          <ul className="divide-y divide-separator">
-            {s.items.map((item) => (
-              <ItemCard
-                key={item.id}
-                compact
-                canAnswer={checklist.canAnswer}
-                checklist={checklist}
-                item={item}
-                pending={pendingItems.has(item.id)}
-                onAddPhoto={(itemId) =>
-                  void navigate(`/inspector/visits/${id}/photo?item=${itemId}`)
-                }
-                onRecordFinding={(itemId) =>
-                  void navigate(`/inspector/visits/${id}/finding?item=${itemId}`)
-                }
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {pack.isPending ? (
+        <Loading rows={5} />
+      ) : typed ? (
+        <TypedSections
+          compact
+          canAnswer={checklist.canAnswer}
+          checklist={checklist}
+          typed={typed}
+          onAddEvidence={(itemKey) =>
+            void navigate(`/inspector/visits/${id}/photo?item=${itemKey}&evidence=1`)
+          }
+          onRecordFinding={(itemKey) =>
+            void navigate(`/inspector/visits/${id}/finding?item=${itemKey}`)
+          }
+        />
+      ) : (
+        checklist.sections.map((s) => (
+          <section
+            key={s.key}
+            className="rounded-surface bg-surface p-3.5 shadow-surface"
+            id={`section-${s.key}`}
+          >
+            <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="type-section-title">{words.section(s.key)}</h2>
+              <span className="text-xs text-muted">
+                {t("oversight.field.section.count", {
+                  answered: n(s.items.filter((i) => i.answer !== null).length),
+                  items: n(s.items.length),
+                })}
+              </span>
+            </header>
+            <ul className="divide-y divide-separator">
+              {s.items.map((item) => (
+                <ItemCard
+                  key={item.id}
+                  compact
+                  canAnswer={checklist.canAnswer}
+                  checklist={checklist}
+                  item={item}
+                  pending={pendingItems.has(item.id)}
+                  onAddPhoto={(itemId) =>
+                    void navigate(`/inspector/visits/${id}/photo?item=${itemId}`)
+                  }
+                  onRecordFinding={(itemId) =>
+                    void navigate(`/inspector/visits/${id}/finding?item=${itemId}`)
+                  }
+                />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
       {checklist.canAnswer ? (
         <div className="space-y-2">
@@ -237,6 +269,46 @@ function DuringVisit({
   );
 }
 
+/** A closed visit: the report, and the items with their history; the visit's inspector can amend an answer with a reason. */
+function ClosedVisit({
+  checklist,
+  pack,
+  pending,
+}: {
+  checklist: VisitChecklist;
+  pack: PackView;
+  pending: boolean;
+}) {
+  const typed = useTypedChecklist(checklist, pack.data);
+  const [amending, setAmending] = useState<string | null>(null);
+  return (
+    <div className="space-y-4">
+      <ClosedReport checklist={checklist} pending={pending} />
+      {typed ? (
+        <>
+          <TypedSections
+            compact
+            canAnswer={false}
+            checklist={checklist}
+            typed={typed}
+            onAddEvidence={() => {}}
+            onAmend={checklist.canAnswer ? setAmending : undefined}
+            onRecordFinding={() => {}}
+          />
+          {amending ? (
+            <AmendSheet
+              checklist={checklist}
+              itemKey={amending}
+              typed={typed}
+              onClose={() => setAmending(null)}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /** Where the visit on screen comes from, when it is not the server's own answer of a moment ago. */
 function Provenance({ view }: { view: VisitView }) {
   const { t } = useI18n();
@@ -258,6 +330,7 @@ export function InspectorVisitScreen() {
   const words = useFieldWords();
   const { inspectionId = "" } = useParams();
   const view = useVisitView(inspectionId);
+  const pack = useVisitPackView(inspectionId);
   const data = view.data;
   return (
     <>
@@ -282,10 +355,15 @@ export function InspectorVisitScreen() {
             ) : visit.state === "in_progress" ? (
               <DuringVisit
                 checklist={visit}
+                pack={pack}
                 pendingItems={view.overlay?.pendingItems ?? new Set()}
               />
             ) : (
-              <ClosedReport checklist={visit} pending={view.overlay?.closePending ?? false} />
+              <ClosedVisit
+                checklist={visit}
+                pack={pack}
+                pending={view.overlay?.closePending ?? false}
+              />
             )}
           </div>
         )}
@@ -299,14 +377,15 @@ function useVisitPage() {
   const { inspectionId = "" } = useParams();
   const navigate = useNavigate();
   const checklist = useVisitView(inspectionId);
+  const pack = useVisitPackView(inspectionId);
   const back = `/inspector/visits/${inspectionId}`;
-  return { inspectionId, checklist, back, done: () => void navigate(back) };
+  return { inspectionId, checklist, pack, back, done: () => void navigate(back) };
 }
 
 export function InspectorFindingScreen() {
   const { t, text } = useI18n();
   const [params] = useSearchParams();
-  const { checklist, back, done } = useVisitPage();
+  const { checklist, pack, back, done } = useVisitPage();
   return (
     <>
       <PhoneBar
@@ -315,36 +394,75 @@ export function InspectorFindingScreen() {
         title={t("oversight.field.finding.record")}
       />
       <QueryState query={checklist} rows={6}>
-        {(visit) => (
-          <FindingForm
-            checklist={visit}
-            frame={formFrame}
-            itemId={params.get("item")}
-            onCancel={done}
-            onDone={done}
-          />
-        )}
+        {(visit) =>
+          pack.isPending ? (
+            <Loading rows={4} />
+          ) : (
+            <FindingPage done={done} itemId={params.get("item")} pack={pack} visit={visit} />
+          )
+        }
       </QueryState>
     </>
   );
 }
 
-function PhotoPage({
+function FindingPage({
   visit,
+  pack,
   itemId,
   done,
 }: {
   visit: VisitChecklist;
+  pack: PackView;
   itemId: string | null;
   done: () => void;
 }) {
-  const words = useFieldWords();
+  const typed = useTypedChecklist(visit, pack.data);
+  return (
+    <FindingForm
+      checklist={visit}
+      frame={formFrame}
+      itemId={itemId}
+      typed={typed}
+      onCancel={done}
+      onDone={done}
+    />
+  );
+}
+
+function PhotoPage({
+  visit,
+  pack,
+  itemId,
+  evidence,
+  done,
+}: {
+  visit: VisitChecklist;
+  pack: PackView;
+  itemId: string | null;
+  /** The picture is evidence on an item of the pack (`attachEvidence`), not a photo of the older checklist. */
+  evidence: boolean;
+  done: () => void;
+}) {
+  const words = useChecklistWords();
   const addPhoto = useAddItemPhoto(visit);
+  const addEvidence = useAddEvidence(visit);
+  const typed = useTypedChecklist(visit, pack.data);
+  const packItem = evidence && itemId ? typed?.byKey.get(itemId)?.item : undefined;
   const item = visit.sections.flatMap((s) => s.items).find((i) => i.id === itemId);
   return (
     <div className="space-y-3">
-      {item ? <p className="font-semibold">{words.item(item.textKey)}</p> : null}
-      <PhotoStep onBack={done} onSaved={(file) => (item ? addPhoto(item, file, done) : done())} />
+      {packItem ? (
+        <p className="font-semibold">{words.itemName(packItem)}</p>
+      ) : item ? (
+        <p className="font-semibold">{words.item(item.textKey)}</p>
+      ) : null}
+      <PhotoStep
+        onBack={done}
+        onSaved={(file) =>
+          packItem ? addEvidence(packItem, file, done) : item ? addPhoto(item, file, done) : done()
+        }
+      />
     </div>
   );
 }
@@ -352,12 +470,24 @@ function PhotoPage({
 export function InspectorPhotoScreen() {
   const { t } = useI18n();
   const [params] = useSearchParams();
-  const { checklist, back, done } = useVisitPage();
+  const { checklist, pack, back, done } = useVisitPage();
   return (
     <>
       <PhoneBar back={back} title={t("oversight.field.photo.add")} />
       <QueryState query={checklist} rows={4}>
-        {(visit) => <PhotoPage done={done} itemId={params.get("item")} visit={visit} />}
+        {(visit) =>
+          pack.isPending ? (
+            <Loading rows={3} />
+          ) : (
+            <PhotoPage
+              done={done}
+              evidence={params.get("evidence") === "1"}
+              itemId={params.get("item")}
+              pack={pack}
+              visit={visit}
+            />
+          )
+        }
       </QueryState>
     </>
   );
@@ -365,7 +495,7 @@ export function InspectorPhotoScreen() {
 
 export function InspectorSignOffScreen() {
   const { t } = useI18n();
-  const { checklist, back, done } = useVisitPage();
+  const { checklist, pack, back, done } = useVisitPage();
   return (
     <>
       <PhoneBar back={back} title={t("oversight.inspector.signOff")} />
@@ -373,11 +503,34 @@ export function InspectorSignOffScreen() {
         {(visit) =>
           visit.state === "closed" ? (
             <ClosedReport checklist={visit} pending={checklist.overlay?.closePending ?? false} />
+          ) : pack.isPending ? (
+            <Loading rows={4} />
           ) : (
-            <CloseForm checklist={visit} frame={formFrame} onCancel={done} onDone={done} />
+            <SignOffPage done={done} pack={pack} visit={visit} />
           )
         }
       </QueryState>
     </>
+  );
+}
+
+function SignOffPage({
+  visit,
+  pack,
+  done,
+}: {
+  visit: VisitChecklist;
+  pack: PackView;
+  done: () => void;
+}) {
+  const typed = useTypedChecklist(visit, pack.data);
+  return (
+    <VisitCloseForm
+      checklist={visit}
+      frame={formFrame}
+      typed={typed}
+      onCancel={done}
+      onDone={done}
+    />
   );
 }

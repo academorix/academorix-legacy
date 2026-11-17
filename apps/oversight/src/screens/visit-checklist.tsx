@@ -5,16 +5,21 @@ import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
+import { AmendSheet } from "@/components/checklist/amend-sheet";
+import { TypedSections } from "@/components/checklist/typed-sections";
+import { useAddEvidence } from "@/components/checklist/use-evidence";
+import { useTypedChecklist } from "@/components/checklist/use-typed";
 import {
   ClosedReport,
-  CloseForm,
   FindingForm,
   ItemCard,
   PhotoStep,
   SeverityChip,
   useAddItemPhoto,
   useFieldWords,
+  VisitCloseForm,
 } from "@/components/field-kit";
+import { useChecklistWords } from "@/components/checklist/use-words";
 import { InspectorNotices } from "@/components/inspector-status";
 import {
   BandChip,
@@ -33,7 +38,14 @@ import { OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { useOutbox, useVisitView, useVisitWrites, type VisitView } from "@/lib/inspector-outbox";
+import {
+  useOutbox,
+  useVisitPackView,
+  useVisitView,
+  useVisitWrites,
+  type PackView,
+  type VisitView,
+} from "@/lib/inspector-outbox";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { Code } from "@/components/public-layout";
@@ -301,25 +313,31 @@ function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChe
 type Open =
   | { kind: "finding"; itemId: string | null }
   | { kind: "photo"; itemId: string }
+  | { kind: "evidence"; itemKey: string }
   | { kind: "close" }
   | null;
 
 /** The checklist during the visit (board CcTabletChecklist, the second screen). */
 function DuringVisit({
   checklist,
+  pack,
   pendingItems,
 }: {
   checklist: VisitChecklist;
+  /** The visit's pinned pack: its items are answered by type. While it is read the list waits; without it, the four answers. */
+  pack: PackView;
   pendingItems: ReadonlySet<string>;
 }) {
   const { t, text } = useI18n();
   const { n, pct } = useFmt();
-  const words = useFieldWords();
+  const words = useChecklistWords();
   const visit = checklist.inspection;
   const [open, setOpen] = useState<Open>(null);
   const [dirty, setDirty] = useState(false);
   const addPhoto = useAddItemPhoto(checklist);
-  const { items, answered } = checklist.totals;
+  const addEvidence = useAddEvidence(checklist);
+  const typed = useTypedChecklist(checklist, pack.data, pendingItems);
+  const { items, answered } = typed ? typed.progress : checklist.totals;
   const left = items - answered;
   const canAnswer = checklist.canAnswer;
   const all = checklist.sections.flatMap((s) => s.items);
@@ -328,6 +346,15 @@ function DuringVisit({
     setDirty(false);
   };
   const photoItem = open?.kind === "photo" ? all.find((i) => i.id === open.itemId) : undefined;
+  const evidenceItem = open?.kind === "evidence" ? typed?.byKey.get(open.itemKey)?.item : undefined;
+  // The sections the side list names: the pack's with the pack, the older checklist's without it.
+  const sectionList = typed
+    ? typed.sections.map((s) => ({ key: s.key, answered: s.answered, items: s.items.length }))
+    : checklist.sections.map((s) => ({
+        key: s.key,
+        answered: s.items.filter((i) => i.answer !== null).length,
+        items: s.items.length,
+      }));
 
   return (
     <div className="space-y-4">
@@ -378,7 +405,7 @@ function DuringVisit({
             aria-label={t("oversight.field.sections.label")}
             className="flex flex-col gap-1 rounded-surface bg-surface p-1.5 shadow-surface"
           >
-            {checklist.sections.map((s) => (
+            {sectionList.map((s) => (
               <Pressable
                 key={s.key}
                 className="flex min-h-10 items-center justify-between gap-3 rounded-control px-2.5 text-sm"
@@ -392,8 +419,8 @@ function DuringVisit({
                 <span className="min-w-0 font-medium wrap-break-word">{words.section(s.key)}</span>
                 <span className="shrink-0 text-xs text-muted">
                   {t("oversight.field.section.count", {
-                    answered: n(s.items.filter((i) => i.answer !== null).length),
-                    items: n(s.items.length),
+                    answered: n(s.answered),
+                    items: n(s.items),
                   })}
                 </span>
               </Pressable>
@@ -403,36 +430,48 @@ function DuringVisit({
         </aside>
 
         <div className="space-y-4">
-          {checklist.sections.map((s) => (
-            <section
-              key={s.key}
-              className="scroll-mt-24 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
-              id={`section-${s.key}`}
-            >
-              <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="type-section-title">{words.section(s.key)}</h2>
-                <span className="text-sm text-muted">
-                  {t("oversight.field.section.count", {
-                    answered: n(s.items.filter((i) => i.answer !== null).length),
-                    items: n(s.items.length),
-                  })}
-                </span>
-              </header>
-              <ul className="divide-y divide-separator">
-                {s.items.map((item) => (
-                  <ItemCard
-                    key={item.id}
-                    canAnswer={canAnswer}
-                    checklist={checklist}
-                    item={item}
-                    pending={pendingItems.has(item.id)}
-                    onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
-                    onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+          {pack.isPending ? (
+            <Loading rows={6} />
+          ) : typed ? (
+            <TypedSections
+              canAnswer={canAnswer}
+              checklist={checklist}
+              typed={typed}
+              onAddEvidence={(itemKey) => setOpen({ kind: "evidence", itemKey })}
+              onRecordFinding={(itemKey) => setOpen({ kind: "finding", itemId: itemKey })}
+            />
+          ) : (
+            checklist.sections.map((s) => (
+              <section
+                key={s.key}
+                className="scroll-mt-24 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
+                id={`section-${s.key}`}
+              >
+                <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="type-section-title">{words.section(s.key)}</h2>
+                  <span className="text-sm text-muted">
+                    {t("oversight.field.section.count", {
+                      answered: n(s.items.filter((i) => i.answer !== null).length),
+                      items: n(s.items.length),
+                    })}
+                  </span>
+                </header>
+                <ul className="divide-y divide-separator">
+                  {s.items.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      canAnswer={canAnswer}
+                      checklist={checklist}
+                      item={item}
+                      pending={pendingItems.has(item.id)}
+                      onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
+                      onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
 
           {canAnswer ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface bg-surface p-4 shadow-surface">
@@ -452,6 +491,7 @@ function DuringVisit({
       {open?.kind === "finding" ? (
         <FindingForm
           checklist={checklist}
+          typed={typed}
           frame={(body, footer) => (
             <OverlaySheet
               dirty={dirty}
@@ -478,9 +518,19 @@ function DuringVisit({
           <PhotoStep onBack={close} onSaved={(file) => addPhoto(photoItem, file, close)} />
         </OverlaySheet>
       ) : null}
+      {open?.kind === "evidence" && evidenceItem ? (
+        <OverlaySheet
+          kicker={words.itemName(evidenceItem)}
+          title={t("oversight.checklist.evidence.add")}
+          onClose={close}
+        >
+          <PhotoStep onBack={close} onSaved={(file) => addEvidence(evidenceItem, file, close)} />
+        </OverlaySheet>
+      ) : null}
       {open?.kind === "close" ? (
-        <CloseForm
+        <VisitCloseForm
           checklist={checklist}
+          typed={typed}
           frame={(body, footer) => (
             <OverlaySheet
               dirty={dirty}
@@ -501,30 +551,61 @@ function DuringVisit({
   );
 }
 
-function AfterVisit({ checklist, pending }: { checklist: VisitChecklist; pending: boolean }) {
+function AfterVisit({
+  checklist,
+  pack,
+  pending,
+}: {
+  checklist: VisitChecklist;
+  pack: PackView;
+  pending: boolean;
+}) {
   const { t } = useI18n();
+  const typed = useTypedChecklist(checklist, pack.data);
+  const [amending, setAmending] = useState<string | null>(null);
   return (
     <div className="space-y-4">
       <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
         <VisitHead checklist={checklist} />
         <ClosedReport checklist={checklist} pending={pending} />
       </section>
-      <Panel title={t("oversight.field.title")}>
-        <ul className="divide-y divide-separator">
-          {checklist.sections
-            .flatMap((s) => s.items)
-            .map((item) => (
-              <ItemCard
-                key={item.id}
-                canAnswer={false}
-                checklist={checklist}
-                item={item}
-                onAddPhoto={() => {}}
-                onRecordFinding={() => {}}
-              />
-            ))}
-        </ul>
-      </Panel>
+      {typed ? (
+        <>
+          <TypedSections
+            canAnswer={false}
+            checklist={checklist}
+            typed={typed}
+            onAddEvidence={() => {}}
+            onAmend={checklist.canAnswer ? setAmending : undefined}
+            onRecordFinding={() => {}}
+          />
+          {amending ? (
+            <AmendSheet
+              checklist={checklist}
+              itemKey={amending}
+              typed={typed}
+              onClose={() => setAmending(null)}
+            />
+          ) : null}
+        </>
+      ) : (
+        <Panel title={t("oversight.field.title")}>
+          <ul className="divide-y divide-separator">
+            {checklist.sections
+              .flatMap((s) => s.items)
+              .map((item) => (
+                <ItemCard
+                  key={item.id}
+                  canAnswer={false}
+                  checklist={checklist}
+                  item={item}
+                  onAddPhoto={() => {}}
+                  onRecordFinding={() => {}}
+                />
+              ))}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }
@@ -533,6 +614,7 @@ export function VisitChecklistScreen({ session }: { session: OversightSession })
   const { t, text } = useI18n();
   const { inspectionId = "" } = useParams();
   const view = useVisitView(inspectionId);
+  const pack = useVisitPackView(inspectionId);
   const outbox = useOutbox();
   // An inspector's writes go through the outbox: the page waits until it has read the device's storage.
   const waiting = session.can.conductInspections && !outbox.ready;
@@ -554,10 +636,15 @@ export function VisitChecklistScreen({ session }: { session: OversightSession })
               ) : data.state === "in_progress" ? (
                 <DuringVisit
                   checklist={data}
+                  pack={pack}
                   pendingItems={view.overlay?.pendingItems ?? new Set()}
                 />
               ) : (
-                <AfterVisit checklist={data} pending={view.overlay?.closePending ?? false} />
+                <AfterVisit
+                  checklist={data}
+                  pack={pack}
+                  pending={view.overlay?.closePending ?? false}
+                />
               )}
             </div>
           )}

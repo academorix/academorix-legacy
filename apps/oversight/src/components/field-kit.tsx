@@ -2,10 +2,8 @@ import {
   isApiError,
   type ChecklistAnswer,
   type ChecklistItem,
-  type ChecklistSectionKey,
   type FindingSeverity,
   type SeverityRule,
-  type TextRef,
   type VisitChecklist,
 } from "@academorix/oversight-api";
 import { holdsAPerson } from "@academorix/oversight-api/privacy";
@@ -14,21 +12,22 @@ import {
   Camera,
   Check,
   CircleInfo,
-  CircleMinus,
-  Clock,
   CloudSlash,
-  EyeSlash,
   FileText,
-  OctagonXmark,
   Pencil,
   Picture,
   TriangleExclamation,
-  Xmark,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button, Checkbox } from "@heroui/react";
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useState, type ReactNode } from "react";
 
+import { AnswerChip, SeverityChip } from "@/components/checklist/chips";
+import { ClosePreview, useClosePreview } from "@/components/checklist/close-preview";
+import { IntegrityField } from "@/components/checklist/integrity-line";
+import { SeverityFromPack, type RaiseDraft } from "@/components/checklist/severity-pick";
+import type { TypedView } from "@/components/checklist/use-typed";
+import { useChecklistWords, useFieldWords } from "@/components/checklist/use-words";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { FileUpload } from "@/components/file-upload";
 import { PersonAvatar, ToneChip } from "@/components/kit";
@@ -36,10 +35,16 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
+import {
+  emptyIntegrity,
+  integrityOf,
+  integrityProblem,
+  type IntegrityDraft,
+} from "@/lib/integrity-line";
 import { useI18n } from "@/lib/i18n";
 import { pickedPhoto, useOutbox, useVisitWrites } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
-import { useTextRef } from "@/lib/text-ref";
+import { composeWhat, RAISE_REASON_MAX, RAISE_REASON_MIN, whatBudget } from "@/lib/checklist-items";
 import { replyByDay } from "@/lib/visit-overlay";
 import { photoNames } from "@/lib/visit-photos";
 
@@ -51,51 +56,13 @@ import { photoNames } from "@/lib/visit-photos";
  * server's scan keeps no photo a person may be in.
  */
 
-type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-type Tone = "success" | "warning" | "danger" | "accent" | "default";
+export { AnswerChip, SeverityChip, useFieldWords };
+// The one segmented control of the checklist (Pro kit): the typed answer controls take it from here.
+export { Segment };
 
 const ANSWERS: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];
 const SEVERITIES: readonly FindingSeverity[] = ["critical", "major", "minor"];
 const NOTE_MAX = 500;
-const WHAT_MAX = 500;
-
-const SEVERITY: Record<FindingSeverity, { tone: Tone; icon: Icon }> = {
-  critical: { tone: "danger", icon: OctagonXmark },
-  major: { tone: "warning", icon: TriangleExclamation },
-  minor: { tone: "default", icon: CircleInfo },
-};
-
-const ANSWER: Record<ChecklistAnswer, { tone: Tone; icon: Icon }> = {
-  met: { tone: "success", icon: Check },
-  not_met: { tone: "danger", icon: Xmark },
-  not_seen: { tone: "default", icon: EyeSlash },
-  not_applicable: { tone: "default", icon: CircleMinus },
-};
-
-/** The words of the field screens: an item, what an answer rests on, a section, a severity. */
-export function useFieldWords() {
-  const { t, td } = useI18n();
-  const sentence = useTextRef();
-  return {
-    item: (textKey: string) => td(`oversight.field.item.${textKey}`, textKey),
-    evidence: (ref: TextRef) => sentence("oversight.field.evidence.", ref),
-    ask: (ref: TextRef) => sentence("oversight.field.ask.", ref),
-    section: (key: ChecklistSectionKey) =>
-      key === "open_findings"
-        ? t("oversight.field.section.open_findings")
-        : td(`oversight.pillar.${key}`, key),
-    severity: (severity: FindingSeverity) => t(`oversight.finding.severity.${severity}`),
-    answer: (answer: ChecklistAnswer) => t(`oversight.field.answer.${answer}`),
-    kind: (kind: string) => td(`oversight.visit.kind.${kind}`, kind),
-    /** A corrective action's title: one of its own, or a checklist item's (`item.<key>`). */
-    title: (ref: TextRef) =>
-      ref.key.startsWith("item.")
-        ? td(`oversight.field.item.${ref.key.slice(5)}`, ref.key)
-        : sentence("oversight.corrective.title.", ref),
-    /** A sentence of a corrective action's story. */
-    story: (ref: TextRef) => sentence("oversight.corrective.text.", ref),
-  };
-}
 
 /** What the server refused, as a catalogue message; `fallback` when it gave no reason. */
 export function useFieldError() {
@@ -106,30 +73,6 @@ export function useFieldError() {
     if (isApiError(error, "permission_denied")) return t("oversight.field.error.permission_denied");
     return fallback;
   };
-}
-
-export function SeverityChip({ severity }: { severity: FindingSeverity }) {
-  const t = useI18n().t;
-  return (
-    <ToneChip
-      icon={SEVERITY[severity].icon}
-      label={t(`oversight.finding.severity.${severity}`)}
-      tone={SEVERITY[severity].tone}
-    />
-  );
-}
-
-export function AnswerChip({ answer }: { answer: ChecklistAnswer | null }) {
-  const t = useI18n().t;
-  if (answer === null)
-    return <ToneChip icon={Clock} label={t("oversight.field.answer.none")} tone="default" />;
-  return (
-    <ToneChip
-      icon={ANSWER[answer].icon}
-      label={t(`oversight.field.answer.${answer}`)}
-      tone={ANSWER[answer].tone}
-    />
-  );
 }
 
 /** How long the academy has to reply to a finding of a severity, from the pack's rules. */
@@ -506,6 +449,7 @@ export function useAddItemPhoto(checklist: VisitChecklist) {
  */
 export function FindingForm({
   checklist,
+  typed = null,
   itemId,
   onDone,
   onCancel,
@@ -513,6 +457,8 @@ export function FindingForm({
   frame,
 }: {
   checklist: VisitChecklist;
+  /** The visit's typed checklist: with it the severity is the pack's and can only be raised. */
+  typed?: TypedView | null;
   /** The item the finding is on; `null` lets the inspector choose one. */
   itemId: string | null;
   onDone: () => void;
@@ -528,17 +474,40 @@ export function FindingForm({
   // One key for this finding: a press repeated before the page closes is the same finding, never two.
   const intent = useIntentKey();
   const rules = useRuleLines(checklist.severityRules);
-  const items = checklist.sections.flatMap((s) => s.items).filter((i) => !i.findingId);
+  const cw = useChecklistWords();
+  // With the visit's pack the items are the pack's; without it, the older checklist's.
+  const items = typed
+    ? typed.states
+        .filter((s) => !s.findingId)
+        .map((s) => ({ id: s.item.key, label: cw.itemName(s.item) }))
+    : checklist.sections
+        .flatMap((s) => s.items)
+        .filter((i) => !i.findingId)
+        .map((i) => ({ id: i.id, label: words.item(i.textKey) }));
   const [chosen, setChosen] = useState<string | null>(itemId);
   const [what, setWhat] = useState("");
   const [severity, setSeverity] = useState<FindingSeverity>("major");
+  // The pack's severity is what is written; the inspector can only propose a raise, with a reason.
+  const [raise, setRaise] = useState<RaiseDraft>({ to: null, reason: "" });
+  const [raiseProblem, setRaiseProblem] = useState<"short" | "long" | "person" | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"item" | "what">>(new Set());
   const [whatPerson, setWhatPerson] = useState(false);
+  const typedState = typed && chosen ? typed.byKey.get(chosen) : undefined;
+  const packItem = typedState?.item;
   const item = checklist.sections.flatMap((s) => s.items).find((i) => i.id === chosen);
-  const section = checklist.sections.find((s) => s.items.some((i) => i.id === chosen));
+  const sectionKey = typedState
+    ? typedState.section
+    : checklist.sections.find((s) => s.items.some((i) => i.id === chosen))?.key;
+  const itemName = packItem ? cw.itemName(packItem) : item ? words.item(item.textKey) : null;
   const touch = () => onDirty?.(true);
+  // What is written: the pack's severity, or the raised one with its reason under the finding's words.
+  const written: FindingSeverity = packItem ? (raise.to ?? packItem.severity) : severity;
+  const raiseLine = raise.to
+    ? { lead: t("oversight.checklist.severity.raisedLead"), reason: raise.reason }
+    : null;
+  const budget = whatBudget(raiseLine);
 
   if (taking)
     return frame(
@@ -564,17 +533,42 @@ export function FindingForm({
       setWhatPerson(true);
       return;
     }
-    const target = checklist.sections.flatMap((x) => x.items).find((i) => i.id === chosen);
+    setRaiseProblem(null);
+    if (raise.to) {
+      const reason = raise.reason.trim();
+      const found =
+        reason.length < RAISE_REASON_MIN
+          ? "short"
+          : reason.length > RAISE_REASON_MAX
+            ? "long"
+            : holdsAPerson(reason)
+              ? "person"
+              : null;
+      setRaiseProblem(found);
+      if (found) return;
+    }
+    if (what.trim().length > budget) {
+      setErrors(new Set(["what"]));
+      return;
+    }
+    // A finding is on an item of the older checklist, or on an item only the pack has (then its words are the pack's).
+    const target =
+      item ??
+      (packItem
+        ? { id: packItem.key, textKey: packItem.textKey ?? "", label: packItem.text }
+        : undefined);
     if (!target || !writes || saving) return;
     setSaving(true);
     // The finding is written on this device and sent in order, its photos after it (the outbox).
     void Promise.all(photos.map(pickedPhoto))
       .then((picked) =>
         writes.finding(checklist, target, {
-          severity,
-          what: what.trim(),
+          severity: written,
+          what: composeWhat(what, raiseLine),
           photos: picked,
           key: intent.key,
+          ...(typed ? { packVersionId: typed.pack.packRef.packVersionId } : {}),
+          ...(packItem && raise.to ? { raised: true } : {}),
         }),
       )
       .then(
@@ -597,16 +591,17 @@ export function FindingForm({
           errorMessage={errors.has("item") ? t("oversight.field.finding.error.item") : undefined}
           isInvalid={errors.has("item")}
           label={t("oversight.field.finding.item")}
-          options={items.map((i) => ({ id: i.id, label: words.item(i.textKey) }))}
+          options={items}
           value={chosen}
           onChange={(id) => {
             setChosen(id);
+            setRaise({ to: null, reason: "" });
             touch();
           }}
         />
-      ) : item ? (
+      ) : itemName ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-semibold">{words.item(item.textKey)}</p>
+          <p className="font-semibold">{itemName}</p>
           <AnswerChip answer="not_met" />
         </div>
       ) : null}
@@ -614,7 +609,7 @@ export function FindingForm({
       <CountedText
         counter={t("oversight.field.finding.whatCounter", {
           count: n(what.length),
-          max: n(WHAT_MAX),
+          max: n(budget),
         })}
         description={t("oversight.field.finding.whatHint")}
         errorMessage={
@@ -625,7 +620,7 @@ export function FindingForm({
               : undefined
         }
         label={t("oversight.field.finding.what")}
-        max={WHAT_MAX}
+        max={budget}
         rows={4}
         value={what}
         onChange={(value) => {
@@ -635,32 +630,56 @@ export function FindingForm({
         }}
       />
 
-      <ChoiceCards
-        columns={3}
-        label={t("oversight.field.finding.severity")}
-        options={SEVERITIES.map((s) => ({ id: s, label: words.severity(s) }))}
-        value={severity}
-        onChange={(value) => {
-          setSeverity(value);
-          touch();
-        }}
-      />
-      <p className="text-sm text-muted">{rules.rule(severity)}</p>
+      {packItem ? (
+        <SeverityFromPack
+          item={packItem}
+          raise={raise}
+          reasonError={
+            raiseProblem === "short"
+              ? t("oversight.checklist.severity.error.short", { min: n(RAISE_REASON_MIN) })
+              : raiseProblem === "long"
+                ? t("oversight.checklist.problem.text_long")
+                : raiseProblem === "person"
+                  ? t("oversight.person.refused")
+                  : undefined
+          }
+          ruleLine={rules.rule}
+          onRaise={(next) => {
+            setRaise(next);
+            setRaiseProblem(null);
+            touch();
+          }}
+        />
+      ) : (
+        <>
+          <ChoiceCards
+            columns={3}
+            label={t("oversight.field.finding.severity")}
+            options={SEVERITIES.map((s) => ({ id: s, label: words.severity(s) }))}
+            value={severity}
+            onChange={(value) => {
+              setSeverity(value);
+              touch();
+            }}
+          />
+          <p className="text-sm text-muted">{rules.rule(severity)}</p>
+        </>
+      )}
 
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted">{t("oversight.field.finding.replyBy")}</dt>
         <dd>
           <span className="block font-medium">
-            {longDate(rules.replyBy(severity, checklist.inspection.date))}
+            {longDate(rules.replyBy(written, checklist.inspection.date))}
           </span>
-          <span className="block text-xs text-muted">{rules.fromPack(severity)}</span>
+          <span className="block text-xs text-muted">{rules.fromPack(written)}</span>
         </dd>
-        {section && section.key !== "open_findings" ? (
+        {sectionKey && sectionKey !== "open_findings" ? (
           <>
             <dt className="text-muted">{t("oversight.field.finding.standard")}</dt>
             <dd className="text-muted">
               {t("oversight.field.finding.standardLine", {
-                pillar: td(`oversight.pillar.${section.key}`, section.key),
+                pillar: td(`oversight.pillar.${sectionKey}`, sectionKey),
                 version: checklist.packVersion,
               })}
             </dd>
@@ -710,18 +729,41 @@ export function FindingForm({
  * Closing the visit (board CcTabletFinding, "Close the visit"): the counts, what the report
  * says, the academy's representative signing or declining, and sending.
  */
-export function CloseForm({
-  checklist,
-  onDone,
-  onCancel,
-  onDirty,
-  frame,
-}: {
+interface CloseFormProps {
   checklist: VisitChecklist;
   onDone: () => void;
   onCancel: () => void;
   onDirty?: (dirty: boolean) => void;
   frame: (body: ReactNode, footer: ReactNode) => ReactNode;
+}
+
+/**
+ * Closing a visit: with the visit's typed checklist the sheet opens with the close preview (what is open, the
+ * evidence and reasons missing, the findings) and asks for the integrity line; without it, the older form.
+ */
+export function VisitCloseForm({
+  typed = null,
+  ...props
+}: CloseFormProps & { typed?: TypedView | null }) {
+  return typed ? <TypedClose {...props} typed={typed} /> : <CloseForm {...props} />;
+}
+
+function TypedClose(props: CloseFormProps & { typed: TypedView }) {
+  const view = useClosePreview(props.checklist, props.typed);
+  return <CloseForm {...props} preview={view} />;
+}
+
+function CloseForm({
+  checklist,
+  typed,
+  preview,
+  onDone,
+  onCancel,
+  onDirty,
+  frame,
+}: CloseFormProps & {
+  typed?: TypedView;
+  preview?: ReturnType<typeof useClosePreview>;
 }) {
   const { t, text } = useI18n();
   const { n, date } = useFmt();
@@ -735,6 +777,8 @@ export function CloseForm({
   const [note, setNote] = useState("");
   const [notePerson, setNotePerson] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [integrity, setIntegrity] = useState<IntegrityDraft>(emptyIntegrity);
+  const [integrityShown, setIntegrityShown] = useState(false);
   const all = checklist.sections.flatMap((s) => s.items);
   const counts = (a: ChecklistAnswer) => all.filter((i) => i.answer === a).length;
   const offline = outbox.ready && !outbox.online;
@@ -743,11 +787,20 @@ export function CloseForm({
   const send = () => {
     setNotePerson(false);
     setRefusal(null);
-    // What the server would refuse is told here at once: every item has an answer before a visit is closed.
-    if (all.some((i) => i.answer === null)) {
-      setRefusal(t("oversight.field.close.error.items_unanswered"));
+    // What the server would refuse is told here at once: every item has an answer before a visit is closed
+    // (and, with the pack, every item its evidence and its reason).
+    if (preview ? !preview.preview.canClose : all.some((i) => i.answer === null)) {
+      setRefusal(
+        t(
+          preview
+            ? "oversight.checklist.preview.blockedNotice"
+            : "oversight.field.close.error.items_unanswered",
+        ),
+      );
       return;
     }
+    setIntegrityShown(true);
+    if (typed && integrityProblem(integrity)) return;
     if (note.trim() && holdsAPerson(note)) {
       setNotePerson(true);
       return;
@@ -759,6 +812,7 @@ export function CloseForm({
       .close(checklist, {
         signature,
         ...(note.trim() ? { representativeNote: note.trim() } : {}),
+        ...(typed && integrityOf(integrity) ? { integrity: integrityOf(integrity)! } : {}),
         key: intent.key,
       })
       .then(
@@ -786,15 +840,19 @@ export function CloseForm({
       </p>
       {refusal ? <Notice kind="danger" role="alert" title={refusal} /> : null}
 
-      <KpiTiles
-        className="grid-cols-2 @min-[560px]:grid-cols-4"
-        label={t("oversight.field.close.title")}
-        layout="grid"
-      >
-        {ANSWERS.map((a) => (
-          <KpiTile key={a} nested label={words.answer(a)} value={n(counts(a))} />
-        ))}
-      </KpiTiles>
+      {typed && preview ? (
+        <ClosePreview typed={typed} view={preview} onJump={onCancel} />
+      ) : (
+        <KpiTiles
+          className="grid-cols-2 @min-[560px]:grid-cols-4"
+          label={t("oversight.field.close.title")}
+          layout="grid"
+        >
+          {ANSWERS.map((a) => (
+            <KpiTile key={a} nested label={words.answer(a)} value={n(counts(a))} />
+          ))}
+        </KpiTiles>
+      )}
 
       <section className="space-y-2">
         <h3 className="font-semibold">{t("oversight.field.close.report")}</h3>
@@ -896,6 +954,17 @@ export function CloseForm({
           }}
         />
       </section>
+
+      {typed ? (
+        <IntegrityField
+          problem={integrityShown ? integrityProblem(integrity) : null}
+          value={integrity}
+          onChange={(next) => {
+            setIntegrity(next);
+            onDirty?.(true);
+          }}
+        />
+      ) : null}
 
       {offline ? (
         <Notice kind="warning" role="note" title={t("oversight.field.close.offline")} />

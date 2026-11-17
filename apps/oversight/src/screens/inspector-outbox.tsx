@@ -35,21 +35,27 @@ const GROUP_TITLES: Record<
 };
 
 function useItemLine() {
-  const { t } = useI18n();
+  const { t, text } = useI18n();
   const words = useFieldWords();
+  // An item's words: the app's own (a sample-world item) or the pack's, as data.
+  const itemName = (item: OutboxItem): string =>
+    item.subject.label
+      ? text(item.subject.label)
+      : item.subject.textKey
+        ? words.item(item.subject.textKey)
+        : "";
   return (item: OutboxItem): string => {
     const p = item.payload;
     switch (p.kind) {
       case "start":
         return t("oversight.inspector.outbox.kind.start");
       case "answer":
-        return t("oversight.inspector.outbox.kind.answer", {
-          item: words.item(item.subject.textKey ?? ""),
-        });
+      case "typed":
+        return t("oversight.inspector.outbox.kind.answer", { item: itemName(item) });
+      case "evidence":
+        return t("oversight.inspector.outbox.kind.evidence", { item: itemName(item) });
       case "finding":
-        return t("oversight.inspector.outbox.kind.finding", {
-          item: item.subject.textKey ? words.item(item.subject.textKey) : "",
-        });
+        return t("oversight.inspector.outbox.kind.finding", { item: itemName(item) });
       case "close":
         return t("oversight.inspector.outbox.kind.report");
       case "note":

@@ -29,6 +29,9 @@ describe("tenancy migrations", () => {
       "staff_transfers",
       // staff official photos (2026-11-14, migration 44)
       "staff_official_photos",
+      // the website hub and the add-ons (migrations 45 and 46)
+      "org_site_hubs",
+      "tenant_add_ons",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",

@@ -1809,8 +1809,8 @@
 
   /* ── 14b · overlays (docs/standards/ui.md, "Overlays") ─────────────────────────────────────────────
      Every dialog, drawer, focus modal and search opens over the scrim: the page colour at 55% with a
-     6px blur. A native <dialog> opened with showModal() gets it here (and makes the page inert,
-     closes on Escape and returns focus by itself); anything else uses .ld-scrim behind its panel. */
+     6px blur. The library's Modal and Drawer (React Aria: inert page, Escape, focus return) and any
+     native <dialog> opened with showModal() get it here; anything else uses .ld-scrim behind its panel. */
   dialog::backdrop,
   .ld-scrim {
     background: color-mix(in oklch, var(--background) 55%, transparent);
@@ -1858,6 +1858,8 @@
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+    .modal__backdrop,
+    .drawer__backdrop,
     .ld-faq-q:hover {
       color: var(--mark);
     }
@@ -2957,61 +2959,21 @@
   :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall):active {
     background: var(--surface-tertiary);
   }
-  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall, .lk-pbar-x):focus-visible {
+  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-  /* the phone's sibling sheet (nothing floats at phone width) */
-  .lk-pbar-sheet {
-    width: 100%;
-    max-width: 100%;
-    max-height: 85dvh;
-    margin: auto 0 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--overlay);
-    color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
-  }
+  /* the phone's sibling sheet (nothing floats at phone width): a library bottom Drawer
+     (product-bar-client.tsx); the box, handle, close button, scrim and corners are the library's */
   .lk-pbar-sheet-in {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 6px var(--ld-gutter) max(16px, env(safe-area-inset-bottom));
-  }
-  .lk-pbar-sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
+    padding-block-end: env(safe-area-inset-bottom);
   }
   .lk-pbar-sheet .lk-pbar-mi {
     min-height: 48px;
     font-size: 15px;
-  }
-  .lk-pbar-x {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-inline-end: -10px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-  }
-  .lk-pbar-x svg {
-    width: 18px;
-    height: 18px;
-  }
-  .lk-pbar-x:active {
-    background: var(--surface-tertiary);
-  }
-  @media (hover: hover) {
-    .lk-pbar-x:hover {
-      background: var(--default);
-    }
   }
   /* phone: one row; the name is a picker, the topics scroll sideways under a fade; no lime */
   @media (max-width: 767px) {

@@ -77,6 +77,8 @@ describe("the operator's video runs", () => {
     expect(r.days).toBe(7);
     const mine = r.academies.find((x) => x.tenantId === w.tenantId)!;
     expect(mine).toMatchObject({ runs: 2, succeeded: 1, failed: 1, open: 0 });
+    // The fake runner is never metered: no video used, none held, no credits.
+    expect(mine).toMatchObject({ videosUsed: 0, videosHeld: 0, credits: 0 });
     expect(mine.gpuSeconds).toBeGreaterThanOrEqual(120);
     expect(r.failures.find((x) => x.errorCode === "runner_failed")!.count).toBeGreaterThanOrEqual(
       1,

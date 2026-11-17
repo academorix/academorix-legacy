@@ -18,11 +18,30 @@ import { describe, expect, it } from "vitest";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FORBIDDEN =
-  /\b(face|faces|facial|embedding|embeddings|crop|crops|thumbnail|thumbnails|portrait|biometric|biometrics|imageData|imageUrl|image|images|frameData|frameUrl|framePixels|pixels|snapshot)\w*\b/i;
+const FORBIDDEN_WORDS = new Set(
+  "face faces facial embedding embeddings crop crops thumbnail thumbnails portrait portraits biometric biometrics image images pixel pixels snapshot snapshots frame frames photo photos".split(
+    " ",
+  ),
+);
 
-/** `file: [names allowed in it]`, each with its reason. Empty on purpose. */
-const ALLOWED: Record<string, string[]> = {};
+/** The words of a name: split on `_`, `-` and camelCase boundaries, lower-cased (`detectedFaceId` → detected, face, id). */
+const wordsOf = (name: string): string[] =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+
+/** True when any word of the name is a forbidden one (a face, crop, embedding, image or frame). */
+const FORBIDDEN = { test: (name: string) => wordsOf(name).some((w) => FORBIDDEN_WORDS.has(w)) };
+
+/** `file: [names allowed in it]`, each with its reason. */
+const ALLOWED: Record<string, string[]> = {
+  // The squad list of a batch job (athlete ids and shirt numbers, cleared when the job settles): a
+  // "snapshot" of the roster, not of a picture.
+  "migrations/7_video_batch_jobs.up.sql": ["roster_snapshot"],
+  "entities.ts": ["rosterSnapshot"],
+};
 
 const stripSqlComments = (s: string) => s.replace(/--[^\n]*/g, "");
 const stripTsComments = (s: string) =>
@@ -116,5 +135,21 @@ describe("no face, crop, embedding, image or frame is stored or sent", () => {
     expect(sqlColumnNames("-- face_id uuid\nALTER TABLE t ADD COLUMN imageBlob bytea;")).toEqual([
       "imageBlob",
     ]);
+    // The word may sit anywhere in the name, in snake_case or camelCase.
+    const caught = (n: string) => FORBIDDEN.test(n);
+    for (const name of [
+      "detected_face_id",
+      "player_crop",
+      "track_image",
+      "faceId",
+      "playerCrop",
+      "trackImage",
+      "face_embedding",
+      "thumbnail_url",
+    ])
+      expect({ name, caught: caught(name) }).toEqual({ name, caught: true });
+    // Ordinary names pass ("surface" and "interface" are not "face").
+    for (const name of ["surface", "interface", "analysisFps", "shirt_number", "tMs", "created_at"])
+      expect({ name, caught: caught(name) }).toEqual({ name, caught: false });
   });
 });

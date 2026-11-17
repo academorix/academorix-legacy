@@ -7,6 +7,7 @@ import { errorText } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -18,6 +19,7 @@ export default function BlockedMembers() {
   const { toast } = useToast();
   const blocks = useCommunityBlocks();
   const set = useSetBlock();
+  const online = useIsOnline();
   return (
     <ListScreen
       testID="community.blocked"
@@ -25,7 +27,11 @@ export default function BlockedMembers() {
       grouped
       keyExtractor={(b) => b.userId}
       onRefresh={() => blocks.refetch()}
-      pending={<QueryState query={blocks}>{() => null}</QueryState>}
+      pending={
+        <QueryState query={blocks} title={t("mobile.queryState.title.blocked")}>
+          {() => null}
+        </QueryState>
+      }
       empty={
         <Empty
           illustration="team-pennant"
@@ -34,9 +40,16 @@ export default function BlockedMembers() {
         />
       }
       header={
-        <Text className="px-1 font-body text-sm text-muted">
-          {t("mobile.community.blocked.intro")}
-        </Text>
+        <View className="gap-2">
+          <Text className="px-1 font-body text-sm text-muted">
+            {t("mobile.community.blocked.intro")}
+          </Text>
+          {!online ? (
+            <Text testID="community.blocked.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
+        </View>
       }
       renderItem={(b) => (
         <View
@@ -55,7 +68,8 @@ export default function BlockedMembers() {
           <Button
             size="sm"
             variant="secondary"
-            isDisabled={set.isPending}
+            className="min-h-11"
+            isDisabled={set.isPending || !online}
             testID={`community.blocked.${b.userId}.unblock`}
             accessibilityLabel={t("mobile.community.blocked.unblock")}
             onPress={() =>

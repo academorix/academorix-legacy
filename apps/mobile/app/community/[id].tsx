@@ -22,7 +22,7 @@ export default function CommunityPostScreen() {
   return (
     <Screen onRefresh={() => post.refetch()} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: t("mobile.community.post.title") }} />
-      <QueryState query={post}>
+      <QueryState query={post} title={t("mobile.queryState.title.post")}>
         {(p) => (
           <View className="gap-6">
             {/* The post opens on a quiet pool of its team's tone (the academy accent when it has none). */}

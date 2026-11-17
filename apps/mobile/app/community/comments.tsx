@@ -26,7 +26,7 @@ export default function CommentsSheet() {
     >
       <Title>{t("mobile.community.comments.title")}</Title>
       <View>
-        <QueryState query={post}>
+        <QueryState query={post} title={t("mobile.queryState.title.post")}>
           {(p) => (
             <CommentsPanel
               target={{ targetType: "post", targetId: p.id }}

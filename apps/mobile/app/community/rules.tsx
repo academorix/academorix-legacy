@@ -12,6 +12,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState } from "@/components/ui/screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -33,12 +34,13 @@ export default function RulesSheet() {
   const { toast } = useToast();
   const home = useCommunityHome();
   const accept = useAcceptCommunityRules();
+  const online = useIsOnline();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-4 px-5 pb-10 pt-6">
       {/* A flow's first screen opens on the tone pool: the academy's own accent, these are not a team's rules. */}
       <ToneGlow testID="community.rules.glow" height={220} />
       <Title>{t("mobile.community.rules.title")}</Title>
-      <QueryState query={home}>
+      <QueryState query={home} title={t("mobile.queryState.title.community")}>
         {(h) => (
           <View className="gap-4">
             <Text className="font-body text-sm text-muted">
@@ -76,7 +78,7 @@ export default function RulesSheet() {
             <ModerationContact />
             <Button
               size="lg"
-              isDisabled={accept.isPending}
+              isDisabled={accept.isPending || !online}
               testID="community.rules.accept"
               accessibilityLabel={t("mobile.community.rules.accept")}
               onPress={() =>
@@ -97,6 +99,11 @@ export default function RulesSheet() {
                 {t("mobile.community.rules.accept")}
               </Button.Label>
             </Button>
+            {!online ? (
+              <Text testID="community.rules.offline" className="px-1 font-body text-sm text-muted">
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
             <Button variant="ghost" onPress={() => router.back()}>
               <Button.Label className="font-body-semibold">
                 {t("mobile.community.notNow")}

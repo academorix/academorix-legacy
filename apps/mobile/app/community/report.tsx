@@ -15,6 +15,7 @@ import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -36,6 +37,7 @@ export default function ReportSheet() {
     kind?: "post" | "story" | "comment" | "live";
   }>();
   const report = useReportContent();
+  const online = useIsOnline();
   const [reason, setReason] = useState<CommunityReportReason | null>(null);
   const [note, setNote] = useState("");
   const [done, setDone] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export default function ReportSheet() {
           <Button
             size="lg"
             variant="danger"
-            isDisabled={!ready || report.isPending}
+            isDisabled={!ready || report.isPending || !online}
             testID="community.report.submit"
             accessibilityLabel={t("mobile.community.report.submit")}
             onPress={submit}
@@ -159,6 +161,11 @@ export default function ReportSheet() {
               {t("mobile.community.report.submit")}
             </Button.Label>
           </Button>
+          {!online ? (
+            <Text testID="community.report.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.community.state.reportNeedsConnection")}
+            </Text>
+          ) : null}
         </>
       )}
     </ScrollView>

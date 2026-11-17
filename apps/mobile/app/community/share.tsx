@@ -16,6 +16,7 @@ import { SheetHeader } from "@/components/ui/sheet-header";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { useTrack } from "@academorix/analytics/native";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
@@ -33,6 +34,7 @@ export default function ShareSheet() {
   const { toast } = useToast();
   const track = useTrack();
   const guard = useRulesGate();
+  const online = useIsOnline();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const home = useCommunityHome();
   const original = useCommunityPost(postId as Id<"communityPost">, useCommunityOn());
@@ -100,7 +102,7 @@ export default function ShareSheet() {
             : {})}
         />
       ) : null}
-      <QueryState query={home}>
+      <QueryState query={home} title={t("mobile.queryState.title.community")}>
         {(h) => (
           <View className="gap-4">
             <AudiencePicker
@@ -132,7 +134,7 @@ export default function ShareSheet() {
             ) : null}
             <Button
               size="lg"
-              isDisabled={create.isPending || postPaths.length === 0}
+              isDisabled={create.isPending || postPaths.length === 0 || !online}
               testID="community.share.submit"
               accessibilityLabel={t("mobile.community.share.submit")}
               onPress={() => submit(postPaths, h.postsHeld)}
@@ -142,6 +144,11 @@ export default function ShareSheet() {
                 {t("mobile.community.share.submit")}
               </Button.Label>
             </Button>
+            {!online ? (
+              <Text testID="community.share.offline" className="px-1 font-body text-sm text-muted">
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
           </View>
         )}
       </QueryState>

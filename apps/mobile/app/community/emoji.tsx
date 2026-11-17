@@ -55,6 +55,9 @@ export default function EmojiPicker() {
       });
   };
 
+  // The emoji being sent: dimmed until the server has answered.
+  const busyEmoji = set.isPending ? (set.variables?.emoji ?? current ?? null) : null;
+
   const grid = (list: readonly { emoji: string }[]) => (
     <View className="flex-row flex-wrap gap-1">
       {list.map((x) => (
@@ -62,7 +65,7 @@ export default function EmojiPicker() {
           key={x.emoji}
           testID={`community.emoji.${x.emoji}`}
           accessibilityRole="button"
-          accessibilityState={{ selected: current === x.emoji }}
+          accessibilityState={{ selected: current === x.emoji, busy: busyEmoji === x.emoji }}
           accessibilityLabel={
             current === x.emoji
               ? t("mobile.community.emoji.remove", { emoji: x.emoji })
@@ -71,7 +74,7 @@ export default function EmojiPicker() {
           onPress={() => pick(x.emoji)}
           className={`size-12 items-center justify-center rounded-md ${
             current === x.emoji ? "border-2 border-foreground bg-surface-secondary" : ""
-          }`}
+          } ${busyEmoji === x.emoji ? "opacity-50" : ""}`}
         >
           <Text className="text-3xl">{x.emoji}</Text>
         </PressableScale>

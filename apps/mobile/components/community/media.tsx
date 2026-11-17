@@ -41,19 +41,7 @@ export function MediaSlot({
 }) {
   const { t } = useI18n();
   const label = t("mobile.community.media.photoOf", { n: index + 1, total });
-  if (!media.ready || !media.url)
-    return (
-      <View
-        className={`${className} items-center justify-center gap-2 bg-surface-secondary`}
-        accessible
-        accessibilityLabel={t("mobile.community.media.preparing")}
-      >
-        <Icon as={ImageOff} size={28} color="muted" />
-        <Text className="px-6 text-center font-body text-sm text-muted">
-          {t("mobile.community.media.preparing")}
-        </Text>
-      </View>
-    );
+  if (!media.ready || !media.url) return <PreparingTile className={className} />;
   if (media.kind === "video")
     return (
       <ClipPlayer
@@ -74,6 +62,23 @@ export function MediaSlot({
       adaptive={controlsTop !== undefined || wholePhotos}
       noDiskCache={noDiskCache}
     />
+  );
+}
+
+/** The card for a photo or clip that is not ready (or could not be drawn): quiet, with words. */
+function PreparingTile({ className }: { className: string }) {
+  const { t } = useI18n();
+  return (
+    <View
+      className={`${className} items-center justify-center gap-2 bg-surface-secondary`}
+      accessible
+      accessibilityLabel={t("mobile.community.media.preparing")}
+    >
+      <Icon as={ImageOff} size={28} color="muted" />
+      <Text className="px-6 text-center font-body text-sm text-muted">
+        {t("mobile.community.media.preparing")}
+      </Text>
+    </View>
   );
 }
 
@@ -99,6 +104,9 @@ export function ImageSlot({
   noDiskCache?: boolean;
 }) {
   const [whole, setWhole] = useState(false);
+  const [broken, setBroken] = useState(false);
+  // A photo that cannot be drawn (expired link, bad file) says so, like a photo still preparing.
+  if (broken) return <PreparingTile className={className} />;
   return (
     <Image
       source={noDiskCache ? { uri: url } : cachedImageSource(url)}
@@ -106,6 +114,7 @@ export function ImageSlot({
       onLoad={(e: { source: { width: number; height: number } }) =>
         setWhole(adaptive && fullScreenFit(e.source.width, e.source.height) === "contain")
       }
+      onError={() => setBroken(true)}
       contentFit={whole ? "contain" : "cover"}
       accessible
       accessibilityLabel={label}

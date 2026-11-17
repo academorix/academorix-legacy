@@ -2,6 +2,7 @@ import { useCommunityOn } from "@/components/community/on";
 import { useTrack } from "@academorix/analytics/native";
 import { useCommunityStories, useViewStory } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
+import { Skeleton } from "heroui-native";
 import { Eye, Flag, EllipsisVertical, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { I18nManager, Pressable, Text, View } from "react-native";
@@ -20,6 +21,7 @@ import {
 import { AlwaysDark, useChalk } from "@/components/story/dark";
 import { ToneGround } from "@/components/ui/media-stage";
 import { Icon } from "@/components/ui/icon";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +45,7 @@ export default function StoryViewer() {
 function StoryViewerBody() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const online = useIsOnline();
   const chalk = useChalk();
   const track = useTrack();
   const { scope } = useLocalSearchParams<{ scope: string }>();
@@ -91,15 +94,23 @@ function StoryViewerBody() {
         className="flex-1 items-center justify-center gap-4 bg-night px-8"
         testID="community.story.empty"
       >
-        <Text className="text-center font-body-semibold text-base text-chalk">
-          {stories.isPending
-            ? t("mobile.community.loading")
-            : stories.isError
-              ? t("mobile.community.story.loadFailed")
-              : t("mobile.community.story.gone")}
-        </Text>
+        {stories.isPending && online ? (
+          <Skeleton
+            testID="community.story.loading"
+            accessibilityLabel={t("mobile.community.loading")}
+            className="h-6 w-40 rounded-md"
+          />
+        ) : (
+          <Text className="text-center font-body-semibold text-base text-chalk">
+            {stories.isPending
+              ? t("mobile.queryState.error.network")
+              : stories.isError
+                ? t("mobile.community.story.loadFailed")
+                : t("mobile.community.story.gone")}
+          </Text>
+        )}
         <View className="flex-row gap-3">
-          {stories.isError ? (
+          {stories.isError || (stories.isPending && !online) ? (
             <ChromeChip
               testID="community.story.retry"
               label={t("mobile.community.story.retry")}
@@ -168,10 +179,10 @@ function StoryViewerBody() {
           <AuthorAvatar author={story.author} className="size-10" />
           <View className="flex-1">
             <Text className="font-body-semibold text-base text-chalk" numberOfLines={1}>
-              {story.author.name}
+              {memberText(story.author.name)}
             </Text>
             <Text className="font-body text-sm text-chalk/80" numberOfLines={1}>
-              {story.audience.label} · {relativeFromNow(story.createdAt)}
+              {memberText(story.audience.label)} · {relativeFromNow(story.createdAt)}
             </Text>
           </View>
           <ChromeIconButton

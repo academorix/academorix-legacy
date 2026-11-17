@@ -1,8 +1,9 @@
+import { useEvent } from "expo";
 import { router } from "expo-router";
 import { expoVideo } from "@/lib/community-native";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, BackHandler, Text, View, useWindowDimensions } from "react-native";
 
 import { ChromeIconButton } from "@/components/story/chrome";
 import { AlwaysDark } from "@/components/story/dark";
@@ -41,6 +42,8 @@ function NativeClipFullScreen() {
     if (handoff && handoff.at > 0) p.currentTime = handoff.at;
     if (!reduce) p.play();
   });
+
+  const status = useEvent(player, "statusChange", { status: player.status });
 
   const close = () => {
     clearClipHandoff();
@@ -102,6 +105,27 @@ function NativeClipFullScreen() {
           style={{ width: "100%", height: "100%" }}
           accessibilityLabel={t("mobile.community.media.clip")}
         />
+        {status.status === "loading" ? (
+          <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+            <ActivityIndicator
+              testID="community.player.buffering"
+              color="white"
+              accessibilityLabel={t("mobile.community.state.clipBuffering")}
+            />
+          </View>
+        ) : null}
+        {status.status === "error" ? (
+          <View
+            pointerEvents="none"
+            testID="community.player.failed"
+            accessibilityRole="alert"
+            className="absolute inset-0 items-center justify-center px-6"
+          >
+            <Text className="rounded-md bg-black/60 px-3 py-2 text-center font-body text-sm text-white">
+              {t("mobile.community.state.clipFailed")}
+            </Text>
+          </View>
+        ) : null}
         <View className="absolute end-4 top-4">
           <ChromeIconButton
             testID="community.player.close"

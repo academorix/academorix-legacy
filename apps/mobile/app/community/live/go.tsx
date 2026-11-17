@@ -9,12 +9,15 @@ import { ScrollView, Text, View } from "react-native";
 import { AudiencePicker } from "@/components/community/audience-picker";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useReachableAudiences } from "@/components/community/hooks";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -30,6 +33,7 @@ import { FormField } from "@/components/ui/form-field";
 export default function GoLive() {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const home = useCommunityHome();
   const preflight = useLivePreflight();
   const start = useStartLiveSession();
@@ -131,7 +135,7 @@ export default function GoLive() {
           </Button>
         </View>
       ) : (
-        <QueryState query={home}>
+        <QueryState query={home} title={t("mobile.queryState.title.community")}>
           {(h) => (
             <View className="gap-4">
               <AudiencePicker
@@ -153,6 +157,41 @@ export default function GoLive() {
                 inputClassName="font-body"
                 inputProps={{ maxLength: 80 }}
               />
+              {preflight.isPending && scopePath ? (
+                <Text
+                  testID="community.live.preflight.checking"
+                  accessibilityRole="progressbar"
+                  className="px-1 font-body text-sm text-muted"
+                >
+                  {t("mobile.community.state.preflightChecking")}
+                </Text>
+              ) : null}
+              {preflight.isError && scopePath ? (
+                <Notice
+                  tone="warning"
+                  compact
+                  testID="community.live.preflight.error"
+                  title={t("mobile.community.state.preflightFailed")}
+                  action={
+                    ERROR_COPY[errorKind(preflight.error, online)].action === "retry" ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11 self-start"
+                        testID="community.live.preflight.retry"
+                        accessibilityLabel={t("mobile.queryState.retry")}
+                        onPress={() => check({ scopePath })}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.queryState.retry")}
+                        </Button.Label>
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {t(ERROR_COPY[errorKind(preflight.error, online)].descriptionKey)}
+                </Notice>
+              ) : null}
               {preflight.data && !preflight.data.video ? (
                 <Text className="font-body text-sm text-muted">
                   {t("mobile.community.live.videoOff")}
@@ -182,7 +221,7 @@ export default function GoLive() {
               ) : null}
               <Button
                 size="lg"
-                isDisabled={!ready}
+                isDisabled={!ready || !online}
                 testID="community.live.start"
                 accessibilityLabel={t("mobile.community.live.start")}
                 onPress={go}
@@ -192,6 +231,11 @@ export default function GoLive() {
                   {t("mobile.community.live.start")}
                 </Button.Label>
               </Button>
+              {!online ? (
+                <Text testID="community.live.offline" className="px-1 font-body text-sm text-muted">
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
             </View>
           )}
         </QueryState>

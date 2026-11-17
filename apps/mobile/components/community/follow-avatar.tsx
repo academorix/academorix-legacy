@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -29,6 +30,7 @@ export function FollowAvatar({
   const { toast } = useToast();
   const follows = useCommunityFollows();
   const set = useSetFollow();
+  const online = useIsOnline();
   const following = follows.data?.includes(audience.scopePath) ?? false;
   const toggle = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -52,7 +54,7 @@ export function FollowAvatar({
         }
         accessibilityState={{ selected: following }}
         hitSlop={10}
-        disabled={set.isPending || follows.data === undefined}
+        disabled={set.isPending || follows.data === undefined || !online}
         onPress={toggle}
         className={`absolute -bottom-1 size-6 items-center justify-center rounded-full border-2 border-black ${
           following ? "bg-success" : "bg-accent"

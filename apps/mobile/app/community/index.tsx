@@ -283,14 +283,20 @@ export default function CommunityFeed() {
           onRefresh={refresh}
           onEndReached={more}
           header={controls}
-          pending={<QueryState query={asQuery(feed)}>{() => null}</QueryState>}
+          pending={
+            <QueryState query={asQuery(feed)} title={t("mobile.queryState.title.community")}>
+              {() => null}
+            </QueryState>
+          }
           empty={emptyFor(false)}
         />
       ) : (
         <View className="flex-1 bg-black" testID="community.immersive">
           {items === undefined ? (
             <View style={{ paddingTop: topChrome }}>
-              <QueryState query={asQuery(feed)}>{() => null}</QueryState>
+              <QueryState query={asQuery(feed)} title={t("mobile.queryState.title.community")}>
+                {() => null}
+              </QueryState>
             </View>
           ) : items.length === 0 ? (
             <View className="flex-1 bg-background" style={{ paddingTop: topChrome }}>

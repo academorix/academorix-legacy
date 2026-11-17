@@ -5,7 +5,7 @@ import { router, useIsFocused } from "expo-router";
 import { expoVideo } from "@/lib/community-native";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { ChromeChip, ChromeIconButton } from "@/components/story/chrome";
 import { setClipHandoff } from "@/lib/clip-handoff";
@@ -196,6 +196,27 @@ function NativeClipPlayer({
         style={{ width: "100%", height: "100%" }}
         accessibilityLabel={t("mobile.community.media.clip")}
       />
+      {status.status === "loading" ? (
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+          <ActivityIndicator
+            testID={`${testID}.buffering`}
+            color="white"
+            accessibilityLabel={t("mobile.community.state.clipBuffering")}
+          />
+        </View>
+      ) : null}
+      {status.status === "error" ? (
+        <View
+          pointerEvents="none"
+          testID={`${testID}.failed`}
+          accessibilityRole="alert"
+          className="absolute inset-0 items-center justify-center px-6"
+        >
+          <Text className="rounded-md bg-black/60 px-3 py-2 text-center font-body text-sm text-white">
+            {t("mobile.community.state.clipFailed")}
+          </Text>
+        </View>
+      ) : null}
       {adaptive ? (
         <View
           pointerEvents="none"

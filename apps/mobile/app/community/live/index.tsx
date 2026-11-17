@@ -17,6 +17,7 @@ import { StoryRing } from "@/components/ui/story-ring";
 import { RoleAvatar } from "@/components/ui/role-avatar";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { longDate } from "@/lib/format";
+import { memberText } from "@/lib/member-text";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf, sportPictogram } from "@/lib/programme";
 
@@ -61,7 +62,7 @@ export default function LiveList() {
             : {})}
         />
       </Rise>
-      <QueryState query={live}>
+      <QueryState query={live} title={t("mobile.queryState.title.live")}>
         {() =>
           all.length === 0 ? (
             <Empty
@@ -117,7 +118,7 @@ export default function LiveList() {
                         {...(s.audience.sportKey
                           ? { programme: programmeOf(s.audience.sportKey) }
                           : {})}
-                        caption={s.audience.label}
+                        caption={memberText(s.audience.label)}
                         liveTag={t("mobile.community.live.state.live")}
                         onPress={() => open(s)}
                       >
@@ -203,10 +204,10 @@ function LiveCard({ s }: { s: CommunityLive }) {
       />
       <View className="gap-0.5 p-3">
         <Text className="font-heading-semibold text-base text-foreground" numberOfLines={2}>
-          {s.title}
+          {memberText(s.title)}
         </Text>
         <Text className="font-body text-xs text-muted" numberOfLines={2}>
-          {s.state === "ended" ? `${s.audience.label} · ${detail}` : detail}
+          {memberText(s.state === "ended" ? `${s.audience.label} · ${detail}` : detail)}
         </Text>
       </View>
     </PressableScale>

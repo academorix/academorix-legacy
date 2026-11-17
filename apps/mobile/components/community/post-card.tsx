@@ -123,7 +123,7 @@ export function SharedEmbed({ shared }: { shared: CommunitySharedPost }) {
         <View className="flex-row items-center gap-2">
           <AuthorAvatar author={shared.author} className="size-8" />
           <Text className="flex-1 font-body-semibold text-sm text-foreground">
-            {shared.author.name}
+            {memberText(shared.author.name)}
           </Text>
         </View>
       ) : null}
@@ -157,8 +157,8 @@ export function PostCard({
     <StripeRow
       testID={id}
       programme={programme}
-      title={post.author.name}
-      subtitle={`${post.audience.label} · ${relativeFromNow(post.createdAt)}${
+      title={memberText(post.author.name)}
+      subtitle={`${memberText(post.audience.label)} · ${relativeFromNow(post.createdAt)}${
         post.editedAt ? ` · ${t("mobile.community.edited")}` : ""
       }`}
       leading={<AuthorAvatar author={post.author} />}
@@ -180,7 +180,9 @@ export function PostCard({
           {post.state === "removed" && post.removedReason ? (
             <View className="flex-row items-start gap-2 rounded-lg bg-surface-secondary p-3">
               <Icon as={ShieldAlert} size={16} color="muted" />
-              <Text className="flex-1 font-body text-sm text-foreground">{post.removedReason}</Text>
+              <Text className="flex-1 font-body text-sm text-foreground">
+                {memberText(post.removedReason)}
+              </Text>
             </View>
           ) : null}
           {post.body ? (
@@ -189,7 +191,7 @@ export function PostCard({
           {post.taggedAthletes.length ? (
             <Text className="font-body text-xs text-muted">
               {t("mobile.community.with", {
-                names: post.taggedAthletes.map((a) => a.name).join(", "),
+                names: memberText(post.taggedAthletes.map((a) => a.name).join(", ")),
               })}
             </Text>
           ) : null}

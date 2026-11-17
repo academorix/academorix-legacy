@@ -26,6 +26,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -88,6 +89,7 @@ export function CommentComposer({
   const home = useCommunityHome();
   const add = useAddComment();
   const guard = useRulesGate();
+  const online = useIsOnline();
   const [body, setBody] = useState("");
   const limit = home.data?.limits.commentChars ?? 500;
 
@@ -152,12 +154,13 @@ export function CommentComposer({
       {replyTo ? (
         <View className="mb-2 flex-row items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
           <Text className="flex-1 font-body text-sm text-foreground">
-            {t("mobile.community.comments.replyingTo", { name: replyTo.name })}
+            {t("mobile.community.comments.replyingTo", { name: memberText(replyTo.name) })}
           </Text>
           <Button
             variant="ghost"
             size="sm"
             isIconOnly
+            className="size-11"
             accessibilityLabel={t("mobile.community.comments.cancelReply")}
             onPress={onCancelReply}
           >
@@ -181,7 +184,8 @@ export function CommentComposer({
         <Animated.View style={sendStyle}>
           <Button
             isIconOnly
-            isDisabled={!body.trim()}
+            className="size-11"
+            isDisabled={!body.trim() || !online}
             testID="community.comment.send"
             accessibilityLabel={t("mobile.community.comments.send")}
             onPress={send}
@@ -190,6 +194,14 @@ export function CommentComposer({
           </Button>
         </Animated.View>
       </View>
+      {!online ? (
+        <Text
+          testID="community.comment.offline"
+          className={`mt-1 px-1 font-body text-xs ${pill ? "text-white/90" : "text-muted"}`}
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -215,7 +227,7 @@ function CommentLine({
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-2">
             <Text className="flex-1 font-body-semibold text-sm text-foreground" numberOfLines={1}>
-              {c.author.name}
+              {memberText(c.author.name)}
               <Text className="font-body text-xs text-muted">
                 {" "}
                 · {relativeFromNow(c.createdAt)}
@@ -225,6 +237,7 @@ function CommentLine({
               variant="ghost"
               size="sm"
               isIconOnly
+              className="size-11"
               testID={`${id}.menu`}
               accessibilityLabel={t("mobile.community.menu.open")}
               onPress={() => onMenu(c)}
@@ -256,6 +269,7 @@ function CommentLine({
               <Button
                 variant="ghost"
                 size="sm"
+                className="min-h-11"
                 testID={`${id}.reply`}
                 accessibilityLabel={t("mobile.community.comments.replyTo", { name: c.author.name })}
                 onPress={onReply}
@@ -326,6 +340,7 @@ export function CommentsPanel({
   const del = useDeleteComment();
   const menu = useActionMenu();
   const block = useBlockMember();
+  const online = useIsOnline();
   const pending = usePendingComments();
   const [replyTo, setReplyTo] = useState<{ id: Id<"communityComment">; name: string } | null>(null);
 
@@ -337,6 +352,7 @@ export function CommentsPanel({
               key: "delete",
               label: t("mobile.community.menu.delete"),
               destructive: true,
+              disabled: !online,
               run: () =>
                 Alert.alert(
                   t("mobile.community.comments.deleteTitle"),
@@ -406,7 +422,7 @@ export function CommentsPanel({
   return (
     <View className="flex-1 gap-4">
       <View className="flex-1">
-        <QueryState query={q}>
+        <QueryState query={q} title={t("mobile.queryState.title.comments")}>
           {(comments) =>
             comments.length === 0 && pending.pending.length === 0 ? (
               <Empty

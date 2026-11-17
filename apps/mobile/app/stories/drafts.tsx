@@ -8,12 +8,13 @@ import {
   useStoryDrafts,
 } from "@academorix/api/react";
 import { Stack } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
@@ -23,8 +24,10 @@ import { Rise } from "@/components/ui/rise";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { DataNum } from "@/components/ui/typography";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -52,7 +55,7 @@ export default function StoryDraftsScreen() {
       />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.storyDrafts")}>
       {(r) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.stories.title") }} />
@@ -102,7 +105,7 @@ function Preview({ draft }: { draft: StoryDraft }) {
       style={{ backgroundColor: c.colors.background, borderColor: c.colors.accent }}
     >
       <Text className="font-body-semibold text-sm" style={{ color: c.colors.ink }}>
-        {c.teamName}
+        {memberText(c.teamName)}
       </Text>
       {c.frame === "victory" ? (
         <Text className="font-heading text-sm uppercase" style={{ color: c.colors.ink }}>
@@ -116,17 +119,17 @@ function Preview({ draft }: { draft: StoryDraft }) {
       ) : null}
       {c.label ? (
         <Text className="font-body-semibold text-base" style={{ color: c.colors.ink }}>
-          {c.label}
+          {memberText(c.label)}
         </Text>
       ) : null}
       {c.result ? (
         <Text className="font-body text-base" style={{ color: c.colors.ink }}>
-          {c.result}
+          {memberText(c.result)}
         </Text>
       ) : null}
       {c.names.length ? (
         <Text className="font-body text-sm" style={{ color: c.colors.ink }}>
-          {c.names.join(" · ")}
+          {memberText(c.names.join(" · "))}
         </Text>
       ) : null}
     </View>
@@ -139,6 +142,7 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
   const approve = useApproveStoryDraft();
   const discard = useDiscardStoryDraft();
   const edit = useEditStoryDraft();
+  const online = useIsOnline();
   const [lang, setLang] = useState<Lang>("en");
   const [editing, setEditing] = useState(false);
   const [captions, setCaptions] = useState<StoryCaptions>(draft.captions);
@@ -162,7 +166,7 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
     <StripeRow
       testID={`stories.draft.${draft.id}`}
       title={t(`mobile.stories.trigger.${draft.trigger}` as never)}
-      subtitle={draft.teamName}
+      subtitle={memberText(draft.teamName)}
       trailing={
         <Pill
           label={t(`mobile.stories.status.${draft.status}` as never)}
@@ -235,7 +239,9 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
             className="font-body text-base text-foreground"
             style={{ writingDirection: lang === "ar" ? "rtl" : "ltr" }}
           >
-            {draft.captions[lang] || t("mobile.stories.captions.empty")}
+            {draft.captions[lang]
+              ? memberText(draft.captions[lang])
+              : t("mobile.stories.captions.empty")}
           </Text>
         )}
         {draft.aiGenerated ? <AiDraftLabel /> : null}
@@ -246,6 +252,7 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
           {t("mobile.stories.audience.label")}
         </Text>
         <Segment
+          isDisabled={!open || edit.isPending || !online}
           value={draft.audience}
           onValueChange={(v: string) => {
             if (!open || (v !== "team" && v !== "academy") || v === draft.audience) return;
@@ -277,7 +284,7 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
       <SwitchRow
         variant="plain"
         title={t("mobile.stories.highlights")}
-        disabled={!open || edit.isPending}
+        disabled={!open || edit.isPending || !online}
         selected={draft.saveToHighlights}
         onSelectedChange={(on) =>
           edit.mutate({ id: draft.id, saveToHighlights: on }, done(t("mobile.stories.saved")))
@@ -288,12 +295,22 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
         {t("mobile.stories.expiry", { hours: draft.expiresInHours })}
       </Text>
 
+      {open && !online ? (
+        <Text
+          testID={`stories.draft.${draft.id}.offline`}
+          className="px-1 font-body text-sm text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+
       {open ? (
         editing ? (
           <View className="flex-row gap-2">
             <Button
-              className="flex-1"
-              isDisabled={edit.isPending || !captions.en.trim()}
+              className="min-h-11 flex-1"
+              isDisabled={edit.isPending || !captions.en.trim() || !online}
+              testID={`stories.draft.${draft.id}.save`}
               accessibilityLabel={t("mobile.stories.save")}
               onPress={() =>
                 edit.mutate(
@@ -302,10 +319,13 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
                 )
               }
             >
+              {edit.isPending ? <ButtonSpinner /> : null}
               <Button.Label>{t("mobile.stories.save")}</Button.Label>
             </Button>
             <Button
+              className="min-h-11"
               variant="secondary"
+              testID={`stories.draft.${draft.id}.cancel`}
               accessibilityLabel={t("mobile.stories.cancel")}
               onPress={() => {
                 setCaptions(draft.captions);
@@ -318,30 +338,36 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
         ) : (
           <View className="gap-2">
             <Button
-              isDisabled={approve.isPending}
+              className="min-h-11"
+              isDisabled={approve.isPending || !online}
+              testID={`stories.draft.${draft.id}.approve`}
               accessibilityLabel={t("mobile.stories.approve")}
               onPress={() => approve.mutate({ id: draft.id }, done(t("mobile.stories.approved")))}
             >
+              {approve.isPending ? <ButtonSpinner /> : null}
               <Button.Label>{t("mobile.stories.approve")}</Button.Label>
             </Button>
             <View className="flex-row gap-2">
               <Button
-                className="flex-1"
+                className="min-h-11 flex-1"
                 variant="secondary"
+                testID={`stories.draft.${draft.id}.edit`}
                 accessibilityLabel={t("mobile.stories.edit")}
                 onPress={() => setEditing(true)}
               >
                 <Button.Label>{t("mobile.stories.edit")}</Button.Label>
               </Button>
               <Button
-                className="flex-1"
+                className="min-h-11 flex-1"
                 variant="secondary"
-                isDisabled={discard.isPending}
+                isDisabled={discard.isPending || !online}
+                testID={`stories.draft.${draft.id}.discard`}
                 accessibilityLabel={t("mobile.stories.discard")}
                 onPress={() =>
                   discard.mutate({ id: draft.id }, done(t("mobile.stories.discarded")))
                 }
               >
+                {discard.isPending ? <Spinner size="sm" /> : null}
                 <Button.Label>{t("mobile.stories.discard")}</Button.Label>
               </Button>
             </View>

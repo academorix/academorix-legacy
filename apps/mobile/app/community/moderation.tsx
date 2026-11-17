@@ -11,7 +11,7 @@ import { ModerationActions } from "@/components/community/moderation-actions";
 import { AuthorAvatar } from "@/components/community/post-card";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
-import { ListScreen, QueryState } from "@/components/ui/screen";
+import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
@@ -34,9 +34,16 @@ export default function ModerationQueue() {
         : undefined,
     [queue.data],
   );
-  if (home.data && !home.data.canModerate)
+  // The queue only starts once `home` says I may moderate, so both are read before the list.
+  if (home.data === undefined)
+    return <QueryPending query={[home, queue]} title={t("mobile.queryState.title.moderation")} />;
+  if (!home.data.canModerate)
     return (
-      <Empty illustration="team-pennant" title={t("mobile.community.moderation.notAllowed")} />
+      <Empty
+        illustration="team-pennant"
+        title={t("mobile.community.moderation.notAllowed")}
+        description={t("mobile.queryState.error.forbidden")}
+      />
     );
   return (
     <ListScreen
@@ -45,7 +52,11 @@ export default function ModerationQueue() {
       keyExtractor={(i) => `${i.targetType}:${i.targetId}`}
       renderItem={(i) => <Item item={i} />}
       onRefresh={() => queue.refetch()}
-      pending={<QueryState query={queue}>{() => null}</QueryState>}
+      pending={
+        <QueryState query={queue} title={t("mobile.queryState.title.moderation")}>
+          {() => null}
+        </QueryState>
+      }
       header={<ModerationContact />}
       empty={
         <Empty
@@ -82,9 +93,11 @@ function Item({ item }: { item: CommunityModerationItem }) {
       <View className="flex-row items-center gap-3">
         <AuthorAvatar author={item.author} className="size-9" />
         <View className="flex-1">
-          <Text className="font-body-semibold text-base text-foreground">{item.author.name}</Text>
+          <Text className="font-body-semibold text-base text-foreground">
+            {memberText(item.author.name)}
+          </Text>
           <Text className="font-body text-xs text-muted">
-            {item.audience.label} · {relativeFromNow(item.createdAt)}
+            {memberText(item.audience.label)} · {relativeFromNow(item.createdAt)}
           </Text>
         </View>
       </View>
@@ -107,7 +120,7 @@ function Item({ item }: { item: CommunityModerationItem }) {
               </Text>
               {r.notes.map((n, i) => (
                 <Text key={i} className="font-body text-xs text-muted">
-                  {n}
+                  {memberText(n)}
                 </Text>
               ))}
             </View>

@@ -22,6 +22,7 @@ import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
@@ -34,23 +35,31 @@ function Rail({
   onPress,
   testID,
   danger,
+  disabled,
+  hint,
 }: {
   icon: LucideIcon;
   label: string;
   onPress: () => void;
   testID: string;
   danger?: boolean;
+  /** Not usable right now (offline): dimmed, not pressable. */
+  disabled?: boolean;
+  hint?: string;
 }) {
   return (
     <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      {...(hint ? { accessibilityHint: hint } : {})}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       hitSlop={6}
       onPress={onPress}
       className={`size-12 items-center justify-center rounded-full border bg-black/45 ${
         danger ? "border-danger" : "border-white/60"
-      }`}
+      } ${disabled ? "opacity-50" : ""}`}
     >
       <Icon as={icon} size={22} rawColor="white" />
     </PressableScale>
@@ -76,6 +85,7 @@ export default function LiveSession() {
     { live: session.data?.state === "live", enabled: on },
   );
   const end = useEndLiveSession();
+  const online = useIsOnline();
   const joined = useRef(false);
   const [composerH, setComposerH] = useState(80);
   const pending = usePendingComments();
@@ -147,7 +157,7 @@ export default function LiveSession() {
       {/* Not showing the room (loading, or gone for this member after their own report): the
           header and its back button return, since the room's own close button is not there. */}
       {session.data === undefined ? <Stack.Screen options={{ headerShown: true }} /> : null}
-      <QueryState query={session}>
+      <QueryState query={session} title={t("mobile.queryState.title.liveSession")}>
         {(s) => {
           return (
             <View className="flex-1 bg-black" testID="community.live.screen">
@@ -212,16 +222,16 @@ export default function LiveSession() {
                         className="shrink font-body-bold text-base text-white"
                         numberOfLines={1}
                       >
-                        {s.startedByName}
+                        {memberText(s.startedByName)}
                       </Text>
                       {/* Paused for review never reads as live (walkthrough defect 8). */}
                       <LiveStatePill state={s.state} paused={s.paused} />
                     </View>
-                    <Text className="font-body text-xs text-white/80" numberOfLines={1}>
-                      {s.audience.label}
+                    <Text className="font-body text-xs text-white/90" numberOfLines={1}>
+                      {memberText(s.audience.label)}
                     </Text>
                     <Text className="font-heading-semibold text-sm text-white" numberOfLines={1}>
-                      {s.title}
+                      {memberText(s.title)}
                     </Text>
                   </View>
                 </View>
@@ -231,7 +241,7 @@ export default function LiveSession() {
                   accessibilityLabel={t("mobile.community.live.close")}
                   hitSlop={8}
                   onPress={() => router.back()}
-                  className="size-10 items-center justify-center rounded-full bg-black/45"
+                  className="size-11 items-center justify-center rounded-full bg-black/45"
                 >
                   <Icon as={X} size={22} rawColor="white" />
                 </PressableScale>
@@ -312,7 +322,9 @@ export default function LiveSession() {
                         />
                       )}
                       <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
-                        <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
+                        <Text className="font-body-bold text-xs text-white/90">
+                          {memberText(c.name)}
+                        </Text>
                         <Text className="font-body text-sm text-white">{memberText(c.body)}</Text>
                       </View>
                     </Pressable>
@@ -356,6 +368,8 @@ export default function LiveSession() {
                     testID="community.live.end"
                     icon={SquareX}
                     danger
+                    disabled={!online}
+                    {...(!online ? { hint: t("mobile.offline.needsConnection") } : {})}
                     label={t("mobile.community.live.end")}
                     onPress={() =>
                       Alert.alert(
@@ -404,17 +418,30 @@ export default function LiveSession() {
                 style={{ paddingBottom: insets.bottom + 8 }}
               >
                 {s.state === "ended" ? (
-                  <Text className="font-body text-sm text-muted">
+                  <Text className="font-body text-sm text-white/90">
                     {t("mobile.community.live.endedNote")}
                   </Text>
                 ) : (
-                  <CommentComposer
-                    target={{ targetType: "live", targetId: s.id }}
-                    canComment={s.canComment}
-                    pending={pending}
-                    pill
-                    blockedText={null}
-                  />
+                  <>
+                    {comments.isError ? (
+                      <View
+                        testID="community.live.commentsPaused"
+                        accessibilityRole="alert"
+                        className="mb-2 self-start rounded-full bg-black/60 px-3 py-1"
+                      >
+                        <Text className="font-body text-xs text-white">
+                          {t("mobile.community.state.commentsPaused")}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <CommentComposer
+                      target={{ targetType: "live", targetId: s.id }}
+                      canComment={s.canComment}
+                      pending={pending}
+                      pill
+                      blockedText={null}
+                    />
+                  </>
                 )}
               </View>
             </View>

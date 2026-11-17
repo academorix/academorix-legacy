@@ -1,6 +1,7 @@
 import { Check, Users } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import * as Haptics from "@/lib/haptics";
@@ -28,33 +29,43 @@ export function AudiencePicker({
       <Text className="px-1 font-body-semibold text-sm text-muted">
         {t("mobile.community.compose.audience")}
       </Text>
-      <View className="overflow-hidden rounded-md border border-border bg-surface">
-        {paths.map((p, i) => {
-          const a = info(p);
-          const on = value === p;
-          return (
-            <PressableScale
-              key={p}
-              testID={`community.audience.${p}`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={a.level ? `${a.level}: ${a.name}` : a.name}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                onChange(p);
-              }}
-              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
-            >
-              <Icon as={Users} size={18} color="muted" />
-              <View className="flex-1">
-                <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
-                {a.level ? <Text className="font-body text-xs text-muted">{a.level}</Text> : null}
-              </View>
-              {on ? <Icon as={Check} size={20} /> : null}
-            </PressableScale>
-          );
-        })}
-      </View>
+      {paths.length === 0 ? (
+        <Empty
+          compact
+          icon={Users}
+          testID="community.audience.empty"
+          title={t("mobile.community.state.noAudienceTitle")}
+          description={t("mobile.community.state.noAudienceBody")}
+        />
+      ) : (
+        <View className="overflow-hidden rounded-md border border-border bg-surface">
+          {paths.map((p, i) => {
+            const a = info(p);
+            const on = value === p;
+            return (
+              <PressableScale
+                key={p}
+                testID={`community.audience.${p}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={a.level ? `${a.level}: ${a.name}` : a.name}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  onChange(p);
+                }}
+                className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+              >
+                <Icon as={Users} size={18} color="muted" />
+                <View className="flex-1">
+                  <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
+                  {a.level ? <Text className="font-body text-xs text-muted">{a.level}</Text> : null}
+                </View>
+                {on ? <Icon as={Check} size={20} /> : null}
+              </PressableScale>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }

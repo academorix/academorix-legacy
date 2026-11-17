@@ -4,11 +4,14 @@ import { ActionSheetIOS, Platform, View } from "react-native";
 
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
 
 export interface MenuOption {
   key: string;
   label: string;
   destructive?: boolean;
+  /** Not usable now (offline): shown, but choosing it only says why. */
+  disabled?: boolean;
   run: () => void;
 }
 
@@ -21,6 +24,7 @@ export function useActionMenu(): {
   element: ReactElement | null;
 } {
   const { t } = useI18n();
+  const { toast } = useToast();
   const [state, setState] = useState<{ title: string; options: readonly MenuOption[] } | null>(
     null,
   );
@@ -36,11 +40,16 @@ export function useActionMenu(): {
             cancelButtonIndex: options.length,
             destructiveButtonIndex: options.flatMap((o, i) => (o.destructive ? [i] : [])),
           },
-          (i) => (i < options.length ? options[i]!.run() : undefined),
+          (i) => {
+            if (i >= options.length) return;
+            const picked = options[i]!;
+            if (picked.disabled) toast.show({ label: t("mobile.offline.needsConnection") });
+            else picked.run();
+          },
         );
       } else setState({ title, options });
     },
-    [t],
+    [t, toast],
   );
   const element =
     Platform.OS === "ios" ? null : (
@@ -56,6 +65,10 @@ export function useActionMenu(): {
                   variant={o.destructive ? "danger-soft" : "secondary"}
                   testID={`community.menu.${o.key}`}
                   accessibilityLabel={o.label}
+                  {...(o.disabled
+                    ? { accessibilityHint: t("mobile.offline.needsConnection") }
+                    : {})}
+                  isDisabled={o.disabled === true}
                   onPress={() => {
                     setState(null);
                     o.run();

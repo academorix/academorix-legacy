@@ -203,13 +203,13 @@ export function ImmersiveItem({
         >
           <HeldNotice post={post} />
           <Text className="font-body-bold text-base text-chalk" numberOfLines={1}>
-            {post.author.name}
+            {memberText(post.author.name)}
           </Text>
           <View className="flex-row items-center gap-2" pointerEvents="none">
             <View className="max-w-[70%] flex-row items-center gap-1 rounded-full bg-ink/55 px-2.5 py-1">
               <AudienceGlyph audience={post.audience} color="foreground" rawColor={chalk} />
               <Text className="shrink font-body-semibold text-xs text-chalk" numberOfLines={1}>
-                {post.audience.label}
+                {memberText(post.audience.label)}
               </Text>
             </View>
             <Text className="font-body text-xs text-chalk/80" numberOfLines={1}>
@@ -220,7 +220,7 @@ export function ImmersiveItem({
           {post.taggedAthletes.length ? (
             <Text className="font-body text-xs text-chalk/80" numberOfLines={1}>
               {t("mobile.community.with", {
-                names: post.taggedAthletes.map((a) => a.name).join(", "),
+                names: memberText(post.taggedAthletes.map((a) => a.name).join(", ")),
               })}
             </Text>
           ) : null}

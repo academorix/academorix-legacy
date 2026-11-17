@@ -1,10 +1,12 @@
 import { useDecideModeration } from "@academorix/api/react";
-import { Button } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { errorText } from "@/components/safety/labels";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -30,6 +32,9 @@ export function ModerationActions({
   const { t } = useI18n();
   const { toast } = useToast();
   const decide = useDecideModeration();
+  const online = useIsOnline();
+  const off = decide.isPending || !online;
+  const doing = (a: string) => decide.isPending && decide.variables?.action === a;
   const [asking, setAsking] = useState<"remove" | "escalate" | null>(null);
   const id = `community.moderate.${targetId}`;
 
@@ -76,25 +81,27 @@ export function ModerationActions({
       <View className="flex-row gap-2">
         {can("approve") ? (
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             size="sm"
-            isDisabled={decide.isPending}
+            isDisabled={off}
             testID={`${id}.approve`}
             accessibilityLabel={approveLabel}
             onPress={approve}
           >
+            {doing("approve") ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{approveLabel}</Button.Label>
           </Button>
         ) : null}
         {can("close") ? (
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             size="sm"
-            isDisabled={decide.isPending}
+            isDisabled={off}
             testID={`${id}.close`}
             accessibilityLabel={t("mobile.community.moderation.close")}
             onPress={() => void run("close")}
           >
+            {doing("close") ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.community.moderation.close")}
             </Button.Label>
@@ -102,14 +109,15 @@ export function ModerationActions({
         ) : null}
         {can("remove") ? (
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             size="sm"
             variant="danger"
-            isDisabled={decide.isPending}
+            isDisabled={off}
             testID={`${id}.remove`}
             accessibilityLabel={t("mobile.community.moderation.remove")}
             onPress={() => setAsking("remove")}
           >
+            {doing("remove") ? <Spinner size="sm" /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.community.moderation.remove")}
             </Button.Label>
@@ -118,17 +126,24 @@ export function ModerationActions({
       </View>
       {can("escalate") ? (
         <Button
+          className="min-h-11"
           size="sm"
           variant="secondary"
-          isDisabled={decide.isPending}
+          isDisabled={off}
           testID={`${id}.escalate`}
           accessibilityLabel={t("mobile.community.moderation.escalate")}
           onPress={() => setAsking("escalate")}
         >
+          {doing("escalate") ? <Spinner size="sm" /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.community.moderation.escalate")}
           </Button.Label>
         </Button>
+      ) : null}
+      {!online ? (
+        <Text testID={`${id}.offline`} className="px-1 font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
       ) : null}
       <ReasonPrompt
         open={asking !== null}

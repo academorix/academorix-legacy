@@ -26,12 +26,14 @@ import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
-import { QueryState } from "@/components/ui/screen";
+import { QueryPending, QueryState } from "@/components/ui/screen";
 import { Image } from "@/components/ui/styled";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
 
@@ -75,6 +77,7 @@ export default function Compose() {
   const { toast } = useToast();
   const track = useTrack();
   const guard = useRulesGate();
+  const online = useIsOnline();
   const params = useLocalSearchParams<{ kind?: string; editId?: string }>();
   const editId = params.editId as Id<"communityPost"> | undefined;
   const home = useCommunityHome();
@@ -116,10 +119,13 @@ export default function Compose() {
   const taggable = useCommunityTaggable(hasMedia ? audience : null);
 
   const loaded = useRef(false);
+  // Editing: the form is blank until the saved post has filled it, so Save waits for that.
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     const p = existing.data;
     if (!editId || !p || loaded.current) return;
     loaded.current = true;
+    setHydrated(true);
     setBody(p.body);
     setTagged(new Set(p.taggedAthletes.map((a) => a.id)));
     setNoAthletes(p.noAthletesConfirmed);
@@ -168,6 +174,7 @@ export default function Compose() {
     storyOk &&
     (body.trim().length > 0 || hasMedia) &&
     (!needsNoAthletes || noAthletes) &&
+    (!editId || hydrated) &&
     !(create.isPending || update.isPending);
 
   const fail = (e: unknown) => {
@@ -237,244 +244,256 @@ export default function Compose() {
             ? t("mobile.community.compose.storyTitle")
             : t("mobile.community.compose.title")}
       </Title>
-      <QueryState query={home}>
-        {(h) => (
-          <View className="gap-5">
-            {!editId ? (
-              <View className="flex-row gap-2" accessibilityRole="tablist">
-                <FilterChip
-                  label={t("mobile.community.compose.kindPost")}
-                  selected={kind === "post"}
-                  onPress={() => setKind("post")}
-                />
-                <FilterChip
-                  label={t("mobile.community.compose.kindStory")}
-                  selected={kind === "story"}
-                  onPress={() => {
-                    setKind("story");
-                    setPhotos((xs) => xs.slice(0, 1));
+      <QueryState query={home} title={t("mobile.queryState.title.community")}>
+        {(h) =>
+          editId && !hydrated ? (
+            <QueryPending query={existing} title={t("mobile.queryState.title.post")} />
+          ) : (
+            <View className="gap-5">
+              {!editId ? (
+                <View className="flex-row gap-2" accessibilityRole="tablist">
+                  <FilterChip
+                    label={t("mobile.community.compose.kindPost")}
+                    selected={kind === "post"}
+                    onPress={() => setKind("post")}
+                  />
+                  <FilterChip
+                    label={t("mobile.community.compose.kindStory")}
+                    selected={kind === "story"}
+                    onPress={() => {
+                      setKind("story");
+                      setPhotos((xs) => xs.slice(0, 1));
+                    }}
+                  />
+                </View>
+              ) : null}
+              {kind === "story" && !editId ? (
+                <Text className="font-body text-sm text-muted">
+                  {t("mobile.community.compose.storyNote")}
+                </Text>
+              ) : null}
+              {!editId ? (
+                <AudiencePicker
+                  paths={postPaths}
+                  value={audience ?? null}
+                  onChange={(p) => {
+                    setPath(p);
+                    setTagged(new Set());
                   }}
                 />
-              </View>
-            ) : null}
-            {kind === "story" && !editId ? (
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.community.compose.storyNote")}
-              </Text>
-            ) : null}
-            {!editId ? (
-              <AudiencePicker
-                paths={postPaths}
-                value={audience ?? null}
-                onChange={(p) => {
-                  setPath(p);
-                  setTagged(new Set());
-                }}
+              ) : null}
+              <FormField
+                label={t("mobile.community.compose.bodyLabel")}
+                hideLabel
+                multiline
+                rows={5}
+                testID="community.compose.body"
+                value={body}
+                onChangeText={setBody}
+                placeholder={t("mobile.community.compose.placeholder")}
+                inputClassName="font-body"
+                inputProps={{ maxLength: h.limits.postChars }}
               />
-            ) : null}
-            <FormField
-              label={t("mobile.community.compose.bodyLabel")}
-              hideLabel
-              multiline
-              rows={5}
-              testID="community.compose.body"
-              value={body}
-              onChangeText={setBody}
-              placeholder={t("mobile.community.compose.placeholder")}
-              inputClassName="font-body"
-              inputProps={{ maxLength: h.limits.postChars }}
-            />
 
-            {!editId ? (
-              <View className="gap-2">
-                <Eyebrow className="px-1">{t("mobile.community.compose.photos")}</Eyebrow>
-                <View className="flex-row flex-wrap gap-2">
-                  {photos.map((f, i) => (
-                    <View key={`${f.url}-${i}`} className="size-24 overflow-hidden rounded-md">
-                      <Image
-                        source={{ uri: f.url ?? undefined }}
-                        contentFit="cover"
-                        className="size-full"
-                        accessibilityLabel={t("mobile.community.media.photoOf", {
-                          n: i + 1,
-                          total: photos.length,
-                        })}
-                      />
-                      <PressableScale
-                        testID={`community.compose.photo.${i}.remove`}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("mobile.community.compose.removePhoto", {
-                          n: i + 1,
-                        })}
-                        hitSlop={8}
-                        onPress={() => setPhotos((xs) => xs.filter((_, j) => j !== i))}
-                        className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+              {!editId ? (
+                <View className="gap-2">
+                  <Eyebrow className="px-1">{t("mobile.community.compose.photos")}</Eyebrow>
+                  <View className="flex-row flex-wrap gap-2">
+                    {photos.map((f, i) => (
+                      <View key={`${f.url}-${i}`} className="size-24 overflow-hidden rounded-md">
+                        <Image
+                          source={{ uri: f.url ?? undefined }}
+                          contentFit="cover"
+                          className="size-full"
+                          accessibilityLabel={t("mobile.community.media.photoOf", {
+                            n: i + 1,
+                            total: photos.length,
+                          })}
+                        />
+                        <PressableScale
+                          testID={`community.compose.photo.${i}.remove`}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("mobile.community.compose.removePhoto", {
+                            n: i + 1,
+                          })}
+                          hitSlop={8}
+                          onPress={() => setPhotos((xs) => xs.filter((_, j) => j !== i))}
+                          className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+                        >
+                          <Icon as={X} size={16} rawColor="white" />
+                        </PressableScale>
+                      </View>
+                    ))}
+                    {clip ? (
+                      <View
+                        testID="community.compose.clip"
+                        className="size-24 items-center justify-center gap-1 rounded-md bg-surface-secondary"
                       >
-                        <Icon as={X} size={16} rawColor="white" />
-                      </PressableScale>
-                    </View>
-                  ))}
-                  {clip ? (
-                    <View
-                      testID="community.compose.clip"
-                      className="size-24 items-center justify-center gap-1 rounded-md bg-surface-secondary"
-                    >
-                      <Icon as={Clapperboard} size={22} color="muted" />
-                      <Text className="px-1 font-body text-xs text-muted" numberOfLines={1}>
-                        {t("mobile.community.compose.clipChosen")}
-                      </Text>
+                        <Icon as={Clapperboard} size={22} color="muted" />
+                        <Text className="px-1 font-body text-xs text-muted" numberOfLines={1}>
+                          {t("mobile.community.compose.clipChosen")}
+                        </Text>
+                        <PressableScale
+                          testID="community.compose.clip.remove"
+                          accessibilityRole="button"
+                          accessibilityLabel={t("mobile.community.compose.removeClip")}
+                          hitSlop={8}
+                          onPress={() => setClip(null)}
+                          className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+                        >
+                          <Icon as={X} size={16} rawColor="white" />
+                        </PressableScale>
+                      </View>
+                    ) : null}
+                    {h.video && !clip ? (
                       <PressableScale
-                        testID="community.compose.clip.remove"
+                        testID="community.compose.addClip"
                         accessibilityRole="button"
-                        accessibilityLabel={t("mobile.community.compose.removeClip")}
-                        hitSlop={8}
-                        onPress={() => setClip(null)}
-                        className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
+                        accessibilityLabel={t("mobile.community.compose.addClip", {
+                          seconds: h.limits.clipSeconds,
+                        })}
+                        onPress={() => void addClip()}
+                        className="size-24 items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface"
                       >
-                        <Icon as={X} size={16} rawColor="white" />
+                        <Icon as={Clapperboard} size={22} color="muted" />
+                        <Text className="px-1 text-center font-body text-xs text-muted">
+                          {t("mobile.community.compose.addClip", { seconds: h.limits.clipSeconds })}
+                        </Text>
                       </PressableScale>
-                    </View>
-                  ) : null}
-                  {h.video && !clip ? (
-                    <PressableScale
-                      testID="community.compose.addClip"
-                      accessibilityRole="button"
-                      accessibilityLabel={t("mobile.community.compose.addClip", {
-                        seconds: h.limits.clipSeconds,
-                      })}
-                      onPress={() => void addClip()}
-                      className="size-24 items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface"
-                    >
-                      <Icon as={Clapperboard} size={22} color="muted" />
-                      <Text className="px-1 text-center font-body text-xs text-muted">
-                        {t("mobile.community.compose.addClip", { seconds: h.limits.clipSeconds })}
-                      </Text>
-                    </PressableScale>
-                  ) : null}
-                  {photos.length < maxPhotos && !clip ? (
-                    <PressableScale
-                      testID="community.compose.addPhoto"
-                      accessibilityRole="button"
-                      accessibilityLabel={t("mobile.community.compose.addPhoto")}
-                      onPress={() => void addPhoto()}
-                      className="size-24 items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface"
-                    >
-                      <Icon as={ImagePlus} size={22} color="muted" />
-                      <Text className="font-body text-xs text-muted">
-                        {t("mobile.community.compose.addPhoto")}
-                      </Text>
-                    </PressableScale>
+                    ) : null}
+                    {photos.length < maxPhotos && !clip ? (
+                      <PressableScale
+                        testID="community.compose.addPhoto"
+                        accessibilityRole="button"
+                        accessibilityLabel={t("mobile.community.compose.addPhoto")}
+                        onPress={() => void addPhoto()}
+                        className="size-24 items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface"
+                      >
+                        <Icon as={ImagePlus} size={22} color="muted" />
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.community.compose.addPhoto")}
+                        </Text>
+                      </PressableScale>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+
+              {hasMedia ? (
+                <View className="gap-2">
+                  <Eyebrow className="px-1">{t("mobile.community.compose.tag")}</Eyebrow>
+                  <Text className="px-1 font-body text-xs text-muted">
+                    {t("mobile.community.compose.tagNote")}
+                  </Text>
+                  <QueryState query={taggable} title={t("mobile.queryState.title.community")}>
+                    {(list) =>
+                      list.length === 0 ? (
+                        <Text className="px-1 font-body text-sm text-muted">
+                          {t("mobile.community.compose.tagNone")}
+                        </Text>
+                      ) : (
+                        <View className="overflow-hidden rounded-md border border-border bg-surface">
+                          {list.map((a, i) => {
+                            const on = tagged.has(a.athleteId);
+                            return (
+                              <PressableScale
+                                key={a.athleteId}
+                                testID={`community.compose.tag.${a.athleteId}`}
+                                accessibilityRole="checkbox"
+                                accessibilityState={{ checked: on, disabled: !eligible(a) }}
+                                accessibilityLabel={`${a.name}. ${consentText(a)}`}
+                                disabled={!eligible(a)}
+                                onPress={() => {
+                                  void Haptics.selectionAsync();
+                                  toggleTag(a.athleteId);
+                                }}
+                                className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${
+                                  eligible(a) ? "" : "opacity-60"
+                                }`}
+                              >
+                                <View className="flex-1 gap-0.5">
+                                  <Text className="font-body-semibold text-base text-foreground">
+                                    {memberText(a.name)}
+                                  </Text>
+                                  <Text className="font-body text-xs text-muted">
+                                    {consentText(a)}
+                                  </Text>
+                                </View>
+                                <Switch
+                                  isSelected={on}
+                                  isDisabled={!eligible(a)}
+                                  accessibilityLabel={a.name}
+                                  onSelectedChange={() => toggleTag(a.athleteId)}
+                                />
+                              </PressableScale>
+                            );
+                          })}
+                        </View>
+                      )
+                    }
+                  </QueryState>
+                  {needsNoAthletes ? (
+                    <ToggleRow
+                      testID="community.compose.noAthletes"
+                      label={t("mobile.community.compose.noAthletes")}
+                      hint={t("mobile.community.compose.noAthletesHint")}
+                      value={noAthletes}
+                      onChange={setNoAthletes}
+                    />
                   ) : null}
                 </View>
-              </View>
-            ) : null}
+              ) : null}
 
-            {hasMedia ? (
-              <View className="gap-2">
-                <Eyebrow className="px-1">{t("mobile.community.compose.tag")}</Eyebrow>
-                <Text className="px-1 font-body text-xs text-muted">
-                  {t("mobile.community.compose.tagNote")}
+              {kind === "post" ? (
+                <ToggleRow
+                  testID="community.compose.commentsOff"
+                  label={t("mobile.community.compose.commentsOff")}
+                  value={commentsOff}
+                  onChange={setCommentsOff}
+                />
+              ) : null}
+
+              {h.postsHeld && !editId ? (
+                <HeldNote>{t("mobile.community.compose.heldNote")}</HeldNote>
+              ) : null}
+              {error ? (
+                <Text accessibilityRole="alert" className="font-body-semibold text-sm text-danger">
+                  {error}
                 </Text>
-                <QueryState query={taggable}>
-                  {(list) =>
-                    list.length === 0 ? (
-                      <Text className="px-1 font-body text-sm text-muted">
-                        {t("mobile.community.compose.tagNone")}
-                      </Text>
-                    ) : (
-                      <View className="overflow-hidden rounded-md border border-border bg-surface">
-                        {list.map((a, i) => {
-                          const on = tagged.has(a.athleteId);
-                          return (
-                            <PressableScale
-                              key={a.athleteId}
-                              testID={`community.compose.tag.${a.athleteId}`}
-                              accessibilityRole="checkbox"
-                              accessibilityState={{ checked: on, disabled: !eligible(a) }}
-                              accessibilityLabel={`${a.name}. ${consentText(a)}`}
-                              disabled={!eligible(a)}
-                              onPress={() => {
-                                void Haptics.selectionAsync();
-                                toggleTag(a.athleteId);
-                              }}
-                              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${
-                                eligible(a) ? "" : "opacity-60"
-                              }`}
-                            >
-                              <View className="flex-1 gap-0.5">
-                                <Text className="font-body-semibold text-base text-foreground">
-                                  {a.name}
-                                </Text>
-                                <Text className="font-body text-xs text-muted">
-                                  {consentText(a)}
-                                </Text>
-                              </View>
-                              <Switch
-                                isSelected={on}
-                                isDisabled={!eligible(a)}
-                                accessibilityLabel={a.name}
-                                onSelectedChange={() => toggleTag(a.athleteId)}
-                              />
-                            </PressableScale>
-                          );
-                        })}
-                      </View>
-                    )
-                  }
-                </QueryState>
-                {needsNoAthletes ? (
-                  <ToggleRow
-                    testID="community.compose.noAthletes"
-                    label={t("mobile.community.compose.noAthletes")}
-                    hint={t("mobile.community.compose.noAthletesHint")}
-                    value={noAthletes}
-                    onChange={setNoAthletes}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-
-            {kind === "post" ? (
-              <ToggleRow
-                testID="community.compose.commentsOff"
-                label={t("mobile.community.compose.commentsOff")}
-                value={commentsOff}
-                onChange={setCommentsOff}
-              />
-            ) : null}
-
-            {h.postsHeld && !editId ? (
-              <HeldNote>{t("mobile.community.compose.heldNote")}</HeldNote>
-            ) : null}
-            {error ? (
-              <Text accessibilityRole="alert" className="font-body-semibold text-sm text-danger">
-                {error}
-              </Text>
-            ) : null}
-            <Button
-              size="lg"
-              isDisabled={!ready || busy}
-              testID="community.compose.submit"
-              accessibilityLabel={
-                editId
-                  ? t("mobile.community.compose.save")
-                  : kind === "story"
-                    ? t("mobile.community.compose.shareStory")
-                    : t("mobile.community.compose.post")
-              }
-              onPress={submit}
-            >
-              {busy ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {editId
-                  ? t("mobile.community.compose.save")
-                  : kind === "story"
-                    ? t("mobile.community.compose.shareStory")
-                    : t("mobile.community.compose.post")}
-              </Button.Label>
-            </Button>
-          </View>
-        )}
+              ) : null}
+              <Button
+                size="lg"
+                isDisabled={!ready || busy || !online}
+                testID="community.compose.submit"
+                accessibilityLabel={
+                  editId
+                    ? t("mobile.community.compose.save")
+                    : kind === "story"
+                      ? t("mobile.community.compose.shareStory")
+                      : t("mobile.community.compose.post")
+                }
+                onPress={submit}
+              >
+                {busy ? <ButtonSpinner /> : null}
+                <Button.Label className="font-body-semibold">
+                  {editId
+                    ? t("mobile.community.compose.save")
+                    : kind === "story"
+                      ? t("mobile.community.compose.shareStory")
+                      : t("mobile.community.compose.post")}
+                </Button.Label>
+              </Button>
+              {!online ? (
+                <Text
+                  testID="community.compose.offline"
+                  className="px-1 font-body text-sm text-muted"
+                >
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
+            </View>
+          )
+        }
       </QueryState>
     </FormScreen>
   );

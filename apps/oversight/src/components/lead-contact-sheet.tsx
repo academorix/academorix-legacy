@@ -12,6 +12,7 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import { notify } from "@/lib/notify";
 
 /*
@@ -32,7 +33,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
   const session = useSession().data;
   const authority = session?.authority.shortName ?? "";
   // The preview says nothing leaves the page; a real environment says what the server keeps.
-  const preview = session?.environment === "beta";
+  const preview = isDemo && session?.environment === "beta";
   const [sentAt, setSentAt] = useState<string | null>(null);
   const academy = item.academy ? text(item.academy.name) : "";
 
@@ -113,7 +114,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
           <p className="text-xs text-muted">
             {t(
               preview
-                ? "oversight.safeguarding.contact.demo"
+                ? "oversight.demo.safeguardingContact"
                 : "oversight.safeguarding.contact.kept",
             )}
           </p>

@@ -6,12 +6,17 @@ import {
 } from "@academorix/oversight-api";
 
 import { failureBus } from "./failure-bus";
+import { config, isDemo } from "./mode";
 import { observeReplays } from "./replay";
 
 /*
  * The one place the app builds its client, and the only file allowed to import an adapter
  * (scripts/check-no-fixtures.mjs). Screens use the hooks of `@academorix/oversight-api/react` and
  * never know which adapter answers.
+ *
+ *   VITE_OVERSIGHT_MODE=production     a real server only (`lib/mode.ts`): the data mode is `http` whatever the
+ *                                      other variables say, and the fixture, the mock server and the per-domain
+ *                                      switches are not reachable, so they are not in the build.
  *
  *   VITE_OVERSIGHT_DATA=fixture|http   fixture (default): the demo on sample data, the fixture adapter
  *                                      loaded by a dynamic import, so it is its own chunk. Each domain
@@ -43,9 +48,10 @@ import { observeReplays } from "./replay";
 export type DataMode = "fixture" | "http";
 
 export const dataMode: DataMode =
-  import.meta.env.VITE_OVERSIGHT_DATA === "http" ? "http" : "fixture";
+  !isDemo || import.meta.env.VITE_OVERSIGHT_DATA === "http" ? "http" : "fixture";
 
-const apiUrl: string = import.meta.env.VITE_OVERSIGHT_API_URL || "/api";
+/** The API's base (`VITE_OVERSIGHT_API_URL`, checked in `lib/config.ts`; default `/api`). */
+const apiUrl: string = config.apiBaseUrl;
 
 let unauthenticated: (reason: SessionEndReason | undefined) => void = () => undefined;
 
@@ -103,8 +109,17 @@ const httpOptions = {
  */
 const realOptions = { ...httpOptions, platformIdentity: true, principalFirst: true };
 
-/** The client of this build. Awaited once, before the first render (`main.tsx`). */
+/**
+ * The client of this build. Awaited once, before the first render (`main.tsx`). Production: the real server
+ * and nothing else. `loadDemoApi` (the fixture, both mock servers, the per-domain switches) is referenced only
+ * from the demo branch, so a production build drops it with the dynamic imports inside it.
+ */
 export async function loadApi(): Promise<OversightApi> {
+  if (!isDemo) return (await loadHttp())(realOptions);
+  return loadDemoApi();
+}
+
+async function loadDemoApi(): Promise<OversightApi> {
   if (dataMode === "http") {
     const createHttpOversightApi = await loadHttp();
     if (import.meta.env.VITE_OVERSIGHT_MOCK === "1") {

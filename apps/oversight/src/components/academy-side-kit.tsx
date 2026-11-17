@@ -9,7 +9,7 @@ import { Check, CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icon
 import { Suspense, useCallback, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
-import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { BetaChip, BetaStrip } from "@/components/environment-strip";
 import { Loading, LoadError, OrgTile, PersonAvatar, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";

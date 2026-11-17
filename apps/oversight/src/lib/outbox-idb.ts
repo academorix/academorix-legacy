@@ -1,0 +1,174 @@
+import type { OutboxItem } from "./outbox.ts";
+import type { BlobRecord, OutboxStore } from "./outbox-store.ts";
+import { createMemoryStore } from "./outbox-store.ts";
+import type { PackRecord } from "./visit-pack.ts";
+
+/*
+ * The outbox's storage in the browser: a small typed wrapper over the IndexedDB API (no library, no
+ * dependency). One database, four stores:
+ *
+ *   items   the outbox items, by id (index `seq`)
+ *   blobs   the photos' bytes with their SHA-256, by item id
+ *   packs   the visit packs, by owner and visit
+ *   meta    small facts (the sequence counter, the last day read, the lock), by key
+ *
+ * A transaction per call; `nextSeq` is one read-write transaction, so two tabs never give the same number.
+ * A browser that refuses IndexedDB (a private window in some browsers) gets the in-memory store and the
+ * app says so (`persistent: false`): what waits is kept only while the page is open.
+ */
+
+const DB_NAME = "academorix.oversight.inspector";
+const DB_VERSION = 1;
+const SEQ_KEY = "seq";
+
+const request = <T>(req: IDBRequest<T>): Promise<T> =>
+  new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB request failed"));
+  });
+
+const done = (tx: IDBTransaction): Promise<void> =>
+  new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+  });
+
+function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const open = factory.open(DB_NAME, DB_VERSION);
+    open.onupgradeneeded = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains("items"))
+        db.createObjectStore("items", { keyPath: "id" }).createIndex("seq", "seq");
+      if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("packs"))
+        db.createObjectStore("packs", { keyPath: ["ownerId", "inspectionId"] }).createIndex(
+          "owner",
+          "ownerId",
+        );
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
+    };
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error ?? new Error("IndexedDB could not be opened"));
+    open.onblocked = () => reject(new Error("IndexedDB is blocked by another tab"));
+  });
+}
+
+export interface OpenedStore {
+  store: OutboxStore;
+  /** Whether what is kept survives closing the page. */
+  persistent: boolean;
+}
+
+/** Opens the browser's store, or the in-memory one when the browser will not give IndexedDB. */
+export async function openOutboxStore(
+  factory: IDBFactory | undefined = typeof indexedDB === "undefined" ? undefined : indexedDB,
+): Promise<OpenedStore> {
+  if (!factory) return { store: createMemoryStore(), persistent: false };
+  try {
+    const db = await openDatabase(factory);
+    // Another tab upgrading the schema closes this connection; the next open starts again.
+    db.onversionchange = () => db.close();
+    return { store: idbStore(db), persistent: true };
+  } catch {
+    return { store: createMemoryStore(), persistent: false };
+  }
+}
+
+function idbStore(db: IDBDatabase): OutboxStore {
+  const read = <T>(storeName: string, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> =>
+    request(run(db.transaction(storeName, "readonly").objectStore(storeName)));
+
+  const write = async (storeName: string, run: (s: IDBObjectStore) => void): Promise<void> => {
+    const tx = db.transaction(storeName, "readwrite");
+    run(tx.objectStore(storeName));
+    await done(tx);
+  };
+
+  return {
+    async load() {
+      const items = await read<OutboxItem[]>("items", (s) => s.getAll());
+      const seq = (
+        await read<{ key: string; value: number } | undefined>("meta", (s) => s.get(SEQ_KEY))
+      )?.value;
+      const top = items.reduce((m, i) => Math.max(m, i.seq), 0);
+      return { items: items.sort((a, b) => a.seq - b.seq), seq: Math.max(seq ?? 0, top) };
+    },
+    putItems: (items) =>
+      write("items", (s) => {
+        for (const item of items) s.put(item);
+      }),
+    deleteItems: (ids) =>
+      write("items", (s) => {
+        for (const id of ids) s.delete(id);
+      }),
+    async nextSeq() {
+      const tx = db.transaction(["meta", "items"], "readwrite");
+      const meta = tx.objectStore("meta");
+      const items = tx.objectStore("items");
+      const current =
+        ((await request(meta.get(SEQ_KEY))) as { value?: number } | undefined)?.value ?? 0;
+      // Never below an item already stored (a cleared counter must not repeat a number).
+      const highest = (await request(items.index("seq").openCursor(null, "prev")).then((cursor) =>
+        cursor ? (cursor.value as OutboxItem).seq : 0,
+      )) as number;
+      const next = Math.max(current, highest) + 1;
+      meta.put({ key: SEQ_KEY, value: next });
+      await done(tx);
+      return next;
+    },
+
+    putBlob: (record: BlobRecord) =>
+      write("blobs", (s) => {
+        s.put(record);
+      }),
+    getBlob: (id) => read<BlobRecord | undefined>("blobs", (s) => s.get(id)),
+    deleteBlobs: (ids) =>
+      write("blobs", (s) => {
+        for (const id of ids) s.delete(id);
+      }),
+
+    putPack: (pack: PackRecord) =>
+      write("packs", (s) => {
+        s.put(pack);
+      }),
+    getPack: (ownerId, inspectionId) =>
+      read<PackRecord | undefined>("packs", (s) => s.get([ownerId, inspectionId])),
+    listPacks: (ownerId) =>
+      read<PackRecord[]>("packs", (s) => s.index("owner").getAll(IDBKeyRange.only(ownerId))),
+    deletePacks: (ownerId, ids) =>
+      write("packs", (s) => {
+        for (const id of ids) s.delete([ownerId, id]);
+      }),
+
+    async getMeta<T>(key: string) {
+      const row = await read<{ key: string; value: T } | undefined>("meta", (s) => s.get(key));
+      return row?.value;
+    },
+    setMeta: (key, value) =>
+      write("meta", (s) => {
+        s.put({ key, value });
+      }),
+    deleteMeta: (key) =>
+      write("meta", (s) => {
+        s.delete(key);
+      }),
+
+    async clearOwner(ownerId) {
+      const tx = db.transaction(["packs", "meta", "blobs", "items"], "readwrite");
+      const packs = tx.objectStore("packs");
+      const keys = await request(packs.index("owner").getAllKeys(IDBKeyRange.only(ownerId)));
+      for (const key of keys) packs.delete(key);
+      const meta = tx.objectStore("meta");
+      const metaKeys = (await request(meta.getAllKeys())) as string[];
+      for (const key of metaKeys) if (key.endsWith(`:${ownerId}`)) meta.delete(key);
+      const used = new Set((await request(tx.objectStore("items").getAllKeys())) as string[]);
+      const blobs = tx.objectStore("blobs");
+      const rows = (await request(blobs.getAll())) as BlobRecord[];
+      for (const row of rows)
+        if (row.ownerId === ownerId && !used.has(row.id)) blobs.delete(row.id);
+      await done(tx);
+    },
+  };
+}

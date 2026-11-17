@@ -1,0 +1,61 @@
+/*
+ * The catalogue of a build mode (README "Production mode"). Pure: `vite.config.ts` hands it each
+ * `locales/<code>/oversight.json` while it is imported, `check-strings.mjs` and `src/lib/mode-catalogue.test.ts`
+ * check it, nothing else reads it.
+ *
+ * Two rules, both decided by the catalogue itself, so no screen hard-codes a second wording:
+ *
+ *   1. A key `X@production` is the production wording of the key `X`. A production build puts its value under `X`
+ *      and drops it; a demo build drops every `@production` key. The screen asks for `X` in both modes.
+ *   2. The words of the demo (`oversight.demo.*`: the Demo menu, the invitation-code page, the sample sign-in,
+ *      the preview strip) and of the academy's side (`oversight.academySide.*`: sample pages of the academy's own
+ *      console, demo only) are not in a production build at all. The code that asks for them is behind
+ *      `isDemo` (lib/mode.ts), so no production screen can.
+ */
+
+export const PRODUCTION_SUFFIX = "@production";
+
+/** Keys with these prefixes exist only in a demo build. */
+export const DEMO_ONLY_PREFIXES = ["oversight.demo.", "oversight.academySide."];
+
+export const isDemoOnlyKey = (key) => DEMO_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix));
+
+/** The catalogue as the given build mode sees it. */
+export function catalogueForMode(catalogue, mode) {
+  const out = {};
+  for (const [key, value] of Object.entries(catalogue)) {
+    if (key.endsWith(PRODUCTION_SUFFIX)) continue;
+    if (mode === "production") {
+      if (isDemoOnlyKey(key)) continue;
+      const production = catalogue[`${key}${PRODUCTION_SUFFIX}`];
+      out[key] = production ?? value;
+    } else out[key] = value;
+  }
+  return out;
+}
+
+const values = (message) =>
+  new Set([...message.matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g)].map((m) => m[1]));
+
+/** What is wrong with the `@production` keys of one catalogue (an empty list when it is sound). */
+export function modeCatalogueProblems(catalogue) {
+  const problems = [];
+  for (const [key, value] of Object.entries(catalogue)) {
+    if (!key.endsWith(PRODUCTION_SUFFIX)) continue;
+    const base = key.slice(0, -PRODUCTION_SUFFIX.length);
+    if (!(base in catalogue)) {
+      problems.push(`${key}: there is no key ${base} to give a production wording`);
+      continue;
+    }
+    if (isDemoOnlyKey(base))
+      problems.push(`${key}: ${base} is demo-only, so it has no production wording`);
+    if (base.endsWith(PRODUCTION_SUFFIX))
+      problems.push(`${key}: a production wording of a production wording`);
+    const known = values(catalogue[base]);
+    for (const name of values(value))
+      if (!known.has(name)) problems.push(`${key}: uses {${name}}, which ${base} does not have`);
+    if (/\b(demo|beta|sample data|sample world)\b/i.test(value))
+      problems.push(`${key}: the production wording still says demo, beta or sample`);
+  }
+  return problems;
+}

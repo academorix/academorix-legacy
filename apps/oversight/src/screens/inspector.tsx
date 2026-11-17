@@ -27,7 +27,7 @@ import { Suspense, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
-import { BetaChip } from "@/components/beta-strip";
+import { EnvironmentChip } from "@/components/environment-strip";
 import { Loading, PersonAvatar, QueryState, ToneChip, VisitChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PhoneFrame } from "@/components/phone-frame";
@@ -88,7 +88,7 @@ export function InspectorLayout({ session }: { session: OversightSession }) {
     <PhoneFrame label={t("oversight.inspector.frame.label")} dir={dir}>
       <div className="phone-app__scroll">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <BetaChip />
+          <EnvironmentChip environment={session.environment} />
           {offline ? (
             <ToneChip
               icon={CloudSlash}

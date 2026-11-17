@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
-import { BetaStrip } from "@/components/beta-strip";
+import { EnvironmentStrip } from "@/components/environment-strip";
 import {
   AsOfLine,
   BandShape,
@@ -718,7 +718,7 @@ export function WallScreen({ session }: { session: OversightSession }) {
       {offline ? (
         <OfflineStrip large />
       ) : session.environment === "beta" ? (
-        <BetaStrip large />
+        <EnvironmentStrip environment={session.environment} large />
       ) : null}
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">

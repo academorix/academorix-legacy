@@ -14,6 +14,7 @@ import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import {
   MAP_BANDS,
   MAP_SPORTS,
@@ -309,9 +310,9 @@ export function ImportSheet({
         ))}
       </ul>
       <p className="text-xs text-muted">{t("oversight.map.import.refused")}</p>
-      {/* Only the preview holds sample layers; a real environment brings its own through Settings. */}
-      {session.environment === "beta" ? (
-        <Notice kind="info" title={t("oversight.map.import.demo")} />
+      {/* Only the demo holds sample layers; a real environment brings its own through Settings. */}
+      {isDemo && session.environment === "beta" ? (
+        <Notice kind="info" title={t("oversight.demo.mapImport")} />
       ) : null}
     </OverlaySheet>
   );

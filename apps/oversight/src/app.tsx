@@ -8,7 +8,6 @@ import {
   noteSessionEnded,
   OversightApiProvider,
   refreshOversight,
-  useBetaAccess,
   useSession,
   useSessionEndReason,
   useSignInContext,
@@ -21,6 +20,7 @@ import {
   Navigate,
   Outlet,
   RouterProvider,
+  useLocation,
   useNavigate,
   useSearchParams,
   type RouteObject,
@@ -29,7 +29,7 @@ import {
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
 import { LiveProvider } from "./components/live-feed";
-import { BetaStrip } from "./components/beta-strip";
+import { EnvironmentStrip } from "./components/environment-strip";
 import { FailureHost } from "./components/failure-host";
 import { OfflineStrip, useOfflineBanner } from "./components/offline-strip";
 import { OfflineState } from "./components/stale-line";
@@ -41,15 +41,17 @@ import { StepUpHost } from "./components/step-up";
 import { dataMode, setUnauthenticatedHandler } from "./lib/backend";
 import { endedKey } from "./lib/auth-errors";
 import { BrandProvider, useMode } from "./lib/brand";
+import { useDemoGateLocked } from "./lib/demo-gate";
 import { DRAWER_PARAM } from "./lib/drawer";
 import { failureBus } from "./lib/failure-bus";
 import { OversightI18n } from "./lib/i18n";
+import { isDemo } from "./lib/mode";
 import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
 import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
-import { AuthoritySignInScreen, SignInScreen } from "./screens/sign-in";
+import { AuthoritySignInScreen } from "./screens/sign-in";
 import { SignedOutScreen } from "./screens/signed-out";
 import { UnknownHostScreen } from "./screens/unknown-host";
 
@@ -181,48 +183,63 @@ const ApprovalsScreen = lazy(async () => ({
 const AssistantScreen = lazy(async () => ({
   default: (await import("./screens/assistant")).AssistantScreen,
 }));
-const BetaAccessScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaAccessScreen,
+const RequestAccessScreen = lazy(async () => ({
+  default: (await import("./screens/request-access")).RequestAccessScreen,
 }));
-const BetaRequestScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaRequestScreen,
+const AccessInvitationScreen = lazy(async () => ({
+  default: (await import("./screens/request-access")).AccessInvitationScreen,
 }));
-const BetaInvitationScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaInvitationScreen,
-}));
-const AcademySideLayout = lazy(async () => ({
-  default: (await import("./components/academy-side-kit")).AcademySideLayout,
-}));
-const AcademySideHomeScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
-}));
-const AcademySideRequirementsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requirements")).AcademySideRequirementsScreen,
-}));
-const AcademySideShareScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-share")).AcademySideShareScreen,
-}));
-const AcademySideLinksScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-share")).AcademySideLinksScreen,
-}));
-const AcademySideVisitsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-visits")).AcademySideVisitsScreen,
-}));
-const AcademySideFindingsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-findings")).AcademySideFindingsScreen,
-}));
-const AcademySideFindingScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-findings")).AcademySideFindingScreen,
-}));
-const AcademySideRequestsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideRequestsScreen,
-}));
-const AcademySideRequestScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideRequestScreen,
-}));
-const AcademySideBadgeScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
-}));
+
+/*
+ * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `lib/mode.ts`): the invitation-code page, the sample
+ * sign-in and the academy's side as a sample owner. Each is created only inside the `isDemo` branch, so a
+ * production build drops the `lazy` call and the dynamic import with it: there is no chunk to load and no route
+ * that names one (the routes below spread the same constants). Nothing else may import these files.
+ */
+const DemoAccessScreen = isDemo
+  ? lazy(async () => ({ default: (await import("./screens/demo-access")).DemoAccessScreen }))
+  : null;
+const DemoSignInScreen = isDemo
+  ? lazy(async () => ({ default: (await import("./screens/demo-sign-in")).SignInScreen }))
+  : null;
+const AcademySide = isDemo
+  ? {
+      Layout: lazy(async () => ({
+        default: (await import("./components/academy-side-kit")).AcademySideLayout,
+      })),
+      Home: lazy(async () => ({
+        default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
+      })),
+      Requirements: lazy(async () => ({
+        default: (await import("./screens/academy-side-requirements"))
+          .AcademySideRequirementsScreen,
+      })),
+      Share: lazy(async () => ({
+        default: (await import("./screens/academy-side-share")).AcademySideShareScreen,
+      })),
+      Links: lazy(async () => ({
+        default: (await import("./screens/academy-side-share")).AcademySideLinksScreen,
+      })),
+      Visits: lazy(async () => ({
+        default: (await import("./screens/academy-side-visits")).AcademySideVisitsScreen,
+      })),
+      Findings: lazy(async () => ({
+        default: (await import("./screens/academy-side-findings")).AcademySideFindingsScreen,
+      })),
+      Finding: lazy(async () => ({
+        default: (await import("./screens/academy-side-findings")).AcademySideFindingScreen,
+      })),
+      Requests: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideRequestsScreen,
+      })),
+      Request: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideRequestScreen,
+      })),
+      Badge: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
+      })),
+    }
+  : null;
 const PortalApiScreen = lazy(async () => ({
   default: (await import("./screens/portal-api")).PortalApiScreen,
 }));
@@ -361,7 +378,7 @@ function Splash({ children }: { children: ReactNode }) {
   const offline = useOfflineBanner() !== null;
   return (
     <div className="flex min-h-screen flex-col">
-      {offline ? <OfflineStrip /> : <BetaStrip />}
+      {offline ? <OfflineStrip /> : <EnvironmentStrip />}
       <div className="mx-auto w-full max-w-xl flex-1 px-6 py-16">{children}</div>
     </div>
   );
@@ -371,7 +388,8 @@ function Splash({ children }: { children: ReactNode }) {
 function Gate() {
   const context = useSignInContext(pageHost());
   const session = useSession();
-  const beta = useBetaAccess();
+  // The demo's invitation-code gate; a production build has none and this is always false.
+  const demoLocked = useDemoGateLocked();
   const { preferMode } = useMode();
   // Why the last session ended (a real server only), and whether this page ever had one.
   const endReason = useSessionEndReason();
@@ -410,22 +428,24 @@ function Gate() {
         )}
       </Splash>
     );
-  // The beta gate is a demo flag: while it is locked the demo asks for its invitation code first.
-  if (!session.data && beta.data?.gate === "locked")
+  // The invitation-code gate is a demo flag: while it is locked the demo asks for its code first.
+  if (!session.data && demoLocked && DemoAccessScreen)
     return (
       <Suspense fallback={<Loading rows={4} />}>
-        <BetaAccessScreen />
+        <DemoAccessScreen />
       </Suspense>
     );
   // A host no authority serves is a state of the answer, not an error: the plain page says so.
   if (!session.data)
     return context.data.outcome !== "found" ? (
       <UnknownHostScreen />
-    ) : dataMode === "http" ? (
+    ) : dataMode === "http" || !DemoSignInScreen ? (
       // A real server: no password, no demo: the Worker's sign-in round trip (spec 7.8.2).
       <AuthoritySignInScreen context={context.data} ended={endedKey(endReason, hadSession)} />
     ) : (
-      <SignInScreen context={context.data} />
+      <Suspense fallback={<Loading rows={4} />}>
+        <DemoSignInScreen context={context.data} />
+      </Suspense>
     );
   return <Outlet context={session.data} />;
 }
@@ -519,6 +539,12 @@ function guarded(routes: RouteObject[]): RouteObject[] {
   return routes.map((r) => (r.errorElement ? r : { ...r, errorElement: section }));
 }
 
+/** An address that moved: the same query and fragment, the new path (`/beta/request` is `/request-access`). */
+function Moved({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: to, search, hash }} />;
+}
+
 const router = createBrowserRouter([
   {
     element: <Links />,
@@ -528,51 +554,61 @@ const router = createBrowserRouter([
       // what an invitation link says.
       { path: "/signed-out", element: <SignedOutScreen /> },
       { path: "/invitation/:token", element: <InvitationScreen /> },
+      // Request access (neutral, both modes). The beta's own addresses still arrive here.
+      {
+        path: "/request-access",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <RequestAccessScreen />
+          </Suspense>
+        ),
+      },
+      {
+        path: "/request-access/invitation",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <AccessInvitationScreen />
+          </Suspense>
+        ),
+      },
+      { path: "/beta/request", element: <Moved to="/request-access" /> },
+      { path: "/beta/invitation", element: <Moved to="/request-access/invitation" /> },
+      // The demo host's invitation-code page; a production build has none and sends the address home.
       {
         path: "/beta",
-        element: (
+        element: DemoAccessScreen ? (
           <Suspense fallback={<Loading rows={4} />}>
-            <BetaAccessScreen />
+            <DemoAccessScreen />
           </Suspense>
+        ) : (
+          <Moved to="/" />
         ),
       },
-      {
-        path: "/beta/request",
-        element: (
-          <Suspense fallback={<Loading rows={4} />}>
-            <BetaRequestScreen />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/beta/invitation",
-        element: (
-          <Suspense fallback={<Loading rows={4} />}>
-            <BetaInvitationScreen />
-          </Suspense>
-        ),
-      },
-      {
-        // The academy's side of the demo (sample pages of the academy's own console).
-        path: "/academy-side",
-        element: (
-          <Suspense fallback={<Loading rows={6} />}>
-            <AcademySideLayout />
-          </Suspense>
-        ),
-        children: guarded([
-          { index: true, element: <AcademySideHomeScreen /> },
-          { path: "requirements", element: <AcademySideRequirementsScreen /> },
-          { path: "share", element: <AcademySideShareScreen /> },
-          { path: "links", element: <AcademySideLinksScreen /> },
-          { path: "visits", element: <AcademySideVisitsScreen /> },
-          { path: "findings", element: <AcademySideFindingsScreen /> },
-          { path: "findings/:findingId", element: <AcademySideFindingScreen /> },
-          { path: "requests", element: <AcademySideRequestsScreen /> },
-          { path: "requests/:requestId", element: <AcademySideRequestScreen /> },
-          { path: "badge", element: <AcademySideBadgeScreen /> },
-        ]),
-      },
+      // The academy's side as a sample owner: the demo only (a real academy signs in to its own console).
+      ...(AcademySide
+        ? [
+            {
+              path: "/academy-side",
+              element: (
+                <Suspense fallback={<Loading rows={6} />}>
+                  <AcademySide.Layout />
+                </Suspense>
+              ),
+              children: guarded([
+                { index: true, element: <AcademySide.Home /> },
+                { path: "requirements", element: <AcademySide.Requirements /> },
+                { path: "share", element: <AcademySide.Share /> },
+                { path: "links", element: <AcademySide.Links /> },
+                { path: "visits", element: <AcademySide.Visits /> },
+                { path: "findings", element: <AcademySide.Findings /> },
+                { path: "findings/:findingId", element: <AcademySide.Finding /> },
+                { path: "requests", element: <AcademySide.Requests /> },
+                { path: "requests/:requestId", element: <AcademySide.Request /> },
+                { path: "badge", element: <AcademySide.Badge /> },
+              ]),
+            },
+          ]
+        : []),
       {
         element: <PublicLayout kind="register" />,
         children: guarded([

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useT } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import { homeFor } from "@/lib/nav";
 import { useSessionContext } from "@/lib/session";
 
@@ -12,13 +13,14 @@ import { useSessionContext } from "@/lib/session";
  * leaks, says who to ask, and offers the way back.
  *
  *   forbidden  the section is not one the server granted this official
- *   unknown    the address has no page; in the beta preview it says the beta shows one path only
+ *   unknown    the address has no page; in the demo it says the demo shows one path only
  */
 export function NotAvailableScreen({ kind }: { kind: "forbidden" | "unknown" }) {
   const t = useT();
   const navigate = useNavigate();
   const session = useSessionContext();
-  const beta = kind === "unknown" && session.environment === "beta";
+  // Only the demo says the preview shows one path; a real environment says "Not available" for an unknown address.
+  const beta = isDemo && kind === "unknown" && session.environment === "beta";
   return (
     <EmptyState
       action={
@@ -30,8 +32,8 @@ export function NotAvailableScreen({ kind }: { kind: "forbidden" | "unknown" }) 
           {t("oversight.notAvailable.back")}
         </Button>
       }
-      title={beta ? t("oversight.notInBeta.title") : t("oversight.notAvailable.title")}
-      why={beta ? t("oversight.notInBeta.body") : t(`oversight.notAvailable.body.${kind}`)}
+      title={beta ? t("oversight.demo.unknownPage.title") : t("oversight.notAvailable.title")}
+      why={beta ? t("oversight.demo.unknownPage.body") : t(`oversight.notAvailable.body.${kind}`)}
     />
   );
 }

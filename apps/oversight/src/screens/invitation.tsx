@@ -4,7 +4,7 @@ import { ArrowRightToSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useParams } from "react-router";
 
-import { BetaStrip } from "@/components/beta-strip";
+import { EnvironmentStrip } from "@/components/environment-strip";
 import { Loading, LoadError } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
@@ -95,7 +95,7 @@ export function InvitationScreen() {
   const invitation = useInvitation(token);
   return (
     <div className="flex min-h-screen flex-col">
-      <BetaStrip />
+      <EnvironmentStrip />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col p-6 sm:p-10">
         <div className="flex items-center justify-end gap-1">
           <ThemeToggle />

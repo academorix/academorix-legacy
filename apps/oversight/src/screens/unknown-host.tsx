@@ -1,4 +1,4 @@
-import { BetaStrip } from "@/components/beta-strip";
+import { EnvironmentStrip } from "@/components/environment-strip";
 import { PoweredBy } from "@/components/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useT } from "@/lib/i18n";
@@ -12,7 +12,7 @@ export function UnknownHostScreen() {
   const t = useT();
   return (
     <div className="flex min-h-screen flex-col">
-      <BetaStrip />
+      <EnvironmentStrip />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col p-6 sm:p-10">
         <div className="flex items-center justify-end gap-1">
           <ThemeToggle />

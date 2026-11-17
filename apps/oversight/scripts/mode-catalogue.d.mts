@@ -1,0 +1,8 @@
+export const PRODUCTION_SUFFIX: string;
+export const DEMO_ONLY_PREFIXES: readonly string[];
+export function isDemoOnlyKey(key: string): boolean;
+export function catalogueForMode(
+  catalogue: Readonly<Record<string, string>>,
+  mode: "demo" | "production",
+): Record<string, string>;
+export function modeCatalogueProblems(catalogue: Readonly<Record<string, string>>): string[];

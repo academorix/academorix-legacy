@@ -40,10 +40,9 @@ import {
 import { useLocation, useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
-import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { BarSearchIcon, CommandSearchProvider, RailSearch } from "@/components/command-search";
 import { AiMark } from "@/components/ai-mark";
-import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
 import { LiveIndicatorChip } from "@/components/live-feed";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
@@ -57,6 +56,7 @@ import {
 } from "@/lib/assistant";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import { locate, visibleNav, type NavIcon } from "@/lib/nav";
 import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
 import { RailFold, RailSlot, railFold, useRailFold } from "@/components/work-surface/rail-fold";
@@ -72,6 +72,14 @@ import { TopBarViewSlot } from "@/components/work-surface/top-bar-view";
  * top bar or the rail on whatever page is open. It pushes the page and has no scrim.
  */
 
+/*
+ * The Demo menu (sample sign-ins, the second authority, the states of the product, Reset demo data) is the demo's
+ * own: created only inside the `isDemo` branch, so a production build contains neither the menu nor the
+ * dynamic import that loads it (`lib/mode.ts`).
+ */
+const DemoMenu = isDemo
+  ? lazy(async () => ({ default: (await import("@/components/demo-menu")).DemoMenu }))
+  : null;
 // Its own chunk: the conversation parts load when the panel is first opened.
 const AssistantPanel = lazy(async () => ({
   default: (await import("@/components/assistant-panel")).AssistantPanel,
@@ -287,7 +295,7 @@ function TopBar({
       ) : session.setup ? (
         <SetupStrip setup={session.setup} />
       ) : session.environment === "beta" ? (
-        <BetaStrip />
+        <EnvironmentStrip environment={session.environment} />
       ) : null}
       <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
         <Button
@@ -315,7 +323,9 @@ function TopBar({
         <span aria-hidden className="min-w-0 flex-1" />
         {/* The quiet slot: live, delayed or offline, from the shell's one change feed. */}
         <LiveIndicatorChip />
-        {(session.setup || offline) && session.environment === "beta" ? <BetaChip /> : null}
+        {(session.setup || offline) && session.environment === "beta" ? (
+          <EnvironmentChip environment={session.environment} />
+        ) : null}
         {/* On a phone the search is an icon here; elsewhere it is the field at the head of the rail. */}
         {isMobile ? <BarSearchIcon /> : null}
         {/* Where the Assistant is off the top bar has no entry for it (board CcAiOff). */}
@@ -332,7 +342,11 @@ function TopBar({
             <span className="max-sm:sr-only">{t("oversight.assistant.title")}</span>
           </Button>
         ) : null}
-        <DemoMenu />
+        {DemoMenu ? (
+          <Suspense fallback={null}>
+            <DemoMenu />
+          </Suspense>
+        ) : null}
       </div>
     </div>
   );

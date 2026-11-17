@@ -1,0 +1,374 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { createOutboxEngine, type EngineDeps, type EngineEvent } from "./outbox-engine.ts";
+import { createMemoryStore } from "./outbox-store.ts";
+import type { OutboxDraft, OutboxItem, OutboxPayload } from "./outbox.ts";
+
+/*
+ * The engine driven with a memory store, a clock and timers of the test's own, and a fake server that
+ * answers each send as the test says. No network, no browser.
+ */
+
+const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
+
+interface Harness {
+  engine: ReturnType<typeof createOutboxEngine>;
+  store: ReturnType<typeof createMemoryStore>;
+  sent: { key: string; kind: string }[];
+  events: EngineEvent[];
+  clock: { now: number };
+  net: { online: boolean };
+  timers: { at: number; fn: () => void }[];
+  /** Answers by item kind; a function throws or returns. */
+  answers: ((item: OutboxItem) => unknown)[];
+  probes: { ok: boolean; calls: number };
+  advance(ms: number): Promise<void>;
+}
+
+async function harness(
+  over: Partial<EngineDeps> = {},
+  existing?: ReturnType<typeof createMemoryStore>,
+): Promise<Harness> {
+  const store = existing ?? createMemoryStore();
+  const clock = { now: 1_000_000 };
+  const net = { online: true };
+  const sent: Harness["sent"] = [];
+  const events: EngineEvent[] = [];
+  const timers: Harness["timers"] = [];
+  const answers: Harness["answers"] = [];
+  const probes = { ok: true, calls: 0 };
+  const engine = createOutboxEngine({
+    store,
+    ownerId: "o1",
+    now: () => clock.now,
+    rng: () => 0,
+    browserOnline: () => net.online,
+    setTimer: (fn, ms) => {
+      const t = { at: clock.now + ms, fn };
+      timers.push(t);
+      return () => {
+        const at = timers.indexOf(t);
+        if (at >= 0) timers.splice(at, 1);
+      };
+    },
+    onEvent: (e) => events.push(e),
+    probe: async () => {
+      probes.calls += 1;
+      if (!probes.ok) throw new TypeError("Failed to fetch");
+    },
+    send: async (item) => {
+      const answer = answers.shift();
+      if (answer) {
+        const out = answer(item);
+        if (out instanceof Error) throw out;
+      }
+      sent.push({ key: item.key, kind: item.kind });
+    },
+    ...over,
+  });
+  await engine.init();
+  const h: Harness = {
+    engine,
+    store,
+    sent,
+    events,
+    clock,
+    net,
+    timers,
+    answers,
+    probes,
+    async advance(ms) {
+      clock.now += ms;
+      for (const t of [...timers].filter((x) => x.at <= clock.now)) {
+        timers.splice(timers.indexOf(t), 1);
+        t.fn();
+      }
+      await engine.idle();
+      await new Promise((r) => setImmediate(r));
+    },
+  };
+  return h;
+}
+
+let n = 0;
+const draft = (payload: OutboxPayload, more: Partial<OutboxDraft> = {}): OutboxDraft => {
+  n += 1;
+  return {
+    id: `d${n}`,
+    ownerId: "o1",
+    inspectionId: "v1",
+    key: `key-${n}`,
+    subject,
+    payload,
+    ...more,
+  };
+};
+const answerOf = (itemId = "x"): OutboxPayload => ({ kind: "answer", itemId, answer: "met" });
+const apiError = (code: string, reason?: string, extra: object = {}) =>
+  Object.assign(new Error(code), { code, reason, ...extra });
+const network = () => Object.assign(new TypeError("Failed to fetch"));
+
+test("what is queued goes in order, each with its own key", async () => {
+  const h = await harness();
+  const [a, b, c] = [
+    draft({ kind: "start" }),
+    draft(answerOf("a")),
+    draft({ kind: "close", signature: "signed" }),
+  ];
+  await h.engine.enqueue({ drafts: [a, b, c] });
+  await h.engine.idle();
+  assert.deepEqual(
+    h.sent.map((s) => s.kind),
+    ["start", "answer", "close"],
+  );
+  assert.deepEqual(
+    h.sent.map((s) => s.key),
+    [a.key, b.key, c.key],
+  );
+  assert.equal(h.engine.getSnapshot().counts.sent, 3);
+  assert.equal(h.engine.getSnapshot().counts.unsent, 0);
+});
+
+test("with no network nothing is tried, and what was made is kept until it is back", async () => {
+  const h = await harness();
+  h.net.online = false;
+  h.engine.browserChanged();
+  await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  await h.engine.idle();
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.engine.getSnapshot().online, false);
+  assert.equal(h.engine.getSnapshot().counts.unsent, 1);
+  h.net.online = true;
+  h.engine.browserChanged();
+  await h.engine.idle();
+  assert.equal(h.sent.length, 1);
+});
+
+test("a send with no answer proves the browser wrong: offline, the try is not spent, a probe brings it back", async () => {
+  const h = await harness();
+  h.answers.push(() => network());
+  h.probes.ok = false;
+  await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  await h.engine.idle();
+  const snap = h.engine.getSnapshot();
+  assert.equal(snap.online, false);
+  assert.equal(snap.items[0]!.attempts, 0);
+  assert.equal(snap.items[0]!.state, "queued");
+  assert.ok(h.events.some((e) => e.type === "offline"));
+  // The probe fails once, then the server answers.
+  await h.advance(3_000);
+  assert.equal(h.probes.calls, 1);
+  assert.equal(h.engine.getSnapshot().online, false);
+  h.probes.ok = true;
+  await h.advance(60_000);
+  assert.equal(h.engine.getSnapshot().online, true);
+  assert.equal(h.sent.length, 1);
+  assert.ok(h.events.some((e) => e.type === "online"));
+});
+
+test("a server that is resting is tried again after a wait, the same key every time", async () => {
+  const h = await harness();
+  h.answers.push(
+    () => apiError("unavailable"),
+    () => apiError("unavailable"),
+  );
+  const d = draft(answerOf("a"));
+  await h.engine.enqueue({ drafts: [d] });
+  await h.engine.idle();
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.engine.getSnapshot().items[0]!.state, "queued");
+  assert.ok(h.engine.getSnapshot().nextAttemptAt! > h.clock.now);
+  await h.advance(1_000);
+  assert.equal(h.engine.getSnapshot().items[0]!.attempts, 2);
+  await h.advance(10_000);
+  assert.deepEqual(
+    h.sent.map((s) => s.key),
+    [d.key],
+  );
+});
+
+test("a refusal is final: the item is kept as failed with its reason, and holds back the rest of its visit", async () => {
+  const h = await harness();
+  h.answers.push(() => apiError("failed_precondition", "visit_closed"));
+  const [a, b] = [draft(answerOf("a")), draft(answerOf("b"))];
+  await h.engine.enqueue({ drafts: [a, b] });
+  await h.engine.idle();
+  const items = h.engine.getSnapshot().items;
+  assert.equal(items[0]!.state, "failed");
+  assert.equal(items[0]!.reason, "visit_closed");
+  assert.equal(items[1]!.state, "blocked");
+  assert.equal(h.sent.length, 0);
+  assert.ok(h.events.some((e) => e.type === "failed"));
+  // The person discards the first: the second goes.
+  await h.engine.discard(items[0]!.id);
+  await h.engine.idle();
+  assert.deepEqual(
+    h.sent.map((s) => s.key),
+    [b.key],
+  );
+});
+
+test("a session that ended pauses the queue without spending a try; resume carries on", async () => {
+  const h = await harness();
+  h.answers.push(() => apiError("unauthenticated", "session_expired"));
+  await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  await h.engine.idle();
+  const snap = h.engine.getSnapshot();
+  assert.equal(snap.paused, "session");
+  assert.equal(snap.items[0]!.attempts, 0);
+  assert.equal(h.sent.length, 0);
+  h.engine.resume();
+  await h.engine.idle();
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.engine.getSnapshot().paused, null);
+});
+
+test("a step-up the authority asks for pauses it the same way", async () => {
+  const h = await harness();
+  h.answers.push(() => apiError("failed_precondition", "reauth_required"));
+  await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  await h.engine.idle();
+  assert.equal(h.engine.getSnapshot().paused, "step_up");
+});
+
+test("a start that the server already has counts as sent", async () => {
+  const h = await harness();
+  h.answers.push(() => apiError("failed_precondition", "already_started"));
+  await h.engine.enqueue({ drafts: [draft({ kind: "start" })] });
+  await h.engine.idle();
+  assert.equal(h.engine.getSnapshot().items[0]!.state, "sent");
+});
+
+test("a page that closed while an item was on its way sends it again, with the same key (idempotent replay)", async () => {
+  const store = createMemoryStore();
+  const first = await harness({}, store);
+  const d = draft(answerOf("a"));
+  // The first page's send never answers: the page closes with the item `sending`.
+  let release: () => void = () => undefined;
+  const hung = await harness(
+    {
+      send: () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    },
+    store,
+  );
+  await hung.engine.enqueue({ drafts: [d] });
+  assert.equal((await store.load()).items[0]!.state, "sending");
+  hung.engine.dispose();
+  release();
+  first.engine.dispose();
+
+  const second = await harness({}, store);
+  await second.engine.idle();
+  assert.deepEqual(
+    second.sent.map((s) => s.key),
+    [d.key],
+  );
+  // Enqueueing the same intent again (a press after the reload) adds nothing.
+  await second.engine.enqueue({ drafts: [{ ...d, id: "again" }] });
+  assert.equal(second.engine.getSnapshot().items.length, 1);
+});
+
+test("a photo is uploaded before its parent, its file is passed on, and a refused one is kept while the parent goes", async () => {
+  const seen: string[] = [];
+  const h = await harness({
+    send: async (item, items) => {
+      if (item.payload.kind === "photo") {
+        seen.push(`photo:${item.id}`);
+        if (item.id === "p2") throw apiError("failed_precondition", "photo_refused");
+        return { payload: { ...item.payload, fileId: `file-${item.id}` } };
+      }
+      const files = items
+        .filter((i) => i.parentId === item.id && i.payload.kind === "photo")
+        .map((i) => (i.payload.kind === "photo" ? i.payload.fileId : undefined))
+        .filter(Boolean);
+      seen.push(`${item.kind}:${files.join(",")}`);
+    },
+  });
+  const photo = (id: string): OutboxPayload => ({
+    kind: "photo",
+    purpose: "visit_photo",
+    name: `${id}.jpg`,
+    type: "image/jpeg",
+    size: 3,
+    sha256: "00",
+  });
+  await h.engine.enqueue({
+    drafts: [
+      draft(answerOf("a"), { id: "parent" }),
+      draft(photo("p1"), { id: "p1", parentId: "parent" }),
+      draft(photo("p2"), { id: "p2", parentId: "parent" }),
+    ],
+    blobs: [{ id: "p1", ownerId: "o1", blob: new Blob(["a"]), sha256: "00" }],
+  });
+  await h.engine.idle();
+  assert.deepEqual(seen, ["photo:p1", "photo:p2", "answer:file-p1"]);
+  const items = h.engine.getSnapshot().items;
+  assert.equal(items.find((i) => i.id === "parent")!.state, "sent");
+  assert.equal(items.find((i) => i.id === "p2")!.state, "failed");
+  assert.equal(items.find((i) => i.id === "p2")!.reason, "photo_refused");
+  // The sent photo's bytes are gone from the phone.
+  assert.equal(await h.store.getBlob("p1"), undefined);
+});
+
+test("what is on the phone survives a reload, in order, and nothing is dropped", async () => {
+  const store = createMemoryStore();
+  const a = await harness({ browserOnline: () => false }, store);
+  const ds = [
+    draft(answerOf("a")),
+    draft(answerOf("b")),
+    draft({ kind: "close", signature: "declined" }),
+  ];
+  await a.engine.enqueue({ drafts: ds });
+  a.engine.dispose();
+  const b = await harness({}, store);
+  await b.engine.idle();
+  assert.deepEqual(
+    b.sent.map((s) => s.key),
+    ds.map((d) => d.key),
+  );
+});
+
+test("the sequence number never repeats on the device", async () => {
+  const store = createMemoryStore();
+  const a = await harness({ browserOnline: () => false }, store);
+  await a.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  a.engine.dispose();
+  const b = await harness({ browserOnline: () => false }, store);
+  await b.engine.enqueue({ drafts: [draft(answerOf("b"))] });
+  const seqs = b.engine.getSnapshot().items.map((i) => i.seq);
+  assert.equal(new Set(seqs).size, seqs.length);
+  assert.deepEqual(
+    [...seqs].sort((x, y) => x - y),
+    seqs,
+  );
+});
+
+test("a purge of the device is refused while anything waits, and clears everything once it is empty", async () => {
+  const h = await harness();
+  h.net.online = false;
+  h.engine.browserChanged();
+  await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  assert.equal(await h.engine.purgeDevice(), false);
+  assert.equal(h.engine.getSnapshot().items.length, 1);
+  h.net.online = true;
+  h.engine.browserChanged();
+  await h.engine.idle();
+  assert.equal(await h.engine.purgeDevice(), true);
+  assert.equal(h.engine.getSnapshot().items.length, 0);
+  assert.equal((await h.store.load()).items.length, 0);
+});
+
+test("one official's items are never sent by another's session", async () => {
+  const store = createMemoryStore();
+  const mine = await harness({ browserOnline: () => false }, store);
+  await mine.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  mine.engine.dispose();
+  const other = await harness({ ownerId: "someone-else" }, store);
+  await other.engine.idle();
+  assert.equal(other.sent.length, 0);
+  assert.equal(other.engine.getSnapshot().items.length, 0);
+});

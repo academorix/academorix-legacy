@@ -12,8 +12,16 @@
 // the optional EDGE_WORKER_SHARED_SECRET, set by the owner and never written in a file.
 
 import { finishSignIn, startInvitation, startSignIn } from "./auth.ts";
-import { assetCachePolicy, secured } from "./headers.ts";
-import { cleanHost, originOf } from "./hosts.ts";
+import {
+  assetCachePolicy,
+  cspFor,
+  isRegisterPage,
+  robotsFor,
+  robotsTxt,
+  secured,
+  type HostPolicy,
+} from "./headers.ts";
+import { cleanHost, originOf, resolveHostPolicy } from "./hosts.ts";
 import { API_PREFIX, proxyApi } from "./proxy.ts";
 
 export interface Env {
@@ -22,8 +30,17 @@ export interface Env {
   API_ORIGIN?: string;
   /** The Academorix sign-in host's origin (`https://auth.academorix.com`). */
   AUTH_ORIGIN?: string;
-  /** `local`, `staging` or `production`, for logs and the README; no behaviour depends on it. */
+  /**
+   * `local`, `demo`, `staging` or `production`. Only `demo` changes behaviour: a demo host is never indexed,
+   * whatever its register says (worker/headers.ts `robotsFor`).
+   */
   ENVIRONMENT?: string;
+  /** The build's id, sent as `X-Oversight-Build` so support can tell which build answered (a deploy variable). */
+  BUILD_ID?: string;
+  /** Origins the map's style, tiles, glyphs and sprite come from (spaces or commas); CARTO's when unset. */
+  MAP_TILE_ORIGINS?: string;
+  /** The object store signed file links point to; added to `connect-src` when set. */
+  OBJECT_STORE_ORIGIN?: string;
   /** Worker secret binding, set by the owner: proves to the API that a forwarded client address is ours. */
   EDGE_WORKER_SHARED_SECRET?: string;
 }
@@ -43,7 +60,28 @@ function withCachePolicy(pathname: string, res: Response): Response {
   return out;
 }
 
+/** The host's policy, asked only for the addresses that could be indexable (the register's pages, `robots.txt`). */
+async function hostPolicyFor(url: URL, env: Env, f: typeof fetch): Promise<HostPolicy | null> {
+  const candidate = url.pathname === "/robots.txt" || isRegisterPage(url.pathname);
+  const api = originOf(env.API_ORIGIN);
+  const host = cleanHost(url.hostname);
+  if (!candidate || env.ENVIRONMENT === "demo" || !api || !host) return null;
+  return resolveHostPolicy(host, api, f);
+}
+
+/** The Worker's answer with the security headers, the indexing rule of this host and page, and the build id. */
 export async function handle(req: Request, env: Env, f: typeof fetch = fetch): Promise<Response> {
+  const url = new URL(req.url);
+  const res = await answer(req, env, f);
+  const host = await hostPolicyFor(url, env, f);
+  return secured(res, {
+    csp: cspFor(env),
+    robots: robotsFor({ environment: env.ENVIRONMENT, pathname: url.pathname, host }),
+    buildId: env.BUILD_ID,
+  });
+}
+
+async function answer(req: Request, env: Env, f: typeof fetch): Promise<Response> {
   const url = new URL(req.url);
   // The host decides: a request for a name that is not a host name is refused before anything else.
   if (!cleanHost(url.hostname)) return plain(400, "Bad host");
@@ -76,11 +114,25 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch): P
   if (route.startsWith("/auth/")) return plain(404, "Not found");
 
   if (req.method !== "GET" && req.method !== "HEAD") return plain(405, "Method not allowed");
+  // `robots.txt` follows the same decision as `X-Robots-Tag`: allowed only where the register is indexable.
+  if (route === "/robots.txt") {
+    const indexable = robotsFor({
+      environment: env.ENVIRONMENT,
+      pathname: "/register",
+      host: await hostPolicyFor(url, env, f),
+    });
+    return new Response(req.method === "HEAD" ? null : robotsTxt(indexable === "index"), {
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+      },
+    });
+  }
   return withCachePolicy(url.pathname, await env.ASSETS.fetch(req));
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    return secured(await handle(req, env));
+  fetch(req: Request, env: Env): Promise<Response> {
+    return handle(req, env);
   },
 };

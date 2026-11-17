@@ -7,7 +7,7 @@ import { Suspense, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
-import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
@@ -119,7 +119,7 @@ function Header({
   const { t, text } = useI18n();
   const { authority } = context;
   // The register's one strip is the safety line: the beta notice is a chip here.
-  const betaChip = kind === "register" && context.environment === "beta";
+  const previewChip = kind === "register" && context.environment === "beta";
   const page = t(
     kind === "register" ? "oversight.public.registerName" : "oversight.public.portalName",
   );
@@ -141,9 +141,9 @@ function Header({
           </span>
         </Pressable>
         {aside}
-        {betaChip ? (
+        {previewChip ? (
           <div className="order-last basis-full sm:order-none sm:basis-auto">
-            <BetaChip />
+            <EnvironmentChip environment={context.environment} />
           </div>
         ) : null}
         <div className="flex items-center gap-1">
@@ -329,7 +329,7 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   if (!data)
     return (
       <div className="flex min-h-screen flex-col">
-        {offline ? <OfflineStrip /> : <BetaStrip />}
+        {offline ? <OfflineStrip /> : <EnvironmentStrip />}
         <div className="mx-auto w-full max-w-xl flex-1 px-4 py-16">
           {context.isError ? (
             <LoadError error={context.error} onRetry={() => void context.refetch()} />
@@ -348,7 +348,7 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
       {kind === "portal" && offline ? (
         <OfflineStrip />
       ) : kind === "portal" && data.environment === "beta" ? (
-        <BetaStrip />
+        <EnvironmentStrip environment={data.environment} />
       ) : null}
       {kind === "register" ? (
         <Notice strip kind="danger" role="note" title={<DangerLine context={data} />} />

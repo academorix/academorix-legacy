@@ -248,6 +248,16 @@ test("preview messages: the exact origin, our shape, ids only", () => {
     type: "select",
     sectionId: "hero-1",
   });
+  // Escape pressed inside the frame: only the type travels, and only from the exact origin.
+  assert.deepEqual(msg(o, { source: "academorix-preview", type: "academorix:escape", key: "x" }), {
+    source: "academorix-preview",
+    type: "academorix:escape",
+  });
+  assert.equal(
+    msg("https://evil.example", { source: "academorix-preview", type: "academorix:escape" }),
+    null,
+  );
+  assert.equal(msg(o, { source: "other", type: "academorix:escape" }), null);
   assert.equal(msg("https://evil.example", { source: "academorix-preview", type: "ready" }), null);
   assert.equal(msg(`${o}.evil.example`, { source: "academorix-preview", type: "ready" }), null);
   assert.equal(msg(o, { source: "other", type: "ready" }), null);

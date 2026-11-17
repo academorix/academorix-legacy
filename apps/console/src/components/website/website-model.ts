@@ -624,7 +624,9 @@ export function previewEditingMarks(
 /** Preview → console messages. */
 export type FromPreview =
   | { source: "academorix-preview"; type: "ready" }
-  | { source: "academorix-preview"; type: "select"; sectionId: string };
+  | { source: "academorix-preview"; type: "select"; sectionId: string }
+  /** Escape was pressed inside the frame (the page cannot reach the editor's key handler). */
+  | { source: "academorix-preview"; type: "academorix:escape" };
 
 /** A preview message we accept, or null: the exact origin, the shape, and an id that is an id. */
 export function readPreviewMessage(
@@ -635,6 +637,8 @@ export function readPreviewMessage(
   const d = e.data as Record<string, unknown> | null;
   if (!d || typeof d !== "object" || d.source !== "academorix-preview") return null;
   if (d.type === "ready") return { source: "academorix-preview", type: "ready" };
+  if (d.type === "academorix:escape")
+    return { source: "academorix-preview", type: "academorix:escape" };
   if (d.type === "select" && typeof d.sectionId === "string" && SECTION_ID.test(d.sectionId))
     return { source: "academorix-preview", type: "select", sectionId: d.sectionId };
   return null;

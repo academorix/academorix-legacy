@@ -53,6 +53,7 @@ export function PreviewFrame({
   savedVersion,
   selectedSectionId,
   onSelect,
+  onEscape,
   address = null,
   compact = false,
   bare = false,
@@ -72,6 +73,11 @@ export function PreviewFrame({
   savedVersion: number;
   selectedSectionId: string | null;
   onSelect: (sectionId: string) => void;
+  /**
+   * Escape was pressed inside the frame (the bridge forwards it as `academorix:escape`, from the
+   * site origin only): do what Escape does elsewhere in the editor (clear the selection).
+   */
+  onEscape?: () => void;
   /** The page's public address without the scheme (`elite.sites.academorix.com/camps`). */
   address?: string | null;
   /** Phone width: no address line, the short draft strip. */
@@ -172,6 +178,8 @@ export function PreviewFrame({
   // Messages from the page: only from our frame, from the site origin, in our shape.
   const select = useRef(onSelect);
   select.current = onSelect;
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
   useEffect(() => {
     if (!origin) return;
     const onMessage = (e: MessageEvent) => {
@@ -179,6 +187,7 @@ export function PreviewFrame({
       const msg = readPreviewMessage(e, origin);
       if (msg?.type === "ready") setReady(true);
       else if (msg?.type === "select") select.current(msg.sectionId);
+      else if (msg?.type === "academorix:escape") escape.current?.();
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

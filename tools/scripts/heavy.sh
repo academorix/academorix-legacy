@@ -1,6 +1,6 @@
 #!/bin/sh
 # One heavy command at a time across every agent session on this machine (a 16 GB laptop and one
-# shared Encore test cluster). The pre-push hook (ci/scripts/pre-push.mjs) takes it by itself.
+# shared Encore test cluster).
 #
 #   tools/scripts/heavy.sh <command> [args...]
 #   HEAVY_PRIORITY=1  …   a priority ticket (launch pushes only): served before the others

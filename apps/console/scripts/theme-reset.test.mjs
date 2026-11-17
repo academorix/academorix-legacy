@@ -138,8 +138,18 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) clearAcademyBrand\(\{ keepLive: false \}\)/);
+  assert.match(code, /if \(!v\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
+});
+
+test("the venue editor's browser data ends with the session at the same three sites (sign-out, expiry, cold start)", () => {
+  const code = read("../src/lib/console-session.tsx");
+  assert.match(
+    code,
+    /setEnded\("signed_out"\);\s*clearAcademyBrand\(\);\s*forgetVenueLocalData\(\)/,
+  );
+  assert.match(code, /clearAcademyBrand\(\);\s*forgetVenueLocalData\(\);\s*clear\(\)/);
+  assert.match(code, /clearAcademyBrand\(\{ keepLive: false \}\);\s*forgetVenueLocalData\(\)/);
 });
 
 test("the console gate drops a stored brand that is not the session's academy", () => {

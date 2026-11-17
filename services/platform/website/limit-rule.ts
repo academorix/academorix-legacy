@@ -33,8 +33,8 @@ export const FALLBACK_RULE: RateLimitRule = {
 /**
  * What the beacons accept (documented here, enforced in the endpoints): `path` and `from` at most 200
  * characters after trimming and only `[a-z0-9/_-.~%]`; `kind` one of a closed list; `locale` one of
- * en, ar, ru (anything else is counted as "-"); at most `MAX_PATHS_PER_DAY` distinct paths per kind and
- * day (the rest count under `/other`), and rows older than `COUNTS_RETENTION_DAYS` are purged daily.
+ * the fifteen site language ids (`locales.ts`; anything else is counted as "-"); at most
+ * `MAX_PATHS_PER_DAY` distinct paths per kind and day (the rest count under `/other`), and rows older than `COUNTS_RETENTION_DAYS` are purged daily.
  */
 export const COUNTS_RETENTION_DAYS = 90;
 

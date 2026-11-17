@@ -1095,6 +1095,50 @@ describe("website content bridge", () => {
       expect(JSON.stringify(r)).not.toMatch(/\b(usr|per|ath|tnt)_[0-9a-z]{20,}\b/);
     });
 
+    it("a day holds at most 300 reported paths per kind: a new path past that counts under /other", async () => {
+      const kind = "fallback_settings";
+      const reset = async () =>
+        withGlobal(await getOrm(), (em) =>
+          em.execute(`DELETE FROM website_content_counts WHERE kind = ?`, [kind]),
+        );
+      await reset();
+      try {
+        await withGlobal(await getOrm(), (em) =>
+          em.execute(
+            `INSERT INTO website_content_counts (kind, path, locale, day, hits, first_at, last_at)
+             SELECT ?, '/cap-' || n, '-', current_date, 1, now(), now() FROM generate_series(1, 300) AS n`,
+            [kind],
+          ),
+        );
+        // a path already counted today still counts as itself
+        expect(
+          await website.publicWebsiteFallbackReport({ kind: "settings", path: "/cap-1" }),
+        ).toMatchObject({ path: "/cap-1", count: 2 });
+        // a new one is answered as itself but stored under /other
+        const fresh = await website.publicWebsiteFallbackReport({
+          kind: "settings",
+          path: "/cap-fresh",
+        });
+        expect(fresh).toMatchObject({ path: "/cap-fresh", count: 1 });
+        const rows = await withGlobal(await getOrm(), (em) =>
+          em.execute<{ path: string; hits: number }[]>(
+            `SELECT path, hits FROM website_content_counts WHERE kind = ? AND path IN ('/cap-fresh', '/other')`,
+            [kind],
+          ),
+        );
+        expect(rows).toEqual([{ path: "/other", hits: 1 }]);
+        const total = await withGlobal(await getOrm(), (em) =>
+          em.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM website_content_counts WHERE kind = ?`,
+            [kind],
+          ),
+        );
+        expect(total[0]!.n).toBe(301);
+      } finally {
+        await reset();
+      }
+    });
+
     it("the counters the public site writes are kept 90 days, then purged", async () => {
       await withGlobal(await getOrm(), (em) =>
         em.execute(

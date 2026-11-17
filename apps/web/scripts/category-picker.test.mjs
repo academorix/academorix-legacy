@@ -41,3 +41,27 @@ test("words that match nothing give an empty list, and the typed words are trimm
   assert.deepEqual(ids("zzz"), []);
   assert.deepEqual(ids("  mess  "), ["messaging"]);
 });
+
+const { nextCategory, firstMatchId } =
+  await import("../components/land/sections/integrations/category-match.ts");
+
+test("a commit with nothing chosen keeps the current category", () => {
+  assert.equal(nextCategory("payments", null), "payments");
+  assert.equal(nextCategory("payments", undefined), "payments");
+  assert.equal(nextCategory("payments", ""), "payments");
+  assert.equal(nextCategory("all", null), "all");
+});
+
+test("a key the visitor picked is the new category, including the all option", () => {
+  assert.equal(nextCategory("payments", "calendar"), "calendar");
+  assert.equal(nextCategory("payments", "all"), "all");
+  assert.equal(nextCategory("all", 7), "7");
+});
+
+test("Enter has a first match only while words are typed", () => {
+  assert.equal(firstMatchId(OPTIONS, null), undefined);
+  assert.equal(firstMatchId(OPTIONS, ""), undefined);
+  assert.equal(firstMatchId(OPTIONS, "   "), undefined);
+  assert.equal(firstMatchId(OPTIONS, "pay"), "payments");
+  assert.equal(firstMatchId(OPTIONS, "zzz"), undefined);
+});

@@ -7,7 +7,8 @@
  * (arrows, Enter, Escape, type to filter). It only reports the chosen key; the filter state lives in
  * the directory, the same as the buttons beside it.
  *
- * Typing focuses the first match, so Enter chooses it without an arrow press. Escape and leaving the
+ * Typing focuses the first match, so Enter chooses it without an arrow press (with the field empty
+ * Enter is a no-op: the category stays, unless "All categories" is picked from the list). Escape and leaving the
  * field put the chosen label back. When nothing matches, the line under the list is a plain element
  * and a polite live region (outside the listbox) says the same words, so a screen reader announces
  * "no matches" as you type instead of reading an empty list.
@@ -16,7 +17,7 @@ import { ComboBox, Input, Label, ListBox } from "@heroui/react";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ComboBoxStateContext } from "react-aria-components";
 
-import { matchOptions, type CategoryOption } from "./category-match";
+import { firstMatchId, matchOptions, nextCategory, type CategoryOption } from "./category-match";
 
 export type { CategoryOption };
 
@@ -30,7 +31,9 @@ function FocusFirstMatch({
 }) {
   const state = useContext(ComboBoxStateContext);
   const latest = useRef(state);
-  latest.current = state;
+  useEffect(() => {
+    latest.current = state;
+  });
   useEffect(() => {
     if (typed === null || firstId === undefined) return;
     latest.current?.selectionManager.setFocusedKey(firstId);
@@ -71,7 +74,9 @@ export function CategoryPicker({
       variant="secondary"
       onBlur={() => setTyped(null)}
       onChange={(key) => {
-        if (key !== null && key !== undefined) onChange(String(key));
+        // A commit with nothing chosen (Enter on an empty field) keeps the current category.
+        const next = nextCategory(value, key);
+        if (next !== value) onChange(next);
         setTyped(null);
       }}
       onInputChange={(v) => setTyped(v === chosen ? null : v)}
@@ -81,7 +86,7 @@ export function CategoryPicker({
         <Input className="w-full" placeholder={label} />
         <ComboBox.Trigger />
       </ComboBox.InputGroup>
-      <FocusFirstMatch firstId={visible[0]?.id} typed={typed} />
+      <FocusFirstMatch firstId={firstMatchId(options, typed)} typed={typed} />
       <p aria-live="polite" className="sr-only">
         {visible.length === 0 ? emptyLabel : ""}
       </p>

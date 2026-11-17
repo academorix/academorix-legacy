@@ -63,6 +63,8 @@ export interface InspectionsQuery {
   scope?: string;
   inspectorId?: string;
   kind?: InspectionKind;
+  /** Only visits of this kind, in the nine of `VISIT_KINDS` (`kind` is the older vocabulary). */
+  visitKind?: VisitKind;
 }
 
 export interface InspectorLoad {

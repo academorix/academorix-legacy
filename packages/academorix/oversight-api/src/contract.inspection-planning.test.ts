@@ -57,6 +57,18 @@ describe.each(AUTHORITIES)("planning, wave 2 (%s)", (authorityId) => {
     const follow = view.items.find((i) => i.id === ON_SITE)!;
     expect(follow.visitKind).toBe("follow_up");
     expect(follow.packVersion).toBe(3);
+    // The list narrows to one of the nine kinds.
+    const onlyFollowUps = await t.api.listInspections({
+      from: "2025-01-01",
+      to: "2026-12-31",
+      visitKind: "follow_up",
+    });
+    expect(onlyFollowUps.items.length).toBeGreaterThan(0);
+    expect(onlyFollowUps.items.every((i) => i.visitKind === "follow_up")).toBe(true);
+    const badKind = await failure(() =>
+      t.api.listInspections({ from: "2025-01-01", to: "2026-12-31", visitKind: "nope" as never }),
+    );
+    expect(badKind.code).toBe("invalid_argument");
     const entity = await t.api.getEntity({ kind: "inspection", id: ON_SITE });
     expect(entity).toMatchObject({ kind: "inspection", visitKind: "follow_up", packVersion: 3 });
     await t.official("inspector");

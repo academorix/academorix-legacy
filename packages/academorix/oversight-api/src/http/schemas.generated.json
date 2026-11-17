@@ -1290,7 +1290,8 @@
     "to": true,
     "scope": false,
     "inspectorId": false,
-    "kind": false
+    "kind": false,
+    "visitKind": false
    },
    "input": {
     "$ref": "#/$defs/InspectionsQuery"
@@ -31323,6 +31324,21 @@
       "renewal",
       "thematic"
      ]
+    },
+    "visitKind": {
+     "type": "string",
+     "enum": [
+      "follow_up",
+      "renewal",
+      "thematic",
+      "routine",
+      "first_licence",
+      "complaint",
+      "measure_in_force",
+      "closure_day",
+      "mystery"
+     ],
+     "description": "Only visits of this kind, in the nine of `VISIT_KINDS` (`kind` is the older vocabulary)."
     }
    },
    "required": [

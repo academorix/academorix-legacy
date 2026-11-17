@@ -5161,7 +5161,7 @@
      "inspections"
     ],
     "summary": "The calendar's visits of a period.",
-    "description": "the visits of a period, oldest first: id, number, academy, branch, office, kind, date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan`\n\nContract: The calendar's visits of a period.\n\nWho: `inspections` section. Levels: A, B.",
+    "description": "the visits of a period, oldest first: id, number, academy, branch, office, kind, `visitKind` (one of the nine) and `packVersion` (the version of the kind's checklist pack the visit takes), date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters; `visitKind` narrows to one of the nine kinds); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan`\n\nContract: The calendar's visits of a period.\n\nWho: `inspections` section. Levels: A, B.",
     "parameters": [
      {
       "name": "from",
@@ -5207,6 +5207,25 @@
         "follow_up",
         "renewal",
         "thematic"
+       ]
+      }
+     },
+     {
+      "name": "visitKind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "follow_up",
+        "renewal",
+        "thematic",
+        "routine",
+        "first_licence",
+        "complaint",
+        "measure_in_force",
+        "closure_day",
+        "mystery"
        ]
       }
      },
@@ -56657,6 +56676,21 @@
        "renewal",
        "thematic"
       ]
+     },
+     "visitKind": {
+      "type": "string",
+      "enum": [
+       "follow_up",
+       "renewal",
+       "thematic",
+       "routine",
+       "first_licence",
+       "complaint",
+       "measure_in_force",
+       "closure_day",
+       "mystery"
+      ],
+      "description": "Only visits of this kind, in the nine of `VISIT_KINDS` (`kind` is the older vocabulary)."
      }
     },
     "required": [

@@ -1,11 +1,12 @@
 import type {
-  InspectionKind,
   InspectionRow,
   InspectionsView,
   OversightSession,
   RiskLevel,
   RiskRow,
+  VisitKind,
 } from "@academorix/oversight-api";
+import { VISIT_KINDS, VISIT_KIND_RULES } from "@academorix/oversight-api";
 import { useInspections, useRiskList } from "@academorix/oversight-api/react";
 import {
   Calendar,
@@ -226,13 +227,8 @@ function Agenda({
   );
 }
 
-const KINDS: readonly InspectionKind[] = [
-  "planned",
-  "unannounced",
-  "follow_up",
-  "renewal",
-  "thematic",
-];
+/** The kinds of visit the list can be narrowed to: the nine, without the restricted one (a mystery is never in a list). */
+const KINDS: readonly VisitKind[] = VISIT_KINDS.filter((k) => !VISIT_KIND_RULES[k].restricted);
 /** The list view's key: its saved layout (the drawer's order is published by the screen). */
 const VISITS_TABLE = "inspections-list";
 const visitId = (row: InspectionRow) => row.id;
@@ -479,7 +475,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const month = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? params.get("month")! : current;
   const scope = params.get("scope") ?? undefined;
   const inspectorId = params.get("inspector") ?? undefined;
-  const kind = KINDS.find((k) => k === params.get("kind"));
+  const visitKind = KINDS.find((k) => k === params.get("kind"));
   const mode = params.get("view") === "list" ? "list" : "calendar";
   const drawers = useDrawers();
   const columns = useVisitColumns();
@@ -506,7 +502,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
     ...monthRange(month),
     ...(scope ? { scope } : {}),
     ...(inspectorId ? { inspectorId } : {}),
-    ...(kind ? { kind } : {}),
+    ...(visitKind ? { visitKind } : {}),
   });
   const risk = useRiskList(scope ? { scope } : {});
   const firstFigures = useFirstFigures(session);
@@ -551,7 +547,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
       label: t("oversight.plan.kind"),
       allLabel: t("oversight.inspections.allKinds"),
       options: KINDS.map((k) => ({ id: k, label: t(`oversight.visit.kind.${k}`) })),
-      value: kind ?? ALL,
+      value: visitKind ?? ALL,
       onChange: (value) => set({ kind: value === ALL ? null : value }),
     },
   ];

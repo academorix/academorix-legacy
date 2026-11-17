@@ -1212,7 +1212,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     verb: "GET",
     path: "/oversight/inspections",
     pathParams: [],
-    query: ["from", "to", "scope", "inspectorId", "kind"],
+    query: ["from", "to", "scope", "inspectorId", "kind", "visitKind"],
     body: [],
     headers: [],
     level: "B",
@@ -1224,7 +1224,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     success: 200,
     service: "oversight",
     domain: "inspections",
-    note: "the visits of a period, oldest first: id, number, academy, branch, office, kind, date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan`",
+    note: "the visits of a period, oldest first: id, number, academy, branch, office, kind, `visitKind` (one of the nine) and `packVersion` (the version of the kind's checklist pack the visit takes), date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters; `visitKind` narrows to one of the nine kinds); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan`",
   },
   getInspectionPlanOptions: {
     verb: "GET",

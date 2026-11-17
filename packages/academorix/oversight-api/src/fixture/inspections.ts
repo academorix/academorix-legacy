@@ -241,7 +241,7 @@ function check(condition: boolean, field: string, message: string) {
 
 export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
   return {
-    listInspections: ({ from, to, scope, inspectorId, kind }) =>
+    listInspections: ({ from, to, scope, inspectorId, kind, visitKind }) =>
       rt.read("listInspections", (): InspectionsView => {
         const caller = rt.caller("inspections");
         const { world, official } = caller;
@@ -249,6 +249,11 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         const isDate = (d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
         check(isDate(from), "from", "A date is required.");
         check(isDate(to) && to >= from, "to", "A date on or after the first day.");
+        check(
+          visitKind === undefined || VISIT_KINDS.includes(visitKind),
+          "visitKind",
+          "Choose a kind of visit.",
+        );
         const all = allInspections(rt.state);
         const inPeriod = visibleInspections(caller, leaves, rt.state).filter(
           (i) => i.date >= from && i.date <= to,
@@ -257,7 +262,10 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         // Oldest first: by day, then by time (the id breaks a tie), so a screen never orders them.
         const items = rows
           .filter(
-            (r) => (!inspectorId || r.inspector.id === inspectorId) && (!kind || r.kind === kind),
+            (r) =>
+              (!inspectorId || r.inspector.id === inspectorId) &&
+              (!kind || r.kind === kind) &&
+              (!visitKind || r.visitKind === visitKind),
           )
           .sort(
             (a, b) =>

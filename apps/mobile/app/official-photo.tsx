@@ -2,14 +2,14 @@ import type { MyStaffPhoto } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useFileUpload, useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
 import { avatarRoleForAny, type Id } from "@academorix/domain";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { Camera, ImagePlus, SearchX, Send } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 
 import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { Callout } from "@/components/safety/callout";
-import { Avatar } from "@/components/ui/avatar";
+import { MePhotoStage } from "@/components/staff/me-photo-stage";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -17,6 +17,8 @@ import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
@@ -88,7 +90,6 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     lastName: me.user.lastName,
     seed: me.user.id,
     avatar: me.user.avatar,
-    size: "xl" as const,
   };
 
   if (!v.eligible)
@@ -211,13 +212,14 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         onClose={() => setPrimer(false)}
         onGranted={() => void pick("camera")}
       />
-      <View className="gap-2">
+      <ToneGlow height={300} testID="officialPhoto.glow" />
+      <Rise index={0} className="gap-2">
         <Title>{t("mobile.staffPhoto.title")}</Title>
         <Text className="font-body text-base text-muted">{t("mobile.staffPhoto.intro")}</Text>
         <View className="flex-row" accessibilityLiveRegion="polite" testID="officialPhoto.status">
           <Pill label={t(v.pill.labelKey)} tone={v.pill.tone} />
         </View>
-      </View>
+      </Rise>
 
       <OfflineBanner />
 
@@ -227,61 +229,16 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         </Callout>
       ) : null}
 
-      {picked ? (
-        <View className="items-center gap-2">
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={t("mobile.photoField.addedA11y", {
-              label: t("mobile.staffPhoto.title"),
-            })}
-            testID="officialPhoto.picked"
-          >
-            <Avatar {...art} photoUrl={picked} />
-          </View>
-        </View>
-      ) : (
-        <View className="flex-row flex-wrap justify-center gap-8">
-          {v.approvedUrl ? (
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={`${t("staffPhoto.verifiedA11y", { name })}, ${t("mobile.staffPhoto.approved")}`}
-              testID="officialPhoto.approved"
-              className="items-center gap-2"
-            >
-              <Avatar {...art} photoUrl={v.approvedUrl} verified photoCachePolicy="memory" />
-              <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.staffPhoto.approved")}
-              </Text>
-            </View>
-          ) : null}
-          {v.waiting ? (
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={`${name}, ${waitingLine}`}
-              testID={`officialPhoto.waiting.${v.waiting.state}`}
-              className="max-w-40 items-center gap-2"
-            >
-              <Avatar {...art} photoUrl={v.waiting.url} photoCachePolicy="memory" />
-              <View className="flex-row items-center gap-1.5">
-                {v.waiting.state === "checking" ? <Spinner size="sm" /> : null}
-                <Text
-                  className={`text-center font-body text-sm ${v.waiting.state === "failed" ? "text-danger" : "text-muted"}`}
-                >
-                  {waitingLine}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-          {!v.approvedUrl && !v.waiting ? (
-            <View className="items-center gap-2" testID="officialPhoto.none">
-              <Avatar {...art} />
-            </View>
-          ) : null}
-        </View>
-      )}
+      <Rise index={1}>
+        <MePhotoStage
+          art={art}
+          name={name}
+          picked={picked}
+          approvedUrl={v.approvedUrl}
+          waiting={v.waiting}
+          waitingLine={waitingLine}
+        />
+      </Rise>
 
       {v.rejectedReason && !v.waiting && !picked ? (
         <Callout tone="danger" title={t("staffPhoto.status.rejected")}>
@@ -289,7 +246,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         </Callout>
       ) : null}
 
-      <View className="gap-2">
+      <Rise index={2} className="gap-2">
         {picked ? (
           <>
             <Button
@@ -320,21 +277,24 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
           </>
         ) : null}
         <View className="flex-row gap-2">
+          {/* One accent action: taking the photo while nothing is picked, "Send" once one is. */}
           <Button
             className="flex-1"
-            variant="secondary"
+            size={picked ? "md" : "lg"}
+            variant={picked ? "secondary" : "primary"}
             testID="officialPhoto.take"
             accessibilityLabel={t("mobile.staffPhoto.take")}
             isDisabled={disabled}
             onPress={takePhoto}
           >
-            <Icon as={Camera} size={16} />
+            <Icon as={Camera} size={16} color={picked ? "foreground" : "accent-foreground"} />
             <Button.Label className="font-body-semibold">
               {t("mobile.staffPhoto.take")}
             </Button.Label>
           </Button>
           <Button
             className="flex-1"
+            size={picked ? "md" : "lg"}
             variant="secondary"
             testID="officialPhoto.choose"
             accessibilityLabel={t("mobile.staffPhoto.choose")}
@@ -360,7 +320,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             onConfirm={() => void withdraw()}
           />
         ) : null}
-      </View>
+      </Rise>
     </Screen>
   );
 }

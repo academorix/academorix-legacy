@@ -45,6 +45,7 @@ export function MeScreen({
   lead,
   householdFirst = false,
   face,
+  afterProfile,
 }: {
   household?: ReactNode;
   /** Rendered first inside the screen (the Family tab's tone pool and poster). */
@@ -53,6 +54,8 @@ export function MeScreen({
   householdFirst?: boolean;
   /** The profile block's picture, where the persona has a better one than the member avatar (the athlete's own character on the programme tile). */
   face?: ReactNode;
+  /** Rendered right after the profile block and the official-photo row (the staff Me tab's own sections). */
+  afterProfile?: ReactNode;
 } = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
@@ -180,6 +183,8 @@ export function MeScreen({
           </ListGroup.Item>
         </ListGroup>
       ) : null}
+
+      {afterProfile}
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
       <SampleDataBanner />

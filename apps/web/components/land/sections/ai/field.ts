@@ -16,6 +16,7 @@
  *   pixel ratio is capped at 2.
  * - Right to left: the stage mirrors the canvas element (CSS), so formations are written once.
  */
+import { MOVE_MS, MOVE_TAIL_MS, WAVE_MS } from "./motion";
 
 /** Which colour a bar takes: the illustration's primary, its two shades, or the backdrop. */
 export type Tone = 0 | 1 | 2 | 3;
@@ -74,7 +75,6 @@ interface Bar {
   phase: number;
 }
 
-const MOVE_MS = 900;
 const LEAN = Math.tan((12 * Math.PI) / 180);
 /** cubic-bezier(0.16, 1, 0.3, 1) (`--ease-burst`), close enough as an exponential out. */
 const burst = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -212,7 +212,7 @@ export class Field {
       b.ft = c.t;
       b.to = to;
       // A wave across the stage from the reading-start side, plus a little noise.
-      b.delay = to.x * 260 + ((i * 37) % 97) * 1.6;
+      b.delay = to.x * WAVE_MS + ((i * 37) % 97) * 1.6;
     }
     this.moveStart = now;
     this.moving = !this.still;
@@ -248,7 +248,7 @@ export class Field {
         if (!this.frozen) this.clock += dt / 1000;
         this.draw(now);
       }
-      const done = now - this.moveStart > MOVE_MS + 700;
+      const done = now - this.moveStart > MOVE_MS + MOVE_TAIL_MS;
       if (done) this.moving = false;
       if (this.visible && !this.still && (this.moving || (this.flowing && !this.frozen)))
         this.raf = requestAnimationFrame(loop);

@@ -27,6 +27,7 @@ import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
+import { START } from "./motion";
 import { Scenes } from "./scenes";
 import { shapeFormation, swarm } from "./shapes";
 
@@ -251,8 +252,8 @@ export function ScrollJourney({
     };
     const hasIdle = typeof window.requestIdleCallback === "function";
     const idle = hasIdle
-      ? window.requestIdleCallback(start, { timeout: 1500 })
-      : globalThis.setTimeout(start, 400);
+      ? window.requestIdleCallback(start, { timeout: START.journeyIdleMs })
+      : globalThis.setTimeout(start, START.journeyFallbackMs);
     return () => {
       cancelled = true;
       if (hasIdle) window.cancelIdleCallback(idle as number);

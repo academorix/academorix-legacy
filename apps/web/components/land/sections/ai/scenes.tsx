@@ -532,7 +532,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
                 style={{
                   insetInlineStart: `${(u0 + ((u1 - u0) * k) / 5) * 100}%`,
                   top: `${(v0 + ((v1 - v0) * k) / 5) * 100}%`,
-                  transitionDelay: `${300 + (si * 5 + k) * 25}ms`,
+                  transitionDelay: `calc(var(--aj-trail-base) + ${si * 5 + k} * var(--aj-trail-step))`,
                 }}
               />
             ));

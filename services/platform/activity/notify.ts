@@ -23,7 +23,7 @@ export interface MentionablePerson {
 
 /**
  * The people who can read a thread: `console.workspace` holders; on a board (X.76) studio decides
- * for everyone (`studioRecordReaders`), root holders included, matching `readerOf` in api.ts.
+ * for everyone (`studioRecordReaders`), root holders included, matching `readerOf` in comments.ts.
  */
 export async function mentionablePeople(type?: string, id?: string): Promise<MentionablePerson[]> {
   const { holders } = await iam.permissionHolders({ permission: "console.workspace" });

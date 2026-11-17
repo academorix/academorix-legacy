@@ -7,10 +7,10 @@
   "exposedWrites": 766,
   "exposedWritesByPermissionSource": {
    "check": 83,
-   "declared": 29,
+   "declared": 31,
    "dynamic": 3,
    "helper": 147,
-   "literal": 205,
+   "literal": 203,
    "none": 299
   },
   "exposedWritesWithPermission": 365,
@@ -71,7 +71,7 @@
     "type": "CommentWire",
     "hash": "939daffdc6ca"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "activity.appActiveForReports",
@@ -247,7 +247,7 @@
     "type": "CommentWire",
     "hash": "939daffdc6ca"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "activity.issueRecordQr",
@@ -267,7 +267,7 @@
    "permission": [
     "console.workspace"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L1",
@@ -293,7 +293,7 @@
     "type": "RecordQrWire",
     "hash": "da9c34605fe4"
    },
-   "source": "services/platform/activity/records.ts"
+   "source": "services/platform/activity/api.ts"
   },
   {
    "key": "activity.lookupRecordRefs",
@@ -379,7 +379,7 @@
     "type": null,
     "hash": "95812ebf6903"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "activity.purgeAll",
@@ -553,7 +553,7 @@
     "type": "ActivityPageWire",
     "hash": "3738d333c925"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "activity.recordQrTokens",
@@ -573,7 +573,7 @@
    "permission": [
     "console.workspace"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L1",
@@ -597,7 +597,7 @@
     "type": null,
     "hash": "a358ff529208"
    },
-   "source": "services/platform/activity/records.ts"
+   "source": "services/platform/activity/api.ts"
   },
   {
    "key": "activity.recordRefs",
@@ -705,7 +705,7 @@
    "permission": [
     "console.access"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -729,7 +729,7 @@
     "type": "RecordRefWire",
     "hash": "69351fe14d08"
    },
-   "source": "services/platform/activity/records.ts"
+   "source": "services/platform/activity/api.ts"
   },
   {
    "key": "activity.revokeRecordQr",
@@ -749,7 +749,7 @@
    "permission": [
     "console.workspace"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L1",
@@ -775,7 +775,7 @@
     "type": "RecordQrWire",
     "hash": "da9c34605fe4"
    },
-   "source": "services/platform/activity/records.ts"
+   "source": "services/platform/activity/api.ts"
   },
   {
    "key": "activity.setCommentState",
@@ -821,7 +821,7 @@
     "type": "CommentWire",
     "hash": "939daffdc6ca"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "activity.setReaction",
@@ -867,7 +867,7 @@
     "type": "CommentWire",
     "hash": "939daffdc6ca"
    },
-   "source": "services/platform/activity/api.ts"
+   "source": "services/platform/activity/comments.ts"
   },
   {
    "key": "ai.academyAiCredits",

@@ -329,7 +329,7 @@
     ],
     "name": "CommentWire"
    },
-   "source": "services/platform/activity/api.ts:635"
+   "source": "services/platform/activity/comments.ts:598"
   },
   {
    "service": "activity",
@@ -556,7 +556,7 @@
     ],
     "name": "CommentWire"
    },
-   "source": "services/platform/activity/api.ts:552"
+   "source": "services/platform/activity/comments.ts:515"
   },
   {
    "service": "activity",
@@ -783,7 +783,7 @@
     ],
     "name": "CommentWire"
    },
-   "source": "services/platform/activity/api.ts:476"
+   "source": "services/platform/activity/comments.ts:439"
   },
   {
    "service": "activity",
@@ -846,7 +846,7 @@
      "people"
     ]
    },
-   "source": "services/platform/activity/api.ts:272"
+   "source": "services/platform/activity/comments.ts:235"
   },
   {
    "service": "activity",
@@ -1133,7 +1133,7 @@
     ],
     "name": "CommentWire"
    },
-   "source": "services/platform/activity/api.ts:328"
+   "source": "services/platform/activity/comments.ts:291"
   },
   {
    "service": "activity",
@@ -1763,7 +1763,7 @@
     ],
     "name": "ActivityPageWire"
    },
-   "source": "services/platform/activity/api.ts:208"
+   "source": "services/platform/activity/comments.ts:171"
   },
   {
    "service": "activity",
@@ -2148,7 +2148,7 @@
      "refs"
     ]
    },
-   "source": "services/platform/activity/records.ts:140"
+   "source": "services/platform/activity/records.ts:115"
   },
   {
    "service": "activity",
@@ -2195,7 +2195,7 @@
     ],
     "name": "RecordRefWire"
    },
-   "source": "services/platform/activity/records.ts:303"
+   "source": "services/platform/activity/records.ts:144"
   },
   {
    "service": "activity",
@@ -2269,7 +2269,7 @@
     ],
     "name": "RecordQrWire"
    },
-   "source": "services/platform/activity/records.ts:258"
+   "source": "services/platform/activity/api.ts:85"
   },
   {
    "service": "activity",
@@ -2343,7 +2343,7 @@
      "tokens"
     ]
    },
-   "source": "services/platform/activity/records.ts:192"
+   "source": "services/platform/activity/api.ts:38"
   },
   {
    "service": "activity",
@@ -2415,7 +2415,7 @@
     ],
     "name": "RecordQrWire"
    },
-   "source": "services/platform/activity/records.ts:211"
+   "source": "services/platform/activity/api.ts:50"
   },
   {
    "service": "activity",
@@ -2464,7 +2464,7 @@
     ],
     "name": "RecordRefWire"
    },
-   "source": "services/platform/activity/records.ts:116"
+   "source": "services/platform/activity/api.ts:26"
   },
   {
    "service": "activity",
@@ -2525,7 +2525,7 @@
      "refs"
     ]
    },
-   "source": "services/platform/activity/records.ts:100"
+   "source": "services/platform/activity/records.ts:95"
   },
   {
    "service": "ai",

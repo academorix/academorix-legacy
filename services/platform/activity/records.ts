@@ -5,20 +5,17 @@ import {
   recordTypeOf,
   type RecordType,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 
-import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { RecordQrRow, RecordRefRow, type RecordQr } from "./entities";
+import { RecordQrRow, RecordRefRow } from "./entities";
 import { getOrm } from "./orm";
-import { signQrToken, verifyQrToken } from "./secrets";
+import { verifyQrToken } from "./secrets";
+import type { RecordRefWire } from "./wire";
 
 /*
  * Record identity (spec 056 §16, D8):
@@ -32,16 +29,14 @@ import { signQrToken, verifyQrToken } from "./secrets";
  *   PUT  /records/qr-tokens/:id/revoke  revoke one; it stops resolving at once.
  *   POST /records/qr-resolve            a scanned token → the record (same academy only).
  *
+ * `GET /records/refs/:displayId`, the QR list, issue and revoke are generated (service.declaration.ts;
+ * their functions are in record-handlers.ts); the other three stay here by hand. The wire types
+ * are in wire.ts.
+ *
  * Display ids are for any console member (`console.access`); QR tokens for the academy
  * workspace (`console.workspace`). A display id says nothing about the record itself — the
  * owning screen still decides whether the caller may open it.
  */
-
-export interface RecordRefWire {
-  type: string;
-  publicId: string;
-  displayId: string;
-}
 
 /** The record type of a public id, or invalid_argument (a malformed id never reaches a query). */
 export function recordOf(publicId: string): RecordType {
@@ -113,26 +108,6 @@ export const recordRefs = api(
     }),
 );
 
-export const resolveRecordRef = api(
-  { expose: true, auth: true, method: "GET", path: "/records/refs/:displayId" },
-  async ({ displayId }: { displayId: string }): Promise<RecordRefWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.access", null);
-      const parsed = parseDisplayId(displayId);
-      if (!parsed) throw coded.invalidArgument("activity_not_display_id", "not a display id");
-      const row = await withTenant(await getOrm(), a, (em) =>
-        em.findOne(RecordRefRow, { recordType: parsed.type, seq: parsed.seq }),
-      );
-      if (!row) throw coded.notFound("activity_record_not_found", "record not found");
-      return {
-        type: row.recordType,
-        publicId: row.publicId,
-        displayId: formatDisplayId(parsed.type, parsed.seq),
-      };
-    }),
-);
-
 /**
  * Internal: which of these display ids exist in the caller's academy (lookup only, never
  * assigns). An owner service checks the ids an import file carries (people, athlete import).
@@ -164,141 +139,7 @@ export const lookupRecordRefs = api(
     }),
 );
 
-// --- QR tokens -------------------------------------------------------------------------------------
-
-export interface RecordQrWire {
-  id: string;
-  /** What the QR code encodes. Opaque: no record id, no personal data. */
-  token: string;
-  type: string;
-  publicId: string;
-  displayId: string;
-  createdAt: string;
-  createdByName: string;
-}
-
-const qrWire = (t: string, r: RecordQr, displayId: string): RecordQrWire => ({
-  id: r.id,
-  token: signQrToken(t, r.id),
-  type: r.recordType,
-  publicId: r.publicId,
-  displayId,
-  createdAt: r.createdAt.toISOString(),
-  createdByName: r.createdByName,
-});
-
-const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
-
-export const recordQrTokens = api(
-  { expose: true, auth: true, method: "GET", path: "/records/qr-tokens" },
-  async (q: { publicId: Query<string, "publicId"> }): Promise<{ tokens: RecordQrWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.workspace", null);
-      recordOf(q.publicId);
-      return withTenant(await getOrm(), a, async (em) => {
-        const ref = (await ensureRefs(em, a.tenantID, [q.publicId])).get(q.publicId)!;
-        const rows = await em.find(
-          RecordQrRow,
-          { publicId: q.publicId, revokedAt: null },
-          { orderBy: { createdAt: "desc" } },
-        );
-        return { tokens: rows.map((r) => qrWire(a.tenantID, r, ref.displayId)) };
-      });
-    }),
-);
-
-export const issueRecordQr = api(
-  { expose: true, auth: true, method: "POST", path: "/records/qr-tokens" },
-  async (req: {
-    idempotencyKey: Header<"Idempotency-Key">;
-    publicId: string;
-  }): Promise<RecordQrWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.workspace", null);
-      const type = recordOf(req.publicId);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "issueRecordQr",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const out = await withTenant(await getOrm(), a, async (em) => {
-            const ref = (await ensureRefs(em, a.tenantID, [req.publicId])).get(req.publicId)!;
-            const row = em.create(RecordQrRow, {
-              id: newPublicId("recordQr"),
-              tenantId: a.tenantID as never,
-              recordType: type,
-              publicId: req.publicId,
-              createdBy: a.userID as never,
-              createdByName: a.displayName,
-              createdAt: new Date(),
-              revokedAt: null,
-              revokedBy: null,
-            });
-            await em.flush();
-            return qrWire(a.tenantID, row, ref.displayId);
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "record_qr.issued",
-            scopePath: rootOf(a),
-            target: { type: "record_qr", id: out.id, parent: { type, id: req.publicId } },
-            idempotencyKey: req.idempotencyKey,
-          });
-          return out;
-        },
-      );
-    }),
-);
-
-export const revokeRecordQr = api(
-  { expose: true, auth: true, method: "PUT", path: "/records/qr-tokens/:id/revoke" },
-  async (req: { id: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<RecordQrWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "console.workspace", null);
-      fromPublicId("recordQr", req.id);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "revokeRecordQr",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const { wire, changed } = await withTenant(await getOrm(), a, async (em) => {
-            const row = await em.findOne(RecordQrRow, { id: req.id as never });
-            if (!row) throw coded.notFound("activity_qr_code_not_found", "QR code not found");
-            const revoking = !row.revokedAt;
-            if (revoking) {
-              row.revokedAt = new Date();
-              row.revokedBy = a.displayName;
-              await em.flush();
-            }
-            const ref = (await ensureRefs(em, a.tenantID, [row.publicId])).get(row.publicId)!;
-            return { wire: qrWire(a.tenantID, row, ref.displayId), changed: revoking };
-          });
-          if (changed)
-            await recordAudit(a, a.tenantID, {
-              action: "record_qr.revoked",
-              scopePath: rootOf(a),
-              target: {
-                type: "record_qr",
-                id: wire.id,
-                parent: { type: wire.type, id: wire.publicId },
-              },
-              idempotencyKey: req.idempotencyKey,
-            });
-          return wire;
-        },
-      );
-    }),
-);
+// --- QR tokens (the three that fit the generated shape are in record-handlers.ts) -----------------
 
 export const resolveRecordQr = api(
   { expose: true, auth: true, method: "POST", path: "/records/qr-resolve" },

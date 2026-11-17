@@ -78,8 +78,20 @@ export function encoreService(d, id) {
     if (m.needs) im.add(m.needs.local, m.needs.import);
     names.push(token === IMPERSONATION_TOKEN ? "impersonationGuard(supportRecorder)" : m.import);
   }
+  // `edgeProof`: the block 13 services share byte for byte. It names the secret, never a value: the
+  // value is set by a human and read only through `readAppSecret`.
+  let edge = null;
+  if (d.edgeProof) {
+    im.add("encore.dev/config", "secret");
+    im.add(`${lib}rate-limit`, "registerEdgeProof");
+    im.add(`${lib}secrets`, "readAppSecret");
+    edge = `${blockComment(
+      "Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,\nread only through `readAppSecret`; unset = no forwarded IP is trusted.",
+    )}\nconst edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");\nregisterEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));`;
+  }
   return join(
     im.render(),
+    edge,
     `/**\n${commentLines(d.summary)}\n */\nexport default new Service(${q(d.name)}, {\n  middlewares: [\n${names.map((n) => `    ${n},`).join("\n")}\n  ],\n});`,
   );
 }
@@ -167,12 +179,12 @@ export async function onTenantErasure(
 ): Promise<TenantErasureResult | null> {
   return handleTenantErasure(
     (m) => tenantErasureHandled.publish(m),
-    ${q(d.name)},
+    ${q(d.erasure.name ?? d.name)},
     await getOrm(),
     msg,
   );
 }`,
-    `export const _tenantErasure = new Subscription(tenantErasureRequested, ${q(`${d.name}-tenant-erasure`)}, {
+    `export const _tenantErasure = new Subscription(tenantErasureRequested, ${q(`${d.erasure.name ?? d.name}-tenant-erasure`)}, {
   handler: onTenantErasure,
 });`,
   );
@@ -186,10 +198,13 @@ export function api(d, id) {
   im.add("encore.dev/api", "api");
   im.add(`${lib}errors`, "guard");
   im.add(`${lib}authz`, "tenantCaller");
-  im.add("@academorix/db", isGlobal(d) ? "withGlobal" : "withTenant");
-  im.add("./orm", "getOrm");
+  // a service whose every read is `db: false` and that has no write opens no transaction at all
+  if (d.endpoints.some(usesDb)) {
+    im.add("@academorix/db", isGlobal(d) ? "withGlobal" : "withTenant");
+    im.add("./orm", "getOrm");
+  }
   if (d.gate) im.add(d.gate.file, d.gate.export);
-  if (d.endpoints.some(anyGranted)) {
+  if (d.endpoints.some((e) => anyGranted(e) || orKeys(e).length)) {
     im.add(`${lib}authz`, "can");
     im.add(`${lib}errors`, "coded");
   }
@@ -199,7 +214,7 @@ export function api(d, id) {
   if (idemAlias || texts.some((t) => /\bHeader\b/.test(t)))
     im.add("encore.dev/api", "Header", { type: true });
   if (texts.some((t) => /\bQuery\b/.test(t))) im.add("encore.dev/api", "Query", { type: true });
-  if (d.endpoints.some((e) => e.permission !== "member" && !anyGranted(e)))
+  if (d.endpoints.some((e) => e.permission !== "member" && !anyGranted(e) && !orKeys(e).length))
     im.add(`${lib}authz`, "requirePermission");
   if (hasAction) {
     im.add(`${lib}idempotency`, "idempotent");
@@ -213,6 +228,8 @@ export function api(d, id) {
     im.add(e.handler.file, e.handler.export);
     if (e.prepare) im.add(e.prepare.file, e.prepare.export);
     if (e.finish) im.add(e.finish.file, e.finish.export);
+    if (e.before) im.add(e.before.file, e.before.export);
+    if (e.afterCommit) im.add(e.afterCommit.file, e.afterCommit.export);
     const scope = scopeOf(e);
     if (scope) im.add(scope.file, scope.export);
     for (const t of e.typeImports) for (const n of t.names) im.add(t.from, n, { type: true });
@@ -229,6 +246,11 @@ const anyGranted = (e) => e.permission !== "member" && e.permission.scope === SC
 const anyGrantedCode = (d, key) =>
   `${d.name.replace(/-/g, "_")}_missing_permission_${key.replace(/\./g, "_")}`;
 
+/** `db: false` (a read): the handler opens no transaction, the wrapper no `getOrm()` / `withTenant`. */
+const usesDb = (e) => !(e.kind === "query" && e.db === false);
+/** `permission.or`: the other keys that are enough besides `permission.key` (a read open to two roles). */
+const orKeys = (e) => (e.permission !== "member" ? (e.permission.or ?? []) : []);
+
 /** The scope helper of an endpoint's permission (`{ from }`), or null (scope null, or "member"). */
 const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ?? null) : null);
 
@@ -236,7 +258,9 @@ const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ??
 const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1}")}\`` : q(op));
 
 function endpoint(e, d) {
-  const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)} }`;
+  // `http.tags`: written after the path, as declared (lib/read-only.ts reads them)
+  const tags = e.http.tags === undefined ? "" : `, tags: [${e.http.tags.map(q).join(", ")}]`;
+  const options = `{ expose: true, auth: true, method: ${q(e.http.method)}, path: ${q(e.http.path)}${tags} }`;
   const param = e.request === null ? "" : `req: ${e.request}`;
   const reqArg = e.request === null ? "" : ", req";
   const lines = [];
@@ -245,41 +269,72 @@ function endpoint(e, d) {
   lines.push(`const a = tenantCaller();`);
   const scope = scopeOf(e);
   const preparedFirst = e.prepare?.phase === "beforePermission";
-  if (e.prepare && preparedFirst) lines.push(`const prepared = ${e.prepare.export}(req);`);
+  // `prepare.caller`: the function takes the AuthData first (`prepare(a, req)`, `prepare(a)` with no
+  // request); `prepare.async`: the wrapper awaits it. Both run before the connection is used.
+  const prepareCall = e.prepare
+    ? `${e.prepare.async ? "await " : ""}${e.prepare.export}(${[e.prepare.caller ? "a" : null, e.request === null ? null : "req"].filter(Boolean).join(", ")})`
+    : null;
+  if (e.prepare && preparedFirst) lines.push(`const prepared = ${prepareCall};`);
   if (scope) lines.push(`const scope = ${scope.export}(a);`);
+  const or = orKeys(e);
   if (anyGranted(e))
     lines.push(
       `if (!a.grantedPaths.some((p) => can(a, ${q(e.permission.key)}, p))) throw coded.permissionDenied(${q(anyGrantedCode(d, e.permission.key))}, ${q(`missing permission ${e.permission.key}`)});`,
     );
+  else if (or.length)
+    // either key is enough; the refusal names the FIRST key, with the service's own stable code
+    lines.push(
+      `if (${[e.permission.key, ...or].map((k) => `!can(a, ${q(k)}, null)`).join(" && ")}) throw coded.permissionDenied(${q(anyGrantedCode(d, e.permission.key))}, ${q(`missing permission ${e.permission.key}`)});`,
+    );
   else if (e.permission !== "member")
     lines.push(`requirePermission(a, ${q(e.permission.key)}, ${scope ? "scope" : "null"});`);
-  const prepared = e.prepare ? ", prepared" : "";
-  if (e.prepare && !preparedFirst) lines.push(`const prepared = ${e.prepare.export}(req);`);
+  // the handler's extra arguments, in this order, each only when declared: prepare, then before
+  const extra = `${e.prepare ? ", prepared" : ""}${e.before ? ", early" : ""}`;
+  if (e.prepare && !preparedFirst) lines.push(`const prepared = ${prepareCall};`);
   const tx = (call) =>
     isGlobal(d) ? `withGlobal(orm, (em) => ${call})` : `withTenant(orm, a, (em) => ${call})`;
+  // `finish(out)`, plus the AuthData and the request after it when declared
+  const fin = (arg) =>
+    `${e.finish.export}(${[arg, e.finish.caller ? "a" : null, e.finish.request ? "req" : null].filter(Boolean).join(", ")})`;
   if (e.kind === "query") {
-    lines.push(
-      `const orm = await getOrm();`,
-      `return ${tx(`${e.handler.export}({ a, em }${reqArg}${prepared})`)};`,
-    );
+    if (e.db === false)
+      // a read that never used the database: no connection, no transaction
+      lines.push(`return ${e.handler.export}({ a }${reqArg}${extra});`);
+    else if (e.finish)
+      // the transaction closes first; `finish` runs after it, outside it
+      lines.push(
+        `const orm = await getOrm();`,
+        `const out = await ${tx(`${e.handler.export}({ a, em }${reqArg}${extra})`)};`,
+        `return ${fin("out")};`,
+      );
+    else
+      lines.push(
+        `const orm = await getOrm();`,
+        `return ${tx(`${e.handler.export}({ a, em }${reqArg}${extra})`)};`,
+      );
   } else {
-    const call = `${e.handler.export}({ a, em }, req${prepared})`;
+    const call = `${e.handler.export}({ a, em }, req${extra})`;
+    // `before`: an async step inside the replay, ahead of the database (a call to another service)
+    const steps = e.before
+      ? [`const early = await ${e.before.export}(a, req);`, `const orm = await getOrm();`]
+      : [`const orm = await getOrm();`];
     // `audit: null`: the handler answers the response itself; otherwise it answers `{ out, audit }`
     // and the wrapper records the declared action once the transaction has committed.
-    const steps = [`const orm = await getOrm();`];
     if (e.audit === null) {
-      if (e.finish) steps.push(`const out = await ${tx(call)};`, `return ${e.finish.export}(out);`);
+      if (e.finish) steps.push(`const out = await ${tx(call)};`, `return ${fin("out")};`);
       else steps.push(`return ${tx(call)};`);
     } else
       steps.push(
         `const done = await ${tx(call)};`,
+        // `afterCommit`: between the commit and the audit line, as such writes do today
+        ...(e.afterCommit ? [`await ${e.afterCommit.export}(a, req, done.out);`] : []),
         `if (done.audit)
       await recordAudit(a, a.tenantID, {
         action: ${q(e.audit.action)},
         ...done.audit,
         idempotencyKey: req.idempotencyKey,
       });`,
-        `return ${e.finish ? `${e.finish.export}(done.out)` : "done.out"};`,
+        `return ${e.finish ? fin("done.out") : "done.out"};`,
       );
     lines.push(`return idempotent(
   idempotencyStore,
@@ -321,8 +376,16 @@ export function subscriptions(d) {
     const opts = [`handler: ${s.handler.export},`];
     if (s.ackDeadline !== undefined) opts.push(`ackDeadline: ${q(s.ackDeadline)},`);
     if (s.maxConcurrency !== undefined) opts.push(`maxConcurrency: ${Number(s.maxConcurrency)},`);
-    if (s.retryPolicy !== undefined)
-      opts.push(`retryPolicy: { maxRetries: ${Number(s.retryPolicy.maxRetries)} },`);
+    if (s.retryPolicy !== undefined) {
+      // the backoffs first, then the count, as the services write them
+      const rp = s.retryPolicy;
+      const parts = [
+        rp.minBackoff !== undefined ? `minBackoff: ${q(rp.minBackoff)}` : null,
+        rp.maxBackoff !== undefined ? `maxBackoff: ${q(rp.maxBackoff)}` : null,
+        `maxRetries: ${Number(rp.maxRetries)}`,
+      ].filter(Boolean);
+      opts.push(`retryPolicy: { ${parts.join(", ")} },`);
+    }
     return `export const ${s.export} = new Subscription(${s.topic.export}, ${q(s.name)}, {\n  ${opts.join("\n  ")}\n});`;
   });
   return join(im.render(), ...decls);

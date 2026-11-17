@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: stream, part of this unit.
+// Boundary: what stream declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { randomUUID } from "node:crypto";
 
 import { parseDocClientMessage, type CursorWire } from "@academorix/collaboration";

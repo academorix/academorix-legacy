@@ -21,6 +21,15 @@ export function choiceRole(multiple?: boolean, role?: ChoiceRole): ChoiceRole {
   return multiple ? "checkbox" : "radio";
 }
 
+/**
+ * Whether a press gives the selection haptic. Pressing the chip that is already chosen in a single
+ * choice (radio, tab) changes nothing, so it gives nothing either; a checkbox or a button always
+ * changes something.
+ */
+export function choiceHapticOnPress(role: ChoiceRole, selected: boolean): boolean {
+  return !(selected && (role === "radio" || role === "tab"));
+}
+
 /** The role of the group that holds chips of `role`. Checkboxes and buttons have no group role. */
 export function choiceGroupRole(role: ChoiceRole): ChoiceGroupRole {
   if (role === "radio") return "radiogroup";

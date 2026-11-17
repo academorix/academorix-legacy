@@ -9,6 +9,7 @@ import { useReducedMotion } from "@/lib/motion";
 
 import {
   choiceA11yState,
+  choiceHapticOnPress,
   choiceHint,
   choiceSpokenLabel,
   type ChoiceRole,
@@ -132,7 +133,7 @@ export function ChoiceChip({
       accessibilityHint={choiceHint(disabled, disabledReason)}
       hitSlop={HIT_SLOP[size]}
       onPress={() => {
-        void Haptics.selectionAsync();
+        if (choiceHapticOnPress(r, selected)) void Haptics.selectionAsync();
         onPress();
       }}
       className={`${SIZE_CLASS[size]} ${PAD_CLASS[`${size}.${shape}`]} border ${

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   choiceA11yState,
   choiceGroupRole,
+  choiceHapticOnPress,
   choiceHint,
   choiceRole,
   choiceSpokenLabel,
@@ -131,5 +132,20 @@ describe("choiceTestID", () => {
     expect(choiceTestID("pick", "a", "custom")).toBe("custom");
     expect(choiceTestID("pick", "a")).toBe("pick.a");
     expect(choiceTestID(undefined, "a")).toBeUndefined();
+  });
+});
+
+describe("choiceHapticOnPress", () => {
+  it("is silent when the already chosen chip of a single choice is pressed again", () => {
+    expect(choiceHapticOnPress("radio", true)).toBe(false);
+    expect(choiceHapticOnPress("tab", true)).toBe(false);
+  });
+
+  it("is given when the press changes something", () => {
+    expect(choiceHapticOnPress("radio", false)).toBe(true);
+    expect(choiceHapticOnPress("tab", false)).toBe(true);
+    expect(choiceHapticOnPress("checkbox", true)).toBe(true);
+    expect(choiceHapticOnPress("checkbox", false)).toBe(true);
+    expect(choiceHapticOnPress("button", true)).toBe(true);
   });
 });

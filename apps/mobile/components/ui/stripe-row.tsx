@@ -53,11 +53,19 @@ export function StripeRow({
       <View className="min-h-14 flex-row items-center gap-3 py-2.5 pe-3 ps-5">
         {leading}
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text numberOfLines={2} className="font-body-semibold text-base text-foreground">
+          <Text
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.4}
+            className="font-body-semibold text-base text-foreground"
+          >
             {title}
           </Text>
           {subtitle ? (
-            <Text numberOfLines={1} className="font-body text-sm text-muted">
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.4}
+              className="font-body text-sm text-muted"
+            >
               {subtitle}
             </Text>
           ) : null}

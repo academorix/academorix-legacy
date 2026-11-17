@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `POST /webhooks/endpoints/:id/test` action (key `send_test.run`). */
 export const sendTest = defineAction({
   key: "send_test.run",
   doc: null,

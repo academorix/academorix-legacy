@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `PATCH /webhooks/endpoints/:id` action (key `endpoint.update`). */
 export const updateEndpoint = defineAction({
   key: "endpoint.update",
   doc: null,

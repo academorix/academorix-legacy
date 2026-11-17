@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** The `POST /webhooks/deliveries/:id/replay` action (key `replay_delivery.run`). */
 export const replayDelivery = defineAction({
   key: "replay_delivery.run",
   doc: null,

@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The `GET /webhooks/catalog` query (key `catalog.list`). */
 export const catalog = defineQuery({
   key: "catalog.list",
   doc: null,

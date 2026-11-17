@@ -7,6 +7,7 @@
 // the repository.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -119,7 +120,7 @@ describe("good fixtures", () => {
     test(`${id}: --check is clean after a write`, () => {
       const r = goodRoot();
       const g = generate({ root: r, id, ts });
-      writeFiles({ root: r, id, generated: g });
+      writeFiles({ root: r, id, generated: g, adopt: true });
       assert.deepEqual(checkFolder({ root: r, id, generated: g }), []);
     });
   }
@@ -183,7 +184,7 @@ describe("--check: three distinct findings", () => {
   const setup = () => {
     const r = goodRoot();
     const g = generate({ root: r, id: "academy/widgets", ts });
-    writeFiles({ root: r, id: "academy/widgets", generated: g });
+    writeFiles({ root: r, id: "academy/widgets", generated: g, adopt: true });
     return { r, g, dir: join(r, "services/academy/widgets") };
   };
   const rules = (r, g) =>
@@ -1551,7 +1552,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
   test("retryPolicy is a surface fact: the generated subscription carries it", () => {
     const r = goodRoot();
     const g = generate({ root: r, id: "platform/rosters", ts });
-    writeFiles({ root: r, id: "platform/rosters", generated: g });
+    writeFiles({ root: r, id: "platform/rosters", generated: g, adopt: true });
     const dir = join(r, "services/platform/rosters");
     const s = surfaceOf(
       ts,
@@ -2345,7 +2346,7 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
       ),
     );
     const g = generate({ root: r, id: "platform/rosters", ts });
-    writeFiles({ root: r, id: "platform/rosters", generated: g });
+    writeFiles({ root: r, id: "platform/rosters", generated: g, adopt: true });
     const dir = join(r, "services/platform/rosters");
     const s = surfaceOf(
       ts,
@@ -2638,7 +2639,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       put(r, `${dir}/service.declaration.ts`, mutate(base));
       const g = generate({ root: r, id: "academy/neg", ts });
       assert.deepEqual(g.findings, []);
-      writeFiles({ root: r, id: "academy/neg", generated: g });
+      writeFiles({ root: r, id: "academy/neg", generated: g, adopt: true });
       return surface({ root: r, id: "academy/neg", ts });
     };
     assert.equal(
@@ -2811,7 +2812,7 @@ describe("surface", () => {
   const generated = (id) => {
     const r = goodRoot();
     const g = generate({ root: r, id, ts });
-    writeFiles({ root: r, id, generated: g });
+    writeFiles({ root: r, id, generated: g, adopt: true });
     return { r, s: surfaceOf(ts, files(r, id)) };
   };
 
@@ -2919,7 +2920,7 @@ describe("surface", () => {
     g("init", "-q");
     const id = "academy/widgets";
     const gen = generate({ root: r, id, ts });
-    writeFiles({ root: r, id, generated: gen });
+    writeFiles({ root: r, id, generated: gen, adopt: true });
     g("add", "-A");
     g("commit", "-q", "-m", "x");
     const rev = g("rev-parse", "HEAD");
@@ -3052,7 +3053,7 @@ describe("split format: the fixtures", () => {
     test(`${id}: --check is clean after a write`, () => {
       const r = splitRoot();
       const g = generate({ root: r, id, ts });
-      writeFiles({ root: r, id, generated: g });
+      writeFiles({ root: r, id, generated: g, adopt: true });
       assert.deepEqual(checkFolder({ root: r, id, generated: g }), []);
     });
   }
@@ -4524,5 +4525,96 @@ describe("step G3: the new fields through the split layout", () => {
       ).findings,
       [],
     );
+  });
+});
+
+// ---- check-3 hardening: ids, refs, overwrite, read-only --check, two processes ------------------
+
+describe("the command line refuses what could write outside a service or over hand-written files", () => {
+  const cli = (r, ...args) =>
+    spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
+      encoding: "utf8",
+    });
+  /** A hash of every file under a folder, names and bytes, in a fixed order. */
+  function treeHash(dir) {
+    const h = createHash("sha256");
+    const walkDir = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) =>
+        a.name < b.name ? -1 : 1,
+      )) {
+        const p = join(d, e.name);
+        if (e.isDirectory()) walkDir(p);
+        else h.update(`${p.slice(dir.length)}\0${readFileSync(p)}\0`);
+      }
+    };
+    walkDir(dir);
+    return h.digest("hex");
+  }
+
+  test("a service id that is not <area>/<name> is refused before any path is built", () => {
+    const r = goodRoot();
+    const before = treeHash(r);
+    for (const id of [
+      "../../x",
+      "/abs/x",
+      "a/b/c",
+      "Academy/Widgets",
+      "academy",
+      "academy/",
+      "a b/c",
+    ]) {
+      for (const args of [[id], [id, "--check"], [id, "--surface"]]) {
+        const x = cli(r, ...args);
+        assert.equal(x.status, 2, `${args.join(" ")}: ${x.stdout}${x.stderr}`);
+        assert.match(x.stderr, /is refused/, args.join(" "));
+      }
+    }
+    assert.equal(treeHash(r), before, "nothing was written anywhere");
+  });
+
+  test("--ref that starts with a dash is refused", () => {
+    const x = cli(goodRoot(), "academy/widgets", "--surface", "--ref", "--output=x");
+    assert.equal(x.status, 2, x.stdout + x.stderr);
+    const y = cli(goodRoot(), "academy/widgets", "--surface", "--ref", "-x");
+    assert.equal(y.status, 2, y.stdout + y.stderr);
+    assert.match(y.stderr, /does not start with a dash/);
+  });
+
+  test("writing over a hand-written file needs --adopt; a generated one never does", () => {
+    const r = goodRoot();
+    const db = join(r, "services/academy/widgets/db.ts");
+    put(r, "services/academy/widgets/db.ts", "// hand-written\nexport const db = 1;\n");
+    let x = cli(r, "academy/widgets");
+    assert.equal(x.status, 2, x.stdout + x.stderr);
+    assert.match(x.stderr, /db\.ts is hand-written/);
+    assert.match(x.stderr, /--adopt/);
+    assert.equal(read(db), "// hand-written\nexport const db = 1;\n", "the file is unchanged");
+    x = cli(r, "academy/widgets", "--adopt");
+    assert.equal(x.status, 0, x.stderr);
+    assert.match(read(db), /^\/\/ GENERATED by tools\/scripts\/gen-service\.mjs/);
+    x = cli(r, "academy/widgets");
+    assert.equal(x.status, 0, "a second write over generated files needs no flag: " + x.stderr);
+  });
+
+  test("--check changes no file, whatever it finds", () => {
+    const r = goodRoot();
+    assert.equal(cli(r, "academy/widgets").status, 0);
+    const db = join(r, "services/academy/widgets/db.ts");
+    writeFileSync(db, `${read(db)}// edited\n`);
+    rmSync(join(r, "services/academy/widgets/cache.ts"));
+    const before = treeHash(join(r, "services"));
+    const x = cli(r, "academy/widgets", "--check");
+    assert.equal(x.status, 1, x.stdout + x.stderr);
+    assert.match(x.stdout, /hand-edited/);
+    assert.match(x.stdout, /missing/);
+    assert.equal(treeHash(join(r, "services")), before, "--check wrote nothing");
+  });
+
+  test("two separate processes write byte-identical files", () => {
+    const a = goodRoot();
+    const b = goodRoot();
+    assert.equal(cli(a, "--all").status, 0);
+    assert.equal(cli(b, "--all").status, 0);
+    assert.equal(treeHash(join(a, "services")), treeHash(join(b, "services")));
   });
 });

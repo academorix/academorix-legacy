@@ -4,6 +4,12 @@
     { "path": "/", "name": "sign-in", "session": false },
     { "path": "/register", "name": "public register", "session": false },
     { "path": "/portal", "name": "academy portal", "session": false },
+    { "path": "/request-access", "name": "request access", "session": false },
+    {
+      "path": "/request-access/invitation",
+      "name": "accept an invitation to request access",
+      "session": false
+    },
     { "path": "/", "name": "command centre" },
     { "path": "/overview", "name": "overview" },
     { "path": "/national", "name": "national view" },

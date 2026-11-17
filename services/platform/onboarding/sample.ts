@@ -2,6 +2,7 @@ import { isSampleSize, isStaleJob, type SampleSize, type SampleStatus } from "@a
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
 import { notifications, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -245,6 +246,19 @@ export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
         }),
       );
 }
+
+/*
+ * Written by hand, not generated: the subscription must live in the module the test process loads
+ * with the handler (an `encore test` process imports only the endpoint files it calls, so a
+ * subscription in a generated subscriptions.ts is never registered there and its messages are never
+ * delivered). The seed takes up to a few minutes; a failure is recorded (and cleaned up), never
+ * retried blindly: the member loads again. A redelivery finds the load finished and returns.
+ */
+export const _sampleLoadWorker = new Subscription(sampleLoadRequested, "onboarding-sample-load", {
+  handler: runSampleLoad,
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
 
 interface RemoveRequest {
   idempotencyKey: Header<"Idempotency-Key">;

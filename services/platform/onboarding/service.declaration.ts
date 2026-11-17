@@ -3,7 +3,7 @@ import { defineService } from "../../lib/kit/declaration";
 /*
  * The declaration of the onboarding service: what tools/scripts/gen-service.mjs reads (it never
  * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
- * erasure.ts, subscriptions.ts and api.ts. Literals only. Texts (summary, doc, request, response)
+ * erasure.ts and api.ts. The sample-load subscription stays written by hand in ./sample (a subscription in a generated file is not registered in an `encore test` process). Literals only. Texts (summary, doc, request, response)
  * are copied character for character from the source they replace: the typed client copies each
  * doc and names each request type, and the catalogue records each request text. `doc: null` is
  * an endpoint with no JSDoc today (adding one would add a comment to the typed client).
@@ -47,18 +47,6 @@ every tenant-owned table — journey runs and sample loads are operational data.
   },
   resources: {
     topics: [{ name: "sample-load-requested", export: "sampleLoadRequested", file: "./events" }],
-  },
-  generated: {
-    subscriptions: [
-      {
-        name: "onboarding-sample-load",
-        export: "_sampleLoadWorker",
-        topic: { file: "./events", export: "sampleLoadRequested" },
-        handler: { file: "./sample", export: "runSampleLoad" },
-        ackDeadline: "10m",
-        retryPolicy: { maxRetries: 0 },
-      },
-    ],
   },
   endpoints: [
     {

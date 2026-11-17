@@ -7,7 +7,7 @@ import { CircleInfo } from "@gravity-ui/icons";
 
 import type { FoundingApplySection, FoundingHeroSection } from "@/lib/marketing/content";
 
-import { Eyebrow, More, Title } from "../../kit/base";
+import { Eyebrow, More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { FoundingApplyForm } from "./apply-form";
 import { OfferGate } from "./gate";
@@ -50,50 +50,54 @@ export async function FoundingApply({ section, site, doc }: SectionProps<Foundin
     <OfferGate
       closesAt={CLOSES_AT}
       open={
-        <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
-          <div className="ld-wrap grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="flex min-w-0 flex-col items-start gap-6 min-[1000px]:pt-6">
-              {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-              <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
-                {section.title}
-              </Title>
-              {section.lede ? <p className="ld-lead text-muted">{t(section.lede)}</p> : null}
-              <div className="flex flex-col gap-4">
-                <h3 className="ld-h4">{section.nextTitle}</h3>
-                <ol className="ld-next">
-                  {section.next.map((s) => (
-                    <li key={s}>
-                      <span>{t(s)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <p className="flex items-start gap-3 rounded-(--radius) bg-surface-secondary p-4 text-[14px] leading-normal">
-                <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
-                <span>
-                  {left != null ? <b>{t(section.noticePlaces)} </b> : null}
-                  {t(section.notice)}
-                </span>
-              </p>
-              <p className="ld-small flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-                {section.trialPrompt}
-                <More href={section.trial.href} track="founding.apply.trial">
-                  {section.trial.label}
-                </More>
-              </p>
+        <Section
+          bare
+          head={false}
+          id={id}
+          labelledBy={`${id}-heading`}
+          wrapClassName="grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        >
+          <div className="flex min-w-0 flex-col items-start gap-6 min-[1000px]:pt-6">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+              {section.title}
+            </Title>
+            {section.lede ? <p className="ld-lead text-muted">{t(section.lede)}</p> : null}
+            <div className="flex flex-col gap-4">
+              <h3 className="ld-h4">{section.nextTitle}</h3>
+              <ol className="ld-next">
+                {section.next.map((s) => (
+                  <li key={s}>
+                    <span>{t(s)}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <FoundingApplyForm
-              copy={site.settings.forms}
-              form={form}
-              formId={`${id}-form`}
-              marker={MARKER}
-              plan={OFFER.plan}
-              sports={sports}
-              success={success}
-              uaeFlag={site.settings.land.uaeFlag}
-            />
+            <p className="flex items-start gap-3 rounded-(--radius) bg-surface-secondary p-4 text-[14px] leading-normal">
+              <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
+              <span>
+                {left != null ? <b>{t(section.noticePlaces)} </b> : null}
+                {t(section.notice)}
+              </span>
+            </p>
+            <p className="ld-small flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+              {section.trialPrompt}
+              <More href={section.trial.href} track="founding.apply.trial">
+                {section.trial.label}
+              </More>
+            </p>
           </div>
-        </section>
+          <FoundingApplyForm
+            copy={site.settings.forms}
+            form={form}
+            formId={`${id}-form`}
+            marker={MARKER}
+            plan={OFFER.plan}
+            sports={sports}
+            success={success}
+            uaeFlag={site.settings.land.uaeFlag}
+          />
+        </Section>
       }
     />
   );

@@ -14924,6 +14924,13 @@
             "name"
            ],
            "nullable": true
+          },
+          "kind": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string",
+           "nullable": true
           }
          },
          "required": [
@@ -15163,7 +15170,7 @@
     ],
     "name": "RecordHistoryWire"
    },
-   "source": "services/platform/audit/api.ts:156"
+   "source": "services/platform/audit/api.ts:159"
   },
   {
    "service": "audit",
@@ -15349,6 +15356,13 @@
             "userId",
             "name"
            ],
+           "nullable": true
+          },
+          "kind": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string",
            "nullable": true
           }
          },
@@ -15630,7 +15644,7 @@
     ],
     "name": "AuditLogPageWire"
    },
-   "source": "services/platform/audit/api.ts:63"
+   "source": "services/platform/audit/api.ts:66"
   },
   {
    "service": "audit",
@@ -15721,6 +15735,13 @@
          "userId",
          "name"
         ],
+        "nullable": true
+       },
+       "kind": {
+        "type": "string"
+       },
+       "tool": {
+        "type": "string",
         "nullable": true
        }
       },
@@ -15883,7 +15904,7 @@
     ],
     "name": "AuditEventViewWire"
    },
-   "source": "services/platform/audit/api.ts:211"
+   "source": "services/platform/audit/api.ts:214"
   },
   {
    "service": "audit",
@@ -15928,7 +15949,7 @@
     ],
     "name": "AuditSummaryWire"
    },
-   "source": "services/platform/audit/api.ts:268"
+   "source": "services/platform/audit/api.ts:271"
   },
   {
    "service": "audit",
@@ -15996,7 +16017,7 @@
     ],
     "name": "AuditChainStatusWire"
    },
-   "source": "services/platform/audit/api.ts:304"
+   "source": "services/platform/audit/api.ts:307"
   },
   {
    "service": "audit",
@@ -130238,6 +130259,30 @@
          "expiresAt"
         ],
         "name": "ActingFor",
+        "nullable": true
+       },
+       "actor": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "agent"
+          ]
+         },
+         "tool": {
+          "type": "string"
+         },
+         "onBehalfOf": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "tool",
+         "onBehalfOf"
+        ],
+        "name": "AgentActor",
         "nullable": true
        }
       },

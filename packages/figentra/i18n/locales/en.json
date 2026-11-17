@@ -7642,6 +7642,8 @@
   "console.website.coaches.adult.by": "Confirmed by {name}.",
   "console.website.coaches.adult.locked": "This stays confirmed while staff are shown. Take everyone off the section to change it.",
   "console.website.coaches.adult.needed": "Confirm this first to choose staff.",
+  "console.website.coaches.adult.byOn": "Confirmed by {name} on {date}.",
+  "console.website.coaches.adult.on": "Confirmed on {date}.",
   "console.website.conflict.body": "Someone else saved the website while you were editing. You're now seeing their version; your last change wasn't saved.",
   "console.website.conflict.dismiss": "Dismiss",
   "console.website.conflict.title": "The website changed",

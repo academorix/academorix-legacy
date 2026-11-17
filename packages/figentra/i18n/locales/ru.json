@@ -7642,6 +7642,8 @@
   "console.website.coaches.adult.by": "Подтверждено: {name}.",
   "console.website.coaches.adult.locked": "Подтверждение действует, пока сотрудники показаны. Уберите всех из раздела, чтобы изменить его.",
   "console.website.coaches.adult.needed": "Сначала подтвердите это, чтобы выбрать сотрудников.",
+  "console.website.coaches.adult.byOn": "Подтвердил(а) {name}, {date}.",
+  "console.website.coaches.adult.on": "Подтверждено, {date}.",
   "console.website.conflict.body": "Кто-то другой сохранил сайт, пока вы его редактировали. Сейчас вы видите его версию; ваше последнее изменение не сохранено.",
   "console.website.conflict.dismiss": "Закрыть",
   "console.website.conflict.title": "Сайт изменился",

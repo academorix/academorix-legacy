@@ -7642,6 +7642,8 @@
   "console.website.coaches.adult.by": "أكّد ذلك {name}.",
   "console.website.coaches.adult.locked": "يبقى هذا الإقرار قائمًا ما دام الموظفون ظاهرين. أزل الجميع من القسم لتغييره.",
   "console.website.coaches.adult.needed": "أكّد هذا الإقرار أولًا لتتمكن من اختيار الموظفين.",
+  "console.website.coaches.adult.byOn": "أكّد ذلك {name} بتاريخ {date}.",
+  "console.website.coaches.adult.on": "تم التأكيد بتاريخ {date}.",
   "console.website.conflict.body": "حفظ شخص آخر الموقع أثناء تعديلك. تشاهد الآن نسخته، ولم يُحفظ آخر تغيير أجريته.",
   "console.website.conflict.dismiss": "إغلاق",
   "console.website.conflict.title": "تغيّر الموقع",

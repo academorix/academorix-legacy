@@ -39,12 +39,21 @@ export function readRoleDefaults(value: unknown): ConsoleLayoutRoleDefaults {
   const v = value as { v?: unknown; roles?: unknown };
   if (v.v !== 1 || typeof v.roles !== "object" || v.roles === null || Array.isArray(v.roles))
     return { v: 1, roles: {} };
-  const roles: Record<string, ConsoleLayoutValue> = {};
+  // A plain map with no prototype, so a role named like an Object member can never be read by mistake.
+  const roles: Record<string, ConsoleLayoutValue> = Object.create(null);
   for (const [role, layout] of Object.entries(v.roles)) {
     const l = readLayout(layout);
     if (l) roles[role] = l;
   }
   return { v: 1, roles };
+}
+
+/** One role's default: only the role's own entry (Object.hasOwn), never an inherited property. */
+export function roleLayout(
+  defaults: ConsoleLayoutRoleDefaults | null,
+  role: string,
+): ConsoleLayoutValue | null {
+  return defaults && Object.hasOwn(defaults.roles, role) ? (defaults.roles[role] ?? null) : null;
 }
 
 /** The layout in force: the person's own; else their role's default; else none (the nav's own order). */
@@ -54,7 +63,7 @@ export function effectiveLayout(
   role: string | null,
 ): ConsoleLayoutValue | null {
   if (own && !isEmptyLayout(own)) return own;
-  const fallback = role ? defaults?.roles[role] : undefined;
+  const fallback = role ? roleLayout(defaults, role) : null;
   return fallback && !isEmptyLayout(fallback) ? fallback : null;
 }
 

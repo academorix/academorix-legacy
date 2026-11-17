@@ -14,6 +14,8 @@ import {
   layoutFromRows,
   movePage,
   moveSection,
+  readRoleDefaults,
+  roleLayout,
   setPageShown,
   toggleTopbar,
   topbarPlaces,
@@ -177,4 +179,15 @@ describe("the Arrange rows", () => {
       .find((p) => p.id === target.id);
     assert.equal(shownAgain?.shown, false);
   });
+});
+
+it("a role is read only from the defaults' own entries, never an inherited property", () => {
+  const defaults = readRoleDefaults({
+    v: 1,
+    roles: { coach: { ...EMPTY_CONSOLE_LAYOUT, sections: ["people"] } },
+  });
+  assert.equal(roleLayout(defaults, "constructor"), null);
+  assert.equal(roleLayout(defaults, "toString"), null);
+  assert.deepEqual(roleLayout(defaults, "coach")?.sections, ["people"]);
+  assert.equal(effectiveLayout(null, defaults, "__proto__"), null);
 });

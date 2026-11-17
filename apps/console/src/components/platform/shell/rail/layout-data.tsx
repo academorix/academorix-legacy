@@ -4,7 +4,13 @@ import { useCallback, useMemo } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 
-import { effectiveLayout, isEmptyLayout, readLayout, readRoleDefaults } from "./layout-model";
+import {
+  effectiveLayout,
+  isEmptyLayout,
+  readLayout,
+  readRoleDefaults,
+  roleLayout,
+} from "./layout-model";
 
 /*
  * What the rail, the top bar and the Arrange screen read and write (R1-24): the person's own
@@ -28,7 +34,7 @@ export function useConsoleLayout() {
   const own = useMemo(() => readLayout(ownEntry?.value), [ownEntry?.value]);
   const defaults = useMemo(() => readRoleDefaults(defaultsEntry?.value), [defaultsEntry?.value]);
   const layout = useMemo(() => effectiveLayout(own, defaults, role), [own, defaults, role]);
-  const roleDefault = role ? (defaults.roles[role] ?? null) : null;
+  const roleDefault = role ? roleLayout(defaults, role) : null;
 
   const saveOwn = save.mutateAsync;
   const resetOwn = reset.mutateAsync;

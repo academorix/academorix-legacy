@@ -2350,12 +2350,17 @@ until the demo turns it on, so every flow of the shipped demo keeps applying at 
 back to the option's value). There is no such call on a real server. With governing off, `addApprovalChain` still stores a
 chain with its `governs`, and `listApprovalRules` shows it with `governed: false`.
 
-### 9.6 What the screens still lack
+### 9.6 The screens of the engine
 
-The inbox of `listApprovals({ scope: "mine" })` and its decision sheet (the rail's badge, step-up), the "waiting for approval"
-state on the case page, the new-request, standards and pack sheets (a `pending_approval` answer instead of a done state), a
-`governs` choice in the Add a chain sheet, the rules list, and the demo menu's switch. None exists yet: until they do the demo
-runs with governing off.
+Built in `apps/oversight`: the inbox `/approvals` (the `approvals` section and `counts.approvals` of the session for the rail's
+badge, kept fresh by the live feed's `approval.requested` and `count.changed` with counter `approvals`), the approval as a sheet
+named in the address (`?sheet=approval&ref=<approvalId>`: steps, who decides next, who decided, the requester's words, expiry, the
+result, the decision behind the step-up with the revision it opened on, the withdrawal), the "Sent for approval" result in the
+sheets of the four governed calls (`isPendingApproval`), the case's waiting step and locked second step (`pendingSteps`,
+`approval_pending` in words), the rules list and the `governs` choice in Settings, Approvals, and the demo menu's switch (the
+fixture only). What the contract does not give a screen: no row type of a list (`CaseRow`, `RequestRow`, `StandardView`) carries a
+"waiting for approval" flag or the approval's id, so a list shows no pending chip and the request and standard pages link to the
+inbox rather than to their own approval; `listApprovals` has no filter by subject.
 
 ## 10. Operations: calls, keys, directory, imports, intake, portal appeals, Assistant runs, live data
 

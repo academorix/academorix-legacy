@@ -270,7 +270,9 @@ function ApprovalBody({
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<"reason" | "person" | null>(null);
   const [refusal, setRefusal] = useState<Shown | null>(null);
-  const [outcome, setOutcome] = useState<DecisionOutcome | null>(null);
+  // What the decision did, and who decides next, from the answer itself (the sheet's own read is
+  // refreshed a moment later).
+  const [outcome, setOutcome] = useState<{ kind: DecisionOutcome; who: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const next = approval.steps.find((s) => s.current);
 
@@ -288,7 +290,8 @@ function ApprovalBody({
         intentKey: decision === "approve" ? approveKey : declineKey,
         onSuccess: (answer) => {
           guard.saved(answer.revision);
-          setOutcome(decisionOutcome(answer));
+          const after = answer.steps.find((s) => s.current);
+          setOutcome({ kind: decisionOutcome(answer), who: after ? words.who(after) : "" });
         },
         onError: (error) => {
           // A stale revision is the notice's; a stale step-up is the step-up sheet's (press again after the code).
@@ -387,20 +390,17 @@ function ApprovalBody({
 
       {outcome !== null ? (
         <SuccessState
-          next={
-            outcome === "next" && next
-              ? t("oversight.approvals.decide.done.next", { who: words.who(next) })
-              : undefined
-          }
           title={t(
-            outcome === "declined"
+            outcome.kind === "declined"
               ? "oversight.approvals.decide.done.declined"
-              : outcome === "applied"
+              : outcome.kind === "applied"
                 ? "oversight.approvals.decide.done.applied"
-                : outcome === "not_applied"
+                : outcome.kind === "not_applied"
                   ? "oversight.approvals.decide.done.notApplied"
-                  : "oversight.approvals.decide.done.next",
-            { who: next ? words.who(next) : "" },
+                  : outcome.kind === "closed"
+                    ? "oversight.approvals.refused.approval_closed"
+                    : "oversight.approvals.decide.done.next",
+            { who: outcome.who },
           )}
           onFinish={onClose}
         >

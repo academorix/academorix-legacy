@@ -13,6 +13,14 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     instead of duplicating it. An edit of a record that more than one official can change sends the
     `revision` its read carried and treats `aborted` as "reload and decide again". A cancelled call
     (`isCancelled`) is never shown as an error.
+1b. **An edit of a shared record uses the one conflict guard** (`components/conflict-guard.tsx`, rules in
+    `lib/conflict.ts`, tested). `useEditGuard({ revision, reload, intent })` keeps the revision the person SAW (never the
+    one a background read brought in), `guard.field` goes into the write's input, `guard.failed(error)` answers true for
+    `aborted` / `stale_revision` (say nothing else), `guard.notice` is "This changed while you were editing" (first child of
+    the sheet; what was typed stays in the sheet's own state; "Load the current version" asks the record again, takes its
+    revision and renews the intent key), `guard.changed` disables the save, and `guard.saved(answer.revision)` moves the
+    baseline after the form's own write. A governed write (`isPendingApproval(answer)`, from the package root) shows
+    `ApprovalSent` ("Sent for approval", `components/approval-kit.tsx`), never "done".
 2. **Never compute privacy or permission.** Print `Count`, `Rate` and `BandedCount` through
    `CountValue`, `RateValue` and `usePrivacyText`. Hide by `session.can.*` and row flags, never by
    the role name.
@@ -244,14 +252,31 @@ beta behaves today, so a reader is not surprised.
   verified, so the demo never shows `reauth_required` by itself; the Devices page lists the fixture's own sessions. The portal's
   screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn` and `redeemBetaCode` sign the sample official
   in. The only digit-code fields in use are the beta's invitation code (`/beta`) and the step-up. (21.3, 21.8)
-- **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Only the
-  open-a-case and new-request sheets use an intent key, no sheet sends a `revision` or handles `aborted` yet (the pack
-  publication sheet handles it from its own token), and lists ask for a bigger `limit` (100 at most) instead of a cursor. (21.3)
-- **Approvals, alert rules, compare.** The engine exists in the package and is off in the demo (`getDemoApprovals` /
-  `setDemoApprovals`, `FixtureOptions.approvalsEnforced`): a governed write (`issueCaseStep`, `approveRequest`,
-  `saveStandardChange`, `requestPackPublication`) would answer `pending_approval` and no sheet shows that state, so there is no
-  approvals inbox. Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
-  people), shown beside the built-in six, with no `governs` choice; a connection is asked and the package's clock answers it,
+- **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Every form
+  sheet and decision of the officials' screens takes an intent key (rule 1a). The sheets and pages of an edit-like write send
+  the revision they opened on and say "This changed while you were editing" with the shared notice (rule 1b): issue a step,
+  change a standard, publish a pack, plan a visit, the evidence decision, the appeal hearing, the brand editor, the academy's
+  badge, an approval's decision and withdrawal (the settings forms of officials, sign-in and directory, boundaries and the
+  alert rules use the same notice). Not converted on purpose: instant toggles of independent items (a visit's task ticks, a
+  report's star: a revision would refuse a second quick tick), re-runnable checks (check now, retry a connection, check a
+  licence registry), one-click reminders and acknowledgements (`remindRequirement`, `acknowledgeAlert`), the inspector's
+  visit steps (the outbox replays them by their own keys), the sign-in screens and the Assistant's questions. (21.3)
+- **Approvals.** A governed write (`issueCaseStep`, `approveRequest`, `saveStandardChange`, `requestPackPublication`: the calls
+  whose answer is a union with `PendingApprovalAnswer`) is held when a chain governs it: its sheet says "Sent for approval"
+  with who decides next, the days it waits and a link to the approval (`ApprovalSent`); nothing changed. The inbox is `/approvals`
+  (rail item and badge from the session: the section `approvals` and `counts.approvals`; the live feed's `approval.requested`
+  and `count.changed` (`approvals`) refresh it): tabs Waiting for me / Asked by me / Everyone's (the last for `viewAccess`)
+  with the server's counts, state tabs under the last two, cursor paging, and a row opens the approval as a sheet named in the
+  address (`?sheet=approval&ref=apr_0007`, `screens/approvals.tsx`, `components/approval-sheet.tsx`): steps with who is next and
+  who decided (their words), the requester's words, expiry, the result, a decision (approve or decline with a reason; the
+  step-up sheet opens on `reauth_required` and the person presses again; the revision it opened on; `same_approver`,
+  `not_your_step`, `approval_closed`, `approval_expired` in words) and, for the official who asked, Withdraw after a
+  confirmation. A case shows its waiting step (`pendingSteps`, a "Waiting for approval" chip) and its Issue a step button is
+  locked with the reason; no list row type carries a pending flag, so a list shows no chip. The demo menu's switch ("Governed
+  actions wait for approval", `useDemo().setApprovals`) exists only on the fixture; a real server has governing on. Settings,
+  Approvals, lists which chain governs which action (`listApprovalRules`) and Add a chain has the `governs` choice (one added
+  chain per action). Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
+  people), shown beside the built-in six; a connection is asked and the package's clock answers it,
   but the card still says Not connected. The Alert rules button opens a read-only sheet and Compare versions draws the compare
   read only. (21.3)
 - **Requests.** An approved request waits for the academy: `approveRequest` moves it to `awaiting_academy` (`answerBy`) and the

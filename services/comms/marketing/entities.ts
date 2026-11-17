@@ -58,7 +58,8 @@ export const TemplateVersionRow = defineEntity({
   filters: tenantFilters(),
   properties: {
     templateId: publicIdPk("marketingTemplate").fieldName("template_id"),
-    version: p.integer(),
+    /** Part of the key with the template: one row per version (migration 5). */
+    version: p.integer().primary(),
     name: p.text(),
     channels: p.array().columnType("text[]"),
     content: p.json<MarketingContent>(),

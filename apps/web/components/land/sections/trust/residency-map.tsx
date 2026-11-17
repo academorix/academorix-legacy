@@ -37,6 +37,7 @@ import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";
 import { Where } from "./where";
+import { usePhonePin } from "./use-phone-pin";
 import { HOME, MAP_H, MAP_W, PHONE_VIEW, offPhone, type ResolvedPlace } from "./geo";
 
 const PHONE = "(max-width: 767px)";
@@ -96,10 +97,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
-  // The stored point is open by default on a phone (the popover sits under the map there).
-  useEffect(() => {
-    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
-  }, [first]);
+  usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);
   const shown = preview ?? pinned;

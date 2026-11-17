@@ -28,6 +28,7 @@ import { PointPopover } from "./map-popover";
 import { ResidencyDots } from "./map-drawing";
 import type { FlagCode } from "./geo";
 import { DR_H, DR_W } from "./dr-world";
+import { usePhonePin } from "./use-phone-pin";
 
 export interface HeroPoint {
   key: string;
@@ -79,9 +80,7 @@ export function ResidencyHeroMap({
   const shown = preview ?? pinned;
   const point = points.find((p) => p.key === shown);
 
-  useEffect(() => {
-    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
-  }, [first]);
+  usePhonePin(first, PHONE, setPinned);
 
   const keepOpen = useCallback(() => window.clearTimeout(leaving.current), []);
   const hover = (key: string | null) => () => {

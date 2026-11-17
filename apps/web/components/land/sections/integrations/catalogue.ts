@@ -9,7 +9,7 @@
  * entry here points at its catalogue id and only adds the provider's name, its card category and
  * its mark. Providers outside that catalogue are named with where they are (`code`): UAE PASS
  * sign-in and the Meta and TikTok ads connections of the marketing service, and the support desks
- * an academy may connect later (Intercom, Zendesk, Freshdesk, Tawk.to: Coming, PAGE-TYPES 5).
+ * an academy may connect later (Zendesk, Freshdesk, Tawk.to: Coming, PAGE-TYPES 5).
  *
  * Status is the catalogue's (`soon` → Coming). Where the product check of 15 Nov
  * (PAGE-TYPES.md section 5, CONTENT-MAP.md) differs from the catalogue's flag, `checked` records
@@ -191,17 +191,8 @@ const DEFS: readonly EntryDef[] = [
     ownAccount: false,
   },
   // Support desks an academy may connect later through Apps (PAGE-TYPES section 5, owner 15 Nov;
-  // Intercom confirmed 2026-11-16): always Coming, never Live, and never a provider or processor of
-  // Academorix's own (Intercom is out of our stack; our support chat is the self-hosted Chatwoot in
-  // the UAE). No connector exists in the product's code yet.
-  {
-    slug: "intercom",
-    name: "Intercom",
-    category: "support",
-    source: { kind: "code", status: "coming", where: "not built: an academy's own support desk" },
-    price: { kind: "free" },
-    ownAccount: true,
-  },
+  // Intercom is out, owner 15 and 16 Nov): always Coming, never Live, and never a provider or
+  // processor of Academorix's own. No connector exists in the product's code yet.
   {
     slug: "zendesk",
     name: "Zendesk",

@@ -12,7 +12,14 @@
  */
 import { Button, Description, Form, Input, Label, TextField } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
 
 export interface CertificateFormWords {
   label: string;
@@ -28,6 +35,44 @@ export interface CertificateFormWords {
 const clean = (raw: string) => raw.trim().toUpperCase().slice(0, 64);
 
 const clock = (total: number) => `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+
+const subscribe = () => () => {};
+
+/**
+ * The live region's text: the countdown about every 30 seconds, and the ready button at zero; it
+ * keeps what it last said in between. It speaks once the region is in the DOM, never in the
+ * server's or the hydrating render (the region starts empty, so the markup matches), and never in
+ * the first render of a client-side navigation: the region is empty when it appears and is filled
+ * after that render has committed, which is what makes a screen reader read it. React reads
+ * `attached` again after commit and renders once more.
+ */
+function useAnnouncement(
+  limited: boolean,
+  left: number,
+  wait: number | undefined,
+  button: string,
+  countdown: string | undefined,
+) {
+  const region = useRef<HTMLParagraphElement>(null);
+  const attached = useSyncExternalStore(
+    subscribe,
+    () => region.current !== null,
+    () => false,
+  );
+  const [spoken, setSpoken] = useState("");
+  const [seen, setSeen] = useState<readonly unknown[]>([]);
+  const now = [attached, limited, left, wait, button, countdown];
+  // Once per change of anything it depends on.
+  if (now.some((v, i) => !Object.is(v, seen[i]))) {
+    setSeen(now);
+    if (attached && limited && countdown) {
+      if (left === 0) setSpoken(button);
+      else if (left === wait || left % 30 === 0)
+        setSpoken(countdown.replace("{time}", clock(left)));
+    }
+  }
+  return { region, spoken };
+}
 
 export function CertificateForm({
   action,
@@ -51,7 +96,6 @@ export function CertificateForm({
   const router = useRouter();
   const [number, setNumber] = useState(value);
   const [left, setLeft] = useState(wait ?? 0);
-  const [spoken, setSpoken] = useState("");
   const input = useRef<HTMLInputElement>(null);
   // The check is a navigation to the answer page: the button says it is working and cannot be pressed twice.
   const [checking, startChecking] = useTransition();
@@ -82,13 +126,7 @@ export function CertificateForm({
     if (!checking) inFlight.current = false;
   }, [checking]);
 
-  // The live region: the countdown about every 30 seconds, and the ready button at zero.
-  useEffect(() => {
-    if (!limited || !words.countdown) return;
-    if (left === 0) setSpoken(words.button);
-    else if (left === wait || left % 30 === 0)
-      setSpoken(words.countdown.replace("{time}", clock(left)));
-  }, [left, limited, wait, words.button, words.countdown]);
+  const { region, spoken } = useAnnouncement(limited, left, wait, words.button, words.countdown);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -154,7 +192,7 @@ export function CertificateForm({
         {label}
       </Button>
       {limited ? (
-        <p aria-live="polite" className="sr-only" role="status">
+        <p ref={region} aria-live="polite" className="sr-only" role="status">
           {spoken}
         </p>
       ) : null}

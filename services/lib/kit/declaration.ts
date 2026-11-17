@@ -1,5 +1,7 @@
 import type { AcademorixPermission } from "@academorix/iam";
 
+import type { ActionMeta } from "./action-meta";
+
 /*
  * The types of `service.declaration.ts` (docs/plans/encore-generator-study-2026-11.md). One
  * `defineService({...})` per service; the compiler checks it while editing, tools/scripts/
@@ -116,6 +118,16 @@ interface EndpointBase {
   /** Where each named type of `request` and `response` comes from. */
   typeImports: readonly TypeImport[];
   handler: ExportRef;
+  /**
+   * What the endpoint says about itself beyond the HTTP shape (action-meta.ts), literals only. The
+   * wrapper acts on it only when it asks, in this order after the permission check: `app` (not
+   * null) -> `await assertApp("<app>", () => tenancy.academyPlan())`; `input` ->
+   * `validateInput(<input.export>, req)` (the request is not null); and, on a write that audits,
+   * `live: true` (with `resource`) -> one record-changed notice per `ActionResult.live` entry after
+   * the audit line. On a read only `app` and `input` are written, and `live` is refused. The rest
+   * of the object feeds the catalogue.
+   */
+  meta?: ActionMeta;
 }
 
 /** A read: `(ctx, req?) => Promise<Res>`. No idempotency, no audit. */

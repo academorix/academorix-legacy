@@ -1,5 +1,6 @@
 import type { OperatorTenant } from "@academorix/api";
 import { ListScreen } from "@/components/list-screen";
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useOperatorSubscriptions,
@@ -8,15 +9,7 @@ import {
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -327,54 +320,40 @@ function SuspendDialog({
     change.mutate({ id: academy.id, suspend, reason: reason.trim() }, { onSuccess: close });
   };
   return (
-    <AlertDialog.Backdrop isOpen={!!academy} onOpenChange={(open) => (open ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[460px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={suspend ? "danger" : "accent"} />
-            <AlertDialog.Heading>
-              {t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
-                name: academy?.name ?? "",
-              })}
-            </AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">
-              {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
-            </p>
-            <TextField
-              className="w-full"
-              isInvalid={tried && missing}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
-            </TextField>
-            {change.isError ? (
-              <p className="text-sm text-danger" role="alert">
-                {t("ops.state.error")}
-              </p>
-            ) : null}
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isPending={change.isPending}
-              variant={suspend ? "danger" : "primary"}
-              onPress={confirm}
-            >
-              {t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+      danger={suspend}
+      isOpen={!!academy}
+      isPending={change.isPending}
+      maxWidth="sm:max-w-[460px]"
+      title={t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
+        name: academy?.name ?? "",
+      })}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      <p className="text-sm text-muted">
+        {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
+      </p>
+      <TextField
+        className="w-full"
+        isInvalid={tried && missing}
+        isRequired
+        name="reason"
+        value={reason}
+        onChange={setReason}
+      >
+        <Label>{t("ops.tenants.reason")}</Label>
+        <TextArea className="w-full" maxLength={500} rows={3} />
+        <Description>{t("ops.tenants.reasonHint")}</Description>
+        <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
+      </TextField>
+      {change.isError ? (
+        <p className="text-sm text-danger" role="alert">
+          {t("ops.state.error")}
+        </p>
+      ) : null}
+    </OpsDialogFrame>
   );
 }

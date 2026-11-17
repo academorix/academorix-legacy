@@ -293,6 +293,7 @@ export function PlayerCardShell({
           <s />
         </div>
       </div>
+      {/* states: an invisible overlay; the card answers a hover with its tilt, focus has .pc-hit:focus-visible */}
       <button
         aria-describedby={srId}
         aria-label={label}

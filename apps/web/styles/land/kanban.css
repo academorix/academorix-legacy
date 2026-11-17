@@ -394,6 +394,15 @@
       color: var(--muted);
       font: 500 13px / 1 var(--font-sans);
     }
+    @media (hover: hover) {
+      .kb-tab:not(.is-on):hover {
+        color: var(--foreground);
+      }
+    }
+    .kb-tab:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
     .kb-tab.is-on {
       border-block-end-color: var(--foreground);
       color: var(--foreground);

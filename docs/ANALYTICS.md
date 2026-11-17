@@ -309,7 +309,7 @@ manager, front desk, coach, finance, medical; list strips built on all ten list 
 
 ## Existing endpoints today
 
-**`ReportsApi`** (`packages/academorix/api/src/reports.ts`, fixture `packages/academorix/api/src/fixtures/reports.ts`):
+**`ReportsApi`** (`packages/academorix/api/src/reports.ts`, fixture adapter in the generated fixture client, `packages/academorix/api/src/generated/fixture-client.ts`):
 `reportCatalog`, `attendanceAnalytics` (summary, previous, trend, groups, risk, table),
 `athleteAttendance` (summary, streaks, trend, risk, sessions), `runReport` (7 report keys),
 `exportReport` (CSV, audited), `savedReports` / `saveReport` / `removeSavedReport`,
@@ -341,7 +341,7 @@ announcement reads, goal settled dates) is listed below.
 
 ## Phase 2 — endpoints needed
 
-Status (2026-10-24): these endpoints exist on `services/insights/reports` (`analytics.ts`) and are mapped in `packages/academorix/api/src/http/routes-engage.ts`; the fixture adapter (`packages/academorix/api/src/fixtures/analytics.ts`) now serves only fixture mode and tests. The service reads the owning services through `/internal/reports/*`. The table keeps the design notes; payment attempts (2.20) and goal achieved / missed dates (2.20) are now captured; message read times, delivery outcomes, app sessions and announcement reads (2.20) are captured too and surface on `engagementStats`:
+Status (2026-10-24): these endpoints exist on `services/insights/reports` (`analytics.ts`) and are mapped in `packages/academorix/api/src/http/routes-engage.ts`; the fixture adapter (the generated fixture client, `packages/academorix/api/src/generated/fixture-client.ts`) now serves only fixture mode and tests. The service reads the owning services through `/internal/reports/*`. The table keeps the design notes; payment attempts (2.20) and goal achieved / missed dates (2.20) are now captured; message read times, delivery outcomes, app sessions and announcement reads (2.20) are captured too and surface on `engagementStats`:
 
 | Contract method (`AnalyticsApi`) | Proposed endpoint                                          | Reads from                                                                                                | Notes                                                                                                                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

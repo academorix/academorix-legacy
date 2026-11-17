@@ -4,10 +4,10 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
 /*
  * Support access (spec 046, row 20.19 "support & audit"): every active grant a member or academy
@@ -59,30 +59,21 @@ export function SupportScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.support.note")}
-        title={t("ops.support.title")}
+    <ListScreen
+      description={t("ops.support.note")}
+      emptyText={t("ops.support.empty")}
+      isEmpty={shown.length === 0}
+      query={q}
+      search={{ label: t("ops.support.search"), value: search, onChange: setSearch }}
+      title={t("ops.support.title")}
+    >
+      <OpsGrid<OperatorGrant>
+        aria-label={t("ops.support.title")}
+        columns={columns}
+        contentClassName="min-w-[820px]"
+        data={shown}
+        getRowId={(g) => g.id}
       />
-      <Toolbar>
-        <SearchBox label={t("ops.support.search")} value={search} onChange={setSearch} />
-      </Toolbar>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : shown.length === 0 ? (
-        <Empty>{t("ops.support.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorGrant>
-          aria-label={t("ops.support.title")}
-          columns={columns}
-          contentClassName="min-w-[820px]"
-          data={shown}
-          getRowId={(g) => g.id}
-        />
-      )}
-    </div>
+    </ListScreen>
   );
 }

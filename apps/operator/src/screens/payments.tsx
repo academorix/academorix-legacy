@@ -5,12 +5,13 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
+import { LoadError, Loading } from "@/ui";
 
 /** Each Connect state as a tone and an icon; the two grey states differ by icon, not colour. */
 const STATE_STYLE = {
@@ -112,31 +113,28 @@ export function PaymentsScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.pay.note")}
-        title={t("ops.pay.title")}
+    <ListScreen
+      description={t("ops.pay.note")}
+      emptyText={t("ops.pay.empty")}
+      isEmpty={shown.length === 0}
+      kpis={
+        <KpiTiles>
+          {tiles.map((x) => (
+            <KpiTile key={x.id} hint={x.hint} label={x.label} value={x.value} />
+          ))}
+        </KpiTiles>
+      }
+      query={q}
+      search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
+      title={t("ops.pay.title")}
+    >
+      <OpsGrid<OperatorPayments>
+        aria-label={t("ops.pay.title")}
+        columns={columns}
+        contentClassName="min-w-[960px]"
+        data={shown}
+        getRowId={(p) => p.tenantId}
       />
-      <KpiTiles>
-        {tiles.map((x) => (
-          <KpiTile key={x.id} hint={x.hint} label={x.label} value={x.value} />
-        ))}
-      </KpiTiles>
-      <Toolbar>
-        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
-      </Toolbar>
-      {shown.length === 0 ? (
-        <Empty>{t("ops.pay.empty")}</Empty>
-      ) : (
-        <OpsGrid<OperatorPayments>
-          aria-label={t("ops.pay.title")}
-          columns={columns}
-          contentClassName="min-w-[960px]"
-          data={shown}
-          getRowId={(p) => p.tenantId}
-        />
-      )}
-    </div>
+    </ListScreen>
   );
 }

@@ -264,24 +264,33 @@ const invalid = (message: string) =>
   coded.invalidArgument("facilities_hire_quote_invalid", message);
 
 /** The hirer's details, trimmed and checked. Personal data: never logged, audited or put in an error message. */
+/** Control characters, line breaks and the Unicode line separators: never in a name, an address or a line's text (slice 4 puts them in email headers and HTML). */
+function hasControl(text: string): boolean {
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    if (c < 32 || c === 127 || c === 0x2028 || c === 0x2029) return true;
+  }
+  return false;
+}
+
 function cleanHirer(input: HireQuoteInput) {
   const name = typeof input.hirerName === "string" ? input.hirerName.trim() : "";
-  if (!name || name.length > 120)
+  if (!name || name.length > 120 || hasControl(name))
     throw coded.invalidArgument(
       "facilities_hire_quote_hirer_invalid",
-      "give the hirer's name, 1 to 120 characters",
+      "give the hirer's name, 1 to 120 characters, with no line breaks",
     );
   const email = typeof input.hirerEmail === "string" ? input.hirerEmail.trim() : "";
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (email.length > 254 || hasControl(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw coded.invalidArgument(
       "facilities_hire_quote_hirer_invalid",
       "give the hirer's email address, like name@example.com",
     );
   const org = input.hirerOrganisation == null ? "" : String(input.hirerOrganisation).trim();
-  if (org.length > 120)
+  if (org.length > 120 || hasControl(org))
     throw coded.invalidArgument(
       "facilities_hire_quote_hirer_invalid",
-      "keep the organisation name under 120 characters",
+      "keep the organisation name under 120 characters, with no line breaks",
     );
   const phone = input.hirerPhone == null ? "" : String(input.hirerPhone).trim();
   if (phone && !/^\+?[0-9 ()\-.]{5,30}$/.test(phone))
@@ -307,10 +316,10 @@ function cleanFreeLines(raw: unknown): HireQuoteLineRecord[] {
     );
   return lines.map((l, i) => {
     const name = typeof l?.name === "string" ? l.name.trim() : "";
-    if (!name || name.length > LINE_NAME_MAX)
+    if (!name || name.length > LINE_NAME_MAX || hasControl(name))
       throw coded.invalidArgument(
         "facilities_hire_quote_lines_invalid",
-        `line ${i + 1} needs a name of 1 to ${LINE_NAME_MAX} characters`,
+        `line ${i + 1} needs a name of 1 to ${LINE_NAME_MAX} characters, with no line breaks`,
       );
     const q = l.quantity;
     if (

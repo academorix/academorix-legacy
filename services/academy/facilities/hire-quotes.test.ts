@@ -559,6 +559,15 @@ describe("hire income: quotes", () => {
       ["no hirer name", { hirerName: "   " }],
       ["bad email", { hirerEmail: "not-an-email" }],
       ["bad phone", { hirerPhone: "call me maybe" }],
+      // control characters and line breaks never get in (the text goes into email headers and HTML in slice 4)
+      ["line break in the name", { hirerName: "Rashid\r\nBcc: x@example.test" }],
+      ["control character in the name", { hirerName: "Rash\u0000id" }],
+      ["line break in the organisation", { hirerOrganisation: "Gulf\nLeague" }],
+      ["control character in the email", { hirerEmail: "a\u0007b@example.test" }],
+      [
+        "line separator in a line name",
+        { lines: [{ name: "A\u2028B", quantity: 1, unitMinor: 100 }] },
+      ],
       ["minors unanswered", { minorsTakePart: undefined }],
     ];
     for (const [what, over] of bad)

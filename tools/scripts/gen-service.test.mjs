@@ -3567,7 +3567,10 @@ describe("split format: names, keys and references", () => {
       "onboarding_run.finish_later",
     );
     assert.equal(keyFor("platform/forms", q("getDraft")), "draft.get");
-    assert.equal(Object.keys(KEY_FIXES).length, 5);
+    assert.equal(keyFor("platform/webhooks", q("listEndpoints")), "endpoint.list");
+    assert.equal(keyFor("care/documents", q("signatureRequests")), "signature_request.list");
+    assert.equal(keyFor("academy/front-desk", q("approvals")), "approval.list");
+    assert.equal(Object.keys(KEY_FIXES).length, 17);
   });
 
   test("lit prints what the reader reads: strings with line breaks, backticks, ${ and control characters", () => {

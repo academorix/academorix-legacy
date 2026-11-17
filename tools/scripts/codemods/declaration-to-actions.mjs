@@ -75,6 +75,19 @@ export const KEY_FIXES = {
   "platform/wallet:listPasses": "pass.list",
   "platform/verification:myCases": "case.list_mine",
   "platform/onboarding:finishOnboardingLater": "onboarding_run.finish_later",
+  // Plural readings that list a collection (lead's review of the rule's output, 17 Nov).
+  "platform/webhooks:listEndpoints": "endpoint.list",
+  "platform/webhooks:listDeliveries": "delivery.list",
+  "platform/webhooks:catalog": "catalog.list",
+  "coaching/wearables:wearableSessions": "wearable_session.list",
+  "coaching/wearables:teamLoad": "team_load.list",
+  "care/documents:documentQueue": "document_queue.list",
+  "care/documents:documentTemplates": "document_template.list",
+  "care/documents:documentTemplateVersions": "document_template_version.list",
+  "care/documents:signatureRequests": "signature_request.list",
+  "academy/front-desk:dayPassVenues": "day_pass_venue.list",
+  "academy/front-desk:dayPasses": "day_pass.list",
+  "academy/front-desk:approvals": "approval.list",
 };
 
 export const keyFor = (id, e) => KEY_FIXES[`${id}:${e.name}`] ?? proposeKey(e.name, e.kind);

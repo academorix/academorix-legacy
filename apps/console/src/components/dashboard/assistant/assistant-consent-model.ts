@@ -1,0 +1,49 @@
+import type { AiPermissionPreset } from "@academorix/domain";
+
+/*
+ * The Assistant's first-open choice (R1-09, decision 6). Pure rules, so "asked once" is tested
+ * without a browser.
+ *
+ * The choice is the person's `ai.permissions` preset: the server reads it on every turn and only
+ * ever narrows what the academy's ceiling and the person's role allow (services/insights/
+ * assistant/permissions.ts, `aiPermissionsFor`). The answer is recorded on the server too, in the
+ * user-scope setting `ai.consent.answeredAt`, so the question is asked once per person on every
+ * device and survives a reload.
+ */
+
+export const CONSENT_KEY = "ai.consent.answeredAt" as const;
+
+/** The three answers, in the order they are offered. `ask_first` is "Read and act". */
+export const CONSENT_CHOICES: readonly AiPermissionPreset[] = ["read_only", "ask_first", "custom"];
+
+export type ConsentGate =
+  /** Nothing to ask (AI is off or not for this person, or the server does not enforce choices). */
+  | "skip"
+  /** The server's answer has not arrived: show nothing that could flash the question. */
+  | "loading"
+  /** The server's answer failed: do not guess, do not skip. */
+  | "error"
+  /** Ask the question. */
+  | "ask"
+  /** Already answered: show the chat. */
+  | "answered";
+
+export interface ConsentInput {
+  /** `features.permissions`: the server enforces the person's preset. */
+  enforced: boolean | undefined;
+  /** AI is off for the academy, or not for this role. */
+  unavailable: boolean;
+  pending: boolean;
+  failed: boolean;
+  /** The stored `ai.consent.answeredAt`. */
+  answeredAt: unknown;
+}
+
+export function consentGate(i: ConsentInput): ConsentGate {
+  if (i.unavailable) return "skip";
+  if (i.enforced === undefined) return "loading";
+  if (!i.enforced) return "skip";
+  if (i.failed) return "error";
+  if (i.pending) return "loading";
+  return typeof i.answeredAt === "string" && i.answeredAt !== "" ? "answered" : "ask";
+}

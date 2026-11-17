@@ -58,12 +58,20 @@ import { TextShimmer } from "@heroui-pro/react/text-shimmer";
 import { Button, Chip, TextArea } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
-import { useNavigate } from "react-router";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
+import { Link, useNavigate } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiNotForRole } from "@/components/platform/ai-not-for-role";
 import { AiStatus } from "@/components/platform/ai-status";
+import { ErrorState } from "@/components/platform/error-state";
 import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
 import {
@@ -79,11 +87,13 @@ import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
+import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
 import { ApprovalCard } from "./approval-card";
 import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
 import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
+import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/registry";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
@@ -179,13 +189,39 @@ function writeSaved(s: Saved) {
   }
 }
 
+/** The old shell's frame: the panel as a drawer over the page (`OverlaySheet`). */
 export function AssistantPanel() {
+  return <AssistantSurface variant="sheet" />;
+}
+
+/**
+ * The new shell's frame (R1-09): the same body inside the panel slot (`AssistantRegistrar`
+ * registers it). The slot supplies the title and the close button, the page stays visible and
+ * pushed aside, and the first-open choice is asked here.
+ */
+export function AssistantDocked() {
+  return <AssistantSurface variant="slot" />;
+}
+
+/** No page context: what a removed "Looking at" chip sends (a neutral route, no record). */
+const NO_CONTEXT = { route: "/", kind: null, recordId: null, label: null } as const;
+
+/** A request opened the panel already handled (the body remounts each time the slot opens). */
+let handledRequestAt = 0;
+
+function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
+  const docked = variant === "slot";
   const t = useT();
   const { formatLocale, locale } = useI18n();
   const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
   const navigate = useNavigate();
-  const ctx = useCurrentAssistantContext();
+  const pageContext = useCurrentAssistantContext();
+  // "Looking at" can be removed: the next question then carries no page context. A new page or
+  // record brings the chip back.
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => setStopped(false), [pageContext.route, pageContext.kind, pageContext.recordId]);
+  const ctx = stopped ? NO_CONTEXT : pageContext;
   const api = useApi();
   const qc = useQueryClient();
   const settings = useAiSettings(isOpen);
@@ -194,6 +230,22 @@ export function AssistantPanel() {
   const webOn = availability.data?.features?.webSearch === true;
   /** Medical / safeguarding staff (and under-18 athletes): the server says AI is not for them. */
   const notForRole = aiNotForRole(availability.data);
+  // The first-open choice is asked in the docked panel only, and only while the server enforces
+  // a person's choice (`ai.permissions`) and AI can answer this person at all.
+  const consent = useAssistantConsent({
+    enforced: !docked
+      ? false
+      : availability.isError
+        ? false
+        : availability.data
+          ? availability.data.available === false
+            ? false
+            : availability.data.features?.permissions
+          : undefined,
+    unavailable:
+      notForRole || availability.data?.available === false || settings.data?.enabled === false,
+  });
+  const choosing = docked && consent.gate !== "skip" && consent.gate !== "answered";
   const [web, setWeb] = useState(false);
   /** ADR 0037: the screen's UI actions go with a question only while `ai.uiTools` is on. */
   const uiOn = availability.data?.features?.uiTools === true;
@@ -377,7 +429,8 @@ export function AssistantPanel() {
 
   const ask = (text: string) => {
     const question = text.trim();
-    if (!question || busy) return;
+    // Not before the first-open choice is made (the docked panel asks it first).
+    if (!question || busy || choosing) return;
     setDraft("");
     // The caller's own history of typed prompts ("Recent requests").
     void api
@@ -512,20 +565,22 @@ export function AssistantPanel() {
 
   /** Open an app screen from an answer block (the drawer closes so the screen shows). */
   const openScreen = (href: string) => {
-    close();
+    // The docked panel stays open beside the page; the drawer closes so the screen shows.
+    if (!docked) close();
     void navigate(href);
   };
 
   const focusComposer = () =>
     panelRef.current
-      ?.closest('[role="dialog"]')
+      ?.closest('[role="dialog"], [data-assistant-root]')
       ?.querySelector<HTMLTextAreaElement>('[data-testid="assistant-input"]')
       ?.focus();
 
   // A "✨ Summarise" chip (or ⌘J) opened us: prefill, or send the chip's prompt.
   useEffect(() => {
-    if (!request) return;
-    if (request.prompt && request.send) ask(request.prompt);
+    if (!request || request.at <= handledRequestAt) return;
+    handledRequestAt = request.at;
+    if (request.prompt && request.send && !choosing) ask(request.prompt);
     else if (request.prompt) setDraft(request.prompt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.at]);
@@ -554,9 +609,322 @@ export function AssistantPanel() {
   const lastId = turns.at(-1)?.id ?? null;
   // The switch, provider and limit live in Settings → AI; the drawer only chats.
   const openAiSettings = () => {
-    close();
+    if (!docked) close();
     void navigate("/settings/ai");
   };
+  /** Custom was chosen: the area-by-area switches (the gear's drawer), else the settings page. */
+  const openCustom = () => {
+    if (availability.data?.features?.settings)
+      window.dispatchEvent(new Event(OPEN_SIDEKICK_SETTINGS_EVENT));
+    else openAiSettings();
+  };
+
+  const threadRow =
+    threadId && threadTitle ? (
+      <div className="mt-1">
+        <ThreadTitle key={threadId} title={threadTitle} onDelete={remove} onRename={rename} />
+      </div>
+    ) : null;
+  const conversationControls = (
+    <>
+      {turns.length || savedThreads.length || threadId ? (
+        <ConversationsMenu
+          currentId={threadId}
+          threads={savedThreads}
+          onNew={newChat}
+          onOpen={pickThread}
+        />
+      ) : null}
+      {availability.data?.features?.settings ? (
+        // The Sidekick settings (`ai.sidekick.settings`): a drawer stacked over the panel.
+        <SidekickSettingsGear onOpenThread={pickThread} />
+      ) : null}
+    </>
+  );
+  const conversation = (
+    <ChatConversation className="min-h-0 flex-1">
+      <ChatConversation.Content className="flex-col gap-6 px-4 py-4">
+        {ai && !ai.enabled ? (
+          <section
+            aria-labelledby="ai-off-title"
+            className="space-y-2 rounded-surface bg-surface-secondary px-4 py-3"
+            data-testid="ai-off"
+          >
+            <h3 className="type-small font-semibold" id="ai-off-title">
+              {t("console.assistant.settings.off")}
+            </h3>
+            {ai.canManage ? (
+              <Button className="min-h-11 sm:min-h-8" size="sm" onPress={openAiSettings}>
+                {t("console.assistant.settings.open")}
+              </Button>
+            ) : (
+              <p className="type-small text-muted">{t("console.assistant.settings.askAdmin")}</p>
+            )}
+          </section>
+        ) : null}
+
+        {/* Quick drafts for the record on screen. */}
+        <section aria-labelledby="assistant-actions" className="space-y-2">
+          <h3 className="type-label text-muted" id="assistant-actions">
+            {t("console.assistant.actions")}
+          </h3>
+          <div className="flex flex-col gap-2">
+            {actions.map((a) => (
+              <ChatTool
+                key={a.capability}
+                active={false}
+                data-testid={`assistant-action-${a.capability}`}
+                state="input-available"
+                toolName={a.title}
+              >
+                <ChatTool.Trigger>
+                  <ChatTool.StatusIcon>
+                    <AiMark size={16} />
+                  </ChatTool.StatusIcon>
+                  <span className="min-w-0 flex-1 truncate text-start font-medium">{a.title}</span>
+                </ChatTool.Trigger>
+                <ChatTool.Content>
+                  <div className="space-y-2 pb-1">
+                    <p className="type-small text-muted">{a.detail}</p>
+                    <Button
+                      className="min-h-11 sm:min-h-8"
+                      isDisabled={ai?.enabled === false}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => runAction(a, a.title)}
+                    >
+                      {t("console.assistant.action.run")}
+                    </Button>
+                  </div>
+                </ChatTool.Content>
+              </ChatTool>
+            ))}
+          </div>
+        </section>
+
+        {recent.data?.length ? (
+          <section aria-labelledby="assistant-recent" className="space-y-2">
+            <h3 className="type-label text-muted" id="assistant-recent">
+              {t("console.assistant.recent")}
+            </h3>
+            <ChatListView
+              aria-label={t("console.assistant.recent")}
+              density="compact"
+              items={recent.data}
+              onAction={(key) => {
+                const r = recent.data.find((x) => x.id === key);
+                if (!r) return;
+                setDraft(r.prompt);
+                focusComposer();
+              }}
+            >
+              {(r: AssistantSavedRequest) => (
+                <ChatListView.Item id={r.id} textValue={r.prompt}>
+                  <ChatListView.ItemContent>
+                    <ChatListView.Icon>
+                      <ClockArrowRotateLeft aria-hidden />
+                    </ChatListView.Icon>
+                    <ChatListView.Text>
+                      <ChatListView.Title>{r.prompt}</ChatListView.Title>
+                      <ChatListView.Preview>
+                        {t("console.assistant.recentHint")}
+                      </ChatListView.Preview>
+                    </ChatListView.Text>
+                    <ChatListView.Meta>
+                      {new Intl.DateTimeFormat(formatLocale, {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      }).format(new Date(r.savedAt))}
+                    </ChatListView.Meta>
+                  </ChatListView.ItemContent>
+                </ChatListView.Item>
+              )}
+            </ChatListView>
+          </section>
+        ) : null}
+
+        {/* Suggestions sit nearest the composer; with a thread they move above it. */}
+        {turns.length === 0 && !opening ? <Suggestions prompts={prompts} onPick={ask} /> : null}
+
+        {opening ? (
+          <div className="flex items-center gap-2 type-small" role="status">
+            <TextShimmer className="text-muted">
+              {t("console.assistant.threads.loading")}
+            </TextShimmer>
+            <ChatLoader.Dots aria-hidden />
+          </div>
+        ) : null}
+
+        {turns.length && !opening ? (
+          <ol
+            aria-label={t("console.assistant.thread")}
+            aria-live="polite"
+            className="flex flex-col gap-6"
+          >
+            {turns.map((turn) => (
+              <li key={turn.id} className="flex flex-col gap-4">
+                <ChatMessage.User>
+                  <ChatMessage.Bubble>
+                    <ChatMessage.Content>
+                      {turn.promptRefused ? (
+                        <span className="text-muted italic">
+                          {t("console.assistant.threads.refused")}
+                        </span>
+                      ) : (
+                        turn.prompt
+                      )}
+                      {turn.web ? (
+                        <Chip className="mt-1 flex w-fit" size="sm" variant="soft">
+                          {t("console.assistant.web.asked")}
+                        </Chip>
+                      ) : null}
+                    </ChatMessage.Content>
+                  </ChatMessage.Bubble>
+                </ChatMessage.User>
+                <ChatMessage.Assistant data-testid="assistant-reply">
+                  <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
+                  <ChatMessage.Body className="min-w-0">
+                    <Reply
+                      canManage={!!ai?.canManage}
+                      canRerun={!busy}
+                      isLast={turn.id === lastId}
+                      turn={turn}
+                      onAnswer={(a, label) => answerAsk(turn, a, label)}
+                      onApproval={(press) => pressApproval(turn, press)}
+                      onApprovalEdit={() => editApproval(turn)}
+                      onCopy={(s) => void copy(s)}
+                      onEdit={(s) => patch(turn.id, { text: s })}
+                      onOpen={openScreen}
+                      onRate={(v) => rate(turn, v)}
+                      onRerun={() => rerun(turn)}
+                      onUndo={(uiId) => undoUi(turn.id, uiId)}
+                    />
+                  </ChatMessage.Body>
+                </ChatMessage.Assistant>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </ChatConversation.Content>
+      <ChatConversation.ScrollAnchor />
+    </ChatConversation>
+  );
+  const footerContent = (
+    <>
+      {notForRole ? <AiNotForRole className="py-2" /> : null}
+      {turns.length && !notForRole ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
+      {notForRole ? null : (
+        <PromptInput
+          className="w-full"
+          size="sm"
+          status={busy ? "streaming" : "ready"}
+          value={draft}
+          onStop={stop}
+          onSubmit={() => ask(draft)}
+          onValueChange={setDraft}
+        >
+          <PromptInput.Shell>
+            <PromptInput.Content>
+              <PromptInput.TextArea
+                aria-label={t("console.assistant.input")}
+                data-testid="assistant-input"
+                placeholder={t("console.assistant.placeholder")}
+              />
+            </PromptInput.Content>
+            <PromptInput.Toolbar>
+              {webOn ? (
+                <PromptInput.ToolbarStart>
+                  <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                </PromptInput.ToolbarStart>
+              ) : null}
+              <PromptInput.ToolbarEnd>
+                <PromptInput.Send
+                  aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+                />
+              </PromptInput.ToolbarEnd>
+            </PromptInput.Toolbar>
+          </PromptInput.Shell>
+          <PromptInput.Footer>
+            {webOn && web ? (
+              <span className="block" data-testid="assistant-web-hint">
+                {t("console.assistant.web.hint")}
+              </span>
+            ) : null}
+            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+            <span className="block font-medium text-foreground">
+              {t("console.assistant.freeTextGuard")}
+            </span>
+            {t("console.assistant.footer")}
+          </PromptInput.Footer>
+        </PromptInput>
+      )}
+    </>
+  );
+  /** The docked panel's body before the chat: the choice, or why there is no chat yet. */
+  let gateView: ReactNode = null;
+  if (choosing) {
+    if (consent.gate === "ask") gateView = <AssistantConsent onCustom={openCustom} />;
+    else if (consent.gate === "error")
+      gateView = (
+        <div className="px-4 py-4">
+          <ErrorState compact error={consent.error} onRetry={consent.retry} />
+        </div>
+      );
+    else
+      gateView = (
+        <div className="flex items-center gap-2 px-4 py-5 type-small" role="status">
+          <TextShimmer className="text-muted">{t("console.assistant.consent.loading")}</TextShimmer>
+          <ChatLoader.Dots aria-hidden />
+        </div>
+      );
+  }
+
+  if (docked)
+    return (
+      <div
+        ref={panelRef}
+        className="flex h-full min-h-0 flex-col"
+        data-assistant-root=""
+        data-testid="assistant-docked"
+      >
+        <div className="flex shrink-0 flex-col gap-1.5 border-b border-separator px-4 py-2">
+          <div className="flex items-center gap-1.5">
+            <Chip size="sm" variant="soft">
+              {t("console.assistant.aiLabel")}
+            </Chip>
+            <span className="flex-1" />
+            {choosing ? null : conversationControls}
+          </div>
+          <LookingAt
+            label={here}
+            kind={pageContext.kind}
+            stopped={stopped}
+            onRestore={() => setStopped(false)}
+            onStop={() => setStopped(true)}
+          />
+          <p className="type-small m-0 text-muted" data-testid="assistant-cannot-see">
+            {t("console.assistant.cannotSee")}
+          </p>
+          {choosing ? null : threadRow}
+        </div>
+        {choosing ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">{gateView}</div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{conversation}</div>
+        )}
+        {choosing ? null : (
+          <div className="flex shrink-0 flex-col items-stretch gap-2 border-t border-separator px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {footerContent}
+            <Link
+              className="type-small w-fit text-accent underline-offset-2 hover:underline"
+              to="/settings/ai"
+            >
+              {t("console.assistant.settings.open")}
+            </Link>
+          </div>
+        )}
+      </div>
+    );
 
   return (
     <OverlaySheet
@@ -584,24 +952,9 @@ export function AssistantPanel() {
               </span>
             ) : null}
           </div>
-          {threadId && threadTitle ? (
-            <div className="mt-1">
-              <ThreadTitle key={threadId} title={threadTitle} onDelete={remove} onRename={rename} />
-            </div>
-          ) : null}
+          {threadRow}
         </div>
-        {turns.length || savedThreads.length || threadId ? (
-          <ConversationsMenu
-            currentId={threadId}
-            threads={savedThreads}
-            onNew={newChat}
-            onOpen={pickThread}
-          />
-        ) : null}
-        {availability.data?.features?.settings ? (
-          // The Sidekick settings (`ai.sidekick.settings`): a drawer stacked over the panel.
-          <SidekickSettingsGear onOpenThread={pickThread} />
-        ) : null}
+        {conversationControls}
         <Button
           isIconOnly
           aria-label={t(wide ? "console.assistant.narrow" : "console.assistant.widen")}
@@ -630,228 +983,11 @@ export function AssistantPanel() {
       </Sheet.Header>
 
       <Sheet.Body className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
-        <ChatConversation className="min-h-0 flex-1">
-          <ChatConversation.Content className="flex-col gap-6 px-4 py-4">
-            {ai && !ai.enabled ? (
-              <section
-                aria-labelledby="ai-off-title"
-                className="space-y-2 rounded-surface bg-surface-secondary px-4 py-3"
-                data-testid="ai-off"
-              >
-                <h3 className="type-small font-semibold" id="ai-off-title">
-                  {t("console.assistant.settings.off")}
-                </h3>
-                {ai.canManage ? (
-                  <Button className="min-h-11 sm:min-h-8" size="sm" onPress={openAiSettings}>
-                    {t("console.assistant.settings.open")}
-                  </Button>
-                ) : (
-                  <p className="type-small text-muted">
-                    {t("console.assistant.settings.askAdmin")}
-                  </p>
-                )}
-              </section>
-            ) : null}
-
-            {/* Quick drafts for the record on screen. */}
-            <section aria-labelledby="assistant-actions" className="space-y-2">
-              <h3 className="type-label text-muted" id="assistant-actions">
-                {t("console.assistant.actions")}
-              </h3>
-              <div className="flex flex-col gap-2">
-                {actions.map((a) => (
-                  <ChatTool
-                    key={a.capability}
-                    active={false}
-                    data-testid={`assistant-action-${a.capability}`}
-                    state="input-available"
-                    toolName={a.title}
-                  >
-                    <ChatTool.Trigger>
-                      <ChatTool.StatusIcon>
-                        <AiMark size={16} />
-                      </ChatTool.StatusIcon>
-                      <span className="min-w-0 flex-1 truncate text-start font-medium">
-                        {a.title}
-                      </span>
-                    </ChatTool.Trigger>
-                    <ChatTool.Content>
-                      <div className="space-y-2 pb-1">
-                        <p className="type-small text-muted">{a.detail}</p>
-                        <Button
-                          className="min-h-11 sm:min-h-8"
-                          isDisabled={ai?.enabled === false}
-                          size="sm"
-                          variant="secondary"
-                          onPress={() => runAction(a, a.title)}
-                        >
-                          {t("console.assistant.action.run")}
-                        </Button>
-                      </div>
-                    </ChatTool.Content>
-                  </ChatTool>
-                ))}
-              </div>
-            </section>
-
-            {recent.data?.length ? (
-              <section aria-labelledby="assistant-recent" className="space-y-2">
-                <h3 className="type-label text-muted" id="assistant-recent">
-                  {t("console.assistant.recent")}
-                </h3>
-                <ChatListView
-                  aria-label={t("console.assistant.recent")}
-                  density="compact"
-                  items={recent.data}
-                  onAction={(key) => {
-                    const r = recent.data.find((x) => x.id === key);
-                    if (!r) return;
-                    setDraft(r.prompt);
-                    focusComposer();
-                  }}
-                >
-                  {(r: AssistantSavedRequest) => (
-                    <ChatListView.Item id={r.id} textValue={r.prompt}>
-                      <ChatListView.ItemContent>
-                        <ChatListView.Icon>
-                          <ClockArrowRotateLeft aria-hidden />
-                        </ChatListView.Icon>
-                        <ChatListView.Text>
-                          <ChatListView.Title>{r.prompt}</ChatListView.Title>
-                          <ChatListView.Preview>
-                            {t("console.assistant.recentHint")}
-                          </ChatListView.Preview>
-                        </ChatListView.Text>
-                        <ChatListView.Meta>
-                          {new Intl.DateTimeFormat(formatLocale, {
-                            hour: "numeric",
-                            minute: "2-digit",
-                          }).format(new Date(r.savedAt))}
-                        </ChatListView.Meta>
-                      </ChatListView.ItemContent>
-                    </ChatListView.Item>
-                  )}
-                </ChatListView>
-              </section>
-            ) : null}
-
-            {/* Suggestions sit nearest the composer; with a thread they move above it. */}
-            {turns.length === 0 && !opening ? <Suggestions prompts={prompts} onPick={ask} /> : null}
-
-            {opening ? (
-              <div className="flex items-center gap-2 type-small" role="status">
-                <TextShimmer className="text-muted">
-                  {t("console.assistant.threads.loading")}
-                </TextShimmer>
-                <ChatLoader.Dots aria-hidden />
-              </div>
-            ) : null}
-
-            {turns.length && !opening ? (
-              <ol
-                aria-label={t("console.assistant.thread")}
-                aria-live="polite"
-                className="flex flex-col gap-6"
-              >
-                {turns.map((turn) => (
-                  <li key={turn.id} className="flex flex-col gap-4">
-                    <ChatMessage.User>
-                      <ChatMessage.Bubble>
-                        <ChatMessage.Content>
-                          {turn.promptRefused ? (
-                            <span className="text-muted italic">
-                              {t("console.assistant.threads.refused")}
-                            </span>
-                          ) : (
-                            turn.prompt
-                          )}
-                          {turn.web ? (
-                            <Chip className="mt-1 flex w-fit" size="sm" variant="soft">
-                              {t("console.assistant.web.asked")}
-                            </Chip>
-                          ) : null}
-                        </ChatMessage.Content>
-                      </ChatMessage.Bubble>
-                    </ChatMessage.User>
-                    <ChatMessage.Assistant data-testid="assistant-reply">
-                      <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
-                      <ChatMessage.Body className="min-w-0">
-                        <Reply
-                          canManage={!!ai?.canManage}
-                          canRerun={!busy}
-                          isLast={turn.id === lastId}
-                          turn={turn}
-                          onAnswer={(a, label) => answerAsk(turn, a, label)}
-                          onApproval={(press) => pressApproval(turn, press)}
-                          onApprovalEdit={() => editApproval(turn)}
-                          onCopy={(s) => void copy(s)}
-                          onEdit={(s) => patch(turn.id, { text: s })}
-                          onOpen={openScreen}
-                          onRate={(v) => rate(turn, v)}
-                          onRerun={() => rerun(turn)}
-                          onUndo={(uiId) => undoUi(turn.id, uiId)}
-                        />
-                      </ChatMessage.Body>
-                    </ChatMessage.Assistant>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </ChatConversation.Content>
-          <ChatConversation.ScrollAnchor />
-        </ChatConversation>
+        {conversation}
       </Sheet.Body>
 
       <Sheet.Footer className="flex-col items-stretch gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {notForRole ? <AiNotForRole className="py-2" /> : null}
-        {turns.length && !notForRole ? (
-          <Suggestions compact prompts={prompts} onPick={ask} />
-        ) : null}
-        {notForRole ? null : (
-          <PromptInput
-            className="w-full"
-            size="sm"
-            status={busy ? "streaming" : "ready"}
-            value={draft}
-            onStop={stop}
-            onSubmit={() => ask(draft)}
-            onValueChange={setDraft}
-          >
-            <PromptInput.Shell>
-              <PromptInput.Content>
-                <PromptInput.TextArea
-                  aria-label={t("console.assistant.input")}
-                  data-testid="assistant-input"
-                  placeholder={t("console.assistant.placeholder")}
-                />
-              </PromptInput.Content>
-              <PromptInput.Toolbar>
-                {webOn ? (
-                  <PromptInput.ToolbarStart>
-                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
-                  </PromptInput.ToolbarStart>
-                ) : null}
-                <PromptInput.ToolbarEnd>
-                  <PromptInput.Send
-                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
-                  />
-                </PromptInput.ToolbarEnd>
-              </PromptInput.Toolbar>
-            </PromptInput.Shell>
-            <PromptInput.Footer>
-              {webOn && web ? (
-                <span className="block" data-testid="assistant-web-hint">
-                  {t("console.assistant.web.hint")}
-                </span>
-              ) : null}
-              {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-              <span className="block font-medium text-foreground">
-                {t("console.assistant.freeTextGuard")}
-              </span>
-              {t("console.assistant.footer")}
-            </PromptInput.Footer>
-          </PromptInput>
-        )}
+        {footerContent}
       </Sheet.Footer>
     </OverlaySheet>
   );
@@ -1182,6 +1318,61 @@ function Suggestions({
         ))}
       </PromptSuggestion.Items>
     </PromptSuggestion>
+  );
+}
+
+/**
+ * The docked panel's "Looking at" chip: the page's record, from the context registry, with a
+ * button that removes it (the next question then carries no page context). Removed, it says so
+ * and offers to look again. A page with no record (and the medical and safeguarding pages, which
+ * the registry never gives a record) shows nothing: there is nothing it is looking at.
+ */
+function LookingAt({
+  label,
+  kind,
+  stopped,
+  onStop,
+  onRestore,
+}: {
+  label: string | null;
+  kind: string | null;
+  stopped: boolean;
+  onStop: () => void;
+  onRestore: () => void;
+}) {
+  const t = useT();
+  if (stopped)
+    return (
+      <div className="flex flex-wrap items-center gap-1.5" data-testid="assistant-context-off">
+        <span className="type-small text-muted">{t("console.assistant.lookingAt.off")}</span>
+        <Button className="min-h-8" size="sm" variant="ghost" onPress={onRestore}>
+          {t("console.assistant.lookingAt.restore")}
+        </Button>
+      </div>
+    );
+  if (!label) return null;
+  return (
+    <div
+      className="flex min-w-0 items-center gap-1.5"
+      data-testid="assistant-context"
+      role="group"
+      aria-label={t("console.assistant.lookingAt")}
+    >
+      <span className="type-small shrink-0 text-muted">{t("console.assistant.lookingAt")}</span>
+      <span className="min-w-0">
+        <ContextSource kind={kind} label={label} />
+      </span>
+      <Button
+        isIconOnly
+        aria-label={t("console.assistant.lookingAt.remove", { label })}
+        className="size-8 shrink-0"
+        size="sm"
+        variant="ghost"
+        onPress={onStop}
+      >
+        <Xmark aria-hidden className="size-3.5" />
+      </Button>
+    </div>
   );
 }
 

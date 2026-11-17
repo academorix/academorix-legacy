@@ -6,10 +6,11 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1jix4ay";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1b14ajq";
 
 export type SettingKey =
   | "ai.academy.features"
+  | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
   | "ai.enabled"
@@ -325,6 +326,7 @@ export type SettingKey =
 
 export interface SettingValues {
   "ai.academy.features": unknown;
+  "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
   "ai.enabled": boolean;
@@ -699,6 +701,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "academy",
     "order": 8,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.consent.answeredAt": {
+    "key": "ai.consent.answeredAt",
+    "module": "assistant",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.consent.answeredAt",
+    "description": "setting.ai.consent.answeredAt.description",
+    "keywords": [
+      "ai",
+      "consent",
+      "first open",
+      "choice"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 9,
     "control": "custom",
     "customPage": "sidekick",
     "options": [],
@@ -12718,7 +12755,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.dictation",
           "ai.hints.suggest",
           "ai.hints.state",
-          "ai.permissions"
+          "ai.permissions",
+          "ai.consent.answeredAt"
         ]
       }
     ]
@@ -13583,6 +13621,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.timezone",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.consent.answeredAt",
+  "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
   "setting.ai.credits.memberCap.description",
   "setting.ai.dictation",

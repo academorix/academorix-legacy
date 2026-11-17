@@ -1,9 +1,9 @@
 import { AppLayout } from "@heroui-pro/react/app-layout";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AvatarDefs } from "@/components/dashboard/role-avatar";
-import { useAssistant } from "@/components/dashboard/assistant";
+import { AssistantRegistrar, useAssistant } from "@/components/dashboard/assistant";
 import { DesktopMenuSync } from "@/components/dashboard/desktop-menu-lazy";
 import {
   ShellLayoutProvider,
@@ -32,14 +32,6 @@ import { StripHost } from "./strip-host";
 import { ShellV2Provider } from "../page-info/shell-v2";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { TopBar } from "./top-bar";
-
-// The assistant's own panel loads on first open (bundle budget), as in the old shell, until it
-// renders inside the panel slot (`registerPanel("assistant", …)`).
-const AssistantPanel = lazy(() =>
-  import("@/components/dashboard/assistant/assistant-panel").then((m) => ({
-    default: m.AssistantPanel,
-  })),
-);
 
 /**
  * The new console frame (R1-04, R1-05), chosen in app/root.tsx by the `console.shell.v2` flag and
@@ -81,8 +73,6 @@ function Frame({ children }: { children: ReactNode }) {
   }, []);
 
   const assistant = useAssistant();
-  const [assistantMounted, setAssistantMounted] = useState(false);
-  if (assistant.isOpen && !assistantMounted) setAssistantMounted(true);
   // ?assistant=… (old /ai/* links redirect here): open the assistant, then drop the param.
   const [params, setParams] = useSearchParams();
   const wanted = params.get("assistant");
@@ -112,6 +102,8 @@ function Frame({ children }: { children: ReactNode }) {
         <StoryProvider>
           <ShellLayoutProvider value={layout}>
             <ActivityRegistrar />
+            {/* The Assistant renders in the panel slot (R1-09); its body loads on first open. */}
+            <AssistantRegistrar />
             <AppLayout
               // The panel slot is 400 px (AppLayout's aside defaults to 320).
               aside={<PanelSlot />}
@@ -161,11 +153,6 @@ function Frame({ children }: { children: ReactNode }) {
               {/* The tour, with its one set of controls (Back, Skip, Next), from the first visit. */}
               <WelcomeTour />
               <CommandCenter isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
-              {assistantMounted ? (
-                <Suspense fallback={null}>
-                  <AssistantPanel />
-                </Suspense>
-              ) : null}
             </AppLayout>
           </ShellLayoutProvider>
         </StoryProvider>

@@ -7728,6 +7728,7 @@
   "console.video.events.error.spotBoth": "Click the plan, or leave the spot empty.",
   "console.video.events.field.spot": "Where on the pitch",
   "console.video.events.filter": "Show one kind of event",
+  "console.video.events.filterAll": "All",
   "console.video.events.finding": "Finding events. They appear here when the analysis is done.",
   "console.video.events.markLabel": "{kind} at {time}",
   "console.video.events.marks": "Events along the video",

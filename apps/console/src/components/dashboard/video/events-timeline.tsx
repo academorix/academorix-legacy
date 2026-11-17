@@ -28,6 +28,7 @@ import { seekVideo, useVideoTime } from "@/lib/video-seek";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { SelectField } from "../pickers/select-field";
+import { ViewSegment } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   checkDraft,
@@ -378,23 +379,16 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
       ) : null}
 
       {counts.length ? (
-        <div
-          aria-label={t("console.video.events.filter")}
-          className="mb-3 flex flex-wrap items-center gap-2"
-          role="group"
-        >
-          {counts.map((c) => (
-            <Button
-              key={c.kind}
-              aria-pressed={filter === c.kind}
-              size="sm"
-              variant={filter === c.kind ? "primary" : "secondary"}
-              onPress={() => setFilter(filter === c.kind ? null : c.kind)}
-            >
-              {`${kindLabel(c.kind)} · ${c.count}`}
-            </Button>
-          ))}
-        </div>
+        <ViewSegment
+          ariaLabel={t("console.video.events.filter")}
+          className="mb-3"
+          options={[
+            { id: "all", label: t("console.video.events.filterAll") },
+            ...counts.map((c) => ({ id: c.kind, label: `${kindLabel(c.kind)} · ${c.count}` })),
+          ]}
+          value={filter ?? "all"}
+          onChange={(v) => setFilter(v === "all" ? null : (v as Kind))}
+        />
       ) : null}
 
       {picked ? (

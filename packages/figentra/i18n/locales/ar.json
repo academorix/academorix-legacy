@@ -7728,6 +7728,7 @@
   "console.video.events.error.spotBoth": "انقر على المخطط، أو اترك الموضع فارغًا.",
   "console.video.events.field.spot": "أين على الملعب",
   "console.video.events.filter": "إظهار نوع واحد من الأحداث",
+  "console.video.events.filterAll": "الكل",
   "console.video.events.finding": "جارٍ البحث عن الأحداث. ستظهر هنا عند اكتمال التحليل.",
   "console.video.events.markLabel": "{kind} عند {time}",
   "console.video.events.marks": "الأحداث على طول الفيديو",

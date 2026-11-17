@@ -14,6 +14,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
+import { ViewSegment } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { calibrationStatus, fitMarks, splitLandmarks } from "./calibration-model";
 
@@ -168,28 +169,19 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
               if (f) setSrc(URL.createObjectURL(f));
             }}
           />
-          <div
-            aria-label={t("console.video.calibration.tabs")}
-            className="flex gap-1.5"
-            role="group"
-          >
-            {(["mark", "check"] as const).map((id) => (
-              <Button
-                aria-pressed={tab === id}
-                isDisabled={id === "check" && fit === null}
-                key={id}
-                size="sm"
-                variant={tab === id ? "secondary" : "tertiary"}
-                onPress={() => setTab(id)}
-              >
-                {t(
-                  id === "mark"
-                    ? "console.video.calibration.tabMark"
-                    : "console.video.calibration.tabCheck",
-                )}
-              </Button>
-            ))}
-          </div>
+          <ViewSegment
+            ariaLabel={t("console.video.calibration.tabs")}
+            options={[
+              { id: "mark", label: t("console.video.calibration.tabMark") },
+              {
+                id: "check",
+                label: t("console.video.calibration.tabCheck"),
+                isDisabled: fit === null,
+              },
+            ]}
+            value={fit === null ? "mark" : tab}
+            onChange={setTab}
+          />
           <div className="flex flex-wrap items-end gap-3">
             <Button variant="tertiary" onPress={() => input.current?.click()}>
               {t("console.video.calibration.open")}

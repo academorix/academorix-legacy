@@ -7728,6 +7728,7 @@
   "console.video.events.error.spotBoth": "Нажмите на схему или оставьте точку пустой.",
   "console.video.events.field.spot": "Где на поле",
   "console.video.events.filter": "Показать один вид событий",
+  "console.video.events.filterAll": "Все",
   "console.video.events.finding": "Ищем события. Они появятся здесь, когда анализ закончится.",
   "console.video.events.markLabel": "{kind} на {time}",
   "console.video.events.marks": "События по ходу видео",

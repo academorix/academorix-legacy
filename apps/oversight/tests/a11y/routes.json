@@ -40,6 +40,7 @@
     { "path": "/inspections/route", "name": "inspection routes with lock states", "wait": 4500 },
     { "path": "/inspections/exceptions", "name": "visit exceptions inbox", "wait": 2500 },
     { "path": "/inspections/time", "name": "time on site review", "wait": 2500 },
+    { "path": "/inspections/reviews", "name": "visit review queue", "wait": 2500 },
     {
       "path": "/inspections/exceptions?state=all",
       "name": "visit exceptions inbox, all",

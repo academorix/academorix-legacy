@@ -1,10 +1,8 @@
-import { randomBytes, createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { fromPublicId, newPublicId, toPublicId, uuidv7, withGlobal } from "@academorix/db";
 import {
   createLinkRequest,
-  decideLink,
-  endLink,
   LOOKUP_LIMIT,
   normalizeAcademorixId,
   queriedHint,
@@ -14,7 +12,6 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -25,8 +22,10 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { allowedOn, type Relations } from "../../lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore, lookupCounter } from "./cache";
+import { idempotencyStore } from "./cache";
+import { lookupCounter } from "./lookups";
 import { getOrm } from "./orm";
+import type { LinkRequestWire } from "./wire";
 
 /*
  * The Academorix ID registry. Rules (TASKS "Global ID", domain/global-id):
@@ -54,13 +53,10 @@ export function gate(): void {
   if (!registryEnabled()) throw coded.failedPrecondition("person_registry_blocked", BLOCKED);
 }
 
-const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const newAcademorixId = () => `per_${[...randomBytes(12)].map((b) => ALPHABET[b & 31]).join("")}`;
-
 export const dobHash = (personId: string, dob: string) =>
   createHash("sha256").update(`academorix-dob:v1:${personId}:${dob.trim()}`).digest("hex");
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 let relationsOverride: ((a: AuthData) => Relations) | null = null;
 /** Tests only: answer the caller's relationships without calling people. */
@@ -89,74 +85,6 @@ export async function tenantName(tenantId: string): Promise<string> {
 }
 
 export const rootOf = (a: AuthData) => a.grantedPaths[0] ?? "root";
-
-// --- registration ------------------------------------------------------------------------------------
-
-interface RegisterRequest {
-  idempotencyKey?: Header<"Idempotency-Key">;
-  athleteId: string;
-  dateOfBirth: string;
-}
-
-/** The home academy issues an ID for one of its athletes (idempotent per athlete). */
-export const registerPerson = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/persons" },
-  async (req: RegisterRequest): Promise<{ academorixId: string; created: boolean }> =>
-    guard(async () => {
-      gate();
-      const a = tenantCaller();
-      fromPublicId("athlete", req.athleteId);
-      if (!ISO_DATE.test(req.dateOfBirth ?? ""))
-        throw coded.invalidArgument(
-          "person_registry_dateofbirth_is_yyyy_mm_dd",
-          "dateOfBirth is YYYY-MM-DD",
-        );
-      if (!a.grantedPaths.some((p) => can(a, "athletes.edit", p)))
-        throw coded.permissionDenied(
-          "person_registry_missing_permission_athletes_edit",
-          "missing permission athletes.edit",
-        );
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "registerPerson",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withGlobal(orm, async (em) => {
-            const tenantUuid = fromPublicId("tenant", a.tenantID);
-            const athleteUuid = fromPublicId("athlete", req.athleteId);
-            const existing = await em.execute<{ id: string }[]>(
-              "SELECT id FROM persons WHERE home_tenant_id = ? AND home_athlete_id = ?",
-              [tenantUuid, athleteUuid],
-            );
-            if (existing[0]) return { academorixId: existing[0].id, created: false };
-            const id = newAcademorixId();
-            await em.execute(
-              "INSERT INTO persons (id, dob_hash, home_tenant_id, home_athlete_id, created_at) VALUES (?, ?, ?, ?, now())",
-              [id, dobHash(id, req.dateOfBirth), tenantUuid, athleteUuid],
-            );
-            return { academorixId: id, created: true };
-          });
-          if (out.created)
-            await recordAudit(a, a.tenantID, {
-              action: "global_person.registered",
-              scopePath: rootOf(a),
-              target: {
-                type: "global_person",
-                id: `…${out.academorixId.slice(-4)}`,
-                athleteId: req.athleteId,
-              },
-              idempotencyKey: req.idempotencyKey ?? null,
-            });
-          return out;
-        },
-      );
-    }),
-);
 
 // --- lookup ------------------------------------------------------------------------------------------------
 
@@ -294,25 +222,7 @@ export function toLink(r: LinkDbRow): PersonLink {
   };
 }
 
-/** What the requesting academy / the family see. The person id is shown as a hint only. */
-export interface LinkRequestWire {
-  id: string;
-  personHint: string;
-  requesterTenantName: string;
-  requestedFields: string[];
-  purpose: string;
-  status: string;
-  grantedFields: string[];
-  createdAt: string;
-  expiresAt: string;
-  decidedAt: string | null;
-  endedAt: string | null;
-  /** Home side only: the home athlete record the family controls. */
-  homeAthleteId: string | null;
-  version: number;
-}
-
-function linkWire(l: PersonLink, homeAthleteId: string | null): LinkRequestWire {
+export function linkWire(l: PersonLink, homeAthleteId: string | null): LinkRequestWire {
   return {
     id: l.id,
     personHint: `…${l.personId.slice(-4)}`,
@@ -336,7 +246,11 @@ export const LINK_SELECT = `SELECT l.*, l.id::text AS id, l.requester_tenant_id:
     p.home_tenant_id::text AS home_tenant_id, p.home_athlete_id::text AS home_athlete_id
   FROM link_requests l JOIN persons p ON p.id = l.person_id`;
 
-async function saveLink(em: EntityManager, l: PersonLink, expectedVersion: number): Promise<void> {
+export async function saveLink(
+  em: EntityManager,
+  l: PersonLink,
+  expectedVersion: number,
+): Promise<void> {
   const rows = await em.execute<{ id: string }[]>(
     `UPDATE link_requests SET status = ?, granted_fields = ?::text[], decided_at = ?, decided_by = ?,
         ended_at = ?, ended_by = ?, version = ?
@@ -457,29 +371,6 @@ export const requestLink = api(
     }),
 );
 
-/** The caller's academy's requests (requester side). */
-export const sentLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/sent" },
-  async (): Promise<{ links: LinkRequestWire[] }> =>
-    guard(async () => {
-      gate();
-      const a = tenantCaller();
-      if (!a.grantedPaths.some((p) => can(a, "person_links.view", p)))
-        throw coded.permissionDenied(
-          "person_registry_missing_permission_person_links_view",
-          "missing permission person_links.view",
-        );
-      const orm = await getOrm();
-      const rows = await withGlobal(orm, (em) =>
-        em.execute<LinkDbRow[]>(
-          `${LINK_SELECT} WHERE l.requester_tenant_id = ? ORDER BY l.created_at DESC LIMIT 100`,
-          [fromPublicId("tenant", a.tenantID)],
-        ),
-      );
-      return { links: rows.map((r) => linkWire(toLink(r), null)) };
-    }),
-);
-
 /** May the caller decide for this home athlete? (guardian: own-children; adult athlete: self) */
 export async function mayDecide(
   a: AuthData & { tenantID: string },
@@ -529,143 +420,6 @@ export async function loadLink(em: EntityManager, id: string): Promise<LinkDbRow
   return rows[0] ?? null;
 }
 
-interface DecideRequest {
-  idempotencyKey?: Header<"Idempotency-Key">;
-  id: string;
-  approve: boolean;
-  /** On approval: a subset of the requested fields. */
-  fields?: string[];
-}
-
-/** The family approves (a subset) or declines. Only the home academy's deciders can. */
-export const decideLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests/:id/decide" },
-  async (req: DecideRequest): Promise<LinkRequestWire> =>
-    guard(async () => {
-      gate();
-      const a = tenantCaller();
-      fromPublicId("personLink", req.id);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: `decideLink:${req.id}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const { link, home } = await withGlobal(orm, async (em) => {
-            const r = await loadLink(em, req.id);
-            if (!r || !(await mayDecide(a, r)))
-              throw coded.notFound(
-                "person_registry_link_request_not_found",
-                "link request not found",
-              );
-            const cur = toLink(r);
-            const d = decideLink(
-              cur,
-              {
-                approve: req.approve,
-                fields: req.fields ?? [],
-                byUserId: a.userID as PersonLink["decidedByUserId"] & string,
-              },
-              new Date(),
-            );
-            if (!d.ok)
-              throw coded.failedPrecondition("person_registry_failed_precondition", d.reason);
-            await saveLink(em, d.link, cur.version);
-            return { link: d.link, home: toPublicId("athlete", r.home_athlete_id) };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "person_link.decided",
-            scopePath: rootOf(a),
-            target: {
-              type: "person_link",
-              id: link.id,
-              athleteId: home,
-              label: link.requesterTenantName,
-            },
-            changes: [
-              { field: "status", before: "pending", after: link.status, class: "internal" },
-              { field: "grantedFields", after: link.grantedFields, class: "internal" },
-            ],
-            idempotencyKey: req.idempotencyKey ?? null,
-          });
-          return linkWire(link, home);
-        },
-      );
-    }),
-);
-
-/** The family revokes, or the requesting academy withdraws / ends. */
-export const endLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests/:id/end" },
-  async (req: {
-    idempotencyKey?: Header<"Idempotency-Key">;
-    id: string;
-  }): Promise<LinkRequestWire> =>
-    guard(async () => {
-      gate();
-      const a = tenantCaller();
-      fromPublicId("personLink", req.id);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: `endLink:${req.id}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const { link, side, home } = await withGlobal(orm, async (em) => {
-            const r = await loadLink(em, req.id);
-            if (!r)
-              throw coded.notFound(
-                "person_registry_link_request_not_found",
-                "link request not found",
-              );
-            let by: "family" | "requester" | null = null;
-            if (await mayDecide(a, r)) by = "family";
-            else if (
-              toPublicId("tenant", r.requester_tenant_id) === a.tenantID &&
-              a.grantedPaths.some((p) => can(a, "person_links.request", p))
-            )
-              by = "requester";
-            if (!by)
-              throw coded.notFound(
-                "person_registry_link_request_not_found",
-                "link request not found",
-              );
-            const cur = toLink(r);
-            const e = endLink(
-              cur,
-              { side: by, userId: a.userID as PersonLink["requestedByUserId"] },
-              new Date(),
-            );
-            if (!e.ok)
-              throw coded.failedPrecondition("person_registry_failed_precondition", e.reason);
-            await saveLink(em, e.link, cur.version);
-            return { link: e.link, side: by, home: toPublicId("athlete", r.home_athlete_id) };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "person_link.ended",
-            scopePath: rootOf(a),
-            target: {
-              type: "person_link",
-              id: link.id,
-              athleteId: side === "family" ? home : null,
-            },
-            changes: [{ field: "status", after: link.status, class: "internal" }],
-            idempotencyKey: req.idempotencyKey ?? null,
-          });
-          return linkWire(link, side === "family" ? home : null);
-        },
-      );
-    }),
-);
-
 // --- 14-day expiry --------------------------------------------------------------------------------------
 
 /** Expire pending requests past their 14 days; audited on the requesting academy's chain. */
@@ -698,9 +452,3 @@ export const runLinkExpiry = api(
   { expose: false, method: "POST", path: "/internal/person-registry/expire-links" },
   async (): Promise<{ expired: number }> => expireLinks(),
 );
-
-export const _expiry = new CronJob("person-registry-link-expiry", {
-  title: "Expire Academorix ID link requests unanswered for 14 days",
-  schedule: "15 3 * * *",
-  endpoint: runLinkExpiry,
-});

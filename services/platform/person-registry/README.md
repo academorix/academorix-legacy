@@ -29,3 +29,14 @@ data: a shared record (and the shared name on a sent link) is read at request ti
 academy through people's internal `shareable-profile` (an allow-list: name, DOB, photo ref, sport
 history — no medical, safeguarding, contact or guardian field) and projected to the granted fields
 before it leaves (`views.ts`). Nothing is read across academies before the family approved.
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, gate, the link-expiry cron,
+the four generated endpoints). `node tools/scripts/gen-service.mjs platform/person-registry` turns it into
+`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `cron.ts` and `api.ts`; add
+`--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit the
+declaration, never them. `registerPerson`, `sentLinks`, `decideLinkRequest` and `endLinkRequest` are generated; their handlers
+are in `links.ts` and their wire types in `wire.ts`. The lookups and `requestLink` (`registry.ts`), `receivedLinks`, the
+overview, the shared record and my-ids (`views.ts`), the internal expiry job and the demo purges are written by hand and listed
+under `handWritten`, as are `erasure.ts` and the lookup rate-limit counter (`lookups.ts`).

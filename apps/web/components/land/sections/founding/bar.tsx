@@ -1,7 +1,7 @@
 "use client";
 
 import { Xmark } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 import { More } from "../../kit/base";
@@ -90,16 +90,19 @@ export function FoundingBarView({
           {link.label}
         </More>
       </p>
-      <Button
-        isIconOnly
-        aria-label={dismiss}
-        className="fd-x"
-        size="sm"
-        variant="ghost"
-        onPress={close}
-      >
-        <Xmark aria-hidden="true" />
-      </Button>
+      <Tooltip delay={400}>
+        <Button
+          isIconOnly
+          aria-label={dismiss}
+          className="fd-x"
+          size="sm"
+          variant="ghost"
+          onPress={close}
+        >
+          <Xmark aria-hidden="true" />
+        </Button>
+        <Tooltip.Content>{dismiss}</Tooltip.Content>
+      </Tooltip>
     </div>
   );
 }

@@ -3536,7 +3536,7 @@
 /* ── the lime closing slab (PAGE-TYPES 11 and 18) ───────────────────────────────────────────────────
    Unlayered, because it re-scopes theme tokens and the brand's .dark tokens are unlayered too. Inside
    the slab the page is ink on lime in both themes: the primary Cta (a lime button everywhere else)
-   becomes the ink button, the outline button an ink ring, the marked word an ink bar with chalk
+   becomes the ink button, the flat secondary button a 12% ink tint, the marked word an ink bar with chalk
    letters, the eyebrow slash ink. The header's action is outline while a slab is on screen
    (shell/volt.ts). A `.dark` tone on the band changes nothing: the slab is lime in both themes. */
 .lk-cta,

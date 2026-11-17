@@ -9,8 +9,16 @@
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
+import { nextEdges, RAIL_START } from "./rail-edges";
 import type { RailLabels } from "./rail";
 
 /** How far the arrival nudge goes, and when it goes and comes back (the lab's 260 / 1050 ms). */
@@ -45,8 +53,8 @@ export function RailClient({
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLUListElement>(null);
-  const prevRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
+  /** Which arrows are off, driven by the row's ends (the arrows' `isDisabled` follows it). */
+  const [edges, setEdges] = useState(RAIL_START);
   /** Set once the visitor moves the row themself: no nudge back, no autoplay. */
   const touched = useRef(false);
 
@@ -69,8 +77,7 @@ export function RailClient({
     const sync = () => {
       rail.dataset.moreStart = String(!atStart);
       rail.dataset.moreEnd = String(!atEnd);
-      if (prevRef.current) prevRef.current.disabled = atStart;
-      if (nextRef.current) nextRef.current.disabled = atEnd;
+      setEdges((cur) => nextEdges(cur, atStart, atEnd));
     };
 
     const ends = new IntersectionObserver(
@@ -192,10 +199,9 @@ export function RailClient({
         <span className="ld-rail-arrows">
           <Button
             isIconOnly
-            isDisabled
             aria-label={labels.previous}
             className="ld-rail-arrow"
-            ref={prevRef}
+            isDisabled={edges.start}
             size="sm"
             variant="ghost"
             onPress={() => go(-1)}
@@ -207,7 +213,7 @@ export function RailClient({
             isIconOnly
             aria-label={labels.next}
             className="ld-rail-arrow"
-            ref={nextRef}
+            isDisabled={edges.end}
             size="sm"
             variant="ghost"
             onPress={() => go(1)}

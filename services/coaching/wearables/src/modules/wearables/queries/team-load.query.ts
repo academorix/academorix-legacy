@@ -1,7 +1,7 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
 export const teamLoad = defineQuery({
-  key: "team_load.get",
+  key: "team_load.list",
   doc: "Weekly load per rostered athlete of a team (the coach's load report).",
   endpoint: { method: "GET", path: "/wearables/teams/:teamId/load" },
   permission: "member",

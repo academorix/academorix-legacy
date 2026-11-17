@@ -25,6 +25,41 @@ export interface VideoJobView {
   finishedAt: Iso | null;
 }
 
+/** One academy's video analysis runs in the operator's window. */
+export interface VideoRunsAcademy {
+  tenantId: string;
+  name: string;
+  runs: number;
+  succeeded: number;
+  failed: number;
+  open: number;
+  gpuSeconds: number;
+  credits: number;
+}
+
+/** One run: what ran, how it ended, how long the GPU held it. */
+export interface VideoRun {
+  jobId: string;
+  tenantId: string;
+  name: string;
+  runner: "fake" | "rfdetr" | "batch";
+  status: "queued" | "running" | "succeeded" | "failed";
+  /** The stable error code of a failed run; never an error text. */
+  errorCode: string | null;
+  attempts: number;
+  gpuSeconds: number;
+  createdAt: Iso;
+  finishedAt: Iso | null;
+}
+
+/** The Ops app's view of video runs (platform operators only). */
+export interface VideoOperatorRuns {
+  days: number;
+  academies: readonly VideoRunsAcademy[];
+  failures: readonly { errorCode: string; count: number }[];
+  recent: readonly VideoRun[];
+}
+
 /** One event on the review timeline. */
 export interface VideoEventView {
   id: string;
@@ -218,6 +253,8 @@ export interface VideoAnalysisApi {
   /** Every part is up: the analysis starts (the local fake runner before the video DPIA). */
   matchUploaded(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   matchIdentities(id: Id<"videoMatch">): Promise<VideoIdentities>;
+  /** Platform operators: runs per academy, failures by code, GPU seconds (Ops app). */
+  videoOperatorRuns(q?: { days?: number }): Promise<VideoOperatorRuns>;
   /** The review timeline: events and the tracks they may name. */
   videoEvents(id: Id<"videoMatch">): Promise<VideoEventsView>;
   /** Add an event the run missed (review only). */

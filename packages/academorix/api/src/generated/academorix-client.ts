@@ -1302,6 +1302,7 @@ export const CONTRACT_METHODS = {
   videoEvents: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "GET /video/matches/:id/events", encore: ["video_analysis.videoEvents"], idempotent: false, resource: null, sensitive: false },
   videoMatch: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "GET /video/matches/:id", encore: ["video_analysis.videoMatch"], idempotent: false, resource: null, sensitive: false },
   videoMatches: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "GET /video/matches", encore: ["video_analysis.videoMatches"], idempotent: false, resource: null, sensitive: false },
+  videoOperatorRuns: { part: "VideoAnalysisApi", service: "support", endpoint: "GET /support/operator/video/runs", encore: ["support.operatorVideoRuns"], idempotent: false, resource: null, sensitive: false },
   videoSummary: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "GET /video/fixtures/:fixtureId/summary", encore: ["video_analysis.videoSummary"], idempotent: false, resource: null, sensitive: false },
   viewStory: { part: "CommunityApi", service: "community", endpoint: "PUT /community/stories/:postId/view", encore: ["community.viewStory"], idempotent: false, resource: null, sensitive: false },
   visitorLog: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/visitors", encore: ["frontdesk.visitorLog"], idempotent: false, resource: null, sensitive: false },

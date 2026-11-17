@@ -1,0 +1,122 @@
+// Academorix file contract:
+// Purpose: the operator's read of video analysis runs across academies (how many, how they ended, how much GPU time), served to the Ops app by support.
+// Boundary: platform operators only (roster flag and a second factor, never inside a support session); counts, runner words, stable error codes and GPU seconds; no athlete, no video, no name of a person.
+// Runtime: encore service (video-analysis)
+// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+
+import { toPublicId } from "@academorix/db";
+import { api } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { coded, guard } from "../../lib/errors";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
+import { VideoJobRow } from "./entities";
+import { getOrm } from "./orm";
+import { inTenant } from "./pipeline";
+import type {
+  VideoOperatorRunsWire,
+  VideoRunFailureWire,
+  VideoRunsAcademyWire,
+  VideoRunWire,
+} from "./operator-runs-wire";
+
+/*
+ * Operator view of runs (lead's queue, step 2; Ops board OpsVideoRuns). Internal, like
+ * `ai.aiOperatorSpend`: support serves it as `GET /support/operator/video/runs` because a
+ * tenant-data service answers an operator `not_found` outside a support session. Each academy's
+ * `video_jobs` are read inside `withTenant` (known tenants only); nothing is written.
+ */
+
+const RECENT_RUNS = 50;
+const DEFAULT_DAYS = 30;
+const MAX_DAYS = 90;
+
+function operatorOnly(): void {
+  const a = getAuthData() as AuthData | null;
+  if (!a?.operator || a.actingFor)
+    throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
+}
+
+async function knownTenants(): Promise<string[]> {
+  const orm = await getOrm();
+  const rows = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+  return rows.map((r) => toPublicId("tenant", r.tenant_id));
+}
+
+export const videoOperatorRuns = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/video/operator-runs" },
+  async (req: { days?: number }): Promise<VideoOperatorRunsWire> =>
+    guard(async () => {
+      operatorOnly();
+      const days = Math.min(
+        MAX_DAYS,
+        Math.max(1, Math.trunc(Number(req.days ?? DEFAULT_DAYS)) || DEFAULT_DAYS),
+      );
+      const since = new Date(Date.now() - days * 86_400_000);
+      const academies: VideoRunsAcademyWire[] = [];
+      const failures = new Map<string, number>();
+      const recent: VideoRunWire[] = [];
+      for (const tenantId of await knownTenants()) {
+        const jobs = await inTenant(tenantId, (em) =>
+          em.find(VideoJobRow, { createdAt: { $gte: since } }, { orderBy: { createdAt: "desc" } }),
+        );
+        if (!jobs.length) continue;
+        const row: VideoRunsAcademyWire = {
+          tenantId,
+          name: "",
+          runs: jobs.length,
+          succeeded: jobs.filter((j) => j.status === "succeeded").length,
+          failed: jobs.filter((j) => j.status === "failed").length,
+          open: jobs.filter((j) => j.status === "queued" || j.status === "running").length,
+          gpuSeconds: jobs.reduce((n, j) => n + (j.gpuSeconds ?? 0), 0),
+          credits: jobs.reduce((n, j) => n + (j.credits ?? 0), 0),
+        };
+        academies.push(row);
+        for (const j of jobs) {
+          if (j.status === "failed")
+            failures.set(
+              j.errorCode ?? "unknown",
+              (failures.get(j.errorCode ?? "unknown") ?? 0) + 1,
+            );
+          recent.push({
+            jobId: j.id as string,
+            tenantId,
+            name: "",
+            runner: j.runner,
+            status: j.status,
+            errorCode: j.status === "failed" ? (j.errorCode ?? null) : null,
+            attempts: j.attempts ?? 0,
+            gpuSeconds: j.gpuSeconds ?? 0,
+            createdAt: j.createdAt.toISOString(),
+            finishedAt: j.finishedAt?.toISOString() ?? null,
+          });
+        }
+      }
+      recent.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+      const top = recent.slice(0, RECENT_RUNS);
+      const ids = [
+        ...new Set([...academies.map((r) => r.tenantId), ...top.map((r) => r.tenantId)]),
+      ];
+      const names = new Map<string, string>();
+      for (let i = 0; i < ids.length; i += 200) {
+        const { tenants } = await tenancy
+          .tenantSummaries({ ids: ids.slice(i, i + 200) })
+          .catch(() => ({ tenants: [] as { id: string; name: string }[] }));
+        for (const s of tenants) names.set(s.id, s.name);
+      }
+      for (const r of academies) r.name = names.get(r.tenantId) ?? "";
+      for (const r of top) r.name = names.get(r.tenantId) ?? "";
+      academies.sort((x, y) => y.gpuSeconds - x.gpuSeconds || y.runs - x.runs);
+      const failureList: VideoRunFailureWire[] = [...failures]
+        .map(([errorCode, count]) => ({ errorCode, count }))
+        .sort((x, y) => y.count - x.count);
+      return { days, academies, failures: failureList, recent: top };
+    }),
+);

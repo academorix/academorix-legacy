@@ -179,11 +179,8 @@ function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
   }, [box]);
 
   useEffect(() => {
-    if (!live) {
-      setChat("reply");
-      setTyped(null);
-      return;
-    }
+    // Not live: the settled end is already showing (the initial state, or the cleanup below).
+    if (!live) return;
     const chars = Array.from(text).length;
     const step = Math.min(46, Math.max(24, 1700 / Math.max(1, chars)));
     const timers: number[] = [];

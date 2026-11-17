@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** One session with its metrics and EPTS timeline (if fetched). */
 export const wearableSession = defineQuery({
   key: "wearable_session.get",
   doc: "One session with its metrics and EPTS timeline (if fetched).",

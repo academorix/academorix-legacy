@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** One athlete's Footbar link as the family / athlete / coach sees it. */
 export const footbarStatus = defineQuery({
   key: "footbar_status.get",
   doc: "One athlete's Footbar link as the family / athlete / coach sees it.",

@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** The latest timeline for a session (null before any confirmed fetch). */
 export const eptsTimeline = defineQuery({
   key: "epts_timeline.get",
   doc: "The latest timeline for a session (null before any confirmed fetch).",

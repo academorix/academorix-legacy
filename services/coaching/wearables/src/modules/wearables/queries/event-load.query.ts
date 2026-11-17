@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** Every imported session matched to one scheduled session / match. */
 export const eventLoad = defineQuery({
   key: "event_load.get",
   doc: "Every imported session matched to one scheduled session / match.",

@@ -1,5 +1,6 @@
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** An athlete's or a team's imported sessions (newest first, at most 100). */
 export const wearableSessions = defineQuery({
   key: "wearable_session.list",
   doc: "An athlete's or a team's imported sessions (newest first, at most 100).",

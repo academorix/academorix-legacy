@@ -1,5 +1,6 @@
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** Confirm a quote (the cost was shown) and queue the paid fetch. */
 export const fetchEpts = defineAction({
   key: "fetch_epts.run",
   doc: "Confirm a quote (the cost was shown) and queue the paid fetch. Returns `preparing`.",

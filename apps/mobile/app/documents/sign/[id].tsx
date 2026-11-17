@@ -6,7 +6,6 @@ import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
 import { DocumentSigned } from "@/components/care/document-signed";
 import { DocumentSignedCopy } from "@/components/care/document-signed-copy";
 import { SignaturePad } from "@/components/care/signature-pad";
@@ -33,7 +32,6 @@ export default function SignForm() {
   const q = useSignatureRequest(id);
   const sign = useSignDocument();
   const decline = useDeclineSignature();
-  const { toast } = useToast();
   const [typed, setTyped] = useState("");
   const [path, setPath] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -75,14 +73,6 @@ export default function SignForm() {
               deviceHint: `${Platform.OS} app`,
             });
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            toast.show({
-              variant: "success",
-              label: t("mobile.documents.signForm.signed"),
-              description: t("mobile.documents.signForm.signedDesc", {
-                title: doc.templateTitle,
-                athlete: doc.athleteName,
-              }),
-            });
             setSignedNow({ title: doc.templateTitle, athlete: doc.athleteName });
           } catch (e) {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

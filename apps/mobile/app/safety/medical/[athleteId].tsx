@@ -45,9 +45,9 @@ export default function MedicalScreen() {
                 illustration="primer-biometric"
                 testID="medical.empty"
                 title={t("mobile.safety.medical.emptyTitle")}
-                description={t("mobile.safety.medical.emptyBody", { first })}
                 {...(d.canEdit
                   ? {
+                      description: t("mobile.safety.medical.emptyBody", { first }),
                       actionLabel: t("mobile.safety.medical.emptyAdd"),
                       actionTestID: "medical.emptyAdd",
                       onAction: () =>

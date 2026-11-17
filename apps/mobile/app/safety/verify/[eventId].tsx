@@ -73,6 +73,9 @@ export default function VerifyPickupScreen() {
 
   const submit = (presented: PickupPresentation, forAthlete?: Id<"athlete">) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // A new attempt starts clean, so a second wrong code runs the field's error again.
+    setCodeStatus("idle");
+    setCodeError(undefined);
     verify.mutate(
       { eventId, presented, ...(forAthlete ? { athleteId: forAthlete } : {}) },
       {
@@ -121,6 +124,8 @@ export default function VerifyPickupScreen() {
             onValueChange={(v: string) => {
               void Haptics.selectionAsync();
               setMode(v as Mode);
+              setCodeStatus("idle");
+              setCodeError(undefined);
             }}
           >
             <Segment.Group>

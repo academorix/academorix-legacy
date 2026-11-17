@@ -421,32 +421,33 @@ export function HomeFeature({ section, site }: SectionProps<HomeFeatureSection>)
 export function HomeDataBand({ section }: SectionProps<HomeDataBandSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("ld-sec tight", section.tone === "muted" && "alt")}
+    <Section
+      bare
+      head={false}
       id={id}
+      labelledBy={`${id}-heading`}
+      tight
+      tone={section.tone === "muted" ? "muted" : undefined}
     >
-      <div className="ld-wrap">
-        <div className="hdb-card">
-          <div className="flex min-w-0 flex-col items-start gap-4">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <h2 className="hdb-line" id={`${id}-heading`}>
-              {section.line}
-            </h2>
-            <span className="flex flex-wrap gap-2">
-              <Status kind="ok">{section.keys.stored}</Status>
-              <span className="ld-chip sm inline-flex items-center gap-1.5">
-                <Globe aria-hidden="true" className="size-3.5" />
-                {section.keys.ai}
-              </span>
+      <div className="hdb-card">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <h2 className="hdb-line" id={`${id}-heading`}>
+            {section.line}
+          </h2>
+          <span className="flex flex-wrap gap-2">
+            <Status kind="ok">{section.keys.stored}</Status>
+            <span className="ld-chip sm inline-flex items-center gap-1.5">
+              <Globe aria-hidden="true" className="size-3.5" />
+              {section.keys.ai}
             </span>
-            {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
-          </div>
-          <div className="hdb-map">
-            <ShotScreen shot={section.shot} sizes="(max-width: 767px) 92vw, 520px" />
-          </div>
+          </span>
+          {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+        </div>
+        <div className="hdb-map">
+          <ShotScreen shot={section.shot} sizes="(max-width: 767px) 92vw, 520px" />
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

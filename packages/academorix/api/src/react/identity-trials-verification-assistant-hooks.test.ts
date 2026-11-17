@@ -15,8 +15,9 @@ import { assistantKeys } from "./assistant";
 
 const roots = (spec: Parameters<typeof invalidationKeys>[0]) =>
   invalidationKeys(spec).map((k) => k[0]);
+// parts compared by value: a generated key ends in its params object ({}), a fresh object each time
 const startsWith = (key: readonly unknown[], prefix: readonly unknown[]) =>
-  prefix.every((part, i) => key[i] === part);
+  prefix.every((part, i) => JSON.stringify(key[i]) === JSON.stringify(part));
 
 describe("A2 writes", () => {
   it("the avatar save refreshes me", () => {

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { TenantThemeInputWire } from "../theming";
 import type { RouteContext } from "./routes";
-import { MARKETING_ROUTES } from "./routes-marketing";
+import { MARKETING_ROUTES as GENERATED_MARKETING_ROUTES } from "./routes-marketing";
+import { MARKETING_CUSTOM_ROUTES } from "./routes-marketing-custom";
+
+// The site preview and theme draft routes moved, unchanged, to the hand-written table beside the
+// generated one (2c84f0997); routes.ts spreads both, so the test reads both.
+const MARKETING_ROUTES = { ...GENERATED_MARKETING_ROUTES, ...MARKETING_CUSTOM_ROUTES };
 
 /*
  * The Website editor's calls (sites-builder §3, §7.2, §10): "Shown on the website" references,

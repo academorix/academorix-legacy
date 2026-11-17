@@ -113,6 +113,7 @@
     "Authorization: Bearer amx_…"
   ],
   "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "devOnlyFiles": ["apps/mobile/app/kit.tsx"],
   "shellFiles": [
     "apps/mobile/app/coach/_layout.tsx",
     "apps/mobile/app/family/_layout.tsx",

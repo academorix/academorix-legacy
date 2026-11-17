@@ -71,9 +71,11 @@ function sourceFilesUnder(dir) {
   else warn(`${dir}: directory not found (moved? update check.config.json)`);
   return out;
 }
+// Dev-only screens (the kit gallery: redirects away outside __DEV__) show sample text, not product copy.
+const devOnly = new Set(config.devOnlyFiles ?? []);
 const shellFiles = [
   ...new Set([...config.shellFiles, ...(config.shellDirs ?? []).flatMap(sourceFilesUnder)]),
-];
+].filter((f) => !devOnly.has(f));
 
 console.log(`Shell files (${shellFiles.length})`);
 for (const file of shellFiles) {

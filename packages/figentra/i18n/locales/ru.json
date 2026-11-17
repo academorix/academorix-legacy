@@ -26897,6 +26897,8 @@
   "error.code.tenancy_staff_photo_clearing": "Ваше прежнее фото ещё удаляется. Повторите через несколько часов.",
   "error.code.tenancy_choose_photo_uploaded_as_staff_photo": "Этот файл загружен не как официальное фото. Загрузите фото здесь и повторите.",
   "error.code.tenancy_no_staff_role_in_this_academy": "У вас нет роли сотрудника в этой академии. Попросите администратора добавить вас в штат.",
+  "error.code.step_up_authenticator_required": "Сначала подключите приложение-аутентификатор или ключ доступа в разделе «Безопасность». Код по почте не подтверждает закрытие академии.",
+  "error.code.tenancy_steps_address_not_allowed": "Отправьте шаги на свой адрес или на адрес сотрудника этой академии. Другие адреса не принимаются.",
   "console.kiosk.signOutFailed.why": "Станция не смогла выйти из системы, поэтому остаётся заблокированной. Проверьте соединение и повторите попытку.",
   "console.kiosk.signOutFailed.retry": "Повторить",
   "console.kiosk.result.arrived": "{name} прибыл",
@@ -27513,5 +27515,6 @@
   "console.website.publish.refusal.offer_ended": "{place}: это предложение закончилось. Уберите его и опубликуйте снова.",
   "console.website.publish.refusal.offer_off": "{place}: это предложение отключено. Уберите его и опубликуйте снова.",
   "console.website.publish.refusal.denied": "Публиковать сайт могут только владелец и администраторы.",
+  "console.website.publish.refusal.staff_declaration": "{place}: подтвердите, что показаны только сотрудники от 18 лет, и опубликуйте снова.",
   "console.workSurface.resize.value": "Ширина: {width} пикс."
 }

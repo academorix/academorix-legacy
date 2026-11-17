@@ -26897,6 +26897,8 @@
   "error.code.tenancy_staff_photo_clearing": "ما زال حذف صورتك السابقة جارياً. حاول مجدداً بعد بضع ساعات.",
   "error.code.tenancy_choose_photo_uploaded_as_staff_photo": "لم يُرفع هذا الملف بوصفه صورة رسمية. ارفع الصورة من هنا وحاول مجدداً.",
   "error.code.tenancy_no_staff_role_in_this_academy": "ليس لديك دور ضمن طاقم هذه الأكاديمية. اطلب من أحد المسؤولين إضافتك إلى الطاقم.",
+  "error.code.step_up_authenticator_required": "فعّل تطبيق مصادقة أو أضف مفتاح مرور من قسم الأمان أولًا. لا يمكن لرمز البريد تأكيد إغلاق الأكاديمية.",
+  "error.code.tenancy_steps_address_not_allowed": "أرسل الخطوات إلى عنوانك أنت أو إلى أحد موظفي هذه الأكاديمية. لا تُقبل العناوين الأخرى.",
   "console.kiosk.signOutFailed.why": "تعذّر على المحطة تسجيل الخروج، لذلك تبقى مقفلة. تحقق من الاتصال ثم حاول مجددًا.",
   "console.kiosk.signOutFailed.retry": "حاول مجددًا",
   "console.kiosk.result.arrived": "وصل {name}",
@@ -27513,5 +27515,6 @@
   "console.website.publish.refusal.offer_ended": "العرض في {place} انتهى. أزله ثم انشر من جديد.",
   "console.website.publish.refusal.offer_off": "العرض في {place} متوقف. أزله ثم انشر من جديد.",
   "console.website.publish.refusal.denied": "المالك والمسؤولون فقط يمكنهم نشر الموقع.",
+  "console.website.publish.refusal.staff_declaration": "أكّد أن الموظفين الذين تتجاوز أعمارهم 18 عامًا فقط يظهرون في {place}، ثم انشر مرة أخرى.",
   "console.workSurface.resize.value": "العرض {width} بكسل"
 }

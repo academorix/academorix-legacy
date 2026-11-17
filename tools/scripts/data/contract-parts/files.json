@@ -1,0 +1,231 @@
+{
+  "domain": "files",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. The runtime half (purposes, limits, checks, the upload engine) is the hand file files-runtime.ts, which the generated part re-exports.",
+  "part": {
+    "path": "packages/academorix/api/src/files.ts",
+    "interface": "FilesApi",
+    "imports": [
+      "import type { FileDraft, Id, Iso } from \"@academorix/domain\";",
+      "",
+      "import type { UPLOAD_PURPOSES } from \"./files-runtime\";",
+      "import type { Idempotent } from \"./idempotency\";",
+      "",
+      "export * from \"./files-runtime\";"
+    ],
+    "doc": [
+      "Files: the upload contract of `services/platform/files` (private bucket, signed URLs, virus scan).",
+      "",
+      "  requestUpload (POST /files/uploads, Idempotency-Key)  -> a pending file + a signed PUT URL (15 min)",
+      "  PUT the bytes to that URL                              -> straight to the private bucket",
+      "  completeUpload (PUT /files/:fileId/complete)           -> `scanning` (+ `file-uploaded`)",
+      "  the virus scan (local EICAR check / GuardDuty result)  -> `clean` | `infected` | `unscannable`",
+      "  downloadUrl (GET /files/:fileId/download)              -> a signed GET URL (5 min), clean files only",
+      "  fileStatus (GET /files/:fileId/status)                 -> where it stands, nothing signed (M10)",
+      "",
+      "An identical re-upload of the caller's own recent clean file is reused (M11): requestUpload",
+      "answers `reused: true` with the file already `clean` and no URL, so nothing is sent or confirmed.",
+      "",
+      "Screens never hold a URL of their own: they keep a `FileRef` (id + metadata) and the owning",
+      "service attaches it to its record (`attachFiles`, internal). A download URL is minted per read.",
+      "",
+      "The upload engine (`uploadFileVia`, `putWithProgress`, `sha256Hex`, `fileStatusVia`), the purposes",
+      "and the limits are the hand file files-runtime.ts, re-exported from here; `useFileUpload`",
+      "(react/files.tsx) binds the engine to the app's client."
+    ],
+    "idempotentType": "Idempotent"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-files.ts",
+    "const": "FILES_ROUTES"
+  },
+  "declarations": [
+    {
+      "alias": "UploadPurpose",
+      "type": "(typeof UPLOAD_PURPOSES)[number]",
+      "doc": "What a file is for. The list is `UPLOAD_PURPOSES` (files-runtime.ts); the service rejects any other value."
+    },
+    {
+      "union": "FileStatus",
+      "values": ["pending", "scanning", "clean", "infected", "unscannable"],
+      "doc": [
+        "Server-side lifecycle: pending (slot issued) → scanning (bytes landed) → clean | infected |",
+        "unscannable (e.g. a password-protected PDF). Only `clean` is ever downloadable."
+      ]
+    },
+    {
+      "union": "FileVariant",
+      "values": ["256", "1024"],
+      "doc": "Derived image sizes (long edge, px) the files service writes after a clean scan."
+    },
+    {
+      "interface": "StoredFileView",
+      "doc": "`StoredFileWire` of the files service. `url` is always null — see `downloadUrl`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        },
+        {
+          "name": "sha256",
+          "type": "string | null"
+        },
+        {
+          "name": "storage",
+          "type": "\"object\""
+        },
+        {
+          "name": "url",
+          "type": "null"
+        },
+        {
+          "name": "uploadedBy",
+          "type": "Id<\"user\">"
+        },
+        {
+          "name": "uploadedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "status",
+          "type": "FileStatus"
+        },
+        {
+          "name": "purpose",
+          "type": "UploadPurpose"
+        }
+      ]
+    },
+    {
+      "interface": "FileRef",
+      "doc": "What a form keeps for an uploaded file and hands to the owning service.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "type": "FileStatus"
+        }
+      ]
+    },
+    {
+      "alias": "FileInput",
+      "type": "FileDraft | FileRef",
+      "doc": [
+        "What a write takes for a file slot: a `FileRef` the screen already uploaded (the dropzone —",
+        "the route only attaches its id), or a legacy `FileDraft` (a local `blob:` / `file:` URL the",
+        "route uploads first; the mobile composer still sends these)."
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "requestUpload",
+      "key": "files.requestUpload",
+      "summary": "Ask for an upload slot: type + size are checked first; answers a signed PUT URL (15 min).",
+      "input": [
+        {
+          "name": "purpose",
+          "type": "UploadPurpose"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "sizeBytes",
+          "type": "number"
+        },
+        {
+          "name": "sha256",
+          "type": "string | null",
+          "optional": true,
+          "expr": "i.sha256 ?? null",
+          "doc": "Hex SHA-256 of the bytes, when the client could compute it."
+        }
+      ],
+      "output": [
+        "{",
+        "    file: StoredFileView;",
+        "    /** Null when `reused`. */",
+        "    uploadUrl: string | null;",
+        "    expiresAt: Iso;",
+        "    /** The caller's identical recent upload was reused: the file is already `clean`. */",
+        "    reused?: boolean;",
+        "  }"
+      ]
+    },
+    {
+      "name": "completeUpload",
+      "key": "files.completeUpload",
+      "summary": "Confirm the bytes landed (uploader only): the file moves to `scanning`.",
+      "input": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\">"
+        }
+      ],
+      "output": "StoredFileView"
+    },
+    {
+      "name": "downloadUrl",
+      "key": "files.downloadUrl",
+      "style": "positional",
+      "summary": "A signed GET URL (5 min) for a clean file: its uploader, granted readers, or `documents.manage` for document files. `failed_precondition` while scanning or if infected. `variant` signs a derived WebP of a photo, logo or activity image; the server signs the original until one exists.",
+      "input": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\">"
+        },
+        {
+          "name": "variant",
+          "type": "FileVariant",
+          "optional": true
+        }
+      ],
+      "output": "{ url: string; expiresAt: Iso; file: StoredFileView }"
+    },
+    {
+      "name": "fileStatus",
+      "key": "files.fileStatus",
+      "style": "positional",
+      "summary": "Where a file stands, for whoever may read it; signs nothing (polled while scanning).",
+      "input": [
+        {
+          "name": "fileId",
+          "type": "Id<\"file\">"
+        }
+      ],
+      "output": "StoredFileView"
+    }
+  ]
+}

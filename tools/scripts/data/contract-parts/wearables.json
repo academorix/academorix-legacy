@@ -1,0 +1,783 @@
+{
+  "domain": "wearables",
+  "note": "Written by a person. The small table behind tools/scripts/gen-contract-part.mjs for one contract part: the closed unions, the wire types, the one-line summaries and the narrowed argument types that docs/api/actions.json cannot know. Verb, path, idempotency key and the service come from the catalogue. Methods with routedIn keep their route entry in a hand file.",
+  "part": {
+    "path": "packages/academorix/api/src/wearables.ts",
+    "interface": "WearablesClient",
+    "imports": [
+      "import type {",
+      "  AttributeSuggestion,",
+      "  ConnectionStatus,",
+      "  EventKind,",
+      "  ExternalConnection,",
+      "  Id,",
+      "  Iso,",
+      "  Money,",
+      "  ProviderTier,",
+      "  SessionMatch,",
+      "  SuggestionStatus,",
+      "  WearableActivity,",
+      "  WearableProvider,",
+      "  WearableScope,",
+      "  WearableSession,",
+      "  WeeklyLoad,",
+      "} from \"@academorix/domain\";",
+      "",
+      "import type { Idempotent } from \"./idempotency\";",
+      "",
+      "export type { WearableMetrics } from \"./wearables-extra\";"
+    ],
+    "doc": [
+      "Wearables (Footbar) read models and client surface. Tokens never reach a",
+      "client: connect returns an authorize URL (PKCE + state held server-side), the",
+      "backend callback exchanges the code, and screens only see connection status."
+    ],
+    "idempotentType": "Idempotent"
+  },
+  "routes": {
+    "path": "packages/academorix/api/src/http/routes-wearables.ts",
+    "const": "WEARABLES_ROUTES"
+  },
+  "declarations": [
+    {
+      "interface": "WearableConnectionView",
+      "doc": "One athlete's Footbar link, as the family / athlete / coach sees it.",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "provider",
+          "type": "WearableProvider"
+        },
+        {
+          "name": "status",
+          "type": "ConnectionStatus | null",
+          "doc": "null = never connected."
+        },
+        {
+          "name": "connection",
+          "type": [
+            "",
+            "  | (Pick<ExternalConnection, \"id\" | \"scope\" | \"connectedAt\" | \"lastSyncAt\" | \"statusReason\"> & {",
+            "      connectedByName: string;",
+            "    })",
+            "  | null"
+          ]
+        },
+        {
+          "name": "canConnect",
+          "type": "boolean",
+          "doc": "Server's answer: may the viewer start / manage a connection for this athlete?"
+        },
+        {
+          "name": "blockedReason",
+          "type": "string | null",
+          "doc": "Why not (e.g. \"Footbar is only available to Football athletes\", \"Ask a parent to connect\")."
+        },
+        {
+          "name": "consent",
+          "type": "{ granted: boolean; byName: string | null; at: Iso | null }",
+          "doc": "The recorded \"Share Footbar data with <academy>\" consent."
+        },
+        {
+          "name": "academyName",
+          "type": "string"
+        },
+        {
+          "name": "sessionCount",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "ConnectStart",
+      "fields": [
+        {
+          "name": "authorizeUrl",
+          "type": "string",
+          "doc": "`https://api.footbar.com/oauth/authorize/?…&code_challenge_method=S256&state=…`."
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso",
+          "doc": "The auth code lives 60 s; the whole attempt expires after 10 min."
+        },
+        {
+          "name": "sandbox",
+          "type": "boolean",
+          "doc": "Fixture / sandbox: don't open the URL — call `confirmFootbarConnect` directly."
+        }
+      ]
+    },
+    {
+      "interface": "WearableSessionRow",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id<\"wearableSession\">"
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "activity",
+          "type": "WearableActivity"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "endsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "durationS",
+          "type": "number"
+        },
+        {
+          "name": "distanceM",
+          "type": "number"
+        },
+        {
+          "name": "hsrPlusM",
+          "type": "number | null"
+        },
+        {
+          "name": "sprintCount",
+          "type": "number"
+        },
+        {
+          "name": "maxSprintSpeedMps",
+          "type": "number | null"
+        },
+        {
+          "name": "shotCount",
+          "type": "number"
+        },
+        {
+          "name": "match",
+          "type": "SessionMatch"
+        },
+        {
+          "name": "matchLabel",
+          "type": "string",
+          "doc": "\"U10 Boys training\", \"vs Dubai Stars FC\" or \"Own training\"."
+        },
+        {
+          "name": "eptsStatus",
+          "type": "EptsStatus"
+        }
+      ]
+    },
+    {
+      "union": "EptsStatus",
+      "values": ["none", "preparing", "ready"]
+    },
+    {
+      "interface": "EptsTimelineView",
+      "fields": [
+        {
+          "name": "status",
+          "type": "\"preparing\" | \"ready\""
+        },
+        {
+          "name": "requestId",
+          "type": "Id<\"eptsRequest\">"
+        },
+        {
+          "name": "requestedBy",
+          "type": "string"
+        },
+        {
+          "name": "requestedAt",
+          "type": "Iso"
+        },
+        {
+          "name": "cost",
+          "type": "Money"
+        },
+        {
+          "name": "retryAfterS",
+          "type": "number | null",
+          "doc": "Set while preparing (Footbar answered 503 + Retry-After)."
+        },
+        {
+          "name": "summary",
+          "type": [
+            "{",
+            "  speedBands: { key: string; label: string; seconds: number; meters: number }[];",
+            "  highAccCount: number;",
+            "  highDecCount: number;",
+            "  maxSpeedMps: number;",
+            "  gestureSeconds: Record<string, number>;",
+            "  shots: { at: Iso; speedMps: number }[];",
+            "  phases: { at: Iso; phase: string }[];",
+            "} | null"
+          ],
+          "doc": "Aggregates only — the raw stream is never stored."
+        }
+      ]
+    },
+    {
+      "interface": "WearableSessionDetail",
+      "extends": "Omit<WearableSession, \"connectionId\">",
+      "fields": [
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "matchedEvent",
+          "type": [
+            "{",
+            "  id: Id<\"event\">;",
+            "  title: string;",
+            "  kind: EventKind;",
+            "  startsAt: Iso;",
+            "  teamName: string;",
+            "} | null"
+          ]
+        },
+        {
+          "name": "matchLabel",
+          "type": "string"
+        },
+        {
+          "name": "epts",
+          "type": "EptsTimelineView | null"
+        },
+        {
+          "name": "canFetchEpts",
+          "type": "boolean",
+          "doc": "Server's answer: may the viewer trigger a paid EPTS fetch for this session?"
+        },
+        {
+          "name": "eptsBlockedReason",
+          "type": "string | null"
+        }
+      ]
+    },
+    {
+      "interface": "WearableSessionQuery",
+      "fields": [
+        {
+          "name": "athleteId",
+          "optional": true,
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "teamId",
+          "optional": true,
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "from",
+          "optional": true,
+          "type": "Iso"
+        },
+        {
+          "name": "to",
+          "optional": true,
+          "type": "Iso"
+        }
+      ]
+    },
+    {
+      "interface": "TeamLoadRow",
+      "fields": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "connection",
+          "type": "ConnectionStatus | null"
+        },
+        {
+          "name": "sessions",
+          "type": "number"
+        },
+        {
+          "name": "distanceM",
+          "type": "number"
+        },
+        {
+          "name": "hsrPlusM",
+          "type": "number"
+        },
+        {
+          "name": "sprints",
+          "type": "number"
+        },
+        {
+          "name": "maxSprintSpeedMps",
+          "type": "number | null"
+        },
+        {
+          "name": "weekly",
+          "type": "WeeklyLoad[]"
+        }
+      ]
+    },
+    {
+      "interface": "TeamLoadReport",
+      "fields": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "weeks",
+          "type": "number"
+        },
+        {
+          "name": "weekStarts",
+          "type": "Iso[]"
+        },
+        {
+          "name": "rows",
+          "type": "TeamLoadRow[]"
+        },
+        {
+          "name": "connectedCount",
+          "type": "number"
+        },
+        {
+          "name": "rosterCount",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "interface": "EventLoad",
+      "doc": "Coach view: every rostered player's data for one scheduled session / match.",
+      "fields": [
+        {
+          "name": "eventId",
+          "type": "Id<\"event\">"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "EventKind"
+        },
+        {
+          "name": "startsAt",
+          "type": "Iso"
+        },
+        {
+          "name": "rows",
+          "type": [
+            "{",
+            "  athleteId: Id<\"athlete\">;",
+            "  athleteName: string;",
+            "  connection: ConnectionStatus | null;",
+            "  session: WearableSessionRow | null;",
+            "}[]"
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "SuggestionView",
+      "extends": "AttributeSuggestion",
+      "fields": [
+        {
+          "name": "athleteName",
+          "type": "string"
+        },
+        {
+          "name": "teamName",
+          "type": "string"
+        },
+        {
+          "name": "attributeLabel",
+          "type": "string"
+        },
+        {
+          "name": "canDecide",
+          "type": "boolean",
+          "doc": "Server's answer: the viewer coaches this athlete and the suggestion is pending."
+        }
+      ]
+    },
+    {
+      "interface": "EptsQuote",
+      "fields": [
+        {
+          "name": "wearableSessionId",
+          "type": "Id<\"wearableSession\">"
+        },
+        {
+          "name": "units",
+          "type": "number",
+          "doc": "Billed per session: tracking + events in one unit."
+        },
+        {
+          "name": "price",
+          "type": "Money"
+        },
+        {
+          "name": "tier",
+          "type": "ProviderTier",
+          "doc": "Footbar tier the price comes from."
+        },
+        {
+          "name": "confirmationToken",
+          "type": "string",
+          "doc": "Pass back to `fetchEpts` — proves the cost was shown. Expires."
+        },
+        {
+          "name": "expiresAt",
+          "type": "Iso"
+        },
+        {
+          "name": "alreadyFetched",
+          "type": "boolean",
+          "doc": "A timeline already exists; fetching again bills again."
+        }
+      ]
+    },
+    {
+      "interface": "FootbarIntegrationOverview",
+      "fields": [
+        {
+          "name": "provider",
+          "type": "WearableProvider"
+        },
+        {
+          "name": "appName",
+          "type": "string"
+        },
+        {
+          "name": "scope",
+          "type": "WearableScope"
+        },
+        {
+          "name": "tier",
+          "type": "ProviderTier"
+        },
+        {
+          "name": "fleet",
+          "type": "{ registered: boolean; trackers: number; note: string }"
+        },
+        {
+          "name": "connections",
+          "type": [
+            "{",
+            "  athleteId: Id<\"athlete\">;",
+            "  athleteName: string;",
+            "  teamName: string | null;",
+            "  status: ConnectionStatus;",
+            "  connectedAt: Iso;",
+            "  lastSyncAt: Iso | null;",
+            "  sessions: number;",
+            "  statusReason: string | null;",
+            "}[]"
+          ]
+        },
+        {
+          "name": "counts",
+          "type": "Record<ConnectionStatus, number>"
+        },
+        {
+          "name": "budget",
+          "type": [
+            "{",
+            "  used: number;",
+            "  cap: number | null;",
+            "  ratio: number | null;",
+            "  level: \"ok\" | \"warning\" | \"exhausted\" | \"uncapped\";",
+            "  resetsAt: Iso;",
+            "  alertAt: number;",
+            "}"
+          ]
+        },
+        {
+          "name": "webhook",
+          "type": [
+            "{",
+            "  status: \"not_configured\" | \"healthy\" | \"failing\";",
+            "  lastDeliveryAt: Iso | null;",
+            "  note: string;",
+            "}"
+          ],
+          "doc": "Footbar webhook health (`services/coaching/wearables/integration.ts`)."
+        },
+        {
+          "name": "eptsPricePerUnit",
+          "type": "Money"
+        },
+        {
+          "name": "pendingSuggestions",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "footbarStatus",
+      "key": "wearables.footbarStatus",
+      "style": "positional",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        }
+      ],
+      "output": "WearableConnectionView"
+    },
+    {
+      "name": "connectFootbar",
+      "key": "wearables.connectFootbar",
+      "summary": "Records the consent, returns the Footbar authorize URL (PKCE + state).",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "consent",
+          "type": "true"
+        }
+      ],
+      "output": "ConnectStart"
+    },
+    {
+      "name": "confirmFootbarConnect",
+      "key": "wearables.confirmFootbarConnect",
+      "routedIn": "packages/academorix/api/src/http/routes-wearables-custom.ts",
+      "contractKey": true,
+      "summary": "After the browser returns (or directly in sandbox): the connection's state.",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ],
+      "output": "WearableConnectionView"
+    },
+    {
+      "name": "disconnectFootbar",
+      "key": "wearables.disconnectFootbar",
+      "summary": "Deletes tokens and stops sync; `keepImported: false` also deletes imported sessions.",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">"
+        },
+        {
+          "name": "keepImported",
+          "type": "boolean"
+        }
+      ],
+      "output": "WearableConnectionView"
+    },
+    {
+      "name": "wearableSessions",
+      "key": "wearables.wearableSessions",
+      "style": "query",
+      "param": "q",
+      "signatureParam": "query",
+      "paramType": "WearableSessionQuery",
+      "unwrap": "sessions",
+      "input": [
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "from",
+          "type": "Iso",
+          "optional": true,
+          "spread": "truthy"
+        },
+        {
+          "name": "to",
+          "type": "Iso",
+          "optional": true,
+          "spread": "truthy"
+        }
+      ],
+      "output": "readonly WearableSessionRow[]"
+    },
+    {
+      "name": "wearableSession",
+      "key": "wearables.wearableSession",
+      "routedIn": "packages/academorix/api/src/http/routes-wearables-custom.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "id",
+          "type": "Id<\"wearableSession\">"
+        }
+      ],
+      "output": "WearableSessionDetail"
+    },
+    {
+      "name": "teamLoad",
+      "key": "wearables.teamLoad",
+      "routedIn": "packages/academorix/api/src/http/routes-competition.ts",
+      "style": "query",
+      "param": "query",
+      "input": [
+        {
+          "name": "teamId",
+          "type": "Id<\"team\">"
+        },
+        {
+          "name": "weeks",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "output": "TeamLoadReport"
+    },
+    {
+      "name": "eventLoad",
+      "key": "wearables.eventLoad",
+      "routedIn": "packages/academorix/api/src/http/routes-competition.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "eventId",
+          "type": "Id<\"event\">"
+        }
+      ],
+      "output": "EventLoad"
+    },
+    {
+      "name": "attributeSuggestions",
+      "key": "development.wearableSuggestions",
+      "routedIn": "packages/academorix/api/src/http/routes-ops2.ts",
+      "style": "query",
+      "param": "query",
+      "paramOptional": true,
+      "input": [
+        {
+          "name": "status",
+          "type": "SuggestionStatus",
+          "optional": true
+        },
+        {
+          "name": "athleteId",
+          "type": "Id<\"athlete\">",
+          "optional": true
+        }
+      ],
+      "output": "readonly SuggestionView[]"
+    },
+    {
+      "name": "decideSuggestion",
+      "key": "development.decidePbSuggestion",
+      "routedIn": "packages/academorix/api/src/http/routes-ops2.ts",
+      "input": [
+        {
+          "name": "suggestionId",
+          "type": "Id<\"suggestion\">"
+        },
+        {
+          "name": "decision",
+          "type": "\"approve\" | \"reject\""
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "output": "SuggestionView"
+    },
+    {
+      "name": "quoteEpts",
+      "key": "wearables.quoteEpts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "wearableSessionId",
+          "type": "Id<\"wearableSession\">"
+        }
+      ],
+      "output": "EptsQuote"
+    },
+    {
+      "name": "fetchEpts",
+      "key": "wearables.fetchEpts",
+      "summary": "Coach-triggered, paid. Returns `preparing` while Footbar computes (503 + Retry-After).",
+      "input": [
+        {
+          "name": "wearableSessionId",
+          "type": "Id<\"wearableSession\">"
+        },
+        {
+          "name": "confirmationToken",
+          "type": "string"
+        }
+      ],
+      "output": "EptsTimelineView"
+    },
+    {
+      "name": "eptsTimeline",
+      "key": "wearables.eptsTimeline",
+      "routedIn": "packages/academorix/api/src/http/routes-wearables-custom.ts",
+      "style": "positional",
+      "input": [
+        {
+          "name": "wearableSessionId",
+          "type": "Id<\"wearableSession\">"
+        }
+      ],
+      "output": "EptsTimelineView | null"
+    },
+    {
+      "name": "footbarIntegration",
+      "key": "wearables.footbarIntegration",
+      "routedIn": "packages/academorix/api/src/http/routes-wearables-custom.ts",
+      "output": "FootbarIntegrationOverview"
+    }
+  ]
+}

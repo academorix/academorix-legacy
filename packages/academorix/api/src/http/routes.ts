@@ -42,6 +42,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { WEARABLES_CUSTOM_ROUTES } from "./routes-wearables-custom";
 import { VIDEO_ROUTES } from "./routes-video";
 import { HIGHLIGHT_ROUTES } from "./routes-highlights";
 import { TRIAL_VIDEO_ROUTES } from "./routes-trial-video";
@@ -159,7 +160,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "competition",
   // Wearables (DEVELOP, 2026-10-03): every Footbar method is mapped — status, connect / confirm /
   // disconnect, sessions, EPTS quote / fetch / timeline, the integration overview (routes-wearables
-  // .ts) plus the coach's `teamLoad` / `eventLoad` (routes-competition.ts).
+  // .ts, generated, and routes-wearables-custom.ts, by hand) plus the coach's `teamLoad` /
+  // `eventLoad` (routes-competition.ts).
   "wearables",
   // Video analysis (phase 5a): every VideoAnalysisApi method is mapped (routes-video.ts); the
   // server answers not_found while `video.analysis` is off, and the screens sit behind that flag.
@@ -1750,6 +1752,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Wearables (Footbar): connect / confirm / disconnect, sessions, EPTS, the integration overview.
   ...WEARABLES_ROUTES,
+  ...WEARABLES_CUSTOM_ROUTES,
 
   // Video analysis (phase 5a, ADR 0041): matches, signed upload, identities, approval, summary.
   ...VIDEO_ROUTES,

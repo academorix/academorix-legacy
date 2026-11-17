@@ -570,6 +570,91 @@ test("a named catalogue input is not compared field by field", () => {
   assert.ok(!findings.some((f) => f.message.includes("makeDemo")));
 });
 
+// ---- the shapes the files and wearables parts need (F16c) --------------------------------------
+test("a method routed in a hand file has a signature but no route entry", () => {
+  const table = WIDE();
+  table.methods[1].routedIn = "src/http/routes-hand.ts";
+  const found = (readSource) => wide(table, { readSource }).findings;
+  const { files } = wide(table, { readSource: () => "  closeDemo: {\n    service" });
+  assert.ok(files[0].text.includes("  closeDemo(input: Idempotent & { id: Id<"));
+  assert.ok(!files[1].text.includes("closeDemo"));
+  assert.ok(files[1].text.includes("  createDemo: {"));
+  // The hand entry is there: no finding. It is missing: one finding, never a failure.
+  assert.ok(
+    !found(() => "  closeDemo: {\n    service").some((f) => f.rule === "routed-in-missing"),
+  );
+  assert.ok(found(() => "  other: {").some((f) => f.rule === "routed-in-missing"));
+  assert.ok(found(() => null).some((f) => f.rule === "routed-in-missing"));
+});
+
+test("a query method can take a named type and call its parameter another name", () => {
+  const table = WIDE();
+  Object.assign(table.methods[2], {
+    param: "q",
+    paramOptional: false,
+    signatureParam: "query",
+    paramType: "DemoQuery",
+  });
+  const { files } = wide(table);
+  assert.ok(files[0].text.includes("  searchDemos(query: DemoQuery): Promise<DemoId[]>;"));
+  assert.ok(files[1].text.includes("    impl: (c) => (q) =>"));
+});
+
+test("an unwrapped query too wide for one line is written as a parenthesised await", () => {
+  const table = WIDE();
+  Object.assign(table.methods[2], {
+    param: "q",
+    paramOptional: false,
+    unwrap: "items",
+    input: ["statusValue", "teamIdentifier", "fromDate", "toDate"].map((name) => ({
+      name,
+      type: "string",
+      optional: true,
+      spread: "truthy",
+    })),
+  });
+  const routes = wide(table).files[1].text;
+  assert.ok(
+    routes.includes(
+      [
+        "    impl: (c) => async (q) =>",
+        "      wire(",
+        "        (",
+        "          await c.enc.demo.search({",
+        "            ...(q.statusValue ? { statusValue: q.statusValue } : {}),",
+        "            ...(q.teamIdentifier ? { teamIdentifier: q.teamIdentifier } : {}),",
+        "            ...(q.fromDate ? { fromDate: q.fromDate } : {}),",
+        "            ...(q.toDate ? { toDate: q.toDate } : {}),",
+        "          })",
+        "        ).items,",
+        "      ),",
+      ].join("\n"),
+    ),
+  );
+});
+
+test("a documented input field forces the expanded input and keeps its doc line", () => {
+  const table = WIDE();
+  table.methods[1].input = [
+    { name: "id", type: 'Id<"athlete">', doc: "The demo to close." },
+    { name: "reason", type: "string", optional: true },
+  ];
+  const part = wide(table).files[0].text;
+  assert.ok(
+    part.includes(
+      [
+        "  closeDemo(",
+        "    input: Idempotent & {",
+        "      /** The demo to close. */",
+        '      id: Id<"athlete">;',
+        "      reason?: string;",
+        "    },",
+        "  ): Promise<{ ok: boolean }>;",
+      ].join("\n"),
+    ),
+  );
+});
+
 test("inputFieldNames ignores doc comments", () => {
   assert.deepEqual(inputFieldNames("{ /** open | all */ status?: string; teamId?: string }"), [
     "status",

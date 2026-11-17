@@ -37,6 +37,12 @@
 //                                       apart by their first field
 //   fields: expr, spread                the expression a field is sent as; "truthy" or "defined"
 //                                       sends it only when it is set
+//   methods: paramType, signatureParam  (query style) the named type the signature takes instead of
+//                                       the inline object, and the parameter name the contract uses
+//                                       when the route callback names it differently
+//   methods: input[].doc                a doc line above that field in an object-style input
+//   methods: routedIn                   the route entry is written by hand in that file (a repo
+//                                       path); no entry is generated, and a missing entry is a finding
 //
 // The output is deterministic: no date, no duration, the order of the table. Differences between
 // the table and the catalogue (a field the endpoint does not have, a wire name that moved) are
@@ -225,9 +231,12 @@ function methodSignature(method, row, part) {
     return [...lines, ...signature(method.name, [`input: ${method.inputType}`], returns)];
   }
   if (style === "query") {
-    const q = method.param ?? "q";
+    const q = method.signatureParam ?? method.param ?? "q";
     const members = fields.map(field);
     const mark = method.paramOptional ? "?" : "";
+    if (method.paramType) {
+      return [...lines, ...signature(method.name, [`${q}${mark}: ${method.paramType}`], returns)];
+    }
     const one = `  ${method.name}(${q}${mark}: { ${members.join("; ")} }): ${returns};`;
     if (one.length <= WIDTH) return [...lines, one];
     return [
@@ -259,28 +268,28 @@ function methodSignature(method, row, part) {
     ];
   }
   const lead = aliased ? `${part.idempotentType} & ` : "";
+  // A field with a `doc` forces the expanded form: the doc line sits above its member.
+  const documented = fields.some((f) => f.doc);
+  const offset = members.length - fields.length;
+  const expanded = (indent) =>
+    members.flatMap((m, i) => [...doc(fields[i - offset]?.doc, indent), `${indent}${m};`]);
   const one = `  ${method.name}(input: ${lead}{ ${members.join("; ")} }): ${returns};`;
-  if (one.length <= WIDTH) return [...lines, one];
+  if (!documented && one.length <= WIDTH) return [...lines, one];
   if (aliased) {
     const inline = `    input: ${lead}{ ${members.join("; ")} },`;
-    if (inline.length <= WIDTH) {
+    if (!documented && inline.length <= WIDTH) {
       return [...lines, `  ${method.name}(`, inline, `  ): ${returns};`];
     }
     return [
       ...lines,
       `  ${method.name}(`,
       `    input: ${lead}{`,
-      ...members.map((m) => `      ${m};`),
+      ...expanded("      "),
       "    },",
       `  ): ${returns};`,
     ];
   }
-  return [
-    ...lines,
-    `  ${method.name}(input: {`,
-    ...members.map((m) => `    ${m};`),
-    `  }): ${returns};`,
-  ];
+  return [...lines, `  ${method.name}(input: {`, ...expanded("    "), `  }): ${returns};`];
 }
 
 function renderPart(table, rows) {
@@ -450,13 +459,28 @@ function routeEntry(method, row, table) {
         "      ),",
       );
     } else {
-      if (method.unwrap)
-        fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
-      const expanded = callLines(callee, leading, entries, "        ", ",");
-      if (!expanded || expanded.length === 1) {
-        fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+      if (method.unwrap) {
+        const open = callLines(callee, leading, entries, "          ", "");
+        if (!open || open.length === 1) {
+          fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+        }
+        const [first, ...rest] = open;
+        lines.push(
+          head,
+          "      wire(",
+          "        (",
+          `          await ${first.trimStart()}`,
+          ...rest,
+          `        ).${method.unwrap},`,
+          "      ),",
+        );
+      } else {
+        const expanded = callLines(callee, leading, entries, "        ", ",");
+        if (!expanded || expanded.length === 1) {
+          fail(`${method.name}: the route is too wide to write; keep it in a hand-written table`);
+        }
+        lines.push(head, "      wire(", ...expanded, "      ),");
       }
-      lines.push(head, "      wire(", ...expanded, "      ),");
     }
   }
   lines.push("  },");
@@ -472,7 +496,10 @@ function renderRoutes(table, rows) {
     "",
     `export const ${table.routes.const}: HttpRoutes = {`,
   ];
-  for (const method of table.methods) out.push(...routeEntry(method, rows.get(method.key), table));
+  for (const method of table.methods) {
+    if (method.routedIn) continue;
+    out.push(...routeEntry(method, rows.get(method.key), table));
+  }
   out.push("};", "");
   return out.join("\n");
 }
@@ -506,6 +533,17 @@ function checkTable(table, rows, idKinds, readSource) {
   }
   for (const method of table.methods) {
     const row = rows.get(method.key);
+    if (method.routedIn) {
+      const text = readSource(method.routedIn);
+      if (text === null || !new RegExp(`^ {2}${method.name}: \\{`, "m").test(text)) {
+        add(
+          "routed-in-missing",
+          `${method.name}: ${method.routedIn} has no route entry named ${method.name}.`,
+          "Write the entry there, or drop routedIn and let this tool generate it.",
+        );
+      }
+      continue;
+    }
     const { keyedOnWire } = wireFacts(method, row);
     if (method.contractKey && !keyedOnWire) {
       add(

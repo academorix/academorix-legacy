@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  entityFilesOf,
   CLASSES,
   FIELD_CLASSES_PATH,
   MIN_SERVICES_WITH_ENTITIES,
@@ -362,4 +363,21 @@ test("the floor: fewer services with entities than the pinned count is a clear f
 test("today's tree meets the floor", async () => {
   const { doc } = await analyse(root);
   assert.equal(floorProblem(doc), null);
+});
+
+test("a service's <topic>-entities.ts files beside entities.ts are entity files", () => {
+  const repo = mkdtempSync(join(tmpdir(), "fc-topic-"));
+  const dir = join(repo, "services", "coaching", "clips");
+  mkdirSync(dir, { recursive: true });
+  for (const n of [
+    "encore.service.ts",
+    "entities.ts",
+    "highlight-entities.ts",
+    "highlight-entities.test.ts",
+  ])
+    writeFileSync(join(dir, n), "export {};\n");
+  assert.deepEqual(entityFilesOf(repo, "coaching/clips"), [
+    "services/coaching/clips/entities.ts",
+    "services/coaching/clips/highlight-entities.ts",
+  ]);
 });

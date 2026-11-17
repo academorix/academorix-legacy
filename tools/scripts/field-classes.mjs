@@ -175,7 +175,7 @@ function listDirs(dir) {
 // Directories never searched for entity declarations: dependencies, generated code, tests.
 const SKIP_DIRS = new Set(["node_modules", "generated", "__generated__", "tests", "__tests__"]);
 const isEntityFile = (n) =>
-  (n === "entities.ts" || n.endsWith(".model.ts")) &&
+  (n === "entities.ts" || n.endsWith("-entities.ts") || n.endsWith(".model.ts")) &&
   !n.endsWith(".d.ts") &&
   !n.endsWith(".test.ts") &&
   !n.endsWith(".spec.ts");
@@ -198,6 +198,15 @@ export function entityFilesOf(repoRoot, key) {
   const base = `services/${key}`;
   const out = [];
   if (existsSync(join(repoRoot, base, "entities.ts"))) out.push(`${base}/entities.ts`);
+  // A service may split its entities into `<topic>-entities.ts` files beside entities.ts.
+  if (existsSync(join(repoRoot, base)))
+    for (const n of readdirSync(join(repoRoot, base)).sort(byCodePoint))
+      if (
+        n.endsWith("-entities.ts") &&
+        isEntityFile(n) &&
+        statSync(join(repoRoot, base, n)).isFile()
+      )
+        out.push(`${base}/${n}`);
   const models = join(repoRoot, base, "models");
   if (existsSync(models) && statSync(models).isDirectory())
     for (const n of readdirSync(models).sort(byCodePoint))

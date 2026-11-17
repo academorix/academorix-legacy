@@ -11,10 +11,10 @@
  "summary": {
   "services": 40,
   "servicesWithClasses": 36,
-  "entities": 349,
-  "fields": 4001,
+  "entities": 360,
+  "fields": 4137,
   "classed": 3704,
-  "missing": 19,
+  "missing": 155,
   "unknown": 0,
   "byClass": {
    "public": 57,
@@ -2759,6 +2759,219 @@
   "coaching/video-analysis": {
    "file": "services/coaching/video-analysis/field-classes.ts",
    "entities": {
+    "HighlightClipRow": {
+     "table": "video_highlight_clips",
+     "fields": {},
+     "missing": [
+      "blurredTracks",
+      "endMs",
+      "eventTMs",
+      "fileId",
+      "id",
+      "kind",
+      "ord",
+      "reelId",
+      "startMs",
+      "tenantId",
+      "untrackedBlurred",
+      "wholeBlurs"
+     ],
+     "unknown": []
+    },
+    "HighlightPersonRow": {
+     "table": "video_highlight_people",
+     "fields": {},
+     "missing": [
+      "athleteId",
+      "id",
+      "reelId",
+      "role",
+      "tenantId"
+     ],
+     "unknown": []
+    },
+    "HighlightReelRow": {
+     "table": "video_highlight_reels",
+     "fields": {},
+     "missing": [
+      "athleteId",
+      "blurredTracks",
+      "clipCount",
+      "createdAt",
+      "createdBy",
+      "decidedAt",
+      "decidedBy",
+      "durationMs",
+      "errorCode",
+      "id",
+      "matchId",
+      "reelFileId",
+      "retentionUntil",
+      "runner",
+      "status",
+      "tenantId",
+      "trackId",
+      "version"
+     ],
+     "unknown": []
+    },
+    "SkillAttemptRow": {
+     "table": "skill_attempts",
+     "fields": {},
+     "missing": [
+      "athleteId",
+      "challengeId",
+      "clipState",
+      "confidence",
+      "createdAt",
+      "credits",
+      "durationS",
+      "errorCode",
+      "events",
+      "fileId",
+      "flags",
+      "gpuSeconds",
+      "id",
+      "objectKey",
+      "recordedBy",
+      "retentionUntil",
+      "reviewedAt",
+      "reviewedBy",
+      "runner",
+      "scoredAt",
+      "status",
+      "tenantId",
+      "uploadedAt",
+      "value"
+     ],
+     "unknown": []
+    },
+    "SkillChallengeRow": {
+     "table": "skill_challenges",
+     "fields": {},
+     "missing": [
+      "closedAt",
+      "closesAt",
+      "createdAt",
+      "createdBy",
+      "id",
+      "kind",
+      "note",
+      "sportKey",
+      "status",
+      "teamId",
+      "tenantId"
+     ],
+     "unknown": []
+    },
+    "TrialAssessmentRow": {
+     "table": "video_trial_assessments",
+     "fields": {},
+     "missing": [
+      "blurredTracks",
+      "candidateId",
+      "clipCount",
+      "createdAt",
+      "createdBy",
+      "errorCode",
+      "id",
+      "purgeAt",
+      "runner",
+      "sessionId",
+      "status",
+      "tenantId",
+      "trackId"
+     ],
+     "unknown": []
+    },
+    "TrialClipRow": {
+     "table": "video_trial_clips",
+     "fields": {},
+     "missing": [
+      "assessmentId",
+      "blurredTracks",
+      "endMs",
+      "eventTMs",
+      "fileId",
+      "id",
+      "kind",
+      "ord",
+      "startMs",
+      "tenantId",
+      "untrackedBlurred",
+      "wholeBlurs"
+     ],
+     "unknown": []
+    },
+    "TrialVideoMetricRow": {
+     "table": "video_trial_metrics",
+     "fields": {},
+     "missing": [
+      "confidence",
+      "id",
+      "metric",
+      "sessionId",
+      "tenantId",
+      "trackId",
+      "value"
+     ],
+     "unknown": []
+    },
+    "TrialVideoSessionRow": {
+     "table": "video_trial_sessions",
+     "fields": {},
+     "missing": [
+      "createdAt",
+      "createdBy",
+      "credits",
+      "durationS",
+      "errorCode",
+      "fileId",
+      "gpuSeconds",
+      "id",
+      "moments",
+      "objectKey",
+      "retentionUntil",
+      "runner",
+      "slotId",
+      "sportKey",
+      "startsAt",
+      "status",
+      "teamId",
+      "tenantId",
+      "uploadedAt",
+      "videoState"
+     ],
+     "unknown": []
+    },
+    "TrialVideoSettingsRow": {
+     "table": "video_trial_settings",
+     "fields": {},
+     "missing": [
+      "retentionDays",
+      "tenantId",
+      "updatedAt",
+      "updatedBy"
+     ],
+     "unknown": []
+    },
+    "TrialVideoTrackRow": {
+     "table": "video_trial_tracks",
+     "fields": {},
+     "missing": [
+      "bibNumber",
+      "candidateId",
+      "id",
+      "linkedAt",
+      "linkedBy",
+      "numberConfidence",
+      "role",
+      "sessionId",
+      "tenantId",
+      "trackId"
+     ],
+     "unknown": []
+    },
     "VideoEventRow": {
      "table": "video_events",
      "fields": {

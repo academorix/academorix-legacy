@@ -12,7 +12,9 @@ import { Outlet, useLocation, useOutletContext } from "react-router";
 import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { Loading, LoadError, OrgTile, PersonAvatar, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { Picker } from "@/components/picker";
+import { PortalSessionNotice, PortalSignOut } from "@/components/portal-sign-in";
 import { PoweredBy } from "@/components/powered-by";
 import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
@@ -133,6 +135,7 @@ export function AcademySideLayout() {
   const { preferMode } = useMode();
   const { pathname } = useLocation();
   const { n } = useFmt();
+  const offline = useOfflineBanner() !== null;
   // The academy's console opens light unless the person chose a mode on this browser.
   useEffect(() => preferMode("light"), [preferMode]);
   useEffect(() => {
@@ -145,7 +148,8 @@ export function AcademySideLayout() {
   const data = side.data;
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <EnvironmentStrip />
+      {/* One strip at a time: no connection takes the place of the sample strip (docs/standards/ui.md). */}
+      {offline ? <OfflineStrip /> : <EnvironmentStrip />}
       <header className="border-b border-separator bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -162,7 +166,9 @@ export function AcademySideLayout() {
             </div>
           </div>
           <EnvironmentChip />
+          {/* The sample owners to choose from are the demo's (`api.demo`); a portal session names its own. */}
           <ViewerPicker />
+          <PortalSignOut />
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <LanguageMenu />
@@ -195,6 +201,7 @@ export function AcademySideLayout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {data ? (
           <div className="space-y-5">
+            <PortalSessionNotice />
             <Notice
               title={t("oversight.academySide.intro", { authority: data.authority.shortName })}
             />

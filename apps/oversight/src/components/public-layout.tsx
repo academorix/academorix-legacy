@@ -13,6 +13,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
+import { PortalSessionNotice, PortalSignOut, usePortalAccess } from "@/components/portal-sign-in";
 import { PoweredBy } from "@/components/powered-by";
 import { OfflineState } from "@/components/stale-line";
 import { Pressable } from "@/components/pressable";
@@ -292,10 +293,32 @@ function PortalBar() {
                 · {t("oversight.portal.owner", { academy: text(home.data.academy.name) })}
               </span>
             </p>
+            <PortalSignOut />
           </div>
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The portal's body: its bar and the page for a signed-in academy; the sign-in, a wait or a failure
+ * (`components/portal-sign-in.tsx`) for anyone else. A build on sample data opens as the sample owner.
+ */
+function PortalSection({ children }: { children: ReactNode }) {
+  const access = usePortalAccess();
+  return access.open ? (
+    <>
+      <PortalBar />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <PortalSessionNotice />
+        <Suspense fallback={<Loading rows={8} />}>{children}</Suspense>
+      </main>
+    </>
+  ) : (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      {access.screen}
+    </main>
   );
 }
 
@@ -354,12 +377,17 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
         <Notice strip kind="danger" role="note" title={<DangerLine context={data} />} />
       ) : null}
       <Header context={data} kind={kind} />
-      {kind === "portal" ? <PortalBar /> : null}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <Suspense fallback={<Loading rows={8} />}>
+      {kind === "portal" ? (
+        <PortalSection>
           <Outlet context={data} />
-        </Suspense>
-      </main>
+        </PortalSection>
+      ) : (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          <Suspense fallback={<Loading rows={8} />}>
+            <Outlet context={data} />
+          </Suspense>
+        </main>
+      )}
       <Footer context={data} />
     </div>
   );

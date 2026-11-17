@@ -1,8 +1,8 @@
-QUEUE: 5 ready steps
+QUEUE: 4 ready steps
 
 ## READY QUEUE (owner's working rule: keep busy, never wait for a check; a check's findings become item 1, a BLOCK is fixed first; at most three steps without a check answer, then own tests / type and lint errors / boundary crossings of the map in my area / documentation)
 1. **Check findings** (when the check lane answers the request filed after this edit, against the then-current tip): fix a BLOCK first, anything else in order.
-2. Unit check: stop scoring files that MUST stay at the service root (generated files, `service.declaration.ts`, files named `keptAtRootForTheClient` in a reviewed map) as `root-clean` faults, so the scores of moved services are truthful. Test in `unit-check.test.mjs`.
+2. DONE (`unit-check.mjs`: generated files, `service.declaration.ts`, map-kept files and migrations at the root are no longer faults; moved services 11/13). Next free step is item 3.
 3. Root `AGENTS.md` "Declared differences": add the facts learned (api files and any file declaring a type used in an endpoint signature stay at the service root because Encore names a client type by its directory; test helpers keep the names the lint rule exempts; per-action files under `src/modules`).
 4. Documentation of what I built: one page `docs/plans/member-standard-tools.md` (what each `pnpm units:*` command does, the gates, the rules learned, how to run a wave: output to a FILE never a pipe).
 5. Own tests: run every tool test of this lane together (`pnpm units:check:test`, `units:move:test`, `units:maps:test`, `units:wave:test`, `databases:test`, `node tools/scripts/guard-queries.test.mjs`), fix any failure; lint and format every file I own.

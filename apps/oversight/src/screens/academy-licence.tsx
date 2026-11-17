@@ -35,6 +35,7 @@ import {
 } from "@/components/kit";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Picker } from "@/components/picker";
+import { useLinkWords, useSignedLink } from "@/components/signed-link";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -108,6 +109,9 @@ function Documents({ page }: { page: AcademyPage }) {
   const [pillar, setPillar] = useState<string>(ALL);
   const [show, setShow] = useState<"all" | "current">("all");
   const opening = useOpenAcademyDocument();
+  // The opening is recorded first; its file is then opened through a signed link in a new tab.
+  const link = useSignedLink();
+  const linkWords = useLinkWords();
   const [openId, setOpenId] = useState<string | null>(null);
   const docs = useAcademyDocuments({
     academyId: page.academy.id,
@@ -191,12 +195,14 @@ function Documents({ page }: { page: AcademyPage }) {
               opening.mutate(
                 { academyId: page.academy.id, documentId: d.id },
                 {
-                  onSuccess: (result) =>
+                  onSuccess: (result) => {
                     notify.success(
                       t("oversight.record.documents.opened", {
                         minutes: n(Math.round(result.lastsSeconds / 60)),
                       }),
-                    ),
+                    );
+                    if (result.fileId) void link.open(result.fileId);
+                  },
                   onError: () => notify.error(t("oversight.record.documents.openError")),
                 },
               );
@@ -242,6 +248,13 @@ function Documents({ page }: { page: AcademyPage }) {
           <Segment.Item id="current">{t("oversight.record.documents.showCurrent")}</Segment.Item>
         </Segment>
       </div>
+      <p
+        aria-live="polite"
+        className={link.state.phase === "failed" ? "mb-3 text-xs text-danger" : "sr-only"}
+        role="status"
+      >
+        {linkWords(link.state)}
+      </p>
       {docs.data ? (
         <p className="mb-3 text-xs text-muted">
           {t("oversight.record.documents.note", {

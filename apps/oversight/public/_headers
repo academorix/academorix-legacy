@@ -8,6 +8,11 @@
 # allowed because the theme engine and the component libraries write them; no inline script is.
 # Fonts are the app's own files; the Latin faces are inlined in the stylesheet (data:).
 # When the tile host changes (map-config.ts), change connect-src and img-src here too.
+# Files: the page sends a file's bytes (PUT) and reads a preview's bytes (GET) at the signed URL the API
+# gives, on the object store's own host, so connect-src names it. `OBJECT_STORE_HOST` below is a
+# PLACEHOLDER NAME, not a host: the deploy replaces it with the production object-store host taken from
+# its config (the build lane, `OBJECT_STORE_HOST`; no value is kept in this repository). A file opened in
+# a new tab or saved is not governed by this policy; a preview is drawn from a blob: (img-src has it).
 /*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
@@ -15,7 +20,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com; font-src 'self' data:; connect-src 'self' https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com; font-src 'self' data:; connect-src 'self' https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com https://OBJECT_STORE_HOST; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

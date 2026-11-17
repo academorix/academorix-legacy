@@ -27,6 +27,7 @@ import {
 import { FieldLabel } from "@/components/field-label";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { Fact, Facts, Loading, OrgTile, Panel } from "@/components/kit";
+import { OpenFileButton } from "@/components/signed-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -144,6 +145,7 @@ function Document({ item }: { item: EvidenceItem }) {
             academy: text(item.academy.name),
           })}
         />
+        <OpenFileButton fileId={view.fileId} name={view.file.name} />
         <article
           aria-label={t("oversight.evidence.doc.page", { page: 1, pages: view.file.pages })}
           className="space-y-4 rounded-surface border border-separator bg-surface-secondary p-5 text-sm"

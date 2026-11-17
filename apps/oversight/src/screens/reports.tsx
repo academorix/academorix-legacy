@@ -29,6 +29,7 @@ import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { ExportLogDownload, ExportLogState } from "@/components/export-log-row";
+import { ExceptionCounts } from "@/components/presence/exception-counts";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
 import { ScheduledRuns } from "@/components/scheduled-runs";
 import { useRoleName } from "@/components/settings/parts";
@@ -420,7 +421,7 @@ const GROUPS: readonly ReportGroupKey[] = [
   "inspections_cases",
 ];
 
-type View = "catalogue" | "exports" | "runs";
+type View = "catalogue" | "exports" | "runs" | "exceptions";
 
 function Catalogue({
   data,
@@ -691,7 +692,9 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
       ? "exports"
       : params.get("view") === "runs"
         ? "runs"
-        : "catalogue";
+        : params.get("view") === "exceptions"
+          ? "exceptions"
+          : "catalogue";
   // The sends of one schedule, when the page was opened from its row.
   const scheduleFilter = params.get("schedule") ?? undefined;
   const reports = useReports();
@@ -705,11 +708,15 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
   const words = useReportWords();
   return (
     <PageShell variant="list">
-      {view === "exports" || view === "runs" ? (
+      {view === "exports" || view === "runs" || view === "exceptions" ? (
         <SubPageHeader
           fallback="/reports"
           title={t(
-            view === "runs" ? "oversight.reports.view.runs" : "oversight.reports.view.exports",
+            view === "runs"
+              ? "oversight.reports.view.runs"
+              : view === "exceptions"
+                ? "oversight.reports.exceptions.title"
+                : "oversight.reports.view.exports",
           )}
         />
       ) : (
@@ -729,6 +736,13 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
                 onPress={() => setParams({ view: "exports" }, { replace: false })}
               >
                 {t("oversight.reports.view.exports")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setParams({ view: "exceptions" }, { replace: false })}
+              >
+                {t("oversight.reports.exceptions.title")}
               </Button>
               {session.can.exportReports ? (
                 <Button
@@ -752,6 +766,8 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
       )}
       {view === "exports" ? (
         <Exports />
+      ) : view === "exceptions" ? (
+        <ExceptionCounts session={session} />
       ) : view === "runs" ? (
         <>
           {scheduleFilter ? (

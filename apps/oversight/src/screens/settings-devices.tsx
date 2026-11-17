@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useGuardedSignOut } from "@/components/inspector-status";
+import { BoundDevicesBlock } from "@/components/presence/bound-devices";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { OverlayConfirm } from "@/components/overlay";
@@ -230,6 +231,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
           </section>
         </>
       )}
+      <BoundDevicesBlock session={session} />
       <OverlayConfirm
         body={t("oversight.auth.devices.others.body")}
         confirmLabel={t("oversight.auth.devices.others.confirm")}

@@ -41,6 +41,7 @@ test("every official has their own devices; the rest follow the server's capabil
     "connections",
     "api-keys",
     "boundaries",
+    "visit-rules",
     "security",
     "devices",
   ]);
@@ -56,10 +57,32 @@ test("every official has their own devices; the rest follow the server's capabil
       "connections",
       "api-keys",
       "boundaries",
+      "visit-rules",
       "audit",
       "security",
       "plan",
       "devices",
     ],
+  );
+});
+
+test("the presence lock's rules are an administrator's and nobody else's", () => {
+  const can = (over: object) =>
+    ({
+      sections: ["settings"],
+      viewAccess: false,
+      viewAudit: false,
+      managePlan: false,
+      manageSettings: false,
+      ...over,
+    }) as unknown as Parameters<typeof settingsSectionsFor>[0];
+  assert.equal(settingsSectionsFor(can({ manageSettings: true })).includes("visit-rules"), true);
+  assert.equal(
+    settingsSectionsFor(can({ viewAudit: true, viewAccess: true })).includes("visit-rules"),
+    false,
+  );
+  assert.equal(
+    settingsSectionsFor(can({ manageSettings: true, sections: [] })).includes("visit-rules"),
+    false,
   );
 });

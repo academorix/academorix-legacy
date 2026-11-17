@@ -7,6 +7,7 @@ import {
   Layers,
   ListCheck,
   Magnifier,
+  MapPin,
   Palette,
   Persons,
   PlugConnection,
@@ -69,6 +70,9 @@ const BoundariesSection = lazy(async () => ({
 const ApiKeysSection = lazy(async () => ({
   default: (await import("@/screens/settings-api-keys")).ApiKeysSection,
 }));
+const VisitRulesSection = lazy(async () => ({
+  default: (await import("@/screens/settings-visit-rules")).VisitRulesSection,
+}));
 const SecuritySection = lazy(async () => ({
   default: (await import("@/screens/settings-security")).SecuritySection,
 }));
@@ -107,6 +111,7 @@ const SECTIONS: Record<SettingsSection, { labelKey: AppKey; icon: Icon }> = {
   connections: { labelKey: "oversight.settings.nav.connections", icon: PlugConnection },
   "api-keys": { labelKey: "oversight.settings.nav.apiKeys", icon: Code },
   boundaries: { labelKey: "oversight.settings.nav.boundaries", icon: Layers },
+  "visit-rules": { labelKey: "oversight.settings.nav.visitRules", icon: MapPin },
   audit: { labelKey: "oversight.settings.nav.audit", icon: ShieldCheck },
   security: { labelKey: "oversight.settings.nav.security", icon: ShieldKeyhole },
   plan: { labelKey: "oversight.settings.nav.plan", icon: CreditCard },
@@ -129,6 +134,8 @@ function Section({ section, session }: { section: SettingsSection; session: Over
       return <ApiKeysSection session={session} />;
     case "boundaries":
       return <BoundariesSection session={session} />;
+    case "visit-rules":
+      return <VisitRulesSection session={session} />;
     case "audit":
       return <AuditSection session={session} />;
     case "security":

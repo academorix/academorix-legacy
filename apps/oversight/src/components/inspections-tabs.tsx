@@ -1,5 +1,5 @@
 import type { OversightSession } from "@academorix/oversight-api";
-import { useCorrectiveActions } from "@academorix/oversight-api/react";
+import { useCorrectiveActions, useVisitExceptionCounts } from "@academorix/oversight-api/react";
 import { Smartphone } from "@gravity-ui/icons";
 
 import { ActionLink, Pressable } from "@/components/pressable";
@@ -7,12 +7,12 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * The three views of inspections (design canvas, boards CcInspectionRoute and CcCorrective:
+ * The views of inspections (design canvas, boards CcInspectionRoute and CcCorrective:
  * "Calendar · Routes · Corrective actions 61"), under the page's header. The open corrective
  * actions are the server's count over the caller's reach. An official who makes visits also
  * finds the inspector app here.
  */
-export type InspectionsTab = "calendar" | "routes" | "corrective";
+export type InspectionsTab = "calendar" | "routes" | "corrective" | "exceptions";
 
 export function InspectionsTabs({
   current,
@@ -25,6 +25,10 @@ export function InspectionsTabs({
   const { n } = useFmt();
   const corrective = useCorrectiveActions({ limit: 1 });
   const open = corrective.data?.summary.open;
+  // The exceptions are the office's: the tab and its count are for an official who reviews visits.
+  const sees = session.can.reviewVisits;
+  const exceptions = useVisitExceptionCounts({}, session.can.reviewVisits);
+  const waiting = exceptions.data?.open;
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-separator">
       <nav aria-label={t("oversight.inspections.tabs.label")} className="flex flex-wrap gap-1">
@@ -45,6 +49,23 @@ export function InspectionsTabs({
             </span>
           ) : null}
         </Pressable>
+        {sees ? (
+          <Pressable
+            href="/inspections/exceptions"
+            isSelected={current === "exceptions"}
+            look="nav"
+          >
+            {t("oversight.inspections.tabs.exceptions")}
+            {waiting !== undefined ? (
+              <span className="ms-1.5 text-muted">
+                <span aria-hidden>{n(waiting)}</span>
+                <span className="sr-only">
+                  {t("oversight.inspections.tabs.waiting", { count: n(waiting) })}
+                </span>
+              </span>
+            ) : null}
+          </Pressable>
+        ) : null}
       </nav>
       {session.can.conductInspections ? (
         <ActionLink

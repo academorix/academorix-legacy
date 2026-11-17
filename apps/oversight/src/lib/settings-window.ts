@@ -20,6 +20,8 @@ export const SETTINGS_SECTIONS = [
   // Keys for what talks to the authority without a person (`manageSettings`).
   "api-keys",
   "boundaries",
+  // The presence lock and the numbers beside it (`manageSettings`: an administrator's).
+  "visit-rules",
   "audit",
   // The identity service's security log: an administrator's, said again by the page (`getAuthorityPrincipal`).
   "security",

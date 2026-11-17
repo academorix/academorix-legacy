@@ -1058,6 +1058,201 @@ base. Nothing to delete, no file to edit.
   (Gaps, G6). It is proven by the first real 50% email; check the budgets exist (step 6).
 - `node tools/runway/bin/runway.mjs` not found: runway has not landed on `main` yet (Gaps, G15).
 
+## Step 15. Pause until launch, and resume
+
+After step 14 has proved the chain, bring the account down to the cheapest state that keeps the data and the
+set-up. What the code and the services allow:
+
+| Part | Can it pause? | How |
+| --- | --- | --- |
+| Ops apps (Chatwoot, Twenty, GlitchTip, cloudflared) | yes, to zero tasks | `ci-context.sh` sets `ops.production.run=false` when `/academorix/infra/production/access-ready` is not `true`; the next deploy sets every desired count to 0 |
+| Ops database (RDS) | yes, stopped | `aws rds stop-db-instance`; **AWS starts a stopped database again after 7 days**, so repeat the stop line each week |
+| Ops cache (Valkey) | no | ElastiCache can't be stopped; only deleting the stack removes it (Gaps, G18) |
+| Ops NAT gateway | no | `ops.<stage>.natGateways` must be 1 or 2 (`config.ts`); there is no flag for 0 (Gaps, G18) |
+| Status page, CI cache | not by a flag | they run whenever their secrets are filled (`status.run`, `ciCache.run`); stopping them by hand opens an `infra-drift` issue (Gaps, G19). Leave them on: about US$36 a month together |
+| Security, budgets, upload scan, registry | keep on | they cost little and guard the account |
+| Encore `staging-aws`, `prod-aws` | only the database | Encore documents no pause and no scale-to-zero. Its load balancer, NAT gateway, caches and Fargate tasks keep running until the environment is deleted. You can stop its RDS instance in AWS (not covered by Encore's docs; the app is down while it is stopped) (Gaps, G20) |
+
+### Monthly cost while paused
+
+Same Price List figures as the cost section; (A) marks an assumption.
+
+**Ops stacks, paused** (`AcademorixOpsData-production`, `AcademorixOpsApps-production`)
+
+| Resource that keeps costing | Unit price (US$) | Quantity | Month (US$) |
+| --- | --- | --- | --- |
+| RDS gp3 storage, 50 GB (instance stopped) | 0.14 per GB-month | 50 GB | 7.00 |
+| RDS and AWS Backup storage above the free allowance, incl. the pause snapshot | 0.1045 per GB-month | 20 GB (A) | 2.09 |
+| ElastiCache Valkey `cache.t3.micro` (can't be stopped) | 0.01584 per hour | 730 h | 11.56 |
+| NAT gateway (can't be removed) | 0.0528 per hour | 730 h | 38.54 |
+| Public IPv4 of the NAT gateway | 0.005 per hour | 730 h | 3.65 |
+| KMS keys | 1.00 per key | 2 | 2.00 |
+| Secrets Manager | 0.40 per secret | 11 | 4.40 |
+| CloudWatch Logs ingest (VPC flow logs only) | 0.63 per GB | 0.5 GB (A) | 0.32 |
+| CloudWatch Logs storage | 0.033 per GB-month | 10 GB (A) | 0.33 |
+| CloudWatch alarms | 0.10 per alarm | 4 | 0.40 |
+| S3 attachment buckets | 0.025 per GB-month | 5 GB (A) | 0.12 |
+| Route 53 private hosted zone (Cloud Map) | 0.50 per zone | 1 | 0.50 |
+| **Subtotal** | | | **70.92** |
+
+**Everything else of `infra/platform`, unchanged:** security 20.08, registry 0.80, upload scan about 0, status
+page 13.38, CI cache 22.31. With the ops stacks paused: **about US$127 a month**. If you also stop the status
+page and the CI cache by hand (their KMS keys and secrets stay): about US$97.
+
+**Encore, per environment, with only its database stopped** (everything else keeps running):
+
+| Resource that keeps costing | Unit price (US$) | Quantity | Month (US$) |
+| --- | --- | --- | --- |
+| RDS storage, 10 GB gp2 (instance stopped) | 0.1397 per GB-month | 10 GB | 1.40 |
+| ElastiCache, 2 × `cache.t3.micro` (right-sized; 4 × `cache.m7g.large` at the defaults = 558.30) | 0.0198 per node-hour | 1,460 node-h | 28.91 |
+| Fargate x86, 1 vCPU and 2 GB (A) | 0.0526 / 0.0058 per hour | 730 h | 46.87 |
+| Application Load Balancer | 0.028224 per hour | 730 h | 20.60 |
+| Public IPv4, ALB × 2 and NAT | 0.005 per hour | 2,190 h | 10.95 |
+| NAT gateway | 0.0528 per hour | 730 h | 38.54 |
+| SQS receive calls, 264 subscriptions (A) | 0.44 per million | 34.7 million | 15.26 |
+| Secrets Manager, 86 (A) | 0.40 per secret | 86 | 34.40 |
+| CloudWatch Logs, ECR, Route 53 zone (A) | | | 1.33 |
+| **Per environment, right-sized** | | | **198.26** |
+| **Per environment, at Encore's defaults** | | | **729.04** |
+
+| While paused | Month (US$) |
+| --- | --- |
+| 15.1 only (ops paused, Encore databases stopped, Encore right-sized) | **about 524** |
+| 15.1 only, Encore at its defaults | about 1,586 |
+| 15.1 and 15.2 (Encore environments deleted, their snapshots kept, about 20 GB) | **about 130** (about 99 with the status page and CI cache stopped by hand) |
+
+So pausing the ops stacks saves about US$200 a month; Encore keeps most of its cost until its environments
+are deleted. "Almost nothing" in this account means 15.1 plus 15.2: about US$130, most of it the ops NAT
+gateway, the security baseline and the CI cache.
+
+### 15.1 Pause the ops apps and stop the databases
+
+Time: 30 minutes plus your `/approve` · Profile: `ks-admin` · Region: me-central-1
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
+  --name /academorix/infra/production/access-ready --type String --value false --overwrite
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy
+# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
+  --cluster academorix-ops-production \
+  --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
+  --query 'services[].[serviceName,desiredCount,runningCount]' --output text
+gh variable delete STAGING_ENCORE_ENV --repo academorix/academorix-legacy
+gh variable delete PROD_ENCORE_ENV --repo academorix/academorix-legacy
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance --region me-central-1 \
+  --db-instance-identifier academorix-ops-production --db-snapshot-identifier academorix-ops-production-pause-$(date +%Y%m%d)
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-instances --region me-central-1 \
+  --query 'DBInstances[].[DBInstanceIdentifier,DBInstanceStatus,DBInstanceClass,MultiAZ]' --output table
+# Encore's databases: take the two identifiers from the table above (not academorix-ops-production)
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance --region me-central-1 \
+  --db-instance-identifier <staging-aws database> --db-snapshot-identifier staging-aws-pause-$(date +%Y%m%d)
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance --region me-central-1 \
+  --db-instance-identifier <prod-aws database> --db-snapshot-identifier prod-aws-pause-$(date +%Y%m%d)
+```
+
+**What you should see**
+
+- The approved deploy changes only `AcademorixOpsApps-production` (desired counts to 0). The ECS check shows
+  `0 0` for all six services.
+- The two variables are gone: `main` deploys to Encore Cloud `staging` again (as before the cutover), and
+  production backend deploys go to Encore Cloud `prod`. Nothing deploys to a stopped database.
+- `stop-db-instance` answers with the status `stopping`; a few minutes later the table shows `stopped` for
+  all three databases, and **RDS** → **Snapshots** lists the three pause snapshots.
+- Each week, before day 7, run the three `stop-db-instance` lines again without `--db-snapshot-identifier`
+  (AWS restarts a stopped database after 7 days and emails nothing about it).
+- The status page reports Support, CRM and Errors as down, and emails once per check. That is expected while
+  paused.
+
+**If it fails**
+
+- The ops services stay at `1 1`: the parameter still says `true`, or the run was not approved.
+- `InvalidDBInstanceState`: the database is already stopped or still starting; wait and run the line again.
+- An Encore database refuses to stop: leave it running (it is the smallest part of Encore's cost) and do 15.2,
+  or keep everything as is.
+- A nightly `infra-platform` run queues a deploy: it found a change on `main`; it still waits for your
+  `/approve`. Leave the issue unanswered (it expires after 24 hours) while paused.
+
+### 15.2 Optional, the cheapest: delete the two Encore environments
+
+Time: 20 minutes · Profile: `ks-admin` · Region: me-central-1
+
+Only while neither environment holds real data: `staging-aws` holds the demo world (re-seeded in minutes) and
+`prod-aws` holds nothing real before the production cutover. **If `prod-aws` has real data, don't do this.**
+Resuming means creating both environments again and repeating step 12 (about 2 to 3 hours). Secrets come back
+from Infisical with the sync script.
+
+1. Snapshots first (the pause snapshots of 15.1 are enough if nothing ran since; otherwise take new ones):
+   the command block below, first two lines.
+2. <https://app.encore.dev> → app `academorix-xt52` → **Environments** → `staging-aws` → its settings → delete
+   the environment (admin only; you type a confirmation). Encore then lists the AWS resources it will remove:
+   approve the deletion. The same for `prod-aws`. (From Encore's docs: Encore never deletes cloud resources
+   without that approval, and stateful resources and databases with deletion protection are kept.)
+3. Run the check lines of the block: anything Encore left behind still costs money.
+4. Pin the production upload buckets to `none` again (step 4's first command): discovery would otherwise fail
+   every `infra-platform` run once `prod-aws`'s `care-files` bucket is gone.
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-snapshots --region me-central-1 \
+  --snapshot-type manual --query 'DBSnapshots[].[DBSnapshotIdentifier,Status,AllocatedStorage]' --output table
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-instances --region me-central-1 \
+  --query 'DBInstances[].[DBInstanceIdentifier,DBInstanceStatus]' --output table
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws elasticache describe-replication-groups --region me-central-1 \
+  --query 'ReplicationGroups[].[ReplicationGroupId,Status]' --output table
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ec2 describe-nat-gateways --region me-central-1 \
+  --filter Name=state,Values=available --query 'NatGateways[].[NatGatewayId,VpcId]' --output table
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
+  --name /academorix/infra/production/encore-upload-buckets --type String --value none --overwrite
+```
+
+**What you should see:** the pause snapshots `available`; only `academorix-ops-production` (stopped) among the
+databases, only the ops Valkey group among the caches, and one NAT gateway (the ops VPC `10.40.0.0/16`).
+
+**If it fails:** an Encore database is still listed: Encore kept it because of deletion protection. It keeps
+costing its storage (stopped) or its instance (running). Ask Encore support how they expect it to be removed;
+don't delete it by hand before its snapshot shows `available`.
+
+### 15.3 Resume
+
+Time: 30 minutes plus your `/approve` (after 15.2: plus 2 to 3 hours for step 12) · Profile: `ks-admin` ·
+Region: me-central-1
+
+After 15.2 only: create `staging-aws` (Development) and `prod-aws` (Production) again in Encore, on AWS account
+393764321955, region me-central-1, with the sizes from cost table (b); then do step 12 (it syncs the secrets and
+sets the two variables), skip the Encore lines below, and finish with step 14.
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds start-db-instance --region me-central-1 \
+  --db-instance-identifier academorix-ops-production
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds start-db-instance --region me-central-1 \
+  --db-instance-identifier <staging-aws database>
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds start-db-instance --region me-central-1 \
+  --db-instance-identifier <prod-aws database>
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds wait db-instance-available --region me-central-1 \
+  --db-instance-identifier academorix-ops-production
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
+  --name /academorix/infra/production/access-ready --type String --value true --overwrite
+gh workflow run infra-platform.yml --repo academorix/academorix-legacy --ref main -f action=deploy
+# When the "Approve production: infra-platform …" issue opens, read it and comment exactly: /approve
+gh variable set STAGING_ENCORE_ENV --repo academorix/academorix-legacy --body staging-aws
+gh variable set PROD_ENCORE_ENV --repo academorix/academorix-legacy --body prod-aws
+gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f env=staging -f skip-tests=true
+curl -fsS https://staging-aws-academorix-xt52.encr.app/health
+```
+
+**What you should see:** the databases `available` (the wait line returns when the ops one is); after the
+approved deploy, step 8.2 shows `1 1` for the six ops services; the backend run rolls out to `staging-aws` and
+`/health` answers 200. Then run step 14 again to prove the chain.
+
+**If it fails**
+
+- A service rolls back after the resume: the database was not yet `available` when the tasks started. Run the
+  `infra-platform` workflow again with **restart** ticked and approve.
+- `/health` fails: Encore's tasks may need a redeploy after their database was stopped. Run the backend line
+  again; send the rollout error if it still fails.
+- Production: the next production backend deploy (`gh workflow run backend.yml … -f env=prod`) goes to
+  `prod-aws` and waits for your `/approve`, as in step 12.2.
+
 ## Gaps
 
 Found while writing this checklist against the code on `launch/merged-2026-11-16`. None is fixed here.
@@ -1115,3 +1310,15 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   and there is no stored home for `SMOKE_*` values: step 14 maps the demo accounts onto them by hand.
 - **G17. A budget alert can't be tested.** No test notification in AWS Budgets, and the amounts are fixed in
   code (G6).
+- **G18. The ops NAT gateway and Valkey cache can't be paused.** `config.ts` accepts `natGateways` of 1 or 2
+  only, and ElastiCache can't be stopped. Deleting `AcademorixOpsData-production` is not a pause: production
+  keeps its database, buckets and secrets on delete (`RETAIN`), and their fixed names would clash when the
+  stack is created again.
+- **G19. No off switch for the status page and CI cache.** `status.run` and `ciCache.run` follow only whether
+  their secrets are filled; scaling them to 0 by hand shows up as drift.
+- **G20. Encore has no documented pause.** Its docs describe only deleting an environment (admin, typed
+  confirmation, infrastructure deletion approved in the dashboard; stateful resources and protected databases
+  kept). Stopping Encore's RDS instance from AWS is not covered by Encore's docs, and what remains in the account
+  after a delete is not documented.
+- **G21. Nothing re-stops a stopped database.** AWS starts a stopped RDS instance after 7 days; the repository
+  has no schedule for it, so the owner repeats the stop each week.

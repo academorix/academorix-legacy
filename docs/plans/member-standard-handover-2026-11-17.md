@@ -96,6 +96,10 @@ may not match the new files, so extend it or leave those files to the codemod; (
 **Defaulted (build-box update 17 Nov, owner away): the licensed-UI postinstall was NOT run.** The instruction says to run `box-secrets -- mise exec -- pnpm -r --if-present run postinstall` only if the branch pins uniwind 1.7.0. This branch
 pins `uniwind-pro@1.9.2` (`pnpm-workspace.yaml` line 199, inherited from `launch/merged-2026-11-16`), and a recursive postinstall also runs `apps/mobile`'s Uniwind installer, which could download another version after the licence quota is used up.
 This lane's work (tools, services, docs) needs no licensed UI package, so skipping costs nothing. Whoever lands this branch onto the integration branch (which pins 1.7.0) gets the pin from there.
+**encore-gen spec received (17 Nov, `docs/plans/encore-declaration-format-2026-11.md` on its branch, commit `3ff057f58`, sections 1.4, 1.5, 5.2):** per endpoint `actions/<name>.action.ts` / `queries/<name>.query.ts` at the SERVICE ROOT (literals only) plus the
+unchanged `service.declaration.ts`; their refs (`handler.file`, `prepare.file`, `typeImports[].from`) are relative to the declaring file. DONE here: my engine rewrites those strings in any file containing `defineService(`, `defineAction(` or
+`defineQuery(` (test added). STILL TO DO after their migration commits (M1 reader + codemod, M2 conversion of all converted services; ids promised): take them first; treat `actions/` and `queries/` whole as movable under `src/modules/<m>/`
+(map change: move those folders' files, keep wire.ts and any file declaring a signature type at the root); re-map the converted services; run the wave with the same client / surface gate. Until M2 keep moving as before.
 **Owed to the owner or another lane (found in step 3):** the root PII row "Support chat transcripts" says Chatwoot but `apps/mobile` wires Intercom (owner decided "Intercom out"
 on 15 Nov); no root PII row for apps/web's pay page, certificate pages and form email; `pnpm catalog:check` already fails on the base (`services/package.json`
 `encore.dev = ^1.58.8`); `apps/pitch` `typecheck` is only `node --check`.

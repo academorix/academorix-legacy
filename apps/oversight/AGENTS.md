@@ -215,6 +215,32 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       | Inspections calendar, cases, alerts, standards, reports, settings, forms | No | lists, forms, settings and a calendar that is a view of a list page keep the page layout |
       | Inspector app, tablet checklist | No | a phone-frame app, not a map |
 
+16. **Workflow screens built on the contract's state machines** (everything is a contract call through a hook; a screen
+    never polls with its own timer except where the hook has no pace, and never decides what the server decides).
+    - **Live feed** (`components/live-feed.tsx`, mounted once in `InShell`): one change feed (`useChanges`, the
+      server's pace, doubling while it cannot be asked, paused in a hidden tab) refreshes the rail counts and every
+      list a change names; one status read (`useLiveStatus`) gives the top bar's word (live, delayed, offline) and the
+      "as of" chip (`LiveAsOf surface=...`) on alerts, requests, cases, evidence and the call desk. A screen reads
+      `useLiveSurface`; it never starts a second feed. Rules: `lib/live.ts` (tested).
+    - **Alert rules** (`components/alert-rules-sheet.tsx`, `lib/alert-rules.ts`): one rule edited at a time, the
+      switch, the threshold with the contract's range and step, the audience among `audienceOptions`, statutory
+      locks with the server's reason, the 30-day banded preview before saving, `revision` and intent key, stale
+      handled, "counts from the next nightly run" said. The server decides every value.
+    - **Call desk** (`/calls`, `components/call-desk.tsx`, `lib/call-desk.ts`): provider banner, availability
+      switch, queue with Answer, open call with its timer and End call (outcome), wrap-up, recent calls; every
+      log made while a call is open or wrapping carries its `callId`. A safety call is a time and a count only.
+    - **Registration** (`/academies/applications`, `/academies/applications/:id`): "Start a registration" replaces
+      "Add an academy"; the application page asks for more information or decides (reason, step-up, `revision`); an
+      approved one links to its register entry. Rules: `lib/applications.ts`.
+    - **Reports**: scheduling carries `sendNow`; "Sent reports" (`/reports?view=runs`) lists each run with a delivery
+      per message and Retry for a failed one (`lib/deliveries.ts`); the exports log shows each export job's state and
+      a Download for a ready file. No contract call edits a schedule yet (see the hand-over: `updateReportSchedule`).
+    - **Portal**: `/portal/cases` (cases, window, "File an appeal" with documents over `FileUpload`) and
+      `/portal/cases/:caseId/appeal` (the academy's own view; never the committee). Rules: `lib/portal-cases.ts`.
+    - **Assistant**: a question is a run (`startAssistantRun`); blocks show as they arrive, Stop keeps what was written,
+      a refusal arrives whole, a rate limit is counted down, a failed run asks again, a lost connection reconnects
+      (`lib/assistant-run.ts`). `askAssistant` is not used.
+
 ## What the beta does and does not do
 
 Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
@@ -412,7 +438,7 @@ beta behaves today, so a reader is not surprised.
 | Pictures of the sample adults | `public/people/` (eight cropped portraits of the fictional cast, each one person's; twelve drawn characters of the brand set, given to people without a portrait from their stable id) | generated or drawn; no real person, no child. Loaded from the app's own address only |
 | Children | nowhere | counts only |
 | A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0` on the read, and the write that opens it, `useOpenRequestView`, is withheld from the mutation cache), never copied into other state, not printed; every opening is logged by the server |
-| Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `askAssistant`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
+| Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `startAssistantRun`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
 | Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
 | The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
 | Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |

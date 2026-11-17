@@ -1,0 +1,16 @@
+import { defineQuery } from "../../../../../../lib/kit/declaration";
+
+export const catalog = defineQuery({
+  key: "catalog.get",
+  doc: null,
+  endpoint: { method: "GET", path: "/webhooks/catalog" },
+  permission: {
+    key: "settings.tenant.view",
+    scope: { from: { file: "../services/webhook-handlers.service", export: "academyRoot" } },
+  },
+  db: false,
+  input: null,
+  output: "CatalogResponse",
+  typeImports: [{ from: "../../../../wire", names: ["CatalogResponse"] }],
+  handler: { file: "../services/webhook-handlers.service", export: "catalogHandler" },
+});

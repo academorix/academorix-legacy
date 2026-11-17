@@ -24601,8 +24601,15 @@
   "console.shell.morePanels": "Поиск и панели",
   "console.shell.moreSearch": "Поиск",
   "ops.code.invalid": "Этот код не подошёл. Проверьте его и попробуйте снова.",
-  "ops.code.verifying": "Проверяем код.",
   "ops.code.valid": "Код принят.",
+  "ops.code.verifying": "Проверяем код.",
   "console.settingsBanner.play": "Воспроизвести ролик",
-  "console.settingsBanner.pause": "Приостановить ролик"
+  "console.settingsBanner.pause": "Приостановить ролик",
+  "console.switcher.title": "Академия, филиал и сезон",
+  "console.switcher.where": "Что вы смотрите",
+  "console.switcher.branches": "Филиалы",
+  "console.switcher.seasons": "Сезоны",
+  "console.switcher.noSeasons": "Сезонов пока нет",
+  "console.switcher.readOnly": "Только чтение",
+  "console.switcher.search": "Поиск"
 }

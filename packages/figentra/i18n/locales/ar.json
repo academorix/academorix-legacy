@@ -24601,8 +24601,15 @@
   "console.shell.morePanels": "البحث واللوحات",
   "console.shell.moreSearch": "بحث",
   "ops.code.invalid": "هذا الرمز غير صحيح. تحقق منه وأعد المحاولة.",
-  "ops.code.verifying": "جارٍ التحقق من الرمز.",
   "ops.code.valid": "تم قبول الرمز.",
+  "ops.code.verifying": "جارٍ التحقق من الرمز.",
   "console.settingsBanner.play": "تشغيل المقطع",
-  "console.settingsBanner.pause": "إيقاف المقطع مؤقتًا"
+  "console.settingsBanner.pause": "إيقاف المقطع مؤقتًا",
+  "console.switcher.title": "الأكاديمية والفرع والموسم",
+  "console.switcher.where": "ما تعرضه الآن",
+  "console.switcher.branches": "الفروع",
+  "console.switcher.seasons": "المواسم",
+  "console.switcher.noSeasons": "لا توجد مواسم بعد",
+  "console.switcher.readOnly": "للقراءة فقط",
+  "console.switcher.search": "بحث"
 }

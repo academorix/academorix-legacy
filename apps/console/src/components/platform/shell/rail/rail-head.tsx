@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
-import { WorkspaceSwitcher } from "@/components/dashboard/workspace/workspace-switcher";
+import {
+  useScopeSeasonLine,
+  WorkspaceSwitcher,
+} from "@/components/dashboard/workspace/workspace-switcher";
 import { useT } from "@/lib/i18n";
 import { useTenant } from "@academorix/tenancy";
 
@@ -42,7 +45,7 @@ function AcademySwitcher({ folded }: { folded: boolean }) {
     window.addEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
     return () => window.removeEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
   }, []);
-  const season = ctx.data?.seasons.find((s) => s.id === ctx.data?.activeSeasonId);
+  const line = useScopeSeasonLine();
   const academy = tenant ?? ctx.data?.tenant ?? null;
   const logoSize = folded ? 28 : 32;
   return (
@@ -83,14 +86,14 @@ function AcademySwitcher({ folded }: { folded: boolean }) {
                 <Skeleton className="h-4 w-24" />
               )}
               <span className="block truncate type-caption">
-                {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
+                {line ? line : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
               </span>
             </span>
             <ChevronsExpandVertical aria-hidden className="size-4 shrink-0" />
           </>
         )}
       </button>
-      <WorkspaceSwitcher isOpen={open} onOpenChange={setOpen} />
+      <WorkspaceSwitcher anchor={self} isOpen={open} onOpenChange={setOpen} />
     </>
   );
 }

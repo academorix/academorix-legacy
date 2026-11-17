@@ -24601,8 +24601,15 @@
   "console.shell.morePanels": "Search and panels",
   "console.shell.moreSearch": "Search",
   "ops.code.invalid": "That code did not work. Check it and try again.",
-  "ops.code.verifying": "Checking the code.",
   "ops.code.valid": "Code accepted.",
+  "ops.code.verifying": "Checking the code.",
   "console.settingsBanner.play": "Play the clip",
-  "console.settingsBanner.pause": "Pause the clip"
+  "console.settingsBanner.pause": "Pause the clip",
+  "console.switcher.title": "Academy, branch and season",
+  "console.switcher.where": "Where you are looking",
+  "console.switcher.branches": "Branches",
+  "console.switcher.seasons": "Seasons",
+  "console.switcher.noSeasons": "No seasons yet",
+  "console.switcher.readOnly": "Read only",
+  "console.switcher.search": "Search"
 }

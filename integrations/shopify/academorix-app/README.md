@@ -57,6 +57,14 @@ The same flow as the WordPress plugin (`integrations/CONNECT-CONTRACT.md`, addre
    app does the last part through the webhook. `left` only marks the connection in the console; an admin removes the
    address from the key there (a public call cannot remove an address safely).
 
+   **Replays.** The webhook has no replay guard by webhook id, on purpose: Shopify's `X-Shopify-Webhook-Id` and
+   `X-Shopify-Triggered-At` headers are not covered by the HMAC (only the body is), so a guard built on them could be
+   walked round by whoever replays a captured delivery, and the Worker keeps no storage to remember ids. What a replay
+   can do is limited by the server: `left` acts only when the site host, the key and the shop address together match
+   the stored connection, it only sets the "the shop disconnected" mark once, and it never removes an address or a
+   key. A replayed old uninstall after a reconnect can therefore show that mark again until the shop presses
+   Connect; it cannot cut the site off.
+
 Every call from the page to the Worker carries a **session token**: the HS256 JWT App Bridge gives
 (`shopify.idToken()`). The Worker checks the signature with the app's client secret, `exp`, `nbf`, that `aud` is the
 client id, that `dest` is a shop's own `myshopify.com` address and `iss` a Shopify host naming the same shop. The shop is

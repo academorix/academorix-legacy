@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1679,
-  "sourceLines": 329318,
-  "testFiles": 844,
-  "testLines": 172220,
+  "sourceFiles": 1710,
+  "sourceLines": 330462,
+  "testFiles": 845,
+  "testLines": 172507,
   "endpoints": 1969
  },
  "casts": {
@@ -174,8 +174,8 @@
   "recordAudit": 456,
   "recordSystemAudit": 49,
   "requirePermission": 295,
-  "tenantCaller": 936,
-  "withTenant": 1399
+  "tenantCaller": 948,
+  "withTenant": 1414
  },
  "handlers": {
   "endpoints": 1969,
@@ -239,19 +239,19 @@
  "duplication": {
   "audit-publish.ts": {
    "files": 38,
-   "lines": 656,
-   "sharedLines": 84,
-   "sharedShare": 22
+   "lines": 625,
+   "sharedLines": 80,
+   "sharedShare": 23
   },
   "cache.ts": {
    "files": 45,
-   "lines": 1089,
-   "sharedLines": 172,
+   "lines": 1084,
+   "sharedLines": 171,
    "sharedShare": 39
   },
   "db.ts": {
    "files": 41,
-   "lines": 249,
+   "lines": 256,
    "sharedLines": 0,
    "sharedShare": 0
   },
@@ -287,13 +287,13 @@
   },
   "orm.ts": {
    "files": 41,
-   "lines": 496,
+   "lines": 505,
    "sharedLines": 123,
    "sharedShare": 64
   },
   "support-recorder.ts": {
    "files": 30,
-   "lines": 420,
+   "lines": 423,
    "sharedLines": 120,
    "sharedShare": 100
   }
@@ -967,8 +967,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 15864,
-   "testLines": 9078,
+   "sourceLines": 17008,
+   "testLines": 9365,
    "casts": {
     "asAny": 0,
     "asNever": 45,
@@ -985,13 +985,13 @@
     "recordAudit": 7,
     "recordSystemAudit": 1,
     "requirePermission": 17,
-    "tenantCaller": 22,
-    "withTenant": 41
+    "tenantCaller": 34,
+    "withTenant": 56
    },
    "handlers": {
     "endpoints": 72,
-    "median": 23,
-    "p90": 69,
+    "median": 20,
+    "p90": 58,
     "max": 119
    }
   },

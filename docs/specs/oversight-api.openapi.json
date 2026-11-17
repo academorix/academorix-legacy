@@ -5714,7 +5714,7 @@
      "inspections"
     ],
     "summary": "The inspector app's home: the caller's own day.",
-    "description": "the caller's own day: today's stops, the next visits, the device (`offline`, `pending`, what it holds), the outbox (answers, photos, findings, reports kept on the device), what was sent today, the findings recorded today\n\nContract: The inspector app's home: the caller's own day. Needs `can.conductInspections`.\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today\n\nContract: The inspector app's home: the caller's own day. Needs `can.conductInspections`.\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -5773,7 +5773,7 @@
      "inspections"
     ],
     "summary": "A visit's checklist.",
-    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
+    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -6173,7 +6173,7 @@
      "inspections"
     ],
     "summary": "Closes the visit.",
-    "description": "`failed_precondition` `items_unanswered`. Once the report has left the device: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited\n\nContract: Closes the visit. `failed_precondition` with reason `items_unanswered`.\n\nWho: the visit's own inspector. Levels: B.",
+    "description": "`failed_precondition` `items_unanswered`. Once the report has arrived: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited\n\nContract: Closes the visit. `failed_precondition` with reason `items_unanswered`.\n\nWho: the visit's own inspector. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -6276,116 +6276,6 @@
     }
    }
   },
-  "/oversight/inspector/device/offline": {
-   "put": {
-    "operationId": "setInspectorDeviceOffline",
-    "tags": [
-     "inspections"
-    ],
-    "summary": "The device going offline or online again.",
-    "description": "demo stand-in for the device losing and finding its connection; back online answers how many kept entries were sent\n\nContract: The device going offline or online again. Online sends what was kept on it and answers how many entries went.\n\nWho: `can.conductInspections`. Levels: B.",
-    "deprecated": true,
-    "parameters": [
-     {
-      "$ref": "#/components/parameters/OversightRequest"
-     },
-     {
-      "$ref": "#/components/parameters/IdempotencyKey"
-     },
-     {
-      "$ref": "#/components/parameters/RequestId"
-     },
-     {
-      "$ref": "#/components/parameters/AcceptLanguage"
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "offline": {
-          "type": "boolean"
-         }
-        },
-        "required": [
-         "offline"
-        ],
-        "additionalProperties": false
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The call's result, no envelope.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "offline": {
-           "type": "boolean"
-          },
-          "sent": {
-           "type": "number"
-          }
-         },
-         "required": [
-          "offline",
-          "sent"
-         ],
-         "additionalProperties": false
-        }
-       }
-      },
-      "headers": {
-       "Idempotency-Replayed": {
-        "$ref": "#/components/headers/IdempotencyReplayed"
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Error400"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error401"
-     },
-     "403": {
-      "$ref": "#/components/responses/Error403"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
-     },
-     "409": {
-      "$ref": "#/components/responses/Error409"
-     },
-     "429": {
-      "$ref": "#/components/responses/Error429"
-     },
-     "5XX": {
-      "$ref": "#/components/responses/Error5XX"
-     }
-    },
-    "security": [
-     {
-      "officialSession": []
-     }
-    ],
-    "x-oversight": {
-     "level": "B",
-     "levels": "B",
-     "who": "`can.conductInspections`",
-     "session": "official",
-     "idempotent": true,
-     "stepUp": null,
-     "demoOnly": true,
-     "service": "oversight"
-    }
-   }
-  },
   "/oversight/inspector/notes": {
    "get": {
     "operationId": "getQuickNotes",
@@ -6393,7 +6283,7 @@
      "inspections"
     ],
     "summary": "The visits a note can go on and the caller's notes.",
-    "description": "board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`, `pending`), the device\n\nContract: The visits a note can go on and the caller's notes. Needs `can.conductInspections`.\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`)\n\nContract: The visits a note can go on and the caller's notes. Needs `can.conductInspections`.\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -21658,9 +21548,9 @@
         "academies",
         "authority",
         "officials",
-        "report",
         "pack",
-        "hosting"
+        "hosting",
+        "report"
        ]
       }
      },
@@ -21693,9 +21583,9 @@
            "academies",
            "authority",
            "officials",
-           "report",
            "pack",
-           "hosting"
+           "hosting",
+           "report"
           ]
          },
          "hosting": {
@@ -40843,10 +40733,6 @@
      "findingId": {
       "type": "string",
       "description": "The finding recorded on this item during this visit."
-     },
-     "pending": {
-      "type": "boolean",
-      "description": "Kept on the device, not sent yet."
      }
     },
     "required": [
@@ -40855,8 +40741,7 @@
      "source",
      "fromRecords",
      "answer",
-     "photoList",
-     "pending"
+     "photoList"
     ],
     "additionalProperties": false
    },
@@ -46092,43 +45977,6 @@
     ],
     "description": "A place the academy trains at: what is there (`oversight.facility.<key>`)."
    },
-   "FieldDevice": {
-    "type": "object",
-    "properties": {
-     "offline": {
-      "type": "boolean"
-     },
-     "pending": {
-      "type": "number",
-      "description": "Answers, findings and reports kept on the device and not sent yet."
-     },
-     "downloadedAt": {
-      "type": "string"
-     },
-     "visits": {
-      "type": "number"
-     },
-     "items": {
-      "type": "number"
-     },
-     "openFindings": {
-      "type": "number"
-     },
-     "documents": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "offline",
-     "pending",
-     "downloadedAt",
-     "visits",
-     "items",
-     "openFindings",
-     "documents"
-    ],
-    "additionalProperties": false
-   },
    "FileAppealAsAcademyInput": {
     "type": "object",
     "properties": {
@@ -48723,16 +48571,6 @@
       },
       "description": "The caller's next visits after today."
      },
-     "device": {
-      "$ref": "#/components/schemas/FieldDevice"
-     },
-     "outbox": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/OutboxEntry"
-      },
-      "description": "What waits on the device, newest last."
-     },
      "sent": {
       "type": "array",
       "items": {
@@ -48759,7 +48597,7 @@
        ],
        "additionalProperties": false
       },
-      "description": "What was sent today."
+      "description": "What was sent today: the visits whose report has arrived."
      },
      "findings": {
       "type": "array",
@@ -48796,9 +48634,6 @@
          },
          "description": "The photos of the place, as for `ChecklistItem.photoList`."
         },
-        "pending": {
-         "type": "boolean"
-        },
         "correctiveActionId": {
          "type": "string",
          "description": "The corrective action it became, once the report was sent."
@@ -48819,7 +48654,6 @@
         "replyBy",
         "standardKey",
         "photoList",
-        "pending",
         "inspectionId",
         "academy"
        ],
@@ -48834,13 +48668,11 @@
      "today",
      "visits",
      "next",
-     "device",
-     "outbox",
      "sent",
      "findings"
     ],
     "additionalProperties": false,
-    "description": "The inspector app: the caller's own day and what waits on their device."
+    "description": "The inspector app: the caller's own day. What waits on the phone is the app's own outbox."
    },
    "InspectorLoad": {
     "type": "object",
@@ -52246,53 +52078,6 @@
      "staff_member_log"
     ],
     "description": "Where an opening is written. A record about an adult goes to that adult's log, not a family's."
-   },
-   "OutboxEntry": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "inspectionId": {
-      "type": "string"
-     },
-     "academy": {
-      "$ref": "#/components/schemas/AcademyRef"
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "photo",
-       "note",
-       "finding",
-       "answers",
-       "report"
-      ]
-     },
-     "count": {
-      "type": "number",
-      "description": "Answers or photos in the entry."
-     },
-     "severity": {
-      "type": "string",
-      "enum": [
-       "critical",
-       "major",
-       "minor"
-      ]
-     },
-     "textKey": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "inspectionId",
-     "academy",
-     "kind",
-     "count"
-    ],
-    "additionalProperties": false
    },
    "OversightSection": {
     "type": "string",
@@ -56265,9 +56050,9 @@
           "academies",
           "authority",
           "officials",
-          "report",
           "pack",
-          "hosting"
+          "hosting",
+          "report"
          ]
         },
         "state": {
@@ -56292,9 +56077,9 @@
        "academies",
        "authority",
        "officials",
-       "report",
        "pack",
-       "hosting"
+       "hosting",
+       "report"
       ]
      },
      "savedAt": {
@@ -59139,10 +58924,6 @@
      },
      "savedAt": {
       "type": "string"
-     },
-     "pending": {
-      "type": "boolean",
-      "description": "Kept on the device, not sent yet."
      }
     },
     "required": [
@@ -59151,8 +58932,7 @@
      "academy",
      "text",
      "date",
-     "savedAt",
-     "pending"
+     "savedAt"
     ],
     "additionalProperties": false
    },
@@ -59210,15 +58990,11 @@
        "$ref": "#/components/schemas/QuickNote"
       },
       "description": "The caller's notes, newest first."
-     },
-     "device": {
-      "$ref": "#/components/schemas/FieldDevice"
      }
     },
     "required": [
      "targets",
-     "notes",
-     "device"
+     "notes"
     ],
     "additionalProperties": false
    },
@@ -65275,9 +65051,9 @@
        "academies",
        "authority",
        "officials",
-       "report",
        "pack",
-       "hosting"
+       "hosting",
+       "report"
       ],
       "description": "The step the person leaves, and whether it is finished."
      },
@@ -65290,9 +65066,9 @@
        "academies",
        "authority",
        "officials",
-       "report",
        "pack",
-       "hosting"
+       "hosting",
+       "report"
       ],
       "description": "The step to open next."
      },
@@ -71977,9 +71753,6 @@
        "$ref": "#/components/schemas/SeverityRule"
       }
      },
-     "device": {
-      "$ref": "#/components/schemas/FieldDevice"
-     },
      "canAnswer": {
       "type": "boolean",
       "description": "The caller is the visit's inspector and may answer."
@@ -72005,7 +71778,6 @@
      "totals",
      "findings",
      "severityRules",
-     "device",
      "canAnswer"
     ],
     "additionalProperties": false
@@ -72043,9 +71815,6 @@
       },
       "description": "The photos of the place, as for `ChecklistItem.photoList`."
      },
-     "pending": {
-      "type": "boolean"
-     },
      "correctiveActionId": {
       "type": "string",
       "description": "The corrective action it became, once the report was sent."
@@ -72059,8 +71828,7 @@
      "what",
      "replyBy",
      "standardKey",
-     "photoList",
-     "pending"
+     "photoList"
     ],
     "additionalProperties": false
    },
@@ -72109,18 +71877,13 @@
      },
      "representativeNote": {
       "type": "string"
-     },
-     "pending": {
-      "type": "boolean",
-      "description": "The report is on the device and is sent when it is online."
      }
     },
     "required": [
      "closedAt",
      "counts",
      "closes",
-     "signature",
-     "pending"
+     "signature"
     ],
     "additionalProperties": false
    },

@@ -35,7 +35,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 19 | 10 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 18 | 9 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -57,7 +57,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **295** | **147** |
+| **All** | **294** | **146** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -498,14 +498,13 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | --- | --- | --- | --- | --- | --- | --- |
 | `getInspectionRoute({ date, scope?, inspectorId? })` | `GET /oversight/inspections/routes` | A, B | `inspections` section | no | 200; session official; query `date`, `scope`, `inspectorId` | a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule |
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
-| `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, the device (`offline`, `pending`, what it holds), the outbox (answers, photos, findings, reports kept on the device), what was sent today, the findings recorded today |
-| `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
+| `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today |
+| `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
 | `startVisit({ inspectionId })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started` |
 | `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
 | `recordFinding({ inspectionId, itemId, severity, what, photos?, photoFileIds? })` | `POST /oversight/inspections/:inspectionId/findings` | B | the visit's own inspector | yes | 201; session official; body `itemId`, `severity`, `what`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule; the finding's `photoList` is read as the item's. A photo that may show a person is refused (`invalid_argument`, `photo_refused` for an uploaded file: the scan decides, there is no separate check call) |
-| `closeVisit({ inspectionId, signature, representativeNote? })` | `POST /oversight/inspections/:inspectionId/close` | B | the visit's own inspector | yes | 200; session official; body `signature`, `representativeNote`; `X-Oversight-Request`, `Idempotency-Key` | `failed_precondition` `items_unanswered`. Once the report has left the device: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited |
-| `setInspectorDeviceOffline({ offline })` | `PUT /oversight/inspector/device/offline` | B | `can.conductInspections` | yes | 200; session official; body `offline`; `X-Oversight-Request`, `Idempotency-Key`; deprecated; demo only | demo stand-in for the device losing and finding its connection; back online answers how many kept entries were sent |
-| `getQuickNotes()` | `GET /oversight/inspector/notes` | B | `can.conductInspections` | no | 200; session official | board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`, `pending`), the device |
+| `closeVisit({ inspectionId, signature, representativeNote? })` | `POST /oversight/inspections/:inspectionId/close` | B | the visit's own inspector | yes | 200; session official; body `signature`, `representativeNote`; `X-Oversight-Request`, `Idempotency-Key` | `failed_precondition` `items_unanswered`. Once the report has arrived: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited |
+| `getQuickNotes()` | `GET /oversight/inspector/notes` | B | `can.conductInspections` | no | 200; session official | board CcInspectorPhone. `targets`: the caller's own visits a note can go on (today's by time, then the next two; the one on site is marked `onSite`), `notes`: the caller's notes newest first (`text`, `photo` file name, `academy`, `savedAt`) |
 | `saveQuickNote({ inspectionId, text, photo?, photoFileId? })` | `POST /oversight/inspector/notes` | B | `can.conductInspections`, one of the caller's own coming visits | yes | 201; session official; body `inspectionId`, `text`, `photo`, `photoFileId`; `X-Oversight-Request`, `Idempotency-Key` | the inspector's words (1 to 500 characters) and one photo of a place put on the visit's record. Another visit, or one outside reach, is `not_found`. A photo that may show a person is refused (`invalid_argument`, field `photo`). Offline the note is `pending` on the device and is one entry of the outbox (`kind: "note"`); back online it goes. No field can hold a child's name; the app says so beside the field |
 | `listCorrectiveActions({ scope?, severity?, inspectorId?, status?, q?, cursor?, limit? })` | `GET /oversight/corrective-actions` | B | `inspections` section | no | 200; session official; query `scope`, `severity`, `inspectorId`, `status`, `q`, `cursor`, `limit` | `summary { open, bySeverity, waiting, replied, overdue, acceptedThisMonth }` over the scope, before the other filters; rows overdue first, then replies to decide, then waiting, the most severe first, newest first; `total` counts named academies or not; open actions unless `status: "accepted"`; `canExport` |
 | `getCorrectiveAction({ actionId })` | `GET /oversight/corrective-actions/:actionId` | B | `inspections` section, academy in reach | no | 200; session official | the row, where it comes from (a visit or a case step), the standard, a `headline`, `figures` (counts from the academy's records, already suppressed), the history (raised, reply with attachments `kept` or `blocked`, asked again, overdue alert, a figure, a visit planned, accepted, reopened, added to a case), `caseToAdd`, `addedToCase`, `canAddToCase` |
@@ -520,10 +519,16 @@ Details the server must honour:
 - A write to a visit answers, in this order: `permission_denied` without the section;
   `not_found` for a visit outside reach or one the caller may not know of; `permission_denied`
   for anyone but the visit's own inspector; `invalid_argument`; `failed_precondition`.
-- **Offline.** While the device is offline every answer, finding and report is kept on it
-  (`pending`), and nothing of the visit reaches the calendar, the academy's record or the
-  corrective actions. The real app keeps them in encrypted storage on the device and sends them
-  itself; the server only ever sees them arrive.
+- **Offline is the client's.** The server has no device state: no `offline`, no `pending`, no
+  outbox, no call to switch a device off (`setInspectorDeviceOffline` is gone). The inspector app keeps
+  its own outbox in IndexedDB (drafts and writes in order, each with its idempotency key, photos as
+  blobs with their SHA-256) and sends it when the phone is back online; the server only ever sees
+  the writes arrive, and nothing of the visit reaches the calendar, the academy's record or the
+  corrective actions before then. Every write of a visit is idempotent per key, so a send repeated
+  after a lost answer is done once (`Idempotency-Replayed: true`). A write for a visit that was closed,
+  cancelled or reassigned meanwhile is `failed_precondition` (`visit_closed`) or `not_found`: the app
+  keeps it and says "Not sent". The arrival and the close are stamped on receipt (no `capturedAt` yet:
+  a gap listed in the app's hand-over).
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a
@@ -1318,12 +1323,12 @@ world's today; the reminder is the fixture's own write. The day standards result
 register (30 Jun 2027) is the board's. The safeguarding totals without triage times are the same
 sample figures with the triage fields left out.
 
-Inspections in the field on sample data. There is no device: `setInspectorDeviceOffline` is a
-switch in the inspector's own menu, the "encrypted copy on the tablet" is the demo's state in
-`localStorage`, and "sends when online" is the switch going back. There is no camera and no file
-upload: a photo is a file name the person picks (the file never leaves the browser), and the
-"check for a person" is a test of that name (a name with person, people, face, child, kid,
-selfie, team, group or player in it is taken for a photo with a person). There is no signature
+Inspections in the field on sample data. The device is the browser's: the inspector app keeps its
+own outbox in IndexedDB and sends it through the same calls (the fixture knows nothing of an
+offline switch). A photo is a file the person takes or picks and uploads (`visit_photo`,
+`quick_note_photo`); the fixture's "check for a person" is a test of the file's name (a name with
+person, people, face, child, kid, selfie, team, group or player in it is taken for a photo with a
+person). There is no signature
 pad and no biometric sign-off: the representative "signed" or "declined" is a choice. Travel
 times of the sample day are the board's; for any other day they are a plain estimate from the
 distance between two branches (the backend takes them from a traffic source), and the stop with
@@ -2029,7 +2034,7 @@ fails when it disagrees with the contract or a generated file is stale (`gen:spe
 | `session` | `none` (public), `official` (`__Host-oversight`), `portal` (`__Host-oversight-portal`, also the academy side) or `either` (the files service) |
 | `idempotent`, `stepUp` | the call carries a key and replays (7.4); the step-up purpose of `OVERSIGHT_STEP_UP` (7.8.5) |
 | `success`, `async`, `governed` | `200`, `201` (the answer is the record just made), `202` with `async` (a job to poll: exports, Assistant runs, provisioning, boundary import) or `204` (no body). A `governed` write may answer `202` with a `PendingApprovalAnswer` instead (section 9) |
-| `deprecated`, `demoOnly` | the contract's `@deprecated`; `demoOnly` is a demo stand-in `services/oversight` does not implement (`setInspectorDeviceOffline`) |
+| `deprecated`, `demoOnly` | the contract's `@deprecated`; `demoOnly` is a demo stand-in `services/oversight` does not implement (`extendSession`, `runProvisioningSync`) |
 
 A read is a `GET` except the calls in `OVERSIGHT_READ_EXCEPTIONS` (sign-in conversation steps, keep-alives, two reads
 whose input is a polygon or a list of gaps), each with its reason. `errorToWire(error)` is the one mapping from an
@@ -2060,7 +2065,7 @@ on a route that lists it. The transport adds `X-Request-Id`, `Accept-Language` a
 | --- | --- |
 | Session | the browser's: `credentials: "include"` and nothing else. The adapter never reads, stores or sends a token, never touches `document.cookie`, and puts no cookie, request id or CSRF header on a signed object-store URL |
 | Answers | `2xx` is the body; `204` is `undefined`; `202` is the body (a job to poll, or a `PendingApprovalAnswer`: a governed route answering `202` with anything else is refused as `unavailable` / `bad_response`); a body that is not JSON on a `2xx` is `unavailable` / `bad_response`; every failure goes through `apiErrorFromWire`, with the client's request id added when the server sent none |
-| `demo` | `null`. The one call the server does not have (`demoOnly`: `setInspectorDeviceOffline`) rejects with `NotAvailableError` and sends nothing |
+| `demo` | `null`. The calls the server does not have (`demoOnly`: `extendSession`, the SCIM push) reject with `NotAvailableError` and sends nothing |
 | Timeout, abort | each attempt has `timeoutMs` (default 30 s): a timeout is the typed network error (`unavailable`, `kind: "network"`); the caller's `signal` rejects with `CancelledError` (7.6) |
 | Retries | 7.7 |
 | A 401 | the call rejects with the `ApiError` and `onUnauthenticated(reason)` is called, once for a burst of 401s (those less than 2 s apart), with the 401's `session_expired`, `session_idle` or `session_revoked`. Not for a public route or the session probes (`getSession`, `getPortalSession`), whose 401 is their own answer. The app refreshes the session query and the sign-in shows in place |
@@ -2081,8 +2086,8 @@ the 401 callback, the status map, `202`, `204`, `304`, the query table), `http.a
 demo's call, `If-Match`, a held write, a cancelled write that does not commit, the polled job), `http.transfer.test.ts`
 (signed `PUT` with progress and abort, resumable parts, signed download, against a local server) and
 `http.parity.test.ts`: every call of the contract through the adapter and the mock server, compared with the same call made
-directly on an identical fixture world (280 of the 281 calls answer the same value as the fixture; the one not driven is
-`setInspectorDeviceOffline`, which the adapter rejects by design).
+directly on an identical fixture world (every call the server has answers the same value as the fixture; the ones not driven are
+the `demoOnly` ones, `extendSession` and `runProvisioningSync`, which the adapter rejects by design, and the sign-in conversation).
 
 
 ## 8. Files and exports

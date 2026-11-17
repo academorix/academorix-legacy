@@ -132,7 +132,6 @@ export {
   useInspectorHome,
   useRecordFinding,
   useSendRouteToPhone,
-  useSetInspectorDeviceOffline,
   useStartVisit,
   useVisitChecklist,
 } from "./field";

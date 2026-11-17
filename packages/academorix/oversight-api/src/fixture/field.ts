@@ -9,9 +9,7 @@ import type {
   CorrectiveEntry,
   CorrectiveStatus,
   FieldApi,
-  FieldDevice,
   InspectorHome,
-  OutboxEntry,
   RouteLeg,
   RouteStop,
   RouteView,
@@ -41,8 +39,6 @@ import {
   answerOf,
   CORRECTIVE_SPLIT,
   correctiveActions,
-  DEVICE_DOCUMENTS,
-  DEVICE_DOWNLOADED_AT,
   fieldVisit,
   PERSON_IN_PHOTO,
   REPLY_DAYS,
@@ -62,7 +58,6 @@ import {
   type InspectionRecord,
 } from "./inspections-data";
 import { privacyFor } from "./privacy";
-import { notesOf, pendingNotes, sendNotes } from "./quicknote-data";
 import { addDays, notFound } from "./reach";
 import type { Caller, FixtureRuntime } from "./runtime";
 
@@ -159,7 +154,7 @@ function stops(caller: Caller, rt: FixtureRuntime, visits: readonly InspectionRe
         ? { ...row, branch: { ...row.branch, at: world.areaOf[inspectionLeaf(i)].centre } }
         : row,
       startedAt: v.startedAt,
-      endedAt: v.closed && !v.closed.pending ? v.closed.at : undefined,
+      endedAt: v.closed ? v.closed.at : undefined,
       checklist: { items: items.length, fromRecords: items.filter((x) => x.onFile).length },
       placeApproximate: Boolean(note?.approximate),
       moved: note?.moved,
@@ -184,40 +179,6 @@ const ASKS: Record<string, Record<string, TextRef>> = {
   },
 };
 const COUNTED = { coaches: 2, athletes: 14 };
-
-function pendingOf(v: StoredFieldVisit | undefined) {
-  if (!v) return { answers: 0, photos: 0, findings: 0, report: 0 };
-  const answers = Object.values(v.answers).filter((a) => a.pending);
-  return {
-    answers: answers.length,
-    photos:
-      answers.reduce((n, a) => n + (a.photos?.length ?? 0), 0) +
-      v.findings.filter((f) => f.pending).reduce((n, f) => n + f.photos.length, 0),
-    findings: v.findings.filter((f) => f.pending).length,
-    report: v.closed?.pending ? 1 : 0,
-  };
-}
-
-export function device(caller: Caller, rt: FixtureRuntime, of?: InspectionRecord): FieldDevice {
-  const { official } = caller;
-  const mine = allInspections(rt.state).filter((i) => i.inspector === official.key);
-  const today = mine.filter((i) => i.date === (of?.date ?? LOCAL_TODAY));
-  const pending = mine
-    .map((i) => pendingOf(rt.state.fieldVisits[i.id]))
-    .reduce((n, p) => n + p.answers + p.findings + p.report, 0);
-  const waiting = pending + pendingNotes(rt.state, official.key);
-  const subject = of ?? today.find((i) => i.status === "on_site") ?? today[0];
-  const items = subject ? visitItems(subject) : [];
-  return {
-    offline: Boolean(rt.state.fieldOffline[official.id]),
-    pending: waiting,
-    downloadedAt: DEVICE_DOWNLOADED_AT,
-    visits: today.length,
-    items: items.length,
-    openFindings: items.filter((i) => i.recheck).length,
-    documents: DEVICE_DOCUMENTS,
-  };
-}
 
 /**
  * The photos of an item or a finding as objects. The demo keeps the names (the uploaded files' own
@@ -255,7 +216,6 @@ function findingsOf(rt: FixtureRuntime, i: InspectionRecord, v: StoredFieldVisit
         replyBy: addDays(LOCAL_TODAY, REPLY_DAYS[f.severity]),
         standardKey: it.standard,
         photoList: photoListOf(rt, f.photos, f.photoFileIds),
-        pending: Boolean(f.pending),
         correctiveActionId: reportSent(v) ? `ca_${f.id}` : undefined,
       },
     ];
@@ -313,7 +273,6 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
           }
         : undefined,
       findingId: v.findings.find((f) => f.itemId === it.id)?.id,
-      pending: Boolean(stored?.pending),
     };
   });
 
@@ -361,7 +320,6 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
     },
     findings: findingsOf(rt, i, v),
     severityRules: SEVERITY_RULES,
-    device: device(caller, rt, i),
     canAnswer,
     startBlocked: canAnswer && !started && i.date !== LOCAL_TODAY ? "not_today" : undefined,
     report: v.closed
@@ -371,7 +329,6 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
           closes: view.filter((x) => x.recheck && x.answer === "met").map((x) => x.id),
           signature: v.closed.signature,
           representativeNote: v.closed.note,
-          pending: Boolean(v.closed.pending),
         }
       : undefined,
   };
@@ -673,7 +630,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
   /** The demo's own record of a visit, made on the first write to it. */
   const stored = (id: string): StoredFieldVisit =>
     (rt.state.fieldVisits[id] ??= { answers: {}, findings: [] });
-  const offline = (caller: Caller) => Boolean(rt.state.fieldOffline[caller.official.id]);
   const open = (visit: InspectionRecord) => {
     const v = fieldVisit(rt.state, visit);
     if (!v.startedAt) throw precondition("not_started", "Start the visit first.");
@@ -789,31 +745,16 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         const all = allInspections(rt.state);
         const mine = all.filter((i) => i.inspector === official.key && i.status !== "cancelled");
         const today = mine.filter((i) => i.date === LOCAL_TODAY);
-        const outbox: OutboxEntry[] = [];
         const findings: InspectorHome["findings"][number][] = [];
         const sent: InspectorHome["sent"][number][] = [];
         for (const i of today) {
           const academy = world.academyRef(i.academy);
           const own = rt.state.fieldVisits[i.id];
           const v = fieldVisit(rt.state, i);
-          const pending = pendingOf(own);
-          const entry = (kind: OutboxEntry["kind"], count: number, more?: Partial<OutboxEntry>) =>
-            outbox.push({
-              id: `${i.id}:${kind}:${more?.textKey ?? ""}`,
-              inspectionId: i.id,
-              academy,
-              kind,
-              count,
-              ...more,
-            });
-          if (pending.answers) entry("answers", pending.answers);
-          if (pending.photos) entry("photo", pending.photos);
           for (const f of findingsOf(rt, i, v)) {
             findings.push({ ...f, inspectionId: i.id, academy });
-            if (f.pending) entry("finding", 1, { severity: f.severity, textKey: f.textKey });
           }
-          if (pending.report) entry("report", 1);
-          if (v.closed && !v.closed.pending)
+          if (v.closed)
             sent.push({
               inspectionId: i.id,
               academy,
@@ -821,18 +762,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
               findings: own
                 ? v.findings.length
                 : Object.values(i.findings ?? {}).reduce((a, b) => a + b, 0),
-            });
-        }
-        // Quick notes kept on the device wait with the rest, on today's visits or the next ones.
-        for (const n of notesOf(rt.state, official.key).filter((x) => x.pending)) {
-          const visit = all.find((x) => x.id === n.inspectionId);
-          if (visit)
-            outbox.push({
-              id: `${visit.id}:note:${n.id}`,
-              inspectionId: visit.id,
-              academy: world.academyRef(visit.academy),
-              kind: "note",
-              count: 1,
             });
         }
         return {
@@ -844,8 +773,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             .filter((i) => i.date > LOCAL_TODAY)
             .slice(0, 2)
             .map((i) => inspectionRow(world, i, all)),
-          device: device(caller, rt),
-          outbox,
           sent,
           findings,
         };
@@ -887,7 +814,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
           note: note || (input.note === undefined ? before?.note : undefined),
           photos: touched ? names : before?.photos,
           photoFileIds: touched ? uploaded.ids : before?.photoFileIds,
-          pending: offline(caller) || undefined,
         };
         syncVisitFiles(visit.id);
         // An item that is no longer "not met" carries no finding.
@@ -908,7 +834,6 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         const uploaded = photoFiles(caller, input.photoFileIds, photos(input.photos));
         const names = uploaded.names;
         const mine = stored(visit.id);
-        const pending = offline(caller) || undefined;
         mine.findings = [
           ...mine.findings.filter((f) => f.itemId !== it!.id),
           {
@@ -918,10 +843,9 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             what,
             photos: names,
             photoFileIds: uploaded.ids,
-            pending,
           },
         ];
-        mine.answers[it!.id] = { ...mine.answers[it!.id], answer: "not_met", pending };
+        mine.answers[it!.id] = { ...mine.answers[it!.id], answer: "not_met" };
         syncVisitFiles(visit.id);
         return checklist(caller, rt, visit);
       }),
@@ -942,34 +866,8 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
           at: NOW_TIME,
           signature: input.signature,
           note: note || undefined,
-          pending: offline(caller) || undefined,
         };
         return checklist(caller, rt, visit);
-      }),
-
-    setInspectorDeviceOffline: (input) =>
-      rt.write("setInspectorDeviceOffline", input.idempotencyKey, () => {
-        const caller = rt.caller("inspections");
-        const { official } = caller;
-        if (!official.can.conductInspections)
-          throw new ApiError("permission_denied", "Your role does not carry out visits.");
-        check(typeof input.offline === "boolean", "offline", "On or off.");
-        rt.state.fieldOffline = { ...rt.state.fieldOffline, [official.id]: input.offline };
-        let sent = 0;
-        if (!input.offline) {
-          // Back online: everything kept on the device goes, the reports last.
-          for (const i of allInspections(rt.state)) {
-            const v = rt.state.fieldVisits[i.id];
-            if (!v || i.inspector !== official.key) continue;
-            const p = pendingOf(v);
-            sent += p.answers + p.findings + p.report;
-            for (const a of Object.values(v.answers)) delete a.pending;
-            for (const f of v.findings) delete f.pending;
-            if (v.closed) delete v.closed.pending;
-          }
-          sent += sendNotes(rt.state, official.key);
-        }
-        return { offline: input.offline, sent };
       }),
 
     listCorrectiveActions: (query = {}) =>

@@ -459,9 +459,6 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   runProvisioningSync: {
     skip: "demoOnly: the provider pushes (SCIM); the HTTP adapter rejects it with NotAvailableError and sends nothing",
   },
-  setInspectorDeviceOffline: {
-    skip: "demoOnly: the HTTP adapter rejects it with NotAvailableError and sends nothing (own test)",
-  },
   saveQuickNote: {
     input: (_w, key) => ({
       inspectionId: A.visit,

@@ -1531,46 +1531,6 @@
     "$ref": "#/$defs/VisitChecklist"
    }
   },
-  "setInspectorDeviceOffline": {
-   "deprecated": true,
-   "inputOptional": false,
-   "inputFields": {
-    "offline": true,
-    "idempotencyKey": true
-   },
-   "input": {
-    "type": "object",
-    "properties": {
-     "offline": {
-      "type": "boolean"
-     },
-     "idempotencyKey": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "offline",
-     "idempotencyKey"
-    ],
-    "additionalProperties": false
-   },
-   "output": {
-    "type": "object",
-    "properties": {
-     "offline": {
-      "type": "boolean"
-     },
-     "sent": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "offline",
-     "sent"
-    ],
-    "additionalProperties": false
-   }
-  },
   "getQuickNotes": {
    "deprecated": false,
    "inputOptional": false,
@@ -20372,10 +20332,6 @@
     "findingId": {
      "type": "string",
      "description": "The finding recorded on this item during this visit."
-    },
-    "pending": {
-     "type": "boolean",
-     "description": "Kept on the device, not sent yet."
     }
    },
    "required": [
@@ -20384,8 +20340,7 @@
     "source",
     "fromRecords",
     "answer",
-    "photoList",
-    "pending"
+    "photoList"
    ],
    "additionalProperties": false
   },
@@ -25621,43 +25576,6 @@
    ],
    "description": "A place the academy trains at: what is there (`oversight.facility.<key>`)."
   },
-  "FieldDevice": {
-   "type": "object",
-   "properties": {
-    "offline": {
-     "type": "boolean"
-    },
-    "pending": {
-     "type": "number",
-     "description": "Answers, findings and reports kept on the device and not sent yet."
-    },
-    "downloadedAt": {
-     "type": "string"
-    },
-    "visits": {
-     "type": "number"
-    },
-    "items": {
-     "type": "number"
-    },
-    "openFindings": {
-     "type": "number"
-    },
-    "documents": {
-     "type": "number"
-    }
-   },
-   "required": [
-    "offline",
-    "pending",
-    "downloadedAt",
-    "visits",
-    "items",
-    "openFindings",
-    "documents"
-   ],
-   "additionalProperties": false
-  },
   "FileAppealAsAcademyInput": {
    "type": "object",
    "properties": {
@@ -28252,16 +28170,6 @@
      },
      "description": "The caller's next visits after today."
     },
-    "device": {
-     "$ref": "#/$defs/FieldDevice"
-    },
-    "outbox": {
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/OutboxEntry"
-     },
-     "description": "What waits on the device, newest last."
-    },
     "sent": {
      "type": "array",
      "items": {
@@ -28288,7 +28196,7 @@
       ],
       "additionalProperties": false
      },
-     "description": "What was sent today."
+     "description": "What was sent today: the visits whose report has arrived."
     },
     "findings": {
      "type": "array",
@@ -28325,9 +28233,6 @@
         },
         "description": "The photos of the place, as for `ChecklistItem.photoList`."
        },
-       "pending": {
-        "type": "boolean"
-       },
        "correctiveActionId": {
         "type": "string",
         "description": "The corrective action it became, once the report was sent."
@@ -28348,7 +28253,6 @@
        "replyBy",
        "standardKey",
        "photoList",
-       "pending",
        "inspectionId",
        "academy"
       ],
@@ -28363,13 +28267,11 @@
     "today",
     "visits",
     "next",
-    "device",
-    "outbox",
     "sent",
     "findings"
    ],
    "additionalProperties": false,
-   "description": "The inspector app: the caller's own day and what waits on their device."
+   "description": "The inspector app: the caller's own day. What waits on the phone is the app's own outbox."
   },
   "InspectorLoad": {
    "type": "object",
@@ -31775,53 +31677,6 @@
     "staff_member_log"
    ],
    "description": "Where an opening is written. A record about an adult goes to that adult's log, not a family's."
-  },
-  "OutboxEntry": {
-   "type": "object",
-   "properties": {
-    "id": {
-     "type": "string"
-    },
-    "inspectionId": {
-     "type": "string"
-    },
-    "academy": {
-     "$ref": "#/$defs/AcademyRef"
-    },
-    "kind": {
-     "type": "string",
-     "enum": [
-      "photo",
-      "note",
-      "finding",
-      "answers",
-      "report"
-     ]
-    },
-    "count": {
-     "type": "number",
-     "description": "Answers or photos in the entry."
-    },
-    "severity": {
-     "type": "string",
-     "enum": [
-      "critical",
-      "major",
-      "minor"
-     ]
-    },
-    "textKey": {
-     "type": "string"
-    }
-   },
-   "required": [
-    "id",
-    "inspectionId",
-    "academy",
-    "kind",
-    "count"
-   ],
-   "additionalProperties": false
   },
   "OversightSection": {
    "type": "string",
@@ -35794,9 +35649,9 @@
          "academies",
          "authority",
          "officials",
-         "report",
          "pack",
-         "hosting"
+         "hosting",
+         "report"
         ]
        },
        "state": {
@@ -35821,9 +35676,9 @@
       "academies",
       "authority",
       "officials",
-      "report",
       "pack",
-      "hosting"
+      "hosting",
+      "report"
      ]
     },
     "savedAt": {
@@ -38668,10 +38523,6 @@
     },
     "savedAt": {
      "type": "string"
-    },
-    "pending": {
-     "type": "boolean",
-     "description": "Kept on the device, not sent yet."
     }
    },
    "required": [
@@ -38680,8 +38531,7 @@
     "academy",
     "text",
     "date",
-    "savedAt",
-    "pending"
+    "savedAt"
    ],
    "additionalProperties": false
   },
@@ -38739,15 +38589,11 @@
       "$ref": "#/$defs/QuickNote"
      },
      "description": "The caller's notes, newest first."
-    },
-    "device": {
-     "$ref": "#/$defs/FieldDevice"
     }
    },
    "required": [
     "targets",
-    "notes",
-    "device"
+    "notes"
    ],
    "additionalProperties": false
   },
@@ -44804,9 +44650,9 @@
       "academies",
       "authority",
       "officials",
-      "report",
       "pack",
-      "hosting"
+      "hosting",
+      "report"
      ],
      "description": "The step the person leaves, and whether it is finished."
     },
@@ -44819,9 +44665,9 @@
       "academies",
       "authority",
       "officials",
-      "report",
       "pack",
-      "hosting"
+      "hosting",
+      "report"
      ],
      "description": "The step to open next."
     },
@@ -51506,9 +51352,6 @@
       "$ref": "#/$defs/SeverityRule"
      }
     },
-    "device": {
-     "$ref": "#/$defs/FieldDevice"
-    },
     "canAnswer": {
      "type": "boolean",
      "description": "The caller is the visit's inspector and may answer."
@@ -51534,7 +51377,6 @@
     "totals",
     "findings",
     "severityRules",
-    "device",
     "canAnswer"
    ],
    "additionalProperties": false
@@ -51572,9 +51414,6 @@
      },
      "description": "The photos of the place, as for `ChecklistItem.photoList`."
     },
-    "pending": {
-     "type": "boolean"
-    },
     "correctiveActionId": {
      "type": "string",
      "description": "The corrective action it became, once the report was sent."
@@ -51588,8 +51427,7 @@
     "what",
     "replyBy",
     "standardKey",
-    "photoList",
-    "pending"
+    "photoList"
    ],
    "additionalProperties": false
   },
@@ -51638,18 +51476,13 @@
     },
     "representativeNote": {
      "type": "string"
-    },
-    "pending": {
-     "type": "boolean",
-     "description": "The report is on the device and is sent when it is online."
     }
    },
    "required": [
     "closedAt",
     "counts",
     "closes",
-    "signature",
-    "pending"
+    "signature"
    ],
    "additionalProperties": false
   },

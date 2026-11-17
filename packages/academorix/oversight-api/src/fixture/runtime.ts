@@ -182,8 +182,6 @@ export interface FixtureState {
   admin: AdminState;
   /** Visits carried out in the demo, by visit id: answers, findings and the report (field). */
   fieldVisits: Record<string, StoredFieldVisit>;
-  /** Inspectors whose device the demo switched offline, by official id. */
-  fieldOffline: Record<string, boolean>;
   /** Quick notes the inspectors left on their visits in the demo, by visit id, oldest first. */
   quickNotes: Record<string, StoredQuickNote[]>;
   /** A day's route sent to an inspector's phone, by `<official id>:<date>`: when. */
@@ -264,7 +262,6 @@ const freshState = (authorityId?: string): FixtureState => ({
   assistantDraftsSent: {},
   admin: freshAdminState(),
   fieldVisits: {},
-  fieldOffline: {},
   quickNotes: {},
   routesSent: {},
   correctiveEvents: {},

@@ -26,9 +26,11 @@ import type { InspectionRow } from "./inspections";
  * - Answering, recording a finding and closing need `can.conductInspections` and the caller to
  *   be the visit's own inspector (`permission_denied` otherwise). A visit outside reach is
  *   `not_found`.
- * - While the inspector's device is offline its answers are kept on the device (`pending`);
- *   nothing of the visit reaches the academy's record, the calendar or the corrective actions
- *   until the device is online again.
+ * - The device's state is the client's, not the server's: the inspector app keeps its own outbox
+ *   (drafts and writes in order, each with its idempotency key) and sends it when it is back
+ *   online. What the server answers is what has arrived; nothing here says what waits on a phone.
+ *   Nothing of a visit reaches the academy's record, the calendar or the corrective actions
+ *   until its writes have arrived.
  */
 
 export type ChecklistAnswer = "met" | "not_met" | "not_seen" | "not_applicable";
@@ -137,8 +139,6 @@ export interface ChecklistItem {
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */
   findingId?: string;
-  /** Kept on the device, not sent yet. */
-  pending: boolean;
 }
 
 export interface VisitFinding {
@@ -153,7 +153,6 @@ export interface VisitFinding {
   standardKey: string;
   /** The photos of the place, as for `ChecklistItem.photoList`. */
   photoList: readonly VisitPhoto[];
-  pending: boolean;
   /** The corrective action it became, once the report was sent. */
   correctiveActionId?: string;
 }
@@ -165,8 +164,6 @@ export interface VisitReport {
   closes: readonly string[];
   signature: "signed" | "declined";
   representativeNote?: string;
-  /** The report is on the device and is sent when it is online. */
-  pending: boolean;
 }
 
 /** How long an academy has to reply to a finding of each severity. */
@@ -174,17 +171,6 @@ export interface SeverityRule {
   severity: FindingSeverity;
   replyDays?: number;
   replyHours?: number;
-}
-
-export interface FieldDevice {
-  offline: boolean;
-  /** Answers, findings and reports kept on the device and not sent yet. */
-  pending: number;
-  downloadedAt: ClockTime;
-  visits: number;
-  items: number;
-  openFindings: number;
-  documents: number;
 }
 
 export interface VisitChecklist {
@@ -214,7 +200,6 @@ export interface VisitChecklist {
   /** Findings recorded during this visit. */
   findings: readonly VisitFinding[];
   severityRules: readonly SeverityRule[];
-  device: FieldDevice;
   /** The caller is the visit's inspector and may answer. */
   canAnswer: boolean;
   /** Why the caller cannot start it yet, when they could otherwise. */
@@ -255,7 +240,7 @@ export interface CloseVisitInput extends Idempotent {
   representativeNote?: string;
 }
 
-/** The inspector app: the caller's own day and what waits on their device. */
+/** The inspector app: the caller's own day. What waits on the phone is the app's own outbox. */
 export interface InspectorHome {
   inspector: OfficialRef;
   officeIds: readonly string[];
@@ -264,24 +249,10 @@ export interface InspectorHome {
   visits: readonly RouteStop[];
   /** The caller's next visits after today. */
   next: readonly InspectionRow[];
-  device: FieldDevice;
-  /** What waits on the device, newest last. */
-  outbox: readonly OutboxEntry[];
-  /** What was sent today. */
+  /** What was sent today: the visits whose report has arrived. */
   sent: readonly { inspectionId: string; academy: AcademyRef; at: ClockTime; findings: number }[];
   /** Findings the caller recorded today. */
   findings: readonly (VisitFinding & { inspectionId: string; academy: AcademyRef })[];
-}
-
-export interface OutboxEntry {
-  id: string;
-  inspectionId: string;
-  academy: AcademyRef;
-  kind: "answers" | "photo" | "finding" | "report" | "note";
-  /** Answers or photos in the entry. */
-  count: number;
-  severity?: FindingSeverity;
-  textKey?: string;
 }
 
 export type CorrectiveStatus = "waiting" | "replied" | "overdue" | "accepted";
@@ -422,16 +393,6 @@ export interface FieldApi {
   recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;
   /** Closes the visit. `failed_precondition` with reason `items_unanswered`. */
   closeVisit(input: CloseVisitInput): Promise<VisitChecklist>;
-  /**
-   * The device going offline or online again. Online sends what was kept on it and answers how
-   * many entries went.
-   *
-   * @deprecated A demo stand-in: a real device keeps its own outbox and sends it when it is back
-   * online, so `services/oversight` has no endpoint for this (the route table marks it `demoOnly`).
-   */
-  setInspectorDeviceOffline(
-    input: { offline: boolean } & Idempotent,
-  ): Promise<{ offline: boolean; sent: number }>;
   /** Corrective actions across the academies in reach. */
   listCorrectiveActions(query?: CorrectiveActionsQuery): Promise<CorrectiveActionsView>;
   getCorrectiveAction(query: { actionId: string }): Promise<CorrectiveActionDetail>;

@@ -125,7 +125,7 @@ describe("parity", () => {
       (m) => OVERSIGHT_ROUTES[m].demoOnly || OVERSIGHT_ROUTES[m].providerSide,
     );
     expect(notOk.map(([m]) => m).sort()).toEqual([...expected].sort());
-    expect(expected).toContain("setInspectorDeviceOffline");
+    expect(expected).toContain("extendSession");
     expect(expected).toContain("beginSignIn");
   });
 });

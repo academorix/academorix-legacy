@@ -75,7 +75,6 @@ describe.each(AUTHORITIES)("the inspector's quick note (%s)", (authorityId) => {
       text: "Car park gate beside court 4 has no self-closing latch.",
       photo: "Gate, court 4.jpg",
       date: "2026-11-14",
-      pending: false,
     });
     const target = (await api.getQuickNotes()).targets.find((t) => t.inspectionId !== ON_SITE)!;
     const second = await api.saveQuickNote({
@@ -147,28 +146,23 @@ describe.each(AUTHORITIES)("the inspector's quick note (%s)", (authorityId) => {
     }
   });
 
-  it("keeps a note on the device while offline, and sends it when online again", async () => {
+  it("saves a note once whatever number of times the app sends it", async () => {
     const { api, signInAs } = make(authorityId);
     await signInAs("inspector");
-    const before = (await api.getInspectorHome()).device.pending;
-    await api.setInspectorDeviceOffline({ offline: true, idempotencyKey: key() });
-    const note = await api.saveQuickNote({
+    const before = (await api.getQuickNotes()).notes.length;
+    const same = key();
+    const input = {
       inspectionId: ON_SITE,
-      text: "Saved without a connection.",
-      idempotencyKey: key(),
-    });
-    expect(note.pending).toBe(true);
-    const home = await api.getInspectorHome();
-    expect(home.device.pending).toBe(before + 1);
-    expect(home.outbox.filter((e) => e.kind === "note")).toMatchObject([
-      { inspectionId: ON_SITE, count: 1 },
-    ]);
-    expect((await api.getQuickNotes()).device.pending).toBe(before + 1);
-
-    const back = await api.setInspectorDeviceOffline({ offline: false, idempotencyKey: key() });
-    expect(back.sent).toBeGreaterThanOrEqual(1);
-    expect((await api.getQuickNotes()).notes[0]!.pending).toBe(false);
-    expect((await api.getInspectorHome()).outbox.filter((e) => e.kind === "note")).toEqual([]);
+      text: "Sent from the outbox after a lost answer.",
+      idempotencyKey: same,
+    };
+    const first = await api.saveQuickNote(input);
+    const again = await api.saveQuickNote(input);
+    expect(again.id).toBe(first.id);
+    const notes = (await api.getQuickNotes()).notes;
+    expect(notes).toHaveLength(before + 1);
+    expect(notes[0]).not.toHaveProperty("pending");
+    expect(await api.getQuickNotes()).not.toHaveProperty("device");
   });
 
   it("is cleared by the reset", async () => {

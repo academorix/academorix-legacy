@@ -81,7 +81,6 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
       "answerChecklistItem",
       "recordFinding",
       "closeVisit",
-      "setInspectorDeviceOffline",
       "decideCorrectiveAction",
       "addCorrectiveActionToCase",
     ] as const) {
@@ -270,7 +269,7 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
         idempotencyKey: key(),
       });
       const item = items(answered).find((i) => i.id === "surfaces_safe")!;
-      expect(item).toMatchObject({ answer: "not_seen", note: "Hall locked.", pending: false });
+      expect(item).toMatchObject({ answer: "not_seen", note: "Hall locked." });
       const bad = await failure(() =>
         api.answerChecklistItem({
           inspectionId: NEXT,
@@ -324,7 +323,6 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
       expect(closed.report).toMatchObject({
         counts: { met: 12, not_met: 1, not_seen: 2, not_applicable: 0 },
         signature: "declined",
-        pending: false,
       });
       expect(closed.report!.closes).toHaveLength(2);
       expect(closed.inspection.status).toBe("done");
@@ -350,38 +348,26 @@ describe.each(AUTHORITIES)("inspections in the field (%s)", (authorityId) => {
       expect(isApiError(twice, "failed_precondition")).toBe(true);
     });
 
-    it("keeps everything on the device while it is offline and sends it when it is back", async () => {
+    it("has no device state: what waits on a phone is the app's own outbox", async () => {
       const { api, signInAs } = make(authorityId);
       await signInAs("inspector");
-      const before = await api.listCorrectiveActions();
-      await api.setInspectorDeviceOffline({ offline: true, idempotencyKey: key() });
-      const withFinding = await recordFence(api);
-      expect(withFinding.device).toMatchObject({ offline: true, pending: 2 });
-      expect(withFinding.findings[0]!.pending).toBe(true);
-      const closed = await api.closeVisit({
-        inspectionId: ON_SITE,
-        signature: "signed",
-        idempotencyKey: key(),
-      });
-      expect(closed.report!.pending).toBe(true);
-      // Nothing left the device: the visit is still on site and no action was raised or closed.
-      expect(closed.inspection.status).toBe("on_site");
-      expect((await api.listCorrectiveActions()).summary).toEqual(before.summary);
+      const checklist = await api.getVisitChecklist({ inspectionId: ON_SITE });
+      expect(checklist).not.toHaveProperty("device");
       const home = await api.getInspectorHome();
-      expect(home.outbox.map((o) => o.kind).sort()).toEqual([
-        "answers",
-        "finding",
-        "photo",
-        "report",
-      ]);
-
-      const back = await api.setInspectorDeviceOffline({ offline: false, idempotencyKey: key() });
-      expect(back).toEqual({ offline: false, sent: 3 });
-      const sent = await api.getVisitChecklist({ inspectionId: ON_SITE });
-      expect(sent.inspection.status).toBe("done");
-      expect(sent.device.pending).toBe(0);
-      expect((await api.listCorrectiveActions()).summary.open).toBe(before.summary.open - 1);
-      expect((await api.getInspectorHome()).outbox).toEqual([]);
+      expect(home).not.toHaveProperty("device");
+      expect(home).not.toHaveProperty("outbox");
+      expect(api).not.toHaveProperty("setInspectorDeviceOffline");
+      // A write answers the visit as it now stands, and the same key replays the first answer.
+      const same = key();
+      const input = {
+        inspectionId: ON_SITE,
+        itemId: "surfaces_safe",
+        answer: "met" as const,
+        idempotencyKey: same,
+      };
+      const first = await api.answerChecklistItem(input);
+      const again = await api.answerChecklistItem(input);
+      expect(again.totals).toEqual(first.totals);
     });
 
     it("is forgotten by the demo's reset", async () => {

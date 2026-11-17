@@ -97,10 +97,6 @@ export const SEVERITY_RULES = [
   { severity: "minor", replyDays: 30 },
 ] as const;
 
-/** What a device holds beside the checklists (the board's own figure). */
-export const DEVICE_DOCUMENTS = 4;
-export const DEVICE_DOWNLOADED_AT = "08:12";
-
 /** A photo's file name the device's check takes for one with a person in it. */
 export const PERSON_IN_PHOTO = /person|people|face|child|kid|selfie|team|group|player/i;
 
@@ -291,7 +287,6 @@ export interface StoredAnswer {
   note?: string;
   photos?: string[];
   photoFileIds?: string[];
-  pending?: boolean;
 }
 
 export interface StoredFinding {
@@ -301,7 +296,6 @@ export interface StoredFinding {
   what: string;
   photos: string[];
   photoFileIds?: string[];
-  pending?: boolean;
 }
 
 /** A visit as the demo carried it out. It is laid over the sample world's own state. */
@@ -309,7 +303,7 @@ export interface StoredFieldVisit {
   startedAt?: string;
   answers: Record<string, StoredAnswer>;
   findings: StoredFinding[];
-  closed?: { at: string; signature: "signed" | "declined"; note?: string; pending?: boolean };
+  closed?: { at: string; signature: "signed" | "declined"; note?: string };
 }
 
 export interface StoredCorrectiveEvent {
@@ -439,9 +433,8 @@ export function fieldVisit(state: FieldState, visit: FieldVisitLike): StoredFiel
   };
 }
 
-/** A visit the demo closed whose report has left the device. */
-export const reportSent = (v: StoredFieldVisit | undefined) =>
-  Boolean(v?.closed && !v.closed.pending);
+/** A visit the demo closed: its report has arrived. */
+export const reportSent = (v: StoredFieldVisit | undefined) => Boolean(v?.closed);
 
 /** The answer an item stands at: the inspector's, else "met" for one answered from records. */
 export const answerOf = (v: StoredFieldVisit, i: VisitItem): ChecklistAnswer | null =>

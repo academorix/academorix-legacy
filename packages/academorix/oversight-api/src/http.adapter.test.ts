@@ -138,9 +138,7 @@ describe("the adapter's shape", () => {
         return new Response("{}");
       }) as unknown as typeof fetch,
     });
-    const e = await api
-      .setInspectorDeviceOffline({ offline: true, idempotencyKey: "k" })
-      .catch((x) => x);
+    const e = await api.extendSession().catch((x) => x);
     expect(e).toBeInstanceOf(NotAvailableError);
     expect(isRetryableError(e)).toBe(false);
     expect(calls).toBe(0);

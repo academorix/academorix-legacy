@@ -29,7 +29,7 @@ falls back to the academy's default.
 ## Never a secret
 
 The plugin holds the academy's site address, the **publishable** key (public by design) and what a
-connection recorded (academy name, who approved, when). There is no field for a secret. PHP makes no
+connection recorded (academy name, when, and who approved only if the approving admin chose to show their name). There is no field for a secret. PHP makes no
 remote call (a test fails on `wp_remote_*`, curl, `file_get_contents`, `fopen`). The editor loads no widget.
 
 ## Connecting (follows `../CONNECT-CONTRACT.md`)
@@ -60,7 +60,7 @@ Needs from the API (the connect lane): CORS on those four endpoints for any orig
 the caller is a WordPress admin page on the shop's own origin. Without it Connect shows "Academorix could not
 be reached" and the key can still be pasted.
 
-States, as the board draws them: Connected card (key masked, this site, connected by); "This site isn't on the
+States, as the board draws them: Connected card (key masked, this site, connected by when the admin chose to show their name); "This site isn't on the
 key's allowed sites" (also shown locally when the site's address changed since it was connected: `moved`);
 "The key was revoked on <date>" with Connect (the date is the day the plugin first saw the key stopped: the
 API answers a stopped key with 404 and no date); the same warnings sit inside every block in the editor.

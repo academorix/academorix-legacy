@@ -3,8 +3,8 @@
 One multi-tenant Cloudflare Worker (Next.js through OpenNext) that renders every academy's public
 website (ADR-0021, row 15.22). The request `Host` is the only input: `GET /sites/resolve?host=`
 on the API returns the academy's branding and its **published** `SiteDocument`; every miss is a
-404. Content is edited in the console (Settings → Website) and is plain text in allow-listed
-sections — this app never renders HTML from content.
+404. Content is edited in the console's Website editor (`/website`, a work-surface page of the console shell;
+Settings → Website is the overview) and is plain text in allow-listed sections — this app never renders HTML from content.
 
 | URL                    | Serves                                                          |
 | ---------------------- | --------------------------------------------------------------- |

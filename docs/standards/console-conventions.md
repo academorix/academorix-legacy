@@ -74,6 +74,7 @@ Every page picks ONE frame (the rule and the widths: ui.md 5g.2 "Page widths"). 
 - [x] Migrated: Schedule + Coach Studio board → canvas; every `ResourcePageHeader` table page → list (sticky title row); Structure → list; Season detail → document. Settings keep their own 720px shell. Trials kanban doesn't exist yet → canvas when built.
 - [x] Schedule session drawer: docked on the canvas ≥ 900px (no backdrop, grid stays live), bottom sheet below. `?view=resources|map|…` deep-links a view.
 - [x] `nav.ts`: Progress & skill cards / Assessments → athlete profile (`/athletes?tab=…`, partial), Medical & clearances → `/health/incidents?status=clearance`, Check-in & credentials → `/health/credentials?view=board`, Facilities & resources → `/schedule?view=resources`, Membership plans → `/settings/memberships` (live), Payments → `/orders?tab=payments` (live). Registers stays planned (no attendance page). `assertUniqueNavIds` throws in dev on a duplicate group/item id.
+- **Work surfaces (2026-11-17):** a page that is one surface people work on (the Website editor is the first) uses the shell's work-surface page kind and the shared kit in `components/platform/work-surface/` (`useWorkSurface`, `useTopBarSlots`, `WorkSurfaceToolbar`, `DockedPanel`, `useWorkSurfacePanels`; `OverlaySheet placement="bottom"` below 1000 px), never its own modal frame or bar. The rules are W1 to W12 in the owner's `UI-STANDARD-NOTICE.md` (last section); ui.md 5d and 5f wait for the design lane's update.
 
 ### Console conventions — pickers, segments, tabs (agent-console-audit, 2026-09-29)
 

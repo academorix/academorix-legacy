@@ -368,11 +368,12 @@ pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mj
                                           # land-i18n-assemble)
 pnpm --filter @academorix/web build:cf && pnpm --filter @academorix/web smoke:cf   # OpenNext build + workerd smoke
 pnpm e2e:landing                          # Playwright, tests/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
-node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (not in lint)
+node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
-Not in `lint` today: `check-states` (`scripts/check-states.mjs`) and `check-pickers` (the console's script,
-`apps/console/scripts/check-pickers.mjs`, not wired to this app). The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
+`check-states` (`scripts/check-states.mjs`) is in `lint`. Not in `lint` today: `check-pickers` (the console's script,
+`apps/console/scripts/check-pickers.mjs`, not wired to this app; open findings in
+`docs/plans/landing-states-pickers-2026-11-17.md`). The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
 

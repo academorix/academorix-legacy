@@ -301,3 +301,10 @@ Kept current. Each is built and proven with its switch off, then waits for him.
   `settings:gen:check` current, repo:check 0 blocking, zero wire differences. Not here (other lanes): P6 labels that name
   what "follow" resolves to, the console's and mobile's option lists and formatters (`datetime.ts`, `preferences-model.ts`
   handle neither "device" nor the new values yet), P1's full-page drawer, B8 "Pictures in settings".
+- 17 Nov, box: the tools hardened for the planned move of service files (member-standard lane's audit): `addon-facts`
+  reads tableName from every non-test file (`b1ac47658`); `measure` counts file kinds by basename anywhere and fails on
+  unmeasured handlers (`c27a80540`); `field-classes` finds services by `encore.service.ts`, reads `models/`, floor 39
+  (`c77740066`); `action-catalogue` refuses to write unread rows or a falling permission or audit count (`3ecbbddef`).
+  Every output byte-identical; tests written, not run. Open: sorting the inventory's `anyOf` members would change 68
+  committed rows (a separate change, the build lane's timing); `field-classes.ts` side files are still read at the
+  service root only.

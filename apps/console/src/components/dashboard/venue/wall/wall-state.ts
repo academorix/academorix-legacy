@@ -70,7 +70,7 @@ export const STATUS_DOT: Record<VenueLiveStatus, string> = {
 
 /** The label's look: sized in `em`, so one font size on the box scales the whole chip. */
 export const WALL_CHIP_CLASS =
-  "pointer-events-none absolute top-0 flex max-w-[26em] items-center gap-[0.45em] whitespace-nowrap rounded-full border border-separator bg-overlay px-[0.7em] py-[0.25em] leading-tight text-foreground shadow-[var(--overlay-shadow)]";
+  "pointer-events-none absolute top-0 flex max-w-[26em] items-center gap-[0.45em] whitespace-nowrap rounded-control border border-separator bg-overlay px-[0.7em] py-[0.25em] leading-tight text-foreground shadow-[var(--overlay-shadow)]";
 
 export const MIN_FONT_PX = 14;
 export const MAX_FONT_PX = 30;

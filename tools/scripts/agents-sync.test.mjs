@@ -195,7 +195,8 @@ test("the first render equals today's text for each tool, plus one provenance li
   // exactly one line added to each, directly after the closing front matter line
   assert.equal(claude.split("\n").length, CLAUDE_BEFORE.split("\n").length + 1);
   assert.equal(opencode.split("\n").length, OPENCODE_BEFORE.split("\n").length + 1);
-  assert.equal(claude.split("\n")[5], provenanceLine(SRC));
+  const lines = claude.split("\n");
+  assert.equal(lines[lines.indexOf("---", 1) + 1], provenanceLine(SRC));
   assert.equal(provenanceOf(claude), SRC);
   assert.equal(provenanceOf(CLAUDE_BEFORE), null);
 });
@@ -221,7 +222,8 @@ test("yamlScalar quotes only what bare YAML would misread", () => {
     "Builds things — fast. Use for x/y (z).",
   );
   assert.equal(yamlScalar("Note: this one has a colon"), '"Note: this one has a colon"');
-  assert.equal(yamlScalar("starts with * star"), '"starts with * star"');
+  assert.equal(yamlScalar("* starts with a star"), '"* starts with a star"');
+  assert.equal(yamlScalar("a star * inside"), "a star * inside");
 });
 
 test("a source with a mistake is reported, never projected", () => {

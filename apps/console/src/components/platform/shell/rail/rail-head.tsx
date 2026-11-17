@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { useTenant } from "@academorix/tenancy";
 
 import { OPEN_PALETTE_EVENT } from "../../events";
+import { guideAttrs } from "../../guide-anchor";
 import { ShortcutKbd, useAriaKeyShortcuts } from "../../command-center/shortcut-kbd";
 import { SHORTCUTS } from "../../command-center/shortcuts";
 import { useShortcut } from "../../command-center/use-shortcut";
@@ -59,6 +60,7 @@ function AcademySwitcher({ folded }: { folded: boolean }) {
             : "flex-1 gap-2 border-s-[3px] border-s-keyline bg-academy-accent-soft px-2 py-1.5 text-academy-accent-soft-foreground",
         )}
         data-testid="rail-academy"
+        {...guideAttrs("header.scopeSwitcher")}
         type="button"
         onClick={() => setOpen(true)}
       >
@@ -105,6 +107,7 @@ function SearchButton({ folded }: { folded: boolean }) {
       aria-label={t("console.rail.search")}
       className={folded ? "size-9 shrink-0" : "min-h-9 w-full justify-start gap-2 text-muted"}
       data-testid="rail-search"
+      {...guideAttrs("header.search")}
       isIconOnly={folded}
       size="sm"
       variant="secondary"

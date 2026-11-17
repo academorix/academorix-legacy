@@ -26,6 +26,7 @@ import { SHORTCUTS } from "../command-center/shortcuts";
 import { useShortcuts } from "../command-center/use-shortcuts";
 
 import { ActivityRegistrar } from "../activity";
+import { PageOutletHide, PageOutletProvider, PageOutletSlot } from "./page-outlet";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
 import { ShellRail } from "./rail";
 import { StripHost } from "./strip-host";
@@ -42,7 +43,9 @@ export default function ConsoleShellV2({ children }: { children: ReactNode }) {
   return (
     <ShellV2Provider value>
       <PanelSlotProvider>
-        <Frame>{children}</Frame>
+        <PageOutletProvider>
+          <Frame>{children}</Frame>
+        </PageOutletProvider>
       </PanelSlotProvider>
     </ShellV2Provider>
   );
@@ -130,7 +133,10 @@ function Frame({ children }: { children: ReactNode }) {
                 {inSettings ? (
                   <SuspendedGate>
                     <FactorGate>
-                      <RouteBoundary>{children}</RouteBoundary>
+                      <PageOutletHide>
+                        <RouteBoundary>{children}</RouteBoundary>
+                      </PageOutletHide>
+                      <PageOutletSlot className="flex min-h-0 flex-1 flex-col" />
                     </FactorGate>
                   </SuspendedGate>
                 ) : (
@@ -144,7 +150,10 @@ function Frame({ children }: { children: ReactNode }) {
                   >
                     <SuspendedGate>
                       <FactorGate>
-                        <RouteBoundary>{children}</RouteBoundary>
+                        <PageOutletHide>
+                          <RouteBoundary>{children}</RouteBoundary>
+                        </PageOutletHide>
+                        <PageOutletSlot className="flex min-h-0 flex-1 flex-col" />
                       </FactorGate>
                     </SuspendedGate>
                   </div>

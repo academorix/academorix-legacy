@@ -1,5 +1,6 @@
 import {
   createContext,
+  useId,
   useCallback,
   useContext,
   useEffect,
@@ -8,8 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useResolvedPath, useSearchParams, type To } from "react-router";
 
+import { useHoldPageOutlet, usePageOutlet } from "@/components/platform/shell/page-outlet";
 import { usePreferences } from "@/components/platform/preferences";
 import { SubPageHeader } from "@/components/platform/sub-page-header";
 import { useT } from "@/lib/i18n";
@@ -20,8 +23,9 @@ import {
   wantsPageView,
   type RouteLayout,
 } from "./drawer-model";
-import { useOverlayLayer } from "./layer";
+import { LayerProvider, useLayerController, useOverlayLayer } from "./layer";
 import { OverlaySheet } from "./overlay-sheet";
+import { StackedOverlayProvider } from "./stacked-context";
 import { useOverlayPlacement, type OverlaySize } from "./sizes";
 
 /*
@@ -105,9 +109,73 @@ interface RouteOverlayProps {
   children: ReactNode;
 }
 
-function PageBar({ title, prev }: { title: string; prev: To }) {
+function PageBar({
+  title,
+  prev,
+  className = "shrink-0 px-4 pt-3",
+}: {
+  title: string;
+  prev: To;
+  className?: string;
+}) {
   const parent = useResolvedPath(prev);
-  return <SubPageHeader className="shrink-0 px-4 pt-3" fallback={parent.pathname} title={title} />;
+  return <SubPageHeader className={className} fallback={parent.pathname} title={title} />;
+}
+
+/**
+ * A record drawn as a page inside the new shell (R1-116): portalled into the frame's page outlet,
+ * so the rail and the top bar stay. Close and Back go to the parent route; the layer carries the
+ * dirty flag and the discard prompt like a drawer does.
+ */
+function InlinePage({
+  outlet,
+  prev,
+  title,
+  children,
+}: {
+  outlet: HTMLElement;
+  prev: To;
+  title: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const navigate = useNavigate();
+  const target = useRef<{ to: To; success: boolean }>({ to: prev, success: false });
+  const setTarget = useCallback((to: To, success: boolean) => {
+    target.current = { to, success };
+  }, []);
+  const { layer, promptElement } = useLayerController({
+    id,
+    depth: 1,
+    presentation: "page",
+    size: "full",
+    placement: "right",
+    close: () => {
+      const { to, success } = target.current;
+      void navigate(to, {
+        replace: true,
+        state: success ? { isSubmitSuccessful: true } : undefined,
+      });
+    },
+  });
+  return createPortal(
+    <section
+      aria-label={title}
+      className="flex min-h-0 flex-1 flex-col"
+      data-overlay-presentation="page"
+    >
+      <LayerProvider layer={layer}>
+        <StackedOverlayProvider depth={1} onAnyOpenChange={() => {}}>
+          <SuccessBridge prev={prev} setTarget={setTarget}>
+            <PageBar className="shrink-0 pb-2" prev={prev} title={title} />
+            {children}
+          </SuccessBridge>
+        </StackedOverlayProvider>
+      </LayerProvider>
+      {promptElement}
+    </section>,
+    outlet,
+  );
 }
 
 function RouteOverlay({
@@ -135,6 +203,9 @@ function RouteOverlay({
       1,
       wantsPageView(params.get(VIEW_PARAM)),
     );
+  const outlet = usePageOutlet()?.el ?? null;
+  const inline = asPage && outlet !== null;
+  useHoldPageOutlet(inline);
   const [open, setOpen] = useState(false);
   const target = useRef<{ to: To; success: boolean }>({ to: prev, success: false });
 
@@ -152,6 +223,14 @@ function RouteOverlay({
     const { to, success } = target.current;
     void navigate(to, { replace: true, state: success ? { isSubmitSuccessful: true } : undefined });
   };
+
+  if (inline && outlet) {
+    return (
+      <InlinePage outlet={outlet} prev={prev} title={ariaLabel ?? t("console.records.pageTitle")}>
+        {children}
+      </InlinePage>
+    );
+  }
 
   return (
     <OverlaySheet

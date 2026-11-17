@@ -35,6 +35,7 @@ import {
 } from "@/components/dashboard/datetime";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useCanOpen } from "@/lib/access";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { numberExample, NUMBER_STYLES } from "@/lib/number-format";
@@ -53,6 +54,7 @@ import {
 import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
+import { useUndoablePreference } from "./settings-window/undoable-save";
 
 import {
   AUTO_CLOSE_OPTIONS,
@@ -64,6 +66,7 @@ import {
   type Density,
   type NavigationStyle,
   type NumberFormat,
+  type RecordsOpenIn,
   type SidebarMode,
   type TimeFormat,
   type WeekStart,
@@ -166,9 +169,12 @@ export function PreferencesView({
   const isLocked = (key: string) => Boolean(entryOf(key)?.locked);
   // The academy's week start (the value the person would inherit), for the "auto" label.
   const academyWeekStart = entryOf("locale.weekStart")?.inherited;
-  const { prefs, setPreference } = usePreferences();
+  const { prefs } = usePreferences();
+  const setPreference = useUndoablePreference();
   const { setAppearance, modeLocked, output, theme } = useTheme();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  // Phones always get the full-height sheet, so the choice is not offered there.
+  const sidePanelFits = useMediaQuery("(min-width: 900px)");
   const toursOn = useFlag("walkthroughs");
   const tours = useConsoleTours();
   const track = useTrack();
@@ -313,6 +319,24 @@ export function PreferencesView({
             onChange={(v) => setPreference("navigation", v)}
           />
         </Row>
+        {sidePanelFits ? (
+          <Row
+            hint={t("setting.appearance.recordsOpenIn.description")}
+            icon={LayoutSideContentLeft}
+            label={t("setting.appearance.recordsOpenIn")}
+          >
+            <ViewSegment<RecordsOpenIn>
+              ariaLabel={t("setting.appearance.recordsOpenIn")}
+              options={(["panel", "page"] as const).map((id) => ({
+                id,
+                label: opt(`setting.option.recordsOpenIn.${id}`, id),
+              }))}
+              size="sm"
+              value={prefs.recordsOpenIn}
+              onChange={(v) => setPreference("recordsOpenIn", v)}
+            />
+          </Row>
+        ) : null}
         <Row icon={Globe} label={t("setting.appearance.locale")}>
           <LanguageMenu className="w-full justify-between" variant="secondary" />
         </Row>

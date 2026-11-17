@@ -24553,5 +24553,7 @@
   "ops.gate.addSecondStepBody": "Every Ops action needs a passkey or an authenticator app on top of your email code. Add one now; you can't skip this step.",
   "ops.enrol.windowClosed": "Your set-up window has closed. Ask a roster administrator to invite you again.",
   "ops.detail.kind.created": "Academy created",
-  "ops.detail.kind.live": "Went live"
+  "ops.detail.kind.live": "Went live",
+  "console.prefs.savedToast": "Saved",
+  "console.prefs.undo": "Undo"
 }

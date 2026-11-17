@@ -24553,5 +24553,7 @@
   "ops.gate.addSecondStepBody": "يتطلب كل إجراء في Ops مفتاح مرور أو تطبيق مصادقة إضافةً إلى رمز بريدك. أضف أحدهما الآن؛ لا يمكن تخطي هذه الخطوة.",
   "ops.enrol.windowClosed": "انتهت مهلة الإعداد. اطلب من مسؤول القائمة دعوتك مجددًا.",
   "ops.detail.kind.created": "تم إنشاء الأكاديمية",
-  "ops.detail.kind.live": "بدأت العمل"
+  "ops.detail.kind.live": "بدأت العمل",
+  "console.prefs.savedToast": "تم الحفظ",
+  "console.prefs.undo": "تراجع"
 }

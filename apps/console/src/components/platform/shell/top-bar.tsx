@@ -13,6 +13,7 @@ import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ActivityBadge, useActivityBadge } from "../activity";
 import { AiMark } from "../ai-mark";
+import { GuideAnchor } from "../guide-anchor";
 import { ShortcutKbd } from "../command-center/shortcut-kbd";
 import type { CommandShortcut } from "../command-center/registry";
 import { useShortcuts } from "../command-center/use-shortcuts";
@@ -281,16 +282,18 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
           <AiMark size={16} />
         </TipButton>
       )}
-      {helpInSlot ? (
-        panelButton(
-          "help",
-          t("console.shell.panelHelp"),
-          <CircleQuestion aria-hidden className="size-4" />,
-          "help-button",
-        )
-      ) : (
-        <HelpButton chat={chat} wide={sm} />
-      )}
+      <GuideAnchor guideId="header.help">
+        {helpInSlot ? (
+          panelButton(
+            "help",
+            t("console.shell.panelHelp"),
+            <CircleQuestion aria-hidden className="size-4" />,
+            "help-button",
+          )
+        ) : (
+          <HelpButton chat={chat} wide={sm} />
+        )}
+      </GuideAnchor>
     </>
   );
 }

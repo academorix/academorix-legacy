@@ -322,6 +322,7 @@ export function PreferencesView({
         {sidePanelFits ? (
           <Row
             hint={t("setting.appearance.recordsOpenIn.description")}
+            // rtl-mirrored: Row flips the icon in RTL
             icon={LayoutSideContentLeft}
             label={t("setting.appearance.recordsOpenIn")}
           >

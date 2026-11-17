@@ -149,6 +149,7 @@ function InlinePage({
     depth: 1,
     presentation: "page",
     size: "full",
+    // rtl-physical: a full-size page layer covers the content, so its side never shows
     placement: "right",
     close: () => {
       const { to, success } = target.current;

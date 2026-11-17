@@ -21,6 +21,15 @@ paths:
     - tools/scripts/cf-cache-bindings.mjs
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/console/scripts/check-cursors.mjs
+    - apps/sites/lib/seo.ts
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-rtl.mjs
+    - tools/scripts/heroui-pro-install.mjs
+    - tools/scripts/ts-resolve.mjs
+    - tools/scripts/worker-smoke.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

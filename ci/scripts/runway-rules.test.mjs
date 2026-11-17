@@ -12,7 +12,7 @@ import { stringify } from "yaml";
 
 import { normalizeUnit, runCheck, secretLooking } from "./check-runway.mjs";
 import { loadRoot, loadUnits } from "./runway-lib.mjs";
-import { runRules, withoutImageDigests } from "../../tools/runway/src/rules.mjs";
+import { moduleSpecifiers, runRules, withoutImageDigests } from "../../tools/runway/src/rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "check-runway.mjs");
@@ -685,6 +685,187 @@ test("T1: a folder glob inside a folder glob of the other side is covered, not d
     m.app.legacy = { triggers: ["apps/**", "pnpm-lock.yaml"] };
   });
   assert.ok(!r.warnings.some((f) => f.id === "T1" && /apps\/app\/runway\.yaml/.test(f.file)));
+});
+
+/** The files of a unit that reads outside its folders: a source file and the target it points at. */
+const closureFiles = (extra = {}) => ({
+  "apps/app/src/a.ts": 'import { x } from "../../../tools/x.mjs";\nexport const y = x;\n',
+  "tools/x.mjs": "export const x = 1;\n",
+  ...extra,
+});
+
+test("T2: a relative import that leaves the unit's folders and no trigger covers", () => {
+  const r = check(null, closureFiles());
+  assert.ok(
+    has(
+      r.errors,
+      "T2",
+      /apps\/app\/runway\.yaml: reads tools\/x\.mjs \(from apps\/app\/src\/a\.ts\) but no trigger covers it: add it to paths\.extra/,
+    ),
+    JSON.stringify(r.errors),
+  );
+  assert.equal(only(r.errors, "T2").length, 1);
+  // --rules T2 works and reports only that.
+  const t2 = runCheck({ root: fixture(null, closureFiles()), rules: "T2" });
+  assert.deepEqual([...new Set(t2.errors.map((f) => f.id))], ["T2"]);
+});
+
+test("T2: a path that paths.extra covers (exact file or narrow glob) is clean", () => {
+  for (const extra of ["tools/x.mjs", "tools/**"]) {
+    const r = check((m) => m.app.paths.extra.push(extra), closureFiles());
+    assert.deepEqual(only(r.errors, "T2"), [], extra);
+  }
+  // A `!` exclusion in the derived set takes the path out again, as the plan reads it.
+  const r = check((m) => m.app.paths.extra.push("tools/**", "!tools/x.mjs"), closureFiles());
+  assert.equal(only(r.errors, "T2").length, 1);
+});
+
+test("T2: imports inside the unit (extension-less, index, ESM-style .js to .ts) resolve inside and are clean", () => {
+  const r = check(null, {
+    "apps/app/src/a.ts":
+      'import a from "./b";\nimport c from "./dir";\nimport d from "./e.js";\nexport { a, c, d };\n',
+    "apps/app/src/b.ts": "export default 1;\n",
+    "apps/app/src/dir/index.tsx": "export default 2;\n",
+    "apps/app/src/e.ts": "export default 3;\n",
+  });
+  assert.deepEqual(only(r.errors, "T2"), []);
+});
+
+test("T2: a ../ path in a package.json script, and new URL(.., import.meta.url) / require / dynamic import", () => {
+  const r = check(null, {
+    "apps/app/package.json": JSON.stringify({
+      name: "@x/app",
+      scripts: { lint: "x", build: "node ../../ci/scripts/gate.mjs && cd ../.." },
+    }),
+    "ci/scripts/gate.mjs": "export {};\n",
+    "apps/app/src/a.mjs":
+      'const u = new URL("../../../docs/data.json", import.meta.url);\nconst r = require("../../../tools/r.cjs");\nconst d = await import("../../../tools/d.mjs");\n',
+    "docs/data.json": "{}\n",
+    "tools/r.cjs": "",
+    "tools/d.mjs": "",
+  });
+  const t2 = only(r.errors, "T2").map((f) => f.message);
+  assert.equal(t2.length, 4, t2.join("\n"));
+  assert.ok(
+    t2.some((m) =>
+      /reads ci\/scripts\/gate\.mjs \(from apps\/app\/package\.json scripts\.build\)/.test(m),
+    ),
+  );
+  for (const p of ["docs/data.json", "tools/r.cjs", "tools/d.mjs"])
+    assert.ok(
+      t2.some((m) => m.startsWith(`reads ${p} `)),
+      p,
+    );
+  // `cd ../..` is an ancestor of the unit, not an input.
+  assert.ok(!t2.some((m) => /^reads \.{1,2}( |\/)/.test(m)));
+});
+
+test("T2: imports in comments, strings and template literals are not imports; dist, node_modules and a missing target are skipped", () => {
+  const r = check(null, {
+    "apps/app/src/a.ts": [
+      '// import x from "../../../tools/x.mjs"',
+      '/* import y from "../../../tools/x.mjs" */',
+      "const s = \"import z from '../../../tools/x.mjs'\";",
+      'const t = `import w from "../../../tools/x.mjs"\n${1}`;',
+      "const re = /[\"']import q from/;",
+      'import gone from "../../../tools/not-there";',
+      "",
+    ].join("\n"),
+    "apps/app/dist/b.js": 'import x from "../../../tools/x.mjs";\n',
+    "apps/app/node_modules/m/index.js": 'require("../../../../tools/x.mjs");\n',
+    "tools/x.mjs": "export const x = 1;\n",
+  });
+  assert.deepEqual(only(r.errors, "T2"), []);
+});
+
+test("T2: a workspace package imported but not in the dependency closure", () => {
+  const files = {
+    "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - packages/*\n",
+    "packages/lib/package.json": JSON.stringify({ name: "@x/lib" }),
+    "packages/lib/index.ts": "export {};\n",
+    "apps/app/src/a.ts":
+      'import { q } from "@x/lib/sub";\nimport fs from "node:fs";\nimport "react";\n',
+  };
+  const bad = check(null, files);
+  assert.ok(
+    has(
+      bad.errors,
+      "T2",
+      /apps\/app\/runway\.yaml: imports workspace package @x\/lib \(from apps\/app\/src\/a\.ts\) but it is not in this unit's dependency closure.*packages\/lib\/\*\*/,
+    ),
+    JSON.stringify(bad.errors),
+  );
+  assert.equal(only(bad.errors, "T2").length, 1);
+  // Declared in the unit's package.json: the closure has it, no finding.
+  const declared = check(null, {
+    ...files,
+    "apps/app/package.json": JSON.stringify({
+      name: "@x/app",
+      scripts: { lint: "x", build: "x" },
+      dependencies: { "@x/lib": "workspace:*" },
+    }),
+  });
+  assert.deepEqual(only(declared.errors, "T2"), []);
+  // Or named in paths.extra as the package's folder glob.
+  const viaExtra = check((m) => m.app.paths.extra.push("packages/lib/**"), files);
+  assert.deepEqual(only(viaExtra.errors, "T2"), []);
+});
+
+test("T2: a unit with no package.json in its folders is not scanned; findings are capped at 20 lines per unit", () => {
+  const none = check(null, closureFiles({ "apps/app/package.json": null }));
+  assert.deepEqual(only(none.errors, "T2"), []);
+
+  const many = {};
+  const lines = [];
+  for (let i = 0; i < 25; i++) {
+    const n = String(i).padStart(2, "0");
+    many[`tools/m${n}.mjs`] = "export {};\n";
+    lines.push(`import "../../../tools/m${n}.mjs";`);
+  }
+  many["apps/app/src/a.ts"] = lines.join("\n");
+  const t2 = only(check(null, many).errors, "T2");
+  assert.equal(t2.length, 21);
+  assert.match(t2[20].message, /^and 5 more inputs no trigger covers/);
+});
+
+test("T2: one line per missing path, naming up to three source files", () => {
+  const files = { "tools/x.mjs": "export {};\n" };
+  for (const n of ["a", "b", "c", "d", "e"])
+    files[`apps/app/src/${n}.ts`] = 'import "../../../tools/x.mjs";\n';
+  const t2 = only(check(null, files).errors, "T2");
+  assert.equal(t2.length, 1);
+  assert.match(
+    t2[0].message,
+    /\(from apps\/app\/src\/a\.ts, apps\/app\/src\/b\.ts, apps\/app\/src\/c\.ts and 2 more\)/,
+  );
+});
+
+test("moduleSpecifiers: every way a module is named, none of the lookalikes", () => {
+  const src = [
+    'import a from "./a";',
+    "import type { B } from '../b';",
+    'import "./side";',
+    'export * from "./re";',
+    'export { c } from "./c";',
+    'const d = await import("./d");',
+    'const e = require("./e");',
+    'const f = new URL("./f.json", import.meta.url);',
+    'vi.mock("./g");',
+    '// import no from "./no"',
+    "const s = \"import no from './no2'\";",
+    "",
+  ].join("\n");
+  assert.deepEqual(moduleSpecifiers(src).sort(), [
+    "../b",
+    "./a",
+    "./c",
+    "./d",
+    "./e",
+    "./f.json",
+    "./g",
+    "./re",
+    "./side",
+  ]);
 });
 
 test("S0: a sha256 image digest is not a secret; a bare 64-hex run still is", () => {

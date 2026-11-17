@@ -18,6 +18,11 @@ paths:
     - tools/scripts/source-aliases.mjs
     - tools/scripts/deploy-frontends.sh
     - .github/workflows/frontends.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-rtl.mjs
+    - tools/scripts/worker-smoke.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

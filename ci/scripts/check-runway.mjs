@@ -62,6 +62,7 @@ export const RULE_IDS = Array.from({ length: 13 }, (_, i) => `R${i}`).concat([
   "D4",
   "M1",
   "T1",
+  "T2",
 ]);
 // Not read when looking for a secret name elsewhere in the repo.
 const BINARY =
@@ -629,7 +630,7 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
         warn("R12", u.file, `paths.triggers "${t}" matches no file; fix or remove it`);
   }
 
-  // R0, A1 to A6, D1 to D4, M1, T1 (tools/runway/src/rules.mjs).
+  // R0, A1 to A6, D1 to D4, M1, T1, T2 (tools/runway/src/rules.mjs).
   const more = runRules({ root: abs, units: loaded, rootFile, today });
   errors.push(...more.errors);
   warnings.push(...more.warnings);

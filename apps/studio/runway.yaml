@@ -14,13 +14,20 @@ owner:
 paths:
   own: [apps/studio]
   # What `sanity build` / `sanity deploy` compiles from outside the folder (found by reading schemaTypes imports, 17 Nov): the web content
-  # schema (icon and company keys) and the brand pictograms with the illustrations they import. The seed scripts also read apps/web and
-  # apps/console, but they are run by hand and build nothing.
+  # schema (icon and company keys) and the brand pictograms with the illustrations they import. The seed scripts (run by hand, build nothing) also
+  # read apps/web content, apps/web/lib/sanity and two apps/console files; they are listed too (rule T2: a unit lists every file
+  # it reads outside its folders), so the whole content folder replaces the schema folder alone.
   extra:
-    - apps/web/lib/marketing/content/schema/**
     - packages/academorix/brand/pictograms.ts
     - packages/academorix/brand/illustrations.ts
     - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/console/src/components/dashboard/help/registry.ts
+    - apps/console/src/components/dashboard/nav.ts
+    - apps/web/lib/marketing/content/**
+    - apps/web/lib/sanity/normalize.ts
+    - apps/web/scripts/land-i18n-assemble.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

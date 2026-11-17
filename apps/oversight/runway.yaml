@@ -17,6 +17,15 @@ paths:
     - ci/scripts/oversight-bundle-budget.mjs
     - ci/scripts/oversight-bundle-budget.json
     - pnpm-lock.yaml
+    - apps/console/scripts/check-ai-mark.mjs
+    - apps/console/scripts/check-cursors.mjs
+    - apps/console/scripts/check-notices.mjs
+    - apps/console/scripts/check-pickers.mjs
+    - apps/console/scripts/check-toggles.mjs
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-query-keys.mjs
+    - ci/scripts/check-rtl.mjs
+    - tools/scripts/heroui-pro-install.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

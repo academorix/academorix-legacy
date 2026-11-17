@@ -18,6 +18,8 @@ paths:
     - services/platform/files/scan.ts
     - pnpm-lock.yaml
     - .github/workflows/infra-platform.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
 
 ci:
   stages: [typecheck, lint, test, format]

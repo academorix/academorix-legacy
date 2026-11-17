@@ -17,6 +17,16 @@ paths:
     - pnpm-lock.yaml
     - tools/scripts/deploy-frontends.sh
     - .github/workflows/frontends.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/console/scripts/check-cursors.mjs
+    - apps/console/scripts/check-pickers.mjs
+    - apps/console/scripts/radius-codemod.mjs
+    - apps/web/lib/i18n/locale.ts
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-query-keys.mjs
+    - ci/scripts/check-rtl.mjs
+    - tools/scripts/heroui-pro-install.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

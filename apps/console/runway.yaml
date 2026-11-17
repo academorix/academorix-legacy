@@ -21,6 +21,15 @@ paths:
     - tools/scripts/deploy-frontends.sh
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/operator/public/_headers
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-query-keys.mjs
+    - ci/scripts/check-rtl.mjs
+    - tools/scripts/guide-anchors-gen.mjs
+    - tools/scripts/heroui-pro-install.mjs
+    - tools/scripts/ts-resolve.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

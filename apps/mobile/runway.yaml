@@ -16,6 +16,13 @@ paths:
     - pnpm-lock.yaml
     - .github/workflows/release.yml
     - .github/workflows/previews.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/console/src/app/router.tsx
+    - ci/scripts/check-illustrations.mjs
+    - ci/scripts/check-query-keys.mjs
+    - tools/scripts/heroui-pro-install.mjs
+    - tools/scripts/ts-resolve.mjs
 
 ci:
   stages: [typecheck, lint, test, format, preview, e2e, store-build]

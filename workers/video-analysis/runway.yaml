@@ -17,6 +17,8 @@ paths:
   extra:
     - pnpm-lock.yaml
     - .github/workflows/video-worker.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
 
 ci:
   # test: pytest for the worker plus vitest for the CDK app. build: the runtime image (docker buildx), made by video-worker.yml on main.

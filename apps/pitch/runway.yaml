@@ -15,6 +15,8 @@ paths:
   own: [apps/pitch]
   extra:
     - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
 
 ci:
   stages: [typecheck, lint, format, build]

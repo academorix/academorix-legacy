@@ -1,11 +1,8 @@
-QUEUE: 2 ready steps
+QUEUE: 0 ready steps (the lead refills; meanwhile own tests, docs, type and lint work)
 ## QUEUE (17 Nov; a check's findings go to the top)
-Check state: `8b49788` and `1ca80ce` PASSED. THIRD CHECK REQUESTED at the head after `c1bded503` (the four Today screens through pure view-model modules + unit tests, written not run). Its findings come first.
-Lead's queue: all five handled (1, 3, 4, 5 documented in docs/plans/mobile-data-calls-2026-11-17.md; 2 done: view models + tests, `c1bded503`).
-Ready now:
-1. [feature, RUNNING] staff expense claim submission screen (useSubmitExpense exists; no mobile submit screen): builder running; review via the next check.
-2. [lint] only warnings are left in lane-touched files (Date in render on money/safety screens, older patterns); not worth the behaviour risk: DECLINED unless the lead wants it.
-Needs the lead to refill (queue under three).
+Check state: `8b49788`, `1ca80ce`, `8fb16e2` all PASSED (notes handled). FOURTH CHECK TO BE REQUESTED for the expense claim sheet (money, `feat(mobile): staff expense claim submission sheet`): its findings come first.
+Done today beyond the lead's five: expense claim submission sheet; Today view models + tests; story media no disk cache; approved test suggestions; desk payer verified; pay sheet defaults; Maestro journeys; kit guide; board comparison checklist; ui.md proposal; data-calls note.
+Nothing else is ready. The lead refills. Meanwhile (rule 4): own tests, lint/type, docs.
 Rules: never push or merge; two builder agents at a time; commit by explicit path; update this queue after each step.
 
 ## PARKED (owner's freeze, 17 Nov: the product restructure is the only build work now)

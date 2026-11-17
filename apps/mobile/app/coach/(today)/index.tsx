@@ -21,7 +21,7 @@ import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
 import { coachTodayModel, hasStarted } from "@/components/coach/today-model";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
-import { Pictogram, type PictoName } from "@/components/brand/pictogram";
+import { Pictogram } from "@/components/brand/pictogram";
 import { EventDetailPane } from "@/components/event/event-detail";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
 import { CoachSessionRow } from "@/components/coach/session-row";
@@ -33,7 +33,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Empty } from "@/components/ui/empty";
 import { Section } from "@/components/ui/section";
-import { CountUp } from "@/components/ui/count-up";
+import { StatTile } from "@/components/ui/stat-tile";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
@@ -218,21 +218,6 @@ function NextUpCard({
   );
 }
 
-/** One count that counts up once, with its pictogram and word. */
-function Stat({ icon, value, label }: { icon: PictoName; value: number; label: string }) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${value} ${label}`}
-      className="flex-1 gap-2 rounded-lg border border-border bg-surface p-3"
-    >
-      <Pictogram name={icon} size={20} color="muted" />
-      <CountUp value={value} className="text-3xl leading-9" />
-      <Text className="font-body text-xs text-muted">{label}</Text>
-    </View>
-  );
-}
-
 /** A register still to take: the programme stripe, the session, and the words "Register due" with an icon. */
 function AttendanceDueRow({ summary }: { summary: EventSummary }) {
   const { t } = useI18n();
@@ -391,17 +376,23 @@ export default function CoachToday() {
             )}
 
             <Rise index={4} className="flex-row gap-3">
-              <Stat
+              <StatTile
+                count
+                className="gap-2 rounded-lg p-3"
                 icon="session"
                 value={m.stats.sessions}
                 label={t("mobile.coach.today.statSessions")}
               />
-              <Stat
+              <StatTile
+                count
+                className="gap-2 rounded-lg p-3"
                 icon="message"
                 value={m.stats.replies}
                 label={t("mobile.coach.today.statReplies")}
               />
-              <Stat
+              <StatTile
+                count
+                className="gap-2 rounded-lg p-3"
                 icon="attendance"
                 value={m.stats.registers}
                 label={t("mobile.coach.today.statRegisters")}

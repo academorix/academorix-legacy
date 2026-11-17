@@ -2,15 +2,14 @@ import type { CoachAtRiskAthlete } from "@academorix/api";
 import type { CoachWorkload } from "@academorix/domain";
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { CountUp } from "@/components/ui/count-up";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
-import { DataNum } from "@/components/ui/typography";
 import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
@@ -44,28 +43,25 @@ export function WorkloadCard({ workload }: { workload: CoachWorkload }) {
     <Section title={t("mobile.coach.insights.workloadTitle")} pictogram="schedule">
       <Card className="gap-3">
         <View className="flex-row gap-3">
-          {cells.map((c) => (
-            <View
-              key={c.label}
-              accessible
-              accessibilityLabel={t("mobile.coach.insights.cellA11y", {
+          {cells.map((c) => {
+            const shared = {
+              framed: false,
+              a11yLabel: t("mobile.coach.insights.cellA11y", {
                 value: c.value,
                 label: c.label,
                 avg: c.avg,
-              })}
-              className="flex-1 gap-1"
-            >
-              {c.whole ? (
-                <CountUp value={c.value} className="text-2xl leading-8" />
-              ) : (
-                <DataNum className="text-2xl leading-8">{String(c.value)}</DataNum>
-              )}
-              <Text className="font-body text-xs text-muted">{c.label}</Text>
-              <Text className="font-body text-xs text-muted">
-                {t("mobile.coach.insights.average", { avg: c.avg })}
-              </Text>
-            </View>
-          ))}
+              }),
+              className: "gap-1",
+              valueClassName: "text-2xl leading-8",
+              label: c.label,
+              note: t("mobile.coach.insights.average", { avg: c.avg }),
+            };
+            return c.whole ? (
+              <StatTile key={c.label} value={c.value} count {...shared} />
+            ) : (
+              <StatTile key={c.label} value={String(c.value)} {...shared} />
+            );
+          })}
         </View>
         {overLimit ? (
           <Pill

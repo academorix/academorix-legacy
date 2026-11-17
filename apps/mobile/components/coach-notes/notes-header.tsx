@@ -1,7 +1,7 @@
 import type { CoachNote } from "@academorix/api";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { CountUp } from "@/components/ui/count-up";
+import { StatTile } from "@/components/ui/stat-tile";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -20,21 +20,24 @@ export function NotesHeader({ notes }: { notes: readonly CoachNote[] }) {
       accessibilityLabel={t("mobile.coach.notes.summaryA11y", { count: notes.length, shared })}
       className="flex-row gap-3"
     >
-      <Stat value={notes.length} label={t("mobile.coach.notes.recent")} />
-      <Stat value={shared} label={t("mobile.coach.notes.sharedCount")} />
-    </View>
-  );
-}
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="flex-1 gap-1 rounded-lg border border-border bg-surface p-4"
-    >
-      <CountUp value={value} className="text-4xl" />
-      <Text className="font-body text-sm text-muted">{label}</Text>
+      <StatTile
+        a11y="hidden"
+        value={notes.length}
+        count
+        className="gap-1 rounded-lg p-4"
+        valueClassName="text-4xl"
+        labelClassName="font-body text-sm text-muted"
+        label={t("mobile.coach.notes.recent")}
+      />
+      <StatTile
+        a11y="hidden"
+        value={shared}
+        count
+        className="gap-1 rounded-lg p-4"
+        valueClassName="text-4xl"
+        labelClassName="font-body text-sm text-muted"
+        label={t("mobile.coach.notes.sharedCount")}
+      />
     </View>
   );
 }

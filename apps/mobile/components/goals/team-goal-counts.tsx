@@ -1,7 +1,5 @@
-import { Text, View } from "react-native";
-
-import { CountUp } from "@/components/ui/count-up";
 import { Card } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 
 export interface TeamGoalCount {
   key: string;
@@ -18,19 +16,17 @@ export function TeamGoalCounts({ counts }: { counts: readonly TeamGoalCount[] })
   return (
     <Card className="flex-row justify-between gap-2">
       {counts.map((c) => (
-        <View
+        <StatTile
           key={c.key}
-          accessible
-          accessibilityLabel={`${c.label}: ${c.value}`}
-          className="flex-1 items-center gap-0.5"
-        >
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <CountUp value={c.value} className="text-3xl" />
-          </View>
-          <Text numberOfLines={1} className="font-body text-xs text-muted">
-            {c.label}
-          </Text>
-        </View>
+          value={c.value}
+          count
+          framed={false}
+          a11yJoin="colon"
+          className="items-center gap-0.5"
+          valueClassName="text-3xl"
+          labelLines={1}
+          label={c.label}
+        />
       ))}
     </Card>
   );

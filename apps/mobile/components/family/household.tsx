@@ -7,7 +7,6 @@ import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
-import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
@@ -15,10 +14,10 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 import { AvatarGroup, Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
-import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
@@ -131,14 +130,22 @@ function HouseholdBody({ data }: { data: FamilyData }) {
     <View className="gap-6">
       <Rise index={1}>
         <View className="flex-row gap-3">
-          <Stat
-            id="children"
+          <StatTile
+            testID="household.stat.children"
             value={children.length}
+            count
+            eyebrow
+            className="min-h-11 gap-1 rounded-lg px-4 py-3"
+            valueClassName="text-3xl text-foreground"
             label={t("mobile.family.household.children")}
           />
-          <Stat
-            id="guardians"
+          <StatTile
+            testID="household.stat.guardians"
             value={data.guardians.length}
+            count
+            eyebrow
+            className="min-h-11 gap-1 rounded-lg px-4 py-3"
+            valueClassName="text-3xl text-foreground"
             label={t("mobile.family.household.guardians")}
           />
         </View>
@@ -171,21 +178,6 @@ function HouseholdBody({ data }: { data: FamilyData }) {
       <Rise index={5}>
         <FamilyServices />
       </Rise>
-    </View>
-  );
-}
-
-/** A household figure that counts up once (children, guardians). */
-function Stat({ id, value, label }: { id: string; value: number; label: string }) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${value} ${label}`}
-      testID={`household.stat.${id}`}
-      className="min-h-11 flex-1 gap-1 rounded-lg border border-border bg-surface px-4 py-3"
-    >
-      <CountUp value={value} className="text-3xl text-foreground" />
-      <Eyebrow>{label}</Eyebrow>
     </View>
   );
 }

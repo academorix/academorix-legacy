@@ -1,57 +1,8 @@
 import { router } from "expo-router";
-import { Skeleton } from "heroui-native";
-import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Pictogram, type PictoName } from "@/components/brand/pictogram";
-import { tileLabel } from "@/components/staff/today-model";
-import { CountUp } from "@/components/ui/count-up";
-import { Icon } from "@/components/ui/icon";
-import { PressableScale } from "@/components/ui/press";
+import { StatTile } from "@/components/ui/stat-tile";
 import { useI18n } from "@/lib/i18n";
-
-/**
- * One counted tile of Staff Today: a pictogram, the number counting up once, its word, and a
- * chevron so it reads as a way in. A tile whose count is still loading shows a skeleton (null);
- * once there it counts up. Counts only: no name of a child is ever on this screen.
- */
-function StatTile({
-  testID,
-  icon,
-  label,
-  count,
-  onPress,
-}: {
-  testID: string;
-  icon: PictoName;
-  label: string;
-  /** null while loading. */
-  count: number | null;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={tileLabel(count, label)}
-      onPress={onPress}
-      className="min-h-11 flex-1 gap-2 rounded-lg border border-border bg-surface p-3"
-    >
-      <View className="flex-row items-center justify-between">
-        <Pictogram name={icon} size={20} color="muted" />
-        <Icon as={ChevronRight} mirror size={14} color="muted" />
-      </View>
-      {count === null ? (
-        <Skeleton className="h-9 w-12 rounded-md" />
-      ) : (
-        <CountUp value={count} className="text-3xl leading-9" testID={`${testID}.count`} />
-      )}
-      <Text numberOfLines={2} className="font-body text-xs text-muted">
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
 
 /**
  * The three things a staff member looks at first, as counted tiles (board MobileStaffToday frame
@@ -71,30 +22,43 @@ export function TodayStats({
   incidents: number | null | undefined;
 }) {
   const { t } = useI18n();
+  const tile = "min-h-11 gap-2 rounded-lg p-3";
   return (
     <View className="flex-row gap-3" testID="staffToday.stats">
       {waiting !== undefined ? (
         <StatTile
           testID="staffToday.approvals"
+          valueTestID="staffToday.approvals.count"
           icon="invoice"
           label={t("mobile.staff.today.statWaiting")}
-          count={waiting}
+          value={waiting}
+          count
+          className={tile}
+          labelLines={2}
           onPress={() => router.navigate("/staff/needs-action")}
         />
       ) : null}
       <StatTile
         testID="staffToday.alerts"
+        valueTestID="staffToday.alerts.count"
         icon="message"
         label={t("mobile.staff.today.statAlerts")}
-        count={unread}
+        value={unread}
+        count
+        className={tile}
+        labelLines={2}
         onPress={() => router.navigate("/staff/inbox")}
       />
       {incidents !== undefined ? (
         <StatTile
           testID="staffToday.incidents"
+          valueTestID="staffToday.incidents.count"
           icon="report"
           label={t("mobile.staff.today.statIncidents")}
-          count={incidents}
+          value={incidents}
+          count
+          className={tile}
+          labelLines={2}
           onPress={() => router.navigate("/staff/incidents")}
         />
       ) : null}

@@ -2,16 +2,16 @@ import { useCompetition } from "@academorix/api/react";
 import { sport, type Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Table } from "heroui-native-pro";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 
 import { programmeTone } from "@/components/brand/programme-tone";
-import { CountUp } from "@/components/ui/count-up";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StripeRow } from "@/components/ui/stripe-row";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
+import { DataNum } from "@/components/ui/typography";
 import { deciderLabel, pointsRuleLabel, roundLabel, tieBreakerLabel } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import { programmeOf } from "@/lib/programme";
@@ -52,13 +52,25 @@ export default function CompetitionTable() {
             />
             {ours ? (
               <Rise index={1} className="flex-row gap-3">
-                <Stat
+                <StatTile
                   testID="competition.table.place"
+                  count
+                  eyebrow
+                  labelFirst
+                  a11yJoin="colon"
+                  className="gap-1 rounded-md p-4"
+                  valueClassName="text-4xl"
                   label={t("mobile.competition.table.ourPlace")}
                   value={ours.position}
                 />
-                <Stat
+                <StatTile
                   testID="competition.table.points"
+                  count
+                  eyebrow
+                  labelFirst
+                  a11yJoin="colon"
+                  className="gap-1 rounded-md p-4"
+                  valueClassName="text-4xl"
                   label={t("mobile.competition.table.points")}
                   value={ours.points}
                 />
@@ -175,20 +187,5 @@ export default function CompetitionTable() {
         );
       }}
     </QueryState>
-  );
-}
-
-/** One of our figures on the table: a label over a number that counts up once. */
-function Stat({ label, value, testID }: { label: string; value: number; testID: string }) {
-  return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
-      className="flex-1 gap-1 rounded-md border border-border bg-surface p-4"
-    >
-      <Eyebrow>{label}</Eyebrow>
-      <CountUp value={value} className="text-4xl" />
-    </View>
   );
 }

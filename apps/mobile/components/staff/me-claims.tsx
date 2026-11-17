@@ -7,12 +7,12 @@ import { Button } from "heroui-native";
 import { Plus, ReceiptText } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -41,22 +41,6 @@ export function claimsOf(rows: readonly ExpenseView[], fullName: string): readon
   const mine = fullName.trim().toLowerCase();
   if (!mine) return [];
   return rows.filter((r) => r.submittedByName.trim().toLowerCase() === mine);
-}
-
-function Tile({ testID, label, count }: { testID: string; label: string; count: number }) {
-  return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityLabel={`${count} ${label}`}
-      className="min-h-11 flex-1 gap-1 rounded-lg border border-border bg-surface p-3"
-    >
-      <CountUp value={count} className="text-3xl leading-9" testID={`${testID}.count`} />
-      <Text numberOfLines={2} className="font-body text-xs text-muted">
-        {label}
-      </Text>
-    </View>
-  );
 }
 
 /**
@@ -115,20 +99,32 @@ export function MeClaims({
         ) : (
           <View className="gap-3" testID="staffMe.claims">
             <View className="flex-row gap-3">
-              <Tile
+              <StatTile
                 testID="staffMe.claims.submitted"
+                valueTestID="staffMe.claims.submitted.count"
                 label={t(STATUS_LABEL.submitted)}
-                count={count("submitted")}
+                value={count("submitted")}
+                count
+                className="min-h-11 gap-1 rounded-lg p-3"
+                labelLines={2}
               />
-              <Tile
+              <StatTile
                 testID="staffMe.claims.approved"
+                valueTestID="staffMe.claims.approved.count"
                 label={t(STATUS_LABEL.approved)}
-                count={count("approved")}
+                value={count("approved")}
+                count
+                className="min-h-11 gap-1 rounded-lg p-3"
+                labelLines={2}
               />
-              <Tile
+              <StatTile
                 testID="staffMe.claims.paid"
+                valueTestID="staffMe.claims.paid.count"
                 label={t(STATUS_LABEL.paid)}
-                count={count("paid")}
+                value={count("paid")}
+                count
+                className="min-h-11 gap-1 rounded-lg p-3"
+                labelLines={2}
               />
             </View>
             {latest.map((c) => (

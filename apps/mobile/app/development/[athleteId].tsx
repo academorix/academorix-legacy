@@ -16,7 +16,6 @@ import { SharePicture } from "@/components/share/share-picture";
 import { SkillsLink } from "@/components/skills/skills-link";
 import { AthleteEventMaps } from "@/components/studio/athlete-event-maps";
 import { ShareSheet } from "@/components/share/share-sheet";
-import { CountUp } from "@/components/ui/count-up";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
@@ -24,11 +23,12 @@ import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
 import { SpeedBars } from "@/components/ui/speed-bars";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useToneColour } from "@/components/ui/use-tone-colour";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
+import { DataNum } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { programmeOf, type Programme } from "@/lib/programme";
@@ -72,18 +72,36 @@ export default function DevelopmentScreen() {
 
             {/* The three counts: tests with a result, personal bests, awards. */}
             <Rise index={1} className="flex-row gap-3">
-              <Count
+              <StatTile
                 testID="development.count.tests"
+                count
+                eyebrow
+                labelLines={2}
+                a11yJoin="comma"
+                className="min-w-0 gap-1 rounded-lg px-3 py-3"
+                valueClassName="text-3xl leading-8"
                 label={t("mobile.development.testResults")}
                 value={tested}
               />
-              <Count
+              <StatTile
                 testID="development.count.pbs"
+                count
+                eyebrow
+                labelLines={2}
+                a11yJoin="comma"
+                className="min-w-0 gap-1 rounded-lg px-3 py-3"
+                valueClassName="text-3xl leading-8"
                 label={t("mobile.development.personalBests")}
                 value={p.personalBests.length}
               />
-              <Count
+              <StatTile
                 testID="development.count.awards"
+                count
+                eyebrow
+                labelLines={2}
+                a11yJoin="comma"
+                className="min-w-0 gap-1 rounded-lg px-3 py-3"
+                valueClassName="text-3xl leading-8"
                 label={t("mobile.development.awards")}
                 value={awards.data?.length ?? 0}
               />
@@ -256,21 +274,6 @@ export default function DevelopmentScreen() {
         );
       }}
     </QueryState>
-  );
-}
-
-/** One of the three counts under the poster: the number counts up once, the label says what it is. */
-function Count({ label, value, testID }: { label: string; value: number; testID: string }) {
-  return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityLabel={`${label}, ${value}`}
-      className="min-w-0 flex-1 gap-1 rounded-lg border border-border bg-surface px-3 py-3"
-    >
-      <CountUp value={value} className="text-3xl leading-8" />
-      <Eyebrow numberOfLines={2}>{label}</Eyebrow>
-    </View>
   );
 }
 

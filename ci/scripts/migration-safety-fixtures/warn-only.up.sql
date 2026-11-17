@@ -10,3 +10,4 @@ ALTER TABLE athletes ADD CONSTRAINT athletes_level_check CHECK (level > 0) NOT V
 CREATE INDEX athletes_level_idx ON athletes (level);
 CREATE INDEX CONCURRENTLY athletes_age_idx ON athletes (age);
 ALTER TABLE athletes ALTER COLUMN nickname DROP NOT NULL;
+DROP POLICY IF EXISTS athletes_tenant ON athletes;

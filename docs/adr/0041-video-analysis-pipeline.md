@@ -145,3 +145,29 @@ drivers, vLLM, Ultralytics and BoxMOT fail the build in any `package.json` or th
 - The owner signs off the video DPIA and the detector licence (ADR 0042): start 5a.
 - The backend moves to me-central-1: derived stats move with it, and this ADR's region line is updated.
 - A vendor offers UAE-region processing with our identity rules: compare it again.
+
+## Addendum, 17 Nov 2026: the storage seam, the privacy switch, the coach notice
+
+Built by lane `video-day1`; nothing here is switched on or deployed.
+
+- **Storage seam** (`services/platform/files/video-storage.ts`). Two implementations behind
+  `videoStorage()`, chosen by the global flag `video.storage.provider` (`fake` everywhere): the local
+  fake, and `S3MultipartVideoStorage`, a real S3 multipart storage over the repo's own SigV4 (no SDK).
+  Part links are presigned for 60 minutes with the exact `Content-Length` signed; the part size is
+  `max(64 MiB, size / 9000)` (a 3 GB file is 48 parts); the server completes the upload from the part
+  ETags it lists, so the browser never sends one. An upload resumes by object key with no database
+  column: asking again signs only the missing parts. The GPU worker reads one presigned GET.
+- **The privacy switch fails closed.** The real storage answers a request only when the global flag
+  `video.privacy.assessmentSigned` is on (off in every environment; an operator sets it after the owner
+  signs the video privacy assessment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME`,
+  empty today; region `me-central-1` fixed) and both secrets exist. An unreadable flag store, an
+  unknown provider or any missing condition is a refusal, never a fall back to the fake.
+- **Deleting never needs the switch.** A purge, a removed file and tenant erasure go through
+  `videoDeletionStorage()`: the provider's storage and, whenever it is set up, the real bucket too, so
+  closing the switch or rolling the provider back to `fake` never leaves a child's video behind.
+- **Browser upload.** `packages/academorix/api/src/video-upload.ts`: three parts at a time, retry with
+  backoff, fresh links under the same idempotency key when a link expires, resume after a reload (the
+  key is kept per match and file in the browser). The size cap stays 8 GB; 3 GB is the tested size.
+- **Coach notice.** The staff kinds `video_analysis_ready` and `video_analysis_failed` go to the
+  coach who started the job (in-app and push, never text), kind-only copy, one per job and outcome.
+- Owner steps (bucket, lifecycle, CORS, IAM user, secrets, the two flags): `docs/runbooks/video-storage.md`.

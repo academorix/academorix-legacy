@@ -30,6 +30,8 @@ Document processing: reads a clean platform/files upload (passport, ID, visa, ce
 | `review-job` | action |  |  |
 | `getJob` | query | `GET /ocr/jobs/:id` | `member` |
 
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
+
 ## Personal data (PII)
 
 Rows of the service's `AGENTS.md` PII table that this module holds:

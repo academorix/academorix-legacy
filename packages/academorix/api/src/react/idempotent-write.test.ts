@@ -76,4 +76,27 @@ describe("idempotentWriteOptions", () => {
     expect(secret.gcTime).toBe(0);
     expect((secret as { onMutate?: unknown }).onMutate).toBe(onMutate);
   });
+
+  it("a caller's onSettled runs after the refresh instead of being replaced", async () => {
+    const qc = queryClient();
+    const order: string[] = [];
+    qc.invalidateQueries.mockImplementation(async () => {
+      order.push("refresh");
+    });
+    const onSettled = vi.fn(async () => {
+      order.push("caller");
+    });
+    const o = idempotentWriteOptions(
+      client(() => null),
+      qc,
+      "respondRsvp",
+      {
+        roots: ["events"],
+        options: { onSettled },
+      },
+    );
+    await o.onSettled("data", null, { eventId: "evt_1" } as never, "ctx");
+    expect(order).toEqual(["refresh", "caller"]);
+    expect(onSettled).toHaveBeenCalledWith("data", null, { eventId: "evt_1" }, "ctx");
+  });
 });
